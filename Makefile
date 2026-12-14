@@ -47,9 +47,20 @@ $(BUILD)/test_core: tests/test_core.c src/rlight_core.c
 $(BUILD)/test3d: tests/test3d.c src/rlight3d.c src/rlight_core.c
 	$(CC) $(CFLAGS) $(INCLUDES) $^ -o $@ $(LIBDIRS) $(LDLIBS)
 
+$(BUILD)/golden_diff: tests/golden_diff.c
+	$(CC) $(CFLAGS) $(INCLUDES) $^ -o $@ $(LIBDIRS) $(LDLIBS)
+
 test: $(BUILD)/test_core $(BUILD)/test3d
 	$(BUILD)/test_core
 	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu $(BUILD)/test3d
+
+# tests de oro con GPU (FASE 2): captura determinista + diff por pixel.
+# Puerta de toda fusion: si rompe, el cambio altero la salida visual.
+test-golden: $(BUILD)/demo3d $(BUILD)/golden_diff
+	sh tests/golden.sh
+
+golden-update: $(BUILD)/demo3d $(BUILD)/golden_diff
+	sh tests/golden.sh update
 
 run2d: $(BUILD)/demo2d
 	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) $(BUILD)/demo2d
@@ -68,4 +79,4 @@ shot3d: $(BUILD)/demo3d
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all run2d run3d shot2d shot3d test clean
+.PHONY: all run2d run3d shot2d shot3d test test-golden golden-update clean
