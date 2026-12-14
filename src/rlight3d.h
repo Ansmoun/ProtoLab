@@ -31,6 +31,10 @@
 #define RL3D_POOL_GAIN 3.0f // ganancia del charco de luz (atraviesa el velo)
 #endif
 
+#ifndef RL3D_WALL_EPS
+#define RL3D_WALL_EPS 0.08f // despegue del quad de luz del muro (depth test):
+#endif                      // subelo si la geometria de tus muros es gruesa
+
 #ifndef RL3D_VEIL
 #define RL3D_VEIL 0.5f // fraccion de 'ambient' que oscurece la pantalla
 #endif
@@ -102,7 +106,9 @@ void RL3D_AddShadowModel(Model model, Vector3 pos);
 #endif
 
 void RL3D_ApplyFloor(void);        // dentro de BeginMode3D, tras la escena
-void RL3D_ApplyShadows(Camera cam); // dentro de BeginMode3D, tras ApplyFloor
+void RL3D_ApplyShadows(Camera cam); // tick de luces del frame; llamar ANTES de
+                                    // ApplyFloor (las sombras se hornean por
+                                    // luz dentro de ApplyFloor/ApplyWalls)
 void RL3D_ApplyGlows(Camera cam);  // dentro de BeginMode3D, tras ApplyFloor
 void RL3D_ApplyVeil(void);         // fuera de BeginMode3D (pantalla)
 

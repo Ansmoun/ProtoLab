@@ -224,6 +224,7 @@ void RLC_Splat(RLGrid *g, const RLC_SplatInfo *si)
             float d2 = dcx * dcx + dy2;
             if (d2 >= rr) continue;
             float v = (1.0f - sqrtf(d2) / si->r) * si->intensity * visf;
+            if (si->shadowF) v *= (float)si->shadowF[i] / 255.0f;
             if (v <= 0.0f) continue;
             int vi = (int)(v * 255.0f);
             if (vi > g->level[i]) g->level[i] = (unsigned char)vi;

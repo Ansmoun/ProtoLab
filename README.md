@@ -96,8 +96,9 @@ RL3D_AddWall((Vector3){-12,0,-10}, (Vector3){12,0,-10}, 4.0f);
 
 BeginMode3D(cam);
     ...tu escena (suelo incluido)...
-    RL3D_ApplyShadows(cam); // sombras horneadas en el lightmap (CPU, opcional)
-    RL3D_ApplyFloor();      // charcos de luz aditivos + bloom (1 textura)
+    RL3D_ApplyShadows(cam); // tick de luces del frame (antes de ApplyFloor)
+    RL3D_ApplyFloor();      // charcos aditivos + bloom + sombras POR LUZ
+                            // (roja+azul -> violeta; la sombra de una la pinta la otra)
     RL3D_ApplyWalls();      // charcos verticales + sombras en los muros
     RL3D_ApplyGlows(cam);   // billboards aditivos en cada luz (opcional)
 EndMode3D();

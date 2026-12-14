@@ -1,21 +1,19 @@
-// demo 3D de rlight3d — "el pedestal" v0.6: prueba MINIMA de construccion de
-// la iluminacion 3D en una sala COMPLETAMENTE oscura. Muy pocos elementos para
-// que cada capacidad se lea sola:
-//   - UN emisor central sobre su pedestal: recorre sus efectos en fases
+// demo 3D de rlight3d — "la galeria" v0.6.1: prueba de la Fase 1 del motor
+// en una sala COMPLETAMENTE oscura con PAREDES que reciben luz:
+//   - LUZ ROJA (oeste) y LUZ AZUL (este), fijas: entre ambas, cada pilar
+//     proyecta DOS sombras y cada una la pinta la luz CONTRARIA (sombras de
+//     colores: la sombra que apaga a la roja queda iluminada por la azul)
+//   - donde rojo y azul se cruzan en el suelo, la suma aditiva da VIOLETA
+//   - PAREDES: los 4 muros reciben el charco vertical y las sombras
+//   - emisor central blanco sobre pedestal: cicla sus efectos en fases
 //     largas y etiquetadas (fade-in, pulso, fluorescente, vela, strobe,
-//     apagon a negro total) — la telemetria nombra la fase
-//   - 4 pilares y la esfera SON shadow casters: sombras proyectadas planares
-//     (Blinn 1988) con la forma real del objeto — la esfera proyecta una
-//     ELIPSE que rota y se estira al orbitar, los pilares cuñas nitidas
-//   - PAREDES: los 4 muros reciben luz y sombras (charco vertical + la
-//     elipse de la esfera sube y baja por el muro al orbitar)
-//   - LUZ ANCLADA: la esfera LLEVA su propia luz (RL3D_Attach) que la sigue
+//     apagon) — en el APAGON se apagan TAMBIEN roja y azul
 //   - LUZ ESTATICA: una antorcha de esquina se HORNEA una vez (BakeStatics)
-//     y sobrevive al APAGON: coste por frame cero
-//   - BLOOM: el neon del charco sangra sobre el material (umbral + blur en
-//     la rejilla) y el emisor lleva capas aditivas concentricas
-//   - la telemetria muestra el coste de CPU real del motor por frame
-// Sin sistemas especiales: AddTorch + Fade/PlayStyle + AddShadow* + AddWall.
+//     y es lo UNICO que sobrevive al apagon: coste por frame cero
+//   - LUZ ANCLADA: la esfera LLEVA su luz (RL3D_Attach) y su elipse de
+//     sombra recorre suelo y muros
+// Sin sistemas especiales: AddTorch + Fade/PlayStyle + Attach + SetStatic +
+// BakeStatics + AddShadow* + AddWall.
 //
 // Telemetria: F1 panel, F2 liberar FPS, F3 lightmap suave/bloques.
 // Uso: build/demo3d [--shot out.png n] [--t0 s] [--trail f] [--quality n]
@@ -42,7 +40,7 @@ static const float pilar[4][2] = { { -4, -4 }, { 4, -4 }, { -4, 4 }, { 4, 4 } };
 #define F_FLUOR   "mmmamlmmammlamm"
 #define F_STROBE  "mzmzmzmmzmz"
 
-static int idLuz, idEsfera, idTorch;
+static int idLuz, idRojo, idAzul, idEsfera, idTorch;
 static Vector3 orbPos; // posicion de la esfera: la luz anclada la sigue
 
 // los 4 muros de la sala (normal hacia dentro: orden A->B que la deje a la izq)
@@ -53,7 +51,9 @@ static const float muro[4][6] = {
     { 12.8f, 10.8f, -12.8f, 10.8f, 4.0f },   // sur   (normal -z)
     { -12.8f, 10.8f, -12.8f, -10.8f, 4.0f }, // oeste (normal +x)
 };
-#define TORCH_POS ((Vector3){ 10.0f, 2.4f, -7.6f })
+#define TORCH_POS ((Vector3){ 7.0f, 2.4f, -10.1f })  // antorcha estatica (norte)
+#define ROJO_POS  ((Vector3){ -11.9f, 2.2f, 0.0f })  // farola roja (oeste)
+#define AZUL_POS  ((Vector3){ 11.9f, 2.2f, 0.0f })   // farola azul (este)
 
 static Color hsv(float h, float v)
 {
@@ -79,6 +79,20 @@ static Color color_emisor(float t)
     return mezcla(hsv(hue - 67.0f, 1.0f), hsv(hue, 1.0f), k);
 }
 
+static void draw_wall(int i)
+{
+    float ax = muro[i][0], az = muro[i][1], bx = muro[i][2], bz = muro[i][3];
+    float h = muro[i][4];
+    float mx = (ax + bx) / 2, mz = (az + bz) / 2;
+    float len = sqrtf((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
+    float ang = atan2f(-(bz - az), bx - ax);
+    rlPushMatrix();
+        rlTranslatef(mx, h / 2, mz);
+        rlRotatef(ang * 57.2958f, 0, 1, 0);
+        DrawCube((Vector3){ 0, 0, 0 }, len, h, 0.12f, (Color){ 84, 78, 70, 255 });
+    rlPopMatrix();
+}
+
 static void draw_scene(void)
 {
     DrawPlane((Vector3){ 0, 0, 0 }, (Vector2){ 26, 22 }, (Color){ 96, 92, 88, 255 });
@@ -89,19 +103,21 @@ static void draw_scene(void)
     }
     DrawCylinder((Vector3){ 0, 1.2f, 0 }, 0.45f, 0.55f, 2.4f, 10,
                  (Color){ 64, 58, 52, 255 });
-    for (int i = 0; i < 4; i++) { // los muros (reciben el charco aditivo)
-        float ax = muro[i][0], az = muro[i][1], bx = muro[i][2], bz = muro[i][3];
-        float h = muro[i][4];
-        float mx = (ax + bx) / 2, mz = (az + bz) / 2;
-        float len = sqrtf((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
-        float ang = atan2f(-(bz - az), bx - ax);
-        rlPushMatrix();
-            rlTranslatef(mx, h / 2, mz);
-            rlRotatef(ang * 57.2958f, 0, 1, 0);
-            DrawCube((Vector3){ 0, 0, 0 }, len, h, 0.3f, (Color){ 84, 78, 70, 255 });
-        rlPopMatrix();
-    }
-    rlPushMatrix(); // el cuerpo de la antorcha estatica (su luz va horneada)
+    for (int i = 0; i < 4; i++) draw_wall(i);
+
+    rlPushMatrix(); // farola ROJA (oeste): soporte + llama
+        rlTranslatef(ROJO_POS.x, ROJO_POS.y, ROJO_POS.z);
+        DrawCube((Vector3){ 0.25f, 0, 0 }, 0.7f, 0.16f, 0.16f, (Color){ 55, 48, 42, 255 });
+        DrawCube((Vector3){ 0, -0.15f, 0 }, 0.34f, 0.3f, 0.34f, (Color){ 70, 30, 26, 255 });
+        DrawCube((Vector3){ 0, 0.1f, 0 }, 0.26f, 0.18f, 0.26f, (Color){ 230, 70, 50, 255 });
+    rlPopMatrix();
+    rlPushMatrix(); // farola AZUL (este)
+        rlTranslatef(AZUL_POS.x, AZUL_POS.y, AZUL_POS.z);
+        DrawCube((Vector3){ -0.25f, 0, 0 }, 0.7f, 0.16f, 0.16f, (Color){ 55, 48, 42, 255 });
+        DrawCube((Vector3){ 0, -0.15f, 0 }, 0.34f, 0.3f, 0.34f, (Color){ 26, 40, 70, 255 });
+        DrawCube((Vector3){ 0, 0.1f, 0 }, 0.26f, 0.18f, 0.26f, (Color){ 70, 120, 235, 255 });
+    rlPopMatrix();
+    rlPushMatrix(); // cuerpo de la antorcha estatica (su luz va horneada)
         rlTranslatef(TORCH_POS.x, TORCH_POS.y, TORCH_POS.z);
         DrawCube((Vector3){ 0, -0.35f, 0 }, 0.5f, 0.7f, 0.5f, (Color){ 60, 52, 44, 255 });
         DrawCube((Vector3){ 0, 0.05f, 0 }, 0.34f, 0.2f, 0.34f,
@@ -135,7 +151,7 @@ static const char *nombre_fase(int f)
 {
     static const char *nombres[] = {
         "fade-in", "PULSO lento", "FLUORESCENTE",
-        "VELA (flicker)", "STROBE", "APAGON: negro total"
+        "VELA (flicker)", "STROBE", "APAGON: solo la horneada"
     };
     return nombres[f];
 }
@@ -159,7 +175,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--noorb")) noorb = 1;
     }
 
-    InitWindow(W, H, "rlight3d " RLIGHT_VERSION " - el pedestal (F1 telemetria)");
+    InitWindow(W, H, "rlight3d " RLIGHT_VERSION " - la galeria (F1 telemetria)");
     //vsync-off
     SetTargetFPS(shot ? 60 : 0);          // en captura: cap 60 (GetTime real = t de captura)
 
@@ -169,15 +185,20 @@ int main(int argc, char **argv)
     if (trail > 0.0f) RL3D_SetTrail(trail);
     RL3D_SetVeil(1.0f); // el velo tapa el mundo; la luz se suma ENCIMA (charcos)
 
-    idLuz = RL3D_AddTorch((Vector3){ 0, 3.0f, 0 }, 12.0f,
+    // emisor central blanco: cicla efectos (fases etiquetadas en telemetria)
+    idLuz = RL3D_AddTorch((Vector3){ 0, 3.0f, 0 }, 10.0f,
                           (Color){ 255, 255, 255, 255 }, 1.0f, 0.0f);
     RL3D_Get(idLuz)->selfR = 0.5f; // el emisor no se hace sombra a si mismo
     RL3D_SetOwner(idLuz, 1);
-    RL3D_PlayStyle(idLuz, steady ? RL_STYLE_NORMAL : RL_STYLE_NORMAL, 12.0f);
+    RL3D_PlayStyle(idLuz, RL_STYLE_NORMAL, 12.0f);
+
+    // farolas ROJA y AZUL, fijas: sombras de colores + cruce violeta
+    idRojo = RL3D_AddTorch(ROJO_POS, 8.0f, (Color){ 255, 70, 50, 255 }, 0.9f, 0.0f);
+    idAzul = RL3D_AddTorch(AZUL_POS, 8.0f, (Color){ 70, 130, 255, 255 }, 0.9f, 0.0f);
 
     // luz ANCLADA a la esfera: recolocada cada frame en *orbPos (attach)
     idEsfera = RL3D_AddTorch((Vector3){ 0, 1.2f, 0 }, 3.5f,
-                             (Color){ 110, 170, 255, 255 }, 0.5f, 0.0f);
+                             (Color){ 140, 200, 255, 255 }, 0.5f, 0.0f);
     RL3D_Attach(idEsfera, &orbPos, (Vector3){ 0, 0.2f, 0 });
 
     // paredes de la sala: reciben luz y sombras (charco vertical)
@@ -186,13 +207,13 @@ int main(int argc, char **argv)
                      (Vector3){ muro[i][2], 0, muro[i][3] }, muro[i][4]);
 
     // antorcha ESTATICA de esquina: se hornea 1 vez, coste por frame cero
-    idTorch = RL3D_AddTorch(TORCH_POS, 6.5f, (Color){ 255, 150, 50, 255 }, 0.9f, 0.0f);
+    idTorch = RL3D_AddTorch(TORCH_POS, 5.0f, (Color){ 255, 150, 50, 255 }, 0.9f, 0.0f);
     RL3D_SetStatic(idTorch, true);
     RL3D_BakeStatics(); // hornea suelo + paredes (llamar tras crear todo)
 
     Camera cam = {
-        .position = (Vector3){ 9.0f, 7.5f, 11.0f },
-        .target = (Vector3){ 0.0f, 1.6f, 0.0f },
+        .position = (Vector3){ 0.0f, 6.4f, 12.6f },
+        .target = (Vector3){ 0.0f, 1.3f, -1.2f },
         .up = (Vector3){ 0.0f, 1.0f, 0.0f },
         .fovy = 45.0f,
         .projection = CAMERA_PERSPECTIVE,
@@ -201,7 +222,7 @@ int main(int argc, char **argv)
     RLTelemetry tl;
     RLT_Init(&tl);
     tl.unlocked = 1; // vsync manda (F2 pone cap de 60)
-    snprintf(tl.extra, 160, "1 emisor + 4 pilares + esfera orbital | F1 telemetria");
+    snprintf(tl.extra, 160, "roja+azul (sombras de color) + horneada + anclada | F1");
 
     Color col = { 255, 255, 255, 255 };
     int prevFase = -1, prevSmooth = 1;
@@ -218,7 +239,12 @@ int main(int argc, char **argv)
         if (fase != prevFase && !steady) {
             switch (fase) {
             case 0: RL3D_PlayStyle(idLuz, RL_STYLE_NORMAL, 12.0f);
-                    if (prevFase == 5) RL3D_Fade(idLuz, 1.0f, 2.0f);
+                    if (prevFase == 5) {
+                        RL3D_Fade(idLuz, 1.0f, 2.0f);
+                        RL3D_Fade(idRojo, 0.9f, 1.5f); // las farolas vuelven
+                        RL3D_Fade(idAzul, 0.9f, 1.5f);
+                        RL3D_Fade(idEsfera, 0.5f, 1.5f);
+                    }
                     break;
             case 1: RL3D_PlayStyle(idLuz, F_PULSO, 12.0f); break;
             case 2: RL3D_PlayStyle(idLuz, F_FLUOR, 12.0f); break;
@@ -228,7 +254,12 @@ int main(int argc, char **argv)
             case 4: RL3D_Get(idLuz)->flicker = 0.0f;
                     RL3D_PlayStyle(idLuz, F_STROBE, 12.0f); break;
             case 5: RL3D_PlayStyle(idLuz, RL_STYLE_NORMAL, 12.0f);
-                    if (!noblackout) RL3D_Fade(idLuz, 0.0f, 1.0f);
+                    if (!noblackout) {
+                        RL3D_Fade(idLuz, 0.0f, 1.0f);
+                        RL3D_Fade(idRojo, 0.0f, 1.0f); // TODO lo dinamico
+                        RL3D_Fade(idAzul, 0.0f, 1.0f); // apaga: queda SOLO la
+                        RL3D_Fade(idEsfera, 0.0f, 1.0f); // horneada
+                    }
                     break;
             }
             prevFase = fase;
@@ -236,12 +267,12 @@ int main(int argc, char **argv)
 
         if (tl.smooth != prevSmooth) { RL3D_SetSmooth(tl.smooth); prevSmooth = tl.smooth; }
 
-        // esfera orbitando la luz: sombra rotatoria continua
+        // esfera orbitando: su sombra-elipse recorre suelo y muros
         float orb = t * 6.2831f / 12.0f;
         float sx = cosf(orb) * 5.0f, sz = sinf(orb) * 5.0f;
         orbPos = (Vector3){ sx, 1.0f, sz }; // la luz anclada la sigue sola
 
-        // sombras proyectadas (Blinn): los shapes se proyectan desde la luz
+        // sombras proyectadas (Blinn): los shapes se proyectan desde cada luz
         RL3D_ClearShadows();
         for (int i = 0; i < 4; i++)
             RL3D_AddShadowBox((Vector3){ pilar[i][0], 1.25f, pilar[i][1] },
@@ -257,11 +288,11 @@ int main(int argc, char **argv)
             RL3D_ApplyVeil(); // tapa el mundo (ambient 0 -> negro opaco)
             double t0c = GetTime();
             BeginMode3D(cam);
-                RL3D_ApplyShadows(cam); // hornea las sombras en la rejilla (CPU)
-                RL3D_ApplyFloor(); // charco aditivo + bloom SOBRE la sala negra
+                RL3D_ApplyShadows(cam); // tick de luces del frame
+                RL3D_ApplyFloor(); // charco aditivo + bloom + sombras POR LUZ
                 RL3D_ApplyWalls(); // charco vertical + sombras en los muros
                 if (!noorb) {
-                    float es = RLC_Effective(RL3D_Get(idLuz), t);
+                    float es = RLC_Effective(RL3D_Get(idEsfera), t);
                     float k = 0.25f + 0.75f * es;
                     unsigned char cb = (unsigned char)(95 * k);
                     unsigned char cw = (unsigned char)(165 * k);
@@ -275,7 +306,8 @@ int main(int argc, char **argv)
             EndMode3D();
             float cpuMs = (float)(GetTime() - t0c) * 1000.0f;
             snprintf(tl.extra, 160, "fase: %s  | cpu motor: %.2f ms  | t=%.0f/24 s",
-                     nombre_fase(fase), cpuMs, ph);            RLT_Update(&tl, 1, cells);
+                     nombre_fase(fase), cpuMs, ph);
+            RLT_Update(&tl, 1, cells);
             DrawText(RLIGHT_VERSION, W - MeasureText(RLIGHT_VERSION, 16) - 12,
                      H - 24, 16, (Color){ 210, 210, 210, 255 });
         EndDrawing();

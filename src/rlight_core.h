@@ -16,7 +16,7 @@
 #define RL_GRAD_SIZE 256
 
 // version del motor (imprimida en el titulo de los demos para verificar builds)
-#define RLIGHT_VERSION "v0.6"
+#define RLIGHT_VERSION "v0.6.1"
 
 // Tipos de luz
 typedef enum { RL_LIGHT_POINT = 0, RL_LIGHT_SPOT = 1 } RLLightType;
@@ -121,6 +121,10 @@ typedef struct {
     float intensity;      // INTENSIDAD EFECTIVA (RLC_Effective)
     int ignoreOcc;        // 1 = la luz atraviesa oclusores (SetBlocked(false))
     float selfR;          // radio del emisor en CELDAS (rayos propios pasan)
+    const unsigned char *shadowF; // OPCIONAL: factor de sombra POR CELDA de
+                          // ESTA luz (255 = sin sombra). Por-luz: una sombra
+                          // solo apaga a SU luz y las demas siguen pintando
+                          // -> sombras de colores emergen solas
 } RLC_SplatInfo;
 
 // Estampa una luz en la rejilla respetando oclusores (sombras por raycast

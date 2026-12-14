@@ -125,6 +125,14 @@ polígonos punto-en-hull), y el charco se empaqueta ya con la sombra dentro.
 La sombra viaja DENTRO de la misma textura que la luz — cero rutas nuevas de
 GPU, resultado idéntico en cualquier driver (decals horneados, como PS2).
 
+**Sombras POR LUZ (v0.6.1):** el factor de sombra se rasteriza y aplica POR
+LUZ (el splat de cada luz multiplica SU propio shadowF). Consecuencia: la
+sombra de una luz solo apaga a ESA luz — con una farola roja y una azul, la
+sombra que proyecta la roja queda iluminada por la azul (sombra azul) y donde
+los dos charcos se cruzan la suma aditiva da violeta. Es el mismo resultado
+que los shadow maps por luz de un motor moderno, al precio de un memset por
+luz (la unión de sombras de la v0.6 oscurecía todas las luces juntas).
+
 - Caja → sus 8 esquinas se proyectan al suelo (`k = l.y/(l.y-p.y)`), hull
   convexo 2D (monotone chain): cuñas nítidas que rotan con la luz.
 - Esfera → el cono tangente luz-esfera corta el suelo en una elipse real
@@ -139,8 +147,9 @@ GPU, resultado idéntico en cualquier driver (decals horneados, como PS2).
   intersección arista-línea por fila; 2 líneas de muestreo por celda dan
   cobertura continua. O(filas × aristas + celdas cubiertas), no O(bbox × 4 ×
   aristas): aunque las cuñas se proyecten lejos, el coste no explota.
-- `ApplyShadows` avanza los relojes de luz: la sombra usa la intensidad del
-  MISMO frame (sin parpadeo fantasma durante flicker/strobe).
+- `ApplyShadows` avanza los relojes de luz (tick del frame): la sombra usa la
+  intensidad del MISMO frame (sin parpadeo fantasma durante flicker/strobe).
+  El horneado por luz ocurre dentro de `ApplyFloor` (y `ApplyWalls`).
 - API: `RL3D_ClearShadows/AddShadowBox/AddShadowSphere/AddShadowPoints/
   AddShadowModel/ApplyShadows(cam)` — llamar a `ApplyShadows` ANTES de
   `ApplyFloor` (misma frame). `AddShadowPoints` acepta los puntos que definen
@@ -206,7 +215,11 @@ misma resolución de celda que el suelo) y su propia textura:
    (`SetTrail` se propaga) y el mismo empaquetado con ganancia.
 4. Dibujo: 1 quad aditivo por pared, sin depth write (misma higiene v0.5.6),
    filtro bilinear, textura volteada en filas al empaquetar (la fila 0 de la
-   textura de `GenMeshPlane` cae en la parte ALTA del muro).
+   textura de `GenMeshPlane` cae en la parte ALTA del muro). El quad se
+   despega `RL3D_WALL_EPS` (0.08) hacia el lado iluminado: si queda DENTRO
+   del grosor de la geometría del muro, el depth test lo rechaza y la luz de
+   la pared no se ve (bug real de la v0.6). Sube el eps si tus muros son
+   gruesos. Celdas de pared 2× las del suelo: 4× menos CPU.
 
 Orden del frame: `ApplyShadows` → `ApplyFloor` → `RL3D_ApplyWalls` (el tick de
 luces lo hace `ApplyShadows`/`ApplyFloor`; las paredes reutilizan ese estado).

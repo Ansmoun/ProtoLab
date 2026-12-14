@@ -34,6 +34,7 @@ typedef struct {
     Vector3 c;
     Vector3 half;
     float r;
+    float bound; // radio que la contiene (rechazo rapido luz-shape)
     Vector3 pts[RL3D_MAX_SHADOW_PTS];
     int nPts;
 } RLShadow;
@@ -46,7 +47,18 @@ void RL3D_AddShadowPoints(const Vector3 *pts, int n)
     if (nShadows >= RL3D_MAX_SHADOWS) return;
     RLShadow *s = &shadows[nShadows++];
     *s = (RLShadow){ .type = 2, .nPts = n };
-    for (int i = 0; i < n; i++) s->pts[i] = pts[i];
+    float cx = 0, cy = 0, cz = 0;
+    for (int i = 0; i < n; i++) {
+        s->pts[i] = pts[i];
+        cx += pts[i].x; cy += pts[i].y; cz += pts[i].z;
+    }
+    s->c = (Vector3){ cx / n, cy / n, cz / n };
+    s->bound = 0;
+    for (int i = 0; i < n; i++) {
+        float dx = pts[i].x - s->c.x, dy = pts[i].y - s->c.y, dz = pts[i].z - s->c.z;
+        float d = sqrtf(dx * dx + dy * dy + dz * dz);
+        if (d > s->bound) s->bound = d;
+    }
 }
 
 void RL3D_AddShadowModel(Model model, Vector3 pos)
@@ -90,7 +102,7 @@ static int staticsBaked;
 // paredes que reciben luz: mismo charco que el suelo, en el plano del muro
 typedef struct {
     Vector3 a, b, dir, n; // base, direccion unitaria y normal (lado iluminado)
-    float len, h;
+    float len, h, cs;     // cs = celda de la pared (2x la del suelo: coste/4)
     int cu, cv;           // dimension de la rejilla en celdas (u = largo, v = alto)
     RLGrid grid;
     unsigned char *rgba, *shadowF, *stL, *stR, *stG, *stB;
@@ -106,6 +118,7 @@ static int nWalls;
 
 static void wall_free(RLWall *w);
 static void wall_bake_statics(RLWall *w);
+static void raster_floor_shadows(RLLight *l, float eff);
 
 static float darkness_of(Color c)
 {
@@ -433,25 +446,20 @@ void RL3D_ApplyFloor(void)
         if (l->isStatic) continue;          // horneada: coste por frame CERO
 
         apply_anchor(l);
+        float eff = RLC_Effective(l, t);
+        memset(shadowF, 255, gw * gh); // SOMBRAS DE ESTA LUZ (por luz: colores)
+        raster_floor_shadows(l, eff);
         RLC_SplatInfo si = {
             .cx = (l->x - minX) / cellSize - 0.5f,
             .cy = (l->z - minZ) / cellSize - 0.5f,
             .r = l->radius * RLC_Flicker(l, t) / cellSize,
             .dy = l->y / cellSize,
             .type = l->type, .dirx = l->dirx, .diry = l->diry, .cosAp = cosf(l->aperture),
-            .color = l->color, .intensity = RLC_Effective(l, t),
+            .color = l->color, .intensity = eff,
             .ignoreOcc = !l->blocked, .selfR = l->selfR / cellSize,
+            .shadowF = shadowF,
         };
         RLC_Splat(&grid, &si);
-    }
-
-    for (int i = 0; i < gw * gh; i++) { // sombras horneadas en el lightmap (CPU)
-        unsigned char f = shadowF[i];
-        if (f < 255) {
-            grid.cr[i] = (unsigned char)((grid.cr[i] * f) / 255);
-            grid.cg[i] = (unsigned char)((grid.cg[i] * f) / 255);
-            grid.cb[i] = (unsigned char)((grid.cb[i] * f) / 255);
-        }
     }
     lightsTicked = 0;
 
@@ -478,13 +486,14 @@ void RL3D_ClearShadows(void) { nShadows = 0; }
 void RL3D_AddShadowBox(Vector3 center, Vector3 half)
 {
     if (nShadows >= RL3D_MAX_SHADOWS) return;
-    shadows[nShadows++] = (RLShadow){ .type = 0, .c = center, .half = half };
+    shadows[nShadows++] = (RLShadow){ .type = 0, .c = center, .half = half,
+        .bound = sqrtf(half.x*half.x + half.y*half.y + half.z*half.z) };
 }
 
 void RL3D_AddShadowSphere(Vector3 center, float radius)
 {
     if (nShadows >= RL3D_MAX_SHADOWS) return;
-    shadows[nShadows++] = (RLShadow){ .type = 1, .c = center, .r = radius };
+    shadows[nShadows++] = (RLShadow){ .type = 1, .c = center, .r = radius, .bound = radius };
 }
 
 // extrae los puntos de la silueta de un shape en el mundo (caja: 8 esquinas,
@@ -651,14 +660,16 @@ static void fill_hull_factor(Vector2 *h, int n, unsigned char f)
 }
 
 // sombras proyectadas planares (Blinn 1988) HORNEADAS en el lightmap: la
-// silueta del oclusor se proyecta desde la luz al suelo y se rasteriza en la
-// rejilla por CPU (como los decals horneados de PS2). Viaja DENTRO de la
-// textura del charco: cero rutas nuevas de GPU, identico en todo driver.
+// silueta del oclusor se proyecta desde la luz y se rasteriza en la rejilla
+// por CPU (como los decals horneados de PS2). POR LUZ: la sombra de cada luz
+// solo apaga a ESA luz (factor en shadowF que su splat multiplica) — con
+// varias luces de color, la sombra de una la pinta la otra (sombras de
+// colores emergen solas, la suma aditiva mezcla los charcos).
+// Avanza ADEMAS los relojes de luz (tick del frame): la sombra usa la
+// intensidad del MISMO frame (sin parpadeo fantasma durante flicker/strobe).
 void RL3D_ApplyShadows(Camera cam)
 {
     (void)cam;
-    memset(shadowF, 255, gw * gh);
-    float t = (float)GetTime();
     float dt = GetFrameTime();
     lightsTicked = 1; // ApplyFloor no vuelve a tick: sombra y luz del MISMO frame
 
@@ -667,45 +678,55 @@ void RL3D_ApplyShadows(Camera cam)
         if (!l->active) continue;
         RLC_Tick(l, dt);
         apply_anchor(l);
-        if (l->isStatic) continue; // horneada: no proyecta sombras por frame
-        float eff = RLC_Effective(l, t);
-        if (eff <= 0.02f) continue;
-        Vector3 lp = { l->x, l->y, l->z };
-        unsigned char coreF = (unsigned char)((1.0f - 0.88f * eff) * 255.0f);
-        unsigned char penF = (unsigned char)((1.0f - 0.47f * eff) * 255.0f);
+    }
+}
 
-        for (int si = 0; si < nShadows; si++) {
-            RLShadow *s = &shadows[si];
-            Vector2 raw[40], hull[40];
-            int n = 0;
-            Vector3 pts3[40];
-            int np = shape_points(s, lp, pts3);
-            for (int i = 0; i < np; i++) {
-                Vector2 q;
-                if (project_ground(pts3[i], lp, &q) && n < 40) raw[n++] = q;
-            }
-            int m = hull2d(raw, n, hull);
-            if (m < 3) continue;
+// rechazo rapido luz-shape: si no puede alcanzarlo, ni proyecta
+static bool shape_in_range(const RLShadow *s, Vector3 lp, float radius)
+{
+    float dx = s->c.x - lp.x, dy = s->c.y - lp.y, dz = s->c.z - lp.z;
+    return sqrtf(dx * dx + dy * dy + dz * dz) <= radius + s->bound;
+}
 
-            // penumbra: hull expandido >= 1.5 celdas desde el centroide
-            Vector2 wide[40];
-            float cx = 0, cz = 0;
-            for (int i = 0; i < m; i++) { cx += hull[i].x; cz += hull[i].y; }
-            cx /= m; cz /= m;
-            for (int i = 0; i < m; i++) {
-                float dx = hull[i].x - cx, dz = hull[i].y - cz;
-                float dist = sqrtf(dx * dx + dz * dz);
-                if (dist < 1e-4f) { wide[i] = hull[i]; continue; }
-                // penumbra: 6% del radio del hull, minimo 1.5 celdas
-                float e = 1.0f + ((0.06f * dist > 1.5f * cellSize)
-                                      ? 0.06f
-                                      : 1.5f * cellSize / dist);
-                wide[i].x = cx + dx * e;
-                wide[i].y = cz + dz * e;
-            }
-            fill_hull_factor(wide, m, penF);
-            fill_hull_factor(hull, m, coreF);
+// rasteriza las sombras DE UNA LUZ sobre el suelo (shadowF global)
+static void raster_floor_shadows(RLLight *l, float eff)
+{
+    Vector3 lp = { l->x, l->y, l->z };
+    unsigned char coreF = (unsigned char)((1.0f - 0.88f * eff) * 255.0f);
+    unsigned char penF = (unsigned char)((1.0f - 0.47f * eff) * 255.0f);
+
+    for (int si = 0; si < nShadows; si++) {
+        RLShadow *s = &shadows[si];
+        if (!shape_in_range(s, lp, l->radius)) continue;
+        Vector2 raw[40], hull[40];
+        int n = 0;
+        Vector3 pts3[40];
+        int np = shape_points(s, lp, pts3);
+        for (int i = 0; i < np; i++) {
+            Vector2 q;
+            if (project_ground(pts3[i], lp, &q) && n < 40) raw[n++] = q;
         }
+        int m = hull2d(raw, n, hull);
+        if (m < 3) continue;
+
+        // penumbra: hull expandido >= 1.5 celdas desde el centroide
+        Vector2 wide[40];
+        float cx = 0, cz = 0;
+        for (int i = 0; i < m; i++) { cx += hull[i].x; cz += hull[i].y; }
+        cx /= m; cz /= m;
+        for (int i = 0; i < m; i++) {
+            float dx = hull[i].x - cx, dz = hull[i].y - cz;
+            float dist = sqrtf(dx * dx + dz * dz);
+            if (dist < 1e-4f) { wide[i] = hull[i]; continue; }
+            // penumbra: 6% del radio del hull, minimo 1.5 celdas
+            float e = 1.0f + ((0.06f * dist > 1.5f * cellSize)
+                                  ? 0.06f
+                                  : 1.5f * cellSize / dist);
+            wide[i].x = cx + dx * e;
+            wide[i].y = cz + dz * e;
+        }
+        fill_hull_factor(wide, m, penF);
+        fill_hull_factor(hull, m, coreF);
     }
 }
 
@@ -743,9 +764,10 @@ void RL3D_AddWall(Vector3 a, Vector3 b, float h)
     w->len = len;
     w->dir = (Vector3){ dx / len, 0, dz / len };
     w->n = (Vector3){ -w->dir.z, 0, w->dir.x }; // lado iluminado: izquierda de A->B
-    w->cu = (int)(len / cellSize);
+    w->cs = cellSize * 2.0f; // celdas de pared 2x las del suelo: 4x menos coste
+    w->cu = (int)(len / w->cs);
     if (w->cu < 1) w->cu = 1;
-    w->cv = (int)(h / cellSize);
+    w->cv = (int)(h / w->cs);
     if (w->cv < 1) w->cv = 1;
 
     RLC_InitGrid(&w->grid, w->cu, w->cv);
@@ -769,11 +791,16 @@ void RL3D_AddWall(Vector3 a, Vector3 b, float h)
     w->quad = GenMeshPlane(len, h, 1, 1);
     w->mat = LoadMaterialDefault();
 
-    // local: plano en XZ (x = largo, z = alto invertido) -> vertical en XY
+    // local: plano en XZ (x = largo, z = alto invertido) -> vertical en XY.
+    // el quad se despega RL3D_WALL_EPS hacia el lado iluminado para ganar el
+    // depth test contra la geometria del muro (si queda DENTRO del cubo del
+    // muro, el depth test lo rechaza y la luz de la pared no se ve)
     float ang = atan2f(-w->dir.z, w->dir.x);
     Matrix rx = MatrixRotateX(PI / 2.0f);
     Matrix ry = MatrixRotateY(ang);
-    Matrix t = MatrixTranslate((a.x + b.x) / 2, h / 2, (a.z + b.z) / 2);
+    Matrix t = MatrixTranslate(
+        (a.x + b.x) / 2 + w->n.x * RL3D_WALL_EPS, h / 2,
+        (a.z + b.z) / 2 + w->n.z * RL3D_WALL_EPS);
     w->xform = MatrixMultiply(t, MatrixMultiply(ry, rx));
     nWalls++;
 }
@@ -785,7 +812,7 @@ void RL3D_ClearWalls(void)
 }
 
 // charco de una luz sobre la pared (misma matematica de caida que el suelo)
-static void splat_wall(RLWall *w, RLLight *l, float eff, float t)
+static void splat_wall(RLWall *w, RLLight *l, float eff, float t, bool splatShadow)
 {
     float r = l->radius * RLC_Flicker(l, t);
     if (r <= 0.01f || eff <= 0.0f) return;
@@ -795,22 +822,25 @@ static void splat_wall(RLWall *w, RLLight *l, float eff, float t)
     float uL = (l->x - w->a.x) * w->dir.x + (l->z - w->a.z) * w->dir.z;
     float vL = l->y;
 
-    float rc = r / cellSize;
-    float sLc = sL / cellSize;
+    float rc = r / w->cs;
+    float sLc = sL / w->cs;
     float rr = rc * rc;
-    int u0 = (int)(uL / cellSize - rc); if (u0 < 0) u0 = 0;
-    int u1 = (int)(uL / cellSize + rc) + 1; if (u1 > w->cu) u1 = w->cu;
-    int v0 = (int)(vL / cellSize - rc); if (v0 < 0) v0 = 0;
-    int v1 = (int)(vL / cellSize + rc) + 1; if (v1 > w->cv) v1 = w->cv;
+    float uLc = uL / w->cs;
+    float vLc = vL / w->cs;
+    int u0 = (int)(uLc - rc); if (u0 < 0) u0 = 0;
+    int u1 = (int)(uLc + rc) + 1; if (u1 > w->cu) u1 = w->cu;
+    int v0 = (int)(vLc - rc); if (v0 < 0) v0 = 0;
+    int v1 = (int)(vLc + rc) + 1; if (v1 > w->cv) v1 = w->cv;
 
     for (int v = v0; v < v1; v++) {
-        float dv = (float)v + 0.5f - vL / cellSize;
+        float dv = (float)v + 0.5f - vLc;
         int row = v * w->cu;
         for (int u = u0; u < u1; u++) {
-            float du = (float)u + 0.5f - uL / cellSize;
+            float du = (float)u + 0.5f - uLc;
             float d2 = du * du + dv * dv + sLc * sLc;
             if (d2 >= rr) continue;
             float val = (1.0f - sqrtf(d2) / rc) * eff;
+            if (w->shadowF && splatShadow) val *= (float)w->shadowF[row + u] / 255.0f;
             if (val <= 0.0f) continue;
             int i = row + u;
             int vl = (int)(val * 255.0f);
@@ -843,7 +873,7 @@ static void wall_bake_statics(RLWall *w)
         if (!l->active || !l->isStatic) continue;
         RLLight tmp = *l;
         tmp.flicker = 0; // horneado neutro: sin estilo ni flicker
-        splat_wall(w, &tmp, l->intensity, 0.0f);
+        splat_wall(w, &tmp, l->intensity, 0.0f, false);
     }
     memcpy(w->stL, w->grid.level, n);
     memcpy(w->stR, w->grid.cr, n);
@@ -867,8 +897,8 @@ static int project_wall(RLWall *w, Vector3 p, Vector3 lp, Vector2 *out)
     float qx = lp.x + (p.x - lp.x) * k;
     float qy = lp.y + (p.y - lp.y) * k;
     float qz = lp.z + (p.z - lp.z) * k;
-    out->x = ((qx - w->a.x) * w->dir.x + (qz - w->a.z) * w->dir.z) / cellSize;
-    out->y = qy / cellSize;
+    out->x = ((qx - w->a.x) * w->dir.x + (qz - w->a.z) * w->dir.z) / w->cs;
+    out->y = qy / w->cs;
     return 1;
 }
 
@@ -894,6 +924,57 @@ static void wall_pack(RLWall *w)
     }
 }
 
+// alcanza esta luz a esta pared? (rechazo rapido antes de rasterizar)
+static bool wall_in_range(RLWall *w, RLLight *l)
+{
+    float r = l->radius * 1.3f; // margen por flicker
+    float sL = (l->x - w->a.x) * w->n.x + (l->z - w->a.z) * w->n.z;
+    if (sL <= 0.05f || sL > r) return false;
+    float uL = (l->x - w->a.x) * w->dir.x + (l->z - w->a.z) * w->dir.z;
+    if (uL < -r || uL > w->len + r) return false;
+    if (l->y < -r || l->y > w->h + r) return false;
+    return true;
+}
+
+// rasteriza las sombras DE UNA LUZ sobre el plano de esta pared
+static void raster_wall_shadows(RLWall *w, RLLight *l, float eff)
+{
+    Vector3 lp = { l->x, l->y, l->z };
+    unsigned char coreF = (unsigned char)((1.0f - 0.88f * eff) * 255.0f);
+    unsigned char penF = (unsigned char)((1.0f - 0.47f * eff) * 255.0f);
+
+    for (int si = 0; si < nShadows; si++) {
+        RLShadow *s = &shadows[si];
+        if (!shape_in_range(s, lp, l->radius)) continue;
+        Vector3 pts3[40];
+        int np = shape_points(s, lp, pts3);
+        Vector2 raw[40], hull[40];
+        int n = 0;
+        for (int i = 0; i < np; i++) {
+            Vector2 q;
+            if (project_wall(w, pts3[i], lp, &q) && n < 40) raw[n++] = q;
+        }
+        int m = hull2d(raw, n, hull);
+        if (m < 3) continue;
+
+        // penumbra: hull expandido >= 1.5 celdas desde el centroide
+        Vector2 wide[40];
+        float cx = 0, cz = 0;
+        for (int i = 0; i < m; i++) { cx += hull[i].x; cz += hull[i].y; }
+        cx /= m; cz /= m;
+        for (int i = 0; i < m; i++) {
+            float dx = hull[i].x - cx, dz = hull[i].y - cz;
+            float dist = sqrtf(dx * dx + dz * dz);
+            if (dist < 1e-4f) { wide[i] = hull[i]; continue; }
+            float e = 1.0f + ((0.06f * dist > 1.5f) ? 0.06f : 1.5f / dist);
+            wide[i].x = cx + dx * e;
+            wide[i].y = cz + dz * e;
+        }
+        fill_hull_factor_buf(w->shadowF, w->cu, w->cv, w->cov, wide, m, penF, 0, 0, 1.0f);
+        fill_hull_factor_buf(w->shadowF, w->cu, w->cv, w->cov, hull, m, coreF, 0, 0, 1.0f);
+    }
+}
+
 void RL3D_ApplyWalls(void)
 {
     if (nWalls == 0) return;
@@ -903,54 +984,16 @@ void RL3D_ApplyWalls(void)
         RLWall *w = &walls[wi];
         RLC_Frame(&w->grid);
 
-        // 1) sombras proyectadas de los shapes sobre el muro (CPU, como el suelo)
-        memset(w->shadowF, 255, w->cu * w->cv);
+        // 1+2) POR LUZ: sus sombras en el muro + su charco (sombras de colores)
         for (int li = 0; li < RL_MAX_LIGHTS; li++) {
             RLLight *l = &lights[li];
             if (!l->active || l->isStatic) continue;
             float eff = RLC_Effective(l, t);
             if (eff <= 0.02f) continue;
-            Vector3 lp = { l->x, l->y, l->z };
-            unsigned char coreF = (unsigned char)((1.0f - 0.88f * eff) * 255.0f);
-            unsigned char penF = (unsigned char)((1.0f - 0.47f * eff) * 255.0f);
-
-            for (int si = 0; si < nShadows; si++) {
-                RLShadow *s = &shadows[si];
-                Vector3 pts3[40];
-                int np = shape_points(s, lp, pts3);
-                Vector2 raw[40], hull[40];
-                int n = 0;
-                for (int i = 0; i < np; i++) {
-                    Vector2 q;
-                    if (project_wall(w, pts3[i], lp, &q) && n < 40) raw[n++] = q;
-                }
-                int m = hull2d(raw, n, hull);
-                if (m < 3) continue;
-
-                // penumbra: hull expandido >= 1.5 celdas desde el centroide
-                Vector2 wide[40];
-                float cx = 0, cz = 0;
-                for (int i = 0; i < m; i++) { cx += hull[i].x; cz += hull[i].y; }
-                cx /= m; cz /= m;
-                for (int i = 0; i < m; i++) {
-                    float dx = hull[i].x - cx, dz = hull[i].y - cz;
-                    float dist = sqrtf(dx * dx + dz * dz);
-                    if (dist < 1e-4f) { wide[i] = hull[i]; continue; }
-                    float e = 1.0f + ((0.06f * dist > 1.5f) ? 0.06f : 1.5f / dist);
-                    wide[i].x = cx + dx * e;
-                    wide[i].y = cz + dz * e;
-                }
-                fill_hull_factor_buf(w->shadowF, w->cu, w->cv, w->cov, wide, m, penF, 0, 0, 1.0f);
-                fill_hull_factor_buf(w->shadowF, w->cu, w->cv, w->cov, hull, m, coreF, 0, 0, 1.0f);
-            }
-        }
-
-        // 2) luz dinamica de cada luz activa
-        for (int li = 0; li < RL_MAX_LIGHTS; li++) {
-            RLLight *l = &lights[li];
-            if (!l->active || l->isStatic) continue;
-            float eff = RLC_Effective(l, t);
-            splat_wall(w, l, eff, t);
+            if (!wall_in_range(w, l)) continue;
+            memset(w->shadowF, 255, w->cu * w->cv);
+            raster_wall_shadows(w, l, eff);
+            splat_wall(w, l, eff, t, true);
         }
 
         // 3) base estatica horneada (max)
@@ -963,16 +1006,6 @@ void RL3D_ApplyWalls(void)
                     w->grid.cg[i] = w->stG[i];
                     w->grid.cb[i] = w->stB[i];
                 }
-            }
-        }
-
-        // 4) sombra multiplica el color del charco de la pared
-        for (int i = 0; i < w->cu * w->cv; i++) {
-            unsigned char f = w->shadowF[i];
-            if (f < 255) {
-                w->grid.cr[i] = (unsigned char)((w->grid.cr[i] * f) / 255);
-                w->grid.cg[i] = (unsigned char)((w->grid.cg[i] * f) / 255);
-                w->grid.cb[i] = (unsigned char)((w->grid.cb[i] * f) / 255);
             }
         }
 
