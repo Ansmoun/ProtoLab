@@ -64,7 +64,24 @@ void RL3D_SetBlocked(int id, bool blocked);
 void RL3D_CarveColumn(float x, float z, float w, float d);
 void RL3D_ClearOccluders(void);
 
+// Sombras proyectadas planares (Blinn 1988, tecnica 6a generacion): cada
+// shape se proyecta desde CADA luz activa al suelo y se dibuja como decal
+// oscuro con la GPU -> sombra con la forma real del objeto (la esfera
+// proyecta una elipse), nitida a resolucion de pantalla.
+#define RL3D_MAX_SHADOWS 32
+void RL3D_ClearShadows(void);
+void RL3D_AddShadowBox(Vector3 center, Vector3 half);
+void RL3D_AddShadowSphere(Vector3 center, float radius);
+
+#ifndef RL3D_BLOOM_THRESHOLD
+#define RL3D_BLOOM_THRESHOLD 120 // nivel del charco a partir del cual hay bloom
+#endif
+#ifndef RL3D_BLOOM_RADIUS
+#define RL3D_BLOOM_RADIUS 2 // radio del box blur separable (en celdas)
+#endif
+
 void RL3D_ApplyFloor(void);        // dentro de BeginMode3D, tras la escena
+void RL3D_ApplyShadows(Camera cam); // dentro de BeginMode3D, tras ApplyFloor
 void RL3D_ApplyGlows(Camera cam);  // dentro de BeginMode3D, tras ApplyFloor
 void RL3D_ApplyVeil(void);         // fuera de BeginMode3D (pantalla)
 

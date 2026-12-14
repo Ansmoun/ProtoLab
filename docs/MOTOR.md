@@ -113,6 +113,42 @@ volumétrico — el lightmap de baja resolución de Diablo, no bloques. Con
 su rastro se desvanece solo; una luz quieta mantiene su caída exacta porque
 el splat es de máximo por celda. Coste: un escalar por celda.
 
+## 5b. Sombras proyectadas planares (3D, Blinn 1988)
+
+La técnica de época (PS2/Xbox/GC): proyectar la **silueta** del oclusor desde
+la luz al plano del suelo y rasterizarla como decal oscuro multiplicativo.
+Doom, Baldur's Gate y los primeros 3D la usaron porque cuesta casi nada y da
+sombras con la FORMA REAL del objeto, no manchas.
+
+- Caja → sus 8 esquinas se proyectan al suelo (`k = l.y/(l.y-p.y)`), hull
+  convexo 2D (monotone chain) → abanico de `DrawTriangle3D` con
+  `BLEND_MULTIPLIED`: cuñas nítidas que rotan con la luz.
+- Esfera → el cono tangente luz-esfera corta el suelo en una elipse real
+  (círculo de silueta de 24 muestras proyectado), no un círculo fingido.
+- Penumbra barata: segundo decal del hull expandido 1.06× desde el centroide
+  (sombra suave de época, sin filtros).
+- La oscuridad del decal escala con la intensidad efectiva de la luz: luz
+  fuerte = sombra dura; luz apagándose = sombra que se disuelve.
+- Límite honesto (como en PS2): el decal solo oscurece zonas iluminadas y
+  vive en el plano del suelo; no sube por caras verticales.
+
+Coste: O(luces activas × shapes × ~24 proyecciones + hulls) por frame, cero
+texturas extra. API: `RL3D_ClearShadows/AddShadowBox/AddShadowSphere/
+ApplyShadows(cam)` (máx `RL3D_MAX_SHADOWS` 32).
+
+## 5c. Bloom (el neón sangra en el material)
+
+Godot/moderno en versión retro: dentro de la MISMA textura del charco (el
+bug de rlsw con dobles `UpdateTexture` obliga a 1 subida por frame).
+
+1. Umbral: celdas con `level > RL3D_BLOOM_THRESHOLD` aportan su color × exceso.
+2. Blur box separable con ventana corredera, radio `RL3D_BLOOM_RADIUS` (2
+   pasadas 1D en vez de un kernel 2D: O(n·R) en vez de O(n·R²)).
+3. Merge aditivo en el RGBA del pool antes de su única `UpdateTexture`: el
+   halo de neón se derrama sobre el material circundante.
+
+Coste: 2 buffers de bytes (gw×gh×3) + 3 pasadas lineales sobre la rejilla.
+
 ## 6. Presupuesto de coste (objetivo: muy muy ligero)
 
 | Operación | Coste |
@@ -121,6 +157,8 @@ el splat es de máximo por celda. Coste: un escalar por celda.
 | estela | 1 multiplicación por celda tocada |
 | cuantizado | 1 lookup por celda (solo si `SetQuality(n>0)`) |
 | empaquetado | 1 pasada lineal a un buffer RGBA pequeño (rejilla a baja res) |
+| sombras planares | proyecciones + hulls + triángulos decal (GPU rasteriza) |
+| bloom | 3 pasadas lineales sobre la rejilla (umbral + blur separable) |
 | por frame en GPU | 1 textura actualizada + 1 quad velo + N billboards |
 
 Sin shaders, sin render targets, sin sombras proyectadas por hardware. Todo

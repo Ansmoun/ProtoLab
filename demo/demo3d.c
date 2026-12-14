@@ -1,16 +1,16 @@
-// demo 3D de rlight3d — "el pedestal": prueba MINIMA de construccion de la
-// iluminacion 3D en una sala COMPLETAMENTE oscura. Muy pocos elementos para
+// demo 3D de rlight3d — "el pedestal" v0.5: prueba MINIMA de construccion de
+// la iluminacion 3D en una sala COMPLETAMENTE oscura. Muy pocos elementos para
 // que cada capacidad se lea sola:
 //   - UN emisor central sobre su pedestal: recorre sus efectos en fases
 //     largas y etiquetadas (fade-in, pulso, fluorescente, vela, strobe,
 //     apagon a negro total) — la telemetria nombra la fase
-//   - 4 pilares alrededor: sombras estaticas radiando desde la luz
-//   - 1 esfera que ORBITA la luz: su huella XZ se talla cada frame ->
-//     sombra rotatoria continua sobre el suelo y los pilares
-//   - el color del emisor se mantiene ~8 s (transicion de 1.2 s)
-// El glow es de tamano de objeto (no neblina) y la rejilla va al doble de
-// resolucion: nada de borrosidad añadida.
-// Sin sistemas especiales: AddTorch + Move/Fade/PlayStyle + CarveColumn.
+//   - 4 pilares y la esfera SON shadow casters: sombras proyectadas planares
+//     (Blinn 1988) con la forma real del objeto — la esfera proyecta una
+//     ELIPSE que rota y se estira al orbitar, los pilares cuñas nitidas
+//   - BLOOM: el neon del charco sangra sobre el material (umbral + blur en
+//     la rejilla) y el emisor lleva capas aditivas concentricas
+//   - la telemetria muestra el coste de CPU real del motor por frame
+// Sin sistemas especiales: AddTorch + Fade/PlayStyle + AddShadow*.
 //
 // Telemetria: F1 panel, F2 liberar FPS, F3 lightmap suave/bloques.
 // Uso: build/demo3d [--shot out.png n] [--t0 s] [--trail f] [--quality n]
@@ -70,7 +70,7 @@ static void draw_scene(void)
         DrawCube(p, 1.2f, 2.5f, 1.2f, (Color){ 72, 62, 54, 255 });
         DrawCubeWires(p, 1.2f, 2.5f, 1.2f, (Color){ 44, 38, 32, 255 });
     }
-    DrawCylinder((Vector3){ 0, 0.6f, 0 }, 0.45f, 0.55f, 1.2f, 10,
+    DrawCylinder((Vector3){ 0, 1.2f, 0 }, 0.45f, 0.55f, 2.4f, 10,
                  (Color){ 64, 58, 52, 255 });
 }
 
@@ -82,7 +82,7 @@ static void draw_emisor(float t, Color col)
     c.r = (unsigned char)(c.r * e);
     c.g = (unsigned char)(c.g * e);
     c.b = (unsigned char)(c.b * e);
-    DrawCube((Vector3){ 0, 1.6f, 0 }, 0.8f, 0.8f, 0.8f, c);
+    DrawCube((Vector3){ 0, 3.0f, 0 }, 0.8f, 0.8f, 0.8f, c);
 }
 
 // fase actual del ciclo de efectos (0..5) y su nombre
@@ -124,22 +124,23 @@ int main(int argc, char **argv)
     }
 
     InitWindow(W, H, "rlight3d - el pedestal (F1 telemetria)");
-    SetTargetFPS(60);
+    //vsync-off
+    SetTargetFPS(shot ? 60 : 0);          // en captura: cap 60 (GetTime real = t de captura)
 
     RL3D_Init(-13, -11, 13, 11, 288, (Color){ 0, 0, 0, 255 }); // sala oscura, doble resolucion
     if (quality > 0) RL3D_SetQuality(quality);
     if (trail > 0.0f) RL3D_SetTrail(trail);
     RL3D_SetVeil(1.0f); // el velo tapa el mundo; la luz se suma ENCIMA (charcos)
 
-    idLuz = RL3D_AddTorch((Vector3){ 0, 1.6f, 0 }, 12.0f,
+    idLuz = RL3D_AddTorch((Vector3){ 0, 3.0f, 0 }, 12.0f,
                           (Color){ 255, 255, 255, 255 }, 1.0f, 0.0f);
     RL3D_Get(idLuz)->selfR = 0.5f; // el emisor no se hace sombra a si mismo
     RL3D_SetOwner(idLuz, 1);
     RL3D_PlayStyle(idLuz, steady ? RL_STYLE_NORMAL : RL_STYLE_NORMAL, 12.0f);
 
     Camera cam = {
-        .position = (Vector3){ 8.5f, 8.0f, 10.5f },
-        .target = (Vector3){ 0.0f, 1.2f, 0.0f },
+        .position = (Vector3){ 9.0f, 7.5f, 11.0f },
+        .target = (Vector3){ 0.0f, 1.6f, 0.0f },
         .up = (Vector3){ 0.0f, 1.0f, 0.0f },
         .fovy = 45.0f,
         .projection = CAMERA_PERSPECTIVE,
@@ -147,6 +148,7 @@ int main(int argc, char **argv)
 
     RLTelemetry tl;
     RLT_Init(&tl);
+    tl.unlocked = 1; // vsync manda (F2 pone cap de 60)
     snprintf(tl.extra, 160, "1 emisor + 4 pilares + esfera orbital | F1 telemetria");
 
     Color col = { 255, 255, 255, 255 };
@@ -184,14 +186,16 @@ int main(int argc, char **argv)
 
         // esfera orbitando la luz: sombra rotatoria continua
         float orb = t * 6.2831f / 12.0f;
-        float sx = cosf(orb) * 6.5f, sz = sinf(orb) * 6.5f;
+        float sx = cosf(orb) * 5.0f, sz = sinf(orb) * 5.0f;
 
-        RL3D_ClearOccluders();
+        // sombras proyectadas (Blinn): los shapes se proyectan desde la luz
+        RL3D_ClearShadows();
         for (int i = 0; i < 4; i++)
-            RL3D_CarveColumn(pilar[i][0] - 0.6f, pilar[i][1] - 0.6f, 1.2f, 1.2f);
-        RL3D_CarveColumn(-0.27f, -0.27f, 0.54f, 0.54f); // pedestal + emisor
+            RL3D_AddShadowBox((Vector3){ pilar[i][0], 1.25f, pilar[i][1] },
+                              (Vector3){ 0.6f, 1.25f, 0.6f });
+        RL3D_AddShadowBox((Vector3){ 0, 1.2f, 0 }, (Vector3){ 0.5f, 1.2f, 0.5f });
         if (!noorb)
-            RL3D_CarveColumn(sx - 0.55f, sz - 0.55f, 1.1f, 1.1f);
+            RL3D_AddShadowSphere((Vector3){ sx, 1.0f, sz }, 0.9f);
 
         BeginDrawing();
             ClearBackground(BLACK);
@@ -199,19 +203,22 @@ int main(int argc, char **argv)
                 draw_scene(); // queda bajo el velo: sala oscura
             EndMode3D();
             RL3D_ApplyVeil(); // tapa el mundo (ambient 0 -> negro opaco)
+            double t0c = GetTime();
             BeginMode3D(cam);
-                RL3D_ApplyFloor(); // charco aditivo SOBRE la sala negra
+                RL3D_ApplyFloor(); // charco aditivo + bloom SOBRE la sala negra
+                RL3D_ApplyShadows(cam); // decals proyectados (Blinn) sobre el charco
                 if (!noorb) {
-                    DrawSphere((Vector3){ sx, 0.9f, sz }, 0.9f,
+                    DrawSphere((Vector3){ sx, 1.0f, sz }, 0.9f,
                                (Color){ 30, 32, 38, 255 });
-                    DrawSphereWires((Vector3){ sx, 0.9f, sz }, 0.9f, 6, 8,
+                    DrawSphereWires((Vector3){ sx, 1.0f, sz }, 0.9f, 6, 8,
                                     (Color){ 70, 74, 84, 255 });
                 }
-                RL3D_ApplyGlows(cam); // halo de presencia (tamano de objeto)
+                RL3D_ApplyGlows(cam); // neon por capas aditivas
                 draw_emisor(t, col);
             EndMode3D();
-            snprintf(tl.extra, 160, "fase: %s  | esfera ang=%.0fdeg  t=%.0f/24 s",
-                     nombre_fase(fase), orb * 57.2958f, ph);
+            float cpuMs = (float)(GetTime() - t0c) * 1000.0f;
+            snprintf(tl.extra, 160, "fase: %s  | cpu motor: %.2f ms  | t=%.0f/24 s",
+                     nombre_fase(fase), cpuMs, ph);
             RLT_Update(&tl, 1, 288);
         EndDrawing();
 

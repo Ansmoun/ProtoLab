@@ -19,9 +19,20 @@ static Texture2D pool;
 static Texture2D grad;
 static Mesh plane;
 static Material mat;
+static unsigned char *bloomA, *bloomB; // planos RGB del bloom (blur separable)
 static int smooth;
 static float veilFrac;
 static RLLight lights[RL_MAX_LIGHTS];
+
+// formas que proyectan sombra (Blinn): se re-proyectan por luz cada frame
+typedef struct {
+    int type; // 0 = caja (AABB), 1 = esfera
+    Vector3 c;
+    Vector3 half;
+    float r;
+} RLShadow;
+static RLShadow shadows[RL3D_MAX_SHADOWS];
+static int nShadows;
 
 static float darkness_of(Color c)
 {
@@ -60,6 +71,10 @@ void RL3D_Init(float ax, float az, float bx, float bz, int cells, Color amb)
     mat = LoadMaterialDefault();
     SetMaterialTexture(&mat, MATERIAL_MAP_DIFFUSE, pool);
 
+    bloomA = (unsigned char *)calloc(gw * gh, 3);
+    bloomB = (unsigned char *)calloc(gw * gh, 3);
+    nShadows = 0;
+
     grad = RLC_GenGradient(quality);
     for (int i = 0; i < RL_MAX_LIGHTS; i++) lights[i] = (RLLight){0};
 }
@@ -72,7 +87,10 @@ void RL3D_Shutdown(void)
     UnloadTexture(grad);
     RLC_FreeGrid(&grid);
     free(rgba);
+    free(bloomA);
+    free(bloomB);
     rgba = 0;
+    bloomA = bloomB = 0;
     pool.id = 0;
     grad.id = 0;
 }
@@ -221,6 +239,8 @@ void RL3D_ClearOccluders(void)
     RLC_ClearOcc(&grid);
 }
 
+static void apply_bloom(void);
+
 void RL3D_ApplyFloor(void)
 {
     float t = (float)GetTime();
@@ -246,6 +266,7 @@ void RL3D_ApplyFloor(void)
 
     RLC_Quantize(&grid, quality);
     RLC_PackGlow(&grid, rgba, RL3D_POOL_GAIN);
+    apply_bloom(); // el bloom se SUMA dentro del rgba del pool (1 textura, 1 upload)
     UpdateTexture(pool, rgba);
 
     SetMaterialTexture(&mat, MATERIAL_MAP_DIFFUSE, pool);
@@ -254,6 +275,208 @@ void RL3D_ApplyFloor(void)
             minX + (float)gw * cellSize / 2, 0.04f,
             minZ + (float)gh * cellSize / 2));
     EndBlendMode();
+}
+
+// ---- sombras proyectadas planares (Blinn 1988) -----------------------------
+
+void RL3D_ClearShadows(void) { nShadows = 0; }
+
+void RL3D_AddShadowBox(Vector3 center, Vector3 half)
+{
+    if (nShadows >= RL3D_MAX_SHADOWS) return;
+    shadows[nShadows++] = (RLShadow){ .type = 0, .c = center, .half = half };
+}
+
+void RL3D_AddShadowSphere(Vector3 center, float radius)
+{
+    if (nShadows >= RL3D_MAX_SHADOWS) return;
+    shadows[nShadows++] = (RLShadow){ .type = 1, .c = center, .r = radius };
+}
+
+// proyecta un punto del mundo al plano y=0 desde la luz (l arriba del punto)
+static int project_ground(Vector3 p, Vector3 l, Vector2 *out)
+{
+    if (p.y >= l.y - 0.05f) return 0; // encima de la luz: no proyecta
+    float k = l.y / (l.y - p.y);
+    out->x = l.x + (p.x - l.x) * k;
+    out->y = l.z + (p.z - l.z) * k;
+    return 1;
+}
+
+// hull convexo 2D (monotone chain); devuelve el numero de puntos del hull
+static int hull2d(Vector2 *pts, int n, Vector2 *out)
+{
+    if (n < 3) return 0;
+    for (int i = 1; i < n; i++)
+        if (pts[i].x < pts[0].x || (pts[i].x == pts[0].x && pts[i].y < pts[0].y)) {
+            Vector2 t = pts[0]; pts[0] = pts[i]; pts[i] = t;
+        }
+    // orden por angulo respecto a pts[0]
+    for (int i = 1; i < n; i++)
+        for (int j = i + 1; j < n; j++) {
+            float ay = pts[i].y - pts[0].y, ax = pts[i].x - pts[0].x;
+            float by = pts[j].y - pts[0].y, bx = pts[j].x - pts[0].x;
+            float cross = ax * by - ay * bx;
+            if (cross < 0 || (cross == 0 && ax * ax + ay * ay > bx * bx + by * by)) {
+                Vector2 t = pts[i]; pts[i] = pts[j]; pts[j] = t;
+            }
+        }
+    int m = 0;
+    for (int i = 0; i < n; i++) {
+        while (m >= 2) {
+            Vector2 a = out[m - 2], b = out[m - 1];
+            if ((b.x - a.x) * (pts[i].y - a.y) - (b.y - a.y) * (pts[i].x - a.x) <= 0) m--;
+            else break;
+        }
+        out[m++] = pts[i];
+    }
+    return m;
+}
+
+// dibuja un hull como abanico de triangulos con blend multiplicativo
+static void draw_hull_decal(Vector2 *hull, int n, float y, Color c)
+{
+    if (n < 3) return;
+    Vector3 v[40];
+    for (int i = 0; i < n; i++) v[i] = (Vector3){ hull[i].x, y, hull[i].y };
+    for (int i = 1; i < n - 1; i++)
+        DrawTriangle3D(v[0], v[i], v[i + 1], c);
+}
+
+void RL3D_ApplyShadows(Camera cam)
+{
+    (void)cam;
+    if (nShadows <= 0) return;
+    float t = (float)GetTime();
+
+    BeginBlendMode(BLEND_MULTIPLIED);
+    for (int li = 0; li < RL_MAX_LIGHTS; li++) {
+        RLLight *l = &lights[li];
+        if (!l->active) continue;
+        float eff = RLC_Effective(l, t);
+        if (eff <= 0.02f) continue;
+        Vector3 lp = { l->x, l->y, l->z };
+        float f = 1.0f - 0.88f * eff; // luz mas intensa -> decal mas oscuro
+
+        for (int si = 0; si < nShadows; si++) {
+            RLShadow *s = &shadows[si];
+            Vector2 raw[40], hull[40];
+            int n = 0;
+            if (s->type == 0) {
+                for (int cx = -1; cx <= 1; cx += 2)
+                    for (int cy = 0; cy <= 1; cy++)
+                        for (int cz = -1; cz <= 1; cz += 2) {
+                            Vector3 p = { s->c.x + cx * s->half.x,
+                                          s->c.y + (cy ? s->half.y : -s->half.y),
+                                          s->c.z + cz * s->half.z };
+                            Vector2 q;
+                            if (project_ground(p, lp, &q) && n < 40) raw[n++] = q;
+                        }
+            } else {
+                // silueta de la esfera vista desde la luz -> cono -> conica
+                Vector3 v = { s->c.x - lp.x, s->c.y - lp.y, s->c.z - lp.z };
+                float d = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+                if (d <= s->r + 0.05f) continue; // luz dentro de la esfera
+                Vector3 vh = { v.x / d, v.y / d, v.z / d };
+                Vector3 a = (fabsf(vh.y) < 0.9f)
+                                ? (Vector3){ vh.z, 0, -vh.x }
+                                : (Vector3){ 1, 0, 0 };
+                {
+                    float al = sqrtf(a.x * a.x + a.z * a.z);
+                    a.x /= al; a.z /= al;
+                }
+                Vector3 b = { vh.y * a.z - vh.z * a.y,
+                              vh.z * a.x - vh.x * a.z,
+                              vh.x * a.y - vh.y * a.x };
+                float k = -s->r / d;
+                float w = s->r * sqrtf(1.0f - (s->r / d) * (s->r / d));
+                for (int i = 0; i < 24; i++) {
+                    float th = 6.2831f * (float)i / 24.0f;
+                    Vector3 u = { k * vh.x + w * (cosf(th) * a.x + sinf(th) * b.x),
+                                  k * vh.y + w * (cosf(th) * a.y + sinf(th) * b.y),
+                                  k * vh.z + w * (cosf(th) * a.z + sinf(th) * b.z) };
+                    Vector3 p = { s->c.x + s->r * u.x, s->c.y + s->r * u.y,
+                                  s->c.z + s->r * u.z };
+                    Vector2 q;
+                    if (project_ground(p, lp, &q) && n < 40) raw[n++] = q;
+                }
+            }
+            int m = hull2d(raw, n, hull);
+            if (m < 3) continue;
+
+            // penumbra: hull expandido desde el centroide, multiplico suave
+            Vector2 wide[40];
+            float cx = 0, cz = 0;
+            for (int i = 0; i < m; i++) { cx += hull[i].x; cz += hull[i].y; }
+            cx /= m; cz /= m;
+            for (int i = 0; i < m; i++) {
+                wide[i].x = cx + (hull[i].x - cx) * 1.06f;
+                wide[i].y = cz + (hull[i].y - cz) * 1.06f;
+            }
+            unsigned char pc = (unsigned char)(255 - 120 * eff);
+            draw_hull_decal(wide, m, 0.07f, (Color){ pc, pc, pc, 255 });
+            unsigned char cc = (unsigned char)(f * 255.0f);
+            draw_hull_decal(hull, m, 0.07f, (Color){ cc, cc, cc, 255 });
+        }
+    }
+    EndBlendMode();
+}
+
+// ---- bloom: umbral + box blur separable en la rejilla ----------------------
+
+static void apply_bloom(void)
+{
+    int n = gw * gh;
+    int thr = RL3D_BLOOM_THRESHOLD;
+
+    for (int i = 0; i < n; i++) {
+        float k = (grid.level[i] > thr)
+                      ? (float)(grid.level[i] - thr) / (255.0f - thr)
+                      : 0.0f;
+        bloomA[i * 3 + 0] = (unsigned char)(grid.cr[i] * k);
+        bloomA[i * 3 + 1] = (unsigned char)(grid.cg[i] * k);
+        bloomA[i * 3 + 2] = (unsigned char)(grid.cb[i] * k);
+    }
+
+    // blur separable, radio RL3D_BLOOM_RADIUS (ventana corredera)
+    int R = RL3D_BLOOM_RADIUS;
+    for (int y = 0; y < gh; y++) {
+        int row = y * gw;
+        int sum[3] = { 0, 0, 0 };
+        for (int dx = -R; dx <= R; dx++) {
+            int xx = dx < 0 ? 0 : (dx >= gw ? gw - 1 : dx);
+            for (int c = 0; c < 3; c++) sum[c] += bloomA[(row + xx) * 3 + c];
+        }
+        for (int x = 0; x < gw; x++) {
+            int div = 2 * R + 1;
+            for (int c = 0; c < 3; c++) bloomB[(row + x) * 3 + c] = (unsigned char)(sum[c] / div);
+            int xi = x - R < 0 ? 0 : x - R;
+            int xo = x + R >= gw ? gw - 1 : x + R;
+            for (int c = 0; c < 3; c++) sum[c] += bloomA[(row + xo) * 3 + c] - bloomA[(row + xi) * 3 + c];
+        }
+    }
+    for (int x = 0; x < gw; x++) {
+        int sum[3] = { 0, 0, 0 };
+        for (int dy = -R; dy <= R; dy++) {
+            int yy = dy < 0 ? 0 : (dy >= gh ? gh - 1 : dy);
+            for (int c = 0; c < 3; c++) sum[c] += bloomB[(yy * gw + x) * 3 + c];
+        }
+        for (int y = 0; y < gh; y++) {
+            int div = 2 * R + 1;
+            for (int c = 0; c < 3; c++) bloomA[(y * gw + x) * 3 + c] = (unsigned char)(sum[c] / div);
+            int yi = y - R < 0 ? 0 : y - R;
+            int yo = y + R >= gh ? gh - 1 : y + R;
+            for (int c = 0; c < 3; c++) sum[c] += bloomB[(yo * gw + x) * 3 + c] - bloomB[(yi * gw + x) * 3 + c];
+        }
+    }
+
+    // merge aditivo dentro del rgba del pool (BLEND_ADDITIVE pondera con
+    // alpha=level, y el bloom vive donde level es alto: sale con ese peso)
+    for (int i = 0; i < n; i++)
+        for (int c = 0; c < 3; c++) {
+            int v = rgba[i * 4 + c] + bloomA[i * 3 + c];
+            rgba[i * 4 + c] = (unsigned char)((v > 255) ? 255 : v);
+        }
 }
 
 void RL3D_ApplyGlows(Camera cam)
@@ -267,10 +490,17 @@ void RL3D_ApplyGlows(Camera cam)
             float eff = RLC_Effective(l, t);
             if (eff <= 0.01f) continue;
             Color tint = l->color;
-            int a = (int)(eff * RL3D_GLOW * 255.0f);
-            tint.a = (unsigned char)((a > 255) ? 255 : a);
-            DrawBillboard(cam, grad,
-                          (Vector3){ l->x, l->y, l->z }, 2.0f * RL3D_GLOW_RADIUS, tint);
+            // neon por capas aditivas concentricas (bloom retro sin post-proceso)
+            const float capa[3] = { 1.0f, 2.4f, 4.6f };
+            const float alfa[3] = { 1.0f, 0.30f, 0.12f };
+            for (int k = 0; k < 3; k++) {
+                int a = (int)(eff * RL3D_GLOW * alfa[k] * 255.0f);
+                if (a <= 0) continue;
+                tint = l->color;
+                tint.a = (unsigned char)((a > 255) ? 255 : a);
+                DrawBillboard(cam, grad, (Vector3){ l->x, l->y, l->z },
+                              2.0f * RL3D_GLOW_RADIUS * capa[k], tint);
+            }
         }
     EndBlendMode();
 }

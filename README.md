@@ -70,10 +70,18 @@ RL3D_PlayStyle(id, RL_STYLE_FLUORESCENT, 12.0f);
 RL3D_Fade(id, 0.9f, 2.0f);
 RL3D_Get(id)->selfR = 0.65f; // el emisor no se hace sombra a si mismo
 RL3D_GLOW_RADIUS 1.4f;   // radio del halo de presencia (no neblina)
+RL3D_BLOOM_THRESHOLD 120; // nivel a partir del cual el neon sangra (bloom)
+RL3D_BLOOM_RADIUS 2;      // radio del blur del bloom (en celdas)
+
+// sombras proyectadas planares (Blinn 1988): forma real del objeto en el suelo
+RL3D_ClearShadows();                            // cada frame, antes de anadir
+RL3D_AddShadowBox(centro, semiejes);            // cubo/pilar -> cuñas nitidas
+RL3D_AddShadowSphere(centro, radio);            // esfera -> elipse proyectada
 
 BeginMode3D(cam);
     ...tu escena (suelo incluido)...
-    RL3D_ApplyFloor();      // charcos de luz aditivos con sombras y estela
+    RL3D_ApplyFloor();      // charcos de luz aditivos + bloom (1 textura)
+    RL3D_ApplyShadows(cam); // decals proyectados multiplicativos (opcional)
     RL3D_ApplyGlows(cam);   // billboards aditivos en cada luz (opcional)
 EndMode3D();
 RL3D_ApplyVeil();           // velo de oscuridad en pantalla
