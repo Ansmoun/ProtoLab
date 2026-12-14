@@ -77,7 +77,7 @@ int main(int argc, char **argv)
 
     RLTelemetry tl;
     RLT_Init(&tl);
-    snprintf(tl.extra, 160, "mueve el mouse: iluminas; rapido = estela");
+    snprintf(tl.extra[0], 160, "mueve el mouse: iluminas; rapido = estela");
 
     int f = 0;
     while (!WindowShouldClose()) {

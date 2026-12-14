@@ -298,11 +298,13 @@ int main(int argc, char **argv)
     RLT_Init(&tl);
     tl.visible = !quiet; // --quiet: sin panel (capturas de oro deterministas)
     tl.unlocked = 1; // vsync manda (F2 pone cap de 60)
-    snprintf(tl.extra, 160, "roja+azul (sombras de color) + horneada + anclada | F1");
+    snprintf(tl.extra[0], 160, "roja+azul (sombras de color) + horneada + anclada | F1");
+    snprintf(tl.help, 160, "F4 glow | F5 budget | F6 sala | F7 carga 60 luces");
 
     Color col = { 255, 255, 255, 255 };
     int prevFase = -1, prevSmooth = 1;
     int budgetOn = (bFull >= 0); // F5
+    int roomKey = (roomSel == 0) ? 1 : (roomSel == 1 ? 2 : 0); // F6: 0 -/1 O/2 E
     int f = 0;
     while (!WindowShouldClose()) {
         float t = shot ? (float)f / 60.0f + t0 : (float)GetTime() + t0;
@@ -355,9 +357,9 @@ int main(int argc, char **argv)
             else RL3D_SetLightBudget(RL_MAX_LIGHTS, 0);
         }
         if (IsKeyPressed(KEY_F6)) {
-            roomSel = (roomSel + 1) % 3;
-            if (roomSel == 1) RL3D_Room(-13.0f, -11.0f, 0.0f, 11.0f);
-            else if (roomSel == 2) RL3D_Room(0.0f, -11.0f, 13.0f, 11.0f);
+            roomKey = (roomKey + 1) % 3; // 0 sin sala, 1 oeste, 2 este
+            if (roomKey == 1) RL3D_Room(-13.0f, -11.0f, 0.0f, 11.0f);
+            else if (roomKey == 2) RL3D_Room(0.0f, -11.0f, 13.0f, 11.0f);
             else RL3D_ClearRoom();
         }
         if (IsKeyPressed(KEY_F7)) {
@@ -405,21 +407,25 @@ int main(int argc, char **argv)
             RL3DFrameStats st;
             RL3D_GetFrameStats(&st);
             float frameMs = GetFrameTime() * 1000.0f;
-            snprintf(tl.extra, 160,
+            snprintf(tl.extra[0], 160,
                      "fase: %s | LOD %d/%d/%d sala+%d celdas=%d",
                      nombre_fase(fase), st.full, st.mid, st.glow,
                      st.skippedRoom, st.splatCells);
             // desglose completo del frame en el tablon: motor por subsistema
             // y "resto" (GPU, swap/vsync). Si el resto domina, el cuello NO
             // es el motor.
-            snprintf(tl.extra2, 160,
-                     "motor %.2f ms: spl %.2f som %.2f pk %.2f sub %.2f mur %.2f glo %.2f vtx %.2f",
-                     cpuMs, st.splatMs, st.shadowMs, st.packMs, st.uploadMs,
-                     st.wallMs, st.glowMs, st.vertexMs);
-            snprintf(tl.extra3, 160,
-                     "resto (GPU+vsync): %.2f | F4 glow:%s F5 bud:%s F6 sala:%d F7 luz:%s",
-                     frameMs - cpuMs, noglows ? "OFF" : "ON",
-                     budgetOn ? "8+8" : "off", roomSel,
+            snprintf(tl.extra[1], 160,
+                     "motor %.2f ms | spl %.2f som %.2f pk %.2f",
+                     cpuMs, st.splatMs, st.shadowMs, st.packMs);
+            snprintf(tl.extra[2], 160,
+                     "sub %.2f mur %.2f glo %.2f vtx %.2f",
+                     st.uploadMs, st.wallMs, st.glowMs, st.vertexMs);
+            snprintf(tl.extra[3], 160,
+                     "resto (GPU+vsync): %.2f ms", frameMs - cpuMs);
+            snprintf(tl.extra[4], 160,
+                     "F4 glow:%s  F5 bud:%s  F6 sala:%s  F7 luz:%s",
+                     noglows ? "OFF" : "ON", budgetOn ? "8+8" : "off",
+                     roomKey == 1 ? "O" : (roomKey == 2 ? "E" : "-"),
                      nExtraIds ? "60" : "off");
             RLT_Update(&tl, 1, cells);
             DrawText(RLIGHT_VERSION, W - MeasureText(RLIGHT_VERSION, 16) - 12,

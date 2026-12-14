@@ -57,11 +57,6 @@ static float roomX0, roomZ0, roomX1, roomZ1;
 static RL3DFrameStats frameStats;
 static float fixedTime = -1.0f; // hook de verificacion: t < 0 = reloj real
 
-// bbox del bloom del frame: rastreado al splat-ear (O(1) por luz) en vez de
-// escanear la rejilla entera. Con estela (decay > 0) el halo puede sobrevivir
-// fuera del bbox actual -> fallback al escaneo exacto.
-static int bloomBx0, bloomBx1, bloomBy0, bloomBy1;
-
 // subida condicional: no re-subir a GPU si el RGBA empaquetado no cambio
 // (apagon con luz horneada estable: la subida de 280 KB/frame sale del frame)
 static unsigned char *rgbaPrev;
@@ -617,7 +612,6 @@ void RL3D_ApplyFloor(void)
 
     double tp = GetTime();
     RLC_Frame(&grid);
-    bloomBx0 = gw; bloomBx1 = -1; bloomBy0 = gh; bloomBy1 = -1;
     if (staticsBaked) { // luces estaticas: base horneada, max con lo dinamico
         int nc = gw * gh;
         for (int i = 0; i < nc; i++) {
@@ -626,13 +620,6 @@ void RL3D_ApplyFloor(void)
                 grid.cr[i] = stR[i];
                 grid.cg[i] = stG[i];
                 grid.cb[i] = stB[i];
-                if (stLevel[i] > RL3D_BLOOM_THRESHOLD) { // puede florecer bloom
-                    int x = i % gw, y = i / gw;
-                    if (x < bloomBx0) bloomBx0 = x;
-                    if (x > bloomBx1) bloomBx1 = x;
-                    if (y < bloomBy0) bloomBy0 = y;
-                    if (y > bloomBy1) bloomBy1 = y;
-                }
             }
         }
     }
@@ -656,10 +643,6 @@ void RL3D_ApplyFloor(void)
             continue; // su sala no es la activa: ni un splat fuera
         }
         frameStats.splatCells += (bx - ax) * (by - ay);
-        if (ax < bloomBx0) bloomBx0 = ax;
-        if (bx - 1 > bloomBx1) bloomBx1 = bx - 1;
-        if (ay < bloomBy0) bloomBy0 = ay;
-        if (by - 1 > bloomBy1) bloomBy1 = by - 1;
 
         double ts = GetTime();
         memset(shadowF, 255, gw * gh); // SOMBRAS DE ESTA LUZ (por luz: colores)
@@ -1402,25 +1385,20 @@ static void apply_bloom(void)
     }
 
     // blur separable SOLO en el bounding box del halo (el bloom vive junto a
-    // la luz; borrar 70k celdas por frame mataba al Celeron). El bbox viene
-    // RASTREADO del splat (O(1) por luz); con estela se escanea, porque el
-    // halo puede sobrevivir fuera del bbox de este frame.
+    // la luz; borrar 70k celdas por frame mataba al Celeron). Escaneo EXACTO:
+    // un bbox rastreado al splat-ear agranda la zona de blur (el splat es mas
+    // grande que el umbral) y salio MAS CARO medido (pack 0.59 -> 1.02 ms).
     int R = RL3D_BLOOM_RADIUS;
-    int bx0, bx1, by0, by1;
-    if (grid.decay > 0) {
-        bx0 = gw; bx1 = -1; by0 = gh; by1 = -1;
-        for (int y = 0; y < gh; y++)
-            for (int x = 0; x < gw; x++)
-                if (bloomA[(y * gw + x) * 3] | bloomA[(y * gw + x) * 3 + 1] |
-                    bloomA[(y * gw + x) * 3 + 2]) {
-                    if (x < bx0) bx0 = x;
-                    if (x > bx1) bx1 = x;
-                    if (y < by0) by0 = y;
-                    if (y > by1) by1 = y;
-                }
-    } else {
-        bx0 = bloomBx0; bx1 = bloomBx1; by0 = bloomBy0; by1 = bloomBy1;
-    }
+    int bx0 = gw, bx1 = -1, by0 = gh, by1 = -1;
+    for (int y = 0; y < gh; y++)
+        for (int x = 0; x < gw; x++)
+            if (bloomA[(y * gw + x) * 3] | bloomA[(y * gw + x) * 3 + 1] |
+                bloomA[(y * gw + x) * 3 + 2]) {
+                if (x < bx0) bx0 = x;
+                if (x > bx1) bx1 = x;
+                if (y < by0) by0 = y;
+                if (y > by1) by1 = y;
+            }
     if (bx1 < 0) return;
     bx0 -= R; bx1 += R; by0 -= R; by1 += R;
     if (bx0 < 0) bx0 = 0;
