@@ -60,6 +60,9 @@ v0.7.1. Toda decisión nueva se justifica contra esta lista:
 
 ## FASE 2 — Presupuesto de luces y culling (el frame escalable)
 
+> **COMPLETA en v0.8.0** (budget LOD + salas + tests de oro + perfilado +
+> freeze de API; contrato medido en MOTOR.md 5j; Celeron pendiente del admin).
+
 **Objetivo de optimización: que el coste NO crezca linealmente con el número
 de luces del nivel.** Hoy cada luz viva propaga completa; con 64 luces el
 Celeron cae. Esto es exactamente el problema que Quake 3 resolvió con el

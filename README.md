@@ -128,6 +128,7 @@ Tuning 3D (defines en rlight3d.h): `RL3D_POOL_GAIN` (fuerza del charco, 3.0),
 
 ```bash
 make test                  # prueba del nucleo sin ventana
+make test-golden           # FASE 2: tests de oro con GPU (captura + diff por pixel)
 make run2d && make run3d   # demos
 make shot2d && make shot3d # capturas headless (Xvfb) y sale
 ```
@@ -135,8 +136,10 @@ make shot2d && make shot3d # capturas headless (Xvfb) y sale
 Flags comunes: `--shot out.png [n]`, `--frames n`, `--quality n`, `--trail f`,
 `--scale f` (2D), `--quieto` (2D: luz estatica para ver el halo sin
 promediar). Demo 3D: `--t0 s` (desfase temporal), `--noblackout`, `--steady`,
-`--noorb` (quitar la esfera orbital). Telemetria en ambos demos: **F1** panel
-(FPS, ms por frame, luces), **F2** liberar los FPS, **F3** lightmap
+`--noorb` (quitar la esfera orbital), `--lights n` + `--budget f,m` +
+`--room 0|1` (FASE 2: carga, LOD y sala), `--quiet` (sin panel F1: captura
+determinista). Telemetria en ambos demos: **F1** panel (FPS, ms por frame,
+luces, LOD/sala en 3D), **F2** liberar los FPS, **F3** lightmap
 bilinear/bloques.
 
 Nota sandbox: con el renderer GL por software (rlsw) el PNG capturado sale
@@ -146,5 +149,6 @@ docs/ están corregidas.
 
 ## Estado
 
-Ver [ESTADO.md](ESTADO.md). PENDIENTE v0.5: sombras blob verticales en 3D,
-bake de lightmaps estáticos, curvas de atenuación, luz direccional/día-noche.
+Ver [ESTADO.md](ESTADO.md). Actual: **v0.8.0** — FASE 2 del
+[roadmap](docs/ROADMAP.md) completa (presupuesto de luces, culling por sala,
+tests de oro con GPU, contrato de coste). Siguiente: FASE 3 (luces de área).

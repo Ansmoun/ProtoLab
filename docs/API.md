@@ -399,6 +399,41 @@ caja a mirar.
 
 ---
 
+### 3.8 Presupuesto de luces, salas y telemetría (FASE 2, v0.8)
+
+```c
+void RL3D_SetLightBudget(int nFull, int nMid); // LOD del frame
+void RL3D_SetReceiver(Vector3 pos);            // referencia del LOD
+void RL3D_Room(float minX, float minZ, float maxX, float maxZ); // sala activa
+void RL3D_ClearRoom(void);
+void RL3D_GetFrameStats(RL3DFrameStats *out);  // telemetria del ULTIMO frame
+```
+
+- **Budget (estilo Quake 3):** las `nFull` luces más cercanas al receptor se
+  propagan completas; las siguientes `nMid` con el radio recortado a potencia
+  de 2; el resto NO propaga (solo su glow de presencia). Recalculado 1 vez
+  por frame, sin mallocs. Defecto: todo completo. El receptor es la cámara de
+  `ApplyShadows`; `SetReceiver` lo fija a mano. Las estáticas horneadas no
+  entran en el budget. Gobierna suelo, paredes Y vertex light.
+- **Sala:** cada luz dinámica muere en el borde de la sala activa (recorte
+  O(1); ni un splat fuera, ni un rayo LOS). Coordenadas de mundo. No apila.
+- **Telemetría:** `full/mid/glow`, `skippedRoom`, `splatCells` y ms por
+  subsistema (`base, splat, shadow, pack, upload, wall, glow, vertex`). El
+  demo3d la muestra en F1 y la imprime en stderr (`STATS ...`) en `--shot`.
+
+Receta de nivel grande:
+
+```c
+RL3D_SetLightBudget(8, 8);        // 8 completas + 8 baratas; el resto glow
+RL3D_Room(sala.x0, sala.z0, sala.x1, sala.z1); // por frame, al cambiar de sala
+```
+
+Hook SOLO de verificación (no usar en juego): `RL3D_SetFixedTime(t)` congela
+el reloj del motor para capturas deterministas (`t < 0` = reloj real). Es la
+base de los tests de oro: `make test-golden` compara por píxel la captura
+contra `tests/golden/*.png` (regenerar con `make golden-update` SOLO en
+cambios visuales intencionales).
+
 ## 4. Recetas rápidas
 
 ```c
@@ -488,4 +523,14 @@ RL3D_AddShadowModel(npcModel, npcPos);   // cada frame (o AddShadowPoints)
 | luz anclada | 3 sumas por luz |
 | vertex light | nVértices × nLuces + 1 UpdateMeshBuffer por instancia |
 | paredes | por pared: mini-rejilla + splat + sombras + 1 subida |
+| presupuesto LOD | 1 insertion sort de ≤RL_MAX_LIGHTS, 1 vez por frame |
+| culling por sala | O(1) por luz (intersección de bboxes) |
 | GPU | 1 textura suelo + N texturas pared + N billboards + quads aditivos |
+
+**Convenciones de coste de la API (freeze v0.8):** `RL3D_Init`,
+`RL3D_BakeStatics` y `RL3D_AddWall` son LOAD-TIME ONLY (reservan y hornean);
+`RL3D_Move`, `RL3D_Fade`, `RL3D_PlayStyle`, `RL3D_SetReceiver`,
+`RL3D_SetLightBudget` y `RL3D_Room` son O(1) y llamables por frame;
+`RL3D_ApplyShadows/ApplyFloor/ApplyWalls/ApplyGlows/VertexLight` son el
+trabajo del frame (desglose en `RL3D_GetFrameStats`) y respetan el LOD y la
+sala activa. La FASE 3-6 no pueden superar el contrato de MOTOR.md.

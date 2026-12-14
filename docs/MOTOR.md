@@ -268,6 +268,70 @@ En la demo "la galería" (v0.7) TODA la geometría sólida es vertex-lit: las
 farolas auto-iluminan su propio cuerpo (emergente), la esfera recibe las
 luces de la sala y en el APAGÓN la geometría queda negra salvo lo horneado.
 
+## 5h. Presupuesto de luces (LOD) — el frame escalable (FASE 2)
+
+Hoy el coste YA NO crece linealmente con el número de luces del nivel
+(Quake 3 lo llamó *light budget*): `RL3D_SetLightBudget(nFull, nMid)` reparte
+las luces dinámicas en TRES niveles, recalculados UNA vez por frame por
+distancia al receptor (insertion sort en arreglo fijo, sin mallocs):
+
+- **FULL (las nFull más cercanas al receptor)**: se propagan completas.
+- **MID (las siguientes nMid)**: radio recortado a la potencia de 2
+  inmediatamente inferior (en celdas: el bbox del splat y el número de rayos
+  LOS escalan con el radio — el recorte ES la optimización).
+- **GLOW (las restantes)**: NO propagan ni en el suelo, ni en las paredes,
+  ni en el vertex light — solo su glow de presencia (`ApplyGlows` las dibuja
+  igual). Un aporte CERO, no un aporte tenue: `RL3D_VertexLight` demuestra
+  que un vértice dentro del radio de una luz GLOW recibe 0.
+
+El receptor es la cámara de `RL3D_ApplyShadows` (la primera llamada del
+frame); `RL3D_SetReceiver` lo fija a mano (top-down: el jugador). Defecto sin
+budget: todo FULL (comportamiento v0.7 intacto). Las estáticas horneadas no
+entran en el budget (su coste por frame ya es cero).
+
+*Medición de la aceptación (sandbox llvmpipe+rlsw, 63 luces dinámicas,
+288 celdas):* sin budget splat=1.12 ms / 4.4M celdas; con `8,8` splat=0.18 ms
+/ 1.1M celdas — **6× menos splat**; las lejanías visuales las cubre el glow.
+Celeron 847 pendiente del admin (contrato §6).
+
+## 5i. Culling de propagación por sala (FASE 2)
+
+`RL3D_Room(minX, minZ, maxX, maxZ)` fija la sala activa: cada luz dinámica
+muere en el borde de su sala y no gasta NI UN SPLAT fuera. El recorte es
+O(1) por luz (intersección del bbox del splat con la sala, en celdas, dentro
+de `RLC_Splat` y de su LOS: los rayos tampoco se gastan fuera). Una luz cuyo
+bbox cae entero fuera de la sala ni siquiera entra (`skippedRoom` en la
+telemetría). `RL3D_ClearRoom()` la quita; las salas no apilan (cada llamada
+sustituye). Lo horneado (estáticas) es global: el recorte gobierna la
+PROPAGACIÓN dinámica.
+
+*Medición (sandbox, 63 luces, media sala como sala):* roomSkip=26,
+splat 1.12→0.54 ms; con budget 8+8, cells 1.1M→315k. Coste cruzado cero.
+
+## 5j. Perfilado por subsistema y decisiones selladas (FASE 2)
+
+`RL3D_GetFrameStats` expone el desglose del ÚLTIMO frame (el panel F1 del
+demo lo muestra; el demo3d en `--shot` lo imprime en stderr como línea
+`STATS ...` para las pruebas de aceptación): `full/mid/glow` (LOD),
+`skippedRoom`, `splatCells`, y ms por subsistema: `base` (Frame + fusión de
+horneadas), `splat`, `shadow` (raster de sombras de suelo), `pack`
+(cuantizar+empaquetar+bloom), `upload` (subida del lightmap), `wall` (todo el
+CPU de paredes), `glow` (billboards), `vertex` (vertex light acumulado).
+
+**Decisiones selladas (no renegociar sin medir en el Celeron):**
+
+1. **Arreglos estáticos.** `RL_MAX_LIGHTS = 64` (8 KB estáticos) y rejillas
+   reservadas UNA vez en load-time. Cero mallocs por frame: direcciones
+   estables, cache friendly, retro. El heap solo si un nivel real lo exige y
+   NUNCA por frame.
+2. **Cuantizar todo.** Bytes, no floats, en el campo y en los lightmaps.
+3. **El radio del nivel MID es potencia de 2** en celdas: el splat barato no
+   es un accidente, es la regla.
+4. **Los tests de oro con GPU (`make test-golden`) son la puerta de toda
+   fusión**: captura determinista (`RL3D_SetFixedTime` + `--quiet`) + diff
+   por píxel contra `tests/golden/*.png`. Ninguna optimización entra si
+   cambia la salida visual.
+
 ## 6. Presupuesto de coste (objetivo: muy muy ligero)
 
 | Operación | Coste |
@@ -282,7 +346,15 @@ luces de la sala y en el APAGÓN la geometría queda negra salvo lo horneado.
 | luz anclada | 3 sumas por luz |
 | paredes | por pared: mini-rejilla (largo×alto), splat + sombras + 1 subida |
 | vertex light | nVértices × nLuces + 1 UpdateMeshBuffer por mesh/instancia |
+| presupuesto LOD | 1 insertion sort de ≤RL_MAX_LIGHTS UNA vez por frame |
+| culling por sala | O(1) por luz (intersección de bboxes) |
 | por frame en GPU | 1 textura suelo + N texturas pared + 1 quad velo + N billboards |
 
 Sin shaders, sin render targets, sin sombras proyectadas por hardware. Todo
 cabe en un C99 con raylib y compila en segundos.
+
+**Contrato de la FASE 2 (medido en sandbox, llvmpipe+rlsw; el Celeron 847 es
+el juez final pendiente del admin):** con 63 luces dinámicas y 288 celdas,
+budget 8+8 mantiene el coste de propagación del baseline de 8 luces (splat
+0.18 ms, celdas 1.1M vs 4.4M sin budget). Las fases 3-6 no pueden superar
+estos números por subsistema sin justificarlo contra este contrato.
