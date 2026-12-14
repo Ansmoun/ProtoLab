@@ -14,20 +14,22 @@ parpadear y hacer fade-in/out. Al moverse, las luces dejan **estela**
 src/rlight_core.h/.c   nucleo reciclable: luz-componente, campo con estela y
                        oclusion, styles de Quake, fade, cuantizacion, splat LOS
 src/rlight2d.h/.c      componente 2D: velo con sombras + emisores + brillo aditivo
-src/rlight3d.h/.c      componente 3D: charcos de luz en el suelo (con sombras)
-                       + billboards + velo (tecnica Diablo 1, 2.5D)
+src/rlight3d.h/.c      componente 3D: recepcion de luz por VERTICE para cualquier
+                       mesh (PS2/GCN, agnostica a planos) + charcos en suelo y
+                       paredes con sombras + billboards + velo (Diablo 1, 2.5D)
 demo/demo2d.c          "la sala oscura": SOLO el puntero del mouse es luz; moverse
                        rapido deja estela; columnas proyectan sombras suaves
-demo/demo3d.c          "el pedestal": prueba MINIMA en sala COMPLETAMENTE oscura —
-                       UN emisor central sobre pedestal que recorre sus efectos en
-                       fases largas y etiquetadas (fade-in, pulso, fluorescente,
-                       vela, strobe, apagon a negro), 4 pilares con sombras
-                       estaticas radiando y UNA esfera orbital con sombra
-                       rotatoria continua (en suelo Y muros, la esfera lleva
-                       luz anclada); antorcha estatica HORNEADA que sobrevive
-                       al apagon; F1 telemetria nombra la fase
+demo/demo3d.c          "la galeria": sala COMPLETAMENTE oscura donde TODA la
+                       geometria (muros, pilares, pedestal, farolas, esfera)
+                       RECIBE las luces por vertice; farola roja + azul con
+                       sombras de colores, emisor central ciclando efectos
+                       (fade-in, pulso, fluorescente, vela, strobe, apagon),
+                       antorcha estatica HORNEADA que sobrevive al apagon,
+                       esfera con luz anclada; F1 telemetria nombra la fase
 demo/telemetry.h       tablon de telemetria de los demos (F1/F2/F3)
 tests/test_core.c      prueba sin ventana: styles, fade, sombras LOS, spots, cuantizado
+tests/test3d.c         prueba sin ventana de rlight3d: vertex light (falloff,
+                       mezcla aditiva, anclaje), 10 checks
 docs/MOTOR.md          que ES la luz en este motor y como funciona
 docs/ANALISIS-RETRO.md fundamentos: tecnicas retro + mapeo de motor moderno a retro
 ```
@@ -93,19 +95,23 @@ RL3D_BakeStatics();         // tras crear la escena (re-hornear si cambias)
 
 // paredes: reciben luz y sombras (normal = izquierda de A->B visto desde arriba)
 RL3D_AddWall((Vector3){-12,0,-10}, (Vector3){12,0,-10}, 4.0f);
+RL3D_SetWallDepthTest(true); // plan B: false = quad sin depth test (GPU tercas)
+
+// recepcion de luz AGNOSTICA A PLANOS: cualquier mesh se ilumina por VERTICE
+// (via PS2/GCN); sin declarar receptores. Llamar por frame, antes de dibujar
+RL3D_VertexLight(&miMesh, miTransform); // escribe mesh->colors (reserva y
+DrawMesh(miMesh, mat, miTransform);     // re-subida 1a vez; VBO al dia)
 
 BeginMode3D(cam);
-    ...tu escena (suelo incluido)...
     RL3D_ApplyShadows(cam); // tick de luces del frame (antes de ApplyFloor)
+    RL3D_VertexLight(&muroMesh, xf); DrawMesh(muroMesh, mat, xf); // geometria
     RL3D_ApplyFloor();      // charcos aditivos + bloom + sombras POR LUZ
                             // (roja+azul -> violeta; la sombra de una la pinta la otra)
     RL3D_ApplyWalls();      // charcos verticales + sombras en los muros
     RL3D_ApplyGlows(cam);   // billboards aditivos en cada luz (opcional)
 EndMode3D();
-RL3D_ApplyVeil();           // velo de oscuridad en pantalla
-BeginMode3D(cam);           // 2a pasada: emisores ENCIMA del velo
-    ...cubos/lava emisivos...
-EndMode3D();
+RL3D_ApplyVeil();           // velo de oscuridad (opcional: con geometria
+                            // vertex-lit puede no hacer falta)
 ```
 
 ![demo 3D](docs/demo3d.png)

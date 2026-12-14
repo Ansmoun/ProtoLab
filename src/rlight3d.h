@@ -32,8 +32,9 @@
 #endif
 
 #ifndef RL3D_WALL_EPS
-#define RL3D_WALL_EPS 0.08f // despegue del quad de luz del muro (depth test):
+#define RL3D_WALL_EPS 0.25f // despegue del quad de luz del muro (depth test):
 #endif                      // subelo si la geometria de tus muros es gruesa
+                            // o si tu GPU rasteriza el quad DETRAS del muro
 
 #ifndef RL3D_VEIL
 #define RL3D_VEIL 0.5f // fraccion de 'ambient' que oscurece la pantalla
@@ -125,5 +126,23 @@ void RL3D_ClearWalls(void);
 // RL3D_ApplyWalls (cada pared: sombras proyectadas + charco + quad).
 // Requiere que ApplyShadows o ApplyFloor se hayan llamado antes este frame.
 void RL3D_ApplyWalls(void);
+// plan B de profundidad del quad de pared (defecto: activado). Si tu GPU
+// rasteriza el quad DETRAS de la geometria del muro (depth estricto o
+// geometria mas gruesa que RL3D_WALL_EPS), apagalo: el quad se dibuja sin
+// depth test (artefacto: la luz del muro puede pintar sobre oclusores
+// cercanos al muro).
+void RL3D_SetWallDepthTest(bool on);
+
+// iluminacion por VERTICE (PS2/GCN): CUALQUIER mesh recibe las luces activas
+// sin declarar planos receptores (receptor agnostico a la geometria). Por
+// cada vertice suma las luces en rango (falloff lineal x eff, anclaje
+// aplicado, colores emergen) y lo escribe en mesh->colors (los reserva y
+// re-sube el mesh la primera vez; UpdateMeshBuffer del VBO de color por
+// frame). Llamar por frame antes de dibujar el mesh, con SU transform
+// (meshes compartidos: light+dibujar por instancia). La respuesta es la de
+// la GEOMETRIA: sin sombras ni oclusores (el vertex lighting retro no los
+// tenia; el sombreado fino vive en ApplyFloor/ApplyWalls). Coste:
+// nVertices x nLuces, trivial en meshes low-poly.
+void RL3D_VertexLight(Mesh *mesh, Matrix transform);
 
 #endif // RLIGHT3D_H

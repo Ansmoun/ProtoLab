@@ -1,19 +1,22 @@
-// demo 3D de rlight3d — "la galeria" v0.6.1: prueba de la Fase 1 del motor
-// en una sala COMPLETAMENTE oscura con PAREDES que reciben luz:
+// demo 3D de rlight3d — "la galeria" v0.7: RECEPCION DE LUZ AGNOSTICA A
+// PLANOS en una sala COMPLETAMENTE oscura. TODA la geometria solida son
+// meshes low-poly iluminados por VERTICE (RL3D_VertexLight, via PS2/GCN):
+// muros, pilares, pedestal, farolas y esfera reciben las luces activas sin
+// declarar receptores; los charcos (suelo/paredes) siguen como lightmap
+// suave encima:
 //   - LUZ ROJA (oeste) y LUZ AZUL (este), fijas: entre ambas, cada pilar
 //     proyecta DOS sombras y cada una la pinta la luz CONTRARIA (sombras de
-//     colores: la sombra que apaga a la roja queda iluminada por la azul)
-//   - donde rojo y azul se cruzan en el suelo, la suma aditiva da VIOLETA
-//   - PAREDES: los 4 muros reciben el charco vertical y las sombras
+//     colores); cada farola ilumina su propio cuerpo (auto-emision emergente)
+//   - donde rojo y azul se cruzan, la suma aditiva da VIOLETA
 //   - emisor central blanco sobre pedestal: cicla sus efectos en fases
 //     largas y etiquetadas (fade-in, pulso, fluorescente, vela, strobe,
 //     apagon) — en el APAGON se apagan TAMBIEN roja y azul
 //   - LUZ ESTATICA: una antorcha de esquina se HORNEA una vez (BakeStatics)
 //     y es lo UNICO que sobrevive al apagon: coste por frame cero
 //   - LUZ ANCLADA: la esfera LLEVA su luz (RL3D_Attach) y su elipse de
-//     sombra recorre suelo y muros
+//     sombra recorre suelo y muros; ademas la esfera RECIBE luz (vertex)
 // Sin sistemas especiales: AddTorch + Fade/PlayStyle + Attach + SetStatic +
-// BakeStatics + AddShadow* + AddWall.
+// BakeStatics + AddShadow* + AddWall + VertexLight.
 //
 // Telemetria: F1 panel, F2 liberar FPS, F3 lightmap suave/bloques.
 // Uso: build/demo3d [--shot out.png n] [--t0 s] [--trail f] [--quality n]
@@ -21,6 +24,7 @@
 
 #include "../src/rlight3d.h"
 #include <rlgl.h>
+#include <raymath.h>
 #include "telemetry.h"
 
 #include <math.h>
@@ -42,6 +46,13 @@ static const float pilar[4][2] = { { -4, -4 }, { 4, -4 }, { -4, 4 }, { 4, 4 } };
 
 static int idLuz, idRojo, idAzul, idEsfera, idTorch;
 static Vector3 orbPos; // posicion de la esfera: la luz anclada la sigue
+
+// geometria receptora: meshes low-poly iluminados por VERTICE. Los meshes
+// reutilizables (pilar, piezas de farola/antorcha) se light-ean y dibujan
+// POR INSTANCIA (light+dibujar comparte mesh->colors).
+static Mesh mWall[4], mPilar, mPed, mFarola[3], mTorch[2], mEsfera;
+static Material matLit;
+static Matrix xfWall[4], xfPilar[4], xfPed, xfRojo[3], xfAzul[3], xfTorch[2];
 
 // los 4 muros de la sala (normal hacia dentro: orden A->B que la deje a la izq)
 static const float muro[4][6] = {
@@ -79,50 +90,61 @@ static Color color_emisor(float t)
     return mezcla(hsv(hue - 67.0f, 1.0f), hsv(hue, 1.0f), k);
 }
 
-static void draw_wall(int i)
+// crea la geometria receptora (llamar 1 vez tras InitWindow)
+static void build_scene(void)
 {
-    float ax = muro[i][0], az = muro[i][1], bx = muro[i][2], bz = muro[i][3];
-    float h = muro[i][4];
-    float mx = (ax + bx) / 2, mz = (az + bz) / 2;
-    float len = sqrtf((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
-    float ang = atan2f(-(bz - az), bx - ax);
-    rlPushMatrix();
-        rlTranslatef(mx, h / 2, mz);
-        rlRotatef(ang * 57.2958f, 0, 1, 0);
-        DrawCube((Vector3){ 0, 0, 0 }, len, h, 0.12f, (Color){ 84, 78, 70, 255 });
-    rlPopMatrix();
+    matLit = LoadMaterialDefault();
+    matLit.maps[MATERIAL_MAP_DIFFUSE].color = (Color){ 185, 178, 168, 255 };
+
+    for (int i = 0; i < 4; i++) {
+        float ax = muro[i][0], az = muro[i][1], bx = muro[i][2], bz = muro[i][3];
+        float h = muro[i][4];
+        float len = sqrtf((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
+        float ang = atan2f(-(bz - az), bx - ax);
+        mWall[i] = GenMeshCube(len, h, 0.1f);
+        xfWall[i] = MatrixMultiply(MatrixRotateY(ang),
+                                   MatrixTranslate((ax + bx) / 2, h / 2,
+                                                   (az + bz) / 2));
+    }
+    mPilar = GenMeshCube(1.2f, 2.5f, 1.2f);
+    for (int i = 0; i < 4; i++)
+        xfPilar[i] = MatrixTranslate(pilar[i][0], 1.25f, pilar[i][1]);
+    mPed = GenMeshCylinder(0.5f, 2.4f, 10);
+    xfPed = MatrixTranslate(0, 1.2f, 0);
+
+    mFarola[0] = GenMeshCube(0.7f, 0.16f, 0.16f);  // brazo
+    mFarola[1] = GenMeshCube(0.34f, 0.3f, 0.34f);  // base
+    mFarola[2] = GenMeshCube(0.26f, 0.18f, 0.26f); // llama
+    xfRojo[0] = MatrixTranslate(ROJO_POS.x + 0.25f, ROJO_POS.y, ROJO_POS.z);
+    xfRojo[1] = MatrixTranslate(ROJO_POS.x, ROJO_POS.y - 0.15f, ROJO_POS.z);
+    xfRojo[2] = MatrixTranslate(ROJO_POS.x, ROJO_POS.y + 0.1f, ROJO_POS.z);
+    xfAzul[0] = MatrixTranslate(AZUL_POS.x - 0.25f, AZUL_POS.y, AZUL_POS.z);
+    xfAzul[1] = MatrixTranslate(AZUL_POS.x, AZUL_POS.y - 0.15f, AZUL_POS.z);
+    xfAzul[2] = MatrixTranslate(AZUL_POS.x, AZUL_POS.y + 0.1f, AZUL_POS.z);
+
+    mTorch[0] = GenMeshCube(0.5f, 0.7f, 0.5f);  // cuerpo
+    mTorch[1] = GenMeshCube(0.34f, 0.2f, 0.34f); // brasa
+    xfTorch[0] = MatrixTranslate(TORCH_POS.x, TORCH_POS.y - 0.35f, TORCH_POS.z);
+    xfTorch[1] = MatrixTranslate(TORCH_POS.x, TORCH_POS.y + 0.05f, TORCH_POS.z);
+
+    mEsfera = GenMeshSphere(0.9f, 16, 12);
+}
+
+static void draw_lit(Mesh *m, Matrix xf)
+{
+    RL3D_VertexLight(m, xf);
+    DrawMesh(*m, matLit, xf);
 }
 
 static void draw_scene(void)
 {
-    DrawPlane((Vector3){ 0, 0, 0 }, (Vector2){ 26, 22 }, (Color){ 96, 92, 88, 255 });
-    for (int i = 0; i < 4; i++) {
-        Vector3 p = { pilar[i][0], 1.25f, pilar[i][1] };
-        DrawCube(p, 1.2f, 2.5f, 1.2f, (Color){ 72, 62, 54, 255 });
-        DrawCubeWires(p, 1.2f, 2.5f, 1.2f, (Color){ 44, 38, 32, 255 });
-    }
-    DrawCylinder((Vector3){ 0, 1.2f, 0 }, 0.45f, 0.55f, 2.4f, 10,
-                 (Color){ 64, 58, 52, 255 });
-    for (int i = 0; i < 4; i++) draw_wall(i);
-
-    rlPushMatrix(); // farola ROJA (oeste): soporte + llama
-        rlTranslatef(ROJO_POS.x, ROJO_POS.y, ROJO_POS.z);
-        DrawCube((Vector3){ 0.25f, 0, 0 }, 0.7f, 0.16f, 0.16f, (Color){ 55, 48, 42, 255 });
-        DrawCube((Vector3){ 0, -0.15f, 0 }, 0.34f, 0.3f, 0.34f, (Color){ 70, 30, 26, 255 });
-        DrawCube((Vector3){ 0, 0.1f, 0 }, 0.26f, 0.18f, 0.26f, (Color){ 230, 70, 50, 255 });
-    rlPopMatrix();
-    rlPushMatrix(); // farola AZUL (este)
-        rlTranslatef(AZUL_POS.x, AZUL_POS.y, AZUL_POS.z);
-        DrawCube((Vector3){ -0.25f, 0, 0 }, 0.7f, 0.16f, 0.16f, (Color){ 55, 48, 42, 255 });
-        DrawCube((Vector3){ 0, -0.15f, 0 }, 0.34f, 0.3f, 0.34f, (Color){ 26, 40, 70, 255 });
-        DrawCube((Vector3){ 0, 0.1f, 0 }, 0.26f, 0.18f, 0.26f, (Color){ 70, 120, 235, 255 });
-    rlPopMatrix();
-    rlPushMatrix(); // cuerpo de la antorcha estatica (su luz va horneada)
-        rlTranslatef(TORCH_POS.x, TORCH_POS.y, TORCH_POS.z);
-        DrawCube((Vector3){ 0, -0.35f, 0 }, 0.5f, 0.7f, 0.5f, (Color){ 60, 52, 44, 255 });
-        DrawCube((Vector3){ 0, 0.05f, 0 }, 0.34f, 0.2f, 0.34f,
-                 (Color){ 190, 120, 40, 255 });
-    rlPopMatrix();
+    for (int i = 0; i < 4; i++) draw_lit(&mWall[i], xfWall[i]);
+    for (int i = 0; i < 4; i++) draw_lit(&mPilar, xfPilar[i]);
+    draw_lit(&mPed, xfPed);
+    for (int i = 0; i < 3; i++) draw_lit(&mFarola[i], xfRojo[i]);
+    for (int i = 0; i < 3; i++) draw_lit(&mFarola[i], xfAzul[i]);
+    draw_lit(&mTorch[0], xfTorch[0]);
+    draw_lit(&mTorch[1], xfTorch[1]);
 }
 
 static void draw_emisor(float t, Color col)
@@ -183,7 +205,8 @@ int main(int argc, char **argv)
     RL3D_Init(-13, -11, 13, 11, cells, (Color){ 0, 0, 0, 255 });
     if (quality > 0) RL3D_SetQuality(quality);
     if (trail > 0.0f) RL3D_SetTrail(trail);
-    RL3D_SetVeil(1.0f); // el velo tapa el mundo; la luz se suma ENCIMA (charcos)
+    // sin velo: la sala es el fondo negro; TODA la geometria solida se
+    // ilumina por vertice (v0.7) y los charcos se suman encima
 
     // emisor central blanco: cicla efectos (fases etiquetadas en telemetria)
     idLuz = RL3D_AddTorch((Vector3){ 0, 3.0f, 0 }, 10.0f,
@@ -218,6 +241,7 @@ int main(int argc, char **argv)
         .fovy = 45.0f,
         .projection = CAMERA_PERSPECTIVE,
     };
+    build_scene(); // meshes receptores (vertex lighting) + material
 
     RLTelemetry tl;
     RLT_Init(&tl);
@@ -281,26 +305,15 @@ int main(int argc, char **argv)
             RL3D_AddShadowSphere((Vector3){ sx, 1.0f, sz }, 0.9f);
 
         BeginDrawing();
-            ClearBackground(BLACK);
-            BeginMode3D(cam);
-                draw_scene(); // queda bajo el velo: sala oscura
-            EndMode3D();
-            RL3D_ApplyVeil(); // tapa el mundo (ambient 0 -> negro opaco)
+            ClearBackground(BLACK); // la sala oscura ES el fondo
             double t0c = GetTime();
             BeginMode3D(cam);
                 RL3D_ApplyShadows(cam); // tick de luces del frame
+                draw_scene(); // geometria vertex-lit: recibe TODAS las luces
                 RL3D_ApplyFloor(); // charco aditivo + bloom + sombras POR LUZ
                 RL3D_ApplyWalls(); // charco vertical + sombras en los muros
-                if (!noorb) {
-                    float es = RLC_Effective(RL3D_Get(idEsfera), t);
-                    float k = 0.25f + 0.75f * es;
-                    unsigned char cb = (unsigned char)(95 * k);
-                    unsigned char cw = (unsigned char)(165 * k);
-                    DrawSphere((Vector3){ sx, 1.0f, sz }, 0.9f,
-                               (Color){ cb, cb + 6, cb + 16, 255 });
-                    DrawSphereWires((Vector3){ sx, 1.0f, sz }, 0.9f, 6, 8,
-                                    (Color){ cw, cw + 6, cw + 16, 255 });
-                }
+                if (!noorb)
+                    draw_lit(&mEsfera, MatrixTranslate(sx, 1.0f, sz));
                 RL3D_ApplyGlows(cam); // neon por capas aditivas
                 draw_emisor(t, col);
             EndMode3D();

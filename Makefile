@@ -44,8 +44,12 @@ $(BUILD)/demo3d: $(BUILD)/demo3d.o $(BUILD)/rlight3d.o $(CORE)
 $(BUILD)/test_core: tests/test_core.c src/rlight_core.c
 	$(CC) $(CFLAGS) $(INCLUDES) $^ -o $@ -lm
 
-test: $(BUILD)/test_core
+$(BUILD)/test3d: tests/test3d.c src/rlight3d.c src/rlight_core.c
+	$(CC) $(CFLAGS) $(INCLUDES) $^ -o $@ $(LIBDIRS) $(LDLIBS)
+
+test: $(BUILD)/test_core $(BUILD)/test3d
 	$(BUILD)/test_core
+	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu $(BUILD)/test3d
 
 run2d: $(BUILD)/demo2d
 	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) $(BUILD)/demo2d

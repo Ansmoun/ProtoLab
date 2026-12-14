@@ -975,6 +975,72 @@ static void raster_wall_shadows(RLWall *w, RLLight *l, float eff)
     }
 }
 
+// plan B de profundidad del quad de pared (RL3D_SetWallDepthTest)
+static bool wallDepthTest = true;
+
+void RL3D_SetWallDepthTest(bool on) { wallDepthTest = on; }
+
+// ---- iluminacion por vertice (PS2/GCN): receptor agnostico a la geometria --
+
+void RL3D_VertexLight(Mesh *mesh, Matrix transform)
+{
+    if (!mesh || !mesh->vertices || mesh->vertexCount <= 0) return;
+    int n = mesh->vertexCount;
+    bool gpu = IsWindowReady();
+    if (!mesh->colors) {
+        mesh->colors = (unsigned char *)RL_CALLOC((size_t)n * 4, 1);
+        if (!mesh->colors) return;
+        if (gpu && mesh->vaoId > 0) {
+            // el mesh ya esta en GPU sin atributo color: re-subida limpia.
+            // (7 VBOs: GenMesh* nunca usa los slots de skinning; la constante
+            // MAX_MESH_VERTEX_BUFFERS es privada de rmodels.c)
+            for (int b = 0; b < 7; b++)
+                if (mesh->vboId[b] > 0) {
+                    rlUnloadVertexBuffer(mesh->vboId[b]);
+                    mesh->vboId[b] = 0;
+                }
+            rlUnloadVertexArray(mesh->vaoId);
+            mesh->vaoId = 0;
+            UploadMesh(mesh, true);
+        }
+    }
+    float t = gpu ? (float)GetTime() : 0.0f;
+    for (int i = 0; i < n; i++) {
+        Vector3 wp = Vector3Transform(
+            (Vector3){ mesh->vertices[i * 3], mesh->vertices[i * 3 + 1],
+                       mesh->vertices[i * 3 + 2] },
+            transform);
+        float accR = 0, accG = 0, accB = 0;
+        for (int li = 0; li < RL_MAX_LIGHTS; li++) {
+            RLLight *l = &lights[li];
+            if (!l->active) continue;
+            float eff = RLC_Effective(l, t);
+            if (eff <= 0.02f) continue;
+            float lx = l->x, ly = l->y, lz = l->z;
+            if (l->anchor) { // sin mutar: la anclada se recoloca aparte
+                lx = l->anchor->x + l->anchorOfs.x;
+                ly = l->anchor->y + l->anchorOfs.y;
+                lz = l->anchor->z + l->anchorOfs.z;
+            }
+            float dx = wp.x - lx, dy = wp.y - ly, dz = wp.z - lz;
+            float d2 = dx * dx + dy * dy + dz * dz;
+            float rc = l->radius * RLC_Flicker(l, t);
+            if (rc <= 0.01f || d2 >= rc * rc) continue;
+            float att = (1.0f - sqrtf(d2) / rc) * eff;
+            accR += (float)l->color.r * att;
+            accG += (float)l->color.g * att;
+            accB += (float)l->color.b * att;
+        }
+        mesh->colors[i * 4 + 0] = (unsigned char)((accR > 255.0f) ? 255 : accR);
+        mesh->colors[i * 4 + 1] = (unsigned char)((accG > 255.0f) ? 255 : accG);
+        mesh->colors[i * 4 + 2] = (unsigned char)((accB > 255.0f) ? 255 : accB);
+        mesh->colors[i * 4 + 3] = 255;
+    }
+    if (gpu) // VBO de color (raylib: atributo 3) al dia para el draw
+        UpdateMeshBuffer(*mesh, RL_DEFAULT_SHADER_ATTRIB_LOCATION_COLOR,
+                         mesh->colors, n * 4, 0);
+}
+
 void RL3D_ApplyWalls(void)
 {
     if (nWalls == 0) return;
@@ -1016,7 +1082,9 @@ void RL3D_ApplyWalls(void)
         SetMaterialTexture(&w->mat, MATERIAL_MAP_DIFFUSE, w->tex);
         BeginBlendMode(BLEND_ADDITIVE);
             rlDisableDepthMask(); // quad transparente: no deja profundidad
+            if (!wallDepthTest) rlDisableDepthTest();
             DrawMesh(w->quad, w->mat, w->xform);
+            if (!wallDepthTest) rlEnableDepthTest();
             rlEnableDepthMask();
         EndBlendMode();
     }

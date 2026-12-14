@@ -216,10 +216,13 @@ misma resolución de celda que el suelo) y su propia textura:
 4. Dibujo: 1 quad aditivo por pared, sin depth write (misma higiene v0.5.6),
    filtro bilinear, textura volteada en filas al empaquetar (la fila 0 de la
    textura de `GenMeshPlane` cae en la parte ALTA del muro). El quad se
-   despega `RL3D_WALL_EPS` (0.08) hacia el lado iluminado: si queda DENTRO
+   despega `RL3D_WALL_EPS` (0.25) hacia el lado iluminado: si queda DENTRO
    del grosor de la geometría del muro, el depth test lo rechaza y la luz de
    la pared no se ve (bug real de la v0.6). Sube el eps si tus muros son
-   gruesos. Celdas de pared 2× las del suelo: 4× menos CPU.
+   gruesos. Si tu GPU AUN así rasteriza el quad detrás del muro,
+   `RL3D_SetWallDepthTest(false)` lo dibuja sin depth test (artefacto: la
+   luz del muro puede pintar sobre oclusores cercanos). Celdas de pared 2×
+   las del suelo: 4× menos CPU.
 
 Orden del frame: `ApplyShadows` → `ApplyFloor` → `RL3D_ApplyWalls` (el tick de
 luces lo hace `ApplyShadows`/`ApplyFloor`; las paredes reutilizan ese estado).
@@ -227,6 +230,34 @@ luces lo hace `ApplyShadows`/`ApplyFloor`; las paredes reutilizan ese estado).
 - Límites honestos: pared de un solo lado (dos `AddWall` para iluminar ambas
   caras), sin auto-oclusión entre paredes, las luces estáticas iluminan
   muros horneados pero no proyectan sombras dinámicas sobre ellos.
+
+## 5g. Recepción de luz por VÉRTICE (`RL3D_VertexLight`) — agnóstica a planos
+
+Los charcos (suelo/paredes) necesitan declarar el receptor. La OTRA vía
+histórica (PS2/GameCube) no declara nada: **la luz se calcula por vértice** y
+el hardware interpola. `RL3D_VertexLight(Mesh*, Matrix)` hace exactamente eso:
+
+- Por cada vértice suma las luces activas en rango: caída lineal
+  `(1 - d/radio) × eff` (la misma matemática del charco), anclaje aplicado
+  (`Attach` funciona), colores emergen por suma aditiva (roja+azul → violeta
+  en la geometría, igual que en el suelo) y el flicker/estilo escala el radio
+  igual que en el splat. El resultado se escribe en `mesh->colors` (los
+  reserva y re-sube el mesh la primera vez; después solo `UpdateMeshBuffer`
+  del VBO de color, atributo 3 de raylib). El shader por defecto de raylib
+  multiplica `textura × colDiffuse × vertexColor`: el mesh RECIBE la luz.
+- **Receptor agnóstico a la geometría**: muros, pilares, props, personajes…
+  cualquier mesh low-poly recibe luz sin declarar nada. Meshes compartidos:
+  light+dibuja POR INSTANCIA (el VBO se actualiza por instancia).
+- **Sin sombras ni oclusores**: es la respuesta de la GEOMETRÍA, el vertex
+  lighting retro no sombreaba; el sombreado fino (con forma de objeto y
+  colores por luz) vive en los charcos (`ApplyFloor`/`ApplyWalls`). También
+  sin bloom propio: la geometría iluminada no sangra.
+- Coste: `nVértices × nLuces` — trivial en low-poly (la demo ilumina así
+  muros 8 vértices, pilares, pedestal, farolas y una esfera de 221 vértices).
+
+En la demo "la galería" (v0.7) TODA la geometría sólida es vertex-lit: las
+farolas auto-iluminan su propio cuerpo (emergente), la esfera recibe las
+luces de la sala y en el APAGÓN la geometría queda negra salvo lo horneado.
 
 ## 6. Presupuesto de coste (objetivo: muy muy ligero)
 
@@ -241,6 +272,7 @@ luces lo hace `ApplyShadows`/`ApplyFloor`; las paredes reutilizan ese estado).
 | luces estáticas | 0 por frame (base horneada fusionada con max()) |
 | luz anclada | 3 sumas por luz |
 | paredes | por pared: mini-rejilla (largo×alto), splat + sombras + 1 subida |
+| vertex light | nVértices × nLuces + 1 UpdateMeshBuffer por mesh/instancia |
 | por frame en GPU | 1 textura suelo + N texturas pared + 1 quad velo + N billboards |
 
 Sin shaders, sin render targets, sin sombras proyectadas por hardware. Todo
