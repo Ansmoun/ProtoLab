@@ -49,12 +49,14 @@ int main(int argc, char **argv)
     int shot = 0, frames = 120;
     const char *shotPath = "shot.png";
     float scale = 0.5f, trail = 0.9f;
+    int quieto = 0;
 
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--shot") && i + 1 < argc) { shot = 1; shotPath = argv[++i]; }
         else if (!strcmp(argv[i], "--frames") && i + 1 < argc) frames = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--scale") && i + 1 < argc) scale = (float)atof(argv[++i]);
         else if (!strcmp(argv[i], "--trail") && i + 1 < argc) trail = (float)atof(argv[++i]);
+        else if (!strcmp(argv[i], "--quieto")) quieto = 1;
     }
 
     InitWindow(W, H, "rlight2d - la sala oscura (el puntero es la luz)");
@@ -80,7 +82,9 @@ int main(int argc, char **argv)
     int f = 0;
     while (!WindowShouldClose()) {
         Vector2 p;
-        if (shot) // captura headless: puntero simulado en un recorrido
+        if (quieto) // luz estatica: los defectos del halo no se promedian
+            p = (Vector2){ 640, 270 };
+        else if (shot) // captura headless: puntero simulado en un recorrido
             p = (Vector2){ W/2 + cosf(f * 0.05f) * 260.0f, H/2 + sinf(f * 0.08f) * 120.0f };
         else
             p = GetMousePosition();

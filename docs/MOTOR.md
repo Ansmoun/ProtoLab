@@ -56,6 +56,11 @@ componentes delgados encima.**
 - `RLLight.selfR` (radio del emisor en unidades de mundo) → los rayos propios
   no mueren dentro de su emisor: un brasero no se hace sombra a sí mismo,
   pero sí proyecta sombra sobre las luces vecinas.
+- **Densidad de rayos proporcional al radio**: el número de rayos es
+  `arco · r · 1.5` (sin tope bajo) → separación ≤ 2/3 de celda en el borde del
+  halo a cualquier distancia. Con el tope fijo de 96 rayos, un halo de radio
+  grande dejaba radios oscuros entre rayos ("estrella"): el disco no cerraba.
+  Coste O(r²), el mismo que tocar el disco completo.
 - Una luz **SPOT** además recorta su cono (apertura en radianes).
 
 Resultado: **sombras reales** detrás de columnas en 2D (velo opaco) y en 3D

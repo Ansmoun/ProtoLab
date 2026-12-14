@@ -18,10 +18,12 @@ src/rlight3d.h/.c      componente 3D: charcos de luz en el suelo (con sombras)
                        + billboards + velo (tecnica Diablo 1, 2.5D)
 demo/demo2d.c          "la sala oscura": SOLO el puntero del mouse es luz; moverse
                        rapido deja estela; columnas proyectan sombras suaves
-demo/demo3d.c          "corredor de cubos": 6 cubos de color con efectos propios
-                       (pulso, fluorescente, flicker, strobe, vela...), blackout
-                       colectivo cada 14 s y una esfera que pasa proyectando
-                       sombras moviles; F1 telemetria (FPS, liberar FPS, filtro)
+demo/demo3d.c          "corredor de cubos" v2: sala COMPLETAMENTE oscura, 6 cubos
+                       emisores de color con efectos comparables (pulso,
+                       fluorescente, flicker, strobe, vela, respiracion) y color
+                       estable ~9 s; coreografia de 30 s: la esfera cruza
+                       (sombras), sale del cuadro, APAGON a negro total y vuelve
+                       a cruzar; F1 telemetria (FPS, liberar FPS, filtro)
 demo/telemetry.h       tablon de telemetria de los demos (F1/F2/F3)
 tests/test_core.c      prueba sin ventana: styles, fade, sombras LOS, spots, cuantizado
 docs/MOTOR.md          que ES la luz en este motor y como funciona
@@ -96,8 +98,9 @@ make shot2d && make shot3d # capturas headless (Xvfb) y sale
 ```
 
 Flags comunes: `--shot out.png [n]`, `--frames n`, `--quality n`, `--trail f`,
-`--scale f` (2D). Demo 3D: `--t0 s` (desfase temporal), `--noblackout`,
-`--steady` (capturas deterministas). Telemetria en ambos demos: **F1** panel
+`--scale f` (2D), `--quieto` (2D: luz estatica para ver el halo sin
+promediar). Demo 3D: `--t0 s` (desfase temporal), `--noblackout`, `--steady`,
+`--noesfera` (comparar sombra con/sin esfera). Telemetria en ambos demos: **F1** panel
 (FPS, ms por frame, luces), **F2** liberar los FPS, **F3** lightmap
 bilinear/bloques.
 

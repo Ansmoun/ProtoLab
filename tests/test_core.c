@@ -130,12 +130,46 @@ static void test_cuantizado(void)
     RLC_FreeGrid(&g);
 }
 
+static void test_disco(void)
+{
+    printf("disco de luz sin huecos (densidad de rayos por radio):\n");
+    RLGrid g;
+    RLC_InitGrid(&g, 224, 224);
+
+    RLC_SplatInfo si = {0};
+    si.cx = 111.5f; si.cy = 111.5f; si.r = 105.0f; // radio real de la antorcha
+    si.color = (Color){ 255, 255, 255, 255 }; si.intensity = 1.0f;
+    si.type = RL_LIGHT_POINT;
+
+    RLC_Splat(&g, &si);
+    RLC_Frame(&g);
+    RLC_SetOcc(&g, 211, 111, 1); // un oclusor en el borde: activa el raycast
+    memset(g.level, 0, 224 * 224);
+    RLC_Splat(&g, &si);
+
+    int huecos = 0;
+    for (int y = 6; y < 218; y++) {
+        int ady = y - 111; if (ady < 0) ady = -ady;
+        if (ady <= 8) continue; // franja de la sombra del oclusor
+        for (int x = 6; x < 218; x++) {
+            float dx = (float)x + 0.5f - 111.5f;
+            float dy = (float)y + 0.5f - 111.5f;
+            if (dx * dx + dy * dy > 102.0f * 102.0f) continue;
+            if (g.level[y * 224 + x] == 0) huecos++;
+        }
+    }
+    CHECK(huecos == 0, "el halo cierra completo: sin radios oscuros entre rayos");
+
+    RLC_FreeGrid(&g);
+}
+
 int main(void)
 {
     printf("rlight_core: prueba sin ventana\n");
     test_styles();
     test_fade();
     test_sombras();
+    test_disco();
     test_cuantizado();
     if (fallos) { printf("\n%d fallos\n", fallos); return 1; }
     printf("\ntodo ok\n");

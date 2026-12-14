@@ -136,18 +136,21 @@ static void compute_vis(RLGrid *g, const RLC_SplatInfo *si)
         memset(g->vis + y * g->w + x0, 0, x1 - x0);
 
     float a0 = 0.0f, a1 = 2.0f * (float)M_PI;
-    int rays = (int)(6.2831f * si->r * 0.5f);
     if (si->type == RL_LIGHT_SPOT) {
         float base = atan2f(si->diry, si->dirx);
         float ap = acosf(si->cosAp);
         a0 = base - ap;
         a1 = base + ap;
-        rays = (int)(2.0f * ap * si->r * 0.5f);
     }
+    // Densidad angular proporcional al radio: separacion <= 2/3 de celda en el
+    // borde del halo -> el disco se cierra completo a cualquier distancia (sin
+    // radios oscuros entre rayos). Coste O(r^2), igual que tocar el disco.
+    float arc = a1 - a0;
+    int rays = (int)(arc * si->r * 1.5f);
     if (rays < 12) rays = 12;
-    if (rays > 96) rays = 96;
+    if (rays > 4096) rays = 4096;
 
-    int steps = (int)(si->r * 2.0f);
+    int steps = (int)(si->r * 2.5f);
     if (steps < 1) steps = 1;
     float st = si->r / (float)steps;
 
