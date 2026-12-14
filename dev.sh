@@ -1,14 +1,34 @@
 #!/bin/sh
+# rlight: actualizar codigo y compilar. No ejecuta nada por defecto.
+#   dev.sh        actualizar + compilar demos y binario de pruebas
+#   dev.sh -c     clean antes de compilar
+#   dev.sh -t     ademas correr la prueba sin ventana (make test)
+# Variables: REPO (defecto ~/proyectos/Protolab), RAYLIB_HOME (defecto ~/Descargas/raylib)
 set -e
-DEMO="${1:-2d}"
+
+clean=0; runtest=0
+for a in "$@"; do
+    case "$a" in
+        -c) clean=1 ;;
+        -t) runtest=1 ;;
+        -h|help) echo "uso: dev.sh [-c] [-t]"; exit 0 ;;
+        *) echo "opcion desconocida: $a (uso: dev.sh [-c] [-t])"; exit 1 ;;
+    esac
+done
+
 REPO="${REPO:-$HOME/proyectos/Protolab}"
 RAYLIB_HOME="${RAYLIB_HOME:-$HOME/Descargas/raylib}"
 
 cd "$REPO"
+echo "==> actualizando $REPO"
 git pull --ff-only
-make -j"$(nproc)" RAYLIB_HOME="$RAYLIB_HOME"
-make test
 
-LIB="$RAYLIB_HOME"
-[ -f "$RAYLIB_HOME/src/libraylib.so" ] && LIB="$RAYLIB_HOME/src"
-LD_LIBRARY_PATH="$LIB${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" exec ./build/demo"$DEMO"
+[ "$clean" = 1 ] && make clean
+
+echo "==> compilando (raylib: $RAYLIB_HOME)"
+make -j"$(nproc)" RAYLIB_HOME="$RAYLIB_HOME"
+make build/test_core RAYLIB_HOME="$RAYLIB_HOME"
+
+[ "$runtest" = 1 ] && make test RAYLIB_HOME="$RAYLIB_HOME"
+
+echo "==> listo: build/demo2d build/demo3d build/test_core"
