@@ -23,6 +23,10 @@
 #define RL3D_GLOW 0.35f // fuerza del billboard aditivo (0 = sin billboards)
 #endif
 
+#ifndef RL3D_GLOW_RADIUS
+#define RL3D_GLOW_RADIUS 1.4f // radio en unidades mundo del halo de presencia
+#endif
+
 #ifndef RL3D_POOL_GAIN
 #define RL3D_POOL_GAIN 3.0f // ganancia del charco de luz (atraviesa el velo)
 #endif

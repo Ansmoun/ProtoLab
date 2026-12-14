@@ -81,6 +81,7 @@ typedef struct {
     unsigned char *cr, *cg, *cb; // color acumulado (capa aditiva 3D)
     unsigned char *occ;   // 0 = pasa la luz; >0 = bloquea (sombras)
     unsigned char *vis;   // buffer de visibilidad del splat (interno)
+    unsigned char *visB;  // visibilidad con penumbra 3x3 (interno)
     int hasOcc;           // hay oclusores?
     int decay;            // 0..256 por frame; 0 = sin estela
 } RLGrid;

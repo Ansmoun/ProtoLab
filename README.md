@@ -18,12 +18,12 @@ src/rlight3d.h/.c      componente 3D: charcos de luz en el suelo (con sombras)
                        + billboards + velo (tecnica Diablo 1, 2.5D)
 demo/demo2d.c          "la sala oscura": SOLO el puntero del mouse es luz; moverse
                        rapido deja estela; columnas proyectan sombras suaves
-demo/demo3d.c          "corredor de cubos" v2: sala COMPLETAMENTE oscura, 6 cubos
-                       emisores de color con efectos comparables (pulso,
-                       fluorescente, flicker, strobe, vela, respiracion) y color
-                       estable ~9 s; coreografia de 30 s: la esfera cruza
-                       (sombras), sale del cuadro, APAGON a negro total y vuelve
-                       a cruzar; F1 telemetria (FPS, liberar FPS, filtro)
+demo/demo3d.c          "el pedestal": prueba MINIMA en sala COMPLETAMENTE oscura —
+                       UN emisor central sobre pedestal que recorre sus efectos en
+                       fases largas y etiquetadas (fade-in, pulso, fluorescente,
+                       vela, strobe, apagon a negro), 4 pilares con sombras
+                       estaticas radiando y UNA esfera orbital con sombra
+                       rotatoria continua; F1 telemetria nombra la fase
 demo/telemetry.h       tablon de telemetria de los demos (F1/F2/F3)
 tests/test_core.c      prueba sin ventana: styles, fade, sombras LOS, spots, cuantizado
 docs/MOTOR.md          que ES la luz en este motor y como funciona
@@ -69,6 +69,7 @@ int id = RL3D_AddTorch((Vector3){x, altura, z}, radio, color, 1.0f, 0.0f);
 RL3D_PlayStyle(id, RL_STYLE_FLUORESCENT, 12.0f);
 RL3D_Fade(id, 0.9f, 2.0f);
 RL3D_Get(id)->selfR = 0.65f; // el emisor no se hace sombra a si mismo
+RL3D_GLOW_RADIUS 1.4f;   // radio del halo de presencia (no neblina)
 
 BeginMode3D(cam);
     ...tu escena (suelo incluido)...
@@ -100,7 +101,7 @@ make shot2d && make shot3d # capturas headless (Xvfb) y sale
 Flags comunes: `--shot out.png [n]`, `--frames n`, `--quality n`, `--trail f`,
 `--scale f` (2D), `--quieto` (2D: luz estatica para ver el halo sin
 promediar). Demo 3D: `--t0 s` (desfase temporal), `--noblackout`, `--steady`,
-`--noesfera` (comparar sombra con/sin esfera). Telemetria en ambos demos: **F1** panel
+`--noorb` (quitar la esfera orbital). Telemetria en ambos demos: **F1** panel
 (FPS, ms por frame, luces), **F2** liberar los FPS, **F3** lightmap
 bilinear/bloques.
 

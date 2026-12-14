@@ -266,12 +266,11 @@ void RL3D_ApplyGlows(Camera cam)
             if (!l->active) continue;
             float eff = RLC_Effective(l, t);
             if (eff <= 0.01f) continue;
-            float r = l->radius * RLC_Flicker(l, t);
             Color tint = l->color;
             int a = (int)(eff * RL3D_GLOW * 255.0f);
             tint.a = (unsigned char)((a > 255) ? 255 : a);
             DrawBillboard(cam, grad,
-                          (Vector3){ l->x, l->y, l->z }, 2.0f * r, tint);
+                          (Vector3){ l->x, l->y, l->z }, 2.0f * RL3D_GLOW_RADIUS, tint);
         }
     EndBlendMode();
 }

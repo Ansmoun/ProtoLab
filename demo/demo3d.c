@@ -1,18 +1,20 @@
-// demo 3D de rlight3d — "el corredor de cubos" v2: prueba de construccion de
-// la iluminacion 3D en una sala COMPLETAMENTE oscura (ambient 0, velo opaco):
-//   - 6 cubos de color en fila, cada uno EMISOR con su propio efecto (pulso,
-//     fluorescente, flicker, strobe, vela, suave); cada cubo MANTIENE su color
-//     ~9 s (transicion suave de 1.2 s) para poder comparar efectos
-//   - coreografia de 30 s: la esfera cruza (sombras moviles), DESPUES sale del
-//     cuadro, los cubos se apagan a la vez y la sala queda a negro total
-//     (prueba de la oscuridad base), y al reencender la esfera vuelve a cruzar
-//   - el velo se dibuja ANTES que los charcos: la luz se suma sobre la sala
-//     negra, como en la 2D; la esfera se ve como silueta contra los charcos
+// demo 3D de rlight3d — "el pedestal": prueba MINIMA de construccion de la
+// iluminacion 3D en una sala COMPLETAMENTE oscura. Muy pocos elementos para
+// que cada capacidad se lea sola:
+//   - UN emisor central sobre su pedestal: recorre sus efectos en fases
+//     largas y etiquetadas (fade-in, pulso, fluorescente, vela, strobe,
+//     apagon a negro total) — la telemetria nombra la fase
+//   - 4 pilares alrededor: sombras estaticas radiando desde la luz
+//   - 1 esfera que ORBITA la luz: su huella XZ se talla cada frame ->
+//     sombra rotatoria continua sobre el suelo y los pilares
+//   - el color del emisor se mantiene ~8 s (transicion de 1.2 s)
+// El glow es de tamano de objeto (no neblina) y la rejilla va al doble de
+// resolucion: nada de borrosidad añadida.
 // Sin sistemas especiales: AddTorch + Move/Fade/PlayStyle + CarveColumn.
 //
 // Telemetria: F1 panel, F2 liberar FPS, F3 lightmap suave/bloques.
 // Uso: build/demo3d [--shot out.png n] [--t0 s] [--trail f] [--quality n]
-//                    [--noblackout] [--steady]   (capturas deterministas)
+//                    [--noblackout] [--steady] [--noorb] (capturas deterministas)
 
 #include "../src/rlight3d.h"
 #include "telemetry.h"
@@ -25,29 +27,16 @@
 #define W 960
 #define H 540
 
-#define NCUBOS 6
-static const float cuboX[NCUBOS] = { -8.0f, -4.8f, -1.6f, 1.6f, 4.8f, 8.0f };
-#define CUBO_Z (-2.0f)
-#define ESF_Z 0.5f
+#define CICLO 24.0f
 
-#define CICLO 30.0f
-#define CRUCE1_INI 0.0f
-#define CRUCE1_FIN 11.0f
-#define FADE_OUT 11.0f
-#define FADE_IN 18.0f
-#define CRUCE2_INI 19.5f
+static const float pilar[4][2] = { { -4, -4 }, { 4, -4 }, { -4, 4 }, { 4, 4 } };
 
-static int ids[NCUBOS];
-// estilos del demo: efectos de AMPLITUD (nivel entre ~1/3 y maximo) para que
-// los 6 cubos se vean a la vez y los efectos se puedan comparar
-static const char *styles[NCUBOS] = {
-    "nopqrstuvwxyzzyxwvuts", // 1: pulso lento (senoidal)
-    "mmmamlmmammlamm",       // 2: fluorescente con trastabillos
-    "mkmzmkmmzmkmm",         // 3: flicker doble
-    "mzmzmzmmzmz",           // 4: strobe rapido
-    0,                       // 5: vela -> flicker analogico del motor
-    "uvwxyzabcdedcba",       // 6: respiracion suave
-};
+// estilos de fase: efectos de amplitud (entre ~1/3 y maximo), legibles uno a uno
+#define F_PULSO   "nopqrstuvwxyzzyxwvuts"
+#define F_FLUOR   "mmmamlmmammlamm"
+#define F_STROBE  "mzmzmzmmzmz"
+
+static int idLuz;
 
 static Color hsv(float h, float v)
 {
@@ -64,48 +53,56 @@ static Color mezcla(Color a, Color b, float k)
     return c;
 }
 
-// cada cubo MANTIENE su color ~9 s; cambio suave de 1.2 s al empezar el ciclo
-static Color color_de_cubo(int i, float t)
+// el color se MANTIENE ~8 s; cambio suave de 1.2 s al empezar el ciclo
+static Color color_emisor(float t)
 {
-    float ct = fmodf(t + i * 2.5f, 9.0f);
-    float hue = (float)(int)(ct / 9.0f) * 53.0f + i * 61.0f;
+    float ct = fmodf(t, 8.0f);
+    float hue = (float)(int)(ct / 8.0f) * 67.0f;
     float k = (ct < 1.2f) ? ct / 1.2f : 1.0f;
-    return mezcla(hsv(hue - 53.0f, 1.0f), hsv(hue, 1.0f), k);
+    return mezcla(hsv(hue - 67.0f, 1.0f), hsv(hue, 1.0f), k);
 }
 
 static void draw_scene(void)
 {
     DrawPlane((Vector3){ 0, 0, 0 }, (Vector2){ 26, 22 }, (Color){ 96, 92, 88, 255 });
-    DrawPlane((Vector3){ 0, 0.01f, ESF_Z }, (Vector2){ 26, 1.2f },
-              (Color){ 60, 56, 52, 255 }); // carril de la esfera
-}
-
-static float esfera_x(float ph)
-{
-    if (ph < CRUCE1_FIN)
-        return -9.0f + 18.0f * ph / (CRUCE1_FIN - CRUCE1_INI);
-    if (ph >= CRUCE2_INI)
-        return 9.0f - 18.0f * (ph - CRUCE2_INI) / (CICLO - CRUCE2_INI);
-    return 99.0f; // fuera de la sala durante el apagon
-}
-
-static int esfera_visible(float ph)
-{
-    return ph < CRUCE1_FIN || ph >= CRUCE2_INI;
-}
-
-// emisores: ultima pasada, ENCIMA de todo (el brillo es del objeto)
-static void draw_emissives(float t, Color *cols)
-{
-    for (int i = 0; i < NCUBOS; i++) {
-        float e = RLC_Effective(RL3D_Get(ids[i]), t);
-        if (e < 0.02f) continue;
-        Color c = cols[i];
-        c.r = (unsigned char)(c.r * e);
-        c.g = (unsigned char)(c.g * e);
-        c.b = (unsigned char)(c.b * e);
-        DrawCube((Vector3){ cuboX[i], 0.8f, CUBO_Z }, 1.0f, 1.0f, 1.0f, c);
+    for (int i = 0; i < 4; i++) {
+        Vector3 p = { pilar[i][0], 1.25f, pilar[i][1] };
+        DrawCube(p, 1.2f, 2.5f, 1.2f, (Color){ 72, 62, 54, 255 });
+        DrawCubeWires(p, 1.2f, 2.5f, 1.2f, (Color){ 44, 38, 32, 255 });
     }
+    DrawCylinder((Vector3){ 0, 0.6f, 0 }, 0.45f, 0.55f, 1.2f, 10,
+                 (Color){ 64, 58, 52, 255 });
+}
+
+static void draw_emisor(float t, Color col)
+{
+    float e = RLC_Effective(RL3D_Get(idLuz), t);
+    if (e < 0.02f) return;
+    Color c = col;
+    c.r = (unsigned char)(c.r * e);
+    c.g = (unsigned char)(c.g * e);
+    c.b = (unsigned char)(c.b * e);
+    DrawCube((Vector3){ 0, 1.6f, 0 }, 0.8f, 0.8f, 0.8f, c);
+}
+
+// fase actual del ciclo de efectos (0..5) y su nombre
+static int fase_de(float ph)
+{
+    if (ph < 2.0f)  return 0; // fade-in
+    if (ph < 7.0f)  return 1; // pulso
+    if (ph < 12.0f) return 2; // fluorescente
+    if (ph < 17.0f) return 3; // vela
+    if (ph < 20.0f) return 4; // strobe
+    return 5;                 // apagon / negro
+}
+
+static const char *nombre_fase(int f)
+{
+    static const char *nombres[] = {
+        "fade-in", "PULSO lento", "FLUORESCENTE",
+        "VELA (flicker)", "STROBE", "APAGON: negro total"
+    };
+    return nombres[f];
 }
 
 int main(int argc, char **argv)
@@ -113,7 +110,7 @@ int main(int argc, char **argv)
     int shot = 0, frames = 120, quality = 0;
     const char *shotPath = "shot3d.png";
     float trail = 0.0f, t0 = 0.0f;
-    int noblackout = 0, steady = 0, noesfera = 0;
+    int noblackout = 0, steady = 0, noorb = 0;
 
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--shot") && i + 1 < argc) { shot = 1; shotPath = argv[++i]; }
@@ -123,30 +120,26 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--t0") && i + 1 < argc) t0 = (float)atof(argv[++i]);
         else if (!strcmp(argv[i], "--noblackout")) noblackout = 1;
         else if (!strcmp(argv[i], "--steady")) steady = 1;
-        else if (!strcmp(argv[i], "--noesfera")) noesfera = 1;
+        else if (!strcmp(argv[i], "--noorb")) noorb = 1;
     }
 
-    InitWindow(W, H, "rlight3d - corredor de cubos (F1 telemetria)");
+    InitWindow(W, H, "rlight3d - el pedestal (F1 telemetria)");
     SetTargetFPS(60);
 
-    RL3D_Init(-13, -11, 13, 11, 144, (Color){ 0, 0, 0, 255 }); // sala oscura
+    RL3D_Init(-13, -11, 13, 11, 288, (Color){ 0, 0, 0, 255 }); // sala oscura, doble resolucion
     if (quality > 0) RL3D_SetQuality(quality);
     if (trail > 0.0f) RL3D_SetTrail(trail);
     RL3D_SetVeil(1.0f); // el velo tapa el mundo; la luz se suma ENCIMA (charcos)
 
-    for (int i = 0; i < NCUBOS; i++) {
-        ids[i] = RL3D_AddTorch((Vector3){ cuboX[i], 0.6f, CUBO_Z }, 9.0f,
-                               (Color){ 255, 255, 255, 255 }, 1.0f, 0.0f);
-        RL3D_Get(ids[i])->selfR = 0.65f; // el cubo no se hace sombra a si mismo
-        RL3D_SetOwner(ids[i], i + 1);
-        if (i == 4) RL3D_Get(ids[i])->flicker = 0.22f; // la vela respira sola
-        else if (!steady && styles[i]) RL3D_PlayStyle(ids[i], styles[i], 12.0f);
-        else RL3D_PlayStyle(ids[i], RL_STYLE_NORMAL, 12.0f);
-    }
+    idLuz = RL3D_AddTorch((Vector3){ 0, 1.6f, 0 }, 12.0f,
+                          (Color){ 255, 255, 255, 255 }, 1.0f, 0.0f);
+    RL3D_Get(idLuz)->selfR = 0.5f; // el emisor no se hace sombra a si mismo
+    RL3D_SetOwner(idLuz, 1);
+    RL3D_PlayStyle(idLuz, steady ? RL_STYLE_NORMAL : RL_STYLE_NORMAL, 12.0f);
 
     Camera cam = {
-        .position = (Vector3){ 0.0f, 10.0f, 14.5f },
-        .target = (Vector3){ 0.0f, 0.8f, -1.0f },
+        .position = (Vector3){ 8.5f, 8.0f, 10.5f },
+        .target = (Vector3){ 0.0f, 1.2f, 0.0f },
         .up = (Vector3){ 0.0f, 1.0f, 0.0f },
         .fovy = 45.0f,
         .projection = CAMERA_PERSPECTIVE,
@@ -154,43 +147,51 @@ int main(int argc, char **argv)
 
     RLTelemetry tl;
     RLT_Init(&tl);
-    snprintf(tl.extra, 160, "cruce 30 s | apagon con sala vacia | F1 telemetria");
+    snprintf(tl.extra, 160, "1 emisor + 4 pilares + esfera orbital | F1 telemetria");
 
-    Color cols[NCUBOS];
-    float prevPh = -1.0f;
-    int prevSmooth = 1;
+    Color col = { 255, 255, 255, 255 };
+    int prevFase = -1, prevSmooth = 1;
     int f = 0;
     while (!WindowShouldClose()) {
-        // en captura headless todo va por frame (determinista); en vivo, por tiempo
         float t = shot ? (float)f / 60.0f + t0 : (float)GetTime() + t0;
         float ph = fmodf(t, CICLO);
+        int fase = fase_de(ph);
 
-        for (int i = 0; i < NCUBOS; i++) {
-            cols[i] = color_de_cubo(i, t);
-            RL3D_Get(ids[i])->color = cols[i];
-        }
+        col = color_emisor(t);
+        RL3D_Get(idLuz)->color = col;
 
-        // apagon SOLO con la sala vacia: fade out al salir la esfera (11 s),
-        // negro total hasta los 18 s, fade in y vuelve a cruzar
-        if (!noblackout) {
-            if (prevPh < FADE_OUT && ph >= FADE_OUT)
-                for (int i = 0; i < NCUBOS; i++) RL3D_Fade(ids[i], 0.0f, 0.8f);
-            if (prevPh < FADE_IN && ph >= FADE_IN)
-                for (int i = 0; i < NCUBOS; i++) RL3D_Fade(ids[i], 0.9f, 1.5f);
+        // transiciones de fase: el estilo cambia una vez; fades en los bordes
+        if (fase != prevFase && !steady) {
+            switch (fase) {
+            case 0: RL3D_PlayStyle(idLuz, RL_STYLE_NORMAL, 12.0f);
+                    if (prevFase == 5) RL3D_Fade(idLuz, 1.0f, 2.0f);
+                    break;
+            case 1: RL3D_PlayStyle(idLuz, F_PULSO, 12.0f); break;
+            case 2: RL3D_PlayStyle(idLuz, F_FLUOR, 12.0f); break;
+            case 3: RL3D_PlayStyle(idLuz, 0, 12.0f); // vela: flicker analogico
+                    RL3D_Get(idLuz)->flicker = 0.25f;
+                    break;
+            case 4: RL3D_Get(idLuz)->flicker = 0.0f;
+                    RL3D_PlayStyle(idLuz, F_STROBE, 12.0f); break;
+            case 5: RL3D_PlayStyle(idLuz, RL_STYLE_NORMAL, 12.0f);
+                    if (!noblackout) RL3D_Fade(idLuz, 0.0f, 1.0f);
+                    break;
+            }
+            prevFase = fase;
         }
-        prevPh = ph;
 
         if (tl.smooth != prevSmooth) { RL3D_SetSmooth(tl.smooth); prevSmooth = tl.smooth; }
 
-        float sx = esfera_x(ph);
-        int esfOk = esfera_visible(ph) && !noesfera;
+        // esfera orbitando la luz: sombra rotatoria continua
+        float orb = t * 6.2831f / 12.0f;
+        float sx = cosf(orb) * 6.5f, sz = sinf(orb) * 6.5f;
 
-        // oclusores del frame: cubos + esfera (huella XZ -> sombras moviles)
         RL3D_ClearOccluders();
-        for (int i = 0; i < NCUBOS; i++)
-            RL3D_CarveColumn(cuboX[i] - 0.55f, CUBO_Z - 0.55f, 1.1f, 1.1f);
-        if (esfOk)
-            RL3D_CarveColumn(sx - 0.55f, ESF_Z - 0.55f, 1.1f, 1.1f);
+        for (int i = 0; i < 4; i++)
+            RL3D_CarveColumn(pilar[i][0] - 0.6f, pilar[i][1] - 0.6f, 1.2f, 1.2f);
+        RL3D_CarveColumn(-0.27f, -0.27f, 0.54f, 0.54f); // pedestal + emisor
+        if (!noorb)
+            RL3D_CarveColumn(sx - 0.55f, sz - 0.55f, 1.1f, 1.1f);
 
         BeginDrawing();
             ClearBackground(BLACK);
@@ -199,22 +200,19 @@ int main(int argc, char **argv)
             EndMode3D();
             RL3D_ApplyVeil(); // tapa el mundo (ambient 0 -> negro opaco)
             BeginMode3D(cam);
-                RL3D_ApplyFloor(); // charcos aditivos SOBRE la sala negra
-                if (esfOk) {
-                    DrawSphere((Vector3){ sx, 0.9f, ESF_Z }, 0.9f,
+                RL3D_ApplyFloor(); // charco aditivo SOBRE la sala negra
+                if (!noorb) {
+                    DrawSphere((Vector3){ sx, 0.9f, sz }, 0.9f,
                                (Color){ 30, 32, 38, 255 });
-                    DrawSphereWires((Vector3){ sx, 0.9f, ESF_Z }, 0.9f, 6, 8,
+                    DrawSphereWires((Vector3){ sx, 0.9f, sz }, 0.9f, 6, 8,
                                     (Color){ 70, 74, 84, 255 });
                 }
-                RL3D_ApplyGlows(cam); // billboards aditivos (presencia)
-                draw_emissives(t, cols);
+                RL3D_ApplyGlows(cam); // halo de presencia (tamano de objeto)
+                draw_emisor(t, col);
             EndMode3D();
-            snprintf(tl.extra, 160, "%s  esfera x=%+.1f  t=%.0f/30 s",
-                     ph < CRUCE1_FIN ? "cruce I->D (prueba de sombras)" :
-                     ph < CRUCE2_INI ? "APAGON: sala completamente oscura" :
-                                       "cruce D->I (prueba de sombras)",
-                     esfOk ? sx : 0.0f, ph);
-            RLT_Update(&tl, NCUBOS, 144);
+            snprintf(tl.extra, 160, "fase: %s  | esfera ang=%.0fdeg  t=%.0f/24 s",
+                     nombre_fase(fase), orb * 57.2958f, ph);
+            RLT_Update(&tl, 1, 288);
         EndDrawing();
 
         f++;

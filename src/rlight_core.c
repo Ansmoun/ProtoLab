@@ -78,6 +78,7 @@ void RLC_InitGrid(RLGrid *g, int w, int h)
     g->cb = (unsigned char *)calloc(w * h, 1);
     g->occ = (unsigned char *)calloc(w * h, 1);
     g->vis = (unsigned char *)calloc(w * h, 1);
+    g->visB = (unsigned char *)calloc(w * h, 1);
     g->hasOcc = 0;
     g->decay = 0;
 }
@@ -85,8 +86,8 @@ void RLC_InitGrid(RLGrid *g, int w, int h)
 void RLC_FreeGrid(RLGrid *g)
 {
     free(g->level); free(g->cr); free(g->cg); free(g->cb);
-    free(g->occ); free(g->vis);
-    g->level = g->cr = g->cg = g->cb = g->occ = g->vis = 0;
+    free(g->occ); free(g->vis); free(g->visB);
+    g->level = g->cr = g->cg = g->cb = g->occ = g->vis = g->visB = 0;
 }
 
 static void decay_plane(unsigned char *p, int n, int decay)
@@ -121,10 +122,13 @@ void RLC_ClearOcc(RLGrid *g)
     g->hasOcc = 0;
 }
 
-// Visibilidad por raycast (LOS). Marca g->vis en el bbox del disco de la luz.
-// Rayos desde el centro con paso sub-celda; el rayo muere al tocar un
-// oclusor (que queda iluminado en su cara). Dilatacion de 1 celda para
-// evitar huecos entre rayos.
+// Visibilidad por raycast (LOS). Marca g->vis (binario) en el bbox del disco
+// de la luz y g->visB (penumbra 3x3) que usa el splat.
+// Densidad de rayos proporcional al radio: separacion <= 2/3 de celda a TODOS
+// los radios (rays ~ r) -> cada celda del disco es cruzada por algun rayo, el
+// halo cierra completo sin dilatacion. Los rayos mueren al tocar un oclusor
+// (que queda iluminado en su cara) y NO se dilata: la sombra es absoluta.
+// El borde se suaviza despues con penumbra 3x3, no con filtros.
 static void compute_vis(RLGrid *g, const RLC_SplatInfo *si)
 {
     int x0 = (int)(si->cx - si->r); if (x0 < 0) x0 = 0;
@@ -142,9 +146,6 @@ static void compute_vis(RLGrid *g, const RLC_SplatInfo *si)
         a0 = base - ap;
         a1 = base + ap;
     }
-    // Densidad angular proporcional al radio: separacion <= 2/3 de celda en el
-    // borde del halo -> el disco se cierra completo a cualquier distancia (sin
-    // radios oscuros entre rayos). Coste O(r^2), igual que tocar el disco.
     float arc = a1 - a0;
     int rays = (int)(arc * si->r * 1.5f);
     if (rays < 12) rays = 12;
@@ -167,12 +168,21 @@ static void compute_vis(RLGrid *g, const RLC_SplatInfo *si)
             if (ix < x0 || iy < y0 || ix >= x1 || iy >= y1) break;
             int i = iy * g->w + ix;
             g->vis[i] = 1;
-            if (ix + 1 < x1) g->vis[i + 1] = 1;
-            if (iy + 1 < y1) g->vis[i + g->w] = 1;
-            if (ix - 1 >= x0) g->vis[i - 1] = 1;
             // el oclusor detiene el rayo, salvo dentro del propio emisor
             float ex = px - si->cx, ey = py - si->cy;
             if (g->occ[i] && ex * ex + ey * ey > selfR2) break;
+        }
+    }
+
+    // penumbra 3x3: el borde de la sombra/luz pasa de escalon binario a
+    // rampa de 1 celda; el nucleo de la sombra sigue a 0 (absoluta)
+    for (int y = y0; y < y1; y++) {
+        for (int x = x0; x < x1; x++) {
+            int acc = 0;
+            for (int ny = (y > y0 ? y - 1 : y0); ny <= (y < y1 - 1 ? y + 1 : y1 - 1); ny++)
+                for (int nx = (x > x0 ? x - 1 : x0); nx <= (x < x1 - 1 ? x + 1 : x1 - 1); nx++)
+                    acc += g->vis[ny * g->w + nx];
+            g->visB[y * g->w + x] = (unsigned char)(acc * 255 / 9);
         }
     }
 }
@@ -196,7 +206,11 @@ void RLC_Splat(RLGrid *g, const RLC_SplatInfo *si)
         float dy2 = dcy * dcy + si->dy * si->dy;
         for (int x = x0; x < x1; x++) {
             int i = rowi + x;
-            if (useOcc && !g->vis[i]) continue;
+            float visf = 1.0f;
+            if (useOcc) {
+                visf = (float)g->visB[i] / 255.0f;
+                if (visf <= 0.0f) continue;
+            }
             if (si->type == RL_LIGHT_SPOT) {
                 float dcx = (float)x + 0.5f - si->cx;
                 float dcy2 = (float)y + 0.5f - si->cy;
@@ -209,7 +223,7 @@ void RLC_Splat(RLGrid *g, const RLC_SplatInfo *si)
             float dcx = (float)x + 0.5f - si->cx;
             float d2 = dcx * dcx + dy2;
             if (d2 >= rr) continue;
-            float v = (1.0f - sqrtf(d2) / si->r) * si->intensity;
+            float v = (1.0f - sqrtf(d2) / si->r) * si->intensity * visf;
             if (v <= 0.0f) continue;
             int vi = (int)(v * 255.0f);
             if (vi > g->level[i]) g->level[i] = (unsigned char)vi;
