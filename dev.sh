@@ -22,6 +22,7 @@ RAYLIB_HOME="${RAYLIB_HOME:-$HOME/Descargas/raylib}"
 cd "$REPO"
 echo "==> actualizando $REPO"
 git pull --ff-only
+git log -1 --oneline   # para verificar que estas en la ultima version
 
 [ "$clean" = 1 ] && make clean
 
