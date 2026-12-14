@@ -564,6 +564,14 @@ static void apply_bloom(void)
             for (int c = 0; c < 3; c++) sum[c] += bloomA[(row + xo) * 3 + c] - bloomA[(row + xi) * 3 + c];
         }
     }
+    // el pase vertical leera filas fuera de [by0,by1]: limpiar el margen
+    // (bloomB es estatico y ahi quedan restos de frames anteriores -> franjas)
+    for (int y = by0 - R; y <= by1 + R; y++) {
+        if (y < 0 || y >= gh || (y >= by0 && y <= by1)) continue;
+        for (int x = bx0; x <= bx1; x++)
+            for (int c = 0; c < 3; c++) bloomB[(y * gw + x) * 3 + c] = 0;
+    }
+
     for (int x = bx0; x <= bx1; x++) {
         int sum[3] = { 0, 0, 0 };
         for (int dy = by0 - R; dy <= by0 + R; dy++) {
