@@ -49,10 +49,20 @@ static Vector3 orbPos; // posicion de la esfera: la luz anclada la sigue
 
 // geometria receptora: meshes low-poly iluminados por VERTICE. Los meshes
 // reutilizables (pilar, piezas de farola/antorcha) se light-ean y dibujan
-// POR INSTANCIA (light+dibujar comparte mesh->colors).
+// POR INSTANCIA (light+dibujar comparte mesh->colors). Cada pieza tiene su
+// ALBEDO propio: el shader multiplica albedo x vertexColor (color original
+// mezclado con la luz segun distancia).
 static Mesh mWall[4], mPilar, mPed, mFarola[3], mTorch[2], mEsfera;
-static Material matLit;
+static Material matWall, matPilar, matPed, matFarR[3], matFarB[3],
+                matTorch[2], matEsfera;
 static Matrix xfWall[4], xfPilar[4], xfPed, xfRojo[3], xfAzul[3], xfTorch[2];
+
+static Material mat_albedo(unsigned char r, unsigned char g, unsigned char b)
+{
+    Material m = LoadMaterialDefault();
+    m.maps[MATERIAL_MAP_DIFFUSE].color = (Color){ r, g, b, 255 };
+    return m;
+}
 
 // los 4 muros de la sala (normal hacia dentro: orden A->B que la deje a la izq)
 static const float muro[4][6] = {
@@ -93,18 +103,35 @@ static Color color_emisor(float t)
 // crea la geometria receptora (llamar 1 vez tras InitWindow)
 static void build_scene(void)
 {
-    matLit = LoadMaterialDefault();
-    matLit.maps[MATERIAL_MAP_DIFFUSE].color = (Color){ 185, 178, 168, 255 };
+    matWall = mat_albedo(120, 112, 100);
+    matPilar = mat_albedo(105, 92, 80);
+    matPed = mat_albedo(95, 86, 76);
+    matFarR[0] = mat_albedo(85, 75, 66);   // brazo
+    matFarR[1] = mat_albedo(110, 48, 42);  // base
+    matFarR[2] = mat_albedo(255, 110, 70); // llama (albedo claro: albedo x luz)
+    matFarB[0] = mat_albedo(85, 75, 66);
+    matFarB[1] = mat_albedo(42, 64, 110);
+    matFarB[2] = mat_albedo(110, 150, 255);
+    matTorch[0] = mat_albedo(95, 82, 70);
+    matTorch[1] = mat_albedo(255, 150, 60);
+    matEsfera = mat_albedo(110, 120, 140);
 
+    // MUROS TESELADOS (~1 vertice por unidad): el vertex lighting es por
+    // VERTICE — un cubo largo de 8 esquinas queda fuera del radio de la
+    // lampara y no recibe NADA (por eso la pared no se iluminaba)
     for (int i = 0; i < 4; i++) {
         float ax = muro[i][0], az = muro[i][1], bx = muro[i][2], bz = muro[i][3];
         float h = muro[i][4];
         float len = sqrtf((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
         float ang = atan2f(-(bz - az), bx - ax);
-        mWall[i] = GenMeshCube(len, h, 0.1f);
-        xfWall[i] = MatrixMultiply(MatrixRotateY(ang),
-                                   MatrixTranslate((ax + bx) / 2, h / 2,
-                                                   (az + bz) / 2));
+        mWall[i] = GenMeshPlane(len, h, (int)(len + 0.5f), (int)h);
+        // el plano XZ de GenMeshPlane se pone VERTICAL en su sitio. OJO: el
+        // orden de MatrixMultiply en raylib 6 aplica el ULTIMO argumento
+        // primero: t queda al final (trasladar al final)
+        Matrix t = MatrixTranslate((ax + bx) / 2, h / 2, (az + bz) / 2);
+        Matrix ry = MatrixRotateY(ang);
+        Matrix rx = MatrixRotateX(90.0f * DEG2RAD);
+        xfWall[i] = MatrixMultiply(rx, MatrixMultiply(ry, t));
     }
     mPilar = GenMeshCube(1.2f, 2.5f, 1.2f);
     for (int i = 0; i < 4; i++)
@@ -130,21 +157,21 @@ static void build_scene(void)
     mEsfera = GenMeshSphere(0.9f, 16, 12);
 }
 
-static void draw_lit(Mesh *m, Matrix xf)
+static void draw_lit(Mesh *m, Material *mat, Matrix xf)
 {
     RL3D_VertexLight(m, xf);
-    DrawMesh(*m, matLit, xf);
+    DrawMesh(*m, *mat, xf);
 }
 
 static void draw_scene(void)
 {
-    for (int i = 0; i < 4; i++) draw_lit(&mWall[i], xfWall[i]);
-    for (int i = 0; i < 4; i++) draw_lit(&mPilar, xfPilar[i]);
-    draw_lit(&mPed, xfPed);
-    for (int i = 0; i < 3; i++) draw_lit(&mFarola[i], xfRojo[i]);
-    for (int i = 0; i < 3; i++) draw_lit(&mFarola[i], xfAzul[i]);
-    draw_lit(&mTorch[0], xfTorch[0]);
-    draw_lit(&mTorch[1], xfTorch[1]);
+    for (int i = 0; i < 4; i++) draw_lit(&mWall[i], &matWall, xfWall[i]);
+    for (int i = 0; i < 4; i++) draw_lit(&mPilar, &matPilar, xfPilar[i]);
+    draw_lit(&mPed, &matPed, xfPed);
+    for (int i = 0; i < 3; i++) draw_lit(&mFarola[i], &matFarR[i], xfRojo[i]);
+    for (int i = 0; i < 3; i++) draw_lit(&mFarola[i], &matFarB[i], xfAzul[i]);
+    draw_lit(&mTorch[0], &matTorch[0], xfTorch[0]);
+    draw_lit(&mTorch[1], &matTorch[1], xfTorch[1]);
 }
 
 static void draw_emisor(float t, Color col)
@@ -313,7 +340,7 @@ int main(int argc, char **argv)
                 RL3D_ApplyFloor(); // charco aditivo + bloom + sombras POR LUZ
                 RL3D_ApplyWalls(); // charco vertical + sombras en los muros
                 if (!noorb)
-                    draw_lit(&mEsfera, MatrixTranslate(sx, 1.0f, sz));
+                    draw_lit(&mEsfera, &matEsfera, MatrixTranslate(sx, 1.0f, sz));
                 RL3D_ApplyGlows(cam); // neon por capas aditivas
                 draw_emisor(t, col);
             EndMode3D();

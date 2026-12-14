@@ -801,7 +801,11 @@ void RL3D_AddWall(Vector3 a, Vector3 b, float h)
     Matrix t = MatrixTranslate(
         (a.x + b.x) / 2 + w->n.x * RL3D_WALL_EPS, h / 2,
         (a.z + b.z) / 2 + w->n.z * RL3D_WALL_EPS);
-    w->xform = MatrixMultiply(t, MatrixMultiply(ry, rx));
+    // OJO con el orden de MatrixMultiply en raylib 6 (aplicacion fila-vector:
+    // el ultimo argumento se aplica PRIMERO): colocar = t al final. El orden
+    // inverso dejaba los quads en un sitio equivocado de la sala (el
+    // "cuadrado que no encaja" reportado en v0.6) y los muros a oscuras.
+    w->xform = MatrixMultiply(rx, MatrixMultiply(ry, t));
     nWalls++;
 }
 
@@ -1026,7 +1030,7 @@ void RL3D_VertexLight(Mesh *mesh, Matrix transform)
             float d2 = dx * dx + dy * dy + dz * dz;
             float rc = l->radius * RLC_Flicker(l, t);
             if (rc <= 0.01f || d2 >= rc * rc) continue;
-            float att = (1.0f - sqrtf(d2) / rc) * eff;
+            float att = (1.0f - sqrtf(d2) / rc) * eff * RL3D_VLIGHT_GAIN;
             accR += (float)l->color.r * att;
             accG += (float)l->color.g * att;
             accB += (float)l->color.b * att;

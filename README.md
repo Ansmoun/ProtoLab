@@ -119,8 +119,8 @@ RL3D_ApplyVeil();           // velo de oscuridad (opcional: con geometria
 ![apagon colectivo](docs/demo3d_apagon.png)
 
 Tuning 3D (defines en rlight3d.h): `RL3D_POOL_GAIN` (fuerza del charco, 3.0),
-`RL3D_GLOW` (billboards, 0.35), `RL3D_VEIL` (fracción de ambient que oscurece
-la pantalla, 0.5).
+`RL3D_VLIGHT_GAIN` (fuerza del vertex light, 3.0), `RL3D_GLOW` (billboards,
+0.35), `RL3D_VEIL` (fracción de ambient que oscurece la pantalla, 0.5).
 
 ## Build
 

@@ -31,6 +31,11 @@
 #define RL3D_POOL_GAIN 3.0f // ganancia del charco de luz (atraviesa el velo)
 #endif
 
+#ifndef RL3D_VLIGHT_GAIN
+#define RL3D_VLIGHT_GAIN 3.0f // ganancia del vertex light (igualar al charco):
+#endif                        // albedo x luz oscurece; sin esto los muros
+                              // vertex-lit se ven mas tenues que el suelo
+
 #ifndef RL3D_WALL_EPS
 #define RL3D_WALL_EPS 0.25f // despegue del quad de luz del muro (depth test):
 #endif                      // subelo si la geometria de tus muros es gruesa

@@ -214,15 +214,15 @@ misma resolución de celda que el suelo) y su propia textura:
 3. **Estela y bloom compartidos**: la pared usa el mismo decay que el suelo
    (`SetTrail` se propaga) y el mismo empaquetado con ganancia.
 4. Dibujo: 1 quad aditivo por pared, sin depth write (misma higiene v0.5.6),
-   filtro bilinear, textura volteada en filas al empaquetar (la fila 0 de la
-   textura de `GenMeshPlane` cae en la parte ALTA del muro). El quad se
-   despega `RL3D_WALL_EPS` (0.25) hacia el lado iluminado: si queda DENTRO
-   del grosor de la geometría del muro, el depth test lo rechaza y la luz de
-   la pared no se ve (bug real de la v0.6). Sube el eps si tus muros son
-   gruesos. Si tu GPU AUN así rasteriza el quad detrás del muro,
-   `RL3D_SetWallDepthTest(false)` lo dibuja sin depth test (artefacto: la
-   luz del muro puede pintar sobre oclusores cercanos). Celdas de pared 2×
-   las del suelo: 4× menos CPU.
+   filtro bilinear. El quad se despega `RL3D_WALL_EPS` (0.25) hacia el lado
+   iluminado por si la geometría del muro es gruesa (y `SetWallDepthTest`
+   como plan B). PERO el bug que dejó los muros a oscuras durante varias
+   versiones NO era el depth: era el ORDEN de `MatrixMultiply` en el xform
+   del quad — en raylib 6 la aplicación es fila-vector (el último argumento
+   se aplica primero), así que colocar es `MM(rx, MM(ry, t))`; el orden
+   inverso mandaba los quads a un sitio equivocado de la sala (el "cuadrado
+   que no encaja" reportado en v0.6) y los muros quedaban negros en
+   CUALQUIER GPU. Celdas de pared 2× las del suelo: 4× menos CPU.
 
 Orden del frame: `ApplyShadows` → `ApplyFloor` → `RL3D_ApplyWalls` (el tick de
 luces lo hace `ApplyShadows`/`ApplyFloor`; las paredes reutilizan ese estado).
@@ -248,12 +248,21 @@ el hardware interpola. `RL3D_VertexLight(Mesh*, Matrix)` hace exactamente eso:
 - **Receptor agnóstico a la geometría**: muros, pilares, props, personajes…
   cualquier mesh low-poly recibe luz sin declarar nada. Meshes compartidos:
   light+dibuja POR INSTANCIA (el VBO se actualiza por instancia).
+- **Tesela tu geometría (~1 vértice por unidad)**: la luz se evalúa POR
+  VÉRTICE — un muro largo de 8 esquinas tiene todas las esquinas fuera del
+  radio de la lámpara y no recibe NADA (así se veía la pared en v0.7.0
+  aunque el fallo grave fuera otro: ver 5f). `GenMeshPlane(len, h, len, h)`
+  da una rejilla de ~1 unidad.
+- **ALBEDO por pieza + ganancia**: el shader multiplica
+  `albedo × vertexColor` (color original mezclado con la luz según
+  distancia, lo que pide el modulate retro). `RL3D_VLIGHT_GAIN` (3.0, como
+  el charco) compensa el oscurecimiento de multiplicar dos colores.
 - **Sin sombras ni oclusores**: es la respuesta de la GEOMETRÍA, el vertex
   lighting retro no sombreaba; el sombreado fino (con forma de objeto y
   colores por luz) vive en los charcos (`ApplyFloor`/`ApplyWalls`). También
   sin bloom propio: la geometría iluminada no sangra.
 - Coste: `nVértices × nLuces` — trivial en low-poly (la demo ilumina así
-  muros 8 vértices, pilares, pedestal, farolas y una esfera de 221 vértices).
+  muros de 135 vértices, pilares, pedestal, farolas y una esfera de 221).
 
 En la demo "la galería" (v0.7) TODA la geometría sólida es vertex-lit: las
 farolas auto-iluminan su propio cuerpo (emergente), la esfera recibe las

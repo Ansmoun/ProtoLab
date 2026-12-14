@@ -29,7 +29,7 @@ static void test_vertex_light(void)
     float vs[9] = { 0, 0, 0, 1, 0, 0, 3, 0, 0 }; // d = 0, 1 y 3 de la luz
     for (int i = 0; i < 9; i++) m.vertices[i] = vs[i];
 
-    RL3D_AddLight((Vector3){ 0, 0, 0 }, 2.0f, (Color){ 255, 0, 0, 255 }, 1.0f);
+    RL3D_AddLight((Vector3){ 0, 0, 0 }, 2.0f, (Color){ 255, 0, 0, 255 }, 1.0f / 3.0f);
     RL3D_VertexLight(&m, MatrixIdentity());
     CHECK(m.colors != NULL, "reserva mesh->colors automatica");
     CHECK(m.colors[0] > 240 && m.colors[1] == 0 && m.colors[2] == 0,
@@ -39,7 +39,7 @@ static void test_vertex_light(void)
     CHECK(m.colors[8] == 0 && m.colors[9] == 0,
           "vertice fuera del radio: apagado");
 
-    RL3D_AddLight((Vector3){ 1, 0, 0 }, 2.0f, (Color){ 0, 0, 255, 255 }, 1.0f);
+    RL3D_AddLight((Vector3){ 1, 0, 0 }, 2.0f, (Color){ 0, 0, 255, 255 }, 1.0f / 3.0f);
     RL3D_VertexLight(&m, MatrixIdentity());
     CHECK(m.colors[6] > 180, "mezcla aditiva: azul pleno en el vertice 1");
     CHECK(m.colors[2] > 100 && m.colors[2] < 160,
@@ -68,7 +68,7 @@ static void test_vertex_light_anchored(void)
 
     Vector3 cuerpo = { 2.0f, 0.0f, 0.0f };
     int id = RL3D_AddLight((Vector3){ 0, 0, 0 }, 3.0f,
-                           (Color){ 0, 255, 0, 255 }, 1.0f);
+                           (Color){ 0, 255, 0, 255 }, 1.0f / 3.0f);
     RL3D_Attach(id, &cuerpo, (Vector3){ 0, 0, 0 });
     RL3D_VertexLight(&m, MatrixIdentity());
     // la luz se recoloca en el cuerpo (2,0,0): vert0 d=2 -> att 1/3,
