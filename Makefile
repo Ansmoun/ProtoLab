@@ -13,29 +13,48 @@ LIBDIRS   = -L$(RAYLIB_HOME)/src -L$(X11ROOT)/usr/lib/x86_64-linux-gnu
 LDLIBS    = -lraylib -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp -lm
 
 BUILD = build
-
-all: $(BUILD)/demo
+CORE = $(BUILD)/rlight_core.o
+all: $(BUILD)/demo2d $(BUILD)/demo3d
 
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/demo: $(BUILD)/demo.o $(BUILD)/rlight.o
+$(BUILD)/rlight_core.o: src/rlight_core.c src/rlight_core.h | $(BUILD)
+	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
+
+$(BUILD)/rlight2d.o: src/rlight2d.c src/rlight2d.h src/rlight_core.h | $(BUILD)
+	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
+
+$(BUILD)/rlight3d.o: src/rlight3d.c src/rlight3d.h src/rlight_core.h | $(BUILD)
+	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
+
+$(BUILD)/demo2d.o: demo/demo2d.c | $(BUILD)
+	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
+
+$(BUILD)/demo3d.o: demo/demo3d.c | $(BUILD)
+	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
+
+$(BUILD)/demo2d: $(BUILD)/demo2d.o $(BUILD)/rlight2d.o $(CORE)
 	$(CC) $^ -o $@ $(LIBDIRS) $(LDLIBS)
 
-$(BUILD)/demo.o: demo/main.c src/rlight.h | $(BUILD)
-	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
+$(BUILD)/demo3d: $(BUILD)/demo3d.o $(BUILD)/rlight3d.o $(CORE)
+	$(CC) $^ -o $@ $(LIBDIRS) $(LDLIBS)
 
-$(BUILD)/rlight.o: src/rlight.c src/rlight.h | $(BUILD)
-	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
+run2d: $(BUILD)/demo2d
+	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=:99 $(BUILD)/demo2d
 
-run: $(BUILD)/demo
-	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=:99 $(BUILD)/demo
+run3d: $(BUILD)/demo3d
+	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=:99 $(BUILD)/demo3d
 
-shot: $(BUILD)/demo
+shot2d: $(BUILD)/demo2d
 	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=:99 \
-		$(BUILD)/demo --shot /tmp/rlight_demo.png --frames 90
+		$(BUILD)/demo2d --shot /tmp/rlight_demo2d.png --frames 90 --trail 0.85
+
+shot3d: $(BUILD)/demo3d
+	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=:99 \
+		$(BUILD)/demo3d --shot /tmp/rlight_demo3d.png --frames 120 --trail 0.9
 
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all run shot clean
+.PHONY: all run2d run3d shot2d shot3d clean

@@ -61,5 +61,29 @@ El velo alpha es además la técnica retro original y funciona idéntico en
 cualquier renderer. Queda anotado como PENDIENTE v0.2+ un segundo camino
 multiply opcional para GPU real.
 
-Lo que queda fuera de v0.2 (PENDIENTE): luces cónicas, sombras proyectadas/LOS
-por tiles, dithering Bayer del lightmap.
+## 4. Estelas (v0.3)
+
+Precedente retro: la **persistencia del fósforo** de los CRT (los P1 verdes
+de los terminales dejaban estela real) y, ya en la era 16/32-bit, los rastros
+de luz de juegos como Lens Flare effects y las estelas de los modos 7.
+Implementación: la rejilla de niveles **no se limpia por frame**; decae un
+factor por frame (`RL*_SetTrail(p)`, 0 = sin estela). La acumulación es por
+MÁXIMO (no suma), así una luz estática conserva su falloff exacto y una luz
+en movimiento deja tras de sí el nivel decaído de los frames anteriores.
+Estela gratis en 2D (el velo se talla) y en 3D (el charco del suelo).
+
+## 5. Diseño 2D vs 3D (v0.3)
+
+Núcleo común (`rlight_core`): `RLLight`, rejilla `RLGrid` (nivel + color con
+estela), cuantización, empaquetado y gradiente radial. Componentes:
+
+- **`rlight2d`** — todo en pantalla: velo de oscuridad (blending alpha) +
+  brillo aditivo por sprite (SNES).
+- **`rlight3d`** — técnica Diablo 1 (2.5D): la rejilla cubre el rectángulo de
+  mundo del suelo; los splats usan distancia 3D (la altura de la luz atenúa
+  su charco). El charco se dibuja como mesh aditivo sobre el plano, los
+  billboards dan presencia a la fuente y un velo uniforme suave oscurece la
+  pantalla (`RL3D_VEIL`).
+
+Lo que queda fuera de v0.3 (PENDIENTE): luces cónicas, sombras proyectadas/LOS
+por tiles, dithering Bayer del lightmap, camino multiply opcional para GPU real.
