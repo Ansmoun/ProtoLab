@@ -35,6 +35,8 @@ docs/ANALISIS-RETRO.md fundamentos: tecnicas retro + mapeo de motor moderno a re
 ```
 
 - Diseño del motor: [docs/MOTOR.md](docs/MOTOR.md)
+- Referencia de la API y decisiones: [docs/API.md](docs/API.md)
+- Roadmap hasta motor completo: [docs/ROADMAP.md](docs/ROADMAP.md)
 - Análisis de origen: [docs/ANALISIS-RETRO.md](docs/ANALISIS-RETRO.md)
 
 ## Componente 2D (src/rlight2d.h)
