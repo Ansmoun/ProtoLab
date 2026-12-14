@@ -5,6 +5,7 @@
 
 RAYLIB_HOME ?= /workspace/raylib-src-6
 X11ROOT     ?= /workspace/x11root
+DISPLAY     ?= :0
 
 CC       ?= cc
 CFLAGS   ?= -O2 -std=c99 -Wall -Wextra
@@ -47,17 +48,17 @@ test: $(BUILD)/test_core
 	$(BUILD)/test_core
 
 run2d: $(BUILD)/demo2d
-	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=:99 $(BUILD)/demo2d
+	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) $(BUILD)/demo2d
 
 run3d: $(BUILD)/demo3d
-	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=:99 $(BUILD)/demo3d
+	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) $(BUILD)/demo3d
 
 shot2d: $(BUILD)/demo2d
-	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=:99 \
+	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) \
 		$(BUILD)/demo2d --shot /tmp/rlight_demo2d.png --frames 90 --trail 0.85
 
 shot3d: $(BUILD)/demo3d
-	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=:99 \
+	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) \
 		$(BUILD)/demo3d --shot /tmp/rlight_demo3d.png --frames 120 --trail 0.9
 
 clean:
