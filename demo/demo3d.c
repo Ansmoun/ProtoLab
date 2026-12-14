@@ -217,6 +217,7 @@ int main(int argc, char **argv)
     float trail = 0.0f, t0 = 0.0f;
     int noblackout = 0, steady = 0, noorb = 0;
     int nExtra = 0, roomSel = -1, bFull = -1, bMid = 0, quiet = 0, noglows = 0;
+    int extraIds[64], nExtraIds = 0; // carga F7 (alta/baja en vivo con teclas)
 
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--shot") && i + 1 < argc) { shot = 1; shotPath = argv[++i]; }
@@ -277,8 +278,8 @@ int main(int argc, char **argv)
     // deterministas; el budget decide cuales se propagan)
     for (int i = 0; i < nExtra && i < RL_MAX_LIGHTS - 4; i++) {
         Vector3 p = { -10.4f + (i % 8) * 2.95f, 2.5f, -8.0f + (i / 8) * 2.15f };
-        int id = RL3D_AddTorch(p, 3.0f, (Color){ 255, 220, 180, 255 }, 0.2f, 0.0f);
-        (void)id;
+        extraIds[nExtraIds++] = RL3D_AddTorch(p, 3.0f,
+                                              (Color){ 255, 220, 180, 255 }, 0.2f, 0.0f);
     }
     if (bFull >= 0) RL3D_SetLightBudget(bFull, bMid);
     if (roomSel == 0) RL3D_Room(-13.0f, -11.0f, 0.0f, 11.0f); // mitad oeste
@@ -301,6 +302,7 @@ int main(int argc, char **argv)
 
     Color col = { 255, 255, 255, 255 };
     int prevFase = -1, prevSmooth = 1;
+    int budgetOn = (bFull >= 0); // F5
     int f = 0;
     while (!WindowShouldClose()) {
         float t = shot ? (float)f / 60.0f + t0 : (float)GetTime() + t0;
@@ -342,6 +344,35 @@ int main(int argc, char **argv)
         }
 
         if (tl.smooth != prevSmooth) { RL3D_SetSmooth(tl.smooth); prevSmooth = tl.smooth; }
+
+        // laboratorio en vivo (sin recompilar ni pasar parametros):
+        //   F4 glows ON/OFF   F5 budget 8+8 ON/OFF   F6 sala -/oeste/este
+        //   F7 carga de 60 luces ON/OFF
+        if (IsKeyPressed(KEY_F4)) noglows = !noglows;
+        if (IsKeyPressed(KEY_F5)) {
+            budgetOn = !budgetOn;
+            if (budgetOn) RL3D_SetLightBudget(8, 8);
+            else RL3D_SetLightBudget(RL_MAX_LIGHTS, 0);
+        }
+        if (IsKeyPressed(KEY_F6)) {
+            roomSel = (roomSel + 1) % 3;
+            if (roomSel == 1) RL3D_Room(-13.0f, -11.0f, 0.0f, 11.0f);
+            else if (roomSel == 2) RL3D_Room(0.0f, -11.0f, 13.0f, 11.0f);
+            else RL3D_ClearRoom();
+        }
+        if (IsKeyPressed(KEY_F7)) {
+            if (nExtraIds > 0) {
+                for (int i = 0; i < nExtraIds; i++) RL3D_RemoveLight(extraIds[i]);
+                nExtraIds = 0;
+            } else {
+                for (int i = 0; i < 60 && nExtraIds < RL_MAX_LIGHTS - 4; i++) {
+                    Vector3 p = { -10.4f + (i % 8) * 2.95f, 2.5f,
+                                  -8.0f + (i / 8) * 2.15f };
+                    extraIds[nExtraIds++] = RL3D_AddTorch(p, 3.0f,
+                        (Color){ 255, 220, 180, 255 }, 0.2f, 0.0f);
+                }
+            }
+        }
 
         // esfera orbitando: su sombra-elipse recorre suelo y muros
         float orb = t * 6.2831f / 12.0f;
@@ -386,8 +417,10 @@ int main(int argc, char **argv)
                      cpuMs, st.splatMs, st.shadowMs, st.packMs, st.uploadMs,
                      st.wallMs, st.glowMs, st.vertexMs);
             snprintf(tl.extra3, 160,
-                     "resto del frame (GPU + swap/vsync): %.2f ms",
-                     frameMs - cpuMs);
+                     "resto (GPU+vsync): %.2f | F4 glow:%s F5 bud:%s F6 sala:%d F7 luz:%s",
+                     frameMs - cpuMs, noglows ? "OFF" : "ON",
+                     budgetOn ? "8+8" : "off", roomSel,
+                     nExtraIds ? "60" : "off");
             RLT_Update(&tl, 1, cells);
             DrawText(RLIGHT_VERSION, W - MeasureText(RLIGHT_VERSION, 16) - 12,
                      H - 24, 16, (Color){ 210, 210, 210, 255 });
