@@ -293,9 +293,11 @@ void RL3D_ApplyFloor(void)
 
     SetMaterialTexture(&mat, MATERIAL_MAP_DIFFUSE, pool);
     BeginBlendMode(BLEND_ADDITIVE);
+        rlDisableDepthMask(); // quad transparente: no deja profundidad
         DrawMesh(plane, mat, MatrixTranslate(
             minX + (float)gw * cellSize / 2, 0.04f,
             minZ + (float)gh * cellSize / 2));
+        rlEnableDepthMask();
     EndBlendMode();
     rlSetTexture(rlGetTextureIdDefault()); // primitivos crudos no hereden el lightmap
 }
@@ -601,6 +603,7 @@ void RL3D_ApplyGlows(Camera cam)
     if (RL3D_GLOW <= 0.0f) return;
     float t = (float)GetTime();
     BeginBlendMode(BLEND_ADDITIVE);
+        rlDisableDepthMask(); // billboards aditivos: sin depth write
         for (int i = 0; i < RL_MAX_LIGHTS; i++) {
             RLLight *l = &lights[i];
             if (!l->active) continue;
@@ -620,6 +623,7 @@ void RL3D_ApplyGlows(Camera cam)
             }
         }
     EndBlendMode();
+    rlEnableDepthMask();
     rlSetTexture(rlGetTextureIdDefault()); // el cubo emisor no herede el gradiente
 }
 
@@ -627,5 +631,8 @@ void RL3D_ApplyVeil(void)
 {
     Color c = ambient;
     c.a = (unsigned char)(darkness * veilFrac * 255.0f);
+    rlDisableDepthMask(); // un quad 2D no deja profundidad: en GPU real
+                          // envenena la pasada 3D que viene despues
     DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), c);
+    rlEnableDepthMask();
 }
