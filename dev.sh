@@ -24,7 +24,10 @@ echo "==> actualizando $REPO"
 git pull --ff-only
 git log -1 --oneline   # para verificar que estas en la ultima version
 
-[ "$clean" = 1 ] && make clean
+if [ "$clean" = 1 ]; then
+    echo "==> limpiando build/"
+    make clean
+fi
 
 echo "==> compilando (raylib: $RAYLIB_HOME)"
 make -j"$(nproc)" RAYLIB_HOME="$RAYLIB_HOME"

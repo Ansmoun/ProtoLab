@@ -224,6 +224,8 @@ int main(int argc, char **argv)
             snprintf(tl.extra, 160, "fase: %s  | cpu motor: %.2f ms  | t=%.0f/24 s",
                      nombre_fase(fase), cpuMs, ph);
             RLT_Update(&tl, 1, 288);
+            DrawText(RLIGHT_VERSION, W - MeasureText(RLIGHT_VERSION, 16) - 12,
+                     H - 24, 16, (Color){ 210, 210, 210, 255 });
         EndDrawing();
 
         f++;

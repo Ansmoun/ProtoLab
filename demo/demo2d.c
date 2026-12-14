@@ -96,6 +96,8 @@ int main(int argc, char **argv)
             RL2D_ApplyDarkness(); // velo con sombras de columnas (bilinear)
             RL2D_ApplyGlows();    // brillo aditivo del puntero
             RLT_Update(&tl, 1, 1);
+            DrawText(RLIGHT_VERSION, W - MeasureText(RLIGHT_VERSION, 16) - 12,
+                     H - 24, 16, (Color){ 210, 210, 210, 255 });
         EndDrawing();
 
         f++;
