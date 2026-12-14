@@ -351,7 +351,9 @@ void RL3D_ApplyShadows(Camera cam)
     if (nShadows <= 0) return;
     float t = (float)GetTime();
 
-    BeginBlendMode(BLEND_MULTIPLIED);
+    // decals NEGROS con alpha (dst*(1-a)): mismo oscurecido que multiplicar,
+    // pero por el camino de blend mas probado (identico en todo driver/GPU)
+    BeginBlendMode(BLEND_ALPHA);
     rlSetTexture(rlGetTextureIdDefault()); // DrawTriangle3D no liga textura: sin esto
                                            // muestrea la que este activa (GPU real)
     for (int li = 0; li < RL_MAX_LIGHTS; li++) {
@@ -360,7 +362,7 @@ void RL3D_ApplyShadows(Camera cam)
         float eff = RLC_Effective(l, t);
         if (eff <= 0.02f) continue;
         Vector3 lp = { l->x, l->y, l->z };
-        float f = 1.0f - 0.88f * eff; // luz mas intensa -> decal mas oscuro
+        float f = 0.88f * eff; // luz mas intensa -> nucleo de sombra mas oscuro
 
         for (int si = 0; si < nShadows; si++) {
             RLShadow *s = &shadows[si];
@@ -417,10 +419,10 @@ void RL3D_ApplyShadows(Camera cam)
                 wide[i].x = cx + (hull[i].x - cx) * 1.06f;
                 wide[i].y = cz + (hull[i].y - cz) * 1.06f;
             }
-            unsigned char pc = (unsigned char)(255 - 120 * eff);
-            draw_hull_decal(wide, m, 0.07f, (Color){ pc, pc, pc, 255 });
-            unsigned char cc = (unsigned char)(f * 255.0f);
-            draw_hull_decal(hull, m, 0.07f, (Color){ cc, cc, cc, 255 });
+            unsigned char pa = (unsigned char)(120 * eff);
+            draw_hull_decal(wide, m, 0.07f, (Color){ 0, 0, 0, pa });
+            unsigned char ca = (unsigned char)(f * 255.0f);
+            draw_hull_decal(hull, m, 0.07f, (Color){ 0, 0, 0, ca });
         }
     }
     EndBlendMode();

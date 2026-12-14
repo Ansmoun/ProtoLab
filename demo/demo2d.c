@@ -59,7 +59,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--quieto")) quieto = 1;
     }
 
-    InitWindow(W, H, "rlight2d - la sala oscura (el puntero es la luz)");
+    InitWindow(W, H, "rlight2d " RLIGHT_VERSION " - la sala oscura (el puntero es la luz)");
     SetTargetFPS(60);
 
     RL2D_Init(W, H, scale, (Color){ 4, 4, 10, 255 }); // casi negro: sala a oscuras

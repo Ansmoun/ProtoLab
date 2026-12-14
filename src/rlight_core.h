@@ -15,6 +15,9 @@
 #endif
 #define RL_GRAD_SIZE 256
 
+// version del motor (imprimida en el titulo de los demos para verificar builds)
+#define RLIGHT_VERSION "v0.5.2"
+
 // Tipos de luz
 typedef enum { RL_LIGHT_POINT = 0, RL_LIGHT_SPOT = 1 } RLLightType;
 

@@ -123,7 +123,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--noorb")) noorb = 1;
     }
 
-    InitWindow(W, H, "rlight3d - el pedestal (F1 telemetria)");
+    InitWindow(W, H, "rlight3d " RLIGHT_VERSION " - el pedestal (F1 telemetria)");
     //vsync-off
     SetTargetFPS(shot ? 60 : 0);          // en captura: cap 60 (GetTime real = t de captura)
 
