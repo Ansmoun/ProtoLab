@@ -135,9 +135,14 @@ GPU, resultado idéntico en cualquier driver (decals horneados, como PS2).
 - Acabado: cobertura SUPERMUESTREADA 2×2 por celda (4 muestras punto-en-hull)
   -> rampa de borde de 4 pasos que el filtro bilinear del upscale termina de
   suavizar. El mismo acabado calculado que las sombras del 2D, sin filtros.
-- Coste: O(shapes × celdas del hull + 1 pasada lineal al grid), cero texturas
-  extra. API: `RL3D_ClearShadows/AddShadowBox/AddShadowSphere/ApplyShadows(cam)`
-  — llamar a `ApplyShadows` ANTES de `ApplyFloor` (misma frame).
+- Relleno por SCANLINE (la via retro clásica): hull convexo → una sola
+  intersección arista-línea por fila; 2 líneas de muestreo por celda dan
+  cobertura continua. O(filas × aristas + celdas cubiertas), no O(bbox × 4 ×
+  aristas): aunque las cuñas se proyecten lejos, el coste no explota.
+- `ApplyShadows` avanza los relojes de luz: la sombra usa la intensidad del
+  MISMO frame (sin parpadeo fantasma durante flicker/strobe).
+- API: `RL3D_ClearShadows/AddShadowBox/AddShadowSphere/ApplyShadows(cam)` —
+  llamar a `ApplyShadows` ANTES de `ApplyFloor` (misma frame).
 - Límite honesto (como en PS2): la sombra vive en el plano del suelo; no sube
   por caras verticales.
 
@@ -148,7 +153,8 @@ bug de rlsw con dobles `UpdateTexture` obliga a 1 subida por frame).
 
 1. Umbral: celdas con `level > RL3D_BLOOM_THRESHOLD` aportan su color × exceso.
 2. Blur box separable con ventana corredera, radio `RL3D_BLOOM_RADIUS` (2
-   pasadas 1D en vez de un kernel 2D: O(n·R) en vez de O(n·R²)).
+   pasadas 1D en vez de un kernel 2D: O(n·R) en vez de O(n·R²)), SOLO sobre
+   el bounding box del halo (el bloom vive junto a la luz).
 3. Merge aditivo en el RGBA del pool antes de su única `UpdateTexture`: el
    halo de neón se derrama sobre el material circundante.
 

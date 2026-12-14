@@ -22,6 +22,8 @@ static Mesh plane;
 static Material mat;
 static unsigned char *bloomA, *bloomB; // planos RGB del bloom (blur separable)
 static unsigned char *shadowF; // factor de sombra por celda (255 = sin sombra)
+static float *covRow;          // acumulador de cobertura por celda (scanline)
+static int lightsTicked;       // 1 si ApplyShadows ya avanzo los relojes
 static int smooth;
 static float veilFrac;
 static RLLight lights[RL_MAX_LIGHTS];
@@ -77,6 +79,8 @@ void RL3D_Init(float ax, float az, float bx, float bz, int cells, Color amb)
     bloomB = (unsigned char *)calloc(gw * gh, 3);
     shadowF = (unsigned char *)malloc(gw * gh);
     memset(shadowF, 255, gw * gh);
+    covRow = (float *)calloc(gw, sizeof(float));
+    lightsTicked = 0;
     nShadows = 0;
 
     grad = RLC_GenGradient(quality);
@@ -94,7 +98,9 @@ void RL3D_Shutdown(void)
     free(bloomA);
     free(bloomB);
     free(shadowF);
+    free(covRow);
     rgba = 0;
+    covRow = 0;
     bloomA = bloomB = 0;
     shadowF = 0;
     pool.id = 0;
@@ -256,7 +262,7 @@ void RL3D_ApplyFloor(void)
     for (int i = 0; i < RL_MAX_LIGHTS; i++) {
         RLLight *l = &lights[i];
         if (!l->active) continue;
-        RLC_Tick(l, dt);
+        if (!lightsTicked) RLC_Tick(l, dt); // ya tickeadas por ApplyShadows
 
         RLC_SplatInfo si = {
             .cx = (l->x - minX) / cellSize - 0.5f,
@@ -278,6 +284,7 @@ void RL3D_ApplyFloor(void)
             grid.cb[i] = (unsigned char)((grid.cb[i] * f) / 255);
         }
     }
+    lightsTicked = 0;
 
     RLC_Quantize(&grid, quality);
     RLC_PackGlow(&grid, rgba, RL3D_POOL_GAIN);
@@ -349,18 +356,9 @@ static int hull2d(Vector2 *pts, int n, Vector2 *out)
     return m;
 }
 
-// relleno del hull en la rejilla: factor de multiplicacion por celda (CPU puro)
-static int pt_in_hull(Vector2 p, Vector2 *h, int n)
-{
-    int pos = 0, neg = 0;
-    for (int i = 0; i < n; i++) {
-        Vector2 a = h[i], b = h[(i + 1) % n];
-        float cr = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
-        if (cr > 0) pos = 1; else if (cr < 0) neg = 1;
-    }
-    return !(pos && neg);
-}
-
+// relleno por SCANLINE (retro: Doom/BSP ya lo hacian asi). Hull convexo ->
+// una sola interseccion por linea de muestreo; 2 lineas por celda dan
+// cobertura continua (borde con rampa) a coste O(filas x aristas + celdas).
 static void fill_hull_factor(Vector2 *h, int n, unsigned char f)
 {
     float hx0 = h[0].x, hx1 = h[0].x, hz0 = h[0].y, hz1 = h[0].y;
@@ -370,30 +368,59 @@ static void fill_hull_factor(Vector2 *h, int n, unsigned char f)
         if (h[i].y < hz0) hz0 = h[i].y;
         if (h[i].y > hz1) hz1 = h[i].y;
     }
-    int i0 = (int)((hx0 - minX) / cellSize) - 1;
-    int i1 = (int)((hx1 - minX) / cellSize) + 1;
     int j0 = (int)((hz0 - minZ) / cellSize) - 1;
     int j1 = (int)((hz1 - minZ) / cellSize) + 1;
-    if (i0 < 0) i0 = 0;
     if (j0 < 0) j0 = 0;
-    if (i1 > gw - 1) i1 = gw - 1;
     if (j1 > gh - 1) j1 = gh - 1;
 
-    for (int j = j0; j <= j1; j++)
-        for (int i = i0; i <= i1; i++) {
-            Vector2 p = { minX + (i + 0.5f) * cellSize,
-                          minZ + (j + 0.5f) * cellSize };
-            int cov = 0; // cobertura 2x2: 0..4 -> rampa de borde suave
-            if (pt_in_hull((Vector2){ p.x - 0.25f * cellSize, p.y - 0.25f * cellSize }, h, n)) cov++;
-            if (pt_in_hull((Vector2){ p.x + 0.25f * cellSize, p.y - 0.25f * cellSize }, h, n)) cov++;
-            if (pt_in_hull((Vector2){ p.x - 0.25f * cellSize, p.y + 0.25f * cellSize }, h, n)) cov++;
-            if (pt_in_hull((Vector2){ p.x + 0.25f * cellSize, p.y + 0.25f * cellSize }, h, n)) cov++;
-            if (cov > 0) {
-                int idx = j * gw + i;
-                unsigned char fc = (unsigned char)(255 - cov * 0.25f * (255 - f));
-                if (shadowF[idx] > fc) shadowF[idx] = fc;
+    for (int j = j0; j <= j1; j++) {
+        float zc = minZ + (j + 0.5f) * cellSize;
+        int spanI0 = gw, spanI1 = -1;
+
+        for (int line = 0; line < 2; line++) {
+            float z = zc + (line ? 0.25f : -0.25f) * cellSize;
+            float cx0 = 0, cx1 = 0;
+            int hits = 0;
+            for (int e = 0; e < n; e++) {
+                Vector2 a = h[e], b = h[(e + 1) % n];
+                float da = a.y - z, db = b.y - z;
+                if ((da > 0) == (db > 0)) continue;
+                float t = da / (da - db);
+                float x = a.x + t * (b.x - a.x);
+                if (hits == 0) { cx0 = cx1 = x; }
+                else { if (x < cx0) cx0 = x; if (x > cx1) cx1 = x; }
+                hits++;
+            }
+            if (hits < 2) continue;
+
+            int ia = (int)((cx0 - minX) / cellSize);
+            int ib = (int)((cx1 - minX) / cellSize);
+            if (ia < 0) ia = 0;
+            if (ib > gw - 1) ib = gw - 1;
+            for (int i = ia; i <= ib; i++) {
+                // solape real del intervalo [cx0,cx1] con la celda [xa,xa+cs]
+                float xa = minX + i * cellSize;
+                float lo = (cx0 > xa) ? cx0 : xa;
+                float hi = (cx1 < xa + cellSize) ? cx1 : (xa + cellSize);
+                float ovl = hi - lo;
+                if (ovl < 0) ovl = 0;
+                if (ovl > cellSize) ovl = cellSize;
+                covRow[i] += (ovl / cellSize) * 0.5f;
+                if (i < spanI0) spanI0 = i;
+                if (i > spanI1) spanI1 = i;
             }
         }
+        if (spanI1 < 0) continue;
+        for (int i = spanI0; i <= spanI1; i++) {
+            if (covRow[i] > 0) {
+                int idx = j * gw + i;
+                unsigned char fc =
+                    (unsigned char)(255 - covRow[i] * (255 - f));
+                if (shadowF[idx] > fc) shadowF[idx] = fc;
+                covRow[i] = 0;
+            }
+        }
+    }
 }
 
 // sombras proyectadas planares (Blinn 1988) HORNEADAS en el lightmap: la
@@ -405,10 +432,13 @@ void RL3D_ApplyShadows(Camera cam)
     (void)cam;
     memset(shadowF, 255, gw * gh);
     float t = (float)GetTime();
+    float dt = GetFrameTime();
+    lightsTicked = 1; // ApplyFloor no vuelve a tick: sombra y luz del MISMO frame
 
     for (int li = 0; li < RL_MAX_LIGHTS; li++) {
         RLLight *l = &lights[li];
         if (!l->active) continue;
+        RLC_Tick(l, dt);
         float eff = RLC_Effective(l, t);
         if (eff <= 0.02f) continue;
         Vector3 lp = { l->x, l->y, l->z };
@@ -499,16 +529,34 @@ static void apply_bloom(void)
         bloomA[i * 3 + 2] = (unsigned char)(grid.cb[i] * k);
     }
 
-    // blur separable, radio RL3D_BLOOM_RADIUS (ventana corredera)
+    // blur separable SOLO en el bounding box del halo (el bloom vive junto a
+    // la luz; borrar 70k celdas por frame mataba al Celeron)
     int R = RL3D_BLOOM_RADIUS;
-    for (int y = 0; y < gh; y++) {
+    int bx0 = gw, bx1 = -1, by0 = gh, by1 = -1;
+    for (int y = 0; y < gh; y++)
+        for (int x = 0; x < gw; x++)
+            if (bloomA[(y * gw + x) * 3] | bloomA[(y * gw + x) * 3 + 1] |
+                bloomA[(y * gw + x) * 3 + 2]) {
+                if (x < bx0) bx0 = x;
+                if (x > bx1) bx1 = x;
+                if (y < by0) by0 = y;
+                if (y > by1) by1 = y;
+            }
+    if (bx1 < 0) return;
+    bx0 -= R; bx1 += R; by0 -= R; by1 += R;
+    if (bx0 < 0) bx0 = 0;
+    if (by0 < 0) by0 = 0;
+    if (bx1 > gw - 1) bx1 = gw - 1;
+    if (by1 > gh - 1) by1 = gh - 1;
+
+    for (int y = by0; y <= by1; y++) {
         int row = y * gw;
         int sum[3] = { 0, 0, 0 };
-        for (int dx = -R; dx <= R; dx++) {
+        for (int dx = bx0 - R; dx <= bx0 + R; dx++) {
             int xx = dx < 0 ? 0 : (dx >= gw ? gw - 1 : dx);
             for (int c = 0; c < 3; c++) sum[c] += bloomA[(row + xx) * 3 + c];
         }
-        for (int x = 0; x < gw; x++) {
+        for (int x = bx0; x <= bx1; x++) {
             int div = 2 * R + 1;
             for (int c = 0; c < 3; c++) bloomB[(row + x) * 3 + c] = (unsigned char)(sum[c] / div);
             int xi = x - R < 0 ? 0 : x - R;
@@ -516,13 +564,13 @@ static void apply_bloom(void)
             for (int c = 0; c < 3; c++) sum[c] += bloomA[(row + xo) * 3 + c] - bloomA[(row + xi) * 3 + c];
         }
     }
-    for (int x = 0; x < gw; x++) {
+    for (int x = bx0; x <= bx1; x++) {
         int sum[3] = { 0, 0, 0 };
-        for (int dy = -R; dy <= R; dy++) {
+        for (int dy = by0 - R; dy <= by0 + R; dy++) {
             int yy = dy < 0 ? 0 : (dy >= gh ? gh - 1 : dy);
             for (int c = 0; c < 3; c++) sum[c] += bloomB[(yy * gw + x) * 3 + c];
         }
-        for (int y = 0; y < gh; y++) {
+        for (int y = by0; y <= by1; y++) {
             int div = 2 * R + 1;
             for (int c = 0; c < 3; c++) bloomA[(y * gw + x) * 3 + c] = (unsigned char)(sum[c] / div);
             int yi = y - R < 0 ? 0 : y - R;

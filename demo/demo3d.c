@@ -14,7 +14,7 @@
 //
 // Telemetria: F1 panel, F2 liberar FPS, F3 lightmap suave/bloques.
 // Uso: build/demo3d [--shot out.png n] [--t0 s] [--trail f] [--quality n]
-//                    [--noblackout] [--steady] [--noorb] (capturas deterministas)
+//                    [--cells n] [--noblackout] [--steady] [--noorb]
 
 #include "../src/rlight3d.h"
 #include "telemetry.h"
@@ -107,7 +107,7 @@ static const char *nombre_fase(int f)
 
 int main(int argc, char **argv)
 {
-    int shot = 0, frames = 120, quality = 0;
+    int shot = 0, frames = 120, quality = 0, cells = 288;
     const char *shotPath = "shot3d.png";
     float trail = 0.0f, t0 = 0.0f;
     int noblackout = 0, steady = 0, noorb = 0;
@@ -116,6 +116,7 @@ int main(int argc, char **argv)
         if (!strcmp(argv[i], "--shot") && i + 1 < argc) { shot = 1; shotPath = argv[++i]; }
         else if (!strcmp(argv[i], "--frames") && i + 1 < argc) frames = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--quality") && i + 1 < argc) quality = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--cells") && i + 1 < argc) cells = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--trail") && i + 1 < argc) trail = (float)atof(argv[++i]);
         else if (!strcmp(argv[i], "--t0") && i + 1 < argc) t0 = (float)atof(argv[++i]);
         else if (!strcmp(argv[i], "--noblackout")) noblackout = 1;
@@ -127,7 +128,8 @@ int main(int argc, char **argv)
     //vsync-off
     SetTargetFPS(shot ? 60 : 0);          // en captura: cap 60 (GetTime real = t de captura)
 
-    RL3D_Init(-13, -11, 13, 11, 288, (Color){ 0, 0, 0, 255 }); // sala oscura, doble resolucion
+    // sala oscura; --cells N baja la resolucion en maquinas humildes (p.ej. 144)
+    RL3D_Init(-13, -11, 13, 11, cells, (Color){ 0, 0, 0, 255 });
     if (quality > 0) RL3D_SetQuality(quality);
     if (trail > 0.0f) RL3D_SetTrail(trail);
     RL3D_SetVeil(1.0f); // el velo tapa el mundo; la luz se suma ENCIMA (charcos)
@@ -222,7 +224,7 @@ int main(int argc, char **argv)
             float cpuMs = (float)(GetTime() - t0c) * 1000.0f;
             snprintf(tl.extra, 160, "fase: %s  | cpu motor: %.2f ms  | t=%.0f/24 s",
                      nombre_fase(fase), cpuMs, ph);
-            RLT_Update(&tl, 1, 288);
+            RLT_Update(&tl, 1, cells);
             DrawText(RLIGHT_VERSION, W - MeasureText(RLIGHT_VERSION, 16) - 12,
                      H - 24, 16, (Color){ 210, 210, 210, 255 });
         EndDrawing();
