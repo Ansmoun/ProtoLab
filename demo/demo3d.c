@@ -193,7 +193,6 @@ int main(int argc, char **argv)
         for (int i = 0; i < 4; i++)
             RL3D_AddShadowBox((Vector3){ pilar[i][0], 1.25f, pilar[i][1] },
                               (Vector3){ 0.6f, 1.25f, 0.6f });
-        RL3D_AddShadowBox((Vector3){ 0, 1.2f, 0 }, (Vector3){ 0.5f, 1.2f, 0.5f });
         if (!noorb)
             RL3D_AddShadowSphere((Vector3){ sx, 1.0f, sz }, 0.9f);
 

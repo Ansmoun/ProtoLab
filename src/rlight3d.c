@@ -383,9 +383,15 @@ static void fill_hull_factor(Vector2 *h, int n, unsigned char f)
         for (int i = i0; i <= i1; i++) {
             Vector2 p = { minX + (i + 0.5f) * cellSize,
                           minZ + (j + 0.5f) * cellSize };
-            if (pt_in_hull(p, h, n)) {
+            int cov = 0; // cobertura 2x2: 0..4 -> rampa de borde suave
+            if (pt_in_hull((Vector2){ p.x - 0.25f * cellSize, p.y - 0.25f * cellSize }, h, n)) cov++;
+            if (pt_in_hull((Vector2){ p.x + 0.25f * cellSize, p.y - 0.25f * cellSize }, h, n)) cov++;
+            if (pt_in_hull((Vector2){ p.x - 0.25f * cellSize, p.y + 0.25f * cellSize }, h, n)) cov++;
+            if (pt_in_hull((Vector2){ p.x + 0.25f * cellSize, p.y + 0.25f * cellSize }, h, n)) cov++;
+            if (cov > 0) {
                 int idx = j * gw + i;
-                if (shadowF[idx] > f) shadowF[idx] = f;
+                unsigned char fc = (unsigned char)(255 - cov * 0.25f * (255 - f));
+                if (shadowF[idx] > fc) shadowF[idx] = fc;
             }
         }
 }
@@ -464,7 +470,10 @@ void RL3D_ApplyShadows(Camera cam)
                 float dx = hull[i].x - cx, dz = hull[i].y - cz;
                 float dist = sqrtf(dx * dx + dz * dz);
                 if (dist < 1e-4f) { wide[i] = hull[i]; continue; }
-                float e = 1.0f + 1.5f * cellSize / dist;
+                // penumbra: 6% del radio del hull, minimo 1.5 celdas
+                float e = 1.0f + ((0.06f * dist > 1.5f * cellSize)
+                                      ? 0.06f
+                                      : 1.5f * cellSize / dist);
                 wide[i].x = cx + dx * e;
                 wide[i].y = cz + dz * e;
             }

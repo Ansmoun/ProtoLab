@@ -129,9 +129,12 @@ GPU, resultado idéntico en cualquier driver (decals horneados, como PS2).
   convexo 2D (monotone chain): cuñas nítidas que rotan con la luz.
 - Esfera → el cono tangente luz-esfera corta el suelo en una elipse real
   (círculo de silueta de 24 muestras proyectado), no un círculo fingido.
-- Penumbra barata: hull expandido ≥ 1.5 celdas desde el centroide con factor
-  más suave; núcleo con factor `(1-0.88*efectiva)`: luz fuerte = sombra dura,
-  luz apagándose = sombra que se disuelve.
+- Penumbra barata: hull expandido max(6% del radio, 1.5 celdas) desde el
+  centroide con factor más suave; núcleo con factor `(1-0.88*efectiva)`: luz
+  fuerte = sombra dura, luz apagándose = sombra que se disuelve.
+- Acabado: cobertura SUPERMUESTREADA 2×2 por celda (4 muestras punto-en-hull)
+  -> rampa de borde de 4 pasos que el filtro bilinear del upscale termina de
+  suavizar. El mismo acabado calculado que las sombras del 2D, sin filtros.
 - Coste: O(shapes × celdas del hull + 1 pasada lineal al grid), cero texturas
   extra. API: `RL3D_ClearShadows/AddShadowBox/AddShadowSphere/ApplyShadows(cam)`
   — llamar a `ApplyShadows` ANTES de `ApplyFloor` (misma frame).
