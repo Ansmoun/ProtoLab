@@ -16,10 +16,13 @@ src/rlight_core.h/.c   nucleo reciclable: luz-componente, campo con estela y
 src/rlight2d.h/.c      componente 2D: velo con sombras + emisores + brillo aditivo
 src/rlight3d.h/.c      componente 3D: charcos de luz en el suelo (con sombras)
                        + billboards + velo (tecnica Diablo 1, 2.5D)
-demo/demo2d.c          "sala del motor": antorcha spot con flicker, braseros con
-                       fade y estilo fluorescente, lava emisiva, lampara que se
-                       apaga/enciende, columnas que proyectan sombra, luz orbitando
-demo/demo3d.c          "patio del motor": lo mismo en 3D con cubos emisivos
+demo/demo2d.c          "la sala oscura": SOLO el puntero del mouse es luz; moverse
+                       rapido deja estela; columnas proyectan sombras suaves
+demo/demo3d.c          "corredor de cubos": 6 cubos de color con efectos propios
+                       (pulso, fluorescente, flicker, strobe, vela...), blackout
+                       colectivo cada 14 s y una esfera que pasa proyectando
+                       sombras moviles; F1 telemetria (FPS, liberar FPS, filtro)
+demo/telemetry.h       tablon de telemetria de los demos (F1/F2/F3)
 tests/test_core.c      prueba sin ventana: styles, fade, sombras LOS, spots, cuantizado
 docs/MOTOR.md          que ES la luz en este motor y como funciona
 docs/ANALISIS-RETRO.md fundamentos: tecnicas retro + mapeo de motor moderno a retro
@@ -58,10 +61,12 @@ EndDrawing();
 ```c
 RL3D_Init(minX, minZ, maxX, maxZ, 120, (Color){10,10,28,255}); // rect del suelo
 RL3D_SetTrail(0.9f);
+RL3D_SetVeil(0.35f);       // oscuridad del velo (defecto 0.5)
 RL3D_CarveColumn(x, z, w, d);                  // huella XZ -> sombra en el suelo
 int id = RL3D_AddTorch((Vector3){x, altura, z}, radio, color, 1.0f, 0.0f);
 RL3D_PlayStyle(id, RL_STYLE_FLUORESCENT, 12.0f);
 RL3D_Fade(id, 0.9f, 2.0f);
+RL3D_Get(id)->selfR = 0.65f; // el emisor no se hace sombra a si mismo
 
 BeginMode3D(cam);
     ...tu escena (suelo incluido)...
@@ -76,7 +81,9 @@ EndMode3D();
 
 ![demo 3D](docs/demo3d.png)
 
-Tuning 3D (defines en rlight3d.h): `RL3D_POOL_GAIN` (fuerza del charco, 2.0),
+![apagon colectivo](docs/demo3d_apagon.png)
+
+Tuning 3D (defines en rlight3d.h): `RL3D_POOL_GAIN` (fuerza del charco, 3.0),
 `RL3D_GLOW` (billboards, 0.35), `RL3D_VEIL` (fracción de ambient que oscurece
 la pantalla, 0.5).
 
@@ -88,8 +95,11 @@ make run2d && make run3d   # demos
 make shot2d && make shot3d # capturas headless (Xvfb) y sale
 ```
 
-Flags comunes: `--shot out.png [n]`, `--frames n`, `--quality n`, `--trail f`
-(2D y 3D), `--scale f` (solo 2D).
+Flags comunes: `--shot out.png [n]`, `--frames n`, `--quality n`, `--trail f`,
+`--scale f` (2D). Demo 3D: `--t0 s` (desfase temporal), `--noblackout`,
+`--steady` (capturas deterministas). Telemetria en ambos demos: **F1** panel
+(FPS, ms por frame, luces), **F2** liberar los FPS, **F3** lightmap
+bilinear/bloques.
 
 Nota sandbox: con el renderer GL por software (rlsw) el PNG capturado sale
 volteado en Y y con R/B intercambiados — quirks del lector de pantalla de

@@ -27,6 +27,7 @@ void RL2D_Shutdown(void);
 
 void RL2D_SetAmbient(Color c);
 void RL2D_SetQuality(int levels);      // 0 = suave; n = n escalones retro
+void RL2D_SetSmooth(bool on);          // lightmap bilinear (defecto) o bloques retro
 void RL2D_SetTrail(float persistence); // 0 = sin estela (defecto); 0.9 = larga
 
 int  RL2D_AddLight(Vector2 pos, float radius, Color color, float intensity);

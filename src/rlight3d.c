@@ -19,6 +19,8 @@ static Texture2D pool;
 static Texture2D grad;
 static Mesh plane;
 static Material mat;
+static int smooth;
+static float veilFrac;
 static RLLight lights[RL_MAX_LIGHTS];
 
 static float darkness_of(Color c)
@@ -50,7 +52,9 @@ void RL3D_Init(float ax, float az, float bx, float bz, int cells, Color amb)
         .mipmaps = 1, .format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8
     };
     pool = LoadTextureFromImage(img);
-    SetTextureFilter(pool, TEXTURE_FILTER_POINT);
+    smooth = 1;
+    veilFrac = RL3D_VEIL;
+    SetTextureFilter(pool, TEXTURE_FILTER_BILINEAR); // lightmap suave (Diablo)
 
     plane = GenMeshPlane(bx - ax, bz - az, 1, 1);
     mat = LoadMaterialDefault();
@@ -86,6 +90,19 @@ void RL3D_SetQuality(int levels)
     quality = (levels > 0) ? levels : 0;
     UnloadTexture(grad);
     grad = RLC_GenGradient(quality);
+}
+
+void RL3D_SetVeil(float frac)
+{
+    veilFrac = frac;
+    if (veilFrac < 0.0f) veilFrac = 0.0f;
+    if (veilFrac > 1.0f) veilFrac = 1.0f;
+}
+
+void RL3D_SetSmooth(bool on)
+{
+    smooth = on;
+    SetTextureFilter(pool, on ? TEXTURE_FILTER_BILINEAR : TEXTURE_FILTER_POINT);
 }
 
 void RL3D_SetTrail(float persistence)
@@ -222,7 +239,7 @@ void RL3D_ApplyFloor(void)
             .dy = l->y / cellSize,
             .type = l->type, .dirx = l->dirx, .diry = l->diry, .cosAp = cosf(l->aperture),
             .color = l->color, .intensity = RLC_Effective(l, t),
-            .ignoreOcc = !l->blocked,
+            .ignoreOcc = !l->blocked, .selfR = l->selfR / cellSize,
         };
         RLC_Splat(&grid, &si);
     }
@@ -234,7 +251,7 @@ void RL3D_ApplyFloor(void)
     SetMaterialTexture(&mat, MATERIAL_MAP_DIFFUSE, pool);
     BeginBlendMode(BLEND_ADDITIVE);
         DrawMesh(plane, mat, MatrixTranslate(
-            minX + (float)gw * cellSize / 2, 0.01f,
+            minX + (float)gw * cellSize / 2, 0.04f,
             minZ + (float)gh * cellSize / 2));
     EndBlendMode();
 }
@@ -262,6 +279,6 @@ void RL3D_ApplyGlows(Camera cam)
 void RL3D_ApplyVeil(void)
 {
     Color c = ambient;
-    c.a = (unsigned char)(darkness * RL3D_VEIL * 255.0f);
+    c.a = (unsigned char)(darkness * veilFrac * 255.0f);
     DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), c);
 }

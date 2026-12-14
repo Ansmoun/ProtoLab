@@ -151,6 +151,8 @@ static void compute_vis(RLGrid *g, const RLC_SplatInfo *si)
     if (steps < 1) steps = 1;
     float st = si->r / (float)steps;
 
+    float selfR2 = si->selfR * si->selfR;
+
     for (int ri = 0; ri <= rays; ri++) {
         float ang = a0 + (a1 - a0) * ((rays > 0) ? (float)ri / rays : 0.0f);
         float dx = cosf(ang), ddy = sinf(ang);
@@ -165,7 +167,9 @@ static void compute_vis(RLGrid *g, const RLC_SplatInfo *si)
             if (ix + 1 < x1) g->vis[i + 1] = 1;
             if (iy + 1 < y1) g->vis[i + g->w] = 1;
             if (ix - 1 >= x0) g->vis[i - 1] = 1;
-            if (g->occ[i]) break; // el oclusor detiene el rayo (cara iluminada)
+            // el oclusor detiene el rayo, salvo dentro del propio emisor
+            float ex = px - si->cx, ey = py - si->cy;
+            if (g->occ[i] && ex * ex + ey * ey > selfR2) break;
         }
     }
 }

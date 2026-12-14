@@ -24,7 +24,7 @@
 #endif
 
 #ifndef RL3D_POOL_GAIN
-#define RL3D_POOL_GAIN 2.0f // ganancia del charco de luz (atraviesa el velo)
+#define RL3D_POOL_GAIN 3.0f // ganancia del charco de luz (atraviesa el velo)
 #endif
 
 #ifndef RL3D_VEIL
@@ -37,6 +37,8 @@ void RL3D_Shutdown(void);
 
 void RL3D_SetAmbient(Color c);
 void RL3D_SetQuality(int levels);      // 0 = suave; n = n escalones retro
+void RL3D_SetSmooth(bool on);          // lightmap bilinear (defecto) o bloques retro
+void RL3D_SetVeil(float frac);         // fraccion de oscuridad del velo (defecto 0.5)
 void RL3D_SetTrail(float persistence); // 0 = sin estela (defecto); 0.9 = larga
 
 int  RL3D_AddLight(Vector3 pos, float radius, Color color, float intensity);

@@ -58,6 +58,9 @@ typedef struct {
     int owner;
     // esta luz es bloqueada por los oclusores (sombras)? defecto: si
     bool blocked;
+    // radio del EMISOR en unidades de mundo: los rayos propios no mueren
+    // dentro de el (un brasero no se hace sombra a si mismo). 0 = off
+    float selfR;
 } RLLight;
 
 // Factor de parpadeo analogico (1 = sin cambio)
@@ -104,6 +107,7 @@ typedef struct {
     Color color;
     float intensity;      // INTENSIDAD EFECTIVA (RLC_Effective)
     int ignoreOcc;        // 1 = la luz atraviesa oclusores (SetBlocked(false))
+    float selfR;          // radio del emisor en CELDAS (rayos propios pasan)
 } RLC_SplatInfo;
 
 // Estampa una luz en la rejilla respetando oclusores (sombras por raycast

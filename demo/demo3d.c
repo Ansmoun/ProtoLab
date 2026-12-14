@@ -1,17 +1,19 @@
-// demo 3D de rlight3d — "patio del motor": todo lo que brilla es un objeto.
-//   - braseros (cubos emisivos) con su luz ATADA: uno sube y baja (fade
-//     automatico) y otro con light style de Quake (fluorescente)
-//   - franja de lava emisiva: brilla sola sobre el velo
-//   - lampara que se apaga y enciende
-//   - columnas talladas como oclusores -> sombras reales en el suelo
-//   - luz que orbita dejando estela
+// demo 3D de rlight3d — "el corredor de cubos": prueba de construccion de la
+// iluminacion 3D. Todo lo que brilla es un objeto:
+//   - 6 cubos de color en fila, cada uno EMISOR con su luz atada y su propio
+//     efecto (pulso lento, fluorescente, flicker, strobe, vela, suave) y con
+//     el color ciclando por HSV
+//   - de vez en cuando TODOS se apagan a la vez (blackout con fade colectivo)
+//   - una esfera oscura pasa rodando por delante: su huella XZ se talla como
+//     oclusor cada frame -> sombras moviles sobre el suelo
+// Sin sistemas especiales: AddTorch + Move/Fade/PlayStyle + CarveColumn.
 //
-// Uso:
-//   build/demo3d                            # ventana normal
-//   build/demo3d --shot out.png 90          # captura y sale
-//   build/demo3d --quality 5 --trail 0.85   # escalones retro + estela
+// Telemetria: F1 panel, F2 liberar FPS, F3 lightmap suave/bloques.
+// Uso: build/demo3d [--shot out.png n] [--t0 s] [--trail f] [--quality n]
+//                    [--noblackout] [--steady]   (capturas deterministas)
 
 #include "../src/rlight3d.h"
+#include "telemetry.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -21,156 +23,142 @@
 #define W 960
 #define H 540
 
-#define MUNDO 20.0f // rect de mundo de la rejilla: [-MUNDO/2, MUNDO/2]^2
+#define NCUBOS 6
+static const float cuboX[NCUBOS] = { -8.0f, -4.8f, -1.6f, 1.6f, 4.8f, 8.0f };
+#define CUBO_Z (-2.0f)
+#define ESF_Z 0.5f
 
-static int idBrmA, idBrmB, idLava, idLamp, idOrb;
+static int ids[NCUBOS];
+static const char *styles[NCUBOS] = {
+    RL_STYLE_SLOW_PULSE, RL_STYLE_FLUORESCENT, RL_STYLE_FLICKER2,
+    RL_STYLE_FAST_STROBE, RL_STYLE_CANDLE, RL_STYLE_GENTLE_PULSE
+};
+
+static Color hsv(float h, float v)
+{
+    return ColorFromHSV(fmodf(h, 360.0f), 0.85f, v);
+}
 
 static void draw_scene(void)
 {
-    DrawPlane((Vector3){ 0, 0, 0 }, (Vector2){ MUNDO, MUNDO }, (Color){ 96, 92, 88, 255 });
-
-    Color wall = { 74, 60, 48, 255 };
-    // muros traseros y frontales (tambien oclusores)
-    for (int i = -2; i <= 2; i++) {
-        DrawCube((Vector3){ i * 7.0f, 1.5f, -9.0f }, 1.5f, 3.0f, 1.5f, wall);
-        DrawCube((Vector3){ i * 7.0f, 1.5f,  9.0f }, 1.5f, 3.0f, 1.5f, wall);
-    }
-
-    // columnas (ocultan luz -> sombras en el suelo)
-    DrawCube((Vector3){ -6.0f, 1.5f, -5.5f }, 1.5f, 3.0f, 1.5f, wall);
-    DrawCube((Vector3){  6.0f, 1.5f,  5.5f }, 1.5f, 3.0f, 1.5f, wall);
-
-    // peanas de braseros y poste de lampara (sin brillo: el brillo es emisivo)
-    DrawCylinder((Vector3){ -6.0f, 0.25f, -3.0f }, 0.55f, 0.7f, 0.5f, 10, (Color){ 60, 50, 40, 255 });
-    DrawCylinder((Vector3){  6.0f, 0.25f,  3.0f }, 0.55f, 0.7f, 0.5f, 10, (Color){ 60, 50, 40, 255 });
-    DrawCylinder((Vector3){  0.0f, 1.5f,  8.5f }, 0.12f, 0.12f, 3.0f, 8, (Color){ 55, 45, 36, 255 });
-
-    // roca bajo la lava
-    DrawCube((Vector3){ 3.0f, 0.05f, -7.8f }, 5.0f, 0.1f, 1.2f, (Color){ 45, 32, 28, 255 });
+    DrawPlane((Vector3){ 0, 0, 0 }, (Vector2){ 26, 22 }, (Color){ 96, 92, 88, 255 });
+    DrawPlane((Vector3){ 0, 0.01f, ESF_Z }, (Vector2){ 26, 1.2f },
+              (Color){ 60, 56, 52, 255 }); // carril de la esfera
 }
 
-// emisores: se dibujan DESPUES de ApplyFloor y ApplyGlows (auto-iluminados,
-// tecnica retro), dentro de BeginMode3D para que respeten la camara.
-static void draw_emissives(float t)
+// emisores: 2a pasada, ENCIMA del velo (el brillo es del objeto)
+static void draw_emissives(float t, Color *cols)
 {
-    // lava
-    DrawCube((Vector3){ 3.0f, 0.11f, -7.8f }, 5.0f, 0.08f, 1.0f, (Color){ 255, 110, 20, 255 });
-    for (int i = 0; i < 5; i++) {
-        float bx = 1.2f + i * 0.9f + sinf(t * 1.3f + i * 2.1f) * 0.2f;
-        DrawSphere((Vector3){ bx, 0.18f, -7.8f }, 0.12f, (Color){ 255, 200, 60, 255 });
+    for (int i = 0; i < NCUBOS; i++) {
+        float e = RLC_Effective(RL3D_Get(ids[i]), t);
+        if (e < 0.02f) continue;
+        Color c = cols[i];
+        c.r = (unsigned char)(c.r * e);
+        c.g = (unsigned char)(c.g * e);
+        c.b = (unsigned char)(c.b * e);
+        DrawCube((Vector3){ cuboX[i], 0.8f, CUBO_Z }, 1.0f, 1.0f, 1.0f, c);
     }
-
-    // fuego de los braseros (tamano segun intensidad efectiva)
-    float eA = RLC_Effective(RL3D_Get(idBrmA), t);
-    float eB = RLC_Effective(RL3D_Get(idBrmB), t);
-    DrawCube((Vector3){ -6.0f, 0.85f, -3.0f }, 0.7f, 0.6f + 0.5f * eA, 0.7f,
-             (Color){ 255, 150, 40, 255 });
-    DrawCube((Vector3){  6.0f, 0.85f,  3.0f }, 0.7f, 0.6f + 0.5f * eB, 0.7f,
-             (Color){ 255, 170, 60, 255 });
-
-    // bombilla de la lampara
-    float eL = RLC_Effective(RL3D_Get(idLamp), t);
-    DrawSphere((Vector3){ 0.0f, 3.1f, 8.5f }, 0.28f,
-               (Color){ (unsigned char)(60 + 195 * eL), 220, 255, 255 });
 }
 
 int main(int argc, char **argv)
 {
     int shot = 0, frames = 120, quality = 0;
     const char *shotPath = "shot3d.png";
-    float trail = 0.0f;
+    float trail = 0.0f, t0 = 0.0f;
+    int noblackout = 0, steady = 0;
 
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--shot") && i + 1 < argc) { shot = 1; shotPath = argv[++i]; }
         else if (!strcmp(argv[i], "--frames") && i + 1 < argc) frames = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--quality") && i + 1 < argc) quality = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--trail") && i + 1 < argc) trail = (float)atof(argv[++i]);
+        else if (!strcmp(argv[i], "--t0") && i + 1 < argc) t0 = (float)atof(argv[++i]);
+        else if (!strcmp(argv[i], "--noblackout")) noblackout = 1;
+        else if (!strcmp(argv[i], "--steady")) steady = 1;
     }
 
-    InitWindow(W, H, "rlight3d demo - patio del motor");
+    InitWindow(W, H, "rlight3d - corredor de cubos (F1 telemetria)");
     SetTargetFPS(60);
 
-    RL3D_Init(-MUNDO/2, -MUNDO/2, MUNDO/2, MUNDO/2, 120, (Color){ 10, 10, 28, 255 });
+    RL3D_Init(-13, -11, 13, 11, 144, (Color){ 6, 6, 14, 255 });
     if (quality > 0) RL3D_SetQuality(quality);
     if (trail > 0.0f) RL3D_SetTrail(trail);
+    RL3D_SetVeil(0.35f); // velo mas ligero: los efectos se tienen que VER
 
-    // oclusores: muros + columnas (huella XZ -> sombras en el suelo)
-    for (int i = -2; i <= 2; i++) {
-        RL3D_CarveColumn(i * 7.0f - 0.75f, -9.75f, 1.5f, 1.5f);
-        RL3D_CarveColumn(i * 7.0f - 0.75f,  8.25f, 1.5f, 1.5f);
+    for (int i = 0; i < NCUBOS; i++) {
+        ids[i] = RL3D_AddTorch((Vector3){ cuboX[i], 0.6f, CUBO_Z }, 9.0f,
+                               (Color){ 255, 255, 255, 255 }, 1.0f, 0.0f);
+        RL3D_Get(ids[i])->selfR = 0.65f; // el cubo no se hace sombra a si mismo
+        RL3D_SetOwner(ids[i], i + 1);
+        RL3D_PlayStyle(ids[i], steady ? RL_STYLE_NORMAL : styles[i], 12.0f);
     }
-    RL3D_CarveColumn(-6.75f, -6.25f, 1.5f, 1.5f);
-    RL3D_CarveColumn( 5.25f,  4.75f, 1.5f, 1.5f);
-
-    // brasero A: sube y baja solo (fade); su luz es bloqueada por columnas
-    idBrmA = RL3D_AddTorch((Vector3){ -6.0f, 0.9f, -3.0f }, 7.0f,
-                           (Color){ 255, 150, 40, 255 }, 0.9f, 0.0f);
-    RL3D_SetOwner(idBrmA, 1);
-
-    // brasero B: fluorescente de Quake
-    idBrmB = RL3D_AddTorch((Vector3){ 6.0f, 0.9f, 3.0f }, 6.0f,
-                           (Color){ 255, 170, 60, 255 }, 0.9f, 0.0f);
-    RL3D_PlayStyle(idBrmB, RL_STYLE_FLUORESCENT, 12.0f);
-
-    // lava emisiva: su luz no es bloqueada (brilla desde el suelo)
-    idLava = RL3D_AddTorch((Vector3){ 3.0f, 0.3f, -7.8f }, 5.0f,
-                           (Color){ 255, 120, 20, 255 }, 0.8f, 0.0f);
-    RL3D_SetBlocked(idLava, false);
-
-    // lampara: se apaga y enciende (fade); despejada para leerla mejor
-    idLamp = RL3D_AddTorch((Vector3){ 0.0f, 3.0f, 8.5f }, 6.5f,
-                           (Color){ 120, 220, 255, 255 }, 0.95f, 0.0f);
-    RL3D_SetBlocked(idLamp, false);
-
-    // luz que orbita con estela
-    idOrb = RL3D_AddLight((Vector3){ 0, 1.5f, 0 }, 5.0f, (Color){ 255, 240, 200, 255 }, 1.0f);
 
     Camera cam = {
-        .position = (Vector3){ 0.0f, 13.0f, 16.0f },
-        .target = (Vector3){ 0.0f, 0.0f, 0.0f },
+        .position = (Vector3){ 0.0f, 10.0f, 14.5f },
+        .target = (Vector3){ 0.0f, 0.8f, -1.0f },
         .up = (Vector3){ 0.0f, 1.0f, 0.0f },
         .fovy = 45.0f,
         .projection = CAMERA_PERSPECTIVE,
     };
 
+    RLTelemetry tl;
+    RLT_Init(&tl);
+    snprintf(tl.extra, 160, "F1 telemetria | blackout cada 14 s | esfera = sombra movil");
+
+    Color cols[NCUBOS];
+    int lastPhase = -1, prevSmooth = 1;
     int f = 0;
     while (!WindowShouldClose()) {
-        float t = (float)GetTime();
+        // en captura headless todo va por frame (determinista); en vivo, por tiempo
+        float t = shot ? (float)f / 60.0f + t0 : (float)GetTime() + t0;
 
-        // brasero A: ciclo respirar (sube y baja)
-        float ph = fmodf(t, 10.0f);
-        if (ph < 5.0f && !RL3D_Get(idBrmA)->fading && RL3D_Get(idBrmA)->intensity < 0.8f)
-            RL3D_Fade(idBrmA, 0.9f, 2.0f);
-        else if (ph >= 5.0f && !RL3D_Get(idBrmA)->fading && RL3D_Get(idBrmA)->intensity > 0.2f)
-            RL3D_Fade(idBrmA, 0.1f, 2.0f);
+        // color ciclando por cubo (cada uno va a su ritmo): luz Y emisor
+        for (int i = 0; i < NCUBOS; i++) {
+            cols[i] = hsv(t * 24.0f + i * 47.0f, 1.0f);
+            RL3D_Get(ids[i])->color = cols[i];
+        }
 
-        // lampara: apagar y encender
-        float pl = fmodf(t, 14.0f);
-        if (pl < 1.0f && !RL3D_Get(idLamp)->fading && RL3D_Get(idLamp)->intensity > 0.5f)
-            RL3D_Fade(idLamp, 0.02f, 1.5f);
-        else if (pl >= 7.0f && pl < 8.0f && !RL3D_Get(idLamp)->fading && RL3D_Get(idLamp)->intensity < 0.5f)
-            RL3D_Fade(idLamp, 0.95f, 1.5f);
+        // blackout colectivo: [9..9.8] fade out, [11.5..13] fade in
+        float ph = fmodf(t, 14.0f);
+        if (!noblackout) {
+            if (ph >= 9.0f && ph < 9.8f && lastPhase < 9)
+                for (int i = 0; i < NCUBOS; i++) RL3D_Fade(ids[i], 0.0f, 0.8f);
+            else if (ph >= 11.5f && ph < 12.3f && (lastPhase < 11 || lastPhase > ph))
+                for (int i = 0; i < NCUBOS; i++) RL3D_Fade(ids[i], 0.9f, 1.5f);
+        }
+        lastPhase = (int)ph;
 
-        RL3D_Move(idOrb, (Vector3){ cosf(t * 0.9f) * 8.0f, 1.5f, sinf(t * 0.9f) * 8.0f });
+        if (tl.smooth != prevSmooth) { RL3D_SetSmooth(tl.smooth); prevSmooth = tl.smooth; }
+
+        // esfera que pasa rodando por delante de los cubos
+        float sx = sinf(t * 0.45f) * 9.0f;
+
+        // oclusores del frame: cubos + esfera (huella XZ -> sombras moviles)
+        RL3D_ClearOccluders();
+        for (int i = 0; i < NCUBOS; i++)
+            RL3D_CarveColumn(cuboX[i] - 0.55f, CUBO_Z - 0.55f, 1.1f, 1.1f);
+        RL3D_CarveColumn(sx - 0.55f, ESF_Z - 0.55f, 1.1f, 1.1f);
 
         BeginDrawing();
-            ClearBackground((Color){ 10, 10, 28, 255 });
+            ClearBackground((Color){ 6, 6, 14, 255 });
             BeginMode3D(cam);
                 draw_scene();
-                RL3D_ApplyFloor();      // charcos con sombras y estela
-                RL3D_ApplyGlows(cam);   // billboards aditivos (presencia)
+                DrawSphere((Vector3){ sx, 0.9f, ESF_Z }, 0.9f, (Color){ 30, 32, 38, 255 });
+                DrawSphereWires((Vector3){ sx, 0.9f, ESF_Z }, 0.9f, 6, 8, (Color){ 70, 74, 84, 255 });
+                RL3D_ApplyFloor();    // charcos con sombras (cubos + esfera)
+                RL3D_ApplyGlows(cam); // billboards aditivos (presencia)
             EndMode3D();
-            RL3D_ApplyVeil();           // velo de oscuridad
-            BeginMode3D(cam);           // 2a pasada: emisores ENCIMA del velo
-                draw_emissives(t);      // (lavas, fuegos, bombillas brillan)
+            RL3D_ApplyVeil();         // velo de oscuridad
+            BeginMode3D(cam);         // 2a pasada: emisores ENCIMA del velo
+                draw_emissives(t, cols);
             EndMode3D();
+            snprintf(tl.extra, 160, "esfera x=%+.1f  fase=%.1f/14 s  (apagon en 9.0-11.5)",
+                     sx, ph);
+            RLT_Update(&tl, NCUBOS, 144);
         EndDrawing();
 
         f++;
-        if (shot && f >= frames + 30) { // +30 frames congelado: captura fiable
-            TakeScreenshot(shotPath);
-            break;
-        }
+        if (shot && f >= frames + 30) { TakeScreenshot(shotPath); break; }
     }
 
     RL3D_Shutdown();

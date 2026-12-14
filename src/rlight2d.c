@@ -14,6 +14,7 @@ static int quality;
 static unsigned char *rgba;
 static Texture2D veil;
 static Texture2D grad;
+static int smooth;
 static RLLight lights[RL_MAX_LIGHTS];
 
 void RL2D_Init(int w, int h, float sc, Color amb)
@@ -36,7 +37,8 @@ void RL2D_Init(int w, int h, float sc, Color amb)
         .mipmaps = 1, .format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8
     };
     veil = LoadTextureFromImage(img);
-    SetTextureFilter(veil, TEXTURE_FILTER_POINT); // bloques retro al escalar
+    smooth = 1;
+    SetTextureFilter(veil, TEXTURE_FILTER_BILINEAR); // lightmap suave (Diablo)
 
     grad = RLC_GenGradient(quality);
     for (int i = 0; i < RL_MAX_LIGHTS; i++) lights[i] = (RLLight){0};
@@ -65,6 +67,12 @@ void RL2D_SetQuality(int levels)
     quality = (levels > 0) ? levels : 0;
     UnloadTexture(grad);
     grad = RLC_GenGradient(quality);
+}
+
+void RL2D_SetSmooth(bool on)
+{
+    smooth = on;
+    SetTextureFilter(veil, on ? TEXTURE_FILTER_BILINEAR : TEXTURE_FILTER_POINT);
 }
 
 void RL2D_SetTrail(float persistence)
@@ -146,7 +154,6 @@ void RL2D_SetSpot(int id, Vector2 dir, float apertureRad)
     l->dirx = dir.x / len;
     l->diry = dir.y / len;
     l->aperture = apertureRad;
-    l->aperture = apertureRad;
 }
 
 void RL2D_SetPoint(int id)
@@ -199,7 +206,7 @@ void RL2D_ApplyDarkness(void)
             .cx = l->x * scale, .cy = l->y * scale, .r = r, .dy = 0.0f,
             .type = l->type, .dirx = l->dirx, .diry = l->diry, .cosAp = cosf(l->aperture),
             .color = l->color, .intensity = RLC_Effective(l, t),
-            .ignoreOcc = !l->blocked,
+            .ignoreOcc = !l->blocked, .selfR = l->selfR * scale,
         };
         RLC_Splat(&grid, &si);
     }

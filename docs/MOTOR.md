@@ -53,6 +53,9 @@ componentes delgados encima.**
   con rayos limitados a 96.
 - `RL2D_SetBlocked(id, false)` → la luz atraviesa todo (lava, objetos
   brillantes a nivel de suelo).
+- `RLLight.selfR` (radio del emisor en unidades de mundo) → los rayos propios
+  no mueren dentro de su emisor: un brasero no se hace sombra a sí mismo,
+  pero sí proyecta sombra sobre las luces vecinas.
 - Una luz **SPOT** además recorta su cono (apertura en radianes).
 
 Resultado: **sombras reales** detrás de columnas en 2D (velo opaco) y en 3D
@@ -86,6 +89,13 @@ EndMode3D                    oclusiones de la escena siguen valiendo)
 
 Así la lava brilla a pleno color en una sala a oscuras — exactamente como
 el fuego de los braseros en los CRPG.
+
+## 4b. Acabado del lightmap
+
+La rejilla se escala a pantalla con **filtro bilinear** (`RL2D/3D_SetSmooth`,
+defecto activado): la luz y las sombras comparten el mismo acabado suave y
+volumétrico — el lightmap de baja resolución de Diablo, no bloques. Con
+`SetSmooth(false)` vuelve al escalonado retro de bloques.
 
 ## 5. La luz deja estela
 
