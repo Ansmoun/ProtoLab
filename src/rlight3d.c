@@ -30,13 +30,82 @@ static RLLight lights[RL_MAX_LIGHTS];
 
 // formas que proyectan sombra (Blinn): se re-proyectan por luz cada frame
 typedef struct {
-    int type; // 0 = caja (AABB), 1 = esfera
+    int type; // 0 = caja (AABB), 1 = esfera, 2 = puntos del cuerpo
     Vector3 c;
     Vector3 half;
     float r;
+    Vector3 pts[RL3D_MAX_SHADOW_PTS];
+    int nPts;
 } RLShadow;
 static RLShadow shadows[RL3D_MAX_SHADOWS];
 static int nShadows;
+
+void RL3D_AddShadowPoints(const Vector3 *pts, int n)
+{
+    if (n <= 0 || n > RL3D_MAX_SHADOW_PTS) return;
+    if (nShadows >= RL3D_MAX_SHADOWS) return;
+    RLShadow *s = &shadows[nShadows++];
+    *s = (RLShadow){ .type = 2, .nPts = n };
+    for (int i = 0; i < n; i++) s->pts[i] = pts[i];
+}
+
+void RL3D_AddShadowModel(Model model, Vector3 pos)
+{
+    Mesh *m = &model.meshes[0];
+    if (!m->vertices || m->vertexCount < 3) return;
+    // AABB local del mesh -> esquinas -> transform -> caja proyectora
+    float x0 = m->vertices[0], y0 = m->vertices[1], z0 = m->vertices[2];
+    float x1 = x0, y1 = y0, z1 = z0;
+    for (int i = 1; i < m->vertexCount; i++) {
+        float x = m->vertices[i * 3 + 0], y = m->vertices[i * 3 + 1], z = m->vertices[i * 3 + 2];
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+        if (z < z0) z0 = z;
+        if (z > z1) z1 = z;
+    }
+    Vector3 wmin = { 1e9f, 1e9f, 1e9f }, wmax = { -1e9f, -1e9f, -1e9f };
+    for (int cx = -1; cx <= 1; cx += 2)
+        for (int cy = -1; cy <= 1; cy += 2)
+            for (int cz = -1; cz <= 1; cz += 2) {
+                Vector3 p = { cx ? x1 : x0, cy ? y1 : y0, cz ? z1 : z0 };
+                p = Vector3Add(Vector3Transform(p, model.transform), pos);
+                if (p.x < wmin.x) wmin.x = p.x;
+                if (p.x > wmax.x) wmax.x = p.x;
+                if (p.y < wmin.y) wmin.y = p.y;
+                if (p.y > wmax.y) wmax.y = p.y;
+                if (p.z < wmin.z) wmin.z = p.z;
+                if (p.z > wmax.z) wmax.z = p.z;
+            }
+    RL3D_AddShadowBox(
+        (Vector3){ (wmin.x + wmax.x) / 2, (wmin.y + wmax.y) / 2, (wmin.z + wmax.z) / 2 },
+        (Vector3){ (wmax.x - wmin.x) / 2, (wmax.y - wmin.y) / 2, (wmax.z - wmin.z) / 2 });
+}
+
+// base horneada de luces estaticas (suelo): aplicada por frame con max()
+static unsigned char *stLevel, *stR, *stG, *stB;
+static int staticsBaked;
+
+// paredes que reciben luz: mismo charco que el suelo, en el plano del muro
+typedef struct {
+    Vector3 a, b, dir, n; // base, direccion unitaria y normal (lado iluminado)
+    float len, h;
+    int cu, cv;           // dimension de la rejilla en celdas (u = largo, v = alto)
+    RLGrid grid;
+    unsigned char *rgba, *shadowF, *stL, *stR, *stG, *stB;
+    float *cov;
+    Texture2D tex;
+    Mesh quad;
+    Material mat;
+    Matrix xform;
+    bool baked;
+} RLWall;
+static RLWall walls[RL3D_MAX_WALLS];
+static int nWalls;
+
+static void wall_free(RLWall *w);
+static void wall_bake_statics(RLWall *w);
 
 static float darkness_of(Color c)
 {
@@ -80,8 +149,14 @@ void RL3D_Init(float ax, float az, float bx, float bz, int cells, Color amb)
     shadowF = (unsigned char *)malloc(gw * gh);
     memset(shadowF, 255, gw * gh);
     covRow = (float *)calloc(gw, sizeof(float));
+    stLevel = (unsigned char *)calloc(gw * gh, 1);
+    stR = (unsigned char *)calloc(gw * gh, 1);
+    stG = (unsigned char *)calloc(gw * gh, 1);
+    stB = (unsigned char *)calloc(gw * gh, 1);
+    staticsBaked = 0;
     lightsTicked = 0;
     nShadows = 0;
+    nWalls = 0;
 
     grad = RLC_GenGradient(quality);
     for (int i = 0; i < RL_MAX_LIGHTS; i++) lights[i] = (RLLight){0};
@@ -93,16 +168,23 @@ void RL3D_Shutdown(void)
     UnloadMesh(plane);
     UnloadTexture(pool);
     UnloadTexture(grad);
+    for (int i = 0; i < nWalls; i++) wall_free(&walls[i]);
+    nWalls = 0;
     RLC_FreeGrid(&grid);
     free(rgba);
     free(bloomA);
     free(bloomB);
     free(shadowF);
     free(covRow);
+    free(stLevel);
+    free(stR);
+    free(stG);
+    free(stB);
     rgba = 0;
     covRow = 0;
     bloomA = bloomB = 0;
     shadowF = 0;
+    stLevel = stR = stG = stB = 0;
     pool.id = 0;
     grad.id = 0;
 }
@@ -142,6 +224,7 @@ void RL3D_SetTrail(float persistence)
         grid.decay = (int)(persistence * 256.0f);
         if (grid.decay > 250) grid.decay = 250;
     }
+    for (int i = 0; i < nWalls; i++) walls[i].grid.decay = grid.decay;
 }
 
 static int find_free(void)
@@ -235,6 +318,79 @@ void RL3D_SetBlocked(int id, bool blocked)
     if (l) l->blocked = blocked;
 }
 
+// ---- anclaje: la luz sigue a un cuerpo del juego ---------------------------
+
+void RL3D_Attach(int id, const Vector3 *tracked, Vector3 offset)
+{
+    RLLight *l = RL3D_Get(id);
+    if (!l || !tracked) return;
+    l->anchor = tracked;
+    l->anchorOfs = offset;
+}
+
+void RL3D_Detach(int id)
+{
+    RLLight *l = RL3D_Get(id);
+    if (l) l->anchor = 0;
+}
+
+// recoloca la luz en su cuerpo (1 vez por frame, antes de propagarla)
+static void apply_anchor(RLLight *l)
+{
+    if (!l->anchor) return;
+    l->x = l->anchor->x + l->anchorOfs.x;
+    l->y = l->anchor->y + l->anchorOfs.y;
+    l->z = l->anchor->z + l->anchorOfs.z;
+}
+
+// ---- luces estaticas horneadas ----------------------------------------------
+
+void RL3D_SetStatic(int id, bool on)
+{
+    RLLight *l = RL3D_Get(id);
+    if (l) l->isStatic = on;
+}
+
+void RL3D_BakeStatics(void)
+{
+    int n = gw * gh;
+    // la rejilla del suelo hace de scratch: se limpia, se hornea, se copia
+    memset(grid.level, 0, n);
+    memset(grid.cr, 0, n);
+    memset(grid.cg, 0, n);
+    memset(grid.cb, 0, n);
+    memset(stLevel, 0, n);
+    memset(stR, 0, n);
+    memset(stG, 0, n);
+    memset(stB, 0, n);
+
+    for (int i = 0; i < RL_MAX_LIGHTS; i++) {
+        RLLight *l = &lights[i];
+        if (!l->active || !l->isStatic) continue;
+        RLC_SplatInfo si = {
+            .cx = (l->x - minX) / cellSize - 0.5f,
+            .cy = (l->z - minZ) / cellSize - 0.5f,
+            .r = l->radius / cellSize,
+            .dy = l->y / cellSize,
+            .type = l->type, .dirx = l->dirx, .diry = l->diry, .cosAp = cosf(l->aperture),
+            .color = l->color, .intensity = l->intensity, // horneado neutro: sin estilo ni flicker
+            .ignoreOcc = !l->blocked, .selfR = l->selfR / cellSize,
+        };
+        RLC_Splat(&grid, &si);
+    }
+    memcpy(stLevel, grid.level, n);
+    memcpy(stR, grid.cr, n);
+    memcpy(stG, grid.cg, n);
+    memcpy(stB, grid.cb, n);
+    memset(grid.level, 0, n); // deja el scratch limpio para el frame en curso
+    memset(grid.cr, 0, n);
+    memset(grid.cg, 0, n);
+    memset(grid.cb, 0, n);
+    staticsBaked = 1;
+
+    for (int wi = 0; wi < nWalls; wi++) wall_bake_statics(&walls[wi]);
+}
+
 void RL3D_CarveColumn(float x, float z, float w, float d)
 {
     int x0 = (int)((x - w/2 - minX) / cellSize); if (x0 < 0) x0 = 0;
@@ -259,11 +415,24 @@ void RL3D_ApplyFloor(void)
     float dt = GetFrameTime();
 
     RLC_Frame(&grid);
+    if (staticsBaked) { // luces estaticas: base horneada, max con lo dinamico
+        int nc = gw * gh;
+        for (int i = 0; i < nc; i++) {
+            if (stLevel[i] > grid.level[i]) {
+                grid.level[i] = stLevel[i];
+                grid.cr[i] = stR[i];
+                grid.cg[i] = stG[i];
+                grid.cb[i] = stB[i];
+            }
+        }
+    }
     for (int i = 0; i < RL_MAX_LIGHTS; i++) {
         RLLight *l = &lights[i];
         if (!l->active) continue;
         if (!lightsTicked) RLC_Tick(l, dt); // ya tickeadas por ApplyShadows
+        if (l->isStatic) continue;          // horneada: coste por frame CERO
 
+        apply_anchor(l);
         RLC_SplatInfo si = {
             .cx = (l->x - minX) / cellSize - 0.5f,
             .cy = (l->z - minZ) / cellSize - 0.5f,
@@ -318,6 +487,54 @@ void RL3D_AddShadowSphere(Vector3 center, float radius)
     shadows[nShadows++] = (RLShadow){ .type = 1, .c = center, .r = radius };
 }
 
+// extrae los puntos de la silueta de un shape en el mundo (caja: 8 esquinas,
+// esfera: muestreo de la silueta vista desde la luz, puntos: los del cuerpo)
+static int shape_points(RLShadow *s, Vector3 lp, Vector3 *out)
+{
+    int n = 0;
+    if (s->type == 2) {
+        for (int i = 0; i < s->nPts && n < 40; i++) out[n++] = s->pts[i];
+        return n;
+    }
+    if (s->type == 0) {
+        for (int cx = -1; cx <= 1; cx += 2)
+            for (int cy = 0; cy <= 1; cy++)
+                for (int cz = -1; cz <= 1; cz += 2) {
+                    Vector3 p = { s->c.x + cx * s->half.x,
+                                  s->c.y + (cy ? s->half.y : -s->half.y),
+                                  s->c.z + cz * s->half.z };
+                    if (n < 40) out[n++] = p;
+                }
+        return n;
+    }
+    // silueta de la esfera vista desde la luz -> cono
+    Vector3 v = { s->c.x - lp.x, s->c.y - lp.y, s->c.z - lp.z };
+    float d = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    if (d <= s->r + 0.05f) return 0; // luz dentro de la esfera
+    Vector3 vh = { v.x / d, v.y / d, v.z / d };
+    Vector3 a = (fabsf(vh.y) < 0.9f)
+                    ? (Vector3){ vh.z, 0, -vh.x }
+                    : (Vector3){ 1, 0, 0 };
+    {
+        float al = sqrtf(a.x * a.x + a.z * a.z);
+        a.x /= al; a.z /= al;
+    }
+    Vector3 b = { vh.y * a.z - vh.z * a.y,
+                  vh.z * a.x - vh.x * a.z,
+                  vh.x * a.y - vh.y * a.x };
+    float k = -s->r / d;
+    float w = s->r * sqrtf(1.0f - (s->r / d) * (s->r / d));
+    for (int i = 0; i < 24 && n < 40; i++) {
+        float th = 6.2831f * (float)i / 24.0f;
+        Vector3 u = { k * vh.x + w * (cosf(th) * a.x + sinf(th) * b.x),
+                      k * vh.y + w * (cosf(th) * a.y + sinf(th) * b.y),
+                      k * vh.z + w * (cosf(th) * a.z + sinf(th) * b.z) };
+        out[n++] = (Vector3){ s->c.x + s->r * u.x, s->c.y + s->r * u.y,
+                              s->c.z + s->r * u.z };
+    }
+    return n;
+}
+
 // proyecta un punto del mundo al plano y=0 desde la luz (l arriba del punto)
 static int project_ground(Vector3 p, Vector3 l, Vector2 *out)
 {
@@ -361,7 +578,10 @@ static int hull2d(Vector2 *pts, int n, Vector2 *out)
 // relleno por SCANLINE (retro: Doom/BSP ya lo hacian asi). Hull convexo ->
 // una sola interseccion por linea de muestreo; 2 lineas por celda dan
 // cobertura continua (borde con rampa) a coste O(filas x aristas + celdas).
-static void fill_hull_factor(Vector2 *h, int n, unsigned char f)
+// Generico: sirve al suelo (espacio mundo) y a las paredes (espacio celda).
+static void fill_hull_factor_buf(unsigned char *buf, int bw, int bh, float *cov,
+                                 Vector2 *h, int n, unsigned char f,
+                                 float ox, float oy, float cs)
 {
     float hx0 = h[0].x, hx1 = h[0].x, hz0 = h[0].y, hz1 = h[0].y;
     for (int i = 1; i < n; i++) {
@@ -370,17 +590,17 @@ static void fill_hull_factor(Vector2 *h, int n, unsigned char f)
         if (h[i].y < hz0) hz0 = h[i].y;
         if (h[i].y > hz1) hz1 = h[i].y;
     }
-    int j0 = (int)((hz0 - minZ) / cellSize) - 1;
-    int j1 = (int)((hz1 - minZ) / cellSize) + 1;
+    int j0 = (int)((hz0 - oy) / cs) - 1;
+    int j1 = (int)((hz1 - oy) / cs) + 1;
     if (j0 < 0) j0 = 0;
-    if (j1 > gh - 1) j1 = gh - 1;
+    if (j1 > bh - 1) j1 = bh - 1;
 
     for (int j = j0; j <= j1; j++) {
-        float zc = minZ + (j + 0.5f) * cellSize;
-        int spanI0 = gw, spanI1 = -1;
+        float zc = oy + (j + 0.5f) * cs;
+        int spanI0 = bw, spanI1 = -1;
 
         for (int line = 0; line < 2; line++) {
-            float z = zc + (line ? 0.25f : -0.25f) * cellSize;
+            float z = zc + (line ? 0.25f : -0.25f) * cs;
             float cx0 = 0, cx1 = 0;
             int hits = 0;
             for (int e = 0; e < n; e++) {
@@ -395,34 +615,39 @@ static void fill_hull_factor(Vector2 *h, int n, unsigned char f)
             }
             if (hits < 2) continue;
 
-            int ia = (int)((cx0 - minX) / cellSize);
-            int ib = (int)((cx1 - minX) / cellSize);
+            int ia = (int)((cx0 - ox) / cs);
+            int ib = (int)((cx1 - ox) / cs);
             if (ia < 0) ia = 0;
-            if (ib > gw - 1) ib = gw - 1;
+            if (ib > bw - 1) ib = bw - 1;
             for (int i = ia; i <= ib; i++) {
                 // solape real del intervalo [cx0,cx1] con la celda [xa,xa+cs]
-                float xa = minX + i * cellSize;
+                float xa = ox + i * cs;
                 float lo = (cx0 > xa) ? cx0 : xa;
-                float hi = (cx1 < xa + cellSize) ? cx1 : (xa + cellSize);
+                float hi = (cx1 < xa + cs) ? cx1 : (xa + cs);
                 float ovl = hi - lo;
                 if (ovl < 0) ovl = 0;
-                if (ovl > cellSize) ovl = cellSize;
-                covRow[i] += (ovl / cellSize) * 0.5f;
+                if (ovl > cs) ovl = cs;
+                cov[i] += (ovl / cs) * 0.5f;
                 if (i < spanI0) spanI0 = i;
                 if (i > spanI1) spanI1 = i;
             }
         }
         if (spanI1 < 0) continue;
         for (int i = spanI0; i <= spanI1; i++) {
-            if (covRow[i] > 0) {
-                int idx = j * gw + i;
+            if (cov[i] > 0) {
+                int idx = j * bw + i;
                 unsigned char fc =
-                    (unsigned char)(255 - covRow[i] * (255 - f));
-                if (shadowF[idx] > fc) shadowF[idx] = fc;
-                covRow[i] = 0;
+                    (unsigned char)(255 - cov[i] * (255 - f));
+                if (buf[idx] > fc) buf[idx] = fc;
+                cov[i] = 0;
             }
         }
     }
+}
+
+static void fill_hull_factor(Vector2 *h, int n, unsigned char f)
+{
+    fill_hull_factor_buf(shadowF, gw, gh, covRow, h, n, f, minX, minZ, cellSize);
 }
 
 // sombras proyectadas planares (Blinn 1988) HORNEADAS en el lightmap: la
@@ -441,6 +666,8 @@ void RL3D_ApplyShadows(Camera cam)
         RLLight *l = &lights[li];
         if (!l->active) continue;
         RLC_Tick(l, dt);
+        apply_anchor(l);
+        if (l->isStatic) continue; // horneada: no proyecta sombras por frame
         float eff = RLC_Effective(l, t);
         if (eff <= 0.02f) continue;
         Vector3 lp = { l->x, l->y, l->z };
@@ -451,44 +678,11 @@ void RL3D_ApplyShadows(Camera cam)
             RLShadow *s = &shadows[si];
             Vector2 raw[40], hull[40];
             int n = 0;
-            if (s->type == 0) {
-                for (int cx = -1; cx <= 1; cx += 2)
-                    for (int cy = 0; cy <= 1; cy++)
-                        for (int cz = -1; cz <= 1; cz += 2) {
-                            Vector3 p = { s->c.x + cx * s->half.x,
-                                          s->c.y + (cy ? s->half.y : -s->half.y),
-                                          s->c.z + cz * s->half.z };
-                            Vector2 q;
-                            if (project_ground(p, lp, &q) && n < 40) raw[n++] = q;
-                        }
-            } else {
-                // silueta de la esfera vista desde la luz -> cono -> elipse
-                Vector3 v = { s->c.x - lp.x, s->c.y - lp.y, s->c.z - lp.z };
-                float d = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
-                if (d <= s->r + 0.05f) continue; // luz dentro de la esfera
-                Vector3 vh = { v.x / d, v.y / d, v.z / d };
-                Vector3 a = (fabsf(vh.y) < 0.9f)
-                                ? (Vector3){ vh.z, 0, -vh.x }
-                                : (Vector3){ 1, 0, 0 };
-                {
-                    float al = sqrtf(a.x * a.x + a.z * a.z);
-                    a.x /= al; a.z /= al;
-                }
-                Vector3 b = { vh.y * a.z - vh.z * a.y,
-                              vh.z * a.x - vh.x * a.z,
-                              vh.x * a.y - vh.y * a.x };
-                float k = -s->r / d;
-                float w = s->r * sqrtf(1.0f - (s->r / d) * (s->r / d));
-                for (int i = 0; i < 24; i++) {
-                    float th = 6.2831f * (float)i / 24.0f;
-                    Vector3 u = { k * vh.x + w * (cosf(th) * a.x + sinf(th) * b.x),
-                                  k * vh.y + w * (cosf(th) * a.y + sinf(th) * b.y),
-                                  k * vh.z + w * (cosf(th) * a.z + sinf(th) * b.z) };
-                    Vector3 p = { s->c.x + s->r * u.x, s->c.y + s->r * u.y,
-                                  s->c.z + s->r * u.z };
-                    Vector2 q;
-                    if (project_ground(p, lp, &q) && n < 40) raw[n++] = q;
-                }
+            Vector3 pts3[40];
+            int np = shape_points(s, lp, pts3);
+            for (int i = 0; i < np; i++) {
+                Vector2 q;
+                if (project_ground(pts3[i], lp, &q) && n < 40) raw[n++] = q;
             }
             int m = hull2d(raw, n, hull);
             if (m < 3) continue;
@@ -513,6 +707,287 @@ void RL3D_ApplyShadows(Camera cam)
             fill_hull_factor(hull, m, coreF);
         }
     }
+}
+
+// ---- paredes: charco vertical + sombras proyectadas sobre el muro ----------
+
+static void wall_free(RLWall *w)
+{
+    UnloadMaterial(w->mat);
+    UnloadMesh(w->quad);
+    UnloadTexture(w->tex);
+    RLC_FreeGrid(&w->grid);
+    free(w->rgba);
+    free(w->shadowF);
+    free(w->stL);
+    free(w->stR);
+    free(w->stG);
+    free(w->stB);
+    free(w->cov);
+    memset(w, 0, sizeof(*w));
+}
+
+void RL3D_AddWall(Vector3 a, Vector3 b, float h)
+{
+    if (nWalls >= RL3D_MAX_WALLS || h <= 0.05f) return;
+    float dx = b.x - a.x, dz = b.z - a.z;
+    float len = sqrtf(dx * dx + dz * dz);
+    if (len < 0.1f) return;
+    if (len / cellSize > 1024) return; // rejilla absurdamente larga
+
+    RLWall *w = &walls[nWalls];
+    memset(w, 0, sizeof(*w));
+    w->a = a;
+    w->b = b;
+    w->h = h;
+    w->len = len;
+    w->dir = (Vector3){ dx / len, 0, dz / len };
+    w->n = (Vector3){ -w->dir.z, 0, w->dir.x }; // lado iluminado: izquierda de A->B
+    w->cu = (int)(len / cellSize);
+    if (w->cu < 1) w->cu = 1;
+    w->cv = (int)(h / cellSize);
+    if (w->cv < 1) w->cv = 1;
+
+    RLC_InitGrid(&w->grid, w->cu, w->cv);
+    w->grid.decay = grid.decay; // misma estela que el suelo
+    int n = w->cu * w->cv;
+    w->rgba = (unsigned char *)calloc(n * 4, 1);
+    w->shadowF = (unsigned char *)malloc(n);
+    memset(w->shadowF, 255, n);
+    w->stL = (unsigned char *)calloc(n, 1);
+    w->stR = (unsigned char *)calloc(n, 1);
+    w->stG = (unsigned char *)calloc(n, 1);
+    w->stB = (unsigned char *)calloc(n, 1);
+    w->cov = (float *)calloc(w->cu, sizeof(float));
+
+    Image img = {
+        .data = w->rgba, .width = w->cu, .height = w->cv,
+        .mipmaps = 1, .format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8
+    };
+    w->tex = LoadTextureFromImage(img);
+    SetTextureFilter(w->tex, TEXTURE_FILTER_BILINEAR);
+    w->quad = GenMeshPlane(len, h, 1, 1);
+    w->mat = LoadMaterialDefault();
+
+    // local: plano en XZ (x = largo, z = alto invertido) -> vertical en XY
+    float ang = atan2f(-w->dir.z, w->dir.x);
+    Matrix rx = MatrixRotateX(PI / 2.0f);
+    Matrix ry = MatrixRotateY(ang);
+    Matrix t = MatrixTranslate((a.x + b.x) / 2, h / 2, (a.z + b.z) / 2);
+    w->xform = MatrixMultiply(t, MatrixMultiply(ry, rx));
+    nWalls++;
+}
+
+void RL3D_ClearWalls(void)
+{
+    for (int i = 0; i < nWalls; i++) wall_free(&walls[i]);
+    nWalls = 0;
+}
+
+// charco de una luz sobre la pared (misma matematica de caida que el suelo)
+static void splat_wall(RLWall *w, RLLight *l, float eff, float t)
+{
+    float r = l->radius * RLC_Flicker(l, t);
+    if (r <= 0.01f || eff <= 0.0f) return;
+    // coordenadas de la luz en el plano de la pared
+    float sL = (l->x - w->a.x) * w->n.x + (l->z - w->a.z) * w->n.z;
+    if (sL <= 0.05f || sL > r) return; // detras del muro o fuera de alcance
+    float uL = (l->x - w->a.x) * w->dir.x + (l->z - w->a.z) * w->dir.z;
+    float vL = l->y;
+
+    float rc = r / cellSize;
+    float sLc = sL / cellSize;
+    float rr = rc * rc;
+    int u0 = (int)(uL / cellSize - rc); if (u0 < 0) u0 = 0;
+    int u1 = (int)(uL / cellSize + rc) + 1; if (u1 > w->cu) u1 = w->cu;
+    int v0 = (int)(vL / cellSize - rc); if (v0 < 0) v0 = 0;
+    int v1 = (int)(vL / cellSize + rc) + 1; if (v1 > w->cv) v1 = w->cv;
+
+    for (int v = v0; v < v1; v++) {
+        float dv = (float)v + 0.5f - vL / cellSize;
+        int row = v * w->cu;
+        for (int u = u0; u < u1; u++) {
+            float du = (float)u + 0.5f - uL / cellSize;
+            float d2 = du * du + dv * dv + sLc * sLc;
+            if (d2 >= rr) continue;
+            float val = (1.0f - sqrtf(d2) / rc) * eff;
+            if (val <= 0.0f) continue;
+            int i = row + u;
+            int vl = (int)(val * 255.0f);
+            if (vl > w->grid.level[i]) w->grid.level[i] = (unsigned char)vl;
+            int vr = (int)(l->color.r * val);
+            if (vr > w->grid.cr[i]) w->grid.cr[i] = (unsigned char)((vr > 255) ? 255 : vr);
+            int vg = (int)(l->color.g * val);
+            if (vg > w->grid.cg[i]) w->grid.cg[i] = (unsigned char)((vg > 255) ? 255 : vg);
+            int vb = (int)(l->color.b * val);
+            if (vb > w->grid.cb[i]) w->grid.cb[i] = (unsigned char)((vb > 255) ? 255 : vb);
+        }
+    }
+}
+
+// hornea las luces estaticas de UNA pared (llamado por RL3D_BakeStatics)
+static void wall_bake_statics(RLWall *w)
+{
+    int n = w->cu * w->cv;
+    memset(w->grid.level, 0, n);
+    memset(w->grid.cr, 0, n);
+    memset(w->grid.cg, 0, n);
+    memset(w->grid.cb, 0, n);
+    memset(w->stL, 0, n);
+    memset(w->stR, 0, n);
+    memset(w->stG, 0, n);
+    memset(w->stB, 0, n);
+
+    for (int i = 0; i < RL_MAX_LIGHTS; i++) {
+        RLLight *l = &lights[i];
+        if (!l->active || !l->isStatic) continue;
+        RLLight tmp = *l;
+        tmp.flicker = 0; // horneado neutro: sin estilo ni flicker
+        splat_wall(w, &tmp, l->intensity, 0.0f);
+    }
+    memcpy(w->stL, w->grid.level, n);
+    memcpy(w->stR, w->grid.cr, n);
+    memcpy(w->stG, w->grid.cg, n);
+    memcpy(w->stB, w->grid.cb, n);
+    memset(w->grid.level, 0, n);
+    memset(w->grid.cr, 0, n);
+    memset(w->grid.cg, 0, n);
+    memset(w->grid.cb, 0, n);
+    w->baked = true;
+}
+
+// proyecta un punto del mundo al plano de la pared desde la luz
+static int project_wall(RLWall *w, Vector3 p, Vector3 lp, Vector2 *out)
+{
+    float sL = (lp.x - w->a.x) * w->n.x + (lp.z - w->a.z) * w->n.z;
+    float sP = (p.x - w->a.x) * w->n.x + (p.z - w->a.z) * w->n.z;
+    if (sL <= 0.05f) return 0;       // luz del lado equivocado
+    if (sP >= sL - 0.05f) return 0;  // el punto no proyecta hacia el muro
+    float k = sL / (sL - sP);
+    float qx = lp.x + (p.x - lp.x) * k;
+    float qy = lp.y + (p.y - lp.y) * k;
+    float qz = lp.z + (p.z - lp.z) * k;
+    out->x = ((qx - w->a.x) * w->dir.x + (qz - w->a.z) * w->dir.z) / cellSize;
+    out->y = qy / cellSize;
+    return 1;
+}
+
+// empaqueta el charco de la pared con VOLTEO de filas: GenMeshPlane deja la
+// fila 0 de la textura en el borde que la rotacion convierte en la PARTE
+// ALTA del muro, y la rejilla indexa v=0 desde el suelo
+static void wall_pack(RLWall *w)
+{
+    for (int v = 0; v < w->cv; v++) {
+        int src = v * w->cu;
+        int dst = (w->cv - 1 - v) * w->cu;
+        for (int u = 0; u < w->cu; u++) {
+            unsigned char *o = &w->rgba[(dst + u) * 4];
+            int i = src + u;
+            int vr = (int)(w->grid.cr[i] * RL3D_POOL_GAIN);
+            o[0] = (unsigned char)((vr > 255) ? 255 : vr);
+            int vg = (int)(w->grid.cg[i] * RL3D_POOL_GAIN);
+            o[1] = (unsigned char)((vg > 255) ? 255 : vg);
+            int vb = (int)(w->grid.cb[i] * RL3D_POOL_GAIN);
+            o[2] = (unsigned char)((vb > 255) ? 255 : vb);
+            o[3] = w->grid.level[i];
+        }
+    }
+}
+
+void RL3D_ApplyWalls(void)
+{
+    if (nWalls == 0) return;
+    float t = (float)GetTime();
+
+    for (int wi = 0; wi < nWalls; wi++) {
+        RLWall *w = &walls[wi];
+        RLC_Frame(&w->grid);
+
+        // 1) sombras proyectadas de los shapes sobre el muro (CPU, como el suelo)
+        memset(w->shadowF, 255, w->cu * w->cv);
+        for (int li = 0; li < RL_MAX_LIGHTS; li++) {
+            RLLight *l = &lights[li];
+            if (!l->active || l->isStatic) continue;
+            float eff = RLC_Effective(l, t);
+            if (eff <= 0.02f) continue;
+            Vector3 lp = { l->x, l->y, l->z };
+            unsigned char coreF = (unsigned char)((1.0f - 0.88f * eff) * 255.0f);
+            unsigned char penF = (unsigned char)((1.0f - 0.47f * eff) * 255.0f);
+
+            for (int si = 0; si < nShadows; si++) {
+                RLShadow *s = &shadows[si];
+                Vector3 pts3[40];
+                int np = shape_points(s, lp, pts3);
+                Vector2 raw[40], hull[40];
+                int n = 0;
+                for (int i = 0; i < np; i++) {
+                    Vector2 q;
+                    if (project_wall(w, pts3[i], lp, &q) && n < 40) raw[n++] = q;
+                }
+                int m = hull2d(raw, n, hull);
+                if (m < 3) continue;
+
+                // penumbra: hull expandido >= 1.5 celdas desde el centroide
+                Vector2 wide[40];
+                float cx = 0, cz = 0;
+                for (int i = 0; i < m; i++) { cx += hull[i].x; cz += hull[i].y; }
+                cx /= m; cz /= m;
+                for (int i = 0; i < m; i++) {
+                    float dx = hull[i].x - cx, dz = hull[i].y - cz;
+                    float dist = sqrtf(dx * dx + dz * dz);
+                    if (dist < 1e-4f) { wide[i] = hull[i]; continue; }
+                    float e = 1.0f + ((0.06f * dist > 1.5f) ? 0.06f : 1.5f / dist);
+                    wide[i].x = cx + dx * e;
+                    wide[i].y = cz + dz * e;
+                }
+                fill_hull_factor_buf(w->shadowF, w->cu, w->cv, w->cov, wide, m, penF, 0, 0, 1.0f);
+                fill_hull_factor_buf(w->shadowF, w->cu, w->cv, w->cov, hull, m, coreF, 0, 0, 1.0f);
+            }
+        }
+
+        // 2) luz dinamica de cada luz activa
+        for (int li = 0; li < RL_MAX_LIGHTS; li++) {
+            RLLight *l = &lights[li];
+            if (!l->active || l->isStatic) continue;
+            float eff = RLC_Effective(l, t);
+            splat_wall(w, l, eff, t);
+        }
+
+        // 3) base estatica horneada (max)
+        if (w->baked) {
+            int n = w->cu * w->cv;
+            for (int i = 0; i < n; i++) {
+                if (w->stL[i] > w->grid.level[i]) {
+                    w->grid.level[i] = w->stL[i];
+                    w->grid.cr[i] = w->stR[i];
+                    w->grid.cg[i] = w->stG[i];
+                    w->grid.cb[i] = w->stB[i];
+                }
+            }
+        }
+
+        // 4) sombra multiplica el color del charco de la pared
+        for (int i = 0; i < w->cu * w->cv; i++) {
+            unsigned char f = w->shadowF[i];
+            if (f < 255) {
+                w->grid.cr[i] = (unsigned char)((w->grid.cr[i] * f) / 255);
+                w->grid.cg[i] = (unsigned char)((w->grid.cg[i] * f) / 255);
+                w->grid.cb[i] = (unsigned char)((w->grid.cb[i] * f) / 255);
+            }
+        }
+
+        RLC_Quantize(&w->grid, quality);
+        wall_pack(w);
+        UpdateTexture(w->tex, w->rgba);
+
+        SetMaterialTexture(&w->mat, MATERIAL_MAP_DIFFUSE, w->tex);
+        BeginBlendMode(BLEND_ADDITIVE);
+            rlDisableDepthMask(); // quad transparente: no deja profundidad
+            DrawMesh(w->quad, w->mat, w->xform);
+            rlEnableDepthMask();
+        EndBlendMode();
+    }
+    rlSetTexture(rlGetTextureIdDefault()); // primitivos crudos no hereden el lightmap
 }
 
 // ---- bloom: umbral + box blur separable en la rejilla ----------------------

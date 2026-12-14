@@ -141,10 +141,13 @@ GPU, resultado idéntico en cualquier driver (decals horneados, como PS2).
   aristas): aunque las cuñas se proyecten lejos, el coste no explota.
 - `ApplyShadows` avanza los relojes de luz: la sombra usa la intensidad del
   MISMO frame (sin parpadeo fantasma durante flicker/strobe).
-- API: `RL3D_ClearShadows/AddShadowBox/AddShadowSphere/ApplyShadows(cam)` —
-  llamar a `ApplyShadows` ANTES de `ApplyFloor` (misma frame).
-- Límite honesto (como en PS2): la sombra vive en el plano del suelo; no sube
-  por caras verticales.
+- API: `RL3D_ClearShadows/AddShadowBox/AddShadowSphere/AddShadowPoints/
+  AddShadowModel/ApplyShadows(cam)` — llamar a `ApplyShadows` ANTES de
+  `ApplyFloor` (misma frame). `AddShadowPoints` acepta los puntos que definen
+  el volumen de CUALQUIER cuerpo (esquinas de cajas, cascarones); se copian.
+  `AddShadowModel(Model, pos)` toma el AABB del mesh y lo coloca en 1 call.
+- Límite honesto (como en PS2): la sombra del suelo vive en el plano y=0; no
+  sube por caras verticales (las PAREDES tienen su propio pase, ver 5f).
 
 ## 5c. Bloom (el neón sangra en el material)
 
@@ -160,6 +163,58 @@ bug de rlsw con dobles `UpdateTexture` obliga a 1 subida por frame).
 
 Coste: 2 buffers de bytes (gw×gh×3) + 3 pasadas lineales sobre la rejilla.
 
+## 5d. Anclaje: la luz sigue a un cuerpo (`RL3D_Attach`)
+
+La luz es un componente y puede MONTARSE en cualquier cuerpo del juego: le
+pasas la dirección de memoria de su posición (`const Vector3 *tracked`) y un
+offset local. Cada frame, antes de propagarse, el motor recoloca la luz en
+`*tracked + offset`. El cuerpo ni sabe que la luz existe — el juego solo
+actualiza su posición como siempre (una bala, un enemigo, el cursor).
+
+- `RL3D_Attach(id, &posDelCuerpo, offset)` / `RL3D_Detach(id)`.
+- El motor NUNCA escribe en `*tracked`: solo la lee.
+- Coste: 3 sumas por luz anclada por frame.
+
+## 5e. Luces estáticas horneadas (`RL3D_SetStatic` + `RL3D_BakeStatics`)
+
+Antorchas de pared, farolas, cristales de lava: luces que NO cambian. Se
+marcan con `RL3D_SetStatic(id, true)` y se hornean UNA vez con
+`RL3D_BakeStatics()` (llamar tras crear la escena). Su aporte se copia a una
+base horneada (suelo y paredes) y cada frame se fusiona con la parte dinámica
+con un `max()` por celda. Las luces estáticas NO entran en el bucle dinámico:
+coste por frame CERO, no importan cuántas sean.
+
+- Horneado neutro: sin estilo ni flicker (lo horneado no parpadea); usa
+  `RL_STYLE_NORMAL`. Si cambias una luz estática, vuelve a hornear.
+- El APAGÓN demuestra el bake: las luces dinámicas se apagan y la esquina
+  de la antorcha estática SIGUE iluminada.
+
+## 5f. Paredes: luz vertical y sombras en muros (`RL3D_AddWall`)
+
+El charco del suelo existe; las paredes eran ciegas. Una pared es un segmento
+vertical (base A→B, altura h) con SU PROPIA mini-rejilla (u = largo, v = alto,
+misma resolución de celda que el suelo) y su propia textura:
+
+1. **Sombra proyectada al muro**: los mismos shapes se proyectan desde la luz
+   al PLANO DE LA PARED (`k = sLuz/(sLuz-sPunto)`, proyección oblicua en vez
+   de vertical) y se rasterizan con el MISMO relleno scanline generalizado.
+   La elipse de la esfera orbitando sube y baja por el muro.
+2. **Charco vertical**: misma matemática de caída que el suelo, distancia 3D
+   luz→celda en el plano del muro. Solo se ilumina el lado de la normal
+   (el interior de tu sala): pasa A→B de forma que la normal quede dentro.
+3. **Estela y bloom compartidos**: la pared usa el mismo decay que el suelo
+   (`SetTrail` se propaga) y el mismo empaquetado con ganancia.
+4. Dibujo: 1 quad aditivo por pared, sin depth write (misma higiene v0.5.6),
+   filtro bilinear, textura volteada en filas al empaquetar (la fila 0 de la
+   textura de `GenMeshPlane` cae en la parte ALTA del muro).
+
+Orden del frame: `ApplyShadows` → `ApplyFloor` → `RL3D_ApplyWalls` (el tick de
+luces lo hace `ApplyShadows`/`ApplyFloor`; las paredes reutilizan ese estado).
+
+- Límites honestos: pared de un solo lado (dos `AddWall` para iluminar ambas
+  caras), sin auto-oclusión entre paredes, las luces estáticas iluminan
+  muros horneados pero no proyectan sombras dinámicas sobre ellos.
+
 ## 6. Presupuesto de coste (objetivo: muy muy ligero)
 
 | Operación | Coste |
@@ -168,9 +223,12 @@ Coste: 2 buffers de bytes (gw×gh×3) + 3 pasadas lineales sobre la rejilla.
 | estela | 1 multiplicación por celda tocada |
 | cuantizado | 1 lookup por celda (solo si `SetQuality(n>0)`) |
 | empaquetado | 1 pasada lineal a un buffer RGBA pequeño (rejilla a baja res) |
-| sombras planares | proyecciones + hulls + triángulos decal (GPU rasteriza) |
+| sombras planares | proyecciones + hulls + relleno scanline (CPU, horneado) |
 | bloom | 3 pasadas lineales sobre la rejilla (umbral + blur separable) |
-| por frame en GPU | 1 textura actualizada + 1 quad velo + N billboards |
+| luces estáticas | 0 por frame (base horneada fusionada con max()) |
+| luz anclada | 3 sumas por luz |
+| paredes | por pared: mini-rejilla (largo×alto), splat + sombras + 1 subida |
+| por frame en GPU | 1 textura suelo + N texturas pared + 1 quad velo + N billboards |
 
 Sin shaders, sin render targets, sin sombras proyectadas por hardware. Todo
 cabe en un C99 con raylib y compila en segundos.

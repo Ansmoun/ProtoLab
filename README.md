@@ -23,7 +23,9 @@ demo/demo3d.c          "el pedestal": prueba MINIMA en sala COMPLETAMENTE oscura
                        fases largas y etiquetadas (fade-in, pulso, fluorescente,
                        vela, strobe, apagon a negro), 4 pilares con sombras
                        estaticas radiando y UNA esfera orbital con sombra
-                       rotatoria continua; F1 telemetria nombra la fase
+                       rotatoria continua (en suelo Y muros, la esfera lleva
+                       luz anclada); antorcha estatica HORNEADA que sobrevive
+                       al apagon; F1 telemetria nombra la fase
 demo/telemetry.h       tablon de telemetria de los demos (F1/F2/F3)
 tests/test_core.c      prueba sin ventana: styles, fade, sombras LOS, spots, cuantizado
 docs/MOTOR.md          que ES la luz en este motor y como funciona
@@ -77,11 +79,26 @@ RL3D_BLOOM_RADIUS 2;      // radio del blur del bloom (en celdas)
 RL3D_ClearShadows();                            // cada frame, antes de anadir
 RL3D_AddShadowBox(centro, semiejes);            // cubo/pilar -> cuñas nitidas
 RL3D_AddShadowSphere(centro, radio);            // esfera -> elipse proyectada
+RL3D_AddShadowPoints(pts, n);                   // cuerpo generico (sus puntos)
+RL3D_AddShadowModel(modelo, pos);               // AABB del mesh en 1 call
+
+// anclaje: la luz SIGUE a cualquier cuerpo del juego (solo su posicion)
+Vector3 posBala;
+RL3D_Attach(id, &posBala, (Vector3){0, 0.2f, 0}); // recolocada cada frame
+RL3D_Detach(id);                                  // soltarla
+
+// luces estaticas: hornear 1 vez, coste por frame CERO
+RL3D_SetStatic(idFarola, true);
+RL3D_BakeStatics();         // tras crear la escena (re-hornear si cambias)
+
+// paredes: reciben luz y sombras (normal = izquierda de A->B visto desde arriba)
+RL3D_AddWall((Vector3){-12,0,-10}, (Vector3){12,0,-10}, 4.0f);
 
 BeginMode3D(cam);
     ...tu escena (suelo incluido)...
     RL3D_ApplyShadows(cam); // sombras horneadas en el lightmap (CPU, opcional)
     RL3D_ApplyFloor();      // charcos de luz aditivos + bloom (1 textura)
+    RL3D_ApplyWalls();      // charcos verticales + sombras en los muros
     RL3D_ApplyGlows(cam);   // billboards aditivos en cada luz (opcional)
 EndMode3D();
 RL3D_ApplyVeil();           // velo de oscuridad en pantalla

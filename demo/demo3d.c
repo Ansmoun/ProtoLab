@@ -1,4 +1,4 @@
-// demo 3D de rlight3d — "el pedestal" v0.5: prueba MINIMA de construccion de
+// demo 3D de rlight3d — "el pedestal" v0.6: prueba MINIMA de construccion de
 // la iluminacion 3D en una sala COMPLETAMENTE oscura. Muy pocos elementos para
 // que cada capacidad se lea sola:
 //   - UN emisor central sobre su pedestal: recorre sus efectos en fases
@@ -7,16 +7,22 @@
 //   - 4 pilares y la esfera SON shadow casters: sombras proyectadas planares
 //     (Blinn 1988) con la forma real del objeto — la esfera proyecta una
 //     ELIPSE que rota y se estira al orbitar, los pilares cuñas nitidas
+//   - PAREDES: los 4 muros reciben luz y sombras (charco vertical + la
+//     elipse de la esfera sube y baja por el muro al orbitar)
+//   - LUZ ANCLADA: la esfera LLEVA su propia luz (RL3D_Attach) que la sigue
+//   - LUZ ESTATICA: una antorcha de esquina se HORNEA una vez (BakeStatics)
+//     y sobrevive al APAGON: coste por frame cero
 //   - BLOOM: el neon del charco sangra sobre el material (umbral + blur en
 //     la rejilla) y el emisor lleva capas aditivas concentricas
 //   - la telemetria muestra el coste de CPU real del motor por frame
-// Sin sistemas especiales: AddTorch + Fade/PlayStyle + AddShadow*.
+// Sin sistemas especiales: AddTorch + Fade/PlayStyle + AddShadow* + AddWall.
 //
 // Telemetria: F1 panel, F2 liberar FPS, F3 lightmap suave/bloques.
 // Uso: build/demo3d [--shot out.png n] [--t0 s] [--trail f] [--quality n]
 //                    [--cells n] [--noblackout] [--steady] [--noorb]
 
 #include "../src/rlight3d.h"
+#include <rlgl.h>
 #include "telemetry.h"
 
 #include <math.h>
@@ -36,7 +42,18 @@ static const float pilar[4][2] = { { -4, -4 }, { 4, -4 }, { -4, 4 }, { 4, 4 } };
 #define F_FLUOR   "mmmamlmmammlamm"
 #define F_STROBE  "mzmzmzmmzmz"
 
-static int idLuz;
+static int idLuz, idEsfera, idTorch;
+static Vector3 orbPos; // posicion de la esfera: la luz anclada la sigue
+
+// los 4 muros de la sala (normal hacia dentro: orden A->B que la deje a la izq)
+static const float muro[4][6] = {
+    // ax, az, bx, bz, altura (el interior queda a la izquierda de A->B)
+    { -12.8f, -10.8f, 12.8f, -10.8f, 4.0f }, // norte (normal +z)
+    { 12.8f, -10.8f, 12.8f, 10.8f, 4.0f },   // este  (normal -x)
+    { 12.8f, 10.8f, -12.8f, 10.8f, 4.0f },   // sur   (normal -z)
+    { -12.8f, 10.8f, -12.8f, -10.8f, 4.0f }, // oeste (normal +x)
+};
+#define TORCH_POS ((Vector3){ 10.0f, 2.4f, -7.6f })
 
 static Color hsv(float h, float v)
 {
@@ -72,6 +89,24 @@ static void draw_scene(void)
     }
     DrawCylinder((Vector3){ 0, 1.2f, 0 }, 0.45f, 0.55f, 2.4f, 10,
                  (Color){ 64, 58, 52, 255 });
+    for (int i = 0; i < 4; i++) { // los muros (reciben el charco aditivo)
+        float ax = muro[i][0], az = muro[i][1], bx = muro[i][2], bz = muro[i][3];
+        float h = muro[i][4];
+        float mx = (ax + bx) / 2, mz = (az + bz) / 2;
+        float len = sqrtf((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
+        float ang = atan2f(-(bz - az), bx - ax);
+        rlPushMatrix();
+            rlTranslatef(mx, h / 2, mz);
+            rlRotatef(ang * 57.2958f, 0, 1, 0);
+            DrawCube((Vector3){ 0, 0, 0 }, len, h, 0.3f, (Color){ 84, 78, 70, 255 });
+        rlPopMatrix();
+    }
+    rlPushMatrix(); // el cuerpo de la antorcha estatica (su luz va horneada)
+        rlTranslatef(TORCH_POS.x, TORCH_POS.y, TORCH_POS.z);
+        DrawCube((Vector3){ 0, -0.35f, 0 }, 0.5f, 0.7f, 0.5f, (Color){ 60, 52, 44, 255 });
+        DrawCube((Vector3){ 0, 0.05f, 0 }, 0.34f, 0.2f, 0.34f,
+                 (Color){ 190, 120, 40, 255 });
+    rlPopMatrix();
 }
 
 static void draw_emisor(float t, Color col)
@@ -140,6 +175,21 @@ int main(int argc, char **argv)
     RL3D_SetOwner(idLuz, 1);
     RL3D_PlayStyle(idLuz, steady ? RL_STYLE_NORMAL : RL_STYLE_NORMAL, 12.0f);
 
+    // luz ANCLADA a la esfera: recolocada cada frame en *orbPos (attach)
+    idEsfera = RL3D_AddTorch((Vector3){ 0, 1.2f, 0 }, 3.5f,
+                             (Color){ 110, 170, 255, 255 }, 0.5f, 0.0f);
+    RL3D_Attach(idEsfera, &orbPos, (Vector3){ 0, 0.2f, 0 });
+
+    // paredes de la sala: reciben luz y sombras (charco vertical)
+    for (int i = 0; i < 4; i++)
+        RL3D_AddWall((Vector3){ muro[i][0], 0, muro[i][1] },
+                     (Vector3){ muro[i][2], 0, muro[i][3] }, muro[i][4]);
+
+    // antorcha ESTATICA de esquina: se hornea 1 vez, coste por frame cero
+    idTorch = RL3D_AddTorch(TORCH_POS, 6.5f, (Color){ 255, 150, 50, 255 }, 0.9f, 0.0f);
+    RL3D_SetStatic(idTorch, true);
+    RL3D_BakeStatics(); // hornea suelo + paredes (llamar tras crear todo)
+
     Camera cam = {
         .position = (Vector3){ 9.0f, 7.5f, 11.0f },
         .target = (Vector3){ 0.0f, 1.6f, 0.0f },
@@ -189,6 +239,7 @@ int main(int argc, char **argv)
         // esfera orbitando la luz: sombra rotatoria continua
         float orb = t * 6.2831f / 12.0f;
         float sx = cosf(orb) * 5.0f, sz = sinf(orb) * 5.0f;
+        orbPos = (Vector3){ sx, 1.0f, sz }; // la luz anclada la sigue sola
 
         // sombras proyectadas (Blinn): los shapes se proyectan desde la luz
         RL3D_ClearShadows();
@@ -208,6 +259,7 @@ int main(int argc, char **argv)
             BeginMode3D(cam);
                 RL3D_ApplyShadows(cam); // hornea las sombras en la rejilla (CPU)
                 RL3D_ApplyFloor(); // charco aditivo + bloom SOBRE la sala negra
+                RL3D_ApplyWalls(); // charco vertical + sombras en los muros
                 if (!noorb) {
                     float es = RLC_Effective(RL3D_Get(idLuz), t);
                     float k = 0.25f + 0.75f * es;
@@ -223,8 +275,7 @@ int main(int argc, char **argv)
             EndMode3D();
             float cpuMs = (float)(GetTime() - t0c) * 1000.0f;
             snprintf(tl.extra, 160, "fase: %s  | cpu motor: %.2f ms  | t=%.0f/24 s",
-                     nombre_fase(fase), cpuMs, ph);
-            RLT_Update(&tl, 1, cells);
+                     nombre_fase(fase), cpuMs, ph);            RLT_Update(&tl, 1, cells);
             DrawText(RLIGHT_VERSION, W - MeasureText(RLIGHT_VERSION, 16) - 12,
                      H - 24, 16, (Color){ 210, 210, 210, 255 });
         EndDrawing();

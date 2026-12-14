@@ -60,6 +60,19 @@ void RL3D_SetPoint(int id);
 void RL3D_SetOwner(int id, int owner);
 void RL3D_SetBlocked(int id, bool blocked);
 
+// anclaje: la luz SIGUE a cualquier cuerpo (solo le pasas la direccion de
+// su posicion; cada frame el motor la recoloca en *tracked + offset).
+// RL3D_Detach la deja libre en su ultima posicion.
+void RL3D_Attach(int id, const Vector3 *tracked, Vector3 offset);
+void RL3D_Detach(int id);
+
+// luces estaticas: se hornean UNA vez en el charco base (coste por frame
+// CERO: no entran en el bucle dinamico). Marca las luces con
+// RL3D_SetStatic antes de hornear; usa RL_STYLE_NORMAL en ellas (el
+// parpadeo dinamico no aplica a lo horneado). Re-hornear tras cambiarlas.
+void RL3D_SetStatic(int id, bool on);
+void RL3D_BakeStatics(void);
+
 // oclusores: huella XZ de un obstaculo (columna, muro) que proyecta sombra
 void RL3D_CarveColumn(float x, float z, float w, float d);
 void RL3D_ClearOccluders(void);
@@ -69,9 +82,17 @@ void RL3D_ClearOccluders(void);
 // oscuro con la GPU -> sombra con la forma real del objeto (la esfera
 // proyecta una elipse), nitida a resolucion de pantalla.
 #define RL3D_MAX_SHADOWS 32
+#define RL3D_MAX_SHADOW_PTS 16
 void RL3D_ClearShadows(void);
 void RL3D_AddShadowBox(Vector3 center, Vector3 half);
 void RL3D_AddShadowSphere(Vector3 center, float radius);
+// cuerpo generico: le pasas los puntos que definen su volumen (esquinas de
+// cajas, cascaron de un modelo...) y se proyectan como poligono por luz.
+// Copia los puntos; puedes reutilizar/liberar el arreglo tras llamar.
+void RL3D_AddShadowPoints(const Vector3 *pts, int n);
+// modelo de raylib: AABB del mesh (vertices x model.transform) + posicion
+// -> caja proyectora en 1 call (torres, pilares, props importados)
+void RL3D_AddShadowModel(Model model, Vector3 pos);
 
 #ifndef RL3D_BLOOM_THRESHOLD
 #define RL3D_BLOOM_THRESHOLD 120 // nivel del charco a partir del cual hay bloom
@@ -84,5 +105,19 @@ void RL3D_ApplyFloor(void);        // dentro de BeginMode3D, tras la escena
 void RL3D_ApplyShadows(Camera cam); // dentro de BeginMode3D, tras ApplyFloor
 void RL3D_ApplyGlows(Camera cam);  // dentro de BeginMode3D, tras ApplyFloor
 void RL3D_ApplyVeil(void);         // fuera de BeginMode3D (pantalla)
+
+// paredes: segmentos verticales que RECIBEN luz (charco sobre la pared,
+// igual tecnologia que el suelo) y proyectan/RECIBEN sombras de los
+// shapes. La normal queda a la IZQUIERDA del segmento A->B visto desde
+// arriba (n = (-dz, 0, dx)); solo ese lado se ilumina: pasa A y B en el
+// orden que deje la normal mirando al interior de tu sala.
+//   a,b = extremos de la base (y=0), h = altura.
+#define RL3D_MAX_WALLS 8
+void RL3D_AddWall(Vector3 a, Vector3 b, float h);
+void RL3D_ClearWalls(void);
+// dentro de BeginMode3D, en el orden: ApplyShadows -> ApplyFloor ->
+// RL3D_ApplyWalls (cada pared: sombras proyectadas + charco + quad).
+// Requiere que ApplyShadows o ApplyFloor se hayan llamado antes este frame.
+void RL3D_ApplyWalls(void);
 
 #endif // RLIGHT3D_H

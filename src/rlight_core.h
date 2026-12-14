@@ -16,7 +16,7 @@
 #define RL_GRAD_SIZE 256
 
 // version del motor (imprimida en el titulo de los demos para verificar builds)
-#define RLIGHT_VERSION "v0.5.2"
+#define RLIGHT_VERSION "v0.6"
 
 // Tipos de luz
 typedef enum { RL_LIGHT_POINT = 0, RL_LIGHT_SPOT = 1 } RLLightType;
@@ -64,6 +64,15 @@ typedef struct {
     // radio del EMISOR en unidades de mundo: los rayos propios no mueren
     // dentro de el (un brasero no se hace sombra a si mismo). 0 = off
     float selfR;
+    // anclaje: si anchor != NULL, la luz se recoloca cada frame en
+    // *anchor + anchorOfs (la luz SIGUE a cualquier cuerpo del juego,
+    // solo se pasa la direccion de su posicion). El motor la aplica
+    // 1 vez por frame antes de propagarla; nunca escribe en *anchor.
+    const Vector3 *anchor;
+    Vector3 anchorOfs;
+    // luz estatica: se hornea una vez (RL3D_BakeStatics en 3D) y su coste
+    // por frame es CERO (no entra en el bucle de propagacion dinamica)
+    bool isStatic;
 } RLLight;
 
 // Factor de parpadeo analogico (1 = sin cambio)
