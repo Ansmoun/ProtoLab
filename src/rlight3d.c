@@ -3,6 +3,7 @@
 #include "rlight3d.h"
 
 #include <raymath.h>
+#include <rlgl.h>
 
 #include <math.h>
 #include <stdlib.h>
@@ -275,6 +276,7 @@ void RL3D_ApplyFloor(void)
             minX + (float)gw * cellSize / 2, 0.04f,
             minZ + (float)gh * cellSize / 2));
     EndBlendMode();
+    rlSetTexture(rlGetTextureIdDefault()); // primitivos crudos no hereden el lightmap
 }
 
 // ---- sombras proyectadas planares (Blinn 1988) -----------------------------
@@ -350,6 +352,8 @@ void RL3D_ApplyShadows(Camera cam)
     float t = (float)GetTime();
 
     BeginBlendMode(BLEND_MULTIPLIED);
+    rlSetTexture(rlGetTextureIdDefault()); // DrawTriangle3D no liga textura: sin esto
+                                           // muestrea la que este activa (GPU real)
     for (int li = 0; li < RL_MAX_LIGHTS; li++) {
         RLLight *l = &lights[li];
         if (!l->active) continue;
@@ -420,6 +424,7 @@ void RL3D_ApplyShadows(Camera cam)
         }
     }
     EndBlendMode();
+    rlSetTexture(rlGetTextureIdDefault());
 }
 
 // ---- bloom: umbral + box blur separable en la rejilla ----------------------
@@ -503,6 +508,7 @@ void RL3D_ApplyGlows(Camera cam)
             }
         }
     EndBlendMode();
+    rlSetTexture(rlGetTextureIdDefault()); // el cubo emisor no herede el gradiente
 }
 
 void RL3D_ApplyVeil(void)

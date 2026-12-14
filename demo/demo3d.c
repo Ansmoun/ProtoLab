@@ -208,10 +208,14 @@ int main(int argc, char **argv)
                 RL3D_ApplyFloor(); // charco aditivo + bloom SOBRE la sala negra
                 RL3D_ApplyShadows(cam); // decals proyectados (Blinn) sobre el charco
                 if (!noorb) {
+                    float es = RLC_Effective(RL3D_Get(idLuz), t);
+                    float k = 0.25f + 0.75f * es;
+                    unsigned char cb = (unsigned char)(95 * k);
+                    unsigned char cw = (unsigned char)(165 * k);
                     DrawSphere((Vector3){ sx, 1.0f, sz }, 0.9f,
-                               (Color){ 30, 32, 38, 255 });
+                               (Color){ cb, cb + 6, cb + 16, 255 });
                     DrawSphereWires((Vector3){ sx, 1.0f, sz }, 0.9f, 6, 8,
-                                    (Color){ 70, 74, 84, 255 });
+                                    (Color){ cw, cw + 6, cw + 16, 255 });
                 }
                 RL3D_ApplyGlows(cam); // neon por capas aditivas
                 draw_emisor(t, col);
