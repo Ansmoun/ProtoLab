@@ -1,9 +1,10 @@
-// rlight3d v0.3 — implementacion. Ver rlight3d.h y docs/ANALISIS-RETRO.md.
+// rlight3d v0.4 — implementacion. Ver rlight3d.h y docs/MOTOR.md.
 
 #include "rlight3d.h"
 
 #include <raymath.h>
 
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -11,6 +12,7 @@ static RLGrid grid;
 static float minX, minZ, cellSize;
 static int gw, gh;
 static Color ambient;
+static float darkness;
 static int quality;
 static unsigned char *rgba;
 static Texture2D pool;
@@ -26,8 +28,6 @@ static float darkness_of(Color c)
     if (c.b > m) m = c.b;
     return 1.0f - (float)m / 255.0f;
 }
-
-static float darkness;
 
 void RL3D_Init(float ax, float az, float bx, float bz, int cells, Color amb)
 {
@@ -116,7 +116,9 @@ int RL3D_AddTorch(Vector3 pos, float radius, Color color, float intensity, float
     lights[id] = (RLLight){
         .active = true, .x = pos.x, .y = pos.y, .z = pos.z,
         .radius = radius, .color = color, .intensity = intensity,
-        .flicker = flicker, .flickerSpeed = 3.0f, .seed = (float)(id * 17)
+        .flicker = flicker, .flickerSpeed = 3.0f, .seed = (float)(id * 17),
+        .type = RL_LIGHT_POINT, .blocked = true, .owner = -1,
+        .dirx = 1.0f, .diry = 0.0f, .aperture = 0.5f
     };
     return id;
 }
@@ -128,7 +130,7 @@ void RL3D_RemoveLight(int id)
 
 void RL3D_ClearLights(void)
 {
-    for (int i = 0; i < RL_MAX_LIGHTS; i++) lights[i].active = false;
+    for (int i = 0; i < RL_MAX_LIGHTS; i++) lights[i] = (RLLight){0};
 }
 
 RLLight *RL3D_Get(int id)
@@ -137,19 +139,92 @@ RLLight *RL3D_Get(int id)
     return &lights[id];
 }
 
+void RL3D_Move(int id, Vector3 pos)
+{
+    RLLight *l = RL3D_Get(id);
+    if (l) { l->x = pos.x; l->y = pos.y; l->z = pos.z; }
+}
+
+void RL3D_Fade(int id, float target, float dur)
+{
+    RLLight *l = RL3D_Get(id);
+    if (l) RLC_Fade(l, target, dur, (float)GetTime());
+}
+
+void RL3D_PlayStyle(int id, const char *style, float fps)
+{
+    RLLight *l = RL3D_Get(id);
+    if (l) { l->style = style; l->styleFps = (fps > 0.0f) ? fps : 10.0f; }
+}
+
+void RL3D_SetSpot(int id, Vector3 dir, float apertureRad)
+{
+    RLLight *l = RL3D_Get(id);
+    if (!l) return;
+    float len = sqrtf(dir.x*dir.x + dir.z*dir.z);
+    if (len < 0.0001f) len = 1.0f;
+    l->type = RL_LIGHT_SPOT;
+    l->dirx = dir.x / len;
+    l->diry = dir.z / len;
+    l->aperture = apertureRad;
+    l->aperture = apertureRad;
+}
+
+void RL3D_SetPoint(int id)
+{
+    RLLight *l = RL3D_Get(id);
+    if (l) l->type = RL_LIGHT_POINT;
+}
+
+void RL3D_SetOwner(int id, int owner)
+{
+    RLLight *l = RL3D_Get(id);
+    if (l) l->owner = owner;
+}
+
+void RL3D_SetBlocked(int id, bool blocked)
+{
+    RLLight *l = RL3D_Get(id);
+    if (l) l->blocked = blocked;
+}
+
+void RL3D_CarveColumn(float x, float z, float w, float d)
+{
+    int x0 = (int)((x - w/2 - minX) / cellSize); if (x0 < 0) x0 = 0;
+    int z0 = (int)((z - d/2 - minZ) / cellSize); if (z0 < 0) z0 = 0;
+    int x1 = (int)((x + w/2 - minX) / cellSize) + 1; if (x1 > gw) x1 = gw;
+    int z1 = (int)((z + d/2 - minZ) / cellSize) + 1; if (z1 > gh) z1 = gh;
+    for (int zz = z0; zz < z1; zz++)
+        for (int xx = x0; xx < x1; xx++)
+            RLC_SetOcc(&grid, xx, zz, 1);
+}
+
+void RL3D_ClearOccluders(void)
+{
+    RLC_ClearOcc(&grid);
+}
+
 void RL3D_ApplyFloor(void)
 {
-    RLC_Frame(&grid);
-
     float t = (float)GetTime();
+    float dt = GetFrameTime();
+
+    RLC_Frame(&grid);
     for (int i = 0; i < RL_MAX_LIGHTS; i++) {
         RLLight *l = &lights[i];
         if (!l->active) continue;
-        float r = l->radius * RLC_Flicker(l, t) / cellSize;
-        float cx = (l->x - minX) / cellSize - 0.5f;
-        float cz = (l->z - minZ) / cellSize - 0.5f;
-        float dy = l->y / cellSize; // altura sobre el plano, en celdas
-        RLC_Splat(&grid, cx, cz, r, l->color, l->intensity, dy);
+        RLC_Tick(l, dt);
+
+        RLC_SplatInfo si = {
+            .cx = (l->x - minX) / cellSize - 0.5f,
+            .cy = (l->z - minZ) / cellSize - 0.5f,
+            .r = l->radius * RLC_Flicker(l, t) / cellSize,
+            .dy = l->y / cellSize,
+            .type = l->type, .dirx = l->dirx, .diry = l->diry, .cosAp = cosf(l->aperture),
+            .color = l->color, .intensity = RLC_Effective(l, t),
+            .ignoreOcc = !l->blocked,
+        };
+        RLC_Splat(&grid, &si);
     }
 
     RLC_Quantize(&grid, quality);
@@ -172,9 +247,11 @@ void RL3D_ApplyGlows(Camera cam)
         for (int i = 0; i < RL_MAX_LIGHTS; i++) {
             RLLight *l = &lights[i];
             if (!l->active) continue;
+            float eff = RLC_Effective(l, t);
+            if (eff <= 0.01f) continue;
             float r = l->radius * RLC_Flicker(l, t);
             Color tint = l->color;
-            int a = (int)(l->intensity * RL3D_GLOW * 255.0f);
+            int a = (int)(eff * RL3D_GLOW * 255.0f);
             tint.a = (unsigned char)((a > 255) ? 255 : a);
             DrawBillboard(cam, grad,
                           (Vector3){ l->x, l->y, l->z }, 2.0f * r, tint);

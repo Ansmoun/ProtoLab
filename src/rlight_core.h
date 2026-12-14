@@ -1,10 +1,12 @@
 #ifndef RLIGHT_CORE_H
 #define RLIGHT_CORE_H
 
-// rlight_core v0.3 — nucleo reciclable del motor de iluminacion retro.
-// Compartido por los componentes 2D (rlight2d) y 3D (rlight3d):
-// luz comun, rejilla de niveles con estela, cuantizacion y gradiente.
-// Ver docs/ANALISIS-RETRO.md.
+// rlight_core v0.4 — nucleo reciclable del motor de iluminacion retro.
+// La luz es un COMPONENTE con estado (tipo, estilo de animacion, fade, dueno)
+// que se propaga como un CAMPO de niveles sobre una rejilla del mundo y es
+// BLOQUEADO por la geometria (oclusores -> sombras por LOS).
+// Compartido por los componentes 2D (rlight2d) y 3D (rlight3d).
+// Ver docs/ANALISIS-RETRO.md y docs/MOTOR.md.
 
 #include "raylib.h"
 
@@ -12,6 +14,21 @@
 #define RL_MAX_LIGHTS 32
 #endif
 #define RL_GRAD_SIZE 256
+
+// Tipos de luz
+typedef enum { RL_LIGHT_POINT = 0, RL_LIGHT_SPOT = 1 } RLLightType;
+
+// Light styles de Quake (Carmack 1996): string de niveles 'a'=apagada..
+// 'z'=maximo, avanzando a styleFps pasos/segundo. Presets historicos.
+#define RL_STYLE_NORMAL        "m"
+#define RL_STYLE_FLICKER       "mmnmmommommnonmmonqnmmo"
+#define RL_STYLE_SLOW_PULSE    "abcdefgabcdefg"
+#define RL_STYLE_GENTLE_PULSE  "jklmnopqrstuvwxyzyxwvutsrqponmlkjihg"
+#define RL_STYLE_CANDLE        "mmmmmaaaaammmmmaaaaaabcdefgabcdefg"
+#define RL_STYLE_FAST_STROBE   "mamamamamama"
+#define RL_STYLE_SLOW_STROBE   "aaaaaaaazzzzzzzz"
+#define RL_STYLE_FLICKER2      "nmonqnmomnmomomno"
+#define RL_STYLE_FLUORESCENT   "mmamammmmammamamaaamammma"
 
 // Luz compartida:
 //   - 2D: x,y en pixeles de pantalla (z sin uso), radius en pixeles.
@@ -22,22 +39,47 @@ typedef struct {
     float x, y, z;
     float radius;
     Color color;
-    float intensity;      // 0..1
-    float flicker;        // 0 = estable; 0.1..0.3 = antorcha
+    float intensity;      // 0..1 (base; RLC_Effective aplica estilo/fade)
+    // parpadeo analogico (se ignora si hay style)
+    float flicker;
     float flickerSpeed;
     float seed;
+    // light style de Quake (gana al flicker analogico)
+    const char *style;
+    float styleFps;
+    // animacion de intensidad (subir/bajar, fade-in/out)
+    bool fading;
+    float fadeFrom, fadeTo, fadeT, fadeDur;
+    // forma
+    RLLightType type;
+    float dirx, diry;     // direccion del spot (normalizada; en 3D, en XZ)
+    float aperture;       // medio-angulo del cono en radianes
+    // emisor al que pertenece (metadata del juego; el demo mueve emisor+luz)
+    int owner;
+    // esta luz es bloqueada por los oclusores (sombras)? defecto: si
+    bool blocked;
 } RLLight;
 
-// Factor de parpadeo de una luz en el instante time (1 = sin cambio).
+// Factor de parpadeo analogico (1 = sin cambio)
 float RLC_Flicker(const RLLight *l, float time);
+// Nivel de un light style de Quake en el instante time (0..1)
+float RLC_StyleLevel(const char *style, float time, float fps);
+// Intensidad efectiva: base (o fade en curso) x estilo/flicker, 0..1
+float RLC_Effective(const RLLight *l, float time);
+// Avanza el reloj de fade de la luz (llamar 1 vez por frame)
+void  RLC_Tick(RLLight *l, float dt);
+// Lanza un fade de la intensidad actual hacia target en dur segundos
+void  RLC_Fade(RLLight *l, float target, float dur, float time);
 
-// Rejilla de luz acumulada. Acumulacion por MAXIMO (la luz estatica conserva
-// su falloff exacto) + decaimiento por frame = estela al moverse.
+// Rejilla de luz acumulada con estela y mapa de oclusion.
 typedef struct {
     int w, h;
     unsigned char *level; // nivel de luz 0..255 por celda
     unsigned char *cr, *cg, *cb; // color acumulado (capa aditiva 3D)
-    int decay;            // 0..256 por frame; 0 = sin estela (limpieza total)
+    unsigned char *occ;   // 0 = pasa la luz; >0 = bloquea (sombras)
+    unsigned char *vis;   // buffer de visibilidad del splat (interno)
+    int hasOcc;           // hay oclusores?
+    int decay;            // 0..256 por frame; 0 = sin estela
 } RLGrid;
 
 void RLC_InitGrid(RLGrid *g, int w, int h);
@@ -47,10 +89,26 @@ void RLC_FreeGrid(RLGrid *g);
 // frame anterior) o limpia si decay = 0.
 void RLC_Frame(RLGrid *g);
 
-// Estampa una luz radial en la rejilla (coordenadas de CELDA, centro c,cy,
-// radio r en celdas). dy = altura extra en celdas (3D); 0 en 2D.
-void RLC_Splat(RLGrid *g, float cx, float cy, float r, Color c,
-               float intensity, float dy);
+// Oclusion (sombras). Marcar celdas bloqueadas antes de splattear.
+void RLC_SetOcc(RLGrid *g, int cx, int cy, int value);
+void RLC_ClearOcc(RLGrid *g);
+
+// Parametros de splat (coordenadas de CELDA)
+typedef struct {
+    float cx, cy;         // centro en celdas
+    float r;              // radio en celdas
+    float dy;             // altura extra en celdas (3D); 0 en 2D
+    RLLightType type;
+    float dirx, diry;     // direccion normalizada del spot
+    float cosAp;          // cos(medio-angulo) del spot
+    Color color;
+    float intensity;      // INTENSIDAD EFECTIVA (RLC_Effective)
+    int ignoreOcc;        // 1 = la luz atraviesa oclusores (SetBlocked(false))
+} RLC_SplatInfo;
+
+// Estampa una luz en la rejilla respetando oclusores (sombras por raycast
+// con dilatacion de 1 celda) y, si es spot, el cono.
+void RLC_Splat(RLGrid *g, const RLC_SplatInfo *si);
 
 // Cuantiza los niveles en 'levels' escalones (0 = suave). Look retro.
 void RLC_Quantize(RLGrid *g, int levels);

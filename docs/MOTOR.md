@@ -1,0 +1,108 @@
+# MOTOR.md — qué es la luz en rlight
+
+Documento de diseño de rlight v0.4. Responde la pregunta central: **¿de dónde
+se produce la luz y qué es la luz en el código?**
+
+## 1. La luz es un componente con estado (`RLLight`)
+
+Una luz NO es una llamada de dibujo: es una **entidad viva** (`src/rlight_core.h`)
+con tipo, forma, animación y dueño:
+
+| Campo | Qué es | Técnica retro de origen |
+|---|---|---|
+| `type` | `RL_LIGHT_POINT` o `RL_LIGHT_SPOT` (dir + apertura) | antorcha de Doom (spot cónico) |
+| `intensity` | intensidad base 0..1 | nivel de paleta de Ultima Underworld |
+| `style` + `styleFps` | **light style de Quake**: string `"mmamam..."` donde `a`=apagada, `z`=máximo; avanza a N pasos/segundo | Quake (Carmack 1996): animar luces sin coste, por tabla |
+| `flicker` | parpadeo analógico por senos (alternativa al style) | antorchas de Diablo |
+| `fading` + `fadeTo/fadeDur` | animación de intensidad: subir/bajar, fade-in/out | lamparas que se encienden/apagan |
+| `owner` | metadata del emisor al que pertenece | la luz nace de un objeto, no del vacío |
+| `blocked` | ¿los oclusores proyectan su sombra? | Diablo: lava/objetos brillantes no proyectan |
+
+Presets históricos listos para usar: `RL_STYLE_FLICKER`, `RL_STYLE_CANDLE`,
+`RL_STYLE_FAST_STROBE`, `RL_STYLE_SLOW_STROBE`, `RL_STYLE_FLUORESCENTE`
+(`RL_STYLE_FLUORESCENT`), `RL_STYLE_GENTLE_PULSE`, etc.
+
+La intensidad **efectiva** de cada luz cada frame es una sola función pura:
+
+```
+RLC_Effective(luz, t) = base (o fade en curso) × estilo de Quake (o flicker)
+```
+
+## 2. La luz vive en un CAMPO, no en la pantalla
+
+El núcleo propaga cada luz sobre una **rejilla** (`RLGrid`) de niveles 0..255
+por celda — el lightmap por tile de Ultima Underworld / Diablo:
+
+- `RLC_Splat` estampa una luz en la rejilla (máximo por celda, no suma:
+  nunca se "quema").
+- El color acumulado por celda da el tinte (brillo aditivo retro).
+- `RLC_Quantize(n)` reduce el campo a `n` escalones: la firma visual de la era
+  de 256 colores, y de paso comprime el rango dinámico.
+
+La misma rejilla y el mismo splat sirven para 2D (celdas = píxeles escalados)
+y 3D (celdas = huella XZ del suelo). **El núcleo es único; 2D y 3D son
+componentes delgados encima.**
+
+## 3. La luz se BLOQUEA: oclusores y sombras
+
+- `RL2D_CarveOccluder(rect)` / `RL3D_CarveColumn(x,z,w,d)` marcan celdas
+  bloqueadas (muros, columnas).
+- Al splattear, un **raycast LOS** desde el centro de la luz marca qué celdas
+  ve; el rayo muere al tocar un oclusor (que sí recibe luz en su cara).
+  Dilatación de 1 celda para evitar huecos entre rayos. Coste: O(rayos × pasos),
+  con rayos limitados a 96.
+- `RL2D_SetBlocked(id, false)` → la luz atraviesa todo (lava, objetos
+  brillantes a nivel de suelo).
+- Una luz **SPOT** además recorta su cono (apertura en radianes).
+
+Resultado: **sombras reales** detrás de columnas en 2D (velo opaco) y en 3D
+(charco cortado en el suelo).
+
+## 4. Los emisores son geometría que se dibuja ENCIMA de la oscuridad
+
+El orden por frame es la clave del look (técnica de los juegos de 16-bit):
+
+**2D:**
+```
+dibujar escena            -> columnas, suelos, braseros APAGADOS
+RL2D_ApplyDarkness()      -> velo de oscuridad con sombras recortadas
+dibujar EMISORES          -> lava, llamas, neon: se ven auto-iluminados
+RL2D_ApplyGlows()         -> brillo aditivo de color por cada luz
+```
+
+**3D:**
+```
+BeginMode3D:
+    escena
+    RL3D_ApplyFloor()     -> charcos aditivos con sombras y estela (gain 2.0
+                             para atravesar el velo)
+    RL3D_ApplyGlows(cam)  -> billboard aditivo en cada luz (presencia)
+EndMode3D
+RL3D_ApplyVeil()          -> velo de oscuridad en pantalla
+BeginMode3D:              -> 2a pasada: EMISORES encima del velo (el depth
+    emisores                 buffer de la 1a pasadas sigue activo: las
+EndMode3D                    oclusiones de la escena siguen valiendo)
+```
+
+Así la lava brilla a pleno color en una sala a oscuras — exactamente como
+el fuego de los braseros en los CRPG.
+
+## 5. La luz deja estela
+
+`RLC_Frame` decae la rejilla del frame anterior en vez de limpiarla
+(`SetTrail(0.85..0.9)`): persistencia tipo fósforo de CRT. Al mover una luz,
+su rastro se desvanece solo; una luz quieta mantiene su caída exacta porque
+el splat es de máximo por celda. Coste: un escalar por celda.
+
+## 6. Presupuesto de coste (objetivo: muy muy ligero)
+
+| Operación | Coste |
+|---|---|
+| splat de una luz | O(rayos ≤96 × pasos) + relleno del disco |
+| estela | 1 multiplicación por celda tocada |
+| cuantizado | 1 lookup por celda (solo si `SetQuality(n>0)`) |
+| empaquetado | 1 pasada lineal a un buffer RGBA pequeño (rejilla a baja res) |
+| por frame en GPU | 1 textura actualizada + 1 quad velo + N billboards |
+
+Sin shaders, sin render targets, sin sombras proyectadas por hardware. Todo
+cabe en un C99 con raylib y compila en segundos.

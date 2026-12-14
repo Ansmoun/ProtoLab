@@ -40,6 +40,12 @@ $(BUILD)/demo2d: $(BUILD)/demo2d.o $(BUILD)/rlight2d.o $(CORE)
 $(BUILD)/demo3d: $(BUILD)/demo3d.o $(BUILD)/rlight3d.o $(CORE)
 	$(CC) $^ -o $@ $(LIBDIRS) $(LDLIBS)
 
+$(BUILD)/test_core: tests/test_core.c src/rlight_core.c
+	$(CC) $(CFLAGS) $(INCLUDES) $^ -o $@ -lm
+
+test: $(BUILD)/test_core
+	$(BUILD)/test_core
+
 run2d: $(BUILD)/demo2d
 	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=:99 $(BUILD)/demo2d
 
@@ -57,4 +63,4 @@ shot3d: $(BUILD)/demo3d
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all run2d run3d shot2d shot3d clean
+.PHONY: all run2d run3d shot2d shot3d test clean

@@ -87,3 +87,22 @@ estela), cuantización, empaquetado y gradiente radial. Componentes:
 
 Lo que queda fuera de v0.3 (PENDIENTE): luces cónicas, sombras proyectadas/LOS
 por tiles, dithering Bayer del lightmap, camino multiply opcional para GPU real.
+
+## 6. V2 (v0.4): motor de iluminación, no invocación de luces
+
+Investigación de qué tiene un motor de iluminación moderno y su traducción a
+técnicas baratas de la era retro:
+
+| Motor moderno | Qué hace de verdad | Técnica retro equivalente en rlight |
+|---|---|---|
+| Unreal/Unity: light actors con propiedades | La luz es una ENTIDAD con intensidad, color, animación, dueño | `RLLight`: componente con estado (tipo, style, fade, owner, blocked) |
+| Quake: light styles | Animar luces por tabla de niveles, coste cero por píxel | `RLC_StyleLevel`: string `"a..z"` a N fps (presets históricos) |
+| Doom: spot/sector lighting | Conos y sectores con luz dirigida | `RL2D/3D_SetSpot(dir, apertura)`: cono recortado en el splat |
+| Sombra proyectada (shadow maps) | Oclusión por geometría | Raycast LOS por celda en `RLC_Splat` (rayos ≤96, dilatación 1 celda): sombras reales detrás de columnas, coste de tile-map |
+| Emisivos (emissive materials) | Superficies que brillan y NO reciben sombra | Dibujar emisores ENCIMA del velo (2D) o en 2ª pasada 3D tras el velo; su luz con `SetBlocked(false)` |
+| Fade in/out, lamp flicker | Animación de intensidad | `RLC_Fade/RLC_Tick` (lerp de intensidad) + styles de Quake |
+| Light propagation / radiosity barato | La luz llena el espacio desde la fuente | `RLC_Splat` sobre la rejilla: el campo ES la luz |
+
+Principio v0.4: la luz no se "invoca", **se enciende desde un objeto** (el
+brasero, la lava, la lámpara son los emisores; la luz es su componente), se
+propaga como campo bloqueable y se anima con técnicas de tabla de los 90.

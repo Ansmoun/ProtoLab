@@ -1,7 +1,8 @@
-// rlight2d v0.3 — implementacion. Ver rlight2d.h y docs/ANALISIS-RETRO.md.
+// rlight2d v0.4 — implementacion. Ver rlight2d.h y docs/MOTOR.md.
 
 #include "rlight2d.h"
 
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -94,7 +95,9 @@ int RL2D_AddTorch(Vector2 pos, float radius, Color color, float intensity, float
     lights[id] = (RLLight){
         .active = true, .x = pos.x, .y = pos.y,
         .radius = radius, .color = color, .intensity = intensity,
-        .flicker = flicker, .flickerSpeed = 3.0f, .seed = (float)(id * 17)
+        .flicker = flicker, .flickerSpeed = 3.0f, .seed = (float)(id * 17),
+        .type = RL_LIGHT_POINT, .blocked = true, .owner = -1,
+        .dirx = 1.0f, .diry = 0.0f, .aperture = 0.5f
     };
     return id;
 }
@@ -106,7 +109,7 @@ void RL2D_RemoveLight(int id)
 
 void RL2D_ClearLights(void)
 {
-    for (int i = 0; i < RL_MAX_LIGHTS; i++) lights[i].active = false;
+    for (int i = 0; i < RL_MAX_LIGHTS; i++) lights[i] = (RLLight){0};
 }
 
 RLLight *RL2D_Get(int id)
@@ -115,45 +118,128 @@ RLLight *RL2D_Get(int id)
     return &lights[id];
 }
 
-void RL2D_Composite(void)
+void RL2D_Move(int id, Vector2 pos)
 {
-    RLC_Frame(&grid);
+    RLLight *l = RL2D_Get(id);
+    if (l) { l->x = pos.x; l->y = pos.y; }
+}
 
+void RL2D_Fade(int id, float target, float dur)
+{
+    RLLight *l = RL2D_Get(id);
+    if (l) RLC_Fade(l, target, dur, (float)GetTime());
+}
+
+void RL2D_PlayStyle(int id, const char *style, float fps)
+{
+    RLLight *l = RL2D_Get(id);
+    if (l) { l->style = style; l->styleFps = (fps > 0.0f) ? fps : 10.0f; }
+}
+
+void RL2D_SetSpot(int id, Vector2 dir, float apertureRad)
+{
+    RLLight *l = RL2D_Get(id);
+    if (!l) return;
+    float len = sqrtf(dir.x*dir.x + dir.y*dir.y);
+    if (len < 0.0001f) len = 1.0f;
+    l->type = RL_LIGHT_SPOT;
+    l->dirx = dir.x / len;
+    l->diry = dir.y / len;
+    l->aperture = apertureRad;
+    l->aperture = apertureRad;
+}
+
+void RL2D_SetPoint(int id)
+{
+    RLLight *l = RL2D_Get(id);
+    if (l) l->type = RL_LIGHT_POINT;
+}
+
+void RL2D_SetOwner(int id, int owner)
+{
+    RLLight *l = RL2D_Get(id);
+    if (l) l->owner = owner;
+}
+
+void RL2D_SetBlocked(int id, bool blocked)
+{
+    RLLight *l = RL2D_Get(id);
+    if (l) l->blocked = blocked;
+}
+
+void RL2D_CarveOccluder(Rectangle r)
+{
+    int x0 = (int)(r.x * scale); if (x0 < 0) x0 = 0;
+    int y0 = (int)(r.y * scale); if (y0 < 0) y0 = 0;
+    int x1 = (int)((r.x + r.width) * scale) + 1; if (x1 > grid.w) x1 = grid.w;
+    int y1 = (int)((r.y + r.height) * scale) + 1; if (y1 > grid.h) y1 = grid.h;
+    for (int y = y0; y < y1; y++)
+        for (int x = x0; x < x1; x++)
+            RLC_SetOcc(&grid, x, y, 1);
+}
+
+void RL2D_ClearOccluders(void)
+{
+    RLC_ClearOcc(&grid);
+}
+
+void RL2D_ApplyDarkness(void)
+{
     float t = (float)GetTime();
+    float dt = GetFrameTime();
+
+    RLC_Frame(&grid);
     for (int i = 0; i < RL_MAX_LIGHTS; i++) {
         RLLight *l = &lights[i];
         if (!l->active) continue;
+        RLC_Tick(l, dt);
+
         float r = l->radius * RLC_Flicker(l, t) * scale;
-        RLC_Splat(&grid, l->x * scale, l->y * scale, r, l->color, l->intensity, 0.0f);
+        RLC_SplatInfo si = {
+            .cx = l->x * scale, .cy = l->y * scale, .r = r, .dy = 0.0f,
+            .type = l->type, .dirx = l->dirx, .diry = l->diry, .cosAp = cosf(l->aperture),
+            .color = l->color, .intensity = RLC_Effective(l, t),
+            .ignoreOcc = !l->blocked,
+        };
+        RLC_Splat(&grid, &si);
     }
 
     RLC_Quantize(&grid, quality);
     RLC_PackVeil(&grid, ambient, rgba);
     UpdateTexture(veil, rgba);
 
-    // capa 1: velo de oscuridad (blending alpha, universal)
     DrawTexturePro(veil,
                    (Rectangle){ 0, 0, (float)grid.w, (float)grid.h },
                    (Rectangle){ 0, 0, (float)screenW, (float)screenH },
                    (Vector2){ 0, 0 }, 0.0f, WHITE);
+}
 
-    // capa 2: brillo de color por luz (suma aditiva, estilo SNES)
-    if (RL2D_GLOW > 0.0f) {
-        BeginBlendMode(BLEND_ADDITIVE);
-            for (int i = 0; i < RL_MAX_LIGHTS; i++) {
-                RLLight *l = &lights[i];
-                if (!l->active) continue;
-                float r = l->radius * RLC_Flicker(l, t);
-                float s = (2.0f * r) / (float)RL_GRAD_SIZE;
-                float size = (float)RL_GRAD_SIZE * s;
-                Color tint = l->color;
-                int a = (int)(l->intensity * RL2D_GLOW * 255.0f);
-                tint.a = (unsigned char)((a > 255) ? 255 : a);
-                DrawTexturePro(grad,
-                               (Rectangle){ 0, 0, (float)RL_GRAD_SIZE, (float)RL_GRAD_SIZE },
-                               (Rectangle){ l->x, l->y, size, size },
-                               (Vector2){ size / 2, size / 2 }, 0.0f, tint);
-            }
-        EndBlendMode();
-    }
+void RL2D_ApplyGlows(void)
+{
+    if (RL2D_GLOW <= 0.0f) return;
+    float t = (float)GetTime();
+    BeginBlendMode(BLEND_ADDITIVE);
+        for (int i = 0; i < RL_MAX_LIGHTS; i++) {
+            RLLight *l = &lights[i];
+            if (!l->active) continue;
+            float eff = RLC_Effective(l, t);
+            if (eff <= 0.01f) continue;
+            float r = l->radius * RLC_Flicker(l, t);
+            float s = (2.0f * r) / (float)RL_GRAD_SIZE;
+            float size = (float)RL_GRAD_SIZE * s;
+            Color tint = l->color;
+            int a = (int)(eff * RL2D_GLOW * 255.0f);
+            tint.a = (unsigned char)((a > 255) ? 255 : a);
+            DrawTexturePro(grad,
+                           (Rectangle){ 0, 0, (float)RL_GRAD_SIZE, (float)RL_GRAD_SIZE },
+                           (Rectangle){ l->x, l->y, size, size },
+                           (Vector2){ size / 2, size / 2 }, 0.0f, tint);
+        }
+    EndBlendMode();
+}
+
+void RL2D_Composite(void)
+{
+    RL2D_ApplyDarkness();
+    RL2D_ApplyGlows();
 }

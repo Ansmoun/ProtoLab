@@ -1,4 +1,4 @@
-// rlight_core v0.3 — implementacion. Ver rlight_core.h y docs/ANALISIS-RETRO.md.
+// rlight_core v0.4 — implementacion. Ver rlight_core.h y docs/MOTOR.md.
 
 #include "rlight_core.h"
 
@@ -6,11 +6,66 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifndef M_PI
+#define M_PI 3.14159265358979f
+#endif
+
 float RLC_Flicker(const RLLight *l, float time)
 {
     if (l->flicker <= 0.0f) return 1.0f;
     float t = time * l->flickerSpeed + l->seed;
     return 1.0f + l->flicker * (sinf(t) * 0.6f + sinf(t * 2.7f) * 0.4f);
+}
+
+float RLC_StyleLevel(const char *style, float time, float fps)
+{
+    if (!style || !style[0]) return 1.0f;
+    int n = 0;
+    while (style[n]) n++;
+    int i = (int)(time * fps);
+    i = ((i % n) + n) % n;
+    int v = style[i] - 'a';
+    if (v < 0) v = 0;
+    if (v > 25) v = 25;
+    return (float)v / 25.0f;
+}
+
+float RLC_Effective(const RLLight *l, float time)
+{
+    float base;
+    if (l->fading) {
+        float k = (l->fadeDur > 0.0f) ? l->fadeT / l->fadeDur : 1.0f;
+        if (k > 1.0f) k = 1.0f;
+        base = l->fadeFrom + (l->fadeTo - l->fadeFrom) * k;
+    } else {
+        base = l->intensity;
+    }
+    if (l->style && l->style[0]) base *= RLC_StyleLevel(l->style, time, l->styleFps);
+    else if (l->flicker > 0.0f) base *= RLC_Flicker(l, time);
+    if (base < 0.0f) base = 0.0f;
+    if (base > 1.0f) base = 1.0f;
+    return base;
+}
+
+void RLC_Tick(RLLight *l, float dt)
+{
+    if (!l->fading) return;
+    l->fadeT += dt;
+    if (l->fadeT >= l->fadeDur) {
+        l->intensity = l->fadeTo;
+        l->fading = false;
+    }
+}
+
+void RLC_Fade(RLLight *l, float target, float dur, float time)
+{
+    if (target < 0.0f) target = 0.0f;
+    if (target > 1.0f) target = 1.0f;
+    l->fadeFrom = RLC_Effective(l, time);
+    l->fadeTo = target;
+    l->fadeDur = (dur > 0.0f) ? dur : 0.001f;
+    l->fadeT = 0.0f;
+    l->fading = true;
 }
 
 void RLC_InitGrid(RLGrid *g, int w, int h)
@@ -21,13 +76,17 @@ void RLC_InitGrid(RLGrid *g, int w, int h)
     g->cr = (unsigned char *)calloc(w * h, 1);
     g->cg = (unsigned char *)calloc(w * h, 1);
     g->cb = (unsigned char *)calloc(w * h, 1);
+    g->occ = (unsigned char *)calloc(w * h, 1);
+    g->vis = (unsigned char *)calloc(w * h, 1);
+    g->hasOcc = 0;
     g->decay = 0;
 }
 
 void RLC_FreeGrid(RLGrid *g)
 {
     free(g->level); free(g->cr); free(g->cg); free(g->cb);
-    g->level = g->cr = g->cg = g->cb = 0;
+    free(g->occ); free(g->vis);
+    g->level = g->cr = g->cg = g->cb = g->occ = g->vis = 0;
 }
 
 static void decay_plane(unsigned char *p, int n, int decay)
@@ -49,34 +108,109 @@ void RLC_Frame(RLGrid *g)
     decay_plane(g->cb, n, g->decay);
 }
 
-void RLC_Splat(RLGrid *g, float cx, float cy, float r, Color c,
-               float intensity, float dy)
+void RLC_SetOcc(RLGrid *g, int cx, int cy, int value)
 {
-    if (r <= 0.0f || intensity <= 0.0f) return;
-    int x0 = (int)(cx - r); if (x0 < 0) x0 = 0;
-    int y0 = (int)(cy - r); if (y0 < 0) y0 = 0;
-    int x1 = (int)(cx + r) + 1; if (x1 > g->w) x1 = g->w;
-    int y1 = (int)(cy + r) + 1; if (y1 > g->h) y1 = g->h;
-    float rr = r * r;
+    if (cx < 0 || cy < 0 || cx >= g->w || cy >= g->h) return;
+    g->occ[cy * g->w + cx] = (unsigned char)(value ? 255 : 0);
+    if (value) g->hasOcc = 1;
+}
+
+void RLC_ClearOcc(RLGrid *g)
+{
+    memset(g->occ, 0, g->w * g->h);
+    g->hasOcc = 0;
+}
+
+// Visibilidad por raycast (LOS). Marca g->vis en el bbox del disco de la luz.
+// Rayos desde el centro con paso sub-celda; el rayo muere al tocar un
+// oclusor (que queda iluminado en su cara). Dilatacion de 1 celda para
+// evitar huecos entre rayos.
+static void compute_vis(RLGrid *g, const RLC_SplatInfo *si)
+{
+    int x0 = (int)(si->cx - si->r); if (x0 < 0) x0 = 0;
+    int y0 = (int)(si->cy - si->r); if (y0 < 0) y0 = 0;
+    int x1 = (int)(si->cx + si->r) + 2; if (x1 > g->w) x1 = g->w;
+    int y1 = (int)(si->cy + si->r) + 2; if (y1 > g->h) y1 = g->h;
+
+    for (int y = y0; y < y1; y++)
+        memset(g->vis + y * g->w + x0, 0, x1 - x0);
+
+    float a0 = 0.0f, a1 = 2.0f * (float)M_PI;
+    int rays = (int)(6.2831f * si->r * 0.5f);
+    if (si->type == RL_LIGHT_SPOT) {
+        float base = atan2f(si->diry, si->dirx);
+        float ap = acosf(si->cosAp);
+        a0 = base - ap;
+        a1 = base + ap;
+        rays = (int)(2.0f * ap * si->r * 0.5f);
+    }
+    if (rays < 12) rays = 12;
+    if (rays > 96) rays = 96;
+
+    int steps = (int)(si->r * 2.0f);
+    if (steps < 1) steps = 1;
+    float st = si->r / (float)steps;
+
+    for (int ri = 0; ri <= rays; ri++) {
+        float ang = a0 + (a1 - a0) * ((rays > 0) ? (float)ri / rays : 0.0f);
+        float dx = cosf(ang), ddy = sinf(ang);
+        float px = si->cx, py = si->cy;
+        for (int s = 0; s < steps; s++) {
+            px += dx * st;
+            py += ddy * st;
+            int ix = (int)px, iy = (int)py;
+            if (ix < x0 || iy < y0 || ix >= x1 || iy >= y1) break;
+            int i = iy * g->w + ix;
+            g->vis[i] = 1;
+            if (ix + 1 < x1) g->vis[i + 1] = 1;
+            if (iy + 1 < y1) g->vis[i + g->w] = 1;
+            if (ix - 1 >= x0) g->vis[i - 1] = 1;
+            if (g->occ[i]) break; // el oclusor detiene el rayo (cara iluminada)
+        }
+    }
+}
+
+void RLC_Splat(RLGrid *g, const RLC_SplatInfo *si)
+{
+    if (si->r <= 0.0f || si->intensity <= 0.0f) return;
+
+    int x0 = (int)(si->cx - si->r); if (x0 < 0) x0 = 0;
+    int y0 = (int)(si->cy - si->r); if (y0 < 0) y0 = 0;
+    int x1 = (int)(si->cx + si->r) + 1; if (x1 > g->w) x1 = g->w;
+    int y1 = (int)(si->cy + si->r) + 1; if (y1 > g->h) y1 = g->h;
+    float rr = si->r * si->r;
+
+    int useOcc = g->hasOcc && !si->ignoreOcc;
+    if (useOcc) compute_vis(g, si);
 
     for (int y = y0; y < y1; y++) {
-        float dcy = (float)y + 0.5f - cy;
+        float dcy = (float)y + 0.5f - si->cy;
         int rowi = y * g->w;
-        float dy2 = (dcy*dcy + dy*dy);
+        float dy2 = dcy * dcy + si->dy * si->dy;
         for (int x = x0; x < x1; x++) {
-            float dcx = (float)x + 0.5f - cx;
-            float d2 = dcx*dcx + dy2;
+            int i = rowi + x;
+            if (useOcc && !g->vis[i]) continue;
+            if (si->type == RL_LIGHT_SPOT) {
+                float dcx = (float)x + 0.5f - si->cx;
+                float dcy2 = (float)y + 0.5f - si->cy;
+                float len = sqrtf(dcx*dcx + dcy2*dcy2);
+                if (len > 0.001f) {
+                    if ((dcx * si->dirx + dcy2 * si->diry) / len < si->cosAp)
+                        continue;
+                }
+            }
+            float dcx = (float)x + 0.5f - si->cx;
+            float d2 = dcx * dcx + dy2;
             if (d2 >= rr) continue;
-            float v = (1.0f - sqrtf(d2) / r) * intensity; // caida lineal
+            float v = (1.0f - sqrtf(d2) / si->r) * si->intensity;
             if (v <= 0.0f) continue;
             int vi = (int)(v * 255.0f);
-            int i = rowi + x;
             if (vi > g->level[i]) g->level[i] = (unsigned char)vi;
-            int vr = (int)(c.r * v);
+            int vr = (int)(si->color.r * v);
             if (vr > g->cr[i]) g->cr[i] = (unsigned char)((vr > 255) ? 255 : vr);
-            int vg = (int)(c.g * v);
+            int vg = (int)(si->color.g * v);
             if (vg > g->cg[i]) g->cg[i] = (unsigned char)((vg > 255) ? 255 : vg);
-            int vb = (int)(c.b * v);
+            int vb = (int)(si->color.b * v);
             if (vb > g->cb[i]) g->cb[i] = (unsigned char)((vb > 255) ? 255 : vb);
         }
     }
@@ -114,9 +248,9 @@ void RLC_PackGlow(RLGrid *g, unsigned char *rgba, float gain)
 {
     int n = g->w * g->h;
     for (int i = 0; i < n; i++) {
+        unsigned char ch[3] = { g->cr[i], g->cg[i], g->cb[i] };
         for (int k = 0; k < 3; k++) {
-            unsigned char src = (&g->cr[i])[k];
-            int v = (int)(src * gain);
+            int v = (int)(ch[k] * gain);
             rgba[i*4 + k] = (unsigned char)((v > 255) ? 255 : v);
         }
         rgba[i*4 + 3] = g->level[i];

@@ -1,20 +1,21 @@
 #ifndef RLIGHT3D_H
 #define RLIGHT3D_H
 
-// rlight3d v0.3 — componente de iluminacion retro 3D sobre rlight_core.
-// Tecnica Diablo 1 (2.5D): charcos de luz acumulados en una rejilla del
-// plano del suelo (con estela al moverse) + billboards aditivos en la
-// posicion de cada luz + velo de oscuridad uniforme en pantalla.
+// rlight3d v0.4 — componente de iluminacion retro 3D sobre rlight_core.
+// Tecnica Diablo 1 (2.5D): luces componentes (punto/spot en XZ, estilo Quake,
+// fade) que se propagan como charcos sobre el plano del suelo y son
+// BLOQUEADAS por columnas (sombras reales en el suelo), + billboards
+// aditivos en la posicion de cada luz (presencia/emisores) + velo uniforme.
 //
 // Uso dentro del frame:
 //   BeginMode3D(cam);
-//       ...dibuja tu escena (suelo incluido)...
-//       RL3D_ApplyFloor();            // charcos de luz aditivos sobre el suelo
-//       RL3D_ApplyGlows(cam);         // billboards aditivos (opcional)
+//       ...dibuja tu escena (suelo, columnas, emisores)...
+//       RL3D_ApplyFloor();            // charcos aditivos con sombras y estela
+//       RL3D_ApplyGlows(cam);         // billboards aditivos (presencia/emisor)
 //   EndMode3D();
 //   RL3D_ApplyVeil();                 // velo de oscuridad en pantalla
 //
-// Ver docs/ANALISIS-RETRO.md.
+// Ver docs/MOTOR.md y docs/ANALISIS-RETRO.md.
 
 #include "rlight_core.h"
 
@@ -43,6 +44,19 @@ int  RL3D_AddTorch(Vector3 pos, float radius, Color color, float intensity, floa
 void RL3D_RemoveLight(int id);
 void RL3D_ClearLights(void);
 RLLight *RL3D_Get(int id);
+
+// componentes de la luz
+void RL3D_Move(int id, Vector3 pos);
+void RL3D_Fade(int id, float target, float dur);
+void RL3D_PlayStyle(int id, const char *style, float fps);
+void RL3D_SetSpot(int id, Vector3 dir, float apertureRad); // dir en XZ
+void RL3D_SetPoint(int id);
+void RL3D_SetOwner(int id, int owner);
+void RL3D_SetBlocked(int id, bool blocked);
+
+// oclusores: huella XZ de un obstaculo (columna, muro) que proyecta sombra
+void RL3D_CarveColumn(float x, float z, float w, float d);
+void RL3D_ClearOccluders(void);
 
 void RL3D_ApplyFloor(void);        // dentro de BeginMode3D, tras la escena
 void RL3D_ApplyGlows(Camera cam);  // dentro de BeginMode3D, tras ApplyFloor
