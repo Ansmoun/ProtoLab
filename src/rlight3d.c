@@ -645,7 +645,15 @@ void RL3D_ApplyFloor(void)
         frameStats.splatCells += (bx - ax) * (by - ay);
 
         double ts = GetTime();
-        memset(shadowF, 255, gw * gh); // SOMBRAS DE ESTA LUZ (por luz: colores)
+        // SOMBRAS DE ESTA LUZ (por luz: colores). Memset SOLO en el bbox del
+        // splat: es la unica zona donde RLC_Splat lee shadowF (la raster puede
+        // escribir fuera, esas celdas nadie las lee). HIBRIDO: con bbox grande
+        // un memset unico gana (menos llamadas); con bbox chico, por filas.
+        if ((size_t)(bx - ax) * (by - ay) > (size_t)gw * gh / 2)
+            memset(shadowF, 255, gw * gh);
+        else
+            for (int yy = ay; yy < by; yy++)
+                memset(shadowF + (size_t)yy * gw + ax, 255, (size_t)(bx - ax));
         raster_floor_shadows(l, eff, lr);
         frameStats.shadowMs += (float)(GetTime() - ts) * 1000.0f;
 
@@ -673,10 +681,27 @@ void RL3D_ApplyFloor(void)
     frameStats.packMs += (float)(GetTime() - tp) * 1000.0f;
 
     tp = GetTime();
-    if (!poolUploaded || memcmp(rgba, rgbaPrev, (size_t)gw * gh * 4) != 0) {
+    if (!poolUploaded) {
         UpdateTexture(pool, rgba);
         memcpy(rgbaPrev, rgba, (size_t)gw * gh * 4);
         poolUploaded = true;
+    } else {
+        // RETRO (dirty rectangles): comparar fila a fila y subir SOLO los
+        // tramos que cambiaron (UpdateTextureRec). La sala tipica tiene la
+        // mayoria de filas identicas al frame anterior: la subida de 280 KB
+        // baja a los tramos tocados por luces. Contenido final identico.
+        int y = 0;
+        while (y < gh) {
+            if (memcmp(rgba + (size_t)y * gw * 4, rgbaPrev + (size_t)y * gw * 4,
+                       (size_t)gw * 4) == 0) { y++; continue; }
+            int y0 = y;
+            while (y < gh && memcmp(rgba + (size_t)y * gw * 4,
+                                    rgbaPrev + (size_t)y * gw * 4,
+                                    (size_t)gw * 4) != 0) y++;
+            Rectangle rec = { 0.0f, (float)y0, (float)gw, (float)(y - y0) };
+            UpdateTextureRec(pool, rec, rgba + (size_t)y0 * gw * 4);
+        }
+        memcpy(rgbaPrev, rgba, (size_t)gw * gh * 4);
     }
     frameStats.uploadMs += (float)(GetTime() - tp) * 1000.0f;
 
@@ -1348,11 +1373,25 @@ void RL3D_ApplyWalls(void)
         RLC_Quantize(&w->grid, quality);
         wall_pack(w);
         int wn = w->cu * w->cv;
-        if (!w->texUploaded ||
-            memcmp(w->rgba, w->rgbaPrev, (size_t)wn * 4) != 0) {
+        if (!w->texUploaded) {
             UpdateTexture(w->tex, w->rgba);
             memcpy(w->rgbaPrev, w->rgba, (size_t)wn * 4);
             w->texUploaded = true;
+        } else {
+            // dirty rectangles por filas, igual que el pool
+            int y = 0;
+            while (y < w->cv) {
+                if (memcmp(w->rgba + (size_t)y * w->cu * 4,
+                           w->rgbaPrev + (size_t)y * w->cu * 4,
+                           (size_t)w->cu * 4) == 0) { y++; continue; }
+                int y0 = y;
+                while (y < w->cv && memcmp(w->rgba + (size_t)y * w->cu * 4,
+                                           w->rgbaPrev + (size_t)y * w->cu * 4,
+                                           (size_t)w->cu * 4) != 0) y++;
+                Rectangle rec = { 0.0f, (float)y0, (float)w->cu, (float)(y - y0) };
+                UpdateTextureRec(w->tex, rec, w->rgba + (size_t)y0 * w->cu * 4);
+            }
+            memcpy(w->rgbaPrev, w->rgba, (size_t)wn * 4);
         }
         frameStats.wallMs += (float)(GetTime() - tp) * 1000.0f;
 
@@ -1372,35 +1411,54 @@ void RL3D_ApplyWalls(void)
 
 static void apply_bloom(void)
 {
-    int n = gw * gh;
     int thr = RL3D_BLOOM_THRESHOLD;
+    int R = RL3D_BLOOM_RADIUS;
 
-    for (int i = 0; i < n; i++) {
-        float k = (grid.level[i] > thr)
-                      ? (float)(grid.level[i] - thr) / (255.0f - thr)
-                      : 0.0f;
-        bloomA[i * 3 + 0] = (unsigned char)(grid.cr[i] * k);
-        bloomA[i * 3 + 1] = (unsigned char)(grid.cg[i] * k);
-        bloomA[i * 3 + 2] = (unsigned char)(grid.cb[i] * k);
+    // PASADA 1: bbox EXACTO de celdas sobre el umbral. Solo comparaciones de
+    // enteros y sin writes: la mayor parte de la sala esta a nivel 0 y el
+    // relleno de bloomA con float (3 mults + 3 stores por celda) es lo caro.
+    int tx0 = gw, tx1 = -1, ty0 = gh, ty1 = -1;
+    for (int y = 0; y < gh; y++) {
+        const unsigned char *lv = grid.level + (size_t)y * gw;
+        int f = -1;
+        for (int x = 0; x < gw; x++)
+            if (lv[x] > thr) { f = x; break; }
+        if (f < 0) continue;
+        int l = f;
+        for (int x = gw - 1; x > f; x--)
+            if (lv[x] > thr) { l = x; break; }
+        if (f < tx0) tx0 = f;
+        if (l > tx1) tx1 = l;
+        if (y < ty0) ty0 = y;
+        if (y > ty1) ty1 = y;
+    }
+    if (tx1 < 0) return;
+
+    // PASADA 2: bloomA SOLO donde el blur lo leera (bbox del umbral +- 2R);
+    // fuera del bbox del umbral k=0, asi que el resto del plano no contribuye.
+    int fx0 = tx0 - 2 * R, fx1 = tx1 + 2 * R, fy0 = ty0 - 2 * R, fy1 = ty1 + 2 * R;
+    if (fx0 < 0) fx0 = 0;
+    if (fy0 < 0) fy0 = 0;
+    if (fx1 > gw - 1) fx1 = gw - 1;
+    if (fy1 > gh - 1) fy1 = gh - 1;
+    for (int y = fy0; y <= fy1; y++) {
+        int row = y * gw;
+        for (int x = fx0; x <= fx1; x++) {
+            int i = row + x;
+            float k = (grid.level[i] > thr)
+                          ? (float)(grid.level[i] - thr) / (255.0f - thr)
+                          : 0.0f;
+            bloomA[i * 3 + 0] = (unsigned char)(grid.cr[i] * k);
+            bloomA[i * 3 + 1] = (unsigned char)(grid.cg[i] * k);
+            bloomA[i * 3 + 2] = (unsigned char)(grid.cb[i] * k);
+        }
     }
 
     // blur separable SOLO en el bounding box del halo (el bloom vive junto a
     // la luz; borrar 70k celdas por frame mataba al Celeron). Escaneo EXACTO:
     // un bbox rastreado al splat-ear agranda la zona de blur (el splat es mas
     // grande que el umbral) y salio MAS CARO medido (pack 0.59 -> 1.02 ms).
-    int R = RL3D_BLOOM_RADIUS;
-    int bx0 = gw, bx1 = -1, by0 = gh, by1 = -1;
-    for (int y = 0; y < gh; y++)
-        for (int x = 0; x < gw; x++)
-            if (bloomA[(y * gw + x) * 3] | bloomA[(y * gw + x) * 3 + 1] |
-                bloomA[(y * gw + x) * 3 + 2]) {
-                if (x < bx0) bx0 = x;
-                if (x > bx1) bx1 = x;
-                if (y < by0) by0 = y;
-                if (y > by1) by1 = y;
-            }
-    if (bx1 < 0) return;
-    bx0 -= R; bx1 += R; by0 -= R; by1 += R;
+    int bx0 = tx0 - R, bx1 = tx1 + R, by0 = ty0 - R, by1 = ty1 + R;
     if (bx0 < 0) bx0 = 0;
     if (by0 < 0) by0 = 0;
     if (bx1 > gw - 1) bx1 = gw - 1;
@@ -1445,12 +1503,20 @@ static void apply_bloom(void)
     }
 
     // merge aditivo dentro del rgba del pool (BLEND_ADDITIVE pondera con
-    // alpha=level, y el bloom vive donde level es alto: sale con ese peso)
-    for (int i = 0; i < n; i++)
-        for (int c = 0; c < 3; c++) {
-            int v = rgba[i * 4 + c] + bloomA[i * 3 + c];
-            rgba[i * 4 + c] = (unsigned char)((v > 255) ? 255 : v);
+    // alpha=level, y el bloom vive donde level es alto: sale con ese peso).
+    // SOLO en el bbox del blur: fuera de el bloomA es 0 (sumar 0 no cambia
+    // ningun byte), y bloomA fuera de la zona rellenada es basura vieja que
+    // el codigo de grid completo nunca mezclaba.
+    for (int y = by0; y <= by1; y++) {
+        int row = y * gw;
+        for (int x = bx0; x <= bx1; x++) {
+            int i = row + x;
+            for (int c = 0; c < 3; c++) {
+                int v = rgba[i * 4 + c] + bloomA[i * 3 + c];
+                rgba[i * 4 + c] = (unsigned char)((v > 255) ? 255 : v);
+            }
         }
+    }
 }
 
 void RL3D_ApplyGlows(Camera cam)

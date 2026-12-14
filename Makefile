@@ -8,7 +8,7 @@ X11ROOT     ?= /workspace/x11root
 DISPLAY     ?= :0
 
 CC       ?= cc
-CFLAGS   ?= -O2 -std=c99 -Wall -Wextra
+CFLAGS   ?= -O3 -std=c99 -Wall -Wextra
 INCLUDES  = -Isrc -I$(RAYLIB_HOME)/src -I$(X11ROOT)/usr/include
 LIBDIRS   = -L$(RAYLIB_HOME)/src -L$(X11ROOT)/usr/lib/x86_64-linux-gnu
 LDLIBS    = -lraylib -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp -lm

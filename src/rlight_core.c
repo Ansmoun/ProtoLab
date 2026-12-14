@@ -211,12 +211,23 @@ void RLC_Splat(RLGrid *g, const RLC_SplatInfo *si)
         float dcy = (float)y + 0.5f - si->cy;
         int rowi = y * g->w;
         float dy2 = dcy * dcy + si->dy * si->dy;
-        for (int x = x0; x < x1; x++) {
+        // RETRO (recorte por geometria): si la fila entera cae fuera del
+        // disco (dy2 >= rr => d2 = dcx^2 + dy2 >= rr para TODA x), ni un
+        // ciclo en ella. Mismas celdas procesadas: salida identica.
+        if (dy2 >= rr) continue;
+        // cuerda del circulo en esta fila (+1 celda de margen: el test d2
+        // exacto sigue dentro; el margen solo recorta las esquinas del bbox,
+        // que estan siempre fuera del disco)
+        float dm = sqrtf(rr - dy2);
+        int xa = (int)floorf(si->cx - 0.5f - dm) - 1; if (xa < x0) xa = x0;
+        int xb = (int)floorf(si->cx - 0.5f + dm) + 2; if (xb > x1) xb = x1;
+        for (int x = xa; x < xb; x++) {
             int i = rowi + x;
             float visf = 1.0f;
             if (useOcc) {
-                visf = (float)g->visB[i] / 255.0f;
-                if (visf <= 0.0f) continue;
+                int vb = g->visB[i];
+                if (vb <= 0) continue;
+                if (vb < 255) visf = (float)vb / 255.0f; // 255 -> 1.0f exacto
             }
             if (si->type == RL_LIGHT_SPOT) {
                 float dcx = (float)x + 0.5f - si->cx;
@@ -231,7 +242,13 @@ void RLC_Splat(RLGrid *g, const RLC_SplatInfo *si)
             float d2 = dcx * dcx + dy2;
             if (d2 >= rr) continue;
             float v = (1.0f - sqrtf(d2) / si->r) * si->intensity * visf;
-            if (si->shadowF) v *= (float)si->shadowF[i] / 255.0f;
+            if (si->shadowF) {
+                unsigned char sf = si->shadowF[i];
+                if (sf != 255) { // 255/255 = 1.0f exacto: multiplicar no cambia v
+                    if (sf == 0) continue; // v *= 0 -> continue, como antes
+                    v *= (float)sf / 255.0f;
+                }
+            }
             if (v <= 0.0f) continue;
             int vi = (int)(v * 255.0f);
             if (vi > g->level[i]) g->level[i] = (unsigned char)vi;
