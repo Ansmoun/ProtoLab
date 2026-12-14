@@ -116,25 +116,27 @@ el splat es de máximo por celda. Coste: un escalar por celda.
 ## 5b. Sombras proyectadas planares (3D, Blinn 1988)
 
 La técnica de época (PS2/Xbox/GC): proyectar la **silueta** del oclusor desde
-la luz al plano del suelo y rasterizarla como decal oscuro multiplicativo.
-Doom, Baldur's Gate y los primeros 3D la usaron porque cuesta casi nada y da
-sombras con la FORMA REAL del objeto, no manchas.
+la luz al plano del suelo. Doom, Baldur's Gate y los primeros 3D la usaron
+porque cuesta casi nada y da sombras con la FORMA REAL del objeto, no manchas.
+
+En rlight las sombras se **hornean en el lightmap por CPU**: la silueta se
+rasteriza como factor multiplicativo en la rejilla (`shadowF`, relleno de
+polígonos punto-en-hull), y el charco se empaqueta ya con la sombra dentro.
+La sombra viaja DENTRO de la misma textura que la luz — cero rutas nuevas de
+GPU, resultado idéntico en cualquier driver (decals horneados, como PS2).
 
 - Caja → sus 8 esquinas se proyectan al suelo (`k = l.y/(l.y-p.y)`), hull
-  convexo 2D (monotone chain) → abanico de `DrawTriangle3D` con
-  `BLEND_MULTIPLIED`: cuñas nítidas que rotan con la luz.
+  convexo 2D (monotone chain): cuñas nítidas que rotan con la luz.
 - Esfera → el cono tangente luz-esfera corta el suelo en una elipse real
   (círculo de silueta de 24 muestras proyectado), no un círculo fingido.
-- Penumbra barata: segundo decal del hull expandido 1.06× desde el centroide
-  (sombra suave de época, sin filtros).
-- La oscuridad del decal escala con la intensidad efectiva de la luz: luz
-  fuerte = sombra dura; luz apagándose = sombra que se disuelve.
-- Límite honesto (como en PS2): el decal solo oscurece zonas iluminadas y
-  vive en el plano del suelo; no sube por caras verticales.
-
-Coste: O(luces activas × shapes × ~24 proyecciones + hulls) por frame, cero
-texturas extra. API: `RL3D_ClearShadows/AddShadowBox/AddShadowSphere/
-ApplyShadows(cam)` (máx `RL3D_MAX_SHADOWS` 32).
+- Penumbra barata: hull expandido ≥ 1.5 celdas desde el centroide con factor
+  más suave; núcleo con factor `(1-0.88*efectiva)`: luz fuerte = sombra dura,
+  luz apagándose = sombra que se disuelve.
+- Coste: O(shapes × celdas del hull + 1 pasada lineal al grid), cero texturas
+  extra. API: `RL3D_ClearShadows/AddShadowBox/AddShadowSphere/ApplyShadows(cam)`
+  — llamar a `ApplyShadows` ANTES de `ApplyFloor` (misma frame).
+- Límite honesto (como en PS2): la sombra vive en el plano del suelo; no sube
+  por caras verticales.
 
 ## 5c. Bloom (el neón sangra en el material)
 

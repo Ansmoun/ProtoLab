@@ -80,8 +80,8 @@ RL3D_AddShadowSphere(centro, radio);            // esfera -> elipse proyectada
 
 BeginMode3D(cam);
     ...tu escena (suelo incluido)...
+    RL3D_ApplyShadows(cam); // sombras horneadas en el lightmap (CPU, opcional)
     RL3D_ApplyFloor();      // charcos de luz aditivos + bloom (1 textura)
-    RL3D_ApplyShadows(cam); // decals proyectados multiplicativos (opcional)
     RL3D_ApplyGlows(cam);   // billboards aditivos en cada luz (opcional)
 EndMode3D();
 RL3D_ApplyVeil();           // velo de oscuridad en pantalla

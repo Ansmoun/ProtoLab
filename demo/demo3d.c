@@ -205,8 +205,8 @@ int main(int argc, char **argv)
             RL3D_ApplyVeil(); // tapa el mundo (ambient 0 -> negro opaco)
             double t0c = GetTime();
             BeginMode3D(cam);
+                RL3D_ApplyShadows(cam); // hornea las sombras en la rejilla (CPU)
                 RL3D_ApplyFloor(); // charco aditivo + bloom SOBRE la sala negra
-                RL3D_ApplyShadows(cam); // decals proyectados (Blinn) sobre el charco
                 if (!noorb) {
                     float es = RLC_Effective(RL3D_Get(idLuz), t);
                     float k = 0.25f + 0.75f * es;

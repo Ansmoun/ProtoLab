@@ -21,6 +21,7 @@ static Texture2D grad;
 static Mesh plane;
 static Material mat;
 static unsigned char *bloomA, *bloomB; // planos RGB del bloom (blur separable)
+static unsigned char *shadowF; // factor de sombra por celda (255 = sin sombra)
 static int smooth;
 static float veilFrac;
 static RLLight lights[RL_MAX_LIGHTS];
@@ -74,6 +75,8 @@ void RL3D_Init(float ax, float az, float bx, float bz, int cells, Color amb)
 
     bloomA = (unsigned char *)calloc(gw * gh, 3);
     bloomB = (unsigned char *)calloc(gw * gh, 3);
+    shadowF = (unsigned char *)malloc(gw * gh);
+    memset(shadowF, 255, gw * gh);
     nShadows = 0;
 
     grad = RLC_GenGradient(quality);
@@ -90,8 +93,10 @@ void RL3D_Shutdown(void)
     free(rgba);
     free(bloomA);
     free(bloomB);
+    free(shadowF);
     rgba = 0;
     bloomA = bloomB = 0;
+    shadowF = 0;
     pool.id = 0;
     grad.id = 0;
 }
@@ -265,6 +270,15 @@ void RL3D_ApplyFloor(void)
         RLC_Splat(&grid, &si);
     }
 
+    for (int i = 0; i < gw * gh; i++) { // sombras horneadas en el lightmap (CPU)
+        unsigned char f = shadowF[i];
+        if (f < 255) {
+            grid.cr[i] = (unsigned char)((grid.cr[i] * f) / 255);
+            grid.cg[i] = (unsigned char)((grid.cg[i] * f) / 255);
+            grid.cb[i] = (unsigned char)((grid.cb[i] * f) / 255);
+        }
+    }
+
     RLC_Quantize(&grid, quality);
     RLC_PackGlow(&grid, rgba, RL3D_POOL_GAIN);
     apply_bloom(); // el bloom se SUMA dentro del rgba del pool (1 textura, 1 upload)
@@ -335,34 +349,65 @@ static int hull2d(Vector2 *pts, int n, Vector2 *out)
     return m;
 }
 
-// dibuja un hull como abanico de triangulos con blend multiplicativo
-static void draw_hull_decal(Vector2 *hull, int n, float y, Color c)
+// relleno del hull en la rejilla: factor de multiplicacion por celda (CPU puro)
+static int pt_in_hull(Vector2 p, Vector2 *h, int n)
 {
-    if (n < 3) return;
-    Vector3 v[40];
-    for (int i = 0; i < n; i++) v[i] = (Vector3){ hull[i].x, y, hull[i].y };
-    for (int i = 1; i < n - 1; i++)
-        DrawTriangle3D(v[0], v[i], v[i + 1], c);
+    int pos = 0, neg = 0;
+    for (int i = 0; i < n; i++) {
+        Vector2 a = h[i], b = h[(i + 1) % n];
+        float cr = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+        if (cr > 0) pos = 1; else if (cr < 0) neg = 1;
+    }
+    return !(pos && neg);
 }
 
+static void fill_hull_factor(Vector2 *h, int n, unsigned char f)
+{
+    float hx0 = h[0].x, hx1 = h[0].x, hz0 = h[0].y, hz1 = h[0].y;
+    for (int i = 1; i < n; i++) {
+        if (h[i].x < hx0) hx0 = h[i].x;
+        if (h[i].x > hx1) hx1 = h[i].x;
+        if (h[i].y < hz0) hz0 = h[i].y;
+        if (h[i].y > hz1) hz1 = h[i].y;
+    }
+    int i0 = (int)((hx0 - minX) / cellSize) - 1;
+    int i1 = (int)((hx1 - minX) / cellSize) + 1;
+    int j0 = (int)((hz0 - minZ) / cellSize) - 1;
+    int j1 = (int)((hz1 - minZ) / cellSize) + 1;
+    if (i0 < 0) i0 = 0;
+    if (j0 < 0) j0 = 0;
+    if (i1 > gw - 1) i1 = gw - 1;
+    if (j1 > gh - 1) j1 = gh - 1;
+
+    for (int j = j0; j <= j1; j++)
+        for (int i = i0; i <= i1; i++) {
+            Vector2 p = { minX + (i + 0.5f) * cellSize,
+                          minZ + (j + 0.5f) * cellSize };
+            if (pt_in_hull(p, h, n)) {
+                int idx = j * gw + i;
+                if (shadowF[idx] > f) shadowF[idx] = f;
+            }
+        }
+}
+
+// sombras proyectadas planares (Blinn 1988) HORNEADAS en el lightmap: la
+// silueta del oclusor se proyecta desde la luz al suelo y se rasteriza en la
+// rejilla por CPU (como los decals horneados de PS2). Viaja DENTRO de la
+// textura del charco: cero rutas nuevas de GPU, identico en todo driver.
 void RL3D_ApplyShadows(Camera cam)
 {
     (void)cam;
-    if (nShadows <= 0) return;
+    memset(shadowF, 255, gw * gh);
     float t = (float)GetTime();
 
-    // decals NEGROS con alpha (dst*(1-a)): mismo oscurecido que multiplicar,
-    // pero por el camino de blend mas probado (identico en todo driver/GPU)
-    BeginBlendMode(BLEND_ALPHA);
-    rlSetTexture(rlGetTextureIdDefault()); // DrawTriangle3D no liga textura: sin esto
-                                           // muestrea la que este activa (GPU real)
     for (int li = 0; li < RL_MAX_LIGHTS; li++) {
         RLLight *l = &lights[li];
         if (!l->active) continue;
         float eff = RLC_Effective(l, t);
         if (eff <= 0.02f) continue;
         Vector3 lp = { l->x, l->y, l->z };
-        float f = 0.88f * eff; // luz mas intensa -> nucleo de sombra mas oscuro
+        unsigned char coreF = (unsigned char)((1.0f - 0.88f * eff) * 255.0f);
+        unsigned char penF = (unsigned char)((1.0f - 0.47f * eff) * 255.0f);
 
         for (int si = 0; si < nShadows; si++) {
             RLShadow *s = &shadows[si];
@@ -379,7 +424,7 @@ void RL3D_ApplyShadows(Camera cam)
                             if (project_ground(p, lp, &q) && n < 40) raw[n++] = q;
                         }
             } else {
-                // silueta de la esfera vista desde la luz -> cono -> conica
+                // silueta de la esfera vista desde la luz -> cono -> elipse
                 Vector3 v = { s->c.x - lp.x, s->c.y - lp.y, s->c.z - lp.z };
                 float d = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
                 if (d <= s->r + 0.05f) continue; // luz dentro de la esfera
@@ -410,23 +455,23 @@ void RL3D_ApplyShadows(Camera cam)
             int m = hull2d(raw, n, hull);
             if (m < 3) continue;
 
-            // penumbra: hull expandido desde el centroide, multiplico suave
+            // penumbra: hull expandido >= 1.5 celdas desde el centroide
             Vector2 wide[40];
             float cx = 0, cz = 0;
             for (int i = 0; i < m; i++) { cx += hull[i].x; cz += hull[i].y; }
             cx /= m; cz /= m;
             for (int i = 0; i < m; i++) {
-                wide[i].x = cx + (hull[i].x - cx) * 1.06f;
-                wide[i].y = cz + (hull[i].y - cz) * 1.06f;
+                float dx = hull[i].x - cx, dz = hull[i].y - cz;
+                float dist = sqrtf(dx * dx + dz * dz);
+                if (dist < 1e-4f) { wide[i] = hull[i]; continue; }
+                float e = 1.0f + 1.5f * cellSize / dist;
+                wide[i].x = cx + dx * e;
+                wide[i].y = cz + dz * e;
             }
-            unsigned char pa = (unsigned char)(120 * eff);
-            draw_hull_decal(wide, m, 0.07f, (Color){ 0, 0, 0, pa });
-            unsigned char ca = (unsigned char)(f * 255.0f);
-            draw_hull_decal(hull, m, 0.07f, (Color){ 0, 0, 0, ca });
+            fill_hull_factor(wide, m, penF);
+            fill_hull_factor(hull, m, coreF);
         }
     }
-    EndBlendMode();
-    rlSetTexture(rlGetTextureIdDefault());
 }
 
 // ---- bloom: umbral + box blur separable en la rejilla ----------------------
