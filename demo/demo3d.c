@@ -216,7 +216,7 @@ int main(int argc, char **argv)
     const char *shotPath = "shot3d.png";
     float trail = 0.0f, t0 = 0.0f;
     int noblackout = 0, steady = 0, noorb = 0;
-    int nExtra = 0, roomSel = -1, bFull = -1, bMid = 0, quiet = 0;
+    int nExtra = 0, roomSel = -1, bFull = -1, bMid = 0, quiet = 0, noglows = 0;
 
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--shot") && i + 1 < argc) { shot = 1; shotPath = argv[++i]; }
@@ -233,6 +233,7 @@ int main(int argc, char **argv)
                  sscanf(argv[++i], "%d,%d", &bFull, &bMid) == 2) { }
         else if (!strcmp(argv[i], "--room") && i + 1 < argc) roomSel = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--quiet")) quiet = 1; // sin panel F1 (capturas)
+        else if (!strcmp(argv[i], "--noglows")) noglows = 1; // A/B del coste GPU
     }
 
     InitWindow(W, H, "rlight3d " RLIGHT_VERSION " - la galeria (F1 telemetria)");
@@ -365,7 +366,8 @@ int main(int argc, char **argv)
                 RL3D_ApplyWalls(); // charco vertical + sombras en los muros
                 if (!noorb)
                     draw_lit(&mEsfera, &matEsfera, MatrixTranslate(sx, 1.0f, sz));
-                RL3D_ApplyGlows(cam); // neon por capas aditivas
+                if (!noglows)
+                    RL3D_ApplyGlows(cam); // neon por capas aditivas
                 draw_emisor(t, col);
             EndMode3D();
             float cpuMs = (float)(GetTime() - t0c) * 1000.0f;

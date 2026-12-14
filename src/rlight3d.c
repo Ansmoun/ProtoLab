@@ -57,6 +57,16 @@ static float roomX0, roomZ0, roomX1, roomZ1;
 static RL3DFrameStats frameStats;
 static float fixedTime = -1.0f; // hook de verificacion: t < 0 = reloj real
 
+// bbox del bloom del frame: rastreado al splat-ear (O(1) por luz) en vez de
+// escanear la rejilla entera. Con estela (decay > 0) el halo puede sobrevivir
+// fuera del bbox actual -> fallback al escaneo exacto.
+static int bloomBx0, bloomBx1, bloomBy0, bloomBy1;
+
+// subida condicional: no re-subir a GPU si el RGBA empaquetado no cambio
+// (apagon con luz horneada estable: la subida de 280 KB/frame sale del frame)
+static unsigned char *rgbaPrev;
+static bool poolUploaded;
+
 // reloj del motor: real, o el fijado por RL3D_SetFixedTime (solo capturas)
 static float rl_now(void)
 {
@@ -249,7 +259,8 @@ typedef struct {
     float len, h, cs;     // cs = celda de la pared (2x la del suelo: coste/4)
     int cu, cv;           // dimension de la rejilla en celdas (u = largo, v = alto)
     RLGrid grid;
-    unsigned char *rgba, *shadowF, *stL, *stR, *stG, *stB;
+    unsigned char *rgba, *rgbaPrev, *shadowF, *stL, *stR, *stG, *stB;
+    bool texUploaded;
     float *cov;
     Texture2D tex;
     Mesh quad;
@@ -306,6 +317,9 @@ void RL3D_Init(float ax, float az, float bx, float bz, int cells, Color amb)
     shadowF = (unsigned char *)malloc(gw * gh);
     memset(shadowF, 255, gw * gh);
     covRow = (float *)calloc(gw, sizeof(float));
+    rgbaPrev = (unsigned char *)malloc(gw * gh * 4);
+    memset(rgbaPrev, 0, gw * gh * 4);
+    poolUploaded = false;
     stLevel = (unsigned char *)calloc(gw * gh, 1);
     stR = (unsigned char *)calloc(gw * gh, 1);
     stG = (unsigned char *)calloc(gw * gh, 1);
@@ -329,6 +343,8 @@ void RL3D_Shutdown(void)
     nWalls = 0;
     RLC_FreeGrid(&grid);
     free(rgba);
+    free(rgbaPrev);
+    rgbaPrev = 0;
     free(bloomA);
     free(bloomB);
     free(shadowF);
@@ -601,6 +617,7 @@ void RL3D_ApplyFloor(void)
 
     double tp = GetTime();
     RLC_Frame(&grid);
+    bloomBx0 = gw; bloomBx1 = -1; bloomBy0 = gh; bloomBy1 = -1;
     if (staticsBaked) { // luces estaticas: base horneada, max con lo dinamico
         int nc = gw * gh;
         for (int i = 0; i < nc; i++) {
@@ -609,6 +626,13 @@ void RL3D_ApplyFloor(void)
                 grid.cr[i] = stR[i];
                 grid.cg[i] = stG[i];
                 grid.cb[i] = stB[i];
+                if (stLevel[i] > RL3D_BLOOM_THRESHOLD) { // puede florecer bloom
+                    int x = i % gw, y = i / gw;
+                    if (x < bloomBx0) bloomBx0 = x;
+                    if (x > bloomBx1) bloomBx1 = x;
+                    if (y < bloomBy0) bloomBy0 = y;
+                    if (y > bloomBy1) bloomBy1 = y;
+                }
             }
         }
     }
@@ -632,6 +656,10 @@ void RL3D_ApplyFloor(void)
             continue; // su sala no es la activa: ni un splat fuera
         }
         frameStats.splatCells += (bx - ax) * (by - ay);
+        if (ax < bloomBx0) bloomBx0 = ax;
+        if (bx - 1 > bloomBx1) bloomBx1 = bx - 1;
+        if (ay < bloomBy0) bloomBy0 = ay;
+        if (by - 1 > bloomBy1) bloomBy1 = by - 1;
 
         double ts = GetTime();
         memset(shadowF, 255, gw * gh); // SOMBRAS DE ESTA LUZ (por luz: colores)
@@ -662,7 +690,11 @@ void RL3D_ApplyFloor(void)
     frameStats.packMs += (float)(GetTime() - tp) * 1000.0f;
 
     tp = GetTime();
-    UpdateTexture(pool, rgba);
+    if (!poolUploaded || memcmp(rgba, rgbaPrev, (size_t)gw * gh * 4) != 0) {
+        UpdateTexture(pool, rgba);
+        memcpy(rgbaPrev, rgba, (size_t)gw * gh * 4);
+        poolUploaded = true;
+    }
     frameStats.uploadMs += (float)(GetTime() - tp) * 1000.0f;
 
     SetMaterialTexture(&mat, MATERIAL_MAP_DIFFUSE, pool);
@@ -947,6 +979,7 @@ static void wall_free(RLWall *w)
     free(w->stG);
     free(w->stB);
     free(w->cov);
+    free(w->rgbaPrev);
     memset(w, 0, sizeof(*w));
 }
 
@@ -976,6 +1009,8 @@ void RL3D_AddWall(Vector3 a, Vector3 b, float h)
     w->grid.decay = grid.decay; // misma estela que el suelo
     int n = w->cu * w->cv;
     w->rgba = (unsigned char *)calloc(n * 4, 1);
+    w->rgbaPrev = (unsigned char *)calloc(n * 4, 1);
+    w->texUploaded = false;
     w->shadowF = (unsigned char *)malloc(n);
     memset(w->shadowF, 255, n);
     w->stL = (unsigned char *)calloc(n, 1);
@@ -1189,6 +1224,12 @@ void RL3D_SetWallDepthTest(bool on) { wallDepthTest = on; }
 
 // ---- iluminacion por vertice (PS2/GCN): receptor agnostico a la geometria --
 
+// registro fijo (sin heap): meshes cuya subida de color en GPU ya son cero.
+// En apagon/estados estables evita re-subir n meshes de ceros cada frame.
+#define RL_MAX_VLIT_MESHES 64
+static Mesh *vlitMesh[RL_MAX_VLIT_MESHES];
+static bool vlitZeroGpu[RL_MAX_VLIT_MESHES];
+
 void RL3D_VertexLight(Mesh *mesh, Matrix transform)
 {
     if (!mesh || !mesh->vertices || mesh->vertexCount <= 0) return;
@@ -1263,9 +1304,23 @@ void RL3D_VertexLight(Mesh *mesh, Matrix transform)
         mesh->colors[i * 4 + 2] = (unsigned char)((accB > 255.0f) ? 255 : accB);
         mesh->colors[i * 4 + 3] = 255;
     }
-    if (gpu) // VBO de color (raylib: atributo 3) al dia para el draw
-        UpdateMeshBuffer(*mesh, RL_DEFAULT_SHADER_ATTRIB_LOCATION_COLOR,
-                         mesh->colors, n * 4, 0);
+    if (gpu) { // VBO de color (raylib: atributo 3) al dia para el draw
+        bool allZero = true;
+        for (int i = 0; i < n * 4; i++)
+            if (mesh->colors[i]) { allZero = false; break; }
+        int slot = -1;
+        for (int i = 0; i < RL_MAX_VLIT_MESHES; i++) {
+            if (vlitMesh[i] == mesh) { slot = i; break; }
+            if (vlitMesh[i] == 0 && slot < 0) slot = i;
+        }
+        if (slot < 0) slot = 0; // registro lleno: el 0 paga siempre
+        if (!allZero || !vlitZeroGpu[slot]) {
+            UpdateMeshBuffer(*mesh, RL_DEFAULT_SHADER_ATTRIB_LOCATION_COLOR,
+                             mesh->colors, n * 4, 0);
+            vlitMesh[slot] = mesh;
+            vlitZeroGpu[slot] = allZero;
+        }
+    }
     frameStats.vertexMs += (float)(GetTime() - tp) * 1000.0f;
 }
 
@@ -1309,7 +1364,13 @@ void RL3D_ApplyWalls(void)
 
         RLC_Quantize(&w->grid, quality);
         wall_pack(w);
-        UpdateTexture(w->tex, w->rgba);
+        int wn = w->cu * w->cv;
+        if (!w->texUploaded ||
+            memcmp(w->rgba, w->rgbaPrev, (size_t)wn * 4) != 0) {
+            UpdateTexture(w->tex, w->rgba);
+            memcpy(w->rgbaPrev, w->rgba, (size_t)wn * 4);
+            w->texUploaded = true;
+        }
         frameStats.wallMs += (float)(GetTime() - tp) * 1000.0f;
 
         SetMaterialTexture(&w->mat, MATERIAL_MAP_DIFFUSE, w->tex);
@@ -1341,18 +1402,25 @@ static void apply_bloom(void)
     }
 
     // blur separable SOLO en el bounding box del halo (el bloom vive junto a
-    // la luz; borrar 70k celdas por frame mataba al Celeron)
+    // la luz; borrar 70k celdas por frame mataba al Celeron). El bbox viene
+    // RASTREADO del splat (O(1) por luz); con estela se escanea, porque el
+    // halo puede sobrevivir fuera del bbox de este frame.
     int R = RL3D_BLOOM_RADIUS;
-    int bx0 = gw, bx1 = -1, by0 = gh, by1 = -1;
-    for (int y = 0; y < gh; y++)
-        for (int x = 0; x < gw; x++)
-            if (bloomA[(y * gw + x) * 3] | bloomA[(y * gw + x) * 3 + 1] |
-                bloomA[(y * gw + x) * 3 + 2]) {
-                if (x < bx0) bx0 = x;
-                if (x > bx1) bx1 = x;
-                if (y < by0) by0 = y;
-                if (y > by1) by1 = y;
-            }
+    int bx0, bx1, by0, by1;
+    if (grid.decay > 0) {
+        bx0 = gw; bx1 = -1; by0 = gh; by1 = -1;
+        for (int y = 0; y < gh; y++)
+            for (int x = 0; x < gw; x++)
+                if (bloomA[(y * gw + x) * 3] | bloomA[(y * gw + x) * 3 + 1] |
+                    bloomA[(y * gw + x) * 3 + 2]) {
+                    if (x < bx0) bx0 = x;
+                    if (x > bx1) bx1 = x;
+                    if (y < by0) by0 = y;
+                    if (y > by1) by1 = y;
+                }
+    } else {
+        bx0 = bloomBx0; bx1 = bloomBx1; by0 = bloomBy0; by1 = bloomBy1;
+    }
     if (bx1 < 0) return;
     bx0 -= R; bx1 += R; by0 -= R; by1 += R;
     if (bx0 < 0) bx0 = 0;
