@@ -10,13 +10,16 @@
 
 #include "raylib.h"
 
+// FASE 2 (decision sellada): ARREGLO FIJO, sin heap por frame. 64 luces
+// (aceptacion del budget: 64 en escena, 8 completas). Subirlo solo cuesta
+// memoria estatica: 64 x ~120 B ~ 8 KB. Nunca reservar luces dinamicas.
 #ifndef RL_MAX_LIGHTS
-#define RL_MAX_LIGHTS 32
+#define RL_MAX_LIGHTS 64
 #endif
 #define RL_GRAD_SIZE 256
 
 // version del motor (imprimida en el titulo de los demos para verificar builds)
-#define RLIGHT_VERSION "v0.7.1"
+#define RLIGHT_VERSION "v0.8.0"
 
 // Tipos de luz
 typedef enum { RL_LIGHT_POINT = 0, RL_LIGHT_SPOT = 1 } RLLightType;
@@ -125,6 +128,11 @@ typedef struct {
                           // ESTA luz (255 = sin sombra). Por-luz: una sombra
                           // solo apaga a SU luz y las demas siguen pintando
                           // -> sombras de colores emergen solas
+    // FASE 2 — recorte de sala (culling de propagacion): si clip = 1, el
+    // splat solo toca [rx0,rx1) x [ry0,ry1) en CELDAS (la luz muere en el
+    // borde de su sala; fuera no gasta ni un splat). 0 = sin recorte.
+    int clip;
+    int rx0, ry0, rx1, ry1;
 } RLC_SplatInfo;
 
 // Estampa una luz en la rejilla respetando oclusores (sombras por raycast

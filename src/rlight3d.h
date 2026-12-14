@@ -70,6 +70,54 @@ void RL3D_SetPoint(int id);
 void RL3D_SetOwner(int id, int owner);
 void RL3D_SetBlocked(int id, bool blocked);
 
+// ---- FASE 2: presupuesto de luces y culling (el frame escalable) -----------
+//
+// Coste por llamada: TODAS O(1) u O(RL_MAX_LIGHTS) UNA vez por frame, sin
+// mallocs (arreglos fijos, insertion sort de <=64 elementos).
+
+// Presupuesto de luces (LOD, estilo Quake 3): las nFull luces mas CERCANAS al
+// receptor se propagan COMPLETAS; las siguientes nMid con el radio recortado
+// a la potencia de 2 inmediatamente inferior (en celdas de rejilla: el splat
+// es barato); las restantes NO propagan (quedan en su glow de presencia, que
+// ApplyGlows dibuja igual). Defecto: nFull = RL_MAX_LIGHTS, nMid = 0 (todo
+// completo, comportamiento v0.7). El orden se recalcula 1 vez por frame.
+void RL3D_SetLightBudget(int nFull, int nMid);
+
+// Punto de referencia del LOD (defecto: la camara de RL3D_ApplyShadows; sin
+// ella, el centro de la rejilla). Un juego top-down puede pasar al jugador.
+void RL3D_SetReceiver(Vector3 pos);
+
+// Culling de propagacion por sala: fija la sala activa; cada luz dinamica
+// muere en el borde de su sala y no gasta ni un splat fuera (recorte O(1)
+// por luz, comparacion de coordenadas). Coordenadas de MUNDO. Lo horneado
+// (estaticas) es global: el recorte gobierna la PROPAGACION dinamica.
+// RL3D_ClearRoom() la quita. Salas NO apilan: cada llamada sustituye.
+void RL3D_Room(float minX, float minZ, float maxX, float maxZ);
+void RL3D_ClearRoom(void);
+
+// Telemetria del ULTIMO frame (para el panel F1 y para las pruebas de
+// aceptacion). splatCells = celdas del bbox del splat ya recortado por sala.
+typedef struct {
+    int full, mid, glow;    // luces dinamicas por nivel de LOD
+    int skippedRoom;        // luces cuyo bbox cae entero fuera de la sala
+    int splatCells;         // celdas recorridas por splat (bbox acotado)
+    float baseMs;           // RLC_Frame + fusion de horneadas (fijo en celdas)
+    float splatMs;          // splat del suelo
+    float shadowMs;         // raster de sombras proyectadas (suelo)
+    float packMs;           // cuantizar + empaquetar + bloom
+    float uploadMs;         // subidas GPU del lightmap del suelo
+    float wallMs;           // TODO el CPU de las paredes (splat+sombra+pack+subida)
+    float glowMs;           // billboards de presencia
+    float vertexMs;         // vertex light (acumulado de TODAS las llamadas)
+} RL3DFrameStats;
+
+void RL3D_GetFrameStats(RL3DFrameStats *out);
+
+// Hook SOLO de verificacion (capturas de oro): fija el reloj del motor (t < 0
+// vuelve al reloj real). NUNCA usar en el juego: congela estilos, fades y
+// flicker al instante dado.
+void RL3D_SetFixedTime(float t);
+
 // anclaje: la luz SIGUE a cualquier cuerpo (solo le pasas la direccion de
 // su posicion; cada frame el motor la recoloca en *tracked + offset).
 // RL3D_Detach la deja libre en su ultima posicion.

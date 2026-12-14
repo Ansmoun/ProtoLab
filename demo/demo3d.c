@@ -21,6 +21,11 @@
 // Telemetria: F1 panel, F2 liberar FPS, F3 lightmap suave/bloques.
 // Uso: build/demo3d [--shot out.png n] [--t0 s] [--trail f] [--quality n]
 //                    [--cells n] [--noblackout] [--steady] [--noorb]
+// FASE 2: [--lights n] anade n luces dim (prueba de carga del budget),
+//         [--budget f,m] presupuesto de luces (f completas, m recortadas),
+//         [--room 0|1] activa media sala como sala de culling.
+// En modo --shot fija el reloj del motor (RL3D_SetFixedTime) y al salir
+// imprime en stderr una linea STATS con la telemetria del ultimo frame.
 
 #include "../src/rlight3d.h"
 #include <rlgl.h>
@@ -211,6 +216,7 @@ int main(int argc, char **argv)
     const char *shotPath = "shot3d.png";
     float trail = 0.0f, t0 = 0.0f;
     int noblackout = 0, steady = 0, noorb = 0;
+    int nExtra = 0, roomSel = -1, bFull = -1, bMid = 0, quiet = 0;
 
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--shot") && i + 1 < argc) { shot = 1; shotPath = argv[++i]; }
@@ -222,6 +228,11 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--noblackout")) noblackout = 1;
         else if (!strcmp(argv[i], "--steady")) steady = 1;
         else if (!strcmp(argv[i], "--noorb")) noorb = 1;
+        else if (!strcmp(argv[i], "--lights") && i + 1 < argc) nExtra = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--budget") && i + 1 < argc &&
+                 sscanf(argv[++i], "%d,%d", &bFull, &bMid) == 2) { }
+        else if (!strcmp(argv[i], "--room") && i + 1 < argc) roomSel = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--quiet")) quiet = 1; // sin panel F1 (capturas)
     }
 
     InitWindow(W, H, "rlight3d " RLIGHT_VERSION " - la galeria (F1 telemetria)");
@@ -261,6 +272,17 @@ int main(int argc, char **argv)
     RL3D_SetStatic(idTorch, true);
     RL3D_BakeStatics(); // hornea suelo + paredes (llamar tras crear todo)
 
+    // FASE 2 — prueba de carga: n luces dim repartidas por la sala (posiciones
+    // deterministas; el budget decide cuales se propagan)
+    for (int i = 0; i < nExtra && i < RL_MAX_LIGHTS - 4; i++) {
+        Vector3 p = { -10.4f + (i % 8) * 2.95f, 2.5f, -8.0f + (i / 8) * 2.15f };
+        int id = RL3D_AddTorch(p, 3.0f, (Color){ 255, 220, 180, 255 }, 0.2f, 0.0f);
+        (void)id;
+    }
+    if (bFull >= 0) RL3D_SetLightBudget(bFull, bMid);
+    if (roomSel == 0) RL3D_Room(-13.0f, -11.0f, 0.0f, 11.0f); // mitad oeste
+    if (roomSel == 1) RL3D_Room(0.0f, -11.0f, 13.0f, 11.0f);  // mitad este
+
     Camera cam = {
         .position = (Vector3){ 0.0f, 6.4f, 12.6f },
         .target = (Vector3){ 0.0f, 1.3f, -1.2f },
@@ -272,6 +294,7 @@ int main(int argc, char **argv)
 
     RLTelemetry tl;
     RLT_Init(&tl);
+    tl.visible = !quiet; // --quiet: sin panel (capturas de oro deterministas)
     tl.unlocked = 1; // vsync manda (F2 pone cap de 60)
     snprintf(tl.extra, 160, "roja+azul (sombras de color) + horneada + anclada | F1");
 
@@ -280,6 +303,7 @@ int main(int argc, char **argv)
     int f = 0;
     while (!WindowShouldClose()) {
         float t = shot ? (float)f / 60.0f + t0 : (float)GetTime() + t0;
+        if (shot) RL3D_SetFixedTime(t); // captura determinista (hook de verif.)
         float ph = fmodf(t, CICLO);
         int fase = fase_de(ph);
 
@@ -345,8 +369,12 @@ int main(int argc, char **argv)
                 draw_emisor(t, col);
             EndMode3D();
             float cpuMs = (float)(GetTime() - t0c) * 1000.0f;
-            snprintf(tl.extra, 160, "fase: %s  | cpu motor: %.2f ms  | t=%.0f/24 s",
-                     nombre_fase(fase), cpuMs, ph);
+            RL3DFrameStats st;
+            RL3D_GetFrameStats(&st);
+            snprintf(tl.extra, 160,
+                     "fase: %s | cpu: %.2f ms | LOD %d/%d/%d sala+%d | t=%.0f/24",
+                     nombre_fase(fase), cpuMs, st.full, st.mid, st.glow,
+                     st.skippedRoom, ph);
             RLT_Update(&tl, 1, cells);
             DrawText(RLIGHT_VERSION, W - MeasureText(RLIGHT_VERSION, 16) - 12,
                      H - 24, 16, (Color){ 210, 210, 210, 255 });
@@ -354,6 +382,18 @@ int main(int argc, char **argv)
 
         f++;
         if (shot && f >= frames + 30) { TakeScreenshot(shotPath); break; }
+    }
+
+    if (shot) { // telemetria del ULTIMO frame (pruebas de aceptacion FASE 2)
+        RL3DFrameStats st;
+        RL3D_GetFrameStats(&st);
+        fprintf(stderr,
+                "STATS full=%d mid=%d glow=%d roomSkip=%d cells=%d "
+                "base=%.2f splat=%.2f shadow=%.2f pack=%.2f upload=%.2f "
+                "wall=%.2f glow=%.2f vertex=%.2f\n",
+                st.full, st.mid, st.glow, st.skippedRoom, st.splatCells,
+                st.baseMs, st.splatMs, st.shadowMs, st.packMs, st.uploadMs,
+                st.wallMs, st.glowMs, st.vertexMs);
     }
 
     RL3D_Shutdown();

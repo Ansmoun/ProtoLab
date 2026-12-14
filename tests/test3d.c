@@ -87,11 +87,90 @@ static void test_vertex_light_anchored(void)
     m.colors = 0;
 }
 
+static void test_budget_lod(void)
+{
+    printf("presupuesto de luces (LOD, FASE 2):\n");
+    Mesh m = { 0 };
+    m.vertexCount = 2;
+    m.vertices = (float *)malloc(6 * sizeof(float));
+    float vs[6] = { 10, 0, 0, 55, 0, 0 }; // junto al receptor / en el cumulo lejano
+    for (int i = 0; i < 6; i++) m.vertices[i] = vs[i];
+
+    // 16 luces junto al receptor (x~0) y 48 lejanisimas (x~50), TODAS con
+    // radio 20: sin budget, el cumulo lejano SI alcanza el vertice a 55
+    for (int i = 0; i < 64; i++) {
+        float x = (i < 16) ? i * 0.05f : 50.0f + (i - 16) * 0.05f;
+        RL3D_AddLight((Vector3){ x, 0, 0 }, 20.0f,
+                      (Color){ 255, 0, 0, 255 }, 1.0f / 3.0f);
+    }
+    RL3D_SetReceiver((Vector3){ 0, 0, 0 });
+    RL3D_SetLightBudget(8, 8);
+
+    Camera cam = { 0 };
+    RL3D_ApplyShadows(cam); // marca el frame: recalcula la tabla de LOD
+    RL3D_VertexLight(&m, MatrixIdentity());
+    RL3DFrameStats st;
+    RL3D_GetFrameStats(&st);
+    CHECK(st.full == 8 && st.mid == 8 && st.glow == 48,
+          "budget 8+8 con 64 luces: 8 completas, 8 recortadas, 48 en glow");
+    CHECK(m.colors[0] > 0, "las 8 completas iluminan al vertice cercano");
+    CHECK(m.colors[4] == 0 && m.colors[5] == 0 && m.colors[6] == 0,
+          "glow-only: CERO aporte al vertice lejano aunque su radio lo cubra");
+
+    // restaurar el presupuesto = comportamiento v0.7 (todas propagan)
+    RL3D_SetLightBudget(RL_MAX_LIGHTS, 0);
+    RL3D_ApplyShadows(cam);
+    RL3D_VertexLight(&m, MatrixIdentity());
+    CHECK(m.colors[4] > 0, "sin budget: el vertice lejano vuelve a recibir luz");
+
+    RL3D_ClearLights();
+    free(m.vertices);
+    free(m.colors);
+    m.vertices = 0;
+    m.colors = 0;
+}
+
+static void test_budget_clamp_pow2(void)
+{
+    printf("radio recortado a potencia de 2 (nivel MID):\n");
+    Mesh m = { 0 };
+    m.vertexCount = 2;
+    m.vertices = (float *)malloc(6 * sizeof(float));
+    float vs[6] = { 0, 0, 0, 5, 0, 0 };
+    for (int i = 0; i < 6; i++) m.vertices[i] = vs[i];
+
+    // UNA luz MID a distancia ~0.1 del receptor, radio 3.0: recortado pow2
+    RL3D_AddLight((Vector3){ 0.1f, 0, 0 }, 3.0f, (Color){ 0, 255, 0, 255 },
+                  1.0f / 3.0f);
+    RL3D_SetReceiver((Vector3){ 0, 0, 0 });
+    RL3D_SetLightBudget(0, 1); // NINGUNA completa, 1 recortada
+
+    Camera cam = { 0 };
+    RL3D_ApplyShadows(cam);
+    RL3D_VertexLight(&m, MatrixIdentity());
+    RL3DFrameStats st;
+    RL3D_GetFrameStats(&st);
+    CHECK(st.full == 0 && st.mid == 1 && st.glow == 0, "budget 0+1: solo MID");
+    // sin rejilla (prueba sin ventana) el recorte es en unidades: pow2(3)=2
+    // vert0 d~0.1 -> at~(1-0.05)*eff; vert1 d=5 > 2 -> CERO
+    CHECK(m.colors[1] > 0, "la MID sigue propagando (radio recortado)");
+    CHECK(m.colors[4] == 0 && m.colors[5] == 0 && m.colors[6] == 0,
+          "la MID no alcanza d=5 con radio recortado a 2");
+
+    RL3D_ClearLights();
+    free(m.vertices);
+    free(m.colors);
+    m.vertices = 0;
+    m.colors = 0;
+}
+
 int main(void)
 {
     printf("rlight3d: prueba sin ventana\n");
     test_vertex_light();
     test_vertex_light_anchored();
+    test_budget_lod();
+    test_budget_clamp_pow2();
     if (fallos) { printf("\n%d fallos\n", fallos); return 1; }
     printf("\ntodo ok\n");
     return 0;

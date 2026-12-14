@@ -28,6 +28,150 @@ static int smooth;
 static float veilFrac;
 static RLLight lights[RL_MAX_LIGHTS];
 
+// ---- FASE 2: presupuesto de luces, culling por sala, telemetria ------------
+// TODO en arreglos fijos (sin malloc por frame). El LOD se recalcula UNA vez
+// por frame (la marca la pone ApplyShadows, la 1a llamada del frame) con un
+// insertion sort de <=RL_MAX_LIGHTS elementos: nanosegundos.
+
+#define RL_LOD_FULL 0 // se propaga completa
+#define RL_LOD_MID  1 // radio recortado a potencia de 2 (splat barato)
+#define RL_LOD_GLOW 2 // NO propaga: solo su glow de presencia (ApplyGlows)
+
+static int budgetFull = RL_MAX_LIGHTS; // defecto v0.7: todo completo
+static int budgetMid = 0;
+static int lodStamp = 0;      // se incrementa en ApplyShadows (frame nuevo)
+static int lodStampUsed = -1; // frame del ultimo computo de la tabla
+static int lightsDirty = 0;   // se incrementa al cambiar la lista/budget
+static int dirtySeen = -1;    // valor de lightsDirty en el ultimo computo
+static unsigned char lodMode[RL_MAX_LIGHTS];
+static float lodRadius[RL_MAX_LIGHTS]; // radio efectivo en unidades de mundo
+
+static Vector3 receiverPos;   // RL3D_SetReceiver (prioridad sobre la camara)
+static int receiverSet = 0;
+static Camera receiverCam;    // ultima camara vista por ApplyShadows
+static int receiverCamSet = 0;
+
+static int roomClip = 0;      // sala activa (recorte O(1) por luz)
+static float roomX0, roomZ0, roomX1, roomZ1;
+
+static RL3DFrameStats frameStats;
+static float fixedTime = -1.0f; // hook de verificacion: t < 0 = reloj real
+
+// reloj del motor: real, o el fijado por RL3D_SetFixedTime (solo capturas)
+static float rl_now(void)
+{
+    return (fixedTime >= 0.0f) ? fixedTime : (float)GetTime();
+}
+
+// posicion EFECTIVA de la luz (el anclaje se aplica aparte; aqui sin mutar)
+static Vector3 light_pos(const RLLight *l)
+{
+    if (l->anchor)
+        return (Vector3){ l->anchor->x + l->anchorOfs.x,
+                          l->anchor->y + l->anchorOfs.y,
+                          l->anchor->z + l->anchorOfs.z };
+    return (Vector3){ l->x, l->y, l->z };
+}
+
+void RL3D_SetLightBudget(int nFull, int nMid)
+{
+    if (nFull < 0) nFull = 0;
+    if (nFull > RL_MAX_LIGHTS) nFull = RL_MAX_LIGHTS;
+    if (nMid < 0) nMid = 0;
+    if (nFull + nMid > RL_MAX_LIGHTS) nMid = RL_MAX_LIGHTS - nFull;
+    budgetFull = nFull;
+    budgetMid = nMid;
+    lightsDirty++;
+}
+
+void RL3D_SetReceiver(Vector3 pos)
+{
+    receiverPos = pos;
+    receiverSet = 1;
+    lightsDirty++;
+}
+
+void RL3D_Room(float ax, float az, float bx, float bz)
+{
+    roomX0 = ax; roomZ0 = az; roomX1 = bx; roomZ1 = bz;
+    if (roomX1 < roomX0) { float t = roomX0; roomX0 = roomX1; roomX1 = t; }
+    if (roomZ1 < roomZ0) { float t = roomZ0; roomZ0 = roomZ1; roomZ1 = t; }
+    roomClip = 1;
+}
+
+void RL3D_ClearRoom(void) { roomClip = 0; }
+
+void RL3D_GetFrameStats(RL3DFrameStats *out) { if (out) *out = frameStats; }
+
+void RL3D_SetFixedTime(float t) { fixedTime = t; }
+
+// receptor del LOD: SetReceiver > ultima camara > centro de la rejilla
+static Vector3 lod_receiver(void)
+{
+    if (receiverSet) return receiverPos;
+    if (receiverCamSet) return receiverCam.position;
+    return (Vector3){ minX + (float)gw * cellSize * 0.5f, 0,
+                      minZ + (float)gh * cellSize * 0.5f };
+}
+
+// radio de nivel MID recortado a potencia de 2 (en celdas de rejilla: el
+// bbox del splat y el numero de rayos LOS escalan con el radio -> el recorte
+// es el que abarata el splat). Sin rejilla (pruebas sin ventana): unidades.
+static float lod_mid_radius(float r)
+{
+    float q = (cellSize > 0.0f) ? r / cellSize : r;
+    float p = 1.0f;
+    while (p * 2.0f <= q) p *= 2.0f;
+    if (p < 2.0f) p = 2.0f;
+    return (cellSize > 0.0f) ? p * cellSize : p;
+}
+
+// tabla de LOD del frame: insertion sort por distancia al receptor y
+// asignacion full/mid/glow. O(RL_MAX_LIGHTS) una vez por frame.
+static void budget_frame(void)
+{
+    if (lodStampUsed == lodStamp && dirtySeen == lightsDirty) return;
+    lodStampUsed = lodStamp;
+    dirtySeen = lightsDirty;
+
+    int idx[RL_MAX_LIGHTS];
+    float dist[RL_MAX_LIGHTS];
+    int n = 0;
+    Vector3 rcv = lod_receiver();
+
+    frameStats.full = frameStats.mid = frameStats.glow = 0;
+    for (int i = 0; i < RL_MAX_LIGHTS; i++) {
+        RLLight *l = &lights[i];
+        if (!l->active || l->isStatic) { lodMode[i] = RL_LOD_FULL; continue; }
+        Vector3 p = light_pos(l);
+        float dx = p.x - rcv.x, dy = p.y - rcv.y, dz = p.z - rcv.z;
+        float d = dx * dx + dy * dy + dz * dz;
+        // insertion sort en arreglo fijo (las luces vivas quedan ordenadas)
+        int j = n++;
+        while (j > 0 && dist[j - 1] > d) {
+            idx[j] = idx[j - 1];
+            dist[j] = dist[j - 1];
+            j--;
+        }
+        idx[j] = i;
+        dist[j] = d;
+    }
+    for (int k = 0; k < n; k++) {
+        if (k < budgetFull) lodMode[idx[k]] = RL_LOD_FULL;
+        else if (k < budgetFull + budgetMid) lodMode[idx[k]] = RL_LOD_MID;
+        else lodMode[idx[k]] = RL_LOD_GLOW;
+    }
+    for (int i = 0; i < RL_MAX_LIGHTS; i++) {
+        RLLight *l = &lights[i];
+        if (!l->active || l->isStatic) continue;
+        switch (lodMode[i]) {
+        case RL_LOD_FULL: frameStats.full++; lodRadius[i] = l->radius; break;
+        case RL_LOD_MID: frameStats.mid++; lodRadius[i] = lod_mid_radius(l->radius); break;
+        default: frameStats.glow++; lodRadius[i] = 0.0f; break;
+        }
+    }
+}
+
 // formas que proyectan sombra (Blinn): se re-proyectan por luz cada frame
 typedef struct {
     int type; // 0 = caja (AABB), 1 = esfera, 2 = puntos del cuerpo
@@ -118,7 +262,7 @@ static int nWalls;
 
 static void wall_free(RLWall *w);
 static void wall_bake_statics(RLWall *w);
-static void raster_floor_shadows(RLLight *l, float eff);
+static void raster_floor_shadows(RLLight *l, float eff, float radius);
 
 static float darkness_of(Color c)
 {
@@ -254,6 +398,7 @@ int RL3D_AddLight(Vector3 pos, float radius, Color color, float intensity)
 
 int RL3D_AddTorch(Vector3 pos, float radius, Color color, float intensity, float flicker)
 {
+    lightsDirty++;
     int id = find_free();
     if (id < 0) return -1;
     lights[id] = (RLLight){
@@ -268,11 +413,12 @@ int RL3D_AddTorch(Vector3 pos, float radius, Color color, float intensity, float
 
 void RL3D_RemoveLight(int id)
 {
-    if (id >= 0 && id < RL_MAX_LIGHTS) lights[id].active = false;
+    if (id >= 0 && id < RL_MAX_LIGHTS) { lights[id].active = false; lightsDirty++; }
 }
 
 void RL3D_ClearLights(void)
 {
+    lightsDirty++;
     for (int i = 0; i < RL_MAX_LIGHTS; i++) lights[i] = (RLLight){0};
 }
 
@@ -285,13 +431,13 @@ RLLight *RL3D_Get(int id)
 void RL3D_Move(int id, Vector3 pos)
 {
     RLLight *l = RL3D_Get(id);
-    if (l) { l->x = pos.x; l->y = pos.y; l->z = pos.z; }
+    if (l) { l->x = pos.x; l->y = pos.y; l->z = pos.z; lightsDirty++; }
 }
 
 void RL3D_Fade(int id, float target, float dur)
 {
     RLLight *l = RL3D_Get(id);
-    if (l) RLC_Fade(l, target, dur, (float)GetTime());
+    if (l) RLC_Fade(l, target, dur, rl_now());
 }
 
 void RL3D_PlayStyle(int id, const char *style, float fps)
@@ -339,12 +485,13 @@ void RL3D_Attach(int id, const Vector3 *tracked, Vector3 offset)
     if (!l || !tracked) return;
     l->anchor = tracked;
     l->anchorOfs = offset;
+    lightsDirty++;
 }
 
 void RL3D_Detach(int id)
 {
     RLLight *l = RL3D_Get(id);
-    if (l) l->anchor = 0;
+    if (l) { l->anchor = 0; lightsDirty++; }
 }
 
 // recoloca la luz en su cuerpo (1 vez por frame, antes de propagarla)
@@ -361,7 +508,7 @@ static void apply_anchor(RLLight *l)
 void RL3D_SetStatic(int id, bool on)
 {
     RLLight *l = RL3D_Get(id);
-    if (l) l->isStatic = on;
+    if (l) { l->isStatic = on; lightsDirty++; }
 }
 
 void RL3D_BakeStatics(void)
@@ -422,11 +569,37 @@ void RL3D_ClearOccluders(void)
 
 static void apply_bloom(void);
 
+// bbox en celdas del splat de una luz, recortado a la sala activa (FASE 2).
+// Devuelve 0 si el bbox cae entero fuera de la sala: coste cruzado cero.
+static int room_cells(const RLLight *l, float rc, int *ax, int *ay, int *bx, int *by)
+{
+    float cx = (l->x - minX) / cellSize - 0.5f;
+    float cy = (l->z - minZ) / cellSize - 0.5f;
+    int lx0 = (int)(cx - rc), lx1 = (int)(cx + rc) + 1;
+    int ly0 = (int)(cy - rc), ly1 = (int)(cy + rc) + 1;
+    *ax = 0; *ay = 0; *bx = gw; *by = gh;
+    if (roomClip) {
+        *ax = (int)((roomX0 - minX) / cellSize);
+        *ay = (int)((roomZ0 - minZ) / cellSize);
+        *bx = (int)((roomX1 - minX) / cellSize) + 1;
+        *by = (int)((roomZ1 - minZ) / cellSize) + 1;
+        if (lx0 >= *bx || lx1 <= *ax || ly0 >= *by || ly1 <= *ay) return 0;
+    }
+    if (*ax < 0) *ax = 0;
+    if (*ay < 0) *ay = 0;
+    if (*bx > gw) *bx = gw;
+    if (*by > gh) *by = gh;
+    return 1;
+}
+
 void RL3D_ApplyFloor(void)
 {
-    float t = (float)GetTime();
+    float t = rl_now();
     float dt = GetFrameTime();
 
+    budget_frame(); // tabla de LOD del frame (la recalcula 1 vez: lodStamp)
+
+    double tp = GetTime();
     RLC_Frame(&grid);
     if (staticsBaked) { // luces estaticas: base horneada, max con lo dinamico
         int nc = gw * gh;
@@ -439,34 +612,58 @@ void RL3D_ApplyFloor(void)
             }
         }
     }
+    frameStats.baseMs += (float)(GetTime() - tp) * 1000.0f;
+
     for (int i = 0; i < RL_MAX_LIGHTS; i++) {
         RLLight *l = &lights[i];
         if (!l->active) continue;
         if (!lightsTicked) RLC_Tick(l, dt); // ya tickeadas por ApplyShadows
         if (l->isStatic) continue;          // horneada: coste por frame CERO
+        if (lodMode[i] == RL_LOD_GLOW) continue; // FASE 2: solo presencia
 
         apply_anchor(l);
         float eff = RLC_Effective(l, t);
+        float lr = lodRadius[i]; // full: radio completo; mid: recortado pow2
+        float rc = lr * RLC_Flicker(l, t) / cellSize;
+
+        int ax, ay, bx, by;
+        if (!room_cells(l, rc, &ax, &ay, &bx, &by)) {
+            frameStats.skippedRoom++;
+            continue; // su sala no es la activa: ni un splat fuera
+        }
+        frameStats.splatCells += (bx - ax) * (by - ay);
+
+        double ts = GetTime();
         memset(shadowF, 255, gw * gh); // SOMBRAS DE ESTA LUZ (por luz: colores)
-        raster_floor_shadows(l, eff);
+        raster_floor_shadows(l, eff, lr);
+        frameStats.shadowMs += (float)(GetTime() - ts) * 1000.0f;
+
         RLC_SplatInfo si = {
             .cx = (l->x - minX) / cellSize - 0.5f,
             .cy = (l->z - minZ) / cellSize - 0.5f,
-            .r = l->radius * RLC_Flicker(l, t) / cellSize,
+            .r = rc,
             .dy = l->y / cellSize,
             .type = l->type, .dirx = l->dirx, .diry = l->diry, .cosAp = cosf(l->aperture),
             .color = l->color, .intensity = eff,
             .ignoreOcc = !l->blocked, .selfR = l->selfR / cellSize,
             .shadowF = shadowF,
+            .clip = roomClip, .rx0 = ax, .ry0 = ay, .rx1 = bx, .ry1 = by,
         };
+        ts = GetTime();
         RLC_Splat(&grid, &si);
+        frameStats.splatMs += (float)(GetTime() - ts) * 1000.0f;
     }
     lightsTicked = 0;
 
+    tp = GetTime();
     RLC_Quantize(&grid, quality);
     RLC_PackGlow(&grid, rgba, RL3D_POOL_GAIN);
     apply_bloom(); // el bloom se SUMA dentro del rgba del pool (1 textura, 1 upload)
+    frameStats.packMs += (float)(GetTime() - tp) * 1000.0f;
+
+    tp = GetTime();
     UpdateTexture(pool, rgba);
+    frameStats.uploadMs += (float)(GetTime() - tp) * 1000.0f;
 
     SetMaterialTexture(&mat, MATERIAL_MAP_DIFFUSE, pool);
     BeginBlendMode(BLEND_ADDITIVE);
@@ -667,10 +864,15 @@ static void fill_hull_factor(Vector2 *h, int n, unsigned char f)
 // colores emergen solas, la suma aditiva mezcla los charcos).
 // Avanza ADEMAS los relojes de luz (tick del frame): la sombra usa la
 // intensidad del MISMO frame (sin parpadeo fantasma durante flicker/strobe).
+// Es la PRIMERA llamada del frame: aqui se marca el frame nuevo para el LOD
+// (budget_frame) y se captura el receptor (posicion de la camara) y la
+// telemetria se pone a cero.
 void RL3D_ApplyShadows(Camera cam)
 {
-    (void)cam;
-    float dt = GetFrameTime();
+    float dt = IsWindowReady() ? GetFrameTime() : 0.0f;
+    lodStamp++; // frame nuevo: budget_frame recalcula la tabla en su 1er uso
+    if (!receiverSet) { receiverCam = cam; receiverCamSet = 1; }
+    frameStats = (RL3DFrameStats){ 0 };
     lightsTicked = 1; // ApplyFloor no vuelve a tick: sombra y luz del MISMO frame
 
     for (int li = 0; li < RL_MAX_LIGHTS; li++) {
@@ -689,7 +891,7 @@ static bool shape_in_range(const RLShadow *s, Vector3 lp, float radius)
 }
 
 // rasteriza las sombras DE UNA LUZ sobre el suelo (shadowF global)
-static void raster_floor_shadows(RLLight *l, float eff)
+static void raster_floor_shadows(RLLight *l, float eff, float radius)
 {
     Vector3 lp = { l->x, l->y, l->z };
     unsigned char coreF = (unsigned char)((1.0f - 0.88f * eff) * 255.0f);
@@ -697,7 +899,7 @@ static void raster_floor_shadows(RLLight *l, float eff)
 
     for (int si = 0; si < nShadows; si++) {
         RLShadow *s = &shadows[si];
-        if (!shape_in_range(s, lp, l->radius)) continue;
+        if (!shape_in_range(s, lp, radius)) continue;
         Vector2 raw[40], hull[40];
         int n = 0;
         Vector3 pts3[40];
@@ -816,9 +1018,10 @@ void RL3D_ClearWalls(void)
 }
 
 // charco de una luz sobre la pared (misma matematica de caida que el suelo)
-static void splat_wall(RLWall *w, RLLight *l, float eff, float t, bool splatShadow)
+static void splat_wall(RLWall *w, RLLight *l, float eff, float t, bool splatShadow,
+                       float radius)
 {
-    float r = l->radius * RLC_Flicker(l, t);
+    float r = radius * RLC_Flicker(l, t);
     if (r <= 0.01f || eff <= 0.0f) return;
     // coordenadas de la luz en el plano de la pared
     float sL = (l->x - w->a.x) * w->n.x + (l->z - w->a.z) * w->n.z;
@@ -877,7 +1080,7 @@ static void wall_bake_statics(RLWall *w)
         if (!l->active || !l->isStatic) continue;
         RLLight tmp = *l;
         tmp.flicker = 0; // horneado neutro: sin estilo ni flicker
-        splat_wall(w, &tmp, l->intensity, 0.0f, false);
+        splat_wall(w, &tmp, l->intensity, 0.0f, false, tmp.radius);
     }
     memcpy(w->stL, w->grid.level, n);
     memcpy(w->stR, w->grid.cr, n);
@@ -929,9 +1132,9 @@ static void wall_pack(RLWall *w)
 }
 
 // alcanza esta luz a esta pared? (rechazo rapido antes de rasterizar)
-static bool wall_in_range(RLWall *w, RLLight *l)
+static bool wall_in_range(RLWall *w, RLLight *l, float radius)
 {
-    float r = l->radius * 1.3f; // margen por flicker
+    float r = radius * 1.3f; // margen por flicker
     float sL = (l->x - w->a.x) * w->n.x + (l->z - w->a.z) * w->n.z;
     if (sL <= 0.05f || sL > r) return false;
     float uL = (l->x - w->a.x) * w->dir.x + (l->z - w->a.z) * w->dir.z;
@@ -941,7 +1144,7 @@ static bool wall_in_range(RLWall *w, RLLight *l)
 }
 
 // rasteriza las sombras DE UNA LUZ sobre el plano de esta pared
-static void raster_wall_shadows(RLWall *w, RLLight *l, float eff)
+static void raster_wall_shadows(RLWall *w, RLLight *l, float eff, float radius)
 {
     Vector3 lp = { l->x, l->y, l->z };
     unsigned char coreF = (unsigned char)((1.0f - 0.88f * eff) * 255.0f);
@@ -949,7 +1152,7 @@ static void raster_wall_shadows(RLWall *w, RLLight *l, float eff)
 
     for (int si = 0; si < nShadows; si++) {
         RLShadow *s = &shadows[si];
-        if (!shape_in_range(s, lp, l->radius)) continue;
+        if (!shape_in_range(s, lp, radius)) continue;
         Vector3 pts3[40];
         int np = shape_points(s, lp, pts3);
         Vector2 raw[40], hull[40];
@@ -991,6 +1194,8 @@ void RL3D_VertexLight(Mesh *mesh, Matrix transform)
     if (!mesh || !mesh->vertices || mesh->vertexCount <= 0) return;
     int n = mesh->vertexCount;
     bool gpu = IsWindowReady();
+    double tp = GetTime();
+    budget_frame(); // mismo LOD que el splat: las glow-only no propagan aqui
     if (!mesh->colors) {
         mesh->colors = (unsigned char *)RL_CALLOC((size_t)n * 4, 1);
         if (!mesh->colors) return;
@@ -1008,7 +1213,7 @@ void RL3D_VertexLight(Mesh *mesh, Matrix transform)
             UploadMesh(mesh, true);
         }
     }
-    float t = gpu ? (float)GetTime() : 0.0f;
+    float t = gpu ? rl_now() : 0.0f;
     for (int i = 0; i < n; i++) {
         Vector3 wp = Vector3Transform(
             (Vector3){ mesh->vertices[i * 3], mesh->vertices[i * 3 + 1],
@@ -1018,6 +1223,7 @@ void RL3D_VertexLight(Mesh *mesh, Matrix transform)
         for (int li = 0; li < RL_MAX_LIGHTS; li++) {
             RLLight *l = &lights[li];
             if (!l->active) continue;
+            if (lodMode[li] == RL_LOD_GLOW) continue; // FASE 2: solo presencia
             float eff = RLC_Effective(l, t);
             if (eff <= 0.02f) continue;
             float lx = l->x, ly = l->y, lz = l->z;
@@ -1028,7 +1234,7 @@ void RL3D_VertexLight(Mesh *mesh, Matrix transform)
             }
             float dx = wp.x - lx, dy = wp.y - ly, dz = wp.z - lz;
             float d2 = dx * dx + dy * dy + dz * dz;
-            float rc = l->radius * RLC_Flicker(l, t);
+            float rc = lodRadius[li] * RLC_Flicker(l, t);
             if (rc <= 0.01f || d2 >= rc * rc) continue;
             float att = (1.0f - sqrtf(d2) / rc) * eff * RL3D_VLIGHT_GAIN;
             accR += (float)l->color.r * att;
@@ -1043,27 +1249,32 @@ void RL3D_VertexLight(Mesh *mesh, Matrix transform)
     if (gpu) // VBO de color (raylib: atributo 3) al dia para el draw
         UpdateMeshBuffer(*mesh, RL_DEFAULT_SHADER_ATTRIB_LOCATION_COLOR,
                          mesh->colors, n * 4, 0);
+    frameStats.vertexMs += (float)(GetTime() - tp) * 1000.0f;
 }
 
 void RL3D_ApplyWalls(void)
 {
     if (nWalls == 0) return;
-    float t = (float)GetTime();
+    float t = rl_now();
+    budget_frame(); // mismo LOD que el suelo (tabla ya calculada este frame)
 
     for (int wi = 0; wi < nWalls; wi++) {
         RLWall *w = &walls[wi];
+        double tp = GetTime();
         RLC_Frame(&w->grid);
 
         // 1+2) POR LUZ: sus sombras en el muro + su charco (sombras de colores)
         for (int li = 0; li < RL_MAX_LIGHTS; li++) {
             RLLight *l = &lights[li];
             if (!l->active || l->isStatic) continue;
+            if (lodMode[li] == RL_LOD_GLOW) continue; // FASE 2: solo presencia
             float eff = RLC_Effective(l, t);
             if (eff <= 0.02f) continue;
-            if (!wall_in_range(w, l)) continue;
+            float lr = lodRadius[li];
+            if (!wall_in_range(w, l, lr)) continue;
             memset(w->shadowF, 255, w->cu * w->cv);
-            raster_wall_shadows(w, l, eff);
-            splat_wall(w, l, eff, t, true);
+            raster_wall_shadows(w, l, eff, lr);
+            splat_wall(w, l, eff, t, true, lr);
         }
 
         // 3) base estatica horneada (max)
@@ -1082,6 +1293,7 @@ void RL3D_ApplyWalls(void)
         RLC_Quantize(&w->grid, quality);
         wall_pack(w);
         UpdateTexture(w->tex, w->rgba);
+        frameStats.wallMs += (float)(GetTime() - tp) * 1000.0f;
 
         SetMaterialTexture(&w->mat, MATERIAL_MAP_DIFFUSE, w->tex);
         BeginBlendMode(BLEND_ADDITIVE);
@@ -1181,7 +1393,8 @@ static void apply_bloom(void)
 void RL3D_ApplyGlows(Camera cam)
 {
     if (RL3D_GLOW <= 0.0f) return;
-    float t = (float)GetTime();
+    float t = rl_now();
+    double tp = GetTime();
     BeginBlendMode(BLEND_ADDITIVE);
         rlDisableDepthMask(); // billboards aditivos: sin depth write
         for (int i = 0; i < RL_MAX_LIGHTS; i++) {
@@ -1205,6 +1418,7 @@ void RL3D_ApplyGlows(Camera cam)
     EndBlendMode();
     rlEnableDepthMask();
     rlSetTexture(rlGetTextureIdDefault()); // el cubo emisor no herede el gradiente
+    frameStats.glowMs += (float)(GetTime() - tp) * 1000.0f;
 }
 
 void RL3D_ApplyVeil(void)

@@ -195,6 +195,13 @@ void RLC_Splat(RLGrid *g, const RLC_SplatInfo *si)
     int y0 = (int)(si->cy - si->r); if (y0 < 0) y0 = 0;
     int x1 = (int)(si->cx + si->r) + 1; if (x1 > g->w) x1 = g->w;
     int y1 = (int)(si->cy + si->r) + 1; if (y1 > g->h) y1 = g->h;
+    if (si->clip) { // FASE 2: la luz muere en el borde de su sala (O(1))
+        if (si->rx0 > x0) x0 = si->rx0;
+        if (si->ry0 > y0) y0 = si->ry0;
+        if (si->rx1 < x1) x1 = si->rx1;
+        if (si->ry1 < y1) y1 = si->ry1;
+        if (x0 >= x1 || y0 >= y1) return; // bbox entero fuera de la sala
+    }
     float rr = si->r * si->r;
 
     int useOcc = g->hasOcc && !si->ignoreOcc;
