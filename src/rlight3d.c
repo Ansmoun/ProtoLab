@@ -1214,32 +1214,49 @@ void RL3D_VertexLight(Mesh *mesh, Matrix transform)
         }
     }
     float t = gpu ? rl_now() : 0.0f;
+    // perf: efectivo/radio/posicion por luz UNA vez por frame (antes se
+    // recalculaban POR VERTICE: RLC_Effective evalua el string de estilo en
+    // cada llamada -> nV x nLuces x strlen). Mismo resultado por construccion:
+    // nada de lo precalculado depende del vertice.
+    float effL[RL_MAX_LIGHTS], rcL[RL_MAX_LIGHTS];
+    float lxL[RL_MAX_LIGHTS], lyL[RL_MAX_LIGHTS], lzL[RL_MAX_LIGHTS];
+    int crL[RL_MAX_LIGHTS], cgL[RL_MAX_LIGHTS], cbL[RL_MAX_LIGHTS];
+    int nl = 0;
+    for (int li = 0; li < RL_MAX_LIGHTS; li++) {
+        RLLight *l = &lights[li];
+        if (!l->active) continue;
+        if (lodMode[li] == RL_LOD_GLOW) continue; // FASE 2: solo presencia
+        float eff = RLC_Effective(l, t);
+        if (eff <= 0.02f) continue;
+        float lx = l->x, ly = l->y, lz = l->z;
+        if (l->anchor) { // sin mutar: la anclada se recoloca aparte
+            lx = l->anchor->x + l->anchorOfs.x;
+            ly = l->anchor->y + l->anchorOfs.y;
+            lz = l->anchor->z + l->anchorOfs.z;
+        }
+        float rc = lodRadius[li] * RLC_Flicker(l, t);
+        if (rc <= 0.01f) continue;
+        effL[nl] = eff;
+        rcL[nl] = rc;
+        lxL[nl] = lx; lyL[nl] = ly; lzL[nl] = lz;
+        crL[nl] = l->color.r; cgL[nl] = l->color.g; cbL[nl] = l->color.b;
+        nl++;
+    }
     for (int i = 0; i < n; i++) {
         Vector3 wp = Vector3Transform(
             (Vector3){ mesh->vertices[i * 3], mesh->vertices[i * 3 + 1],
                        mesh->vertices[i * 3 + 2] },
             transform);
         float accR = 0, accG = 0, accB = 0;
-        for (int li = 0; li < RL_MAX_LIGHTS; li++) {
-            RLLight *l = &lights[li];
-            if (!l->active) continue;
-            if (lodMode[li] == RL_LOD_GLOW) continue; // FASE 2: solo presencia
-            float eff = RLC_Effective(l, t);
-            if (eff <= 0.02f) continue;
-            float lx = l->x, ly = l->y, lz = l->z;
-            if (l->anchor) { // sin mutar: la anclada se recoloca aparte
-                lx = l->anchor->x + l->anchorOfs.x;
-                ly = l->anchor->y + l->anchorOfs.y;
-                lz = l->anchor->z + l->anchorOfs.z;
-            }
-            float dx = wp.x - lx, dy = wp.y - ly, dz = wp.z - lz;
+        for (int k = 0; k < nl; k++) {
+            float dx = wp.x - lxL[k], dy = wp.y - lyL[k], dz = wp.z - lzL[k];
             float d2 = dx * dx + dy * dy + dz * dz;
-            float rc = lodRadius[li] * RLC_Flicker(l, t);
-            if (rc <= 0.01f || d2 >= rc * rc) continue;
-            float att = (1.0f - sqrtf(d2) / rc) * eff * RL3D_VLIGHT_GAIN;
-            accR += (float)l->color.r * att;
-            accG += (float)l->color.g * att;
-            accB += (float)l->color.b * att;
+            float rc = rcL[k];
+            if (d2 >= rc * rc) continue;
+            float att = (1.0f - sqrtf(d2) / rc) * effL[k] * RL3D_VLIGHT_GAIN;
+            accR += (float)crL[k] * att;
+            accG += (float)cgL[k] * att;
+            accB += (float)cbL[k] * att;
         }
         mesh->colors[i * 4 + 0] = (unsigned char)((accR > 255.0f) ? 255 : accR);
         mesh->colors[i * 4 + 1] = (unsigned char)((accG > 255.0f) ? 255 : accG);

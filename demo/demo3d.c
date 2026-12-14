@@ -371,10 +371,21 @@ int main(int argc, char **argv)
             float cpuMs = (float)(GetTime() - t0c) * 1000.0f;
             RL3DFrameStats st;
             RL3D_GetFrameStats(&st);
+            float frameMs = GetFrameTime() * 1000.0f;
             snprintf(tl.extra, 160,
-                     "fase: %s | cpu: %.2f ms | LOD %d/%d/%d sala+%d | t=%.0f/24",
-                     nombre_fase(fase), cpuMs, st.full, st.mid, st.glow,
-                     st.skippedRoom, ph);
+                     "fase: %s | LOD %d/%d/%d sala+%d celdas=%d",
+                     nombre_fase(fase), st.full, st.mid, st.glow,
+                     st.skippedRoom, st.splatCells);
+            // desglose completo del frame en el tablon: motor por subsistema
+            // y "resto" (GPU, swap/vsync). Si el resto domina, el cuello NO
+            // es el motor.
+            snprintf(tl.extra2, 160,
+                     "motor %.2f ms: spl %.2f som %.2f pk %.2f sub %.2f mur %.2f glo %.2f vtx %.2f",
+                     cpuMs, st.splatMs, st.shadowMs, st.packMs, st.uploadMs,
+                     st.wallMs, st.glowMs, st.vertexMs);
+            snprintf(tl.extra3, 160,
+                     "resto del frame (GPU + swap/vsync): %.2f ms",
+                     frameMs - cpuMs);
             RLT_Update(&tl, 1, cells);
             DrawText(RLIGHT_VERSION, W - MeasureText(RLIGHT_VERSION, 16) - 12,
                      H - 24, 16, (Color){ 210, 210, 210, 255 });
