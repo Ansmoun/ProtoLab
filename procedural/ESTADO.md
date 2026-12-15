@@ -84,3 +84,26 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
   determinista y conectado, ruta de 256 puntos que pasa por primer y
   último waypoint, determinismo bit a bit). Presupuesto actualizado:
   campo 64×64 + terreno = 0.1431 ms.
+
+## Procedural como HUB de la red de puentes (2026-12-15)
+
+El campo fBm y el mazo alimentan por API pública a SEIS módulos
+consumidores, cada uno con su oráculo puente en verde:
+
+| Consumidor | Oráculo | Evidencia |
+|---|---|---|
+| representa3d (7) | procedural/tests/test_bridge_r3.c | 23/23 |
+| camara (3) | camera/tests/test_bridge_route.c | 7/7 |
+| particulas (1) | particles/tests/test_bridge_noise.c | 7/7 |
+| deform (19) | deform/tests/test_bridge_noise.c | 6/6 |
+| texturas (5) | texturas/tests/test_bridge_noise.c | 9/9 |
+| ia (11) | ia/tests/test_bridge_route.c | 7/7 (+bug 3D cazado) |
+| audio (16) | audio/tests/test_bridge_dungeon.c | 9/9 |
+| telemetria (14) | telemetry/tests/test_bridge_lab.c | 10/10 (frame completo de 6 módulos) |
+
+### Flake de timing cazado y sellado (2026-12-15)
+
+- La aserción de presupuesto del fBm (≤ 0.05 ms) falló 1 de 40 corridas
+  bajo carga del scheduler (0.0547 ms medido en esa corrida; típico
+  0.036 ms). Fix: la aserción usa el MÍNIMO de 10 tandas de 100 generaciones
+  (inmune al ruido del scheduler). Verificado: 0/40 fallos en 40 corridas.
