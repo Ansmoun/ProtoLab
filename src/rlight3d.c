@@ -669,6 +669,27 @@ unsigned char RL3D_DebugStaticCell(int gx, int gz)
     return stLevel[gz * gw + gx];
 }
 
+// FASE 6: lectura O(1) del campo cuantizado del ultimo frame (suelo).
+unsigned char RL3D_Sample(float x, float z)
+{
+    int gx = (int)((x - minX) / cellSize);
+    int gz = (int)((z - minZ) / cellSize);
+    if (gx < 0 || gz < 0 || gx >= gw || gz >= gh) return 0;
+    return grid.level[gz * gw + gx];
+}
+
+void RL3D_SampleColor(float x, float z, Color *out)
+{
+    if (out) *out = (Color){ 0, 0, 0, 255 };
+    int gx = (int)((x - minX) / cellSize);
+    int gz = (int)((z - minZ) / cellSize);
+    if (!out || gx < 0 || gz < 0 || gx >= gw || gz >= gh) return;
+    int i = gz * gw + gx;
+    out->r = grid.cr[i];
+    out->g = grid.cg[i];
+    out->b = grid.cb[i];
+}
+
 // FASE 5: GI de 1 rebote — cada celda iluminada de la horneada re-emite una
 // fraccion a sus vecinas reusando RLC_Splat (con su LOS: el rebote respeta
 // oclusores) y transportando el COLOR que recibio (color bleeding). Todo en

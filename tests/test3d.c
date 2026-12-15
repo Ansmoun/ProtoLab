@@ -383,6 +383,32 @@ static void test_bake_gi(void)
     RL3D_Shutdown();
 }
 
+static void test_sample_field(void)
+{
+    printf("fase 6: lectura O(1) del campo (RL3D_Sample):\n");
+    RL3D_ClearLights();
+    RL3D_SetLightBudget(RL_MAX_LIGHTS, 0);
+    RL3D_Init(-8, -8, 8, 8, 64, (Color){ 0, 0, 0, 255 });
+
+    RL3D_AddLight((Vector3){ 0, 2, 0 }, 6.0f, (Color){ 255, 60, 40, 255 }, 1.0f);
+    Camera cam = { 0 };
+    RL3D_ApplyShadows(cam);
+    RL3D_ApplyFloor();
+
+    CHECK(RL3D_Sample(0.0f, 0.0f) > 140 && RL3D_Sample(0.0f, 0.0f) < 200,
+          "sample en el centro: caida con la altura de la luz (~168)");
+    CHECK(RL3D_Sample(100.0f, 100.0f) == 0, "sample fuera de la rejilla: 0");
+    Color c;
+    RL3D_SampleColor(0.5f, 0.0f, &c);
+    CHECK(c.r > 150 && c.r > c.g && c.g > c.b,
+          "sample del color: el tinte rojo de la luz emerge");
+    CHECK(RL3D_Sample(0.0f, 0.0f) == RL3D_Sample(0.0f, 0.0f),
+          "sample determinista (misma celda, mismo valor)");
+
+    RL3D_ClearLights();
+    RL3D_Shutdown();
+}
+
 int main(void)
 {
     printf("rlight3d: prueba sin ventana\n");
@@ -395,6 +421,7 @@ int main(void)
     test_vertex_occlusion();
     test_bake_ao();
     test_bake_gi();
+    test_sample_field();
     if (fallos) { printf("\n%d fallos\n", fallos); return 1; }
     printf("\ntodo ok\n");
     return 0;

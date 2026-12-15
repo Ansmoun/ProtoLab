@@ -496,6 +496,11 @@ unsigned char RL3D_DebugStaticCell(int gx, int gz); // SOLO verificacion
   — el rebote respeta oclusores: un pasillo en L recibe luz en el codo sin
   ruta directa. Todo en load-time; el frame no paga nada. Solo suelo
   horneado; las dinámicas no rebotan.
+- **Lectura del campo (FASE 6, O(1)):**
+  `unsigned char RL3D_Sample(float x, float z)` devuelve el nivel cuantizado
+  (0..255) del suelo del ÚLTIMO frame; `RL3D_SampleColor(x, z, &out)` el
+  tinte. Indexan la rejilla que el render ya calcula: gameplay (sigilo,
+  IA, mecánicas de luz) sin tocar el render. Fuera de la rejilla: 0.
 - **AO horneada:** `RL3D_BakeAO(0.7f)` DESPUÉS de `BakeStatics`: sombras
   de contacto de esquinas (muros + columnas talladas) multiplicadas en la
   base horneada UNA vez en load-time — el frame no paga nada. Solo oscurece

@@ -179,16 +179,18 @@ en runtime es literalmente nulo: se hornea.
 **Objetivo de optimización: cerrar el contrato.** Un motor sin números
 publicados no está terminado.
 
-1. **API de lectura del campo.** `RL3D_Sample(x, y, z)` / `RL2D_Sample(x, y)`:
-   lectura O(1) indexando la rejilla ya cuantizada — la API expone el
-   resultado baratísimo que el campo ya calcula.
+1. **API de lectura del campo — COMPLETA en v0.13.0 (3D).**
+   `RL3D_Sample(x, z)` / `RL3D_SampleColor(x, z, &out)`: lectura O(1)
+   indexando la rejilla ya cuantizada (gameplay: sigilo, IA que ve la luz,
+   mecánicas). Verificada pixel-idéntica (goldens 3/3 sin regenerar).
+   `RL2D_Sample` pendiente (el 2D está congelado en v0.4.3).
 2. **API congelada y documentada** (API.md al día) con el coste de cada
-   llamada: qué es O(1), qué es O(luces), qué es load-time only.
-3. **Presupuesto publicado como contrato** en MOTOR.md: ms por subsistema y
-   bytes de memoria, medidos en el Celeron 847, que la v1.0 se compromete a
-   no superar.
-4. **Tests de oro con GPU** como puerta de toda fusión futura.
-5. **Demos 2D/3D como especificación visual** del módulo.
+   llamada: qué es O(1), qué es O(luces), qué es load-time only. — AL DÍA
+3. **Presupuesto publicado como contrato** en MOTOR.md: ms por subsistema
+   medidos en sandbox; **Celeron 847 pendiente del admin** (la v1.0.0
+   espera ese número).
+4. **Tests de oro con GPU** como puerta de toda fusión futura. — ACTIVA
+5. **Demos 2D/3D como especificación visual** del módulo. — EN docs/
 
 ---
 

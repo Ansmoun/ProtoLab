@@ -162,6 +162,12 @@ void RL3D_BakeGI(float strength);
 // SOLO verificacion (tests): nivel estatico horneado de una celda (0..255).
 unsigned char RL3D_DebugStaticCell(int gx, int gz);
 
+// FASE 6: lectura O(1) del campo ya cuantizado (0..255) del ULTIMO frame —
+// la API expone el resultado baratisimo que la rejilla ya calcula: gameplay
+// (sigilo, mecanicas de luz, IA que ve la luz) sin tocar el render.
+unsigned char RL3D_Sample(float x, float z);           // nivel del suelo
+void RL3D_SampleColor(float x, float z, Color *out);   // tinte del campo
+
 // oclusores: huella XZ de un obstaculo (columna, muro) que proyecta sombra
 void RL3D_CarveColumn(float x, float z, float w, float d);
 void RL3D_ClearOccluders(void);
