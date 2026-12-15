@@ -78,3 +78,5 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
   esquina; presupuesto campo 32×32 + textura = 0.0238 ms). Oráculo base
   30/30 en verde.
 - **Dependencia declarada**: `procedural` (API pública; solo este oráculo).
+
+ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Verificación 1: oráculo 30/30 + puente 9/9 re-corridos hoy, en verde. Verificación 2: demo RLSW/Xvfb EXIT 0, brillo=altura verificado píxel a píxel (R=244 esperado), API cotejada contra doc.
