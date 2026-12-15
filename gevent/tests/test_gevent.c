@@ -339,6 +339,23 @@ static void test_triggers(void) {
     CHECK(GEV_Trigger(&largo) == -1);
     GEV_Shutdown();
 
+    /* EmitNow NO alimenta triggers: solo el punto fijo del tick */
+    GEV_Init(NULL);
+    g_counter = 0;
+    GEVTriggerDef te = {0};
+    te.entrada = "ya";
+    te.salida = "despues";
+    CHECK(GEV_Trigger(&te) >= 0);
+    GEV_On("despues", cb_trigger_count, NULL, 0);
+    GEV_EmitNow("ya", NULL, 0);
+    GEV_Tick(0.0f);
+    CHECK(g_counter == 0); /* el trigger no vio el EmitNow */
+    GEV_Emit("ya", NULL, 0);
+    GEV_Tick(0.0f);
+    GEV_Tick(0.0f);
+    CHECK(g_counter == 1); /* por la cola sí */
+    GEV_Shutdown();
+
     /* cadena por triggers: X -> Y -> Z, un paso por tick (Doom) */
     GEV_Init(NULL);
     g_log[0] = '\0';

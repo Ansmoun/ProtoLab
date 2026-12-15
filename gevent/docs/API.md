@@ -103,6 +103,8 @@ uint32_t GEV_TriggerCount(void);
   SIGUIENTE. Cadena X→Y→Z = un eslabón por frame.
 - `ventanaMs > 0`: la ventana se abre con la PRIMERA ocurrencia; si expira
   con contador parcial, la cuenta vuelve a cero (combo perdido).
+- `EmitNow` NO alimenta triggers: solo lo que pasa por el punto fijo del
+  tick cuenta (el escape inmediato no dispara lógica declarativa).
 - Sin acción (`salida == NULL && fn == NULL`): `-1`. Presupuesto:
   `maxTriggers` en `GEVConfig` (0 = 32); agotado = `-1`.
 

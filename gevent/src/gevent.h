@@ -76,7 +76,8 @@ uint32_t GEV_Pending(void);
  * disparar la acción por defecto (EMITIR salida, encadenable) y/o fn".
  * Evaluación determinista en el punto fijo del frame (GEV_Tick), en orden
  * de prioridad descendente y a igualdad FIFO; el evento de salida entra en
- * cola y se despacha en el tick SIGUIENTE (un paso por frame). */
+ * cola y se despacha en el tick SIGUIENTE (un paso por frame). EmitNow NO
+ * alimenta triggers: solo cuenta lo que pasa por el punto fijo. */
 typedef struct GEVTriggerDef {
     const char* entrada; /* evento observado (<= 31 bytes) */
     const char* salida;  /* acción por defecto: emitir este evento
