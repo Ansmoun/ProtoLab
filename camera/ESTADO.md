@@ -65,3 +65,5 @@
 ## Siguiente módulo de la lista ALFA
 
 **Partículas (1)** — según el orden obligatorio (5º de la lista).
+
+ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada hecha y documentada arriba: 38/38, coste 0.00007 ms/tick; demo real EXIT 0, captura verificada

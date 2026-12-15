@@ -89,3 +89,5 @@
 
 
 
+
+ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada hecha y documentada arriba: 35/35 + golden 0 regresiones, coste 0.0034 ms/frame; demo real EXIT 0

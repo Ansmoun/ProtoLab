@@ -63,3 +63,5 @@
 - Re-lectura contra la doc: API usada = API docada; orden canónico y
   presupuestos respetados; dependencia declarada (Telemetría por API).
 
+
+ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada hecha y documentada arriba: 18/18, coste 0.000021 ms/Tick; demo real EXIT 0; GLSL no soportado por RLSW (bloqueo real para shaders)

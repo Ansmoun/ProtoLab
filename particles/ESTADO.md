@@ -59,3 +59,5 @@
 ## Siguiente módulo de la lista ALFA
 
 **IA (11)** — 6º de la lista obligatoria.
+
+ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada hecha y documentada arriba: 92/92, coste 0.0017 ms/Tick; demo real EXIT 0, captura verificada

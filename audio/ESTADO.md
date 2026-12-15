@@ -67,3 +67,5 @@
   (Telemetría por API pública, solo en demo).
 
 
+
+ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada hecha y documentada arriba: 30/30, coste 0.00010 ms/tick; demo real EXIT 0
