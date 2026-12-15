@@ -71,3 +71,19 @@ entre máquinas), cualquier dependencia de coma flotante en el PRNG.
 - **Partículas (1)** / **IA (11)**: sus PRNG internos ya son de la casa;
   el consumidor puede sustituirlos por streams de RLPG (anotado).
 - **Texturas (5)**: un PNG generado con el ruido puede pegarse como decal.
+
+## 6. Semillas legibles (unidad 10) — dos mundos
+
+- Época: los códigos que se copiaban A MANO de las pantallas de shareware
+  y roguelike (mayúsculas, cortos, con guiones); y los códigos de
+  “password” de NES, que empaquetaban estado en caracteres imprimibles
+  pensados para dictado y transcripción.
+- Moderno: alfabeto base32 Crockford (sin I/L/O/U) que elimina las
+  confusiones 0/O y 1/I/L; entero decimal se acepta tal cual (Minecraft);
+  texto libre pasa por FNV-1a 64 (hash barato, determinista, portable).
+- La fusión: la FORMA moderna (hash de texto, código compacto) con la
+  RESTRICCIÓN de época (transcribible a mano, sin ambigüedad visual,
+  acepta mayúsculas/minúsculas y errores de dictado al decodificar).
+- Descartado: hashes criptográficos (coste innecesario), base64 (mezcla
+  mayúsculas/minúsculas y símbolos ambiguos), checksum de validación
+  completo (el roundtrip + alfabeto cerrado ya detecta erratas comunes).

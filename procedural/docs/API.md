@@ -123,3 +123,24 @@ typedef struct RLPG_CavesCfg {
 // out: w*h bytes, 1 = muro, 0 = suelo
 ```
 
+
+## API ampliada (unidad 10: semillas legibles)
+
+```c
+// texto libre -> semilla: entero decimal se usa tal cual; otro texto pasa
+//   por FNV-1a 64; NULL/vacío = semilla por defecto (0x9E3779B97F4A7C15)
+uint64_t RLPG_SeedFromText(const char *text);   // "TALLER-42" ó "20261215"
+
+// semilla -> código compartible: base32 Crockford (sin I/L/O/U) en grupos
+//   5-4-4, 13 chars = 64 bits exactos + guiones; out >= RLPG_SEED_CODE_LEN (16)
+void RLPG_SeedEncode(uint64_t seed, char *out);   // "XXXXX-XXXX-XXXX"
+
+// código -> semilla: acepta minúsculas y las confusiones de dictado
+//   (O->0, I/L->1, U->V); rechaza longitud/alfabeto/NULL con -1; 0 = ok
+int  RLPG_SeedDecode(const char *code, uint64_t *out);
+```
+
+- Roundtrip garantizado: Encode(Decode(code)) == code; Decode(Encode(s)) == s
+  (verificado con 1000 semillas de 64 bits).
+- El código compartido reproduce el MISMO mundo: memcmp de cuevas 48×48
+  idéntico desde la semilla o desde el código.
