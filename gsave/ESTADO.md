@@ -110,7 +110,7 @@ Verificacion 1: oraculo headless completo 94/94 checks ok (golden CRC32 = 0x55EA
 
 **U58 (2026-12-15 04:26 UTC)**: target `asan` (ASAN+UBSAN) añadido al Makefile; oráculo en verde bajo sanitizer: 94/94, sin fugas ni UB.
 
-**U69 (2026-12-15 04:52 UTC) — Fase 3 del roadmap CERRADA**: iteración de
+**U69 (2026-12-15 04:39 UTC) — Fase 3 del roadmap CERRADA**: iteración de
 claves en orden de inserción (`GSv_KeyAt`) + `GSv_Defrag()` (compactación
 de la arena a lo vivo EXACTO, O(bytes) en sitio). Oráculo: **390/390**
 (antes 112; +278 checks: iteración estable al borrar, defrag = suma exacta
