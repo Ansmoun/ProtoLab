@@ -3,7 +3,8 @@
 #   dev.sh        actualizar + compilar demos y binario de pruebas
 #   dev.sh -c     clean antes de compilar
 #   dev.sh -t     ademas correr la prueba sin ventana (make test)
-# Variables: REPO (defecto ~/proyectos/Protolab), RAYLIB_HOME (defecto ~/Descargas/raylib)
+# Variables: REPO (defecto: la carpeta de este script, o sea este modulo),
+# RAYLIB_HOME (defecto ~/Descargas/raylib)
 set -e
 
 clean=0; runtest=0
@@ -16,7 +17,7 @@ for a in "$@"; do
     esac
 done
 
-REPO="${REPO:-$HOME/proyectos/Protolab}"
+REPO="${REPO:-$(cd "$(dirname "$0")" && pwd)}"
 RAYLIB_HOME="${RAYLIB_HOME:-$HOME/Descargas/raylib}"
 
 cd "$REPO"
