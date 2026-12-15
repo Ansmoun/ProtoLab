@@ -73,3 +73,18 @@ Verificacion 1: oraculo 353/353; Resolve (128 anclas en cadena + 128 acoplamient
 
 **U58 (2026-12-15 04:26 UTC)**: target `asan` (ASAN+UBSAN) añadido al Makefile; oráculo en verde bajo sanitizer: 353/353, sin fugas ni UB.
 **U64 (2026-12-15 04:38 UTC)**: `make rlcheck` — validación OPCIONAL permanente contra raylib 6.2 real (rlsw + Xvfb del cuartel): cadena hospedador→ancla hija pintada en ventana real cae a píxel exacto (100,100)+(160,130); con el hospedador girado 90°, el offset (60,30) rota a (−30,60) → canon (70,160), verificado en el frame. No forma parte del oráculo headless.
+
+**U75 (2026-12-15 05:20 UTC) — receta ganchos∩gphys verificada**: la
+composición declarada en README ("una cadena que cuelga es gphys 8 +
+ganchos") pasa de afirmación a evidencia: `tests/test_fisica.c` + targets
+`fisica`/`fisica-asan` (OPCIONALES, fuera del oráculo headless; solo API
+pública de ambos). Escena: carro gphys con ancla "morro" (offset local
+compone bien), acoplamiento RÍGIDO pegado al hueso (dist 1e-4),
+estandarte SMOOTH con retraso visible en frame 10 que SE DISIPA al parar
+el objetivo (<0.05, no se acumula), segundo hospedador alimentado por el
+último eslabón de una cadena de gphys (sigue 1e-4), y NO-INTRUSIÓN: un
+gemelo gphys idéntico simulado sin ganchos queda GP_WorldStateEquals
+(bit a bit) — ganchos es solo lector. **26/26**, ASAN limpio, oráculo
+353/353 intacto, demo 7/7. Lección cazada: los GPBodyDesc reutilizados
+arrastran mass/vx viejos — un gemelo de determinismo exige descriptores
+frescos.

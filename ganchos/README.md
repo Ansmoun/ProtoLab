@@ -127,3 +127,7 @@ muelles subamortiguados). Los padres se declaran ANTES que los hijos: por
 construcción no hay ciclos, pero mover un hospedador no reordena la
 declaración. Quaternions asume unitarios (las matemáticas públicas no
 normalizan). Detalles: docs/MOTOR.md.
+- Receta de composición con gphys (8): `make fisica` / `make fisica-asan`
+  (OPCIONAL, fuera del oráculo headless) — carro y cadena de gphys
+  alimentan hospedadores; rígido exacto, smooth con retraso que se disipa,
+  y un gemelo gphys sin ganchos queda idéntico bit a bit (no intrusión).

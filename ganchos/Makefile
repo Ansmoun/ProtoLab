@@ -32,6 +32,24 @@ asan:
 		tests/test_ganchos.c src/ganchos_core.c -o $(BUILD)/test_ganchos_asan $(LDLIBS)
 	$(BUILD)/test_ganchos_asan
 
+# Receta de composición con gphys (8), OPCIONAL fuera del oráculo headless:
+# solo API pública de ambos módulos (el oráculo de ganchos no depende de él).
+GPHYS_DIR := ../gphys
+
+$(BUILD)/test_fisica: tests/test_fisica.c src/ganchos_core.c src/ganchos.h \
+		$(GPHYS_DIR)/src/gphys_core.c $(GPHYS_DIR)/src/gphys.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -I$(GPHYS_DIR)/src $< src/ganchos_core.c \
+		$(GPHYS_DIR)/src/gphys_core.c -o $@ $(LDLIBS)
+
+fisica: $(BUILD)/test_fisica
+	$(BUILD)/test_fisica
+
+fisica-asan:
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+		-I$(GPHYS_DIR)/src tests/test_fisica.c src/ganchos_core.c \
+		$(GPHYS_DIR)/src/gphys_core.c -o $(BUILD)/test_fisica_asan $(LDLIBS)
+	$(BUILD)/test_fisica_asan
+
 # Verificación OPCIONAL contra raylib REAL (setup del cuartel). Requiere
 # ventana (Xvfb :99). NO forma parte del oráculo headless:
 #   make rlcheck RAYLIB_HOME=/workspace/raylib-src-6 X11ROOT=/workspace/x11root
@@ -48,4 +66,4 @@ rlcheck: | $(BUILD)
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all test demo asan rlcheck clean
+.PHONY: all test demo asan fisica fisica-asan rlcheck clean
