@@ -54,3 +54,18 @@ repeat/haptics, ratón relativo). El orden obligatorio de BRAVO manda pasar a
 **Eventos (10)** — este módulo le da los bordes.
 
 **Bloqueos**: ninguno.
+
+## Verificación DOBLE (orden admin U57, 2026-12-15)
+
+**PRIMERA (headless):** oráculo re-ejecutado: **80/80** + capa raylib contra
+stub **10/10** (`make test`); demo re-ejecutada: **7/7** fases ("EL MANDO SE
+REMAPEA SOLO").
+
+**SEGUNDA (re-lectura contra la doc):** API del header comparada contra
+`docs/API.md` — completa (0 funciones sin doc, verificado por diff
+nombre a nombre); bindings, curvas y perfiles: sin contradicciones. La capa
+raylib quedó validada contra stub (raylib real en el sandbox: ver nota U56
+en gsave/ESTADO.md — InitWindow muere bajo Xvfb+rlsw incluso con el parche
+aplicado a mano; el stub es la vía honesta hasta que el COORD lo resuelva).
+
+**Bloqueos**: ninguno propio.

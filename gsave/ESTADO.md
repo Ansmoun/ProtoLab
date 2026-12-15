@@ -81,3 +81,19 @@ medido (RLE/lz por bloque), o API multi-instancia si el ecosistema lo pide.
 Pendiente del admin: confirmar costes en el Celeron 847.
 
 **Bloqueos**: ninguno.
+
+## Verificación DOBLE (orden admin U57, 2026-12-15)
+
+**PRIMERA (headless):** oráculo re-ejecutado: **94/94** (`make test`); demo
+re-ejecutada: **7/7** fases ("LA PARTIDA SOBREVIVE AL APAGÓN").
+
+**SEGUNDA (re-lectura contra la doc):** API del header comparada contra
+`docs/API.md` — completa (los lectores/escritores del migrador están
+documentados en forma abreviada `GSv_ReadU8/U16/.../Str/Bytes`, verificado
+uno a uno); presupuestos y dependencias: sin contradicciones. Sin salida
+visual por diseño (módulo headless).
+
+**Bloqueos**: ninguno propio. Nota de entorno U56 para el COORD: el parche
+rlsw del setup NO se aplicaba en silencio (`|| true`); aplicado a mano; el
+smoke raylib+Xvfb sigue muriendo en InitWindow (SIGSEGV sin shim xkb,
+cuelgue con él) — reportado en canal [R01].

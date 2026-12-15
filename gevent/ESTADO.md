@@ -49,3 +49,16 @@ consumidor se alimentan de estos eventos; Red (15) exige el determinismo.
 **Configuración (17)**, que se apoya en Guardado (13) ya maduro.
 
 **Bloqueos**: ninguno.
+
+## Verificación DOBLE (orden admin U57, 2026-12-15)
+
+**PRIMERA (headless):** oráculo re-ejecutado: **48/48** (`make test`); demo
+re-ejecutada: **7/7** fases ("EL MUNDO REACCIONA EN ORDEN"), con ginput (12)
+por API pública.
+
+**SEGUNDA (re-lectura contra la doc):** API del header comparada contra
+`docs/API.md` — completa (0 funciones sin doc, verificado por diff); orden
+prioridad+FIFO, presupuesto congelado y cooldown: sin contradicciones con
+el código. Sin salida visual por diseño (módulo headless).
+
+**Bloqueos**: ninguno propio.
