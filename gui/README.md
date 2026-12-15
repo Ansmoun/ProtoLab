@@ -1,0 +1,88 @@
+# gui — módulo 4: Motor de UI con fuentes (BRAVO)
+
+Interfaz de usuario como matemática y estado: jerarquía de widgets con
+layout resoluble en una pasada, entrada inyectable con hit-testing puro,
+9-slice y atlas, layout de texto con métricas inyectables (medir, partir
+por palabras), easing barato con tweens, transiciones entre planos (camino
+PS2), pila de recortes, canvas 3D proyectable y localización por tablas.
+C99 puro, presupuestos fijos, cero malloc tras `GUI_Init`. Dibujar es de la
+capa raylib; este núcleo entrega rects, UVs, líneas de texto y estado.
+
+## API pública (v0.1.0)
+
+```c
+GUI_Init(&cfg); GUI_Shutdown();
+
+/* jerarquía: anclas (fracciones del padre) + offset (px) + pivote */
+GUIDef defs[] = {
+    {"menu",   -1, 0.25f, 0.2f, 0.75f, 0.8f, 0, 0, 0, 0, 0.5f, 0.5f},
+    {"btn_jugar", 0, 0.5f, 0.3f, 0.5f, 0.3f, -60, 0, 60, 28, 0.5f, 0.5f},
+};
+GUI_DefineAll(defs, 2);
+GUI_Resolve(1280, 720);              /* una pasada, padres a hijos */
+
+/* entrada inyectable: sin ventana, probado headless */
+GUI_Pointer(x, y, pressed);
+GUI_Tick(dt);                        /* tweens + hover/click */
+if (GUI_Clicked("btn_jugar")) { /* ... */ }
+
+/* fuentes: métricas tabuladas (la era), TTF real = capa raylib */
+GUI_SetFont(&fuente);                /* anchos por glifo + línea base */
+float ancho = GUI_MeasureText("Play", &alto);
+int n = GUI_WrapText(desc, 100.0f, lines, 8);
+
+/* piezas de la época, matemática pura */
+GUIRect ns[9]; GUI_NineSlice(rect, 12, ns);
+GUIRect uv = GUI_AtlasRect(4, 2, 5);
+float v = GUI_TweenValue(GUI_Tween(400, 0, 0.6f, GUI_EASE_ELASTIC_LITE));
+GUI_PlaneTransform(1, t, &offsetX, &escala);   /* transición PS2 */
+GUI_PushClip(rect); /* ... */ GUI_PopClip();
+GUIVec3 p = GUI_Canvas3DProject(&canvas3d, 50, 50); /* UI sobre un cubo */
+
+/* localización: tablas, cambio de locale en caliente, fallback contado */
+GUI_LocAdd("es", "menu.jugar", "Jugar");
+GUI_LocSet("en");
+const char* s = GUI_Loc("menu.jugar");
+```
+
+## Parametrización
+
+- Presupuestos en Init: `maxWidgets` (0=256), `maxTweens` (0=64),
+  `maxClipDepth` (0=16), `maxLocEntries` (0=256), `locArenaKB` (0=16 KB).
+- Easing: LINEAR, QUAD_IN/OUT, CUBIC_OUT, EXPO_OUT, ELASTIC_LITE.
+- El layout es relativo: mismas fracciones en cualquier resolución.
+
+## Verificación
+
+- Oráculo: `make test` — 374 checks (layout en dos resoluciones, cadena de
+  visibilidad, hit-testing con z-order por declaración, invisible no
+  recibe, 9-slice/atlas, texto con '\n' y palabras que desbordan enteras,
+  curvas de easing en puntos concretos, tweens/done/kill/presupuesto,
+  planos, clips con intersección, canvas 3D ida y vuelta, localización con
+  fallback y faltantes contados). ASAN+UBSAN limpio.
+- Demo: `make demo` — 7/7 fases (menú, dedo simulado, 9-slice, fuentes de
+  la era, elastic, planos PS2, ES/EN + cubo).
+- Coste medido: `GUI_Resolve` 256 widgets = 0.0004 ms (contrato ≤ 0.05);
+  `GUI_WrapText` 512 chars = 0.0005 ms (contrato ≤ 0.02). Margen ~100x.
+
+## Bugs cazados por el oráculo durante la construcción
+
+- `GUI_WrapText` podía colgar INFINITO: al cortar en el último espacio y
+  recortar espacios finales, la línea retrocedía hasta su inicio
+  (`end == lineStart`). Fix: progreso garantizado + los espacios nunca
+  abren línea.
+- Fallback de localización: primero el locale activo, después el PRIMER
+  registro que tenga la clave; sin ninguna, la clave misma con contador.
+
+## Dependencias
+
+- NINGUNA en el núcleo y el oráculo (ni raylib ni otros módulos). Las
+  fuentes van aquí por diseño del módulo: el núcleo consume tablas de
+  métricas; parsear TTF y dibujar glifos es la capa raylib de este módulo
+  (pendiente del desbloqueo rlsw, ver canal [R01]).
+
+## Documentación
+
+- `docs/MOTOR.md` — dos mundos: Dear ImGui/Unity/Canvas × PS2/atlases/
+  9-slice/bitmap fonts; fusión, descartes y coste declarado.
+- `ESTADO.md` — unidades cerradas con evidencia y siguiente paso.
