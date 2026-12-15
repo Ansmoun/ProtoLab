@@ -21,7 +21,7 @@
 #include <string.h>
 #include <math.h>
 
-#define DEMO_VERSION "deform v0.4.0"
+#define DEMO_VERSION "deform v0.5.0"
 #define GW 40
 #define GH 40
 
@@ -41,12 +41,13 @@ static Ray ScreenRay(Camera3D cam, Vector2 mousePos, int width, int height)
 
 int main(int argc, char **argv)
 {
-    int shot = 0, frames = 240, opArg = 0;
+    int shot = 0, frames = 240, opArg = 0, pbdArg = 0;
     const char *shotPath = "/tmp/deform_shot.png";
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--shot") && i + 1 < argc) { shot = 1; shotPath = argv[++i]; }
         else if (!strcmp(argv[i], "--frames") && i + 1 < argc) frames = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--op") && i + 1 < argc) opArg = atoi(argv[++i]) & 3;
+        else if (!strcmp(argv[i], "--pbd")) pbdArg = 1;
     }
 
     RLDF_Init(20261215u);
@@ -62,6 +63,8 @@ int main(int argc, char **argv)
         }
     RLDF_Material metal = RLDF_Metal();
     int plate = RLDF_AddMesh(&verts[0][0], GW*GH, &metal);
+    int pbdOn = 0;
+    if (pbdArg) { RLDF_SetPBD(plate, 0.6f, 4); pbdOn = 1; }
 
     // camara del laboratorio: toma 3D fija con trauma en el golpe
     RLC_Init();
@@ -108,6 +111,10 @@ int main(int argc, char **argv)
         if (IsKeyPressed(KEY_TWO))   { RLDF_Material m = RLDF_Rubber(); RLDF_SetMaterial(plate, &m); matSel = 1; }
         if (IsKeyPressed(KEY_THREE)) { RLDF_Material m = RLDF_Clay();   RLDF_SetMaterial(plate, &m); matSel = 2; }
         if (IsKeyPressed(KEY_SPACE)) RLDF_Squash(plate, 1, 0.6f);
+        if (IsKeyPressed(KEY_B)) {
+            pbdOn = !pbdOn;
+            RLDF_SetPBD(plate, pbdOn ? 0.6f : 0.0f, pbdOn ? 4 : 0);
+        }
         if (IsKeyPressed(KEY_R)) {
             RLDF_Shutdown();
             RLDF_Init(20261215u);
@@ -115,6 +122,7 @@ int main(int argc, char **argv)
             plate = RLDF_AddMesh(&verts[0][0], GW*GH, &metal);
             opSel = 0;
             RLDF_SetOperator(plate, 0);
+            if (pbdOn) RLDF_SetPBD(plate, 0.6f, 4);
         }
         // operadores estilizados: C cicla NONE->BEND->TWIST->WAVE
         if (IsKeyPressed(KEY_C)) {
@@ -217,7 +225,7 @@ int main(int argc, char **argv)
         DrawText(TextFormat("material: %s   op: %s (C)   viento: %s   morph: %s   verts: %d   calidad: %d   hundimiento: %.3f",
                  matNames[matSel], opName, windOn ? "ON" : "calma", morphOn ? "M" : "-", cnt, 3, RLDF_MaxDisplacement(plate)),
                  12, 12, 18, (Color){ 200, 220, 255, 255 });
-        DrawText("CLIC impacto   1/2/3 material   C operador   V viento   M morph   ESPACIO aplastar   R restaurar",
+        DrawText("CLIC impacto  1/2/3 material  C op  V viento  M morph  B pbd  ESPACIO aplastar  R restaurar",
                  12, 34, 16, (Color){ 150, 160, 190, 255 });
         RLTO_Draw();
         EndDrawing();

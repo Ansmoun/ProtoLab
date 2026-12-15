@@ -17,6 +17,13 @@
 
 static int rldf_quality = 3;
 
+#ifndef RLDF_PBD_CONS
+#define RLDF_PBD_CONS 16384   /* 4096 verts x 4 vecinos */
+#endif
+#ifndef RLDF_PBD_K
+#define RLDF_PBD_K 4          /* vecinos por vertice en el reposo */
+#endif
+
 /* estado del viento (global: una brisa por mundo) */
 static float rldf_windDir[3] = { 0, 0, 0 };
 static float rldf_windStr = 0.0f;
@@ -35,6 +42,12 @@ typedef struct RLDF_Mesh {
     int      hasMorph;
     float    morphW;
     RLDF_Material mat;
+    /* solver PBD suave (v0.5): vecinos-K del reposo */
+    int      pbdOn;
+    float    pbdStiff;
+    int      pbdIters;
+    int      consCount;
+    struct { int a, b; float rest; } cons[RLDF_PBD_CONS];
 } RLDF_Mesh;
 
 static RLDF_Mesh g_meshes[RLDF_MAX_MESHES];
@@ -259,6 +272,65 @@ void RLDF_MorphWeight(int meshId, float w) {
     }
 }
 
+/* ---------------- solver PBD suave ---------------------------------- */
+int RLDF_SetPBD(int meshId, float stiffness, int iterations) {
+    if (meshId < 0 || meshId >= rldf_meshCount) return -1;
+    RLDF_Mesh *m = &g_meshes[meshId];
+    if (stiffness <= 0.0f || iterations <= 0) {
+        m->pbdOn = 0;
+        m->consCount = 0;
+        return 0;
+    }
+    if (stiffness > 1.0f) stiffness = 1.0f;
+    if (iterations > 16) iterations = 16;
+    m->pbdStiff = stiffness;
+    m->pbdIters = iterations;
+    /* topologia: K vecinos mas cercanos en el reposo (O(n^2) UNA vez;
+     * insercion por seleccion, sin malloc) */
+    m->consCount = 0;
+    for (int i = 0; i < m->vertCount; i++) {
+        float bd[RLDF_PBD_K];
+        int   bi[RLDF_PBD_K];
+        for (int k = 0; k < RLDF_PBD_K; k++) { bd[k] = 1e30f; bi[k] = -1; }
+        for (int j = 0; j < m->vertCount; j++) {
+            if (j == i) continue;
+            float dx = m->base[j][0]-m->base[i][0];
+            float dy = m->base[j][1]-m->base[i][1];
+            float dz = m->base[j][2]-m->base[i][2];
+            float d = dx*dx + dy*dy + dz*dz;
+            for (int k = 0; k < RLDF_PBD_K; k++) {
+                if (d < bd[k]) {
+                    for (int q = RLDF_PBD_K-1; q > k; q--) {
+                        bd[q] = bd[q-1]; bi[q] = bi[q-1];
+                    }
+                    bd[k] = d; bi[k] = j;
+                    break;
+                }
+            }
+        }
+        for (int k = 0; k < RLDF_PBD_K; k++) {
+            int j = bi[k];
+            if (j < 0 || j <= i) continue;   /* cada arista una vez */
+            if (m->consCount >= RLDF_PBD_CONS) break;
+            float dx = m->base[j][0]-m->base[i][0];
+            float dy = m->base[j][1]-m->base[i][1];
+            float dz = m->base[j][2]-m->base[i][2];
+            m->cons[m->consCount].a = i;
+            m->cons[m->consCount].b = j;
+            m->cons[m->consCount].rest = sqrtf(dx*dx+dy*dy+dz*dz);
+            m->consCount++;
+        }
+    }
+    m->pbdOn = 1;
+    return 0;
+}
+
+int RLDF_PBDConstraints(int meshId) {
+    if (meshId < 0 || meshId >= rldf_meshCount) return -1;
+    const RLDF_Mesh *m = &g_meshes[meshId];
+    return m->pbdOn ? m->consCount : -1;
+}
+
 /* ---------------- tick: la parte elastica vuelve ------------------- */
 void RLDF_Tick(float dt) {
     if (dt <= 0) return;
@@ -293,6 +365,29 @@ void RLDF_Tick(float dt) {
             m->pos[i][1] -= m->elastic[i][1] - ey;
             m->pos[i][2] -= m->elastic[i][2] - ez;
             m->elastic[i][0] = ex; m->elastic[i][1] = ey; m->elastic[i][2] = ez;
+        }
+        /* PBD despues de la recuperacion: cohesion de la forma. Orden
+         * fijo de restricciones (Gauss-Seidel) = determinista. */
+        if (m->pbdOn) {
+            float k = m->pbdStiff;
+            for (int it = 0; it < m->pbdIters; it++) {
+                for (int c = 0; c < m->consCount; c++) {
+                    int a = m->cons[c].a, b = m->cons[c].b;
+                    float dx = m->pos[b][0]-m->pos[a][0];
+                    float dy = m->pos[b][1]-m->pos[a][1];
+                    float dz = m->pos[b][2]-m->pos[a][2];
+                    float d = sqrtf(dx*dx + dy*dy + dz*dz);
+                    if (d < 1e-6f) continue;
+                    float corr = (d - m->cons[c].rest) / d
+                               * 0.5f * k;
+                    m->pos[a][0] += dx * corr;
+                    m->pos[a][1] += dy * corr;
+                    m->pos[a][2] += dz * corr;
+                    m->pos[b][0] -= dx * corr;
+                    m->pos[b][1] -= dy * corr;
+                    m->pos[b][2] -= dz * corr;
+                }
+            }
         }
     }
 }
@@ -341,6 +436,8 @@ void     RLDF_Squash(int id, int ax, float f) { (void)id;(void)ax;(void)f; }
 void     RLDF_SetOperator(int id, const RLDF_OpCfg *c) { (void)id;(void)c; }
 void     RLDF_SetWind(const float dir[3], float st, float gf) { (void)dir;(void)st;(void)gf; }
 int      RLDF_SetMorph(int id, const float *t, int c) { (void)id;(void)t;(void)c; return -1; }
+int      RLDF_SetPBD(int id, float s, int it) { (void)id;(void)s;(void)it; return -1; }
+int      RLDF_PBDConstraints(int id) { (void)id; return -1; }
 void     RLDF_MorphWeight(int id, float w) { (void)id;(void)w; }
 void     RLDF_Tick(float dt) { (void)dt; }
 const float *RLDF_GetVertices(int id, int *c) { (void)id; if(c)*c=0; return 0; }

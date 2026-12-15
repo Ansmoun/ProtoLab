@@ -119,6 +119,24 @@ void     RLDF_SetOperator(int meshId, const RLDF_OpCfg *cfg);
 int      RLDF_SetMorph(int meshId, const float *target, int count);
 void     RLDF_MorphWeight(int meshId, float w);
 
+/* ---- solver PBD suave (v0.5) ------------------------------------------ */
+/* Proyeccion de restricciones de distancia sobre los vecinos-K (4) de
+ * cada vertice EN EL REPOSO (la topologia se construye UNA vez al
+ * activar, O(n^2) de configuracion, sin malloc). Epoca: Jakobsen 2001
+ * (Hitman): Verlet + relajacion Gauss-Seidel de restricciones, pocas
+ * iteraciones. Moderno: PBD/XPBD (Muller 2007, Macklin 2016) — la
+ * correccion de cada restriccion se reparte a mitades y se escala por
+ * stiffness, orden fijo = determinista. Aqui NO integra: es una capa de
+ * cohesion sobre la forma deformada (impactos/viento/operadores/morph
+ * componen antes, PBD suaviza despues en el Tick). Cada Tick aplica
+ * `iterations` pasadas; stiffness en [0,1] = fraccion de correccion por
+ * pasada. Llamar de nuevo re-construye (y stiffness<=0 o iterations<=0
+ * apaga y libera). Devuelve 0 ok, -1 id invalido.
+ * RLDF_PBDConstraints devuelve el numero de restricciones vivas (-1 si
+ * el id es invalido o PBD esta apagado). */
+int      RLDF_SetPBD(int meshId, float stiffness, int iterations);
+int      RLDF_PBDConstraints(int meshId);
+
 /* ---- tick ---------------------------------------------------------- */
 void     RLDF_Tick(float dt);      /* recuperacion elastica + damping */
 

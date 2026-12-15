@@ -135,3 +135,34 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   w=5/w=-3 sin overshoot, NULL quita, composición con impacto 1.4847,
   id/count inválidos rechazados, presupuesto < 0.01 ms) + puente 6/6 +
   ghost OK. ROADMAP: cerrado el punto 3.
+
+## UNIDAD — solver PBD suave (2026-12-15 ~04:29 UTC)
+
+- **Qué**: `RLDF_SetPBD(meshId, stiffness, iterations)` +
+  `RLDF_PBDConstraints(meshId)` — cohesion tipo soft body: restricciones
+  de distancia sobre los 4 vecinos-K de cada vertice EN EL REPOSO
+  (topologia O(n^2) construida UNA vez, sin malloc, 16384 restr max),
+  proyectadas en el Tick tras la recuperacion elastica con
+  Gauss-Seidel de orden fijo (determinista), correccion a mitades
+  escalada por stiffness ∈ [0,1] (tope 16 iteraciones). NO integra: es
+  una capa de cohesion — impactos/viento/operadores/morph componen
+  antes, PBD suaviza despues. Apagable (stiffness/iterations <= 0) y
+  reactivable (reconstruye topologia).
+- **Dos mundos**: epoca = Jakobsen 2001 ("Advanced Character Physics",
+  Hitman): Verlet + relajacion de restricciones con 1-3 pasadas, el
+  estandar de telas en juegos de hardware limitado. Moderno = PBD/XPBD
+  (Muller 2007, Macklin 2016): separacion proyeccion/integracion,
+  correccion repartida y escalada por stiffness. Fusion: la proyeccion
+  barata de la epoca + la formulacion parametrizada moderna; sin
+  integracion (este modulo es cinematico, no motor de fisicas).
+- **Doble pasada**: oraculo 51→63/63 (12 checks nuevos: activacion y
+  conteo de restricciones, hoja en reposo = identidad exacta 0.00e0,
+  cohesion real — desviacion de aristas tras impacto 0.02 sin PBD →
+  0.00 con PBD —, coreografia bit a bit, apagado por stiffness 0 y
+  iterations 0, reactivacion, honestidad de ids, malla 4096 verts con
+  8129 restricciones, presupuesto Tick+PBD = 0.27 ms ≤ 0.5) + puente
+  6/6 + ghost OK. Demo v0.5.0: tecla B / flag --pbd (stiffness 0.6,
+  4 iters); RLSW/Xvfb EXIT 0, captura verificada por pixeles (quirk
+  BGR+flip): escena + HUD con B pbd en la barra de teclas.
+- **ROADMAP Deform**: solo queda el hook de Fisicas (8), bloqueado por
+  dependencia (el modulo no existe; el consumidor hace de puente ya hoy).

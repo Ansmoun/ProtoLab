@@ -27,8 +27,13 @@
    `RLDF_MorphWeight` (lerp base↔target con peso recortado a [0,1];
    re-cooking determinista; impactos componen encima; 4096 verts <
    0.01 ms).
-4. **Solver PBD suave** (unidad grande): restricciones de distancia entre
-   vértices vecinos cuando el material pida soft body de verdad.
+4. ~~**Solver PBD suave**~~ — **HECHO (2026-12-15)**:
+   `RLDF_SetPBD(meshId, stiffness, iterations)` + `RLDF_PBDConstraints`:
+   proyección de restricciones de distancia sobre los 4 vecinos-K del
+   reposo (topología construida una vez, sin malloc), Gauss-Seidel de
+   orden fijo = determinista. Cohesión medida: desviación de aristas
+   tras impacto 0.02 → 0.00; Tick 4096 verts + 16384 restr + 4 iters =
+   0.27 ms.
 5. **Hook de Físicas (8)**: cuando exista, recibir impulso+contacto de su
    API en vez de datos crudos (el consumidor hace de puente ya hoy).
 

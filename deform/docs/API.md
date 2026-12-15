@@ -90,6 +90,27 @@ RLDF_DrawGridLines3D(meshId, gridW, gridH, color);  // wireframe de rejilla viva
 RLDF_DrawImpactMark(point, radius, color);          // anillo de impacto
 ```
 
+## Solver PBD suave (v0.5)
+
+```c
+int RLDF_SetPBD(int meshId, float stiffness, int iterations);
+int RLDF_PBDConstraints(int meshId);
+```
+Proyección de restricciones de distancia sobre los 4 vecinos-K de cada
+vértice EN EL REPOSO (topología construida UNA vez al activar, O(n²) de
+configuración, sin malloc). Época: Jakobsen 2001 (Hitman) — relajación
+Gauss-Seidel con pocas iteraciones. Moderno: PBD/XPBD (Müller 2007,
+Macklin 2016) — corrección repartida a mitades y escalada por
+`stiffness` ∈ [0,1], orden fijo = determinista. NO integra: es una capa
+de COHESIÓN sobre la forma deformada (impactos/viento/operadores/morph
+componen antes; PBD suaviza después, dentro del Tick). Cada Tick aplica
+`iterations` pasadas (tope 16). Llamar de nuevo reconstruye;
+`stiffness <= 0` o `iterations <= 0` apaga. Devuelve 0 ok, -1 id
+inválido. `RLDF_PBDConstraints` = nº de restricciones vivas (-1 apagado/
+id inválido). Cohesión medida: desviación de aristas tras impacto
+0.02 → 0.00; Tick 4096 verts + 16384 restr + 4 iters = 0.27 ms.
+Demo: tecla B / `--pbd`.
+
 ## Contrato
 
 - Impacto + Tick sobre 1024 vértices ≤ 0.05 ms (medido 0.00284 ms).

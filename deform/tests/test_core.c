@@ -552,6 +552,129 @@ int main(void) {
         RLDF_Shutdown();
     }
 
+    /* ---------- PBD suave (v0.5) ---------- */
+    {
+        /* hoja de rejilla 16x16 = 256 verts en el plano XZ */
+        enum { GN = 16, GN2 = GN * GN };
+        static float sheet[GN2 * 3];
+        for (int z = 0; z < GN; z++)
+            for (int x = 0; x < GN; x++) {
+                int i = (z * GN + x) * 3;
+                sheet[i]   = (float)x * 1.0f;
+                sheet[i+1] = 0.0f;
+                sheet[i+2] = (float)z * 1.0f;
+            }
+        RLDF_Material gum = RLDF_Rubber();
+        float dev_sin_pbd = 0.0f, dev_con_pbd = 0.0f;
+
+        /* helper local: desviacion total de longitudes de arista (4-vec) */
+        #define SHEET_DEV()                                            \
+            ({ float dev = 0.0f;                                        \
+               const float *vv = RLDF_GetVertices(id, &(int){0});       \
+               for (int z = 0; z < GN; z++)                             \
+               for (int x = 0; x < GN; x++) {                           \
+                   int i = z * GN + x;                                  \
+                   if (x + 1 < GN) {                                    \
+                       int j = i + 1;                                   \
+                       float dx = vv[j*3]-vv[i*3], dy = vv[j*3+1]-vv[i*3+1], dz = vv[j*3+2]-vv[i*3+2]; \
+                       dev += fabsf(sqrtf(dx*dx+dy*dy+dz*dz) - 1.0f);   \
+                   }                                                    \
+                   if (z + 1 < GN) {                                    \
+                       int j = i + GN;                                  \
+                       float dx = vv[j*3]-vv[i*3], dy = vv[j*3+1]-vv[i*3+1], dz = vv[j*3+2]-vv[i*3+2]; \
+                       dev += fabsf(sqrtf(dx*dx+dy*dy+dz*dz) - 1.0f);   \
+                   }                                                    \
+               } dev; })
+
+        /* 1. sin impacto y con PBD: la hoja en reposo NO se mueve */
+        RLDF_Init(7);
+        int id = RLDF_AddMesh(sheet, GN2, &gum);
+        CHECK(RLDF_SetPBD(id, 0.5f, 4) == 0, "pbd: activacion ok", "");
+        CHECK(RLDF_PBDConstraints(id) > 0, "pbd: restricciones construidas",
+              "%d", RLDF_PBDConstraints(id));
+        for (int i = 0; i < 30; i++) RLDF_Tick(1.0f / 60.0f);
+        float maxd0 = RLDF_MaxDisplacement(id);
+        CHECK(maxd0 < 1e-5f,
+              "pbd: hoja en reposo = identidad (no deriva)", "%.2e", maxd0);
+
+        /* 2. impacto + PBD: la cohesion reduce la desviacion de aristas
+         *    frente al mismo golpe sin PBD */
+        float point[3] = { 7.5f, 0.0f, 7.5f };
+        float dir[3]   = { 0.0f, -1.0f, 0.0f };
+        RLDF_Impact(id, point, dir, 2.0f, 5.0f);
+        for (int i = 0; i < 120; i++) RLDF_Tick(1.0f / 60.0f);
+        dev_con_pbd = SHEET_DEV();
+
+        RLDF_Init(7);
+        int id2 = RLDF_AddMesh(sheet, GN2, &gum);
+        RLDF_Impact(id2, point, dir, 2.0f, 5.0f);
+        for (int i = 0; i < 120; i++) RLDF_Tick(1.0f / 60.0f);
+        dev_sin_pbd = SHEET_DEV();
+        CHECK(dev_con_pbd < dev_sin_pbd,
+              "pbd: cohesion (desviacion de aristas MENOR que sin PBD)",
+              "con=%.2f sin=%.2f", dev_con_pbd, dev_sin_pbd);
+
+        /* determinismo: misma coreografia bit a bit */
+        RLDF_Init(7);
+        int id3 = RLDF_AddMesh(sheet, GN2, &gum);
+        RLDF_SetPBD(id3, 0.5f, 4);
+        RLDF_Impact(id3, point, dir, 2.0f, 5.0f);
+        for (int i = 0; i < 120; i++) RLDF_Tick(1.0f / 60.0f);
+        int cnt = 0;
+        const float *va = RLDF_GetVertices(id, &cnt);
+        int cnt3 = 0;
+        const float *vb = RLDF_GetVertices(id3, &cnt3);
+        int same = cnt == cnt3;
+        for (int i = 0; same && i < cnt * 3; i++)
+            if (va[i] != vb[i]) same = 0;
+        CHECK(same, "pbd: coreografia repetida bit a bit", "");
+
+        /* 3. apagar: stiffness 0 / iterations 0 */
+        CHECK(RLDF_SetPBD(id3, 0.0f, 4) == 0 &&
+              RLDF_PBDConstraints(id3) == -1, "pbd: stiffness 0 apaga", "");
+        CHECK(RLDF_SetPBD(id3, 0.5f, 0) == 0 &&
+              RLDF_PBDConstraints(id3) == -1, "pbd: iterations 0 apaga", "");
+        CHECK(RLDF_SetPBD(id3, 0.5f, 4) == 0 &&
+              RLDF_PBDConstraints(id3) > 0, "pbd: reactivar reconstruye", "");
+
+        /* honestidad: id invalido no crashea */
+        CHECK(RLDF_SetPBD(-1, 0.5f, 4) == -1 &&
+              RLDF_PBDConstraints(-1) == -1 &&
+              RLDF_PBDConstraints(99) == -1, "pbd: id invalido honesto", "");
+
+        /* presupuesto: 4096 verts (rejilla 64x64), 16384 restr, 4 iters
+         * por Tick <= 0.5 ms */
+        RLDF_Init(7);
+        static float big[4096 * 3];
+        for (int z = 0; z < 64; z++)
+            for (int x = 0; x < 64; x++) {
+                int i = (z * 64 + x) * 3;
+                big[i] = (float)x * 0.25f;
+                big[i+1] = 0.0f;
+                big[i+2] = (float)z * 0.25f;
+            }
+        int bid = RLDF_AddMesh(big, 4096, &gum);
+        CHECK(RLDF_SetPBD(bid, 0.5f, 4) == 0, "pbd: malla 4096 activada", "");
+        int nc = RLDF_PBDConstraints(bid);
+        CHECK(nc > 8000 && nc <= 16384,
+              "pbd: 4096 verts -> restricciones en presupuesto (aristas + diagonales de borde)",
+              "%d", nc);
+        struct timespec t0, t1;
+        double best = 1e9;
+        for (int r = 0; r < 5; r++) {
+            clock_gettime(CLOCK_MONOTONIC, &t0);
+            RLDF_Tick(1.0f / 60.0f);
+            clock_gettime(CLOCK_MONOTONIC, &t1);
+            double ms = ((t1.tv_sec-t0.tv_sec)*1e3 + (t1.tv_nsec-t0.tv_nsec)/1e6);
+            if (ms < best) best = ms;
+        }
+        CHECK(best <= 0.5, "presupuesto: Tick 4096 verts + PBD 4 iters <= 0.5 ms",
+              "%.4f ms (min de 5)", best);
+
+        RLDF_Shutdown();
+        #undef SHEET_DEV
+    }
+
     printf("\n== %d PASS / %d FAIL ==\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }
