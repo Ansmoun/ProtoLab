@@ -346,8 +346,16 @@ static void test_coste(void) {
     double t0 = now_ms();
     for (int i = 0; i < REPS; i++) GP_Step(w, 1.0f / 60.0f);
     double ms = (now_ms() - t0) / REPS;
-    printf("     (GP_Step de 128 cuerpos = %.4f ms; contrato <= 0.20)\n", ms);
-    CHECK(ms <= 0.20);
+    /* el contrato de coste es a -O2 nativo: bajo sanitizador el overhead
+     * del instrumento manda (misma escala que gconf) */
+#ifdef __SANITIZE_ADDRESS__
+    const double LIMITE = 2.0;
+#else
+    const double LIMITE = 0.20;
+#endif
+    printf("     (GP_Step de 128 cuerpos = %.4f ms; contrato <= %.2f)\n", ms,
+           LIMITE);
+    CHECK(ms <= LIMITE);
     GP_WorldFree(w);
 }
 
@@ -435,6 +443,111 @@ static void test_links(void) {
     GP_WorldFree(w);
 }
 
+/* ---------------- 13. cajas orientadas (OBB) --------------------------------- */
+
+static void test_orientadas(void) {
+    /* ángulo 0 = camino legacy intacto (toda la suite anterior lo cubre);
+     * aquí: extents envolventes, círculo-vs-rampa exacta, SAT, raycast */
+
+    /* rampa 45°: la bola cae, apoya y DESLIZA cuesta abajo (hacia +x) */
+    GPWorld* w = GP_WorldNew(NULL);
+    GPBodyDesc d = {0};
+    d.shape = GP_SHAPE_BOX;
+    d.type = GP_STATIC;
+    d.hx = 10.0f;
+    d.hy = 0.5f;
+    d.angle = -0.785398f; /* -45°: la cara superior mira arriba-derecha */
+    d.friction = 0.05f;
+    GP_AddBody(w, &d);
+    d.shape = GP_SHAPE_CIRCLE;
+    d.type = GP_DYNAMIC;
+    d.mass = 1.0f;
+    d.hx = 1.0f;
+    d.angle = 0;
+    d.x = 0.0f;
+    d.y = 4.0f;
+    GPBody* bola = GP_AddBody(w, &d);
+    tick(w, 90); /* 1.5 s: cayó (apoya a ~0.73 s) y ya desliza EN la rampa */
+    CHECK(bola->x > 1.0f);   /* avanzó cuesta abajo */
+    CHECK(bola->vx > 0.5f);
+    CHECK(bola->grounded);
+    tick(w, 60); /* sigue deslizando: gana velocidad y baja más */
+    CHECK(bola->x > 4.0f);
+    CHECK(bola->y < 3.0f);
+    GP_WorldFree(w);
+
+    /* raycast contra la rampa girada: normal y distancia EXACTAS */
+    w = GP_WorldNew(NULL);
+    d.shape = GP_SHAPE_BOX;
+    d.type = GP_STATIC;
+    d.hx = 10.0f;
+    d.hy = 1.0f;
+    d.angle = -0.785398f;
+    d.x = 0.0f;
+    d.y = 0.0f;
+    GP_AddBody(w, &d);
+    GPHit hit;
+    uint32_t id = GP_Raycast(w, 0.707107f, 10.0f, 0.0f, -1.0f, 20.0f, &hit);
+    CHECK(id != 0);
+    /* plano de la cara: x + y = 1 (hy·|n|=1): corta la vertical en y=0.293 */
+    CHECK(hit.ny > 0.70f && hit.ny < 0.72f);
+    CHECK(hit.nx > 0.70f && hit.nx < 0.72f);
+    CHECK(hit.dist > 9.29f && hit.dist < 9.30f);
+    GP_WorldFree(w);
+
+    /* SAT de 4 ejes: AABBs que se solapan (0.024 de holgura) pero OBBs
+     * separadas NO tocan; acercada la barra, sí */
+    GPConfig cfg = {0};
+    cfg.gravityY = 0.0f;
+    w = GP_WorldNew(&cfg);
+    d.shape = GP_SHAPE_BOX;
+    d.type = GP_STATIC;
+    d.hx = 0.3f;
+    d.hy = 0.3f;
+    d.angle = 0.0f;
+    d.x = 0.0f;
+    d.y = 0.0f;
+    GP_AddBody(w, &d);
+    d.type = GP_DYNAMIC;
+    d.mass = 1.0f;
+    d.hx = 0.5f;
+    d.hy = 0.1f;
+    d.angle = 0.785398f; /* +45°: barra corta en diagonal */
+    d.x = 0.7f;
+    d.y = 0.7f; /* AABBs se solapan; SAT: separadas */
+    GPBody* b2 = GP_AddBody(w, &d);
+    tick(w, 10);
+    CHECK(b2->x == 0.7f && b2->y == 0.7f); /* sin contacto: quieto exacto */
+    CHECK(!b2->grounded);
+    b2->x = 0.6f;
+    b2->y = 0.6f;       /* ahora se hunde 0.075 (> slop): el bias empuja */
+    tick(w, 10);
+    CHECK(b2->x > 0.61f); /* normal (0.7, 0.7): fuera hacia arriba-derecha */
+    CHECK(b2->y > 0.6f);  /* y también ganó altura: el empuje es en diagonal */
+    GP_WorldFree(w);
+
+    /* determinismo con rotación: misma construcción = mismo estado */
+    GPConfig cd = {0};
+    cd.gravityY = -10.0f;
+    GPWorld* wa = GP_WorldNew(&cd);
+    GPWorld* wb = GP_WorldNew(&cd);
+    d.shape = GP_SHAPE_BOX;
+    d.type = GP_DYNAMIC;
+    d.mass = 1.0f;
+    d.hx = 1.0f;
+    d.hy = 0.5f;
+    d.angle = 0.3f;
+    d.x = 0.0f;
+    d.y = 6.0f;
+    GP_AddBody(wa, &d);
+    GP_AddBody(wb, &d);
+    tick(wa, 30);
+    tick(wb, 30);
+    CHECK(GP_WorldStateEquals(wa, wb));
+    GP_WorldFree(wa);
+    GP_WorldFree(wb);
+}
+
 int main(void) {
     printf("== %s — oráculo ==\n\n", GPHYS_VERSION);
     test_ciclo();
@@ -450,6 +563,7 @@ int main(void) {
     test_coste();
     test_remove_vivo();
     test_links();
+    test_orientadas();
     printf("\ngphys oráculo: %d pasan, %d fallan\n", g_total - g_fallan,
            g_fallan);
     return g_fallan ? 1 : 0;

@@ -94,6 +94,17 @@ GPBody* GP_AddBody(GPWorld* w, const GPBodyDesc* d) {
     b->vy = d->vy;
     b->hx = d->hx;
     b->hy = d->shape == GP_SHAPE_BOX ? d->hy : d->hx;
+    b->angle = d->shape == GP_SHAPE_BOX ? d->angle : 0.0f;
+    /* AABB envolvente en mundo: se calcula UNA vez (hx/hy/angle no
+     * cambian en vuelo) y alimenta broadphase y rechazo del narrowphase */
+    if (b->shape == GP_SHAPE_BOX && b->angle != 0.0f) {
+        float c = fabsf(cosf(b->angle)), s = fabsf(sinf(b->angle));
+        b->exW = c * b->hx + s * b->hy;
+        b->eyW = s * b->hx + c * b->hy;
+    } else {
+        b->exW = b->hx;
+        b->eyW = b->hy;
+    }
     b->invMass = (d->type == GP_DYNAMIC && d->mass > 0) ? 1.0f / d->mass : 0.0f;
     b->restitution = d->restitution < 0 ? 0 : (d->restitution > 1 ? 1 : d->restitution);
     b->friction = d->friction < 0 ? 0 : (d->friction > 1 ? 1 : d->friction);
@@ -174,13 +185,114 @@ bool GP_WorldStateEquals(const GPWorld* a, const GPWorld* b) {
 
 /* ---------------- narrowphase ------------------------------------------------ */
 
+
+/* círculo vs caja POSIBLEMENTE GIRADA (a = círculo, b = caja): el círculo
+ * se lleva al espacio LOCAL de la caja (rotación inversa), clamp al
+ * rectángulo y distancia; la normal vuelve rotada al mundo. Exacto en
+ * aristas y vértices (el circle-vs-OBB de los motores modernos, no el
+ * "círculo como AABB" de la era). Normal de a hacia b, como siempre. */
+static bool circle_box_rot(const GPBody* a, const GPBody* b, float* nx,
+                           float* ny, float* pen) {
+    float c = cosf(b->angle), s = sinf(b->angle);
+    float dx = a->x - b->x, dy = a->y - b->y;
+    float lx = c * dx + s * dy; /* centro del círculo en local */
+    float ly = -s * dx + c * dy;
+    float px = lx < -b->hx ? -b->hx : (lx > b->hx ? b->hx : lx);
+    float py = ly < -b->hy ? -b->hy : (ly > b->hy ? b->hy : ly);
+    float ddx = lx - px, ddy = ly - py; /* del punto más cercano al círculo */
+    float d2 = ddx * ddx + ddy * ddy;
+    float r = a->hx;
+    if (d2 > 1e-12f) {
+        float d = sqrtf(d2);
+        if (d >= r) return false;
+        float nlx = -ddx / d, nly = -ddy / d; /* del círculo HACIA la caja */
+        *nx = c * nlx - s * nly;              /* de vuelta al mundo */
+        *ny = s * nlx + c * nly;
+        *pen = r - d;
+        return true;
+    }
+    /* centro del círculo DENTRO de la caja: sale por el eje local de
+     * menor solape, misma semántica que la caja sin girar */
+    float oxl = b->hx + r - (lx < 0 ? -lx : lx);
+    float oyl = b->hy + r - (ly < 0 ? -ly : ly);
+    if (oxl < oyl) {
+        float sg = lx >= 0 ? -1.0f : 1.0f; /* del círculo hacia la caja */
+        *nx = c * sg;
+        *ny = s * sg;
+        *pen = oxl;
+    } else {
+        float sg = ly >= 0 ? -1.0f : 1.0f;
+        *nx = -s * sg;
+        *ny = c * sg;
+        *pen = oyl;
+    }
+    return true;
+}
+
+/* caja vs caja, ambas POSIBLEMENTE GIRADAS: SAT de 4 ejes (los dos ejes
+ * locales de cada caja proyectados al mundo). Normal por el eje de MENOR
+ * penetración, de a hacia b. Con ángulo 0 en ambas degenera en el AABB
+ * de menor penetración (el camino sin rotar no pasa por aquí). */
+static bool box_box_sat(const GPBody* a, const GPBody* b, float* nx,
+                        float* ny, float* pen) {
+    float ca = cosf(a->angle), sa = sinf(a->angle);
+    float cb = cosf(b->angle), sb = sinf(b->angle);
+    float axes[4][2] = {
+        {ca, sa}, {-sa, ca}, /* ejes locales de a, en mundo */
+        {cb, sb}, {-sb, cb}  /* ejes locales de b, en mundo */
+    };
+    float dx = b->x - a->x, dy = b->y - a->y;
+    float best = 1e30f;
+    float bnx = 0, bny = 0;
+    for (int k = 0; k < 4; k++) {
+        float ax = axes[k][0], ay = axes[k][1];
+        float dist = dx * ax + dy * ay;
+        float ra = a->hx * fabsf(ca * ax + sa * ay) +
+                   a->hy * fabsf(-sa * ax + ca * ay);
+        float rb = b->hx * fabsf(cb * ax + sb * ay) +
+                   b->hy * fabsf(-sb * ax + cb * ay);
+        float overlap = ra + rb - fabsf(dist);
+        if (overlap <= 0) return false;
+        if (overlap < best) {
+            best = overlap;
+            float sg = dist >= 0 ? 1.0f : -1.0f;
+            bnx = ax * sg;
+            bny = ay * sg;
+        }
+    }
+    *nx = bnx;
+    *ny = bny;
+    *pen = best;
+    return true;
+}
+
 static bool narrow(const GPBody* a, const GPBody* b, float* nx, float* ny,
                    float* pen) {
-    /* AABB rápido antes de cualquier matemática de formas */
-    float ox = (a->hx + b->hx) - fabsf(b->x - a->x);
+    /* AABB rápido antes de cualquier matemática de formas (extentos de
+     * mundo cacheados en AddBody: cajas giradas incluidas) */
+    float ox = (a->exW + b->exW) - fabsf(b->x - a->x);
     if (ox <= 0) return false;
-    float oy = (a->hy + b->hy) - fabsf(b->y - a->y);
+    float oy = (a->eyW + b->eyW) - fabsf(b->y - a->y);
     if (oy <= 0) return false;
+
+    bool rotA = a->shape == GP_SHAPE_BOX && a->angle != 0.0f;
+    bool rotB = b->shape == GP_SHAPE_BOX && b->angle != 0.0f;
+
+    if (rotA || rotB) {
+        /* con rotación: círculo se resuelve en el espacio LOCAL de la caja
+         * (clamp + distancia, la normal vuelve rotada); caja-caja por SAT
+         * de 4 ejes (los dos de cada caja). Normal siempre de a hacia b. */
+        if (a->shape == GP_SHAPE_CIRCLE) return circle_box_rot(a, b, nx, ny, pen);
+        if (b->shape == GP_SHAPE_CIRCLE) {
+            float rnx, rny, p;
+            if (!circle_box_rot(b, a, &rnx, &rny, &p)) return false;
+            *nx = -rnx;
+            *ny = -rny;
+            *pen = p;
+            return true;
+        }
+        return box_box_sat(a, b, nx, ny, pen);
+    }
 
     if (a->shape == GP_SHAPE_CIRCLE && b->shape == GP_SHAPE_CIRCLE) {
         float dx = b->x - a->x, dy = b->y - a->y;
@@ -247,7 +359,7 @@ static bool narrow(const GPBody* a, const GPBody* b, float* nx, float* ny,
 
 /* ---------------- broadphase: sweep-and-prune en X ---------------------------- */
 
-static float left_of(const GPBody* b) { return b->x - b->hx; }
+static float left_of(const GPBody* b) { return b->x - b->exW; }
 
 static void build_order(GPWorld* w) {
     for (uint32_t i = 0; i < w->count; i++) w->order[i] = i;
@@ -274,7 +386,7 @@ static void collide(GPWorld* w) {
         const GPBody* a = &w->bodies[w->order[i]];
         for (uint32_t j = i + 1; j < w->count; j++) {
             const GPBody* b = &w->bodies[w->order[j]];
-            if (b->x - b->hx > a->x + a->hx) break; /* sweep: nada más a la dcha */
+            if (b->x - b->exW > a->x + a->exW) break; /* sweep: nada más a la dcha */
             if (!layer_match(a, b)) continue;
             if (a->invMass == 0 && b->invMass == 0) continue;
             if (w->contactCount >= w->cfg.maxContacts) return;
@@ -441,6 +553,20 @@ uint32_t GP_Raycast(GPWorld* w, float ox, float oy, float dx, float dy,
             if (ok) {
                 nx = (ox + dx * t - b->x) / b->hx;
                 ny = (oy + dy * t - b->y) / b->hx;
+            }
+        } else if (b->angle != 0.0f) {
+            /* caja girada: rayo al espacio local, AABB local, normal de
+             * vuelta al mundo (la rotación conserva distancias: t vale) */
+            float c = cosf(b->angle), s = sinf(b->angle);
+            float mx = ox - b->x, my = oy - b->y;
+            float lox = c * mx + s * my, loy = -s * mx + c * my;
+            float ldx = c * dx + s * dy, ldy = -s * dx + c * dy;
+            float lnx, lny;
+            ok = ray_box(lox, loy, ldx, ldy, 0.0f, 0.0f, b->hx, b->hy, &t,
+                         &lnx, &lny);
+            if (ok) {
+                nx = c * lnx - s * lny;
+                ny = s * lnx + c * lny;
             }
         } else {
             ok = ray_box(ox, oy, dx, dy, b->x, b->y, b->hx, b->hy, &t, &nx,

@@ -120,3 +120,29 @@ dependencias de build que nunca llegaron a compilar limpio: lección inversa —
 el núcleo aquí es C99 sin dependencias y con presupuestos explícitos; si un
 día se integra Bullet real, será DETRÁS de esta API, como transporte
 alternativo, igual que gnet aísla el socket.
+
+## 9. Cajas orientadas (U72, v0.2): la rotación que la era no simulaba
+
+**Mundo moderno (Box2D/Chipmunk):** los cuerpos tienen transform completo
+con rotación; el narrowphase trabaja en espacio local (clamp del círculo al
+OBB, SAT de ejes para caja-caja) y el broadphase usa el AABB envolvente del
+cuerpo girado.
+
+**Mundo de la era:** colisión = AABB contra AABB; la "rotación" se horneaba
+en el sprite y la colisión seguía siendo una caja; donde hacía falta una
+rampa se usaban escalones o sectores con normal fija (build engine).
+
+**Fusión adoptada:** la rotación entra como PROPIEDAD del cuerpo
+(`GPBodyDesc.angle`, fija tras `AddBody`), no como dinámica: sin velocidad
+angular, sin torsión, sin parejas de inercia — el determinismo al float del
+replay no se toca. Dentro: circle-vs-OBB exacto (clamp en local, normal
+rotada de vuelta), caja-caja por SAT de 4 ejes y raycast transformado al
+local (la rotación conserva distancias: t no cambia). El broadphase ordena
+por el AABB envolvente cacheado (`exW/eyW`, calculado UNA vez en AddBody:
+cero cos/sin en el camino caliente). Con `angle = 0` el código ejecuta el
+mismo camino matemático de siempre.
+
+**Descartado:** integrar Box2D como dependencia (lección LaneTK §8);
+cuerpos con rotación dinámica (rompe el contrato de determinismo barato que
+gnet consume); SAT de 6+ ejes con polígonos convexos genéricos (presupuesto:
+2D de plataformas y top-down, no escena de físicas general).

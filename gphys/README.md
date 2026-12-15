@@ -80,26 +80,36 @@ está en "En 10 líneas". Resto de la superficie (referencia canónica:
 | `GP_RemoveBody` | retira un cuerpo (swap-remove: los ids de otros no cambian) |
 | `GP_BodyCount` | cuerpos vivos en el mundo |
 | `GP_LinkCount` | restricciones de distancia activas |
-| `GP_Raycast` | rayo contra círculos y cajas: primer golpe con punto, normal y distancia |
+| `GP_Raycast` | rayo contra círculos y cajas (giradas incluidas): primer golpe con punto, normal y distancia |
+| `GPBodyDesc.angle` | rotación de la caja en radianes (0 = AABB): propiedad del cuerpo, no dinámica |
+| `GP_WorldCfg` | configuración efectiva del mundo |
 
 ## Garantías (verificadas por el oráculo)
 
 DETERMINISMO: la misma secuencia de `GP_Step` sobre dos mundos creados
-igual produce el mismo estado al float (`GP_WorldStateEquals`, 51 checks).
-Paso fijo con acumulador y tope de substeps (sin espiral de la muerte).
-Solver de impulsos con Baumgarte: sin hundimiento en reposo; restitución
-coherente. Broadphase por grid con celda parametrizable; capas por bits
-(layer/mask AND mutuo). `grounded` solo con normal "desde abajo". Raycast
-círculo/caja con punto, normal y distancia del primer golpe. Links de
-distancia estilo Verlet/PBD: una cadena de 7 con latigazo sigue colgada sin
-estirarse (demo 9/9). Coste: `GP_Step` de 128 cuerpos = 0.0143 ms
-(contrato <= 0.20). ASAN+UBSAN limpio (U58).
+igual produce el mismo estado al float (`GP_WorldStateEquals`, 65 checks,
+con rotación incluida). Paso fijo con acumulador y tope de substeps (sin
+espiral de la muerte). Solver de impulsos con Baumgarte: sin hundimiento
+en reposo; restitución coherente. Broadphase por grid con celda
+parametrizable; capas por bits (layer/mask AND mutuo). `grounded` solo
+con normal "desde abajo". Raycast círculo/caja con punto, normal y
+distancia del primer golpe. Cajas orientadas: círculo-vs-OBB exacto en
+aristas y vértices (clamp en espacio local), caja-caja por SAT de 4 ejes,
+raycast transformado al local; el camino `angle = 0` es el mismo de
+siempre (bit a bit). Bola que cae sobre una rampa a 45° apoya y desliza
+cuesta abajo con `grounded` en verde. Links de distancia estilo
+Verlet/PBD: una cadena de 7 con latigazo sigue colgada sin estirarse
+(demo 9/9). Coste: `GP_Step` de 128 cuerpos = 0.0138 ms (contrato
+<= 0.20; los extents envolventes se cachean en `AddBody`). ASAN+UBSAN
+limpio (U58).
 
 ## Límites honestos (v0.2)
 
-Solo 2D, círculos y cajas AABB (sin rotación de cuerpos ni polígonos: el
-replay determinista de la era se paga así). Sin fricción rodante ni
-physique de vehículos (curvas arcade: capa del proyecto sobre `GP_LinkAdd`
-y velocidades). Sin continuo (túneles a velocidades extremas: substeps y
+Solo 2D, círculos y cajas (la caja gira: `angle` es propiedad del cuerpo,
+para rampas/muros/pinball — NO hay velocidad angular ni respuesta de
+torsión: el replay determinista de la era se paga así). Sin polígonos
+convexos genéricos ni OBB 3D. Sin fricción rodante ni physique de
+vehículos (curvas arcade: capa del proyecto sobre `GP_LinkAdd` y
+velocidades). Sin continuo (túneles a velocidades extremas: substeps y
 tamaños de cuerpo lo atenúan). Sin sleeping (128 cuerpos caben en el
 presupuesto). Detalles: docs/MOTOR.md §6-§7.

@@ -17,7 +17,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define GPHYS_VERSION "gphys v0.1.0"
+#define GPHYS_VERSION "gphys v0.2.0"
 
 /* ---------------- presupuestos (0 = defecto) ------------------------------ */
 
@@ -47,6 +47,10 @@ typedef struct GPBodyDesc {
     float x, y;          /* centro */
     float vx, vy;        /* velocidad inicial */
     float hx, hy;        /* caja: semiancho/alto; círculo: hx = radio */
+    float angle;         /* caja: rotación en radianes (0 = AABB tal cual).
+                          * Es PROPIEDAD del cuerpo (rampas, muros, pinball),
+                          * no dinámica: sin velocidad angular. Círculos la
+                          * ignoran. */
     float mass;          /* 0 = masa infinita (estático/cinemático) */
     float restitution;   /* 0 = plastilina, 1 = superball */
     float friction;      /* 0 = hielo, 1 = goma */
@@ -60,6 +64,9 @@ typedef struct GPBody {
     GPBodyType type;
     float x, y, vx, vy;
     float hx, hy;
+    float angle;         /* rotación de la caja en radianes (0 = AABB) */
+    float exW, eyW;      /* semi-extentos del AABB envolvente en mundo
+                          * (derivados de hx/hy/angle en AddBody: lectura) */
     float invMass;
     float restitution, friction;
     uint32_t layer, mask;
