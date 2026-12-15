@@ -1,0 +1,75 @@
+# ProtoLab — gsave (módulo 13: Guardado de datos)
+
+Contenedor de guardado con garantías para raylib y para cualquier proyecto
+del ecosistema: **atómico** (sobrevive al corte de luz), **íntegro** (CRC32
+de archivo completo), **versionado** (migraciones declarativas). Un solo
+contenedor con dos usos: clave-valor tipado (configuración y datos globales,
+lo que consumirá el módulo 17) y bloques binarios opacos con versión
+(partidas, economía, campeonatos).
+
+C99 puro, **sin raylib ni dependencias**: vive fuera del render, funciona
+igual en 2D, 3D y herramientas de consola. Reciclable = extraíble: copia la
+carpeta y usa `src/gsave.h`.
+
+```
+src/gsave.h            API pública completa (ciclo, KV, bloques, migraciones)
+src/gsave_core.c       núcleo: contenedor binario, CRC32, atómica, arena de
+                       presupuestos fijos, cadena de migraciones
+demo/demo_save.c       demo "la partida que sobrevive al apagón" (7 fases,
+                       sin ventana: el guardado no es visual)
+tests/test_gsave.c     ORÁCULO: 83 checks + golden determinista del formato
+tests/golden.sh        golden del formato: ver / regenerar a propósito
+docs/MOTOR.md          qué ES el guardado aquí: fusión de los dos mundos
+docs/API.md            referencia completa + recetas + errores comunes
+ESTADO.md              log por versión (qué / por qué / evidencia)
+```
+
+## En 10 líneas
+
+```c
+GSvConfig cfg = { .path = "partida.bin", .integrity = GSV_INTEGRITY_MIRROR };
+GSv_Init(&cfg);
+if (GSv_Load() != GSV_OK) { /* primera partida */ }
+
+GSv_SetInt("nivel", 7);
+GSv_SetString("jugador", "BRAVO");
+GSv_PutBlock("progreso", 2, &progreso, sizeof progreso);
+
+GSv_Commit();                              // atómica: tmp -> rename (+ espejo)
+GSv_Tick(GetFrameTime());                  // autosave por presupuesto
+GSv_Shutdown();
+```
+
+Referencia completa y recetas: [docs/API.md](docs/API.md). Diseño y fusión
+de los dos mundos: [docs/MOTOR.md](docs/MOTOR.md).
+
+## Compilar y verificar
+
+```sh
+make test      # oráculo: 83 checks + golden determinista (debe estar verde)
+make demo      # demo de 7 fases; sale 0 solo si TODO pasó
+```
+
+## Garantías (verificadas por el oráculo)
+
+- **Atómica**: `Commit` escribe a `.tmp` (fsync opcional) y renombra; nunca
+  queda un archivo a medias presentándose como válido.
+- **Espejo estilo memory card PSX**: la copia buena anterior vive en
+  `.bak` (por doble renombre, cero copias por commit); si el principal
+  falta o está podrido, `Load` recupera y repara solo, contándolo en
+  `recoveries`.
+- **Detección de corrupción**: magic + versión de formato + CRC32 de
+  archivo completo + validación estricta de límites aunque el CRC diga que
+  está bien.
+- **Migraciones**: el bloque viejo se transforma al cargar con migradores
+  registrados (`v1 -> v2 -> v3`), nunca se descarta; un migrador que falla
+  deja el bloque en su versión.
+- **Presupuestos de época**: pool de entradas + arena de datos de tamaño
+  fijo (parametrizables); pasarse es un error explícito, no un crecimiento
+  silencioso. `Tick` con flag limpio: coste cero.
+
+## Límites honestos (v0.1)
+
+Sin compresión, sin cifrado, sin firma; un contenedor = un dueño (sin
+hilos); la arena no se compacta hasta el próximo `Init`/`Load`; nombres
+case-sensitive ≤ 31 bytes. Detalles y porqués: docs/MOTOR.md §6.
