@@ -72,3 +72,29 @@ rebuild de 16 chunks (128×128, size 32) = 0.066 ms.
 - Determinista: mismos datos → misma malla / ruta (memcmp = 0).
 - `-DRLR3_DISABLED` compila fuera con stubs vacíos.
 - `RLR3_SetQuality(0..3)` reservado (el escalón real es el LOD).
+
+## Índices de triángulos (v0.2)
+
+```c
+int RLR3_MeshIndices(int meshId, const uint32_t **out);  // nº de índices
+```
+
+- 3 índices por triángulo, 2 tris por celda, winding CCW visto desde +Y.
+- Cobertura completa sin islas; se REGENERA con `SetLOD` (los buffers
+  vivos cambian: re-obtener el puntero tras cada SetLOD).
+- La malla queda lista para Draw con material del consumidor (raylib
+  rlgl o cualquier index buffer de GPU). Rebuild 32×32 con índices =
+  0.006 ms.
+
+## Columnas voxel (Comanche) (v0.3)
+
+```c
+void RLR3_VoxelRender(int meshId, uint8_t *out, int w, int h,
+                      float camX, float camZ, float camH,
+                      float pitch, float fov);
+```
+
+- Render Software por columnas sobre la malla del módulo (h<=400),
+  paleta por altura, determinista bit a bit. `camH` en unidades de
+  mundo; `pitch` en pantalla (píxeles); `fov` en radianes.
+- Útil como ruta 100% CPU (sin GL) para thumbnails y pruebas headless.

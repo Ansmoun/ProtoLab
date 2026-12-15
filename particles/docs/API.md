@@ -71,3 +71,27 @@ billboard/textura el (el nucleo no sabe de blending ni de sprites).
 4. **`SetEmitterPos` pisa la posicion cada frame**: si mueves un emisor por
    frame, recuerda TODAS las componentes (x incluida), no solo el interruptor.
 5. `RLPT_MoveShot`-style no-ops: ids invalidos son no-op seguros (testeados).
+
+## Emisores: edición en vivo (v0.2)
+
+```c
+void  RLPT_RemoveEmitter(int id);                    // swap-with-last
+void  RLPT_SetEmitterPos(int id, const float pos[3]); // pisa la pos CADA frame
+int   RLPT_EmitterCount(void);
+```
+
+- `RemoveEmitter` invalida ids por swap: re-declarar o re-obtener ids después.
+- `SetEmitterPos` es para emisores que se MUEVEN cada frame (cohetes,
+  monsters); un emisor estático no necesita llamarla.
+
+## Lectura fina y presupuesto (v0.2)
+
+```c
+float RLPT_ParticleT(const RLPT_Particle *p);  // edad normalizada 0..1
+void  RLPT_SetDropped(int on);   // telemetría propia: cuenta descartes
+```
+
+- `ParticleT` alimenta curvas del consumidor (fade/scale custom) sin
+  recalcular la edad.
+- `SetDropped(1)`: con Telemetría conectada, los descartes por techo se
+  cuentan en su propio canal (ver cuánto recorta tu presupuesto REAL).
