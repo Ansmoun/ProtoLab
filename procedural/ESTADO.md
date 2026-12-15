@@ -74,3 +74,13 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
   = **0.1208 ms** (< 1 ms de presupuesto).
 - **Dependencia declarada**: `representa3d` (API pública, compilación
   por fuentes, sin copiar código interno).
+
+### Unidad 3, ampliación — puente mazo → ruta 3D (2026-12-15)
+
+- **Qué**: el oráculo puente extiende el triple puente mazo+ruido→ruta:
+  `RLPG_DungeonGen` + `RLPG_DungeonConnected` + campo fBm dan waypoints
+  (centros de sala, altura muestreada) para `RLR3_AddRoute`.
+- **Evidencia**: puente completo **23/23 PASS** (8 salas, mazo
+  determinista y conectado, ruta de 256 puntos que pasa por primer y
+  último waypoint, determinismo bit a bit). Presupuesto actualizado:
+  campo 64×64 + terreno = 0.1431 ms.
