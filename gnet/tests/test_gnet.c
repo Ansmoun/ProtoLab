@@ -339,6 +339,34 @@ static void test_coste(void) {
     GNET_PeerFree(b);
 }
 
+/* transporte custom por vtable: el núcleo no sabe qué es el cable */
+static void custom_send(void* ctx, const uint8_t* data, uint32_t len) {
+    GNET_Inject((GNETPeer*)ctx, data, len);
+}
+
+static void test_transporte_custom(void) {
+    GNETPeer* a = GNET_PeerNew(NULL);
+    GNETPeer* b = GNET_PeerNew(NULL);
+    CHECK(a && b);
+    GNETTransport ta = {b, custom_send};
+    GNETTransport tb = {a, custom_send};
+    GNET_SetTransport(a, ta);
+    GNET_SetTransport(b, tb);
+    CHECK(GNET_LinkUp(a) && GNET_LinkUp(b));
+    CHECK(GNET_SendReliable(a, "hola", 5) == GNET_OK);
+    tick_n(a, b, 3);
+    uint8_t buf[32];
+    int n = GNET_ReceiveReliable(b, buf, sizeof buf);
+    CHECK(n == 5 && memcmp(buf, "hola", 5) == 0);
+
+    GNET_Unlink(a);
+    GNET_Unlink(b);
+    CHECK(!GNET_LinkUp(a));
+    CHECK(GNET_SendReliable(a, "x", 1) == GNET_ERR_LINK);
+    GNET_PeerFree(a);
+    GNET_PeerFree(b);
+}
+
 int main(void) {
     printf("== gnet %s — oráculo ==\n\n", GNET_VERSION);
     test_ciclo();
@@ -347,6 +375,7 @@ int main(void) {
     test_corte_y_reconexion();
     test_eventos();
     test_lockstep();
+    test_transporte_custom();
     test_coste();
     printf("\ngnet oráculo: %d pasan, %d fallan\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;
