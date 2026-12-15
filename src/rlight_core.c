@@ -79,15 +79,26 @@ void RLC_InitGrid(RLGrid *g, int w, int h)
     g->occ = (unsigned char *)calloc(w * h, 1);
     g->vis = (unsigned char *)calloc(w * h, 1);
     g->visB = (unsigned char *)calloc(w * h, 1);
+    g->blkW = (w + 15) / 16;
+    g->blkH = (h + 15) / 16;
+    g->occBlk = (unsigned char *)calloc(g->blkW * g->blkH, 1);
+    g->vcache = (RLCVisCache *)calloc(RL_MAX_LIGHTS, sizeof(RLCVisCache));
     g->hasOcc = 0;
+    g->occStamp = 0;
     g->decay = 0;
 }
 
 void RLC_FreeGrid(RLGrid *g)
 {
     free(g->level); free(g->cr); free(g->cg); free(g->cb);
-    free(g->occ); free(g->vis); free(g->visB);
+    free(g->occ); free(g->vis); free(g->visB); free(g->occBlk);
+    if (g->vcache) {
+        for (int i = 0; i < RL_MAX_LIGHTS; i++) free(g->vcache[i].plane);
+        free(g->vcache);
+    }
     g->level = g->cr = g->cg = g->cb = g->occ = g->vis = g->visB = 0;
+    g->occBlk = 0;
+    g->vcache = 0;
 }
 
 static void decay_plane(unsigned char *p, int n, int decay)
@@ -112,14 +123,25 @@ void RLC_Frame(RLGrid *g)
 void RLC_SetOcc(RLGrid *g, int cx, int cy, int value)
 {
     if (cx < 0 || cy < 0 || cx >= g->w || cy >= g->h) return;
-    g->occ[cy * g->w + cx] = (unsigned char)(value ? 255 : 0);
-    if (value) g->hasOcc = 1;
+    int i = cy * g->w + cx;
+    unsigned char prev = g->occ[i];
+    g->occ[i] = (unsigned char)(value ? 255 : 0);
+    if (!prev && value) g->hasOcc = 1;
+    g->occStamp++;
+    for (int k = 0; k < RL_MAX_LIGHTS; k++) g->vcache[k].valid = 0;
+    // mapa de bloques 16x16: culling O(1) del LOS (FASE 4)
+    int b = (cy / 16) * g->blkW + (cx / 16);
+    if (!prev && value) g->occBlk[b]++;
+    else if (prev && !value && g->occBlk[b] > 0) g->occBlk[b]--;
 }
 
 void RLC_ClearOcc(RLGrid *g)
 {
     memset(g->occ, 0, g->w * g->h);
+    memset(g->occBlk, 0, g->blkW * g->blkH);
     g->hasOcc = 0;
+    g->occStamp++;
+    for (int k = 0; k < RL_MAX_LIGHTS; k++) g->vcache[k].valid = 0;
 }
 
 // Visibilidad por raycast (LOS). Marca g->vis (binario) en el bbox del disco
@@ -134,6 +156,14 @@ void RLC_ClearOcc(RLGrid *g)
 // UNION — el oclusor que corta a un tramo del tubo no apaga a los demas.
 static void compute_vis(RLGrid *g, const RLC_SplatInfo *si)
 {
+    // FASE 4 — LOS horneado: luz de origen fijo bajo oclusores fijos tiene
+    // visibilidad CONSTANTE (el rayo radial a una celda no depende del largo
+    // total, solo del tramo origen->celda): un rc menor que el horneado
+    // reusa el plano tal cual. Hit = memcpy del bbox pedido (microsegundos).
+    float rb = (si->rBake > si->r) ? si->rBake : si->r;
+    RLCVisCache *vc = (si->lid >= 0 && si->lid < RL_MAX_LIGHTS)
+                          ? &g->vcache[si->lid] : 0;
+
     int x0 = (int)(si->cx - si->r); if (x0 < 0) x0 = 0;
     int y0 = (int)(si->cy - si->r); if (y0 < 0) y0 = 0;
     int x1 = (int)(si->cx + si->r) + 2; if (x1 > g->w) x1 = g->w;
@@ -155,8 +185,37 @@ static void compute_vis(RLGrid *g, const RLC_SplatInfo *si)
         if (y1 > g->h) y1 = g->h;
     }
 
-    for (int y = y0; y < y1; y++)
-        memset(g->vis + y * g->w + x0, 0, x1 - x0);
+    if (vc && vc->valid && vc->plane && vc->stamp == g->occStamp
+        && vc->type == (int)si->type && vc->area == si->area
+        && vc->cx == si->cx && vc->cy == si->cy
+        && vc->dirx == si->dirx && vc->diry == si->diry
+        && vc->cosAp == si->cosAp
+        && (!si->area || (vc->ex == si->ex && vc->ey == si->ey))
+        && si->r <= vc->rmax) {
+        for (int y = y0; y < y1; y++)
+            memcpy(g->visB + y * g->w + x0, vc->plane + y * g->w + x0,
+                   (size_t)(x1 - x0));
+        return;
+    }
+
+    // bbox de HORNEADO (rb >= r): el cache queda completo para rc futuros
+    int wx0 = (int)(si->cx - rb), wy0 = (int)(si->cy - rb);
+    int wx1 = (int)(si->cx + rb) + 2, wy1 = (int)(si->cy + rb) + 2;
+    if (si->area) {
+        int ax0 = (int)(si->ex - rb), ax1 = (int)(si->ex + rb) + 2;
+        int ay0 = (int)(si->ey - rb), ay1 = (int)(si->ey + rb) + 2;
+        if (ax0 < wx0) wx0 = ax0;
+        if (ay0 < wy0) wy0 = ay0;
+        if (ax1 > wx1) wx1 = ax1;
+        if (ay1 > wy1) wy1 = ay1;
+    }
+    if (wx0 < 0) wx0 = 0;
+    if (wy0 < 0) wy0 = 0;
+    if (wx1 > g->w) wx1 = g->w;
+    if (wy1 > g->h) wy1 = g->h;
+
+    for (int y = wy0; y < wy1; y++)
+        memset(g->vis + y * g->w + wx0, 0, wx1 - wx0);
 
     float a0 = 0.0f, a1 = 2.0f * (float)M_PI;
     if (si->type == RL_LIGHT_SPOT) {
@@ -171,35 +230,56 @@ static void compute_vis(RLGrid *g, const RLC_SplatInfo *si)
     // union de sus rayos cierra el halo del tubo sin abrir el presupuesto.
     int samples = 1;
     if (si->area && segLen2 > 1e-6f) {
-        samples = (int)(sqrtf(segLen2) / (si->r * 0.75f)) + 1;
+        samples = (int)(sqrtf(segLen2) / (rb * 0.75f)) + 1;
         if (samples > 8) samples = 8;
     }
-    int rays = (int)(arc * si->r * 1.5f);
+    int rays = (int)(arc * rb * 1.5f);
     if (rays < 12) rays = 12;
     if (rays > 4096) rays = 4096;
 
-    int steps = (int)(si->r * 2.5f);
-    if (steps < 1) steps = 1;
-    float st = si->r / (float)steps;
+    // culling de LOS por bloques 16x16: si el bbox no toca ningun bloque con
+    // oclusores, no hay nada que raycastear: vis plena (memset) y fuera.
+    int bx0 = wx0 / 16, by0 = wy0 / 16, bx1 = (wx1 - 1) / 16, by1 = (wy1 - 1) / 16;
+    int occNear = 0;
+    for (int by = by0; by <= by1 && !occNear; by++)
+        for (int bx = bx0; bx <= bx1; bx++)
+            if (g->occBlk[by * g->blkW + bx]) { occNear = 1; break; }
+    if (!occNear) {
+        for (int y = wy0; y < wy1; y++) {
+            memset(g->vis + y * g->w + wx0, 1, wx1 - wx0);
+            memset(g->visB + y * g->w + wx0, 255, wx1 - wx0);
+        }
+        return; // sin oclusores cerca: nada que hornear (el memset es el cache)
+    }
 
+    // DDA (Amanatides-Woo): visita CADA celda que cruza el rayo, una vez
+    // (el marchado fijo a 0.4 celdas pagaba 2.5 muestras por celda).
     float selfR2 = si->selfR * si->selfR;
-
     for (int smp = 0; smp < samples; smp++) {
         float ft = (samples > 1) ? (float)smp / (float)(samples - 1) : 0.0f;
         float ox = si->cx + segx * ft, oy = si->cy + segy * ft;
         for (int ri = 0; ri <= rays; ri++) {
             float ang = a0 + (a1 - a0) * ((rays > 0) ? (float)ri / rays : 0.0f);
             float dx = cosf(ang), ddy = sinf(ang);
-            float px = ox, py = oy;
-            for (int s = 0; s < steps; s++) {
-                px += dx * st;
-                py += ddy * st;
-                int ix = (int)px, iy = (int)py;
-                if (ix < x0 || iy < y0 || ix >= x1 || iy >= y1) break;
+            int ix = (int)ox, iy = (int)oy;
+            if (ix < 0) ix = 0;
+            if (iy < 0) iy = 0;
+            float tMaxX = (dx > 0.0f) ? ((float)(ix + 1) - ox) / dx
+                        : (dx < 0.0f) ? ((float)ix - ox) / dx : 1e30f;
+            float tMaxY = (ddy > 0.0f) ? ((float)(iy + 1) - oy) / ddy
+                        : (ddy < 0.0f) ? ((float)iy - oy) / ddy : 1e30f;
+            float tDx = (dx != 0.0f) ? fabsf(1.0f / dx) : 1e30f;
+            float tDy = (ddy != 0.0f) ? fabsf(1.0f / ddy) : 1e30f;
+            float t = 0.0f;
+            while (t <= rb) {
+                if (tMaxX < tMaxY) { t = tMaxX; tMaxX += tDx; ix += (dx > 0) - (dx < 0); }
+                else { t = tMaxY; tMaxY += tDy; iy += (ddy > 0) - (ddy < 0); }
+                if (t > rb) break;
+                if (ix < wx0 || iy < wy0 || ix >= wx1 || iy >= wy1) break;
                 int i = iy * g->w + ix;
                 g->vis[i] = 1;
                 // el oclusor detiene el rayo, salvo dentro del propio emisor
-                float ex = px - ox, ey = py - oy;
+                float ex = (float)ix + 0.5f - ox, ey = (float)iy + 0.5f - oy;
                 if (g->occ[i] && ex * ex + ey * ey > selfR2) break;
             }
         }
@@ -207,13 +287,29 @@ static void compute_vis(RLGrid *g, const RLC_SplatInfo *si)
 
     // penumbra 3x3: el borde de la sombra/luz pasa de escalon binario a
     // rampa de 1 celda; el nucleo de la sombra sigue a 0 (absoluta)
-    for (int y = y0; y < y1; y++) {
-        for (int x = x0; x < x1; x++) {
+    for (int y = wy0; y < wy1; y++) {
+        for (int x = wx0; x < wx1; x++) {
             int acc = 0;
-            for (int ny = (y > y0 ? y - 1 : y0); ny <= (y < y1 - 1 ? y + 1 : y1 - 1); ny++)
-                for (int nx = (x > x0 ? x - 1 : x0); nx <= (x < x1 - 1 ? x + 1 : x1 - 1); nx++)
+            for (int ny = (y > wy0 ? y - 1 : wy0); ny <= (y < wy1 - 1 ? y + 1 : wy1 - 1); ny++)
+                for (int nx = (x > wx0 ? x - 1 : wx0); nx <= (x < wx1 - 1 ? x + 1 : wx1 - 1); nx++)
                     acc += g->vis[ny * g->w + nx];
             g->visB[y * g->w + x] = (unsigned char)(acc * 255 / 9);
+        }
+    }
+
+    if (vc) { // hornear: el plano queda listo para los frames siguientes
+        if (!vc->plane) vc->plane = (unsigned char *)malloc((size_t)g->w * g->h);
+        if (vc->plane) {
+            for (int y = wy0; y < wy1; y++)
+                memcpy(vc->plane + y * g->w + wx0, g->visB + y * g->w + wx0,
+                       (size_t)(wx1 - wx0));
+            vc->valid = 1;
+            vc->stamp = g->occStamp;
+            vc->cx = si->cx; vc->cy = si->cy;
+            vc->ex = si->ex; vc->ey = si->ey;
+            vc->rmax = rb;
+            vc->type = si->type; vc->area = si->area;
+            vc->dirx = si->dirx; vc->diry = si->diry; vc->cosAp = si->cosAp;
         }
     }
 }

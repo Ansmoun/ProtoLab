@@ -122,6 +122,13 @@ solución retro es hornear la ESTRUCTURA y propagar barato.
 
 ## FASE 4 — Sombras y oclusión de segundo nivel
 
+> Items 1 y 2 **COMPLETOS en v0.10.0** (penumbra variable por triángulos
+> semejantes — un float por shape, cero pasadas nuevas; oclusión del vertex
+> light por muestreo de segmento con early-out, F9 en la demo, OFF por
+> defecto). Bono medido: LOS horneado por luz + DDA + culling por bloques
+> — tener sombras reales en el campo cuesta +0.12 ms (MOTOR.md 5l).
+> Item 3 (AO horneada en load-time) queda pendiente.
+
 **Objetivo de optimización: sombra blanda sin buffers extra.** Shadow maps
 (estándar moderno) cuestan una pasada de render + una textura por luz:
 inaceptable aquí. Las técnicas retro obtienen la penumbra de los datos que

@@ -359,6 +359,41 @@ una farola); el budget ordena por el punto medio del segmento; las estáticas
 horneadas aceptan área (hornear un neón = coste 0/frame). Color emisivo por
 celda (lava abigarrada): fase posterior, horneado en load-time.
 
+## 5l. Sombras de segundo nivel — penumbra, oclusión y LOS horneado (FASE 4)
+
+Tres técnicas que obtienen calidad nueva de los datos que YA existen (cero
+buffers extra, cero pasadas de render nuevas):
+
+1. **Penumbra variable (un float por shape).** El ancho de la penumbra es
+   triángulos semejantes: `bound × (altura_oclusor / altura_luz_sobre_
+   oclusor)`, acotado a [1.5, RL3D_PENUMBRA_MAX] celdas (borde nunca más
+   duro que el retro, nunca sombra que no muere). Luz alta = borde duro;
+   luz rasante = sombra que se abre. Mismo cálculo en suelo y muros.
+2. **Oclusión del vertex light (F9 en la demo).** `RL3D_SetVertexOcclusion(true)`:
+   el segmento luz→vértice se muestrea contra los oclusores XZ existentes
+   (`RL3D_CarveColumn`, los mismos del LOS): 3 muestras, early-out al primer
+   bloqueo, origen en el punto más cercano del tubo para luces de área. OFF
+   por defecto (retro intacto); meshes sin oclusores cerca pagan ~cero.
+   Límite honesto: huellas XZ sin altura — un vértice por ENCIMA del
+   oclusor también se bloquea.
+3. **LOS horneado (principio 2 aplicado al raycast).** La visibilidad de una
+   luz depende SOLO de origen + tipo/spot + oclusores: luz de posición fija
+   = visibilidad CONSTANTE (el rayo radial a una celda no depende del largo
+   total). Un plano `visB` por luz (`RLCVisCache`, reservado UNA vez al
+   primer uso), clave origen+tipo+estampa de oclusores; el splat copia su
+   bbox (memcpy) en vez de raycastear. El radio de horneo es el LOD completo
+   (`rBake`): el flicker solo ENCOGE el disco, y un rc menor reusa el plano
+   tal cual — las luces con flicker TAMBIÉN hornean. Luces dinámicas (ancla
+   que se mueve) pierden la clave y pagan el raycast: su radio es pequeño.
+
+**Coste medido (sandbox, escena base con los 4 pilares tallados):** splat
+0.40 → 0.52 ms (la oclusión REAL cuesta +0.12 ms/frame); 60 luces + budget
+0.06 → 0.16 ms. Sondeo de 1 luz de r=110 celdas: horneado 0.135 ms UNA vez,
+0.004 ms después (27×). El raycast además pasó a DDA (Amanatides-Woo: visita
+cada celda que cruza el rayo UNA vez; el marchado fijo pagaba 2.5 muestras
+por celda) y tiene culling por bloques 16×16 de oclusores (luz sin oclusores
+cerca: memset y fuera).
+
 ## 6. Presupuesto de coste (objetivo: muy muy ligero)
 
 | Operación | Coste |

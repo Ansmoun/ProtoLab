@@ -177,6 +177,7 @@ static void test_area_light(void)
         .cx = 10.5f, .cy = 40.5f, .ex = 50.5f, .ey = 40.5f, // segmento horizontal
         .r = 4.0f, .dy = 0.0f, .type = RL_LIGHT_AREA, .area = 1,
         .color = { 255, 255, 255, 255 }, .intensity = 1.0f, .selfR = 0.0f,
+        .lid = -1,
     };
     RLC_Splat(&g, &si);
     CHECK(g.level[40 * 64 + 30] > 200, "celda bajo el tubo: plena (banda)");
@@ -236,6 +237,89 @@ static void test_area_light(void)
     m.colors = 0;
 }
 
+static void test_variable_penumbra(void)
+{
+    printf("fase 4: penumbra variable (luz alta = borde duro, rasante = blanda):\n");
+    RL3D_ClearLights();
+    RL3D_ClearShadows();
+    RL3D_SetLightBudget(RL_MAX_LIGHTS, 0);
+    RL3D_Init(-8, -8, 8, 8, 64, (Color){ 0, 0, 0, 255 }); // celda = 0.25
+
+    // caja oclusora: centro (0,1,0), bound ~1.22; fila z=0 -> celda gz=32
+    RL3D_AddShadowBox((Vector3){ 0, 1, 0 }, (Vector3){ 0.5f, 1, 0.5f });
+    Camera cam = { 0 };
+
+
+    RL3D_AddLight((Vector3){ 0, 6, 0 }, 6.0f, (Color){ 255, 255, 255, 255 }, 1.0f);
+    RL3D_ApplyShadows(cam);
+    RL3D_ApplyFloor();
+    int ringA = 0, coreA = 0;
+    for (int gx = 20; gx < 45; gx++) { // sombra parcial = anillo de penumbra
+        unsigned char v = RL3D_DebugShadowCell(gx, 32);
+        if (v < 60) coreA++;
+        else if (v < 250) ringA++;
+    }
+    RL3D_ClearLights();
+
+    RL3D_AddLight((Vector3){ 0, 2.6f, 0 }, 6.0f, (Color){ 255, 255, 255, 255 }, 1.0f);
+    RL3D_ApplyShadows(cam);
+    RL3D_ApplyFloor();
+    int ringB = 0, coreB = 0;
+    for (int gx = 20; gx < 45; gx++) {
+        unsigned char v = RL3D_DebugShadowCell(gx, 32);
+        if (v < 60) coreB++;
+        else if (v < 250) ringB++;
+    }
+    CHECK(ringA > 0, "luz alta: hay anillo de penumbra");
+    CHECK(ringB > ringA,
+          "luz rasante: penumbra MAS ancha que la de la luz alta");
+    CHECK(ringA <= 8, "penumbra acotada (nunca sombra que no muere)");
+
+    RL3D_ClearShadows();
+    RL3D_ClearLights();
+    RL3D_Shutdown();
+}
+
+static void test_vertex_occlusion(void)
+{
+    printf("fase 4: oclusion del vertex light (muestreo de segmento):\n");
+    RL3D_ClearLights();
+    RL3D_SetLightBudget(RL_MAX_LIGHTS, 0);
+    RL3D_Init(-8, -8, 8, 8, 64, (Color){ 0, 0, 0, 255 });
+
+    Mesh m = { 0 };
+    m.vertexCount = 2;
+    m.vertices = (float *)malloc(6 * sizeof(float));
+    float vs[6] = { -4, 1, 0, 4, 1, 0 }; // v1 al otro lado de la columna
+    for (int i = 0; i < 6; i++) m.vertices[i] = vs[i];
+
+    RL3D_AddLight((Vector3){ -4, 1, 0 }, 16.0f, (Color){ 255, 255, 255, 255 },
+                  1.0f / 3.0f);
+    RL3D_SetVertexOcclusion(false);
+    RL3D_VertexLight(&m, MatrixIdentity());
+    unsigned char base = m.colors[4];
+    CHECK(base > 100 && base < 160, "sin oclusion: falloff lineal (127)");
+
+    RL3D_CarveColumn(0, 0, 1.0f, 1.0f); // entre la luz y v1
+    RL3D_SetVertexOcclusion(true);
+    RL3D_VertexLight(&m, MatrixIdentity());
+    CHECK(m.colors[4] == 0,
+          "vertice tras la columna: bloqueado (3 muestras, early-out)");
+    CHECK(m.colors[0] > 240, "vertice en la luz: sigue pleno");
+
+    RL3D_SetVertexOcclusion(false);
+    RL3D_VertexLight(&m, MatrixIdentity());
+    CHECK(m.colors[4] == base, "occlusion OFF: aporte retro intacto");
+
+    RL3D_ClearOccluders();
+    RL3D_ClearLights();
+    RL3D_Shutdown();
+    free(m.vertices);
+    free(m.colors);
+    m.vertices = 0;
+    m.colors = 0;
+}
+
 int main(void)
 {
     printf("rlight3d: prueba sin ventana\n");
@@ -244,6 +328,8 @@ int main(void)
     test_budget_lod();
     test_budget_clamp_pow2();
     test_area_light();
+    test_variable_penumbra();
+    test_vertex_occlusion();
     if (fallos) { printf("\n%d fallos\n", fallos); return 1; }
     printf("\ntodo ok\n");
     return 0;

@@ -471,6 +471,27 @@ int neon = RL3D_AddAreaLight((Vector3){-6,3.7f,-5.5f}, (Vector3){6,3.7f,-5.5f},
                              4.5f, (Color){90,220,255,255}, 0.9f, 0.0f);
 ```
 
+### 3.10 Sombras de segundo nivel (FASE 4, v0.10)
+
+```c
+void RL3D_SetVertexOcclusion(bool on);       // F9 en la demo (defecto OFF)
+unsigned char RL3D_DebugShadowCell(int gx, int gz); // SOLO verificacion
+```
+
+- **Penumbra variable:** automatica. El borde de la sombra se difumina con
+  la geometria luz-oclusor (triángulos semejantes): luz alta = borde duro,
+  luz rasante = sombra que se abre. Tuning: `RL3D_PENUMBRA_MAX` (6.0
+  celdas). Cero pasadas nuevas: un float por shape.
+- **Oclusión del vertex light:** con `RL3D_SetVertexOcclusion(true)`, los
+  meshes vertex-lit muestrean el segmento luz→vértice contra los oclusores
+  XZ de `RL3D_CarveColumn` (3 muestras, early-out). La demo lleva los
+  pilares tallados: **F9** lo conmuta en vivo. OFF por defecto = motor
+  retro intacto. Límite honesto: huellas XZ sin altura.
+- **LOS horneado:** automatico e invisible — la visibilidad de toda luz de
+  posición fija se calcula UNA vez y se reutiliza por memcpy (flicker que
+  solo encoge el radio también reutiliza). El coste de tener sombras reales
+  en el campo quedó medido en +0.12 ms/frame (MOTOR.md 5l).
+
 ## 4. Recetas rápidas
 
 ```c

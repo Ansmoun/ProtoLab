@@ -108,6 +108,12 @@ void RL3D_ClearRoom(void) { roomClip = 0; }
 
 void RL3D_GetFrameStats(RL3DFrameStats *out) { if (out) *out = frameStats; }
 
+unsigned char RL3D_DebugShadowCell(int gx, int gz)
+{
+    if (gx < 0 || gz < 0 || gx >= gw || gz >= gh) return 255;
+    return shadowF[gz * gw + gx];
+}
+
 void RL3D_SetFixedTime(float t) { fixedTime = t; }
 
 // receptor del LOD: SetReceiver > ultima camara > centro de la rejilla
@@ -297,18 +303,24 @@ void RL3D_Init(float ax, float az, float bx, float bz, int cells, Color amb)
     rgba = (unsigned char *)malloc(gw * gh * 4);
     memset(rgba, 0, gw * gh * 4);
 
-    Image img = {
-        .data = rgba, .width = gw, .height = gh,
-        .mipmaps = 1, .format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8
-    };
-    pool = LoadTextureFromImage(img);
+    // headless-safe (tests sin ventana): la GPU se toca solo si hay ventana
+    bool gpu = IsWindowReady();
+    pool.id = 0;
+    plane = (Mesh){ 0 };
+    memset(&mat, 0, sizeof(mat));
+    if (gpu) {
+        Image img = {
+            .data = rgba, .width = gw, .height = gh,
+            .mipmaps = 1, .format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8
+        };
+        pool = LoadTextureFromImage(img);
+        SetTextureFilter(pool, TEXTURE_FILTER_BILINEAR); // lightmap suave (Diablo)
+        plane = GenMeshPlane(bx - ax, bz - az, 1, 1);
+        mat = LoadMaterialDefault();
+        SetMaterialTexture(&mat, MATERIAL_MAP_DIFFUSE, pool);
+    }
     smooth = 1;
     veilFrac = RL3D_VEIL;
-    SetTextureFilter(pool, TEXTURE_FILTER_BILINEAR); // lightmap suave (Diablo)
-
-    plane = GenMeshPlane(bx - ax, bz - az, 1, 1);
-    mat = LoadMaterialDefault();
-    SetMaterialTexture(&mat, MATERIAL_MAP_DIFFUSE, pool);
 
     bloomA = (unsigned char *)calloc(gw * gh, 3);
     bloomB = (unsigned char *)calloc(gw * gh, 3);
@@ -327,7 +339,8 @@ void RL3D_Init(float ax, float az, float bx, float bz, int cells, Color amb)
     nShadows = 0;
     nWalls = 0;
 
-    grad = RLC_GenGradient(quality);
+    grad.id = 0;
+    if (gpu) grad = RLC_GenGradient(quality);
     for (int i = 0; i < RL_MAX_LIGHTS; i++) lights[i] = (RLLight){0};
 }
 
@@ -570,6 +583,7 @@ void RL3D_BakeStatics(void)
             .type = l->type, .dirx = l->dirx, .diry = l->diry, .cosAp = cosf(l->aperture),
             .color = l->color, .intensity = l->intensity, // horneado neutro: sin estilo ni flicker
             .ignoreOcc = !l->blocked, .selfR = l->selfR / cellSize,
+            .lid = -1, // horneado: fuera de la cache de visibilidad
         };
         if (l->type == RL_LIGHT_AREA) { // FASE 3: hornear la banda entera
             si.area = 1;
@@ -694,6 +708,7 @@ void RL3D_ApplyFloor(void)
             .ignoreOcc = !l->blocked, .selfR = l->selfR / cellSize,
             .shadowF = shadowF,
             .clip = roomClip, .rx0 = ax, .ry0 = ay, .rx1 = bx, .ry1 = by,
+            .lid = i, .rBake = lr / cellSize, // FASE 4: LOS horneado
         };
         double ts = GetTime();
         if (l->type == RL_LIGHT_AREA) {
@@ -732,6 +747,7 @@ void RL3D_ApplyFloor(void)
     frameStats.packMs += (float)(GetTime() - tp) * 1000.0f;
 
     tp = GetTime();
+    if (IsWindowReady()) { // headless (tests): la GPU no se toca
     if (!poolUploaded) {
         UpdateTexture(pool, rgba);
         memcpy(rgbaPrev, rgba, (size_t)gw * gh * 4);
@@ -754,8 +770,10 @@ void RL3D_ApplyFloor(void)
         }
         memcpy(rgbaPrev, rgba, (size_t)gw * gh * 4);
     }
+    } // fin IsWindowReady (headless: sin subida ni draw)
     frameStats.uploadMs += (float)(GetTime() - tp) * 1000.0f;
 
+    if (!IsWindowReady()) return;
     SetMaterialTexture(&mat, MATERIAL_MAP_DIFFUSE, pool);
     BeginBlendMode(BLEND_ADDITIVE);
         rlDisableDepthMask(); // quad transparente: no deja profundidad
@@ -981,6 +999,22 @@ static bool shape_in_range(const RLShadow *s, Vector3 lp, float radius)
     return sqrtf(dx * dx + dy * dy + dz * dz) <= radius + s->bound;
 }
 
+// FASE 4: penumbra VARIABLE — triangulos semejantes: el borde de la sombra
+// se difumina ~ bound * (altura del oclusor / altura de la luz sobre el
+// oclusor). Luz alta = borde duro, luz rasante = sombra que se abre. Un
+// calculo por shape (los datos ya existen), cero pasadas nuevas; se acota
+// a [1.5 celdas, RL3D_PENUMBRA_MAX celdas] (borde nunca mas duro que el
+// retro, ni sombra que no muere).
+static float penumbra_world(const RLShadow *s, Vector3 lp, float cell)
+{
+    float gap = lp.y - s->c.y;
+    if (gap < 0.25f) gap = 0.25f;
+    float p = s->bound * (s->c.y / gap) / cell;
+    if (p < 1.5f) p = 1.5f;
+    if (p > RL3D_PENUMBRA_MAX) p = RL3D_PENUMBRA_MAX;
+    return p * cell;
+}
+
 // rasteriza las sombras DE UNA LUZ sobre el suelo (shadowF global)
 static void raster_floor_shadows(RLLight *l, float eff, float radius)
 {
@@ -1002,7 +1036,9 @@ static void raster_floor_shadows(RLLight *l, float eff, float radius)
         int m = hull2d(raw, n, hull);
         if (m < 3) continue;
 
-        // penumbra: hull expandido >= 1.5 celdas desde el centroide
+        // penumbra variable: el hull se ensancha segun la geometria
+        // luz-oclusor (el retro fijo era el minimo de 1.5 celdas)
+        float pen = penumbra_world(s, lp, cellSize);
         Vector2 wide[40];
         float cx = 0, cz = 0;
         for (int i = 0; i < m; i++) { cx += hull[i].x; cz += hull[i].y; }
@@ -1011,10 +1047,7 @@ static void raster_floor_shadows(RLLight *l, float eff, float radius)
             float dx = hull[i].x - cx, dz = hull[i].y - cz;
             float dist = sqrtf(dx * dx + dz * dz);
             if (dist < 1e-4f) { wide[i] = hull[i]; continue; }
-            // penumbra: 6% del radio del hull, minimo 1.5 celdas
-            float e = 1.0f + ((0.06f * dist > 1.5f * cellSize)
-                                  ? 0.06f
-                                  : 1.5f * cellSize / dist);
+            float e = 1.0f + ((0.06f * dist > pen) ? 0.06f : pen / dist);
             wide[i].x = cx + dx * e;
             wide[i].y = cz + dz * e;
         }
@@ -1258,7 +1291,9 @@ static void raster_wall_shadows(RLWall *w, RLLight *l, float eff, float radius)
         int m = hull2d(raw, n, hull);
         if (m < 3) continue;
 
-        // penumbra: hull expandido >= 1.5 celdas desde el centroide
+        // penumbra variable (FASE 4): misma geometria luz-oclusor que el
+        // suelo; las celdas del muro miden 1 unidad
+        float pen = penumbra_world(s, lp, 1.0f);
         Vector2 wide[40];
         float cx = 0, cz = 0;
         for (int i = 0; i < m; i++) { cx += hull[i].x; cz += hull[i].y; }
@@ -1267,7 +1302,7 @@ static void raster_wall_shadows(RLWall *w, RLLight *l, float eff, float radius)
             float dx = hull[i].x - cx, dz = hull[i].y - cz;
             float dist = sqrtf(dx * dx + dz * dz);
             if (dist < 1e-4f) { wide[i] = hull[i]; continue; }
-            float e = 1.0f + ((0.06f * dist > 1.5f) ? 0.06f : 1.5f / dist);
+            float e = 1.0f + ((0.06f * dist > pen) ? 0.06f : pen / dist);
             wide[i].x = cx + dx * e;
             wide[i].y = cz + dz * e;
         }
@@ -1288,6 +1323,11 @@ void RL3D_SetWallDepthTest(bool on) { wallDepthTest = on; }
 #define RL_MAX_VLIT_MESHES 64
 static Mesh *vlitMesh[RL_MAX_VLIT_MESHES];
 static bool vlitZeroGpu[RL_MAX_VLIT_MESHES];
+
+// FASE 4: oclusion del vertex light contra los oclusores XZ del campo
+static bool vtxOcc = false;
+
+void RL3D_SetVertexOcclusion(bool on) { vtxOcc = on; }
 
 void RL3D_VertexLight(Mesh *mesh, Matrix transform)
 {
@@ -1367,16 +1407,31 @@ void RL3D_VertexLight(Mesh *mesh, Matrix transform)
         for (int k = 0; k < nl; k++) {
             float dx = wp.x - lxL[k], dy = wp.y - lyL[k], dz = wp.z - lzL[k];
             float d2;
+            float ox = lxL[k], oz = lzL[k]; // origen del LOS (XZ)
             if (sdInv[k] > 0.0f) { // area: distancia vertice->SEGMENTO
                 float tt = (dx * sdX[k] + dy * sdY[k] + dz * sdZ[k]) * sdInv[k];
                 if (tt < 0.0f) tt = 0.0f; else if (tt > 1.0f) tt = 1.0f;
                 float px = dx - sdX[k] * tt, py = dy - sdY[k] * tt, pz = dz - sdZ[k] * tt;
                 d2 = px * px + py * py + pz * pz;
+                ox = wp.x - px; oz = wp.z - pz; // punto del tubo
             } else {
                 d2 = dx * dx + dy * dy + dz * dz;
             }
             float rc = rcL[k];
             if (d2 >= rc * rc) continue;
+            if (vtxOcc && grid.hasOcc) { // FASE 4: 3 muestras, early-out
+                bool blocked = false;
+                for (int m = 1; m <= 3 && !blocked; m++) {
+                    float ft = 0.25f * (float)m;
+                    float sx = ox + (wp.x - ox) * ft;
+                    float sz = oz + (wp.z - oz) * ft;
+                    int gx = (int)((sx - minX) / cellSize);
+                    int gz = (int)((sz - minZ) / cellSize);
+                    if (gx < 0 || gz < 0 || gx >= gw || gz >= gh) continue;
+                    if (grid.occ[gz * gw + gx]) blocked = true;
+                }
+                if (blocked) continue;
+            }
             float att = (1.0f - sqrtf(d2) / rc) * effL[k] * RL3D_VLIGHT_GAIN;
             accR += (float)crL[k] * att;
             accG += (float)cgL[k] * att;

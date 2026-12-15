@@ -250,6 +250,10 @@ int main(int argc, char **argv)
     // sin velo: la sala es el fondo negro; TODA la geometria solida se
     // ilumina por vertice (v0.7) y los charcos se suman encima
 
+    // FASE 4: los pilares son oclusores XZ (LOS del campo + vertex light F9)
+    for (int i = 0; i < 4; i++)
+        RL3D_CarveColumn(pilar[i][0], pilar[i][1], 1.2f, 1.2f);
+
     // emisor central blanco: cicla efectos (fases etiquetadas en telemetria)
     idLuz = RL3D_AddTorch((Vector3){ 0, 3.0f, 0 }, 10.0f,
                           (Color){ 255, 255, 255, 255 }, 1.0f, 0.0f);
@@ -305,10 +309,11 @@ int main(int argc, char **argv)
     tl.visible = !quiet; // --quiet: sin panel (capturas de oro deterministas)
     tl.unlocked = 1; // vsync manda (F2 pone cap de 60)
     snprintf(tl.extra[0], 160, "roja+azul (sombras de color) + horneada + anclada | F1");
-    snprintf(tl.help, 160, "F4 glow | F5 budget | F6 sala | F7 carga | F8 neon");
+    snprintf(tl.help, 160, "F4 glow | F5 budget | F6 sala | F7 carga | F8 neon | F9 oclu");
 
     Color col = { 255, 255, 255, 255 };
     int prevFase = -1, prevSmooth = 1;
+    int vtxOn = 0; // F9: oclusion del vertex light (FASE 4)
     int budgetOn = (bFull >= 0); // F5
     int neonKey = neon; // F8: 0/1
     int roomKey = (roomSel == 0) ? 1 : (roomSel == 1 ? 2 : 0); // F6: 0 -/1 O/2 E
@@ -358,6 +363,10 @@ int main(int argc, char **argv)
         //   F4 glows ON/OFF   F5 budget 8+8 ON/OFF   F6 sala -/oeste/este
         //   F7 carga de 60 luces ON/OFF
         if (IsKeyPressed(KEY_F4)) noglows = !noglows;
+        if (IsKeyPressed(KEY_F9)) { // FASE 4: oclusion del vertex light
+            vtxOn = !vtxOn;
+            RL3D_SetVertexOcclusion(vtxOn);
+        }
         if (IsKeyPressed(KEY_F5)) {
             budgetOn = !budgetOn;
             if (budgetOn) RL3D_SetLightBudget(8, 8);
@@ -446,10 +455,11 @@ int main(int argc, char **argv)
             snprintf(tl.extra[3], 160,
                      "resto (GPU+vsync): %.2f ms", frameMs - cpuMs);
             snprintf(tl.extra[4], 160,
-                     "F4 glow:%s F5 bud:%s F6 sala:%s F7 luz:%s F8 neon:%s",
+                     "F4 glow:%s F5 bud:%s F6 sala:%s F7 luz:%s F8 neon:%s F9 oclu:%s",
                      noglows ? "OFF" : "ON", budgetOn ? "8+8" : "off",
                      roomKey == 1 ? "O" : (roomKey == 2 ? "E" : "-"),
-                     nExtraIds ? "60" : "off", neonKey ? "ON" : "off");
+                     nExtraIds ? "60" : "off", neonKey ? "ON" : "off",
+                     vtxOn ? "ON" : "off");
             RLT_Update(&tl, 1, cells);
             if (!quiet) // la version en pantalla ensucia las capturas de oro
                 DrawText(RLIGHT_VERSION, W - MeasureText(RLIGHT_VERSION, 16) - 12,

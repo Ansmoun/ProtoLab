@@ -41,6 +41,11 @@
 #endif                      // subelo si la geometria de tus muros es gruesa
                             // o si tu GPU rasteriza el quad DETRAS del muro
 
+#ifndef RL3D_PENUMBRA_MAX
+#define RL3D_PENUMBRA_MAX 6.0f // penumbra maxima de la sombra variable (FASE 4),
+#endif                         // en celulas: luz rasante al oclusor difumina
+                               // hasta aqui, nunca mas (sombra que no muere)
+
 #ifndef RL3D_VEIL
 #define RL3D_VEIL 0.5f // fraccion de 'ambient' que oscurece la pantalla
 #endif
@@ -202,5 +207,18 @@ void RL3D_SetWallDepthTest(bool on);
 // tenia; el sombreado fino vive en ApplyFloor/ApplyWalls). Coste:
 // nVertices x nLuces, trivial en meshes low-poly.
 void RL3D_VertexLight(Mesh *mesh, Matrix transform);
+
+// FASE 4: oclusion en el vertex light — muestrea el segmento luz->vertice
+// contra los oclusores XZ ya existentes (RL3D_CarveColumn; los mismos del
+// LOS del campo): 3 muestras con early-out al primer bloqueo. OFF por
+// defecto (comportamiento retro intacto); con ON, meshes sin oclusores
+// cercanos pagan ~cero (3 lecturas de celdas). Limite honesto: los
+// oclusores son huellas XZ sin altura (retro): un vertice por ENCIMA del
+// oclusor tambien se bloquea.
+void RL3D_SetVertexOcclusion(bool on);
+
+// SOLO verificacion (tests de sombras): shadowF crudo de una celda del
+// suelo (255 = sin sombra). No usar en juego.
+unsigned char RL3D_DebugShadowCell(int gx, int gz);
 
 #endif // RLIGHT3D_H

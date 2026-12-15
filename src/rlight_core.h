@@ -19,7 +19,7 @@
 #define RL_GRAD_SIZE 256
 
 // version del motor (imprimida en el titulo de los demos para verificar builds)
-#define RLIGHT_VERSION "v0.9.0"
+#define RLIGHT_VERSION "v0.10.0"
 
 // Tipos de luz
 typedef enum { RL_LIGHT_POINT = 0, RL_LIGHT_SPOT = 1, RL_LIGHT_AREA = 2 } RLLightType;
@@ -93,6 +93,20 @@ void  RLC_Tick(RLLight *l, float dt);
 // Lanza un fade de la intensidad actual hacia target en dur segundos
 void  RLC_Fade(RLLight *l, float target, float dur, float time);
 
+// FASE 4 — LOS horneado por luz (principio 2: lo estatico se paga UNA vez).
+// La visibilidad de una luz depende SOLO de su origen, su tipo/spot y los
+// oclusores: luz de posicion fija (o radio que solo encoge por flicker,
+// porque el rayo radial a una celda no depende del largo) = visibilidad
+// CONSTANTE. Un plano visB por luz, clave = origen+tipo+estampa de
+// oclusores; el splat copia su bbox (memcpy) en vez de raycastear.
+typedef struct {
+    int valid, stamp;
+    float cx, cy, ex, ey, rmax; // rmax: radio al que se horneo (>= cualquier rc)
+    int type, area;
+    float dirx, diry, cosAp;
+    unsigned char *plane; // w*h (reservado UNA vez al primer uso)
+} RLCVisCache;
+
 // Rejilla de luz acumulada con estela y mapa de oclusion.
 typedef struct {
     int w, h;
@@ -101,8 +115,12 @@ typedef struct {
     unsigned char *occ;   // 0 = pasa la luz; >0 = bloquea (sombras)
     unsigned char *vis;   // buffer de visibilidad del splat (interno)
     unsigned char *visB;  // visibilidad con penumbra 3x3 (interno)
+    unsigned char *occBlk; // FASE 4: cuenta de oclusores por bloque 16x16
+    int blkW, blkH;       // dimension del mapa de bloques (culling de LOS)
     int hasOcc;           // hay oclusores?
+    int occStamp;         // FASE 4: cambia al tocar oclusores (invalida cache)
     int decay;            // 0..256 por frame; 0 = sin estela
+    RLCVisCache *vcache;  // FASE 4: LOS horneado por luz (RL_MAX_LIGHTS)
 } RLGrid;
 
 void RLC_InitGrid(RLGrid *g, int w, int h);
@@ -143,6 +161,13 @@ typedef struct {
     // circulo) con coste de UN splat. dy sigue siendo la altura comun.
     int area;
     float ex, ey;
+    // FASE 4 — cache de visibilidad: indice de la luz (0..RL_MAX_LIGHTS-1)
+    // para hornear su LOS (principio 2: luz de posicion fija bajo oclusores
+    // fijos = visibilidad estatica, coste 0 por frame). -1 = sin cache.
+    int lid;
+    // radio de HORNEADO en celdas (0 = hornear solo al radio pedido): el
+    // raycast va hasta aqui y el cache sirve para cualquier rc <= rBake
+    float rBake;
 } RLC_SplatInfo;
 
 // Estampa una luz en la rejilla respetando oclusores (sombras por raycast
