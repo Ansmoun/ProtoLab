@@ -59,3 +59,25 @@ de Telemetría). Módulo iniciado: ~03:15 UTC 2026-12-15.
 ## Verificación doble (sesión 2026-12-15)
 - Pasada 1: oráculo re-ejecutado en verde (ver números arriba).
 - Pasada 2: API de `src/*.h` cotejada contra `docs/API.md` — sin lagunas.
+
+## UNIDAD puente + BUG GRAVE cazado — Ruta 3D → IA (2026-12-15)
+
+- **BUG GRAVE corregido en el núcleo**: en modo `RLIA_PLANE_3D` el eje Z
+  NUNCA se movía (`vel[2] = 0` fijo en el steering) y la llegada ignoraba
+  Z: un objetivo desplazado solo en Z hacía que el agente se detuviera
+  CREYENDO haber llegado (a 9 unidades reales). Cazado por el puente
+  ruta→IA; ningún chequeo anterior probaba 3D (el oráculo base era todo
+  2D).
+- **Fix**: convención raylib Y-arriba — heading mueve el suelo X,Z; la
+  altura Y persigue al objetivo con deriva amortiguada (±60% maxSpeed);
+  distancias de decisión, arrive y CanSee en 3D completo. Documentado en
+  docs/API.md.
+- **Regresión sellada**: 4 chequeos 3D nuevos en el oráculo base
+  (24 → **28/28 PASS**): Z se mueve, llega a objetivo solo-Z, deriva
+  vertical, CanSee respeta distancia 3D.
+- **Puente** `tests/test_bridge_route.c` (`make bridge`, en `make test`):
+  **7/7 PASS** — agentes patrullan 16 waypoints de la ruta
+  procedural→RLR3, percepción sobre la ruta, determinismo bit a bit,
+  presupuesto 64 agentes = 0.00015 ms/tick (contrato ≤ 0.05).
+- **Dependencias declaradas**: `procedural`, `representa3d` (solo este
+  oráculo).

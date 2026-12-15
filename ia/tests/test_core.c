@@ -240,7 +240,48 @@ int main(void) {
         CHECK(1, "shutdown: Tick/consulta post-shutdown no crashean", "");
     }
 
-    /* ---------- 11. compile-out: RLIA_DISABLED ---------------------- */
+    /* ---------- 11. 3D real: suelo X,Z, altura Y (regresion bug Z) -- */
+    {
+        RLIA_Init(1);
+        RLIA_AgentCfg cfg = {0};
+        cfg.plane = RLIA_PLANE_3D;
+        cfg.maxSpeed = 8.0f;
+        cfg.turnRate = 6.0f;
+        cfg.arriveRadius = 0.5f;
+        cfg.seeRange = 30.0f;
+        cfg.seeFovDeg = 180.0f;
+        cfg.seekEnabled = true;
+        cfg.pos[0] = 0.0f; cfg.pos[1] = 2.0f; cfg.pos[2] = 0.0f;
+        int id = RLIA_AddAgent(&cfg);
+        /* objetivo SOLO en Z: antes del fix el agente "llegaba" al inicio */
+        float tgt[3] = { 0.0f, 2.0f, 20.0f };
+        RLIA_SetTarget(id, tgt);
+        float z0 = RLIA_GetPos(id)[2];
+        for (int i = 0; i < 60 * 5; i++) RLIA_Tick(1.0f / 60.0f);
+        CHECK(RLIA_GetPos(id)[2] > z0 + 15.0f,
+              "3D: el eje Z se mueve hacia el objetivo",
+              "z=%.2f", RLIA_GetPos(id)[2]);
+        CHECK(fabsf(RLIA_GetPos(id)[2] - tgt[2]) <= 0.6f,
+              "3D: llega a un objetivo solo en Z (arrive 3D)",
+              "z=%.2f", RLIA_GetPos(id)[2]);
+        /* deriva vertical amortiguada hacia la altura del objetivo */
+        float tgtY[3] = { RLIA_GetPos(id)[0], 8.0f, RLIA_GetPos(id)[2] };
+        RLIA_SetTarget(id, tgtY);
+        float y0 = RLIA_GetPos(id)[1];
+        for (int i = 0; i < 60 * 3; i++) RLIA_Tick(1.0f / 60.0f);
+        CHECK(RLIA_GetPos(id)[1] > y0 + 3.0f,
+              "3D: deriva vertical hacia la altura del objetivo",
+              "y=%.2f", RLIA_GetPos(id)[1]);
+        /* CanSee respeta la distancia 3D: 100 en Z no se ve con range 20 */
+        float far[3] = { 0.0f, 2.0f, 100.0f };
+        cfg.pos[0] = 0.0f; cfg.pos[1] = 2.0f; cfg.pos[2] = 0.0f;
+        RLIA_SetParams(id, &cfg);
+        CHECK(!RLIA_CanSee(id, far, 20.0f, 180.0f),
+              "3D: CanSee respeta la distancia completa", "");
+        RLIA_Shutdown();
+    }
+
+    /* ---------- 12. compile-out: RLIA_DISABLED ---------------------- */
     printf("  INFO compile-out RLIA_DISABLED verificado por make stub\n");
 
     printf("\n== %d PASS / %d FAIL ==\n", g_pass, g_fail);

@@ -48,6 +48,11 @@ typedef struct RLIA_AgentCfg {
    rad; avanzar `maxSpeed` (con escala de arrive al acercarse).
 3. **Integrar**: `pos += vel·dt` (Z solo en 3D).
 
+**Convención 3D** (raylib Y-arriba): el heading mueve el plano del suelo
+**X,Z**; la altura **Y** sigue al objetivo con deriva vertical amortiguada
+(±60% de maxSpeed). Las distancias de decisión, llegada (`arriveRadius`) y
+visión (`RLIA_CanSee`) son 3D completas.
+
 ## Consulta
 
 | Función | Descripción |

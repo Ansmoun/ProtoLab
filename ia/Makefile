@@ -12,11 +12,23 @@ all: test ghost
 build:
 	@mkdir -p build
 
-test: build build/test_core
+test: build build/test_core build/test_bridge
 	@./build/test_core
+	@./build/test_bridge
 
 build/test_core: src/rlia_core.c src/rlia.h tests/test_core.c | build
 	$(CC) $(CFLAGS) tests/test_core.c src/rlia_core.c -Isrc -lm -o $@
+
+# puente procedural+representa3d -> ia, solo API publica (deps declaradas)
+bridge: build build/test_bridge
+	@./build/test_bridge
+
+build/test_bridge: src/rlia_core.c src/rlia.h tests/test_bridge_route.c \
+                   ../procedural/src/rlpg_core.c ../procedural/src/rlpg.h \
+                   ../representa3d/src/rlr3_core.c ../representa3d/src/rlr3.h | build
+	$(CC) $(CFLAGS) tests/test_bridge_route.c src/rlia_core.c \
+	  ../procedural/src/rlpg_core.c ../representa3d/src/rlr3_core.c \
+	  -Isrc -I../procedural/src -I../representa3d/src -lm -o $@
 
 ghost: build build/ghost
 	@./build/ghost && echo "ghost OK: modulo compila fuera con -DRLIA_DISABLED"

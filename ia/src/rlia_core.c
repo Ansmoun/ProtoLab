@@ -171,10 +171,15 @@ bool RLIA_CanSee(int id, const float targetPos[3], float range, float fovDeg) {
     const RLIA_Agent *a = &g_agents[id];
     float dx = targetPos[0] - a->pos[0];
     float dy = targetPos[1] - a->pos[1];
-    float dist = sqrtf(dx*dx + dy*dy);
+    float dz = targetPos[2] - a->pos[2];
+    float dist = (a->plane == RLIA_PLANE_3D)
+               ? sqrtf(dx*dx + dy*dy + dz*dz)
+               : sqrtf(dx*dx + dy*dy);
     if (dist > range || dist < 1e-6f) return false;
     if (fovDeg >= 180.0f) return true;
-    float angTo = atan2f(dy, dx);
+    float angTo = (a->plane == RLIA_PLANE_3D)
+                ? atan2f(dz, dx)
+                : atan2f(dy, dx);
     float diff = rlia_fabsf(rlia_wrapAngle(angTo - a->heading));
     return diff <= fovDeg * (RLIA_PI / 180.0f) * 0.5f;
 }
@@ -192,10 +197,11 @@ static void rlia_steer(RLIA_Agent *a, float desiredDir, float dt, float speedSca
         a->vel[1] = sinf(a->heading) * speed;
         a->vel[2] = 0.0f;
     } else {
-        /* 3D: deriva vertical amortiguada en el heading (misma matematica,
-         * pitch implicito en heading; mantiene nucleo unico) */
-        a->vel[1] = sinf(a->heading) * speed;
-        a->vel[2] = 0.0f;
+        /* 3D (convención raylib Y-arriba): heading mueve el plano del
+         * suelo X,Z; la altura Y la fija el que llama (deriva
+         * amortiguada hacia el objetivo). */
+        a->vel[1] = 0.0f;
+        a->vel[2] = sinf(a->heading) * speed;
     }
 }
 
@@ -207,14 +213,19 @@ void RLIA_Tick(float dt) {
         RLIA_Agent *a = &g_agents[i];
         if (think) {
             /* --- decision por prioridades: HUIR > PERSEGUIR > ERRAR --- */
+            bool is3D = a->plane == RLIA_PLANE_3D;
             float dThreat = -1.0f, dTarget = -1.0f;
             if (a->threatActive && a->fleeEnabled) {
                 float dx = a->threat[0]-a->pos[0], dy = a->threat[1]-a->pos[1];
-                dThreat = sqrtf(dx*dx+dy*dy);
+                float dz = a->threat[2]-a->pos[2];
+                dThreat = is3D ? sqrtf(dx*dx+dy*dy+dz*dz)
+                               : sqrtf(dx*dx+dy*dy);
             }
             if (a->seekEnabled) {
                 float dx = a->target[0]-a->pos[0], dy = a->target[1]-a->pos[1];
-                dTarget = sqrtf(dx*dx+dy*dy);
+                float dz = a->target[2]-a->pos[2];
+                dTarget = is3D ? sqrtf(dx*dx+dy*dy+dz*dz)
+                               : sqrtf(dx*dx+dy*dy);
             }
             if (dThreat >= 0 && dThreat <= a->panicRange)      a->state = RLIA_FLEE;
             else if (dTarget >= 0 && dTarget <= a->seeRange &&
@@ -225,22 +236,48 @@ void RLIA_Tick(float dt) {
         }
         switch (a->state) {
         case RLIA_FLEE: {
-            float dir = atan2f(a->pos[1]-a->threat[1], a->pos[0]-a->threat[0]);
-            rlia_steer(a, dir, dt, 1.0f);
+            if (a->plane == RLIA_PLANE_3D) {
+                float dir = atan2f(a->pos[2]-a->threat[2],
+                                   a->pos[0]-a->threat[0]);
+                rlia_steer(a, dir, dt, 1.0f);
+                float vy = (a->pos[1]-a->threat[1]) * 3.0f;
+                float vmax = a->maxSpeed * 0.6f;
+                if (vy >  vmax) vy =  vmax;
+                if (vy < -vmax) vy = -vmax;
+                a->vel[1] = vy;
+            } else {
+                float dir = atan2f(a->pos[1]-a->threat[1],
+                                   a->pos[0]-a->threat[0]);
+                rlia_steer(a, dir, dt, 1.0f);
+            }
             break;
         }
         case RLIA_SEEK: {
             float dx = a->target[0]-a->pos[0], dy = a->target[1]-a->pos[1];
             float dist = sqrtf(dx*dx+dy*dy);
-            if (dist <= a->arriveRadius) {
+            float dist3 = dist;
+            if (a->plane == RLIA_PLANE_3D) {
+                float dz = a->target[2]-a->pos[2];
+                dist3 = sqrtf(dx*dx + dy*dy + dz*dz);
+            }
+            if (dist3 <= a->arriveRadius) {
                 a->vel[0] = a->vel[1] = a->vel[2] = 0.0f;
                 break;
             }
+            if (a->plane == RLIA_PLANE_3D) dy = a->target[2]-a->pos[2];
             float dir = atan2f(dy, dx);
             /* arrive: frena al acercarse */
-            float scale = dist < (a->arriveRadius * 4.0f)
-                        ? dist / (a->arriveRadius * 4.0f) : 1.0f;
+            float scale = dist3 < (a->arriveRadius * 4.0f)
+                        ? dist3 / (a->arriveRadius * 4.0f) : 1.0f;
             rlia_steer(a, dir, dt, scale);
+            if (a->plane == RLIA_PLANE_3D) {
+                /* deriva vertical amortiguada hacia la altura del objetivo */
+                float vy = (a->target[1] - a->pos[1]) * 3.0f;
+                float vmax = a->maxSpeed * 0.6f;
+                if (vy >  vmax) vy =  vmax;
+                if (vy < -vmax) vy = -vmax;
+                a->vel[1] = vy;
+            }
             break;
         }
         case RLIA_WANDER: {
