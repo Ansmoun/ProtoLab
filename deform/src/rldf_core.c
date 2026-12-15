@@ -1,0 +1,224 @@
+/* rldf_core.c — nucleo de Deformacion (19): material + impactos +
+ * recuperacion elastica/plastica sobre buffers de vertices.
+ * Puro, determinista, sin malloc. Ver docs/MOTOR.md.
+ */
+#include "rldf.h"
+
+#include <math.h>
+#include <string.h>
+
+#ifndef RLDF_DISABLED
+
+#define RLDF_MAGIC 0x524C4446u /* RLDF */
+
+#ifndef RLDF_PI
+#define RLDF_PI 3.14159265358979f
+#endif
+
+static int rldf_quality = 3;
+static int rldf_meshCount = 0;
+
+typedef struct RLDF_Mesh {
+    uint32_t magic;
+    int      used;
+    int      vertCount;
+    float    base[RLDF_MAX_VERTS][3];    /* posiciones originales   */
+    float    pos[RLDF_MAX_VERTS][3];     /* posiciones deformadas   */
+    float    elastic[RLDF_MAX_VERTS][3]; /* parte que vuelve        */
+    RLDF_Material mat;
+} RLDF_Mesh;
+
+static RLDF_Mesh g_meshes[RLDF_MAX_MESHES];
+
+/* ---------------- materiales predefinidos (surface types) ---------- */
+RLDF_Material RLDF_Metal(void) {
+    RLDF_Material m = { 0.35f, 0.10f, 0.85f, 0.6f };
+    return m;
+}
+RLDF_Material RLDF_Rubber(void) {
+    RLDF_Material m = { 0.80f, 0.90f, 0.05f, 0.4f };
+    return m;
+}
+RLDF_Material RLDF_Clay(void) {
+    RLDF_Material m = { 0.60f, 0.00f, 1.00f, 1.0f };
+    return m;
+}
+
+/* ---------------- ciclo de vida ------------------------------------ */
+int RLDF_Init(uint32_t seed) {
+    (void)seed;
+    rldf_meshCount = 0;
+    rldf_quality = 3;
+    memset(g_meshes, 0, sizeof(g_meshes));
+    return 0;
+}
+
+void RLDF_Shutdown(void) {
+    memset(g_meshes, 0, sizeof(g_meshes));
+    rldf_meshCount = 0;
+}
+
+int RLDF_AddMesh(const float *vertices, int count, const RLDF_Material *mat) {
+    if (!vertices || count <= 0 || count > RLDF_MAX_VERTS) return -1;
+    if (rldf_meshCount >= RLDF_MAX_MESHES) return -1;
+    RLDF_Mesh *m = &g_meshes[rldf_meshCount];
+    int id = rldf_meshCount++;
+    m->magic = RLDF_MAGIC;
+    m->used = 1;
+    m->vertCount = count;
+    for (int i = 0; i < count; i++) {
+        m->base[i][0] = vertices[i*3+0];
+        m->base[i][1] = vertices[i*3+1];
+        m->base[i][2] = vertices[i*3+2];
+        m->pos[i][0]  = m->base[i][0];
+        m->pos[i][1]  = m->base[i][1];
+        m->pos[i][2]  = m->base[i][2];
+        m->elastic[i][0] = m->elastic[i][1] = m->elastic[i][2] = 0.0f;
+    }
+    m->mat = mat ? *mat : RLDF_Metal();
+    return id;
+}
+
+/* ---------------- configuracion ------------------------------------ */
+void RLDF_SetMaterial(int meshId, const RLDF_Material *mat) {
+    if (meshId < 0 || meshId >= rldf_meshCount || !mat) return;
+    g_meshes[meshId].mat = *mat;
+}
+
+void RLDF_SetQuality(int q) {
+    if (q < 0) q = 0;
+    if (q > 3) q = 3;
+    rldf_quality = q;
+}
+
+/* ---------------- impacto ------------------------------------------ */
+void RLDF_Impact(int meshId, const float point[3], const float dir[3],
+                 float strength, float radius) {
+    if (meshId < 0 || meshId >= rldf_meshCount || !point || !dir) return;
+    if (radius <= 0.0f || strength <= 0.0f) return;
+    RLDF_Mesh *m = &g_meshes[meshId];
+    /* direccion normalizada una sola vez (kernel barato por vertice) */
+    float dl = sqrtf(dir[0]*dir[0] + dir[1]*dir[1] + dir[2]*dir[2]);
+    if (dl < 1e-6f) return;
+    float nx = dir[0]/dl, ny = dir[1]/dl, nz = dir[2]/dl;
+    float depth = strength * m->mat.stiffness;
+
+    /* calidad: en niveles bajos se salta vertices alternos del calculo
+     * de distancia (submuestra del kernel; el hundimiento es suave) */
+    int step = (rldf_quality >= 2) ? 1 : (rldf_quality == 1 ? 2 : 4);
+    for (int i = 0; i < m->vertCount; i += step) {
+        float dx = m->pos[i][0] - point[0];
+        float dy = m->pos[i][1] - point[1];
+        float dz = m->pos[i][2] - point[2];
+        float d = sqrtf(dx*dx + dy*dy + dz*dz);
+        if (d > radius) continue;
+        float t = d / radius;
+        float k = 1.0f - t*t;              /* kernel suave 1-t^2 */
+        float sink = depth * k;
+        float sx = nx*sink, sy = ny*sink, sz = nz*sink;
+        /* plastico: queda. elastico: vuelve. */
+        float px = sx * m->mat.plasticity;
+        float py = sy * m->mat.plasticity;
+        float pz = sz * m->mat.plasticity;
+        float ex = sx - px, ey = sy - py, ez = sz - pz;
+        m->pos[i][0] += px + ex; m->pos[i][1] += py + ey; m->pos[i][2] += pz + ez;
+        m->elastic[i][0] += ex;  m->elastic[i][1] += ey;  m->elastic[i][2] += ez;
+        /* vecinos salteados por calidad: heredan el kernel del vecino
+         * previo (misma suavidad, mitad de coste) */
+        for (int j = i+1; j < (i+step < m->vertCount ? i+step : m->vertCount); j++) {
+            m->pos[j][0] = m->base[j][0] + (m->pos[i][0] - m->base[i][0]) * 0.9f;
+            m->pos[j][1] = m->base[j][1] + (m->pos[i][1] - m->base[i][1]) * 0.9f;
+            m->pos[j][2] = m->base[j][2] + (m->pos[i][2] - m->base[i][2]) * 0.9f;
+            m->elastic[j][0] = m->elastic[i][0] * 0.9f;
+            m->elastic[j][1] = m->elastic[i][1] * 0.9f;
+            m->elastic[j][2] = m->elastic[i][2] * 0.9f;
+        }
+    }
+}
+
+/* Deformacion estilizada: aplastar en un eje (factor<1), estirar los
+ * otros dos para conservar aproximadamente el volumen. */
+void RLDF_Squash(int meshId, int axis, float factor) {
+    if (meshId < 0 || meshId >= rldf_meshCount) return;
+    if (axis < 0 || axis > 2) return;
+    if (factor <= 0.0f) factor = 0.01f;
+    RLDF_Mesh *m = &g_meshes[meshId];
+    float inv = 1.0f / sqrtf(factor > 0.0001f ? factor : 0.0001f);
+    for (int i = 0; i < m->vertCount; i++) {
+        float v[3] = { m->pos[i][0], m->pos[i][1], m->pos[i][2] };
+        v[axis] *= factor;
+        for (int a = 0; a < 3; a++) if (a != axis) v[a] *= inv;
+        m->pos[i][0] = v[0]; m->pos[i][1] = v[1]; m->pos[i][2] = v[2];
+    }
+}
+
+/* ---------------- tick: la parte elastica vuelve ------------------- */
+void RLDF_Tick(float dt) {
+    if (dt <= 0) return;
+    for (int mi = 0; mi < rldf_meshCount; mi++) {
+        RLDF_Mesh *m = &g_meshes[mi];
+        float rec = 1.0f - powf(1.0f - m->mat.recovery, dt); /* frame-rate indep */
+        if (rec < 0.0f) rec = 0.0f;
+        if (rec > 1.0f) rec = 1.0f;
+        float damp = 1.0f - m->mat.damping * 0.5f;
+        for (int i = 0; i < m->vertCount; i++) {
+            if (m->elastic[i][0] == 0 && m->elastic[i][1] == 0 && m->elastic[i][2] == 0)
+                continue;
+            float ex = m->elastic[i][0] * rec * damp;
+            float ey = m->elastic[i][1] * rec * damp;
+            float ez = m->elastic[i][2] * rec * damp;
+            m->pos[i][0] -= m->elastic[i][0] - ex;
+            m->pos[i][1] -= m->elastic[i][1] - ey;
+            m->pos[i][2] -= m->elastic[i][2] - ez;
+            m->elastic[i][0] = ex; m->elastic[i][1] = ey; m->elastic[i][2] = ez;
+        }
+    }
+}
+
+/* ---------------- consulta ----------------------------------------- */
+const float *RLDF_GetVertices(int meshId, int *count) {
+    if (meshId < 0 || meshId >= rldf_meshCount) {
+        if (count) *count = 0;
+        return 0;
+    }
+    if (count) *count = g_meshes[meshId].vertCount;
+    return &g_meshes[meshId].pos[0][0];
+}
+
+float RLDF_MaxDisplacement(int meshId) {
+    if (meshId < 0 || meshId >= rldf_meshCount) return 0.0f;
+    RLDF_Mesh *m = &g_meshes[meshId];
+    float maxd = 0.0f;
+    for (int i = 0; i < m->vertCount; i++) {
+        float dx = m->pos[i][0]-m->base[i][0];
+        float dy = m->pos[i][1]-m->base[i][1];
+        float dz = m->pos[i][2]-m->base[i][2];
+        float d = sqrtf(dx*dx+dy*dy+dz*dz);
+        if (d > maxd) maxd = d;
+    }
+    return maxd;
+}
+
+int RLDF_MeshVertexCount(int meshId) {
+    if (meshId < 0 || meshId >= rldf_meshCount) return 0;
+    return g_meshes[meshId].vertCount;
+}
+
+#else /* RLDF_DISABLED: stubs vacios */
+
+RLDF_Material RLDF_Metal(void)  { RLDF_Material m = {0,0,0,0}; return m; }
+RLDF_Material RLDF_Rubber(void) { RLDF_Material m = {0,0,0,0}; return m; }
+RLDF_Material RLDF_Clay(void)   { RLDF_Material m = {0,0,0,0}; return m; }
+int      RLDF_Init(uint32_t seed) { (void)seed; return 0; }
+void     RLDF_Shutdown(void) {}
+int      RLDF_AddMesh(const float *v, int c, const RLDF_Material *m) { (void)v;(void)c;(void)m; return -1; }
+void     RLDF_SetMaterial(int id, const RLDF_Material *m) { (void)id;(void)m; }
+void     RLDF_SetQuality(int q) { (void)q; }
+void     RLDF_Impact(int id, const float p[3], const float d[3], float s, float r) { (void)id;(void)p;(void)d;(void)s;(void)r; }
+void     RLDF_Squash(int id, int ax, float f) { (void)id;(void)ax;(void)f; }
+void     RLDF_Tick(float dt) { (void)dt; }
+const float *RLDF_GetVertices(int id, int *c) { (void)id; if(c)*c=0; return 0; }
+float    RLDF_MaxDisplacement(int id) { (void)id; return 0.0f; }
+int      RLDF_MeshVertexCount(int id) { (void)id; return 0; }
+
+#endif /* RLDF_DISABLED */
