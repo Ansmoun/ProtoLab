@@ -51,8 +51,10 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 
 ## Sigue
 
-- ROADMAP.md: doblar/torcer/colmear, viento y tejidos, morph targets,
-  solver PBD suave, hook de Físicas.
+- ROADMAP.md CERRADO salvo hook de Físicas (el módulo 8 no existe: sin
+  él, colisiones del mundo→deform no tienen productor; ver Bloqueos).
+  Todo lo demás HECHO: operadores, viento, morph, PBD. Última unidad:
+  puente laboratorio v2 (impacto de goma medido por Telemetría).
 
 ## Bloqueos
 

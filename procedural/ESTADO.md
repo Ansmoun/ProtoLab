@@ -49,8 +49,10 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 
 ## Sigue
 
-- ROADMAP.md: flow noise, biomas por capas, generadores sobre el mazo,
-  WFC, semillas legibles.
+- ROADMAP.md CERRADO al 100%: flow noise, biomas, generadores, WFC,
+  cuevas y semillas legibles HECHOS (oráculo 89/89). Sin pendientes de
+  núcleo. Última unidad: semillas legibles (roundtrip 1000 semillas,
+  el código compartido reproduce el MISMO mundo).
 
 ## Bloqueos
 

@@ -54,9 +54,11 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 
 ## Sigue
 
-- ROADMAP.md: importación múltiple de PNGs, decals proyectados en 3D
-  (cuando exista Representación 3D), atlas dinámico, recorte/envoltura en
-  bordes, morph de bandeja.
+- ROADMAP.md CERRADO en el sandbox (importación --png, puente decals 3D,
+  atlas dinámico, wrap toroidal, animación por capas: todo HECHO). Lo que
+  queda es backend GPU del consumidor (raylib Draw con las UVs selladas).
+  Última unidad: puente laboratorio v2 usa el módulo en el frame completo
+  (telemetry/tests/test_bridge_lab.c, 20/20).
 
 ## Bloqueos
 

@@ -66,7 +66,9 @@ typedef struct {
     float intensity;      // 0..1
     int   priority;       // RLP_PRI_*
     int   active;         // 1 si el presupuesto la deja correr este frame
-    float weight;         // coste DECLARADO del pase (0.04 por defecto)
+    float weight;         // coste DECLARADO del pase (tabla RLP_DEFAULT_W:
+                          // paleta 0.02, cuantizar 0.02, dither 0.03,
+                          // scanline 0.01, vineta 0.01; suma 0.09)
 } RLP_Eff;
 
 // --- ciclo de vida --------------------------------------------------------

@@ -45,8 +45,9 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 
 ## Sigue
 
-- ROADMAP.md: índices de triángulos, splatting (cuando haya GLSL),
-  chunks+LOD continuo, rutas con tiempo, columnas voxel.
+- ROADMAP.md CERRADO en el sandbox: índices, chunks+LOD, rutas y columnas
+  voxel HECHOS; splatting queda para GPU real (RLSW sin GLSL, ver
+  Bloqueos). Última unidad: chunks+LOD geomórfico (oráculo 63/63).
 
 ## Bloqueos
 

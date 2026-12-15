@@ -48,9 +48,11 @@ de Telemetría). Módulo iniciado: ~03:15 UTC 2026-12-15.
 
 ## Sigue
 
-- ROADMAP.md: percepción multi-objetivo (amenaza más cercana de un
-  conjunto), separación local barata, alarma propagada, hook de
-  pathfinding para cuando exista Físicas/mundo.
+- ROADMAP.md CERRADO: percepción multi-objetivo, separación local,
+  alarma propagada y roles de manada HECHOS (oráculo 51/51). El hook de
+  pathfinding está CUBIERTO POR EL PUENTE (tests/test_bridge_route.c:
+  ruta RLR3 → agentes IA); falta solo el módulo Físicas para mundo
+  dinámico (ver Bloqueos).
 
 ## Bloqueos
 
