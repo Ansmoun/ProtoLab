@@ -64,11 +64,28 @@
   de runtime — todo con test).
 - Doc al día: **SÍ** (MOTOR dos-mundos ANTES de código, API completa,
   ROADMAP fases, README de uso).
-- Demo sólida: **en sandbox validada contra stub (compila/enlaza/corre)**;
-  la corrida con GPU real y captura PNG queda **BLOQUEADA POR ENTORNO**
-  (este sandbox no tiene X11/GL/raylib; no hay sudo para instalarlas).
-  Acción para el COORD/admin: correr `make demo` y `make shot` en el
-  entorno del laboratorio (mismo Makefile que rlight).
+- Demo sólida: **SÍ con raylib 6 real (RLSW software + Xvfb)** — ver
+  DOBLE PASADA abajo. Verificación visual fina en GPU del laboratorio
+  sigue como acción para el COORD/admin.
+
+## DOBLE PASADA (orden COORD U56/U57) — con números
+
+- Setup U56 ejecutado: `setup_x11root.sh` + `setup_raylib6_rlsw.sh` del
+  cuartel + shim xkb + Xvfb :99 — raylib 6.2 real compilado en el sandbox
+  (el parche rlsw NO se aplica solo con el script; aplicar a mano y
+  recompilar; OJO: FLAG_VSYNC_HINT revienta el camino software).
+- PRIMERA pasada (headless): oráculo completo re-corrido — **35/35
+  checks**, golden 8/8, comparador 0 regresiones (tol 0), ghost ok,
+  **coste 0.0034 ms/frame** con 16 canales (contrato ≤ 0.05).
+- SEGUNDA pasada (raylib real): demo `--shot --frames 240` corre limpia
+  (EXIT 0) y la captura PNG se verificó por análisis de píxeles (fondo,
+  barras del overlay y sparklines presentes). Ajustes que salieron:
+  FLAG_VSYNC_HINT quitado de la demo (mismo segfault de
+  `RGFW_window_swapInterval_OpenGL` que en Cámara) y `<stdlib.h>` para
+  `atoi`. Nota de entorno: la captura de rlsw sale BGR + volteada
+  (peculiaridad de captura, no del módulo).
+- Re-lectura contra la doc: API usada = API docada; presupuestos
+  respetados; dependencias: ninguna (el módulo base no llama a nadie).
 
 
 

@@ -16,6 +16,7 @@
 #include "rlt_raylib.h"
 #include "raylib.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <math.h>
 #include <time.h>
 
@@ -61,7 +62,6 @@ int main(int argc, char **argv)
     RLT_Budget("fisica", 2.5);
     RLT_Budget("render", 8.0);
 
-    SetConfigFlags(FLAG_VSYNC_HINT);
     InitWindow(1024, 600, "ProtoLab telemetry — " DEMO_VERSION " (la fabrica)");
     SetTargetFPS(60);
     RLTO_SetQuality(2);
