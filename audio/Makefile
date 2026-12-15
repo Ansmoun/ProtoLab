@@ -15,9 +15,10 @@ LDLIBS    = -lraylib -lX11 -lGL -lm
 
 BUILD = build
 
-test: $(BUILD)/test_core $(BUILD)/ghost
+test: $(BUILD)/test_core $(BUILD)/ghost $(BUILD)/test_bridge
 	$(BUILD)/ghost
 	$(BUILD)/test_core
+	$(BUILD)/test_bridge
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -27,6 +28,12 @@ $(BUILD)/rla_core.o: src/rla_core.c src/rla.h | $(BUILD)
 
 $(BUILD)/test_core: tests/test_core.c $(BUILD)/rla_core.o
 	$(CC) $(CFLAGS) -Isrc $< $(BUILD)/rla_core.o -o $@ -lm
+
+# puente procedural -> audio, solo API publica (dependencia declarada)
+$(BUILD)/test_bridge: tests/test_bridge_dungeon.c $(BUILD)/rla_core.o \
+                      ../procedural/src/rlpg_core.c ../procedural/src/rlpg.h
+	$(CC) $(CFLAGS) -Isrc -I../procedural/src $< $(BUILD)/rla_core.o \
+	  ../procedural/src/rlpg_core.c -o $@ -lm
 
 $(BUILD)/ghost: tests/ghost.c
 	$(CC) $(CFLAGS) -Isrc $< -o $@

@@ -69,3 +69,17 @@
 
 
 ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada hecha y documentada arriba: 30/30, coste 0.00010 ms/tick; demo real EXIT 0
+
+## UNIDAD puente — Mazo → Audio (2026-12-15)
+
+- **Qué**: composabilidad SOLO API pública: los eventos del mazo
+  procedural (distancia entre centros de sala, entrada a sala nueva,
+  amenaza en la sala del jugador) mueven la espacialización, la playlist
+  y el ducking del núcleo de audio. Oráculo nuevo
+  `tests/test_bridge_dungeon.c`, integrado en `make test`.
+- **Evidencia**: puente 9/9 PASS — falloff lineal EXACTO entre salas
+  (0.731 == 1−d/40), sala lejana suena más bajo (0.631 vs 0.731), la
+  entrada a cada sala avanza la pista (8 entradas → pista 2 de 3), el
+  peligro hace ducking (0.254 → 0.119) y la música recupera EXACTAMENTE
+  su base al pasar (0.254), determinismo bit a bit. Oráculo base 30/30.
+- **Dependencia declarada**: `procedural` (API pública; solo este oráculo).
