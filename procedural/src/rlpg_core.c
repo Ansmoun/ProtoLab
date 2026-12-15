@@ -177,6 +177,36 @@ void RLPG_Fbm2Field(uint64_t seed, float ox, float oy, float scale,
     }
 }
 
+/* ---------------- flow noise (warping de dominio) --------------------- */
+float RLPG_Fbm2Warped(uint64_t seed, float x, float y,
+                      int octaves, float pers,
+                      float warpAmp, float warpScale) {
+    if (warpAmp <= 0.0f) return RLPG_Fbm2(seed, x, y, octaves, pers);
+    float wx = RLPG_Fbm2(seed ^ 0xA5A5A5A5ull,
+                         x * warpScale + 11.3f, y * warpScale + 7.7f, 3, 0.5f)
+             - 0.5f;
+    float wy = RLPG_Fbm2(seed ^ 0x5A5A5A5Aull,
+                         x * warpScale + 3.1f, y * warpScale + 13.7f, 3, 0.5f)
+             - 0.5f;
+    return RLPG_Fbm2(seed, x + warpAmp * wx, y + warpAmp * wy,
+                     octaves, pers);
+}
+
+void RLPG_Fbm2WarpedField(uint64_t seed, float ox, float oy, float scale,
+                          int octaves, float pers,
+                          float warpAmp, float warpScale,
+                          float *out, int w, int h) {
+    /* por-punto a propósito: el camino rapido de Fbm2Field no puede
+     * representar frecuencias > 1 celda/pixel (stepPx se clampa a 1) y el
+     * warp escala la frecuencia hacia abajo. Correcto > rapido. */
+    if (!out || w <= 0 || h <= 0 || scale <= 0) return;
+    for (int j = 0; j < h; j++)
+        for (int i = 0; i < w; i++)
+            out[(size_t)j * w + i] =
+                RLPG_Fbm2Warped(seed, ox + i * scale, oy + j * scale,
+                                octaves, pers, warpAmp, warpScale);
+}
+
 /* ---------------- mazo de Rogue -------------------------------------- */
 int RLPG_DungeonGen(uint64_t seed, const RLPG_DungeonCfg *cfg, RLPG_Dungeon *out) {
     if (!cfg || !out || cfg->gw <= 4 || cfg->gh <= 4) return 0;
@@ -279,6 +309,8 @@ float RLPG_Noise2(uint64_t seed, float x, float y) { (void)seed;(void)x;(void)y;
 float RLPG_Noise3(uint64_t seed, float x, float y, float z) { (void)seed;(void)x;(void)y;(void)z; return 0.0f; }
 float RLPG_Fbm2(uint64_t seed, float x, float y, int o, float p) { (void)seed;(void)x;(void)y;(void)o;(void)p; return 0.0f; }
 void RLPG_Fbm2Field(uint64_t seed, float ox, float oy, float s, int o, float p, float *out, int w, int h) { (void)seed;(void)ox;(void)oy;(void)s;(void)o;(void)p;(void)out;(void)w;(void)h; }
+float RLPG_Fbm2Warped(uint64_t seed, float x, float y, int o, float p, float wa, float ws) { (void)seed;(void)x;(void)y;(void)o;(void)p;(void)wa;(void)ws; return 0.0f; }
+void RLPG_Fbm2WarpedField(uint64_t seed, float ox, float oy, float s, int o, float p, float wa, float ws, float *out, int w, int h) { (void)seed;(void)ox;(void)oy;(void)s;(void)o;(void)p;(void)wa;(void)ws;(void)out;(void)w;(void)h; }
 int RLPG_DungeonGen(uint64_t seed, const RLPG_DungeonCfg *cfg, RLPG_Dungeon *out) { (void)seed;(void)cfg;(void)out; return 0; }
 bool RLPG_DungeonConnected(const RLPG_Dungeon *d) { (void)d; return false; }
 

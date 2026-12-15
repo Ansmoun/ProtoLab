@@ -14,8 +14,10 @@
 
 ## Pendiente (siguientes unidades, en orden)
 
-1. **Ruido de flujo (flow noise)**: dominio distorsionado con otro ruido
-   para nubes/humo — la base (hash + fBm) ya está.
+1. ~~**Ruido de flujo (flow noise)**~~ — **HECHO (2026-12-15)**:
+   `RLPG_Fbm2Warped`/`RLPG_Fbm2WarpedField` (warpAmp/warpScale
+   parametrizados; degenera en fBm plano con warpAmp 0; 64×64 4 octavas
+   = 0.52 ms por-punto, ver nota de porqué en API.md). Oráculo 37/37.
 2. **Biomas por capas**: temperatura/humedad como dos campos fBm → tabla
    de biomas parametrizable.
 3. **Generadores componibles sobre el mazo**: puertas, cofres, enemigos

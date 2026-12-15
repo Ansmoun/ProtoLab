@@ -51,6 +51,17 @@ void     RLPG_Fbm2Field(uint64_t seed, float ox, float oy, float scale,
                         int octaves, float pers,
                         float *out, int w, int h);   /* w*h floats fila a fila */
 
+/* flow noise: fBm con warping de dominio (Iñigo Quilez moderno + el truco
+ * de la época de desplazar la lookup con otro ruido barato). warpAmp 0 =
+ * fBm plano. Tres evaluaciones de fBm por punto (dos de warp a 3 octavas). */
+float    RLPG_Fbm2Warped(uint64_t seed, float x, float y,
+                         int octaves, float pers,
+                         float warpAmp, float warpScale);
+void     RLPG_Fbm2WarpedField(uint64_t seed, float ox, float oy, float scale,
+                              int octaves, float pers,
+                              float warpAmp, float warpScale,
+                              float *out, int w, int h);
+
 /* ---- mazo de Rogue --------------------------------------------------- */
 typedef struct RLPG_Room { int x, y, w, h; } RLPG_Room;
 typedef struct RLPG_Dungeon {

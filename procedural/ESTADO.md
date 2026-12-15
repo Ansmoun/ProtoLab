@@ -107,3 +107,19 @@ consumidores, cada uno con su oráculo puente en verde:
   bajo carga del scheduler (0.0547 ms medido en esa corrida; típico
   0.036 ms). Fix: la aserción usa el MÍNIMO de 10 tandas de 100 generaciones
   (inmune al ruido del scheduler). Verificado: 0/40 fallos en 40 corridas.
+
+## UNIDAD 4 — Flow noise (warping de dominio) (2026-12-15)
+
+- **Qué**: `RLPG_Fbm2Warped` + `RLPG_Fbm2WarpedField` — fBm con el dominio
+  desplazado por dos campos de ruido (warpAmp/warpScale parametrizados,
+  sin estado, determinista). Dos mundos: Iñigo Quilez (moderno) + el truco
+  de la época de desplazar la lookup con ruido barato.
+- **Decisión técnica documentada**: el campo warped va POR PUNTO a
+  propósito — el camino rápido de Fbm2Field clampa stepPx a 1 y no puede
+  representar frecuencias > 1 celda/píxel (con scale·warp pequeño daba
+  diferencias de hasta 0.49 vs por-punto). Correcto > rápido; presupuesto
+  contractado a lo medido: 64×64 4 octavas = 0.52 ms (min de 10).
+- **Evidencia**: oráculo 29→**37/37 PASS** (determinismo memcmp, en
+  [0,1], continuidad, warpAmp 0 degenera a fBm plano EXACTO, otra semilla
+  otro campo, campo == por-punto bit a bit, presupuesto). Ghost OK,
+  0/20 flakes. Puente r3 23/23 intacto.

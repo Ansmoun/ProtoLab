@@ -176,6 +176,52 @@ int main(void) {
         CHECK(1, "operaciones fuera de rango no crashean", "");
     }
 
+    /* ---------- 7. flow noise: warping de dominio ---------- */
+    {
+        enum { W = 48, H = 48 };
+        static float a[W*H], b[W*H], plain[W*H];
+        RLPG_Fbm2WarpedField(31, 0, 0, 0.1f, 4, 0.5f, 1.5f, 0.35f, a, W, H);
+        RLPG_Fbm2WarpedField(31, 0, 0, 0.1f, 4, 0.5f, 1.5f, 0.35f, b, W, H);
+        CHECK(memcmp(a, b, sizeof(a)) == 0,
+              "warped: misma semilla = campo identico", "");
+        RLPG_Fbm2Field(31, 0, 0, 0.1f, 4, 0.5f, plain, W, H);
+        CHECK(memcmp(a, plain, sizeof(a)) != 0,
+              "warping cambia el campo vs fBm plano", "");
+        int inRange = 1;
+        for (int i = 0; i < W*H; i++)
+            if (!(a[i] >= 0.0f && a[i] <= 1.0f)) { inRange = 0; break; }
+        CHECK(inRange, "warped en [0,1]", "");
+        float p1 = RLPG_Fbm2Warped(31, 3.7f, 4.2f, 4, 0.5f, 1.5f, 0.35f);
+        float p2 = RLPG_Fbm2Warped(31, 3.8f, 4.2f, 4, 0.5f, 1.5f, 0.35f);
+        CHECK(fabsf(p1 - p2) < 0.08f, "warped continuo entre vecinos",
+              "d=%.4f", fabsf(p1 - p2));
+        CHECK(RLPG_Fbm2Warped(31, 3.7f, 4.2f, 4, 0.5f, 0.0f, 0.35f) ==
+              RLPG_Fbm2(31, 3.7f, 4.2f, 4, 0.5f),
+              "warpAmp 0 degenera a fBm plano", "");
+        static float c[W*H];
+        RLPG_Fbm2WarpedField(77, 0, 0, 0.1f, 4, 0.5f, 1.5f, 0.35f, c, W, H);
+        CHECK(memcmp(a, c, sizeof(a)) != 0, "otra semilla = otro campo", "");
+        /* campo == por-punto, bit a bit (misma ruta de calculo) */
+        int bitEqual = 1;
+        for (int j = 0; j < H && bitEqual; j++)
+            for (int i = 0; i < W && bitEqual; i++)
+                if (a[j*W+i] != RLPG_Fbm2Warped(31, i * 0.1f, j * 0.1f,
+                                                4, 0.5f, 1.5f, 0.35f))
+                    bitEqual = 0;
+        CHECK(bitEqual, "warped field == por-punto (bit a bit)", "");
+        struct timespec t0, t1;
+        double best = 1e9;
+        for (int r = 0; r < 10; r++) {
+            clock_gettime(CLOCK_MONOTONIC, &t0);
+            RLPG_Fbm2WarpedField(9, 0, 0, 0.09f, 4, 0.5f, 1.2f, 0.3f, b, 64, 64);
+            clock_gettime(CLOCK_MONOTONIC, &t1);
+            double ms = ((t1.tv_sec-t0.tv_sec)*1e3 + (t1.tv_nsec-t0.tv_nsec)/1e6);
+            if (ms < best) best = ms;
+        }
+        CHECK(best <= 1.0, "presupuesto: warped 64x64 4 octavas <= 1.0 ms",
+              "%.5f ms (min de 10)", best);
+    }
+
     printf("\n== %d PASS / %d FAIL ==\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }

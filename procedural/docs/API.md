@@ -30,6 +30,8 @@ otro. Mismo maestro → mismos streams siempre (mundo reproducible).
 | `float RLPG_Noise3(seed, x, y, z)` | El mismo hash en 3D. |
 | `float RLPG_Fbm2(seed, x, y, octaves, pers)` | fBm por octavas (1-8), normalizado [0,1]. |
 | `void RLPG_Fbm2Field(seed, ox, oy, scale, octaves, pers, out, w, h)` | Campo w×h — OPTIMIZADO: hashea la rejilla una vez por octava (no por píxel). 64×64 4 octavas = 0.038 ms. |
+| `float RLPG_Fbm2Warped(seed, x, y, octaves, pers, warpAmp, warpScale)` | **Flow noise**: fBm con warping de dominio (Iñigo Quilez moderno + truco de época de desplazar la lookup con ruido barato). `warpAmp` 0 = fBm plano exacto. |
+| `void RLPG_Fbm2WarpedField(seed, ox, oy, scale, oct, pers, warpAmp, warpScale, out, w, h)` | Campo warped, por-punto (correcto a cualquier frecuencia: el camino rápido de Fbm2Field no resuelve >1 celda/píxel). ~3× fBm: 64×64 4 octavas = 0.52 ms. Bit-igual al por-punto. |
 
 El campo es directamente convertible a heightmap de bytes
 (`(uint8_t)(v*255)`) para `RLR3_TerrainFromBytes` (Representación 3D (7)).
