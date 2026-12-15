@@ -1,0 +1,72 @@
+/* rlr3.h — Representacion 3D (7): de datos crudos a geometria.
+ * Nucleo puro (headless, determinista, sin malloc). La capa raylib
+ * (rlr3_raylib.h) solo SUBE y DIBUJA lo que este nucleo genera.
+ *
+ * Compile-out:  -DRLR3_DISABLED  (stubs vacios, cero coste).
+ *
+ * Modelo (ver docs/MOTOR.md):
+ *   - Terreno: heightmap crudo -> rejilla de vertices+normales con LOD.
+ *   - Ruta: waypoints -> Catmull-Rom remuestreado equiespaciado aprox.
+ */
+#ifndef RLR3_H
+#define RLR3_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifndef RLR3_MAX_MESHES
+#define RLR3_MAX_MESHES 4
+#endif
+#ifndef RLR3_MAX_VERTS
+#define RLR3_MAX_VERTS 16384
+#endif
+#ifndef RLR3_MAX_ROUTES
+#define RLR3_MAX_ROUTES 4
+#endif
+#ifndef RLR3_MAX_ROUTE_PTS
+#define RLR3_MAX_ROUTE_PTS 512
+#endif
+
+typedef struct RLR3_TerrainCfg {
+    float heightScale;   /* multiplicador de altura            */
+    float gridStep;      /* separacion entre vertices          */
+    int   step;          /* LOD: 1 = todo, 2/4 salta filas/cols */
+} RLR3_TerrainCfg;
+
+/* ---- ciclo de vida ------------------------------------------------ */
+int      RLR3_Init(uint32_t seed);                  /* 0 = ok */
+void     RLR3_Shutdown(void);
+
+/* ---- terreno ------------------------------------------------------- */
+/* heights: w*h floats (fila por fila). Genera vertices+normales.
+ * Devuelve meshId >= 0, -1 si no cabe (LOD reducido tambien cuenta:
+ * con step>1 el numero de vertices baja). */
+int      RLR3_TerrainFromHeight(const float *heights, int w, int h,
+                                const RLR3_TerrainCfg *cfg);
+/* Igual, desde bytes 0..255 (una imagen grayscale SON estos datos). */
+int      RLR3_TerrainFromBytes(const uint8_t *bytes, int w, int h,
+                               const RLR3_TerrainCfg *cfg);
+
+/* Consulta de la malla generada (buffers vivos). */
+const float *RLR3_MeshVerts(int meshId, int *count);
+const float *RLR3_MeshNormals(int meshId);
+int      RLR3_MeshGrid(int meshId, int *gw, int *gh);   /* rejilla efectiva */
+void     RLR3_SetLOD(int meshId, int step);             /* regenerar con otro LOD */
+
+/* ---- rutas ---------------------------------------------------------- */
+/* Catmull-Rom por los waypoints (3 floats c/u), remuestreado a samples
+ * puntos. Devuelve routeId >= 0, -1 si no cabe. */
+int      RLR3_AddRoute(const float *waypoints, int n, int samples);
+const float *RLR3_RoutePts(int routeId, int *count);
+
+/* ---- presupuesto ----------------------------------------------------- */
+void     RLR3_SetQuality(int q);        /* 0..3 (reservado; LOD es el escalon real) */
+
+#ifdef __cplusplus
+}
+#endif
+#endif /* RLR3_H */
