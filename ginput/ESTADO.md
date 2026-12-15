@@ -1,0 +1,56 @@
+# ESTADO — ProtoLab/ginput (módulo 12, Input)
+
+## v0.1.0 — primera unidad verde (2026-12-15)
+
+**Qué es**: capa de señales hardware→juego. Acciones con nombre (binario y
+analógico unificados: valor 0..1 + umbral por acción), fuentes de señales
+crudas inyectables por adaptador (raylib/stub/red — Musi y LaneTK demostraron
+por qué la captura debe ser sustituible), bindings múltiples OR re-enlazables
+en caliente, dead zone ESCALADA por eje (estilo SDL), curvas
+LINEAL/EXPO/BINARIA, sensibilidad e inversión, bordes Pressed/Released en el
+contrato, snapshot único por frame (época: espejo de pad de SNES) y perfiles
+de bindings serializables.
+
+**Los dos mundos**: fusión documentada ANTES de programar en docs/MOTOR.md
+(SDL2/new Input System/Godot/Steam Input × SNES/option screens/arcade).
+Descartes con porqué: eventos de input (módulo 10), GUID/DB de SDL,
+haptics/gestos, interacciones compuestas.
+
+**Evidencia**:
+- Oráculo del núcleo: **80/80 checks** (fuentes y acciones con errores
+  explícitos, bordes sin repetición, OR de bindings, dead zone escalada con
+  números exactos (0.6 → 0.5 con dz 0.2), curva BINARIA y EXPO (0.5 → 0.25),
+  inversión niega la señal cruda (−0.8 → 0.7727 con dz 0.12), umbral con
+  Pressed/Released por cruce, re-bind en caliente, presupuestos con
+  GIN_ERR_FULL/ARG explícitos, perfiles: serializar/recargar/2 sesiones con
+  fuentes ausentes = se saltan, no abortan; buffer corrupto = GIN_ERR_DATA).
+- Capa raylib contra stub: **10/10** (traducción teclado/gamepad → señales,
+  idempotencia de Connect, Poll dos veces no rompe bordes).
+- Demo: **7/7 fases** (mapa de mandos, binario con bordes, analógico con
+  digitalización de la era, re-bind en vivo, perfil en memoria, **integración
+  gsave por API pública: el perfil sobrevive a un reinicio completo del
+  proceso**, coste medido).
+- **Coste medido**: `GI_Update` 0.000111 ms con 16 acciones + 32 bindings
+  (restricción declarada ≤ 0.01 ms: 90× de margen; en el Celeron 847 el
+  frame de 16.6 ms ni lo nota).
+
+**Correcciones durante la unidad (medir antes de creer)**:
+- Semántica de inversión fijada por el oráculo: niega la señal CRUDA (no
+  `1-x`) — con −0.8 y dz 0.12 el valor procesado es 0.7727. La API.md quedó
+  con la palabra exacta.
+- `LoadBindings` salta bindings de acciones/fuentes ausentes (diseño: no
+  aborta); el oráculo y la demo fijan la cuenta esperada en cada caso.
+- La demo serializa el estado ACTUAL tras el remapeo en caliente (2
+  bindings, no los 3 originales): el perfil refleja lo vivo, no lo inicial.
+
+**Dependencias**: núcleo = NINGUNA (C99 puro). La capa raylib necesita
+raylib en el proyecto consumidor (header-only). La demo demuestra la
+integración con gsave (13) por API pública — el núcleo no la necesita.
+Diseñado PARA ser consumido: Eventos (10) montará "si X ocurre, ejecutar Y"
+sobre Pressed/Released; Red (15) usa el snapshot determinista.
+
+**Siguiente**: ROADMAP propio si el ecosistema lo pide (per-jugador,
+repeat/haptics, ratón relativo). El orden obligatorio de BRAVO manda pasar a
+**Eventos (10)** — este módulo le da los bordes.
+
+**Bloqueos**: ninguno.
