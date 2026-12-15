@@ -68,3 +68,11 @@ Verificacion 1: oraculo 48/48 checks ok; emit+tick medio (32 suscriptores) 0.001
 
 **U58 (2026-12-15 04:26 UTC)**: target `asan` (ASAN+UBSAN) añadido al Makefile; oráculo en verde bajo sanitizer: 48/48, sin fugas ni UB.
 **U60 (2026-12-15 04:32 UTC) — gevent v0.1.1**: triggers declarativos del backlog ("si X ocurre N veces en ventana, ejecutar Y": acción por defecto = emitir salida encadenable, o callback). Evaluación determinista en GEV_Tick (prioridad desc + FIFO), ventana parametrizable (0 = sin ventana), `maxTriggers` en config, stats `triggers`/`triggerFires`. Oráculo 72/72 (antes 48), ASAN 72/72 limpio, demo 8/8 (nueva fase: combo de 3 golpes → logro). Bug cazado en el camino: cfg por defecto sin inicializar `maxTriggers` que O2 explotaba (31/48) — ahora `memset`.
+
+**U70 (2026-12-15 04:47 UTC)**: receta de gestos (U67) convertida a código
+VERIFICADO: `make gesto` / `make gesto-asan` — integración OPCIONAL con
+ginput (12) por API pública, fuera del oráculo headless (que sigue puro).
+Doble-tap en ventana dispara UNA vez; ventana vencida no dispara; un hold
+de 10 frames nunca es doble-tap (1 borde, no conteo). **12/12 checks**,
+ASAN/UBSAN limpio. Oráculo headless intacto: 75/75. Dependencia declarada
+en README y docs/API.md.

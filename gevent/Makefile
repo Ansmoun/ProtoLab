@@ -21,9 +21,23 @@ $(BUILD)/test_gevent: tests/test_gevent.c src/gevent_core.c src/gevent.h | $(BUI
 $(BUILD)/demo_eventos: demo/demo_eventos.c src/gevent_core.c $(GINPUT_DIR)/ginput_core.c | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(GINPUT_DIR) $< src/gevent_core.c $(GINPUT_DIR)/ginput_core.c -o $@
 
+# Integración de gestos (receta de docs/API.md): consume ginput por API
+# pública. OPCIONAL, fuera del oráculo headless (que es puro por diseño).
+$(BUILD)/test_gestos: tests/test_gestos.c src/gevent_core.c $(GINPUT_DIR)/ginput_core.c | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -I$(GINPUT_DIR) $< src/gevent_core.c $(GINPUT_DIR)/ginput_core.c -o $@
+
 # Oráculo: nada entra a main sin esta suite en verde.
 test: $(BUILD)/test_gevent
 	$(BUILD)/test_gevent
+
+gesto: $(BUILD)/test_gestos
+	$(BUILD)/test_gestos
+
+gesto-asan:
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I$(GINPUT_DIR) \
+		tests/test_gestos.c src/gevent_core.c $(GINPUT_DIR)/ginput_core.c \
+		-o $(BUILD)/test_gestos_asan
+	$(BUILD)/test_gestos_asan
 
 demo: $(BUILD)/demo_eventos
 	$(BUILD)/demo_eventos
@@ -36,4 +50,4 @@ asan:
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all test demo asan clean
+.PHONY: all test gesto gesto-asan demo asan clean

@@ -129,6 +129,10 @@ borde de release dentro de una ventana — el proyecto lo mide con su reloj
 el trigger reacciona a ese evento. El módulo no adivina gestos: los bordes
 son de input (12) y la composición es declarativa aquí.
 
+Esta receta está VERIFICADA: `make gesto` (opcional, fuera del oráculo
+headless) reproduce doble-tap en ventana, ventana vencida y hold-no-es-tap
+sobre ginput real por API pública (12/12 checks, ASAN limpio).
+
 ## Diagnóstico
 
 ```c
