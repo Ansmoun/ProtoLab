@@ -61,3 +61,14 @@
 **IA (11)** — 6º de la lista obligatoria.
 
 ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada hecha y documentada arriba: 92/92, coste 0.0017 ms/Tick; demo real EXIT 0, captura verificada
+
+## UNIDAD puente — Terreno fBm → Partículas (2026-12-15)
+
+- **Qué**: composabilidad SOLO API pública: `RLPG_Fbm2Field` (procedural)
+  sitúa emisores en los picos del terreno; las partículas nacen sobre la
+  superficie y suben. Oráculo nuevo `tests/test_bridge_noise.c`, target
+  `make bridge`, integrado en `make test`.
+- **Evidencia**: puente 7/7 PASS (4 emisores-pico, 120 partículas vivas
+  tras 30 ticks, ninguna bajo el terreno, determinismo bit a bit al
+  reiniciar, otra semilla → otros picos). Oráculo base 92/92 en verde.
+- **Dependencia declarada**: `procedural` (API pública; solo este oráculo).
