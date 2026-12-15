@@ -1,0 +1,39 @@
+# gsave — ProtoLab módulo 13: Guardado de datos
+#
+# C99 puro, sin raylib ni dependencias: compila y se prueba sin ventana.
+
+CC       ?= cc
+CFLAGS   ?= -O2 -std=c99 -Wall -Wextra
+
+BUILD = build
+
+all: $(BUILD)/test_gsave $(BUILD)/demo_save
+
+$(BUILD):
+	mkdir -p $(BUILD)
+
+$(BUILD)/gsave_core.o: src/gsave_core.c src/gsave.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -c $< -o $@
+
+$(BUILD)/test_gsave: tests/test_gsave.c src/gsave_core.c src/gsave.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gsave_core.c -o $@
+
+$(BUILD)/demo_save: demo/demo_save.c src/gsave_core.c src/gsave.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gsave_core.c -o $@
+
+# Oráculo: nada entra a main sin esta suite en verde.
+#   make test               -> oráculo completo (incluye golden determinista)
+#   make golden-update      -> regenera el golden A PROPÓSITO (cambio de formato declarado)
+test: $(BUILD)/test_gsave
+	$(BUILD)/test_gsave
+
+golden-update: $(BUILD)/test_gsave
+	sh tests/golden.sh update
+
+demo: $(BUILD)/demo_save
+	$(BUILD)/demo_save
+
+clean:
+	rm -rf $(BUILD)
+
+.PHONY: all test golden-update demo clean
