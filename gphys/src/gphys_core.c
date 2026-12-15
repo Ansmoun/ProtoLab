@@ -15,6 +15,12 @@ typedef struct {
     float pen;
 } Contact;
 
+typedef struct {
+    GPBody* a;
+    GPBody* b;
+    float rest;
+} Link;
+
 struct GPWorld {
     GPConfig cfg;
     GPBody* bodies;
@@ -23,6 +29,8 @@ struct GPWorld {
     Contact* contacts;
     uint32_t contactCount;
     uint32_t* order; /* índices ordenados por x (sweep) */
+    Link* links;
+    uint32_t linkCount, linkCap;
     float accum;
 };
 
@@ -42,10 +50,13 @@ GPWorld* GP_WorldNew(const GPConfig* cfg) {
     w->bodies = calloc(w->cap, sizeof(GPBody));
     w->contacts = calloc(w->cfg.maxContacts, sizeof(Contact));
     w->order = calloc(w->cap, sizeof(uint32_t));
-    if (!w->bodies || !w->contacts || !w->order) {
+    w->linkCap = w->cfg.maxBodies; /* un link por cuerpo es el caso real */
+    w->links = calloc(w->linkCap, sizeof(Link));
+    if (!w->bodies || !w->contacts || !w->order || !w->links) {
         free(w->bodies);
         free(w->contacts);
         free(w->order);
+        free(w->links);
         free(w);
         return NULL;
     }
@@ -58,6 +69,7 @@ void GP_WorldFree(GPWorld* w) {
     free(w->bodies);
     free(w->contacts);
     free(w->order);
+    free(w->links);
     free(w);
 }
 
@@ -98,6 +110,62 @@ void GP_RemoveBody(GPWorld* w, GPBody* b) {
 }
 
 uint32_t GP_BodyCount(const GPWorld* w) { return w ? w->count : 0; }
+
+GPBody* GP_LinkAdd(GPWorld* w, const GPLinkDesc* d) {
+    if (!w || !d || !d->a || !d->b || d->a == d->b) return NULL;
+    if (d->a < w->bodies || d->a >= w->bodies + w->count) return NULL;
+    if (d->b < w->bodies || d->b >= w->bodies + w->count) return NULL;
+    if (w->linkCount >= w->linkCap) return NULL;
+    Link* l = &w->links[w->linkCount++];
+    l->a = d->a;
+    l->b = d->b;
+    if (d->rest > 0) {
+        l->rest = d->rest;
+    } else {
+        float dx = d->b->x - d->a->x, dy = d->b->y - d->a->y;
+        l->rest = sqrtf(dx * dx + dy * dy);
+    }
+    return d->b;
+}
+
+uint32_t GP_LinkCount(const GPWorld* w) { return w ? w->linkCount : 0; }
+
+/* corrección posicional ponderada por masa + proyección de velocidad a lo
+ * largo del eje: el patrón Verlet/PBD de la era (Hitman), integrado en el
+ * mismo lazo de iteraciones que los contactos */
+static void solve_links(GPWorld* w) {
+    for (uint32_t it = 0; it < w->cfg.iterations; it++) {
+        for (uint32_t k = 0; k < w->linkCount; k++) {
+            Link* l = &w->links[k];
+            GPBody* a = l->a;
+            GPBody* b = l->b;
+            float dx = b->x - a->x, dy = b->y - a->y;
+            float dist = sqrtf(dx * dx + dy * dy);
+            if (dist < 1e-6f) continue;
+            float diff = (dist - l->rest) / dist;
+            float invSum = a->invMass + b->invMass;
+            if (invSum == 0) continue;
+            float ax = dx * diff, ay = dy * diff;
+            float wa = a->invMass / invSum, wb = b->invMass / invSum;
+            a->x += ax * wa;
+            a->y += ay * wa;
+            b->x -= ax * wb;
+            b->y -= ay * wb;
+            /* proyección de velocidad: SOLO con el link tenso mata la
+             * velocidad que estira (si no, la gravedad gana la carrera
+             * y el primer eslabón vive estirado) */
+            float rvx = b->vx - a->vx, rvy = b->vy - a->vy;
+            float vn = (rvx * dx + rvy * dy) / dist;
+            if (dist > l->rest && vn > 0) {
+                float jx = vn * dx / dist, jy = vn * dy / dist;
+                a->vx += jx * wa;
+                a->vy += jy * wa;
+                b->vx -= jx * wb;
+                b->vy -= jy * wb;
+            }
+        }
+    }
+}
 
 bool GP_WorldStateEquals(const GPWorld* a, const GPWorld* b) {
     if (!a || !b || a->count != b->count) return false;
@@ -275,6 +343,7 @@ static void do_step(GPWorld* w, float dt) {
     }
     collide(w);
     solve(w, dt);
+    solve_links(w);
     for (uint32_t i = 0; i < w->count; i++) {
         GPBody* b = &w->bodies[i];
         if (b->type == GP_STATIC) continue;

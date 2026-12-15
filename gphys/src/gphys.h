@@ -82,6 +82,21 @@ uint32_t GP_BodyCount(const GPWorld* w);
  * el resto; nunca da más de maxSubsteps pasos (espiral de la muerte). */
 void GP_Step(GPWorld* w, float frameDt);
 
+/* ---------------- restricciones de distancia (cadenas, ragdoll barato) ------- */
+
+typedef struct GPLinkDesc {
+    GPBody* a;      /* extremos (ambos pueden ser estáticos: link rígido) */
+    GPBody* b;
+    float rest;     /* longitud de reposo; 0 = usar la distancia actual */
+} GPLinkDesc;
+
+/* une dos cuerpos con una restricción de distancia (corrección posicional
+ * ponderada por masa + proyección de velocidad, estilo Verlet/PBD de la era).
+ * Devuelve NULL si args mal o sin presupuesto. */
+GPBody* GP_LinkAdd(GPWorld* w, const GPLinkDesc* d); /* devuelve b por
+                                                      * conveniencia; NULL = error */
+uint32_t GP_LinkCount(const GPWorld* w);
+
 /* ---------------- raycast (disparos, sensores) ------------------------------- */
 
 typedef struct GPHit {

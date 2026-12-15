@@ -48,6 +48,23 @@ gemelos, y coste dentro del contrato.
 - Demo **8/8** en verde; oráculo 39/39 intacto; ASAN+UBSAN limpio.
 - Coste demo: GP_Step de 128 cuerpos = 0.008 ms (contrato ≤ 0.20).
 
+## v0.2.0 — U4: restricciones de distancia (cadenas/ragdoll barato) (2026-12-15)
+
+**Qué**: `GP_LinkAdd` — une dos cuerpos con una restricción de distancia
+resuelta en el MISMO lazo de iteraciones que los contactos: corrección
+posicional ponderada por masa (estilo Verlet/PBD de la era Hitman, la pista
+de fusión del backlog §8) + proyección de velocidad que solo mata la
+velocidad de separación cuando el link está TENSO (si no, la gravedad gana
+la carrera y el primer eslabón vive estirado: cazado con la cadena colgante).
+Presupuesto: un link por cuerpo (linkCap = maxBodies), cero malloc.
+
+**Evidencia**:
+- Oráculo **51/51** (12 checks nuevos: cadena de 5+ancla cuelga 600 frames
+  con cada par a su longitud de reposo ±0.05, sin caer al vacío; args mal
+  rechazados) y demo **9/9** (fase 9: cadena de 7 con latigazo vx=6, sigue
+  colgada y sin estirarse).
+- ASAN+UBSAN limpio con fugas incluidas.
+
 **Siguiente (si la jornada da más)**: módulo 10 de la lista BRAVO — Carga y
-Descarga de 3D (6); para gphys quedan declarados para v2: modo Verlet para
-cadenas/ragdolls y formas orientadas (OBB), ambos con sitio en el diseño.
+Descarga de 3D (6); para gphys quedan declarados para v2: formas orientadas
+(OBB) y articulaciones motorizadas, ambos con sitio en el diseño.

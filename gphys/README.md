@@ -12,8 +12,8 @@ y usa `src/gphys.h`.
 src/gphys.h            API pública (mundo, cuerpos, step, raycast, config)
 src/gphys_core.c       núcleo: integración, broadphase SAP, solver de impulsos,
                        raycast, presupuestos fijos
-demo/demo_gphys.c      demo de 8 fases (sin ventana: la física es simulación)
-tests/test_gphys.c     ORÁCULO: 39 checks (determinismo memcmp exacto incluido)
+demo/demo_gphys.c      demo de 9 fases (sin ventana: la física es simulación)
+tests/test_gphys.c     ORÁCULO: 51 checks (determinismo memcmp exacto incluido)
 docs/MOTOR.md          fusión de los dos mundos + hallazgos de implementación
 ESTADO.md              log por versión (qué / por qué / evidencia)
 ```
@@ -37,6 +37,10 @@ for (;;) GP_Step(w, GetFrameTime());      // una llamada por frame: todo dentro
 GP_WorldFree(w);
 ```
 
+Ragdoll barato: `GP_LinkAdd` une dos cuerpos con una restricción de
+distancia (corrección posicional ponderada por masa + proyección de
+velocidad, el patrón Verlet/PBD de la era) — cadenas, cuerdas y muñecos.
+
 Determinismo: `GP_WorldStateEquals(a, b)` verifica que dos mundos con la
 misma creación y la misma secuencia de `GP_Step` tienen el MISMO estado al
 float — el contrato que el replay de gnet (15) exige.
@@ -44,7 +48,7 @@ float — el contrato que el replay de gnet (15) exige.
 ## Compilar y verificar
 
 ```sh
-make test      # oráculo: 39 checks (debe estar verde)
+make test      # oráculo: 51 checks (debe estar verde)
 make demo      # demo de 8 fases; sale 0 solo si TODO pasó
 make asan      # oráculo bajo ASAN+UBSAN, fugas incluidas
 ```

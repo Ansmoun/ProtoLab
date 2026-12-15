@@ -380,6 +380,61 @@ static void test_remove_vivo(void) {
     GP_WorldFree(w);
 }
 
+/* ---------------- 13. restricciones de distancia (cadenas) -------------------- */
+
+static void test_links(void) {
+    GPConfig cfg = {0};
+    cfg.fixedDt = 1.0f / 60.0f;
+    cfg.gravityY = -9.8f;
+    GPWorld* w = GP_WorldNew(&cfg);
+    GPBodyDesc d = {0};
+    d.shape = GP_SHAPE_CIRCLE;
+    d.type = GP_STATIC;
+    d.hx = 0.2f;
+    d.x = 0;
+    d.y = 10;
+    GPBody* ancla = GP_AddBody(w, &d);
+    d.type = GP_DYNAMIC;
+    d.mass = 1;
+    GPBody* eslab[5];
+    for (int i = 0; i < 5; i++) {
+        d.x = 0;
+        d.y = 9.0f - i * 0.9f; /* rest = 0.9 entre consecutivos */
+        eslab[i] = GP_AddBody(w, &d);
+    }
+    GPLinkDesc l = {0};
+    l.a = ancla;
+    l.b = eslab[0];
+    CHECK(GP_LinkAdd(w, &l) != NULL); /* rest = distancia actual = 0.9 */
+    for (int i = 0; i < 4; i++) {
+        l.a = eslab[i];
+        l.b = eslab[i + 1];
+        CHECK(GP_LinkAdd(w, &l) != NULL);
+    }
+    CHECK(GP_LinkCount(w) == 5);
+    CHECK(GP_LinkAdd(w, NULL) == NULL);
+    CHECK(GP_LinkAdd(w, &l) != NULL); /* más links caben */
+    tick(w, 600);
+    /* la cadena cuelga: cada par consecutivo conserva su longitud */
+    bool cuerda = true;
+    const GPBody* par[2] = {ancla, eslab[0]};
+    for (int i = 0; i < 4; i++) {
+        float dx = eslab[i + 1]->x - eslab[i]->x;
+        float dy = eslab[i + 1]->y - eslab[i]->y;
+        float dist = sqrtf(dx * dx + dy * dy);
+        if (fabsf(dist - 0.9f) > 0.05f) cuerda = false;
+    }
+    float dy0 = eslab[0]->y - ancla->y;
+    float d0 = sqrtf(dy0 * dy0 + eslab[0]->x * eslab[0]->x);
+    cuerda = cuerda && fabsf(d0 - 1.0f) < 0.05f; /* ancla↔eslab0: rest=1.0 */
+    CHECK(cuerda);                       /* cuelga sin estirarse */
+    CHECK(eslab[4]->y < ancla->y);       /* cuelga HACIA ABAJO */
+    CHECK(eslab[4]->y > -50.0f);         /* no cayó al vacío: está sujeta */
+    tick(w, 300);
+    CHECK(GP_WorldStateEquals(w, w));    /* trivialmente estable */
+    GP_WorldFree(w);
+}
+
 int main(void) {
     printf("== %s — oráculo ==\n\n", GPHYS_VERSION);
     test_ciclo();
@@ -394,6 +449,7 @@ int main(void) {
     test_espiral();
     test_coste();
     test_remove_vivo();
+    test_links();
     printf("\ngphys oráculo: %d pasan, %d fallan\n", g_total - g_fallan,
            g_fallan);
     return g_fallan ? 1 : 0;

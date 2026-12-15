@@ -248,6 +248,52 @@ int main(void) {
     fase("8. coste: step O(cuerpos + pares) dentro del presupuesto", ms <= 0.20);
     GP_WorldFree(w);
 
+    /* ---- 9. cadena: ragdoll barato de la era ---------------------------------- */
+    w = mundo(-9.8f);
+    GPBodyDesc a = {0};
+    a.shape = GP_SHAPE_CIRCLE;
+    a.type = GP_STATIC;
+    a.hx = 0.2f;
+    a.y = 10;
+    GPBody* ancla = GP_AddBody(w, &a);
+    a.type = GP_DYNAMIC;
+    a.mass = 1;
+    GPBody* eslab[6];
+    for (int i = 0; i < 6; i++) {
+        a.x = 0;
+        a.y = 9.0f - i * 0.9f;
+        eslab[i] = GP_AddBody(w, &a);
+    }
+    a.x = 0;
+    a.y = 4.5f; /* a 0.9 del último eslabón: rest corto y limpio */
+    a.vx = 6;   /* un latigazo en el último eslabón */
+    GPBody* peso = GP_AddBody(w, &a);
+    GPLinkDesc l = {0};
+    l.a = ancla;
+    l.b = eslab[0];
+    GP_LinkAdd(w, &l);
+    for (int i = 0; i < 5; i++) {
+        l.a = eslab[i];
+        l.b = i == 4 ? peso : eslab[i + 1];
+        GP_LinkAdd(w, &l);
+    }
+    tick(w, 600);
+    const GPBody* par[8] = {ancla, eslab[0], eslab[1], eslab[2],
+                            eslab[3], eslab[4], peso, NULL};
+    ok = true;
+    for (int i = 0; par[i + 1]; i++) {
+        float dx = par[i + 1]->x - par[i]->x;
+        float dy = par[i + 1]->y - par[i]->y;
+        float dist = sqrtf(dx * dx + dy * dy);
+        float esperada = i == 0 ? 1.0f : 0.9f;
+        if (fabsf(dist - esperada) > 0.05f) ok = false;
+        if (par[i + 1]->y < -20.0f) ok = false;
+    }
+    printf("     (cadena de 7 con latigazo: sigue colgada, sin estirarse)\n");
+    fase("9. cadena: restricciones de distancia sostienen el ragdoll barato",
+         ok);
+    GP_WorldFree(w);
+
     printf("\n%d/%d fases en verde%s\n", g_ok, g_total,
            g_ok == g_total ? "" : "  <<< HAY FALLOS");
     return g_ok == g_total ? 0 : 1;
