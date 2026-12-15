@@ -25,6 +25,10 @@ Antes de escribir código de una técnica o módulo, investigar SIEMPRE:
   funciones (init / alta de entidades / tick por frame / shutdown).
 - **PARAMETRIZADOS**: se pueda modular intensidad, modo y uso (escalones de
   calidad, estilos, presupuestos), no soluciones de todo o nada.
+- **Si puede funcionar en 2D y 3D, mejor**: núcleo único con dos salidas —
+  el camino demostrado por rlight (core reciclable + componentes delgados
+  2D/3D). Un módulo que nace mono-plano se diseña igualmente con su lógica
+  central separada de la salida, para que el 2D no cueste reescribirlo.
 - **Autocontenidos**: una carpeta en la raíz con todo dentro; nada de
   archivos sueltos en la raíz; sin dependencias entre módulos.
 - Con demo ejecutable y oráculo objetivo desde la primera unidad.
@@ -179,3 +183,125 @@ para determinar el inicio y fin de un estado, proceso o evento en general
   las máquinas de estados de scripting de la era, con presupuesto fijo.
 - Pista de fusión: bus de eventos con triggers declarativos y acción por
   defecto, evaluado en un punto fijo del frame (coste O(pendientes)).
+
+---
+
+## Propuestas del COORD (2026-12-15) — PENDIENTES de visto bueno del admin
+
+Analizados los 10 repos del ecosistema, estos sistemas se repiten (o fallan)
+una y otra vez en los proyectos. Se proponen como módulos del laboratorio;
+ENTRAN A LA LISTA OFICIAL solo cuando el admin los apruebe.
+
+### P1. Motor de Audio
+
+Reproducción/mezcla/síntesis: decoders robustos por formato, mezclador con
+canales, música por rotación, SFX, y **espacialización 2D (pan) y 3D
+(posicional con distancia/oclusión)**.
+
+- Evidencia: Musi perdió la prueba en dispositivo por el extractor de audio
+  (`n_in=0` ANTES del codec); ShakoTan rota música y avisa "suena X";
+  open-aurum porteó audio.c con hooks. Es el sistema que más veces ha
+  frenado una entrega.
+- Dos mundos: FMOD/Wwise (moderno: buses, ducking) x tracker/sequencer de la
+  era (MOD/XM, sample rates fijos) → buses parametrizables con coste de
+  mezcla fijo por frame.
+
+### P2. Motor de Input unificado
+
+Teclado, mouse, touch, gamepad: una sola capa con remapeo, dead zones,
+gestos y eventos; agnóstica de plataforma (PC/Android/X11).
+
+- Evidencia: el teclado falló en el dispositivo Android de Musi (sin
+  detalle); la entrada XTEST de LaneTK es intermitente ("no usar como
+  prueba"); ShakoTan tiene input.c propio y Musi platform_input.c.
+- Dos mundos: SDL/Gamepad API (moderno: remapeo por base de datos) x
+  controles por tabla fija de la era → capa única parametrizable con
+  perfiles por plataforma y modo (2D y 3D consumen la misma capa).
+
+### P3. Motor de IA y Navegación
+
+Comportamiento (máquinas de estados / behavior trees) + pathfinding
+(A*, navmesh, flow fields) para rivales y NPCs, en 2D (rejilla) y 3D (malla
+de navegación).
+
+- Evidencia: ShakoTan necesita rival IA para el Segmento Cero (rival.c,
+  rival_car.c, ghost_fx.c); open-aurum tiene enemyai.c completo; rlight ya
+  dejó el suelo "jugable" via RL3D_Sample (IA que ve la luz).
+- Dos mundos: navmesh + behavior trees modernos x waypoints/campos de
+  densidad de la era → presupuesto de IA por frame parametrizable.
+
+### P4. Motor de Guardado y Serialización determinista
+
+Guardar/cargar estado de forma determinista y versionada: esquemas,
+migraciones entre versiones, integridad, y replay (misma semilla + mismos
+inputs = misma partida).
+
+- Evidencia: open-aurum porteó save.c a fondo (save0/1/2, checkSaveFile,
+  decapData, LZMA, packets); ShakoTan tiene campeonatos y economía que
+  persistir; el módulo 9 (determinismo) es su mitad "generadora", este es su
+  mitad "persistente".
+- Dos mundos: esquemas versionados modernos x bloques fijos y checksums de
+  la era (los saves de consola) → formato binario compacto + migraciones.
+
+### P5. Motor de Configuración con hot-reload
+
+Config con esquema validado, defaults derivados, recarga en caliente y
+compartida entre piezas de un mismo proyecto.
+
+- Evidencia: el ecosistema Lane ya lo demostró: lib.config con schema,
+  hot-reload E2E en barra/launcher/greeter, L2 (schema compartido +
+  validación). Es la pieza que más veces se re-implementó mal en otros
+  repos.
+- Dos mundos: schema + validación moderna x INI/plano de la era → API de
+  lectura O(1) + watcher de cambios.
+
+### P6. Motor de Texto, Fuentes y Localización
+
+Layout de texto dinámico (envoltura, escalado, recortes), fuentes por rol,
+y localización (claves KEY_STR, fuentes por idioma incl. no-latinas).
+
+- Evidencia: ShakoTan corre con strings coreanas del binario original
+  (KEY_STR_1894...); LaneTK tuvo que resolver layouts de texto dinámicos
+  (K3) y el tablón de rlight se recortaba hasta que se midió con
+  MeasureText; Musi lleva text.c y fuentes por rol.
+- Dos mundos: shaping moderno (harfbuzz) x fuentes bitmap de la era →
+  atlases generados, layout parametrizable, billboards de texto en 3D.
+
+### P7. Motor de Post-proceso y Estilización
+
+Cadena de efectos de pantalla parametrizable: paleta/cuantización, dither
+ordenado, CRT/scanlines, viñeta, toon — el "look retro" como capa, no como
+código repartido por el juego.
+
+- Evidencia: el pipeline toon de ShakoTan se descartó por no convencer
+  (lección: la estilización aislada falla); rlight ya cuantiza y hace bloom
+  dentro de su campo; Lane usa paletas de 14 temas recoloreables en caliente.
+- Dos mundos: post-stack moderno (passes, LUTs) x la paleta de 256 colores
+  y el dither de la era → cada efecto con su coste medido y apagable.
+
+### P8. Motor de Telemetría y Bench
+
+El tablón que todo demo del laboratorio reinventa: overlay con FPS, desglose
+por subsistema en ms, presupuestos, contadores y capturas deterministas
+para oráculos.
+
+- Evidencia: F1/F2/F3 de rlight, el árbitro de bench+soak con presupuesto
+  duro de LaneTK, diag.c y las variables MUSI_* de Musi — cuatro
+  implementaciones del mismo concepto.
+- Dos mundos: profilers modernos (traces, jerarquías) x el contador de
+  frames de la era → overlay barato, hooks de tiempo fijos, modo captura
+  determinista para los goldens.
+
+### P9. Motor de Red y Sesiones deterministas
+
+Multijugador/local-net con estado determinista: lockstep, sincronización
+por eventos, reconexión — construido SOBRE el módulo 9 (determinismo) y P4
+(guardado/replay).
+
+- Evidencia: open-aurum porta el protocolo de red del juego original pero
+  con el bloque de red OMITIDO en decenas de unidades (setSendSaveData,
+  makeDataPacket, handleReadData ya esperan un transporte); es el subsistema
+  postergado más grande que queda.
+- Dos mundos: replicación de estado moderna x lockstep determinista de la
+  era (misma semilla, mismos inputs) → transporte intercambiable
+  (local/loopback primero, red después).
