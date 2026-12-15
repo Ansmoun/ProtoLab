@@ -17,7 +17,7 @@
 #include <string.h>
 #include <math.h>
 
-#define DEMO_VERSION "procedural v0.2.0"
+#define DEMO_VERSION "procedural v0.2.1"
 #define FW 64
 #define FH 40
 #define WW 32
@@ -30,7 +30,7 @@ int main(int argc, char **argv)
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--shot") && i + 1 < argc) { shot = 1; shotPath = argv[++i]; }
         else if (!strcmp(argv[i], "--frames") && i + 1 < argc) frames = atoi(argv[++i]);
-        else if (!strcmp(argv[i], "--view") && i + 1 < argc) view0 = atoi(argv[++i]) & 3;
+        else if (!strcmp(argv[i], "--view") && i + 1 < argc) view0 = atoi(argv[++i]) % 5;
     }
 
     RLPG_Rng world;
@@ -45,6 +45,8 @@ int main(int argc, char **argv)
     static float field[FW*FH], tmp[FW*FH], hum[FW*FH];
     static uint8_t bio[FW*FH];
     static uint8_t wfc[WW*WH];
+    static uint8_t caves[48*48];
+    RLPG_CavesCfg ccfg; RLPG_CavesDefault(&ccfg);
     int wfcOk = 0;
     int octaves = 4;
     RLPG_BiomeTable bt;
@@ -73,6 +75,9 @@ int main(int argc, char **argv)
         { RLT_SCOPE(z, "rlpg_wfc"); \
             wfcOk = RLPG_WfcRun(ts, 16, WW, WH, masterSeed + 3, wfc) == 0; \
         RLT_ENDZ(z); } \
+        { RLT_SCOPE(z, "rlpg_cuevas"); \
+            RLPG_CavesGen(masterSeed + 4, &ccfg, caves); \
+        RLT_ENDZ(z); } \
     } while (0)
 
     RLT_Init(16.6);
@@ -80,6 +85,7 @@ int main(int argc, char **argv)
     RLT_Budget("rlpg_fbm", 0.05f);
     RLT_Budget("rlpg_biomas", 0.05f);
     RLT_Budget("rlpg_wfc", 8.0f);
+    RLT_Budget("rlpg_cuevas", 1.0f);
     InitWindow(960, 540, "ProtoLab procedural — " DEMO_VERSION " (el taller de mundos)");
     SetTargetFPS(60);
     RLTO_SetQuality(2);
@@ -94,7 +100,7 @@ int main(int argc, char **argv)
         [RLPG_BIOME_ROCK]   = { 125, 125, 135, 255 },
         [RLPG_BIOME_SNOW]   = { 240, 242, 248, 255 },
     };
-    int view = view0;   /* 0 = mazo, 1 = terreno, 2 = biomas, 3 = WFC */
+    int view = view0;   /* 0 mazo, 1 terreno, 2 biomas, 3 WFC, 4 cuevas */
     long frame = 0;
     while (!WindowShouldClose() && (!shot || frame < frames)) {
         RLTO_Hotkeys();
@@ -106,7 +112,7 @@ int main(int argc, char **argv)
             REGEN();
         }
         if (IsKeyPressed(KEY_R)) REGEN();  /* MISMA semilla: mundos identicos */
-        if (IsKeyPressed(KEY_TAB)) view = (view + 1) & 3;
+        if (IsKeyPressed(KEY_TAB)) view = (view + 1) % 5;
         if (IsKeyPressed(KEY_F2)) { octaves = 1; REGEN(); }
         if (IsKeyPressed(KEY_F3)) { octaves = 2; REGEN(); }
         if (IsKeyPressed(KEY_F4)) { octaves = 4; REGEN(); }
@@ -150,6 +156,18 @@ int main(int argc, char **argv)
                     DrawRectangle((int)(x * cw), (int)(60 + y * chh),
                                   (int)cw + 1, (int)chh + 1, col);
                 }
+        } else if (view == 4) {
+            /* cuevas: roca oscura, suelo iluminado (autómatas celulares) */
+            float cell = 19.0f;
+            float ox = (960 - 48 * cell) / 2, oy = 70;
+            for (int y = 0; y < 48; y++)
+                for (int x = 0; x < 48; x++) {
+                    int wall = caves[y * 48 + x];
+                    Color col = wall ? (Color){ 52, 48, 58, 255 }
+                                     : (Color){ 205, 172, 120, 255 };
+                    DrawRectangle((int)(ox + x * cell), (int)(oy + y * cell),
+                                  (int)cell, (int)cell, col);
+                }
         } else {
             /* el mosaico WFC: verde=pradera, azul=agua, costas mezcladas */
             float cw = 960.0f / WW, chh = 400.0f / WH;
@@ -170,7 +188,9 @@ int main(int argc, char **argv)
                  (unsigned long long)(masterSeed >> 32),
                  (unsigned long long)(masterSeed & 0xffffffff),
                  view == 0 ? "MAZO ROGUE" : view == 1 ? "TERRENO fBm" :
-                 view == 2 ? "BIOMAS" : (wfcOk ? "WFC" : "WFC (contradiccion)"),
+                 view == 2 ? "BIOMAS" :
+                 view == 3 ? (wfcOk ? "WFC" : "WFC (contradiccion)") :
+                 "CUEVAS CA",
                  octaves),
                  12, 12, 18, (Color){ 200, 220, 255, 255 });
         DrawText(TextFormat("salas: %d   ESPACIO nueva semilla   R misma semilla (identico)   TAB vista",

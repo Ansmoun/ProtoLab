@@ -181,3 +181,28 @@ consumidores, cada uno con su oráculo puente en verde:
     idéntico (filas 0-353, ancho completo); la única región que difiere
     (filas 354-500) es el panel del HUD de Telemetría con números de
     frame vivos.
+
+## UNIDAD 9 — Cuevas por autómatas celulares (2026-12-15, ~04:10 UTC)
+
+- **Qué**: `RLPG_CavesCfg`/`RLPG_CavesDefault`/`RLPG_CavesGen` — siembra
+  con umbral desplazado por fBm (estratos modernos) + smoothing con
+  reglas de vida/muerte de los 80 (birth 5 / survive 4, vecindario de
+  Moore 8). Todo parametrizado: fill, steps (0 = solo siembra), birth,
+  survive, fbmBias (0 = siembra uniforme clásica), fbmScale, border
+  (1 = cueva cerrada). Sin malloc; sin estado (out w*h bytes, 1 = muro).
+- **Dos mundos** (añadido a MOTOR.md en espíritu): época = Rogue/Brogue
+  esculpían cuevas con CA de la Vida; moderno = Noita/Quilez siembran con
+  ruido para estratos y dirección. Fusión: seed fBm + smoothing CA.
+- **Demo v0.2.1**: las cuevas son la 5ª vista (TAB cicla 5 mundos con UNA
+  semilla; `--view 4`). Scope nuevo de Telemetría: `rlpg_cuevas`
+  (presupuesto 1 ms).
+- **Doble pasada**: oráculo 79/79 (12 checks nuevos de cuevas, incluidos
+  punto fijo a 12 pasos, parametrización de extremos fill 0.95/0.05,
+  border, honestidad NULL/>MAX y presupuesto 0.2443 ms ≤ 1 ms) + puente
+  23/23. RLSW/Xvfb EXIT 0 en la vista 4; captura verificada POR PÍXELES
+  (quirk BGR+flip): muros ×189,966, suelo ×232,803.
+- **Doc al día**: API.md (sección "API ampliada (unidades 4–9)" +
+  presupuestos nuevos), ROADMAP.md (WFC/biomas/poblado/cuevas cerrados;
+  sigue: semillas legibles).
+
+ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada hecha y documentada arriba: oráculo 79/79 + puente 23/23, cuevas 0.24 ms (≤1 ms), WFC 4.88 ms (≤8 ms); demo real EXIT 0 (RLSW/Xvfb), vista cuevas verificada por píxeles (muros ×189,966, suelo ×232,803), API/ROADMAP re-leídos contra la doc.

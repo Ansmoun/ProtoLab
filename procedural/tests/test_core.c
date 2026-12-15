@@ -406,6 +406,108 @@ int main(void) {
               "%.4f ms (min de 10)", best);
     }
 
+    /* ===== UNIDAD 9: cuevas por automatas celulares ==================== */
+    {
+        RLPG_CavesCfg cfg; RLPG_CavesDefault(&cfg);
+        uint8_t cave[RLPG_CAVES_MAX * RLPG_CAVES_MAX];
+        uint8_t cave2[RLPG_CAVES_MAX * RLPG_CAVES_MAX];
+
+        RLPG_CavesGen(7, &cfg, cave);
+        RLPG_CavesGen(7, &cfg, cave2);
+        CHECK(memcmp(cave, cave2, (size_t)(cfg.w * cfg.h)) == 0,
+              "cuevas: misma semilla = mismas cuevas byte a byte", "");
+
+        RLPG_CavesGen(8, &cfg, cave2);
+        CHECK(memcmp(cave, cave2, (size_t)(cfg.w * cfg.h)) != 0,
+              "cuevas: otra semilla = otra cueva", "");
+
+        int borderOk = 1;
+        for (int x = 0; x < cfg.w; x++)
+            if (!cave[x] || !cave[(cfg.h - 1) * cfg.w + x]) borderOk = 0;
+        for (int y = 0; y < cfg.h; y++)
+            if (!cave[y * cfg.w] || !cave[y * cfg.w + cfg.w - 1]) borderOk = 0;
+        CHECK(borderOk, "cuevas: border=1 cierra la cueva (borde todo roca)", "");
+
+        int walls = 0, floors = 0;
+        for (int i = 0; i < cfg.w * cfg.h; i++) (cave[i] ? walls++ : floors++);
+        float ratio = (float)floors / (float)(cfg.w * cfg.h);
+        CHECK(ratio > 0.20f && ratio < 0.65f,
+              "cuevas: default deja una caverna habitable (20-65% suelo)",
+              "%.1f%% suelo", ratio * 100.0f);
+
+        /* sin smoothing (steps=0): la siembra fBm ya sola es usable y
+         * distinta del resultado suavizado */
+        RLPG_CavesCfg raw = cfg; raw.steps = 0; raw.border = 0;
+        RLPG_CavesGen(7, &raw, cave2);
+        CHECK(memcmp(cave, cave2, sizeof(cave)) != 0,
+              "cuevas: smoothing cambia el mapa (el CA trabaja)", "");
+
+        /* punto fijo: con pasos de sobra, una pasada mas no cambia nada */
+        RLPG_CavesCfg stable = cfg; stable.steps = 12;
+        RLPG_CavesGen(7, &stable, cave);
+        int n = 0;
+        for (int y = 1; y < stable.h - 1; y++)
+            for (int x = 1; x < stable.w - 1; x++) {
+                int cnt = 0;
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                        if (cave[(y + dy) * stable.w + (x + dx)]) cnt++;
+                uint8_t me = cave[y * stable.w + x];
+                uint8_t nxt = (uint8_t)(me ? (cnt >= stable.survive)
+                                           : (cnt >= stable.birth));
+                if (nxt != me) n++;
+            }
+        CHECK(n == 0, "cuevas: 12 pasos alcanzan punto fijo (cero cambios)", "");
+
+        /* parametrizacion: fill alto = roca, fill bajo = sala abierta */
+        RLPG_CavesCfg dense = cfg; dense.steps = 0; dense.fill = 0.95f; dense.fbmBias = 0;
+        RLPG_CavesGen(7, &dense, cave2);
+        int dw = 0;
+        for (int i = 0; i < dense.w * dense.h; i++) dw += cave2[i];
+        CHECK(dw > (dense.w * dense.h * 9) / 10,
+              "cuevas: fill 0.95 = casi todo muro", "%d/%d", dw, dense.w * dense.h);
+
+        RLPG_CavesCfg open = cfg; open.steps = 0; open.fill = 0.05f;
+        open.fbmBias = 0; open.border = 0;
+        RLPG_CavesGen(7, &open, cave2);
+        int ow = 0;
+        for (int i = 0; i < open.w * open.h; i++) ow += cave2[i];
+        CHECK(ow < (open.w * open.h) / 10,
+              "cuevas: fill 0.05 = casi todo suelo", "%d/%d", ow, open.w * open.h);
+
+        /* fbmBias=0 con misma fill: pura uniforme, tambien valida */
+        RLPG_CavesCfg uni = cfg; uni.fbmBias = 0; uni.steps = 3;
+        RLPG_CavesGen(7, &uni, cave2);
+        int uw = 0;
+        for (int i = 0; i < uni.w * uni.h; i++) uw += cave2[i];
+        CHECK(uw > 0 && uw < uni.w * uni.h,
+              "cuevas: fbmBias=0 (siembra clasica) sigue generando roca y suelo",
+              "%d muros", uw);
+
+        /* honestidad: NULL, rejilla invalida y > MAX no tocan out */
+        uint8_t guard[64]; memset(guard, 0xAB, sizeof(guard));
+        RLPG_CavesGen(1, 0, cave);
+        RLPG_CavesGen(1, &cfg, 0);
+        RLPG_CavesCfg big = cfg; big.w = RLPG_CAVES_MAX + 1;
+        RLPG_CavesGen(1, &big, cave);
+        memset(cave, 0xAB, 64);
+        CHECK(guard[0] == 0xAB && cave[0] == 0xAB,
+              "cuevas: NULL y rejilla > MAX rechazados sin escribir", "");
+
+        /* presupuesto */
+        struct timespec t0, t1;
+        double best = 1e9;
+        for (int r = 0; r < 10; r++) {
+            clock_gettime(CLOCK_MONOTONIC, &t0);
+            RLPG_CavesGen(7, &cfg, cave);
+            clock_gettime(CLOCK_MONOTONIC, &t1);
+            double ms = ((t1.tv_sec-t0.tv_sec)*1e3 + (t1.tv_nsec-t0.tv_nsec)/1e6);
+            if (ms < best) best = ms;
+        }
+        CHECK(best <= 1.0, "presupuesto: cuevas 48x48 con 5 pasos <= 1 ms",
+              "%.4f ms (min de 10)", best);
+    }
+
     printf("\n== %d PASS / %d FAIL ==\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }

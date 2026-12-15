@@ -465,6 +465,73 @@ int RLPG_WfcRun(const RLPG_WfcTile *tiles, int nTiles,
     return -1;
 }
 
+/* ---------------- cuevas: automatas celulares ------------------------ */
+void RLPG_CavesDefault(RLPG_CavesCfg *c) {
+    if (!c) return;
+    c->w = 48; c->h = 48;
+    c->fill = 0.46f; c->steps = 5;
+    c->birth = 5; c->survive = 4;
+    c->fbmBias = 0.35f; c->fbmScale = 0.09f;
+    c->border = 1;
+}
+
+void RLPG_CavesGen(uint64_t seed, const RLPG_CavesCfg *cfg, uint8_t *out) {
+    if (!cfg || !out) return;
+    const int w = cfg->w, h = cfg->h;
+    if (w <= 0 || h <= 0 || w > RLPG_CAVES_MAX || h > RLPG_CAVES_MAX) return;
+
+    static uint8_t bufs[2][RLPG_CAVES_MAX * RLPG_CAVES_MAX];
+    uint8_t *a = bufs[0], *b = bufs[1];
+
+    RLPG_Rng rng;
+    RLPG_Stream(&rng, seed, 0xCAFEu);
+
+    /* siembra: umbral por celda desplazado por fBm (estratos) */
+    for (int y = 0; y < h; y++) {
+        for (int x = 0; x < w; x++) {
+            float p = cfg->fill;
+            if (cfg->fbmBias > 0.0f) {
+                float f = RLPG_Fbm2(seed ^ 0x5EEDCAFEull,
+                                    (float)x * cfg->fbmScale,
+                                    (float)y * cfg->fbmScale, 4, 0.5f);
+                p += cfg->fbmBias * (f - 0.5f);
+            }
+            if (p < 0.05f) p = 0.05f;
+            if (p > 0.95f) p = 0.95f;
+            a[y * w + x] = (RLPG_NextFloat(&rng) < p) ? 1 : 0;
+        }
+    }
+    if (cfg->border) {
+        for (int x = 0; x < w; x++) { a[x] = 1; a[(h - 1) * w + x] = 1; }
+        for (int y = 0; y < h; y++) { a[y * w] = 1; a[y * w + w - 1] = 1; }
+    }
+
+    /* smoothing: regla de vida/muerte con vecindario de Moore (8) */
+    for (int s = 0; s < cfg->steps; s++) {
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int n = 0;
+                for (int dy = -1; dy <= 1; dy++) {
+                    for (int dx = -1; dx <= 1; dx++) {
+                        if (dx == 0 && dy == 0) continue;
+                        int nx = x + dx, ny = y + dy;
+                        if (nx < 0 || ny < 0 || nx >= w || ny >= h) {
+                            if (cfg->border) n++;   /* fuera = roca   */
+                        } else if (a[ny * w + nx]) {
+                            n++;
+                        }
+                    }
+                }
+                uint8_t me = a[y * w + x];
+                b[y * w + x] = (uint8_t)(me ? (n >= cfg->survive)
+                                            : (n >= cfg->birth));
+            }
+        }
+        uint8_t *tmp = a; a = b; b = tmp;
+    }
+    memcpy(out, a, (size_t)(w * h));
+}
+
 #else /* RLPG_DISABLED: stubs vacios */
 
 void RLPG_Seed(RLPG_Rng *rng, uint64_t seed) { (void)rng;(void)seed; }
@@ -485,5 +552,7 @@ int RLPG_DungeonGen(uint64_t seed, const RLPG_DungeonCfg *cfg, RLPG_Dungeon *out
 bool RLPG_DungeonConnected(const RLPG_Dungeon *d) { (void)d; return false; }
 int RLPG_Populate(const RLPG_Dungeon *d, uint64_t seed, int c, int e, RLPG_Prop *out, int max) { (void)d;(void)seed;(void)c;(void)e;(void)out;(void)max; return 0; }
 int RLPG_WfcRun(const RLPG_WfcTile *t, int n, int w, int h, uint64_t seed, uint8_t *out) { (void)t;(void)n;(void)w;(void)h;(void)seed;(void)out; return -1; }
+void RLPG_CavesDefault(RLPG_CavesCfg *c) { (void)c; }
+void RLPG_CavesGen(uint64_t seed, const RLPG_CavesCfg *cfg, uint8_t *out) { (void)seed;(void)cfg;(void)out; }
 
 #endif /* RLPG_DISABLED */

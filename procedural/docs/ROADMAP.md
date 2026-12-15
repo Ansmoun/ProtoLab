@@ -26,7 +26,11 @@
    por stream separado (rooms como anclas).
 4. ~~**Wave Function Collapse**~~ — **HECHO (2026-12-15)**: `RLPG_WfcRun` (aristas N/E/S/W, máscaras de compatibilidad, 8 reintentos deterministas; 32×32 con 16 tiles ≈ 4.8 ms). Oráculo 68/68.
    (unidad grande; se decidió sacarla del núcleo inicial).
-5. **Semillas legibles**: codificar/decodificar semilla ↔ texto ("TALLER-42")
+5. ~~**Cuevas por autómatas celulares**~~ — **HECHO (2026-12-15)**:
+   `RLPG_CavesCfg`/`RLPG_CavesGen` (siembra fBm + smoothing CA estilo
+   Juego de la Vida; birth/survive/steps/fbmBias/border parametrizados;
+   48×48 5 pasos = 0.24 ms). Oráculo 79/79.
+6. **Semillas legibles**: codificar/decodificar semilla ↔ texto ("TALLER-42")
    para compartir mundos.
 
 ## Fuera de alcance deliberado (ver MOTOR.md §4)

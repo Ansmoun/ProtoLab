@@ -135,6 +135,29 @@ typedef struct RLPG_WfcTile { uint8_t n, e, s, w; } RLPG_WfcTile;
 int      RLPG_WfcRun(const RLPG_WfcTile *tiles, int nTiles,
                      int w, int h, uint64_t seed, uint8_t *out);
 
+/* ---- cuevas por automatas celulares ---------------------------------- */
+/* Epoca (Rogue/Brogue, anni 80): reglas de vida/muerte tipo Juego de la
+ * Vida esculpen la roca: un muro nace con `birth` vecinos-muro, sobrevive
+ * con `survive`; `steps` pasadas de smoothing. Moderno (Noita/Quilez): el
+ * estado INICIAL se siembra con fBm (`fbmBias` mezcla el umbral) para
+ * cuevas con estratos y direccion, no sal al azar. Fusion: semilla fBm
+ * + smoothing CA, todo parametrizable y determinista.
+ * out: w*h bytes, 1 = muro, 0 = suelo. */
+#define RLPG_CAVES_MAX 64
+typedef struct RLPG_CavesCfg {
+    int   w, h;        /* rejilla (<= RLPG_CAVES_MAX)                  */
+    float fill;        /* prob. inicial de muro [0,1]                  */
+    int   steps;       /* pasadas de smoothing (0 = solo la siembra)   */
+    int   birth;       /* vecinos-muro >= birth -> nace muro  (tip. 5) */
+    int   survive;     /* vecinos-muro >= survive -> sobrevive (tip. 4)*/
+    float fbmBias;     /* 0 = siembra uniforme; >0 mezcla umbral fBm   */
+    float fbmScale;    /* escala del fBm de siembra                    */
+    int   border;      /* 1 = borde siempre muro (cueva cerrada)       */
+} RLPG_CavesCfg;
+
+void RLPG_CavesDefault(RLPG_CavesCfg *c);
+void RLPG_CavesGen(uint64_t seed, const RLPG_CavesCfg *cfg, uint8_t *out);
+
 #ifdef __cplusplus
 }
 #endif

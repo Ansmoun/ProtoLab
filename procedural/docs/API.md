@@ -92,5 +92,34 @@ typedef struct RLPG_DungeonCfg {
 - Misma semilla → misma secuencia/campo/mazo en cualquier máquina (memcmp=0).
 - fBm 64×64 4 octavas = 0.03839 ms; mazo 32×32 12 salas = 0.00604 ms
   (límite 0.05 ms cada uno).
+- WFC 32×32 con 16 tiles = 4.88 ms (límite 8 ms); cuevas 48×48 5 pasos
+  = 0.24 ms (límite 1 ms).
 - Sin malloc; buffers estáticos.
 - `-DRLPG_DISABLED` compila fuera con stubs vacíos.
+
+## API ampliada (unidades 4–9)
+
+```c
+// streams: RLPG_Stream(&rng, masterSeed, id) — consumir uno no mueve otros
+// flow noise: RLPG_Fbm2Warped / RLPG_Fbm2WarpedField (warping de dominio,
+//   warpAmp 0 = fBm plano; 3 evaluaciones de fBm por punto)
+// biomas: RLPG_BiomeTable + RLPG_BiomeDefault/BiomeAt/BiomeField
+//   (bandas de altura + clima: agua/arena/pradera/bosque/desierto/roca/nieve)
+// poblado: RLPG_Populate(mazo, seed, cofres/sala, enemigos/sala, out, max)
+//   — props anclados a salas, un stream por sala
+// WFC: RLPG_WfcRun(tiles, nTiles, w, h, seed, out) — modelo de aristas,
+//   colapso por mínima entropía, 8 reintentos deterministas; 0 ok / -1 contradicción
+// cuevas: RLPG_CavesCfg + RLPG_CavesDefault/CavesGen
+typedef struct RLPG_CavesCfg {
+    int   w, h;        // rejilla (≤ 64)
+    float fill;        // prob. inicial de muro [0,1]
+    int   steps;       // pasadas de smoothing CA (0 = solo siembra)
+    int   birth;       // vecinos ≥ birth → nace muro (tip. 5)
+    int   survive;     // vecinos ≥ survive → sobrevive (tip. 4)
+    float fbmBias;     // 0 = siembra uniforme; >0 mezcla umbral fBm
+    float fbmScale;    // escala del fBm de siembra
+    int   border;      // 1 = borde siempre muro
+} RLPG_CavesCfg;
+// out: w*h bytes, 1 = muro, 0 = suelo
+```
+
