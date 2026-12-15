@@ -1,0 +1,98 @@
+// rlp.h — Post-proceso (modulo 18 de ProtoLab): API publica del NUCLEO.
+//
+// La CADENA de efectos como DATO: tipos con intensidad 0..1, coste
+// declarado, ORDEN CANONICO (paleta->cuantizar->dither->scanline->vineta),
+// presupuesto del frame con degradacion automatica por prioridad.
+// El nucleo DECIDE que corre; la capa raylib lo APLICA (RT + shaders).
+//
+// Uso minimo:
+//     RLP_Init();
+//     RLP_Add(RLP_QUANTIZE, 0.8f, RLP_PRI_HIGH);     // look retro barato
+//     RLP_Add(RLP_DITHER,   0.5f, RLP_PRI_HIGH);
+//     RLP_Add(RLP_SCANLINE, 0.6f, RLP_PRI_MID);
+//     RLP_SetBudget(0.5f);                           // pesos declarados
+//     ...por frame:
+//     RLP_Tick();                                    // degrada si no cabe
+//     // leer la cadena activa con RLP_N()/RLP_Get() y aplicarla
+//
+// Compile-out: -DRLP_DISABLED (mismo patron que rlt/rla).
+//
+// Restriccion de coste (docs/MOTOR.md): decidir la cadena <= 0.01 ms en CPU.
+
+#ifndef RLP_H
+#define RLP_H
+
+// tipos y prioridades (validos tambien en modo fantasma)
+enum {
+    RLP_PALETTE = 0,
+    RLP_QUANTIZE,
+    RLP_DITHER,
+    RLP_SCANLINE,
+    RLP_VIGNETTE
+};
+enum { RLP_PRI_LOW = 0, RLP_PRI_MID = 1, RLP_PRI_HIGH = 2 };
+
+#ifdef RLP_DISABLED
+
+typedef struct { int type; float intensity; int priority; int active; } RLP_Eff;
+static inline void RLP_Init(void) {}
+static inline void RLP_Shutdown(void) {}
+static inline int RLP_Add(int type, float intensity, int priority) { (void)type; (void)intensity; (void)priority; return -1; }
+static inline void RLP_SetIntensity(int eff, float v) { (void)eff; (void)v; }
+static inline void RLP_SetBudget(float weight) { (void)weight; }
+static inline void RLP_SetQuality(int q) { (void)q; }
+static inline void RLP_Tick(void) {}
+static inline int RLP_N(void) { return 0; }
+static inline int RLP_Get(int i, RLP_Eff *out) { (void)i; (void)out; return 0; }
+static inline float RLP_BudgetUsed(void) { return 0.0f; }
+static inline int RLP_ActiveN(void) { return 0; }
+
+#else // RLP_DISABLED
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifndef RLP_MAX_EFFECTS
+#define RLP_MAX_EFFECTS 16
+#endif
+
+// tipos de efecto (cada uno = un pase del backend, orden canonico abajo)
+
+// prioridad = orden de SACRIFICIO al degradar (HIGH muere al final)
+
+typedef struct {
+    int   type;
+    float intensity;      // 0..1
+    int   priority;       // RLP_PRI_*
+    int   active;         // 1 si el presupuesto la deja correr este frame
+    float weight;         // coste DECLARADO del pase (0.04 por defecto)
+} RLP_Eff;
+
+// --- ciclo de vida --------------------------------------------------------
+void RLP_Init(void);
+void RLP_Shutdown(void);
+
+// --- cadena (el ORDEN CANONICO es del modulo: Add inserta en su sitio) ----
+int   RLP_Add(int type, float intensity, int priority);
+void  RLP_SetIntensity(int eff, float v);
+void  RLP_SetWeight(int eff, float weight);   // coste declarado del pase
+void  RLP_SetBudget(float weightSum);         // 0 = sin presupuesto (todo corre)
+void  RLP_SetQuality(int q);                  // escalon 0-3: presets de subconjunto
+
+// --- por frame -------------------------------------------------------------
+void  RLP_Tick(void);   // decide la cadena activa segun presupuesto
+
+// --- lectura ---------------------------------------------------------------
+int   RLP_N(void);                        // efectos declarados
+int   RLP_Get(int i, RLP_Eff *out);       // en ORDEN CANONICO
+int   RLP_ActiveN(void);                  // activos este frame
+float RLP_BudgetUsed(void);               // suma de pesos activos
+float RLP_BudgetSum(void);                // presupuesto declarado
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif // RLP_DISABLED
+#endif // RLP_H
