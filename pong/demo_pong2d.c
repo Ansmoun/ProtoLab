@@ -1,0 +1,347 @@
+/* demo_pong2d — Pong Neón 2D: aplica con raylib lo que pong_core decide.
+ * El núcleo no conoce raylib; aquí solo hay ventana, render, audio-aplicación
+ * y capturas headless (--shot ruta --frames N).
+ */
+#include "raylib.h"
+#include "rlgl.h"
+
+#include "../src/pong_core.h"
+#include "ginput.h"
+#include "ginput_raylib.h"
+#include "gui.h"
+#include "rla.h"
+#include "rla_raylib.h"
+#include "rlpt.h"
+#include "rlpt_raylib.h"
+#include "rlc.h"
+#include "rlc_raylib.h"
+#include "rlp.h"
+#include "rlp_raylib.h"
+#include "rlt.h"
+#include "rlt_raylib.h"
+#include "rltx.h"
+#include "rltx_raylib.h"
+#include "ganchos.h"
+#include "rlpg.h"
+
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define ANCHO 1280
+#define ALTO 800
+
+static Sound sonidos[5];
+static bool audioListo = false;
+static const char* const rutasSonido[5] = {
+    "pong/assets/pala.wav", "pong/assets/muro.wav", "pong/assets/punto.wav",
+    "pong/assets/powerup.wav", "pong/assets/victoria.wav"
+};
+
+static void nota(const char* linea) { printf("[pong] %s\n", linea); }
+
+static void aplicar_sonido(int voz, int idx, float x, float y)
+{
+    (void)x; (void)y;
+    if (voz < 0 || idx < 0 || idx > 4) return;
+    if (!audioListo) return;
+    RLAB_Bind(voz, sonidos[idx]);
+    RLAB_Play(voz);
+}
+
+/* --- estrellas de fondo (procedural, semilla de la partida) ------------- */
+typedef struct { float x, y, r, a, fase; } Estrella;
+static Estrella estrellas[130];
+
+static void generar_estrellas(void)
+{
+    RLPG_Rng rng;
+    RLPG_Stream(&rng, P.semilla, 5);
+    for (int i = 0; i < 130; i++) {
+        estrellas[i].x = RLPG_NextFloat(&rng) * ANCHO;
+        estrellas[i].y = RLPG_NextFloat(&rng) * ALTO;
+        estrellas[i].r = 0.6f + RLPG_NextFloat(&rng) * 1.8f;
+        estrellas[i].a = 0.25f + RLPG_NextFloat(&rng) * 0.55f;
+        estrellas[i].fase = RLPG_NextFloat(&rng) * 6.28f;
+    }
+}
+
+/* --- cancha por decals (texturas) ---------------------------------------- */
+static RLTX_Canvas cancha;
+
+static void cancha_init(void)
+{
+    if (!RLTX_CanvasInit(&cancha, 256, 160)) return;
+    for (int i = 0; i < cancha.w * cancha.h; i++) {
+        cancha.px[i * 4 + 0] = 10;
+        cancha.px[i * 4 + 1] = 12;
+        cancha.px[i * 4 + 2] = 22;
+        cancha.px[i * 4 + 3] = 255;
+    }
+}
+
+static void cancha_frame(void)
+{
+    /* re-base del panel: Compose con decal aditivo acumula si no se limpia */
+    for (int i = 0; i < cancha.w * cancha.h; i++) {
+        cancha.px[i * 4 + 0] = 10;
+        cancha.px[i * 4 + 1] = 12;
+        cancha.px[i * 4 + 2] = 22;
+        cancha.px[i * 4 + 3] = 255;
+    }
+    RLTX_Compose(cancha.px, cancha.w, cancha.h);
+    RLTX_CanvasUpload(&cancha);
+}
+
+/* --- render --------------------------------------------------------------- */
+static Color neon(float r, float g, float b, float a)
+{
+    return (Color){ (unsigned char)(r * 255.0f), (unsigned char)(g * 255.0f),
+                    (unsigned char)(b * 255.0f), (unsigned char)(a * 255.0f) };
+}
+
+static const char* power_letra(PongPowerup t)
+{
+    switch (t) {
+        case PONG_PW_CRECER: return "G";
+        case PONG_PW_RAPIDA: return "R";
+        case PONG_PW_CURVA: return "C";
+        default: return "?";
+    }
+}
+
+static Color power_color(PongPowerup t)
+{
+    switch (t) {
+        case PONG_PW_CRECER: return neon(0.35f, 1.0f, 0.55f, 1.0f);
+        case PONG_PW_RAPIDA: return neon(1.0f, 0.75f, 0.25f, 1.0f);
+        case PONG_PW_CURVA: return neon(0.85f, 0.4f, 1.0f, 1.0f);
+        default: return WHITE;
+    }
+}
+
+static Rectangle r2(GUIRect r) { return (Rectangle){ r.x, r.y, r.w, r.h }; }
+
+static void texto_centrado(Rectangle r, const char* s, int tam, Color c)
+{
+    Vector2 m = MeasureTextEx(GetFontDefault(), s, (float)tam, 1.0f);
+    DrawText(s, (int)(r.x + r.width * 0.5f - m.x * 0.5f),
+             (int)(r.y + r.height * 0.5f - m.y * 0.5f), tam, c);
+}
+
+static void dibujar_flash(int ancla, Color c, float trauma)
+{
+    float x, y, rot, esc;
+    GA_Get2D(ancla, &x, &y, &rot, &esc);
+    float r = 26.0f + trauma * 70.0f;
+    DrawCircleLines((int)x, (int)y, r, c);
+    DrawCircleLines((int)x, (int)y, r * 0.6f, c);
+}
+
+static void escena(Camera2D* cam, float t)
+{
+    const char* skipEnv = getenv("PONG_SKIP");
+    int skip = skipEnv ? atoi(skipEnv) : 0;
+    ClearBackground((Color){ 8, 10, 18, 255 });
+
+    BeginMode2D(*cam);
+
+    /* cancha compuesta por decals del módulo texturas */
+    if (!(skip & 1)) RLTX_CanvasDraw(&cancha, (Rectangle){ 0, 0, PONG_CAMPO_W, PONG_CAMPO_H });
+
+    /* campo de estrellas sobre la superficie (procedural) */
+    if (!(skip & 2))
+        for (int i = 0; i < 130; i++) {
+            float tw = 0.65f + 0.35f * sinf(t * 1.7f + estrellas[i].fase);
+            DrawCircle((int)estrellas[i].x, (int)estrellas[i].y, estrellas[i].r,
+                       neon(0.7f, 0.85f, 1.0f, estrellas[i].a * tw));
+        }
+
+    /* bordes de neón */
+    if (!(skip & 4)) {
+        DrawRectangleLinesEx((Rectangle){ 2, 2, PONG_CAMPO_W - 4, PONG_CAMPO_H - 4 },
+                             3.0f, neon(0.25f, 0.9f, 1.0f, 0.9f));
+        DrawRectangleLinesEx((Rectangle){ 8, 8, PONG_CAMPO_W - 16, PONG_CAMPO_H - 16 },
+                             1.0f, neon(0.4f, 0.6f, 1.0f, 0.35f));
+    }
+
+    /* partículas aditivas (estela + chispas) */
+    if (!(skip & 8)) RLPT_Draw2D(1);
+
+    /* powerup: rombo girando */
+    if (P.power.viva) {
+        Color c = power_color(P.power.tipo);
+        float pulso = 1.0f + 0.12f * sinf(P.power.fase * 6.0f);
+        Vector2 ctr = { P.power.x, P.power.y };
+        float rad = 24.0f * pulso;
+        Vector2 pts[4] = {
+            { ctr.x, ctr.y - rad }, { ctr.x + rad, ctr.y },
+            { ctr.x, ctr.y + rad }, { ctr.x - rad, ctr.y }
+        };
+        DrawTriangle(pts[0], pts[1], pts[2], c);
+        DrawTriangle(pts[0], pts[2], pts[3], c);
+        DrawCircleLines((int)ctr.x, (int)ctr.y, rad + 10.0f + 4.0f * sinf(P.power.fase * 3.0f),
+                        neon(1, 1, 1, 0.35f));
+        DrawText(power_letra(P.power.tipo), (int)ctr.x - 7, (int)ctr.y - 10, 20, BLACK);
+    }
+
+    /* palas neón (rect plano + borde: rlsw no fiable con rounded) */
+    DrawRectangleRec((Rectangle){ P.izq.x - P.izq.w * 0.5f, P.izq.y - P.izq.h * 0.5f,
+                                   P.izq.w, P.izq.h }, neon(0.25f, 0.95f, 1.0f, 0.95f));
+    DrawRectangleRec((Rectangle){ P.der.x - P.der.w * 0.5f, P.der.y - P.der.h * 0.5f,
+                                  P.der.w, P.der.h }, neon(1.0f, 0.45f, 0.75f, 0.95f));
+
+    /* destellos en los morros (ganchos) cuando hay impacto reciente */
+    float trauma = RLC_TraumaLevel();
+    if (trauma > 0.02f && !(skip & 16)) {
+        dibujar_flash(PONG_Ancla("pala.izq.morro"), neon(0.3f, 1, 1, 0.7f), trauma);
+        dibujar_flash(PONG_Ancla("pala.der.morro"), neon(1, 0.5f, 0.8f, 0.7f), trauma);
+    }
+
+    /* bola con halo */
+    DrawCircle((int)P.bola.x, (int)P.bola.y, P.bola.r + 7.0f, neon(0.3f, 0.8f, 1.0f, 0.25f));
+    DrawCircle((int)P.bola.x, (int)P.bola.y, P.bola.r, WHITE);
+
+    EndMode2D();
+}
+
+static void hud(void)
+{
+    char marcador[64];
+    snprintf(marcador, sizeof marcador, "%d   -   %d", P.puntosI, P.puntosD);
+    texto_centrado(r2(GUI_Rect(GUI_Id("hud.marcador"))), marcador, 46,
+                   neon(0.85f, 0.95f, 1.0f, 0.95f));
+
+    char ia[48];
+    snprintf(ia, sizeof ia, "IA nivel %d   rally %d (max %d)",
+             PONG_ConfIaNivel(), P.rally, P.maxRally);
+    Rectangle r = r2(GUI_Rect(GUI_Id("hud.ia")));
+    DrawText(ia, (int)r.x, (int)r.y, 18, neon(0.6f, 0.8f, 1.0f, 0.8f));
+
+    if (P.bannerT > 0.0f && P.banner[0]) {
+        float a = P.bannerT > 0.4f ? 1.0f : P.bannerT / 0.4f;
+        texto_centrado(r2(GUI_Rect(GUI_Id("hud.banner"))), P.banner, 34,
+                       neon(1.0f, 0.9f, 0.4f, a));
+    }
+
+    Rectangle ay = r2(GUI_Rect(GUI_Id("hud.ayuda")));
+    DrawText("W/S mover · ESPACIO sacar · P pausa · F postfx · R reiniciar · F1 telemetria",
+             (int)ay.x, (int)ay.y, 16, neon(0.55f, 0.65f, 0.8f, 0.85f));
+
+    /* menú de pausa (widgets del módulo gui) */
+    if (P.estado == PONG_PAUSA || P.estado == PONG_FIN) {
+        Rectangle panel = r2(GUI_Rect(GUI_Id("menu.panel")));
+        DrawRectangleRec(panel, (Color){ 10, 14, 26, 230 });
+        DrawRectangleLinesEx(panel, 2.0f, neon(0.3f, 0.9f, 1.0f, 0.9f));
+        const char* filas[2] = { "menu.reanudar", "menu.salir" };
+        for (int i = 0; i < 2; i++) {
+            Rectangle b = r2(GUI_Rect(GUI_Id(filas[i])));
+            bool hover = GUI_Hover(filas[i]);
+            DrawRectangleRec(b, hover ? neon(0.2f, 0.6f, 0.9f, 0.55f)
+                                      : neon(0.15f, 0.3f, 0.5f, 0.35f));
+            DrawRectangleLinesEx(b, 1.5f, hover ? neon(0.5f, 1, 1, 1) : neon(0.3f, 0.6f, 1, 0.7f));
+            texto_centrado(b, GUI_Loc(filas[i]), 24,
+                           hover ? WHITE : neon(0.8f, 0.9f, 1.0f, 0.9f));
+        }
+    }
+}
+
+int main(int argc, char** argv)
+{
+    int shot = 0, frames = 300, fx = 0;
+    const char* shotPath = "/tmp/pong2d.png";
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--shot") && i + 1 < argc) { shot = 1; shotPath = argv[++i]; }
+        else if (!strcmp(argv[i], "--frames") && i + 1 < argc) frames = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--fx")) fx = 1;
+    }
+
+
+    InitWindow(ANCHO, ALTO, "Pong Neón - ProtoLab (2D)");
+    SetTargetFPS(60);
+
+    GI2_ConnectKeyboard();
+    PONG_SetSonidoHook(aplicar_sonido);
+    PONG_SetNotaHook(nota);
+    PONG_Init(20261215u, "/tmp/pong2d.save", false);
+    PONG_SetViewport((float)ANCHO, (float)ALTO);
+    if (fx) PONG_SetFx(true);
+    generar_estrellas();
+    cancha_init();
+
+    audioListo = false;
+    if (!shot) {
+        InitAudioDevice();
+        audioListo = IsAudioDeviceReady();
+    }
+    if (audioListo) {
+        for (int i = 0; i < 5; i++) sonidos[i] = LoadSound(rutasSonido[i]);
+    } else {
+        nota("sin dispositivo de audio: corre en silencio");
+    }
+
+    RLPP_Load();
+    RLTO_SetQuality(0);
+
+    Camera2D cam = { 0 };
+    cam.offset = (Vector2){ ANCHO * 0.5f, ALTO * 0.5f };
+
+    int frame = 0;
+    const char* skipEnv2 = getenv("PONG_SKIP");
+    int skip = skipEnv2 ? atoi(skipEnv2) : 0;
+    float reloj = 0.0f;
+    while (!WindowShouldClose() && !P.salir && (!shot || frame < frames)) {
+                float dt = GetFrameTime();
+        if (shot) dt = 1.0f / 60.0f;
+        reloj += dt;
+
+        /* input real o sintético para la captura */
+        if (!shot) {
+            GI2_Poll();
+        } else {
+            float oleada = sinf(reloj * 1.1f);
+            GI_SetButton(gi2_keyboard, 87, oleada > 0.15f);
+            GI_SetButton(gi2_keyboard, 83, oleada < -0.15f);
+        }
+        GI_Update();
+        PONG_Pointer((float)GetMouseX(), (float)GetMouseY(),
+                     IsMouseButtonDown(MOUSE_BUTTON_LEFT));
+        if (!(skip & 32)) PONG_Update(dt);
+        RLTO_Hotkeys();
+        RLC_Apply2D(&cam);
+        if (!(skip & 128)) cancha_frame();
+
+        bool fx = P.fxActivas;
+        if (fx) RLPP_BeginScene();
+        else BeginDrawing();
+
+        escena(&cam, reloj);
+        if (!(skip & 64)) hud();
+        RLTO_Draw();
+
+        if (fx) RLPP_EndScene();
+        else EndDrawing();
+
+        if (shot && frame == frames - 1) {
+            float cx, cy2, cz, cr;
+            RLC_Get2D(&cx, &cy2, &cz, &cr);
+            TakeScreenshot(shotPath);
+            fprintf(stderr, "estado=%d bola=(%.1f,%.1f) izq=(%.1f,%.1f) der=(%.1f,%.1f) "
+                            "puntos %d-%d rally %d | cam t=(%.1f,%.1f) z=%.2f rot=%.2f\n",
+                    P.estado, P.bola.x, P.bola.y, P.izq.x, P.izq.y, P.der.x, P.der.y,
+                    P.puntosI, P.puntosD, P.rally, cx, cy2, cz, cr);
+        }
+        frame++;
+    }
+
+    for (int i = 0; i < 5; i++) {
+        if (audioListo && IsSoundValid(sonidos[i])) UnloadSound(sonidos[i]);
+    }
+    if (audioListo) CloseAudioDevice();
+    RLTX_CanvasShutdown(&cancha);
+    PONG_Shutdown();
+    CloseWindow();
+    if (shot) printf("captura: %s\n", shotPath);
+    return 0;
+}

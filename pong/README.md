@@ -1,0 +1,111 @@
+# Pong Neón — Demo de integración de ProtoLab
+
+No es un módulo: es el **primer test de integración real del laboratorio**.
+Un Pong 2D y un Pong 3D que consumen 16 módulos del ecosistema SOLO por su
+API pública (la misma regla de los tests puente: dependencia declarada,
+cero acceso interno). Si un módulo no encaja en un Pong, no se fuerza.
+
+## Ejecutables
+
+| Binario | Qué ejercita |
+|---|---|
+| `build/pong2d` | ginput, gphys, gevent, gui, particles, camera, postfx, audio, gconf, gsave, telemetry, texturas, ganchos, ia, procedural (15) |
+| `build/pong3d` | Lo anterior + representa3d y las rutas 3D de camera/particles/ganchos (16) |
+
+Quedan fuera (no encajan en un Pong): ganim, gnet, gstream, deform, rlight.
+
+## Controles
+
+| Tecla | Acción |
+|---|---|
+| W/S o flechas | Mover pala (jugador izquierdo) |
+| Espacio | Lanzar / continuar |
+| P o Esc | Pausa (menú con botones GUI clicables) |
+| F | Post-proceso ON/OFF (apagable por gconf, defecto OFF) |
+| R | Reiniciar partida |
+| F1 | Escalones de telemetría (overlay RLT) |
+| Ratón | Menú de pausa |
+
+A 7 puntos se gana. La CPU usa el módulo `ia` (perseguir con error
+parametrizado por `ia.nivel` en la configuración).
+
+## Mapa módulo → pieza del juego
+
+- **ginput** — acciones con nombre (arriba/abajo/pausa/lanzar/fx/reiniciar),
+  teclado conectado con `GI2_ConnectKeyboard`, bindings re-enlazables.
+- **gphys** — bola (círculo dinámico, restitución 1), palas (cajas estáticas
+  con velocidad inyectada: el efecto de pala en movimiento sale del solver de
+  velocidad relativa), muros. Sin gravedad salvo el powerup CURVA.
+- **gevent** — bus con despacho en punto fijo: `bola.muro`, `bola.pala`,
+  `punto`, `powerup.nace`, `powerup.tomado`, `partida.fin`. Partículas,
+  audio, shake y marcador cuelgan como suscriptores, no como llamadas sueltas.
+- **ia** — pala CPU: instinto PERSEGUIR con zigzag (errar) parametrizado;
+  la dificultad es `ia.nivel` (0/1/2) en gconf.
+- **gui** — HUD, marcador, banner de powerups y menú de pausa por anclas;
+  localización es/en en caliente; hit-testing de botones.
+- **particles** — estela de la bola (aditivo), chispas de impacto, burst de
+  punto; calidad por `particulas.calidad`.
+- **camera** — tomas 2D (juego/cinemática) con blend + trauma en impactos;
+  tomas 3D con handheld en pong3d.
+- **postfx** — cadena scanline+vineta+cuantizar, APAGADA por defecto (F);
+  decisión del admin tras Musi: el look neón lo dan color y partículas,
+  el postfx es opcional y declarado en gconf.
+- **audio** — buses sfx/master con volumen de gconf; 5 beeps WAV sintetizados
+  (assets/generados por `make assets`); el núcleo decide (RLA), la demo aplica
+  (RLAB): núcleo sin raylib.
+- **gconf** — schema: postfx.*, ia.nivel, audio.volumen, velocidad.base,
+  particulas.calidad, idioma; INI con hot-reload de callbacks.
+- **gsave** — récords (rally máximo, victorias) + overrides de gconf como
+  bloque binario; contenedor atómico con espejo y autosave.
+- **telemetry** — scopes por subsistema (física, IA, partículas, GUI),
+  gauges en vivo, overlay de escalones con F1.
+- **texturas** — lienzo de cancha compuesto por decals: logo central neón
+  (textura procedural) con animación ping-pong de rotación.
+- **ganchos** — hospedadores bola/palas; la estela cuelga del ancla
+  `bola.cola` y los destellos de los morros de pala (salida 2D/3D).
+- **procedural** — semilla legible, campo de estrellas, textura del logo
+  (fBm), posiciones de powerups y ángulo de saque: todo determinista.
+- **representa3d** (solo 3D) — anillo de terreno fBm alrededor de la cancha
+  (centro aplanado), malla por vértices+índices del núcleo.
+
+## Estructura
+
+```
+pong/
+  src/pong_core.c/.h   lógica y orquestación de módulos (sin raylib)
+  demo_pong2d.c        ventana, render 2D, audio-aplicación, capturas
+  demo_pong3d.c        ídem + cámara 3D, terreno, billboards
+  assets/gen_wav.c     generador de los beeps (make assets)
+```
+
+## Uso
+
+```sh
+make assets          # regenera los WAV (solo una vez)
+make                 # build/pong2d y build/pong3d
+make shot2d          # captura PNG de la demo 2D (headless)
+make shot3d          # captura PNG de la demo 3D
+
+make RAYLIB_HOME=... X11ROOT=...   # rutas del sandbox (ver texturas/Makefile)
+```
+
+## Diagnóstico de render (sandbox/Xvfb)
+
+`PONG_SKIP` (binario) aísla capas al capturar: 1=sin canvas texturas,
+2=sin estrellas, 4=sin bordes, 8=sin partículas, 16=sin destellos de
+ganchos; `PONG_INIT_SKIP` salta inits de módulos (1=ginput, 2=PONG_Init,
+4=viewport, 8=RLPP_Load, 16=telemetría, 32=cancha, 64=estrellas).
+
+Lecciones fijadas al depurar la captura (no son quirks de rlsw):
+
+- **Paddles/bola invisibles**: `P.izq.w`, `P.der.w` y `P.bola.r` no se
+  asignaban (memset a 0): rect de anchura 0 y círculo de radio 0. El halo
+  se veía porque usa `r + 7`. Regla: todo campo dibujado debe inicializarse
+  en `PONG_NuevaPartida`.
+- **Blob blanco creciente en el logo**: el canvas se componía con decal
+  ADITIVO sin re-base — cada frame sumaba el anillo al anterior hasta
+  saturar. Regla: `RLTX_Compose` espera el lienzo limpio; rellenar el fondo
+  antes de componer cada frame.
+- **Segfault en `RGFW_copyImageData64`**: arrancar sin `DISPLAY` (o con un
+  display inexistente) hace que RGFW siga con ventana NULL. En sandbox:
+  `export DISPLAY=:99` siempre.

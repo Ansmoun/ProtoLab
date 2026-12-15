@@ -1,0 +1,331 @@
+/* demo_pong3d — Pong Neón 3D: la MISMA lógica de pong_core con presentación
+ * 3D. Añade respecto a la 2D: tomas 3D de camera (con handheld y blend
+ * cenital al anotar), anillo de terreno de representa3d, partículas como
+ * billboards-cubo y banner proyectado con el canvas 3D de gui.
+ */
+#include "raylib.h"
+#include "raymath.h"
+
+#include "../src/pong_core.h"
+#include "ginput.h"
+#include "ginput_raylib.h"
+#include "gui.h"
+#include "rla.h"
+#include "rla_raylib.h"
+#include "rlpt.h"
+#include "rlc.h"
+#include "rlc_raylib.h"
+#include "rlp.h"
+#include "rlp_raylib.h"
+#include "rlt.h"
+#include "rlt_raylib.h"
+#include "rltx.h"
+#include "gui.h"
+#include "ganchos.h"
+#include "rlia.h"
+#include "rlpg.h"
+#include "rlr3.h"
+
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define ANCHO 1280
+#define ALTO 800
+#define ESCALA 0.0125f          /* px de mundo 2D -> unidades 3D */
+
+static Sound sonidos[5];
+static bool audioListo = false;
+static const char* const rutasSonido[5] = {
+    "pong/assets/pala.wav", "pong/assets/muro.wav", "pong/assets/punto.wav",
+    "pong/assets/powerup.wav", "pong/assets/victoria.wav"
+};
+
+static void nota(const char* linea) { printf("[pong3d] %s\n", linea); }
+
+static void aplicar_sonido(int voz, int idx, float x, float y)
+{
+    (void)x; (void)y;
+    if (voz < 0 || idx < 0 || idx > 4) return;
+    if (!audioListo) return;
+    RLAB_Bind(voz, sonidos[idx]);
+    RLAB_Play(voz);
+}
+
+/* 2D del juego -> 3D */
+static Vector3 a3(float x, float y, float z)
+{
+    return (Vector3){ (x - PONG_CAMPO_W * 0.5f) * ESCALA, z,
+                      (y - PONG_CAMPO_H * 0.5f) * ESCALA };
+}
+
+/* --- terreno de representa3d --------------------------------------------- */
+static Mesh terrenoMesh;
+static bool terrenoListo = false;
+
+static void terreno_init(void)
+{
+    enum { G = 96 };
+    static float heights[G * G];
+    float gs = 0.5f, centro = (G - 1) * gs * 0.5f;
+    for (int j = 0; j < G; j++) {
+        for (int i = 0; i < G; i++) {
+            float x = i * gs - centro, z = j * gs - centro;
+            float dx = fabsf(x) - 8.5f, dz = fabsf(z) - 5.5f;
+            float d = fmaxf(fmaxf(dx, dz), 0.0f);
+            float fade = d / 9.0f;
+            if (fade > 1.0f) fade = 1.0f;
+            fade = fade * fade * (3.0f - 2.0f * fade);
+            heights[j * G + i] = RLPG_Fbm2(991u, x * 0.16f, z * 0.16f, 4, 0.5f) * 1.5f * fade;
+        }
+    }
+    RLR3_TerrainCfg cfg = { 1.0f, gs, 1 };
+    int mesh = RLR3_TerrainFromHeight(heights, G, G, &cfg);
+    if (mesh < 0) return;
+
+    int nv = 0, ni = 0;
+    const float* verts = RLR3_MeshVerts(mesh, &nv);
+    const float* norms = RLR3_MeshNormals(mesh);
+    const uint32_t* idx = NULL;
+    ni = RLR3_MeshIndices(mesh, &idx);
+    if (!verts || !norms || ni <= 0 || !idx) return;
+
+    terrenoMesh.vertexCount = nv;
+    terrenoMesh.triangleCount = ni / 3;
+    terrenoMesh.vertices = malloc((size_t)nv * 3 * sizeof(float));
+    terrenoMesh.normals = malloc((size_t)nv * 3 * sizeof(float));
+    terrenoMesh.indices = malloc((size_t)ni * sizeof(unsigned short));
+    if (!terrenoMesh.vertices || !terrenoMesh.normals || !terrenoMesh.indices) return;
+    memcpy(terrenoMesh.vertices, verts, (size_t)nv * 3 * sizeof(float));
+    memcpy(terrenoMesh.normals, norms, (size_t)nv * 3 * sizeof(float));
+    for (int i = 0; i < ni; i++) terrenoMesh.indices[i] = (unsigned short)idx[i];
+    UploadMesh(&terrenoMesh, false);
+    terrenoListo = true;
+}
+
+/* --- render --------------------------------------------------------------- */
+static Color neon(float r, float g, float b, float a)
+{
+    return (Color){ (unsigned char)(r * 255.0f), (unsigned char)(g * 255.0f),
+                    (unsigned char)(b * 255.0f), (unsigned char)(a * 255.0f) };
+}
+
+static const char* power_letra(PongPowerup t)
+{
+    switch (t) {
+        case PONG_PW_CRECER: return "G";
+        case PONG_PW_RAPIDA: return "R";
+        case PONG_PW_CURVA: return "C";
+        default: return "?";
+    }
+}
+
+static Color power_color(PongPowerup t)
+{
+    switch (t) {
+        case PONG_PW_CRECER: return neon(0.35f, 1.0f, 0.55f, 1.0f);
+        case PONG_PW_RAPIDA: return neon(1.0f, 0.75f, 0.25f, 1.0f);
+        case PONG_PW_CURVA: return neon(0.85f, 0.4f, 1.0f, 1.0f);
+        default: return WHITE;
+    }
+}
+
+static Rectangle r2(GUIRect r) { return (Rectangle){ r.x, r.y, r.w, r.h }; }
+
+static void texto_centrado(Rectangle r, const char* s, int tam, Color c)
+{
+    Vector2 m = MeasureTextEx(GetFontDefault(), s, (float)tam, 1.0f);
+    DrawText(s, (int)(r.x + r.width * 0.5f - m.x * 0.5f),
+             (int)(r.y + r.height * 0.5f - m.y * 0.5f), tam, c);
+}
+
+static void escena3D(Camera3D* cam, float t)
+{
+    ClearBackground((Color){ 7, 9, 16, 255 });
+
+    BeginMode3D(*cam);
+
+    if (terrenoListo) {
+        Material mat = LoadMaterialDefault();
+        mat.maps[MATERIAL_MAP_DIFFUSE].color = (Color){ 34, 40, 66, 255 };
+        DrawMesh(terrenoMesh, mat, MatrixTranslate(0.0f, -0.55f, 0.0f));
+    }
+
+    /* losa de la cancha + bordes de neón */
+    DrawCube((Vector3){ 0, -0.12f, 0 }, PONG_CAMPO_W * ESCALA + 0.6f, 0.24f,
+             PONG_CAMPO_H * ESCALA + 0.6f, (Color){ 16, 20, 34, 255 });
+    float hx = PONG_CAMPO_W * ESCALA * 0.5f, hz = PONG_CAMPO_H * ESCALA * 0.5f;
+    DrawLine3D((Vector3){ -hx, 0.01f, -hz }, (Vector3){ hx, 0.01f, -hz }, neon(0.25f, 0.9f, 1.0f, 1.0f));
+    DrawLine3D((Vector3){ -hx, 0.01f, hz }, (Vector3){ hx, 0.01f, hz }, neon(0.25f, 0.9f, 1.0f, 1.0f));
+    DrawLine3D((Vector3){ -hx, 0.01f, -hz }, (Vector3){ -hx, 0.01f, hz }, neon(0.5f, 0.7f, 1.0f, 1.0f));
+    DrawLine3D((Vector3){ hx, 0.01f, -hz }, (Vector3){ hx, 0.01f, hz }, neon(1.0f, 0.5f, 0.8f, 1.0f));
+    DrawLine3D((Vector3){ 0, 0.01f, -hz }, (Vector3){ 0, 0.01f, hz }, neon(0.5f, 0.7f, 1.0f, 0.5f));
+
+    /* partículas como cubos-billboard (estela + chispas) */
+    for (int i = 0; i < RLPT_ParticleCount(); i++) {
+        const RLPT_Particle* p = RLPT_GetParticle(i);
+        if (!p) continue;
+        float size, rgba[4];
+        RLPT_ParticleSize(p, &size);
+        RLPT_ParticleColor(p, rgba);
+        float s = size * 0.0125f;
+        if (s < 0.03f) s = 0.03f;
+        Color c = { (unsigned char)(rgba[0] * 255), (unsigned char)(rgba[1] * 255),
+                    (unsigned char)(rgba[2] * 255), 255 };
+        DrawCube(a3(p->pos[0], p->pos[1], 0.10f + rgba[3] * 0.05f), s, s, s, c);
+    }
+
+    /* powerup: octaedro girando */
+    if (P.power.viva) {
+        Color c = power_color(P.power.tipo);
+        Vector3 pos = a3(P.power.x, P.power.y, 0.5f);
+        float rad = 0.32f + 0.05f * sinf(P.power.fase * 6.0f);
+        DrawCube(pos, rad, rad, rad, c);
+        DrawCubeWires(pos, rad * 1.4f, rad * 1.4f, rad * 1.4f, WHITE);
+    }
+
+    /* palas */
+    DrawCube(a3(P.izq.x, P.izq.y, 0.42f), P.izq.w * ESCALA, 0.5f,
+             P.izq.h * ESCALA, neon(0.25f, 0.95f, 1.0f, 1.0f));
+    DrawCube(a3(P.der.x, P.der.y, 0.42f), P.der.w * ESCALA, 0.5f,
+             P.der.h * ESCALA, neon(1.0f, 0.45f, 0.75f, 1.0f));
+
+    /* bola + halo */
+    Vector3 bp = a3(P.bola.x, P.bola.y, 0.42f);
+    DrawSphere(bp, 0.17f, WHITE);
+    DrawSphereWires(bp, 0.26f, 6, 6, neon(0.3f, 0.85f, 1.0f, 1.0f));
+
+    /* banner proyectado con el canvas 3D de gui (punto -> pantalla) */
+    if (P.bannerT > 0.0f && P.banner[0]) {
+        GUICanvas3D cv = { 0 };
+        cv.origin.x = -3.0f; cv.origin.y = 2.2f; cv.origin.z = 0.0f;
+        cv.right.x = 6.0f; cv.up.y = 1.2f;
+        cv.w = 640.0f; cv.h = 128.0f;
+        GUIVec3 pto = GUI_Canvas3DProject(&cv, 320.0f, 64.0f);
+        Vector2 sp = GetWorldToScreen((Vector3){ pto.x, pto.y, pto.z }, *cam);
+        float a = P.bannerT > 0.4f ? 1.0f : P.bannerT / 0.4f;
+        Vector2 m = MeasureTextEx(GetFontDefault(), P.banner, 30, 1.0f);
+        DrawText(P.banner, (int)(sp.x - m.x * 0.5f), (int)(sp.y - m.y * 0.5f), 30,
+                 neon(1.0f, 0.9f, 0.4f, a));
+    }
+
+    EndMode3D();
+    (void)t;
+}
+
+static void hud(void)
+{
+    char marcador[64];
+    snprintf(marcador, sizeof marcador, "%d   -   %d", P.puntosI, P.puntosD);
+    texto_centrado(r2(GUI_Rect(GUI_Id("hud.marcador"))), marcador, 46,
+                   neon(0.85f, 0.95f, 1.0f, 0.95f));
+
+    char ia[48];
+    snprintf(ia, sizeof ia, "IA nivel %d   rally %d (max %d)",
+             PONG_ConfIaNivel(), P.rally, P.maxRally);
+    Rectangle r = r2(GUI_Rect(GUI_Id("hud.ia")));
+    DrawText(ia, (int)r.x, (int)r.y, 18, neon(0.6f, 0.8f, 1.0f, 0.8f));
+
+    Rectangle ay = r2(GUI_Rect(GUI_Id("hud.ayuda")));
+    DrawText("W/S mover · ESPACIO sacar · P pausa · F postfx · R reiniciar · F1 telemetria",
+             (int)ay.x, (int)ay.y, 16, neon(0.55f, 0.65f, 0.8f, 0.85f));
+
+    if (P.estado == PONG_PAUSA || P.estado == PONG_FIN) {
+        Rectangle panel = r2(GUI_Rect(GUI_Id("menu.panel")));
+        DrawRectangleRec(panel, (Color){ 10, 14, 26, 230 });
+        DrawRectangleLinesEx(panel, 2.0f, neon(0.3f, 0.9f, 1.0f, 0.9f));
+        const char* filas[2] = { "menu.reanudar", "menu.salir" };
+        for (int i = 0; i < 2; i++) {
+            Rectangle b = r2(GUI_Rect(GUI_Id(filas[i])));
+            bool hover = GUI_Hover(filas[i]);
+            DrawRectangleRec(b, hover ? neon(0.2f, 0.6f, 0.9f, 0.55f)
+                                      : neon(0.15f, 0.3f, 0.5f, 0.35f));
+            DrawRectangleLinesEx(b, 1.5f, hover ? neon(0.5f, 1, 1, 1) : neon(0.3f, 0.6f, 1, 0.7f));
+            texto_centrado(b, GUI_Loc(filas[i]), 24,
+                           hover ? WHITE : neon(0.8f, 0.9f, 1.0f, 0.9f));
+        }
+    }
+}
+
+int main(int argc, char** argv)
+{
+    int shot = 0, frames = 300;
+    const char* shotPath = "/tmp/pong3d.png";
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--shot") && i + 1 < argc) { shot = 1; shotPath = argv[++i]; }
+        else if (!strcmp(argv[i], "--frames") && i + 1 < argc) frames = atoi(argv[++i]);
+    }
+
+    SetConfigFlags(FLAG_MSAA_4X_HINT);
+    InitWindow(ANCHO, ALTO, "Pong Neón - ProtoLab (3D)");
+    SetTargetFPS(60);
+
+    GI2_ConnectKeyboard();
+    PONG_SetSonidoHook(aplicar_sonido);
+    PONG_SetNotaHook(nota);
+    PONG_Init(20261215u, "/tmp/pong3d.save", true);
+    PONG_SetViewport((float)ANCHO, (float)ALTO);
+    terreno_init();
+
+    audioListo = false;
+    if (!shot) {
+        InitAudioDevice();
+        audioListo = IsAudioDeviceReady();
+    }
+    if (audioListo) {
+        for (int i = 0; i < 5; i++) sonidos[i] = LoadSound(rutasSonido[i]);
+    } else {
+        nota("sin dispositivo de audio: corre en silencio");
+    }
+
+    RLPP_Load();
+    RLTO_SetQuality(0);
+
+    Camera3D cam = { 0 };
+
+    int frame = 0;
+    while (!WindowShouldClose() && !P.salir && (!shot || frame < frames)) {
+        float dt = GetFrameTime();
+        if (shot) dt = 1.0f / 60.0f;
+
+        if (!shot) {
+            GI2_Poll();
+        } else {
+            float oleada = sinf(frame * (1.1f / 60.0f));
+            GI_SetButton(gi2_keyboard, 87, oleada > 0.15f);
+            GI_SetButton(gi2_keyboard, 83, oleada < -0.15f);
+        }
+        GI_Update();
+        PONG_Pointer((float)GetMouseX(), (float)GetMouseY(),
+                     IsMouseButtonDown(MOUSE_BUTTON_LEFT));
+        PONG_Update(dt);
+        RLTO_Hotkeys();
+        RLC_Apply3D(&cam);
+        cam.up = (Vector3){ 0, 1, 0 };
+        cam.projection = CAMERA_PERSPECTIVE;
+
+        bool fx = P.fxActivas;
+        if (fx) RLPP_BeginScene();
+        else BeginDrawing();
+
+        escena3D(&cam, (float)frame / 60.0f);
+        hud();
+        RLTO_Draw();
+
+        if (fx) RLPP_EndScene();
+        else EndDrawing();
+
+        if (shot && frame == frames - 1) TakeScreenshot(shotPath);
+        frame++;
+    }
+
+    for (int i = 0; i < 5; i++) {
+        if (audioListo && IsSoundValid(sonidos[i])) UnloadSound(sonidos[i]);
+    }
+    if (audioListo) CloseAudioDevice();
+    PONG_Shutdown();
+    CloseWindow();
+    if (shot) printf("captura: %s\n", shotPath);
+    return 0;
+}
