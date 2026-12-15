@@ -254,17 +254,7 @@ sincronización por eventos y sesiones deterministas (lockstep: misma semilla
 - Dos mundos: replicación de estado moderna x lockstep determinista de la
   era → transporte intercambiable (loopback primero, red después).
 
----
-
-## Propuestas del COORD — PENDIENTES de visto bueno del admin
-
-Analizados los 10 repos del ecosistema, estos sistemas se repiten (o fallan)
-una y otra vez. **Aprobados y promovidos a la lista oficial el 2026-12-15**:
-IA (11), Input (12), Guardado (13), Telemetría (14), Red/NetCode (15); las
-fuentes quedaron INCLUIDAS en el Motor de UI (4). Quedan pendientes de visto
-bueno SOLO estas tres:
-
-### P1. Motor de Audio
+## 16. Motor de Audio
 
 Reproducción/mezcla/síntesis: decoders robustos por formato, mezclador con
 canales, música por rotación, SFX, y **espacialización 2D (pan) y 3D
@@ -278,7 +268,7 @@ canales, música por rotación, SFX, y **espacialización 2D (pan) y 3D
   era (MOD/XM, sample rates fijos) → buses parametrizables con coste de
   mezcla fijo por frame.
 
-### P5. Motor de Configuración con hot-reload
+## 17. Motor de Configuración
 
 Config con esquema validado, defaults derivados, recarga en caliente y
 compartida entre piezas de un mismo proyecto.
@@ -288,9 +278,10 @@ compartida entre piezas de un mismo proyecto.
   validación). Es la pieza que más veces se re-implementó mal en otros
   repos.
 - Dos mundos: schema + validación moderna x INI/plano de la era → API de
-  lectura O(1) + watcher de cambios.
+  lectura O(1) + watcher de cambios. Se apoya en el módulo 13 (guardado)
+  para persistir lo que el usuario cambia.
 
-### P7. Motor de Post-proceso y Estilización
+## 18. Motor de Post-proceso
 
 Cadena de efectos de pantalla parametrizable: paleta/cuantización, dither
 ordenado, CRT/scanlines, viñeta, toon — el "look retro" como capa, no como
@@ -301,3 +292,14 @@ código repartido por el juego.
   dentro de su campo; Lane usa paletas de 14 temas recoloreables en caliente.
 - Dos mundos: post-stack moderno (passes, LUTs) x la paleta de 256 colores
   y el dither de la era → cada efecto con su coste medido y apagable.
+
+---
+
+## Propuestas del COORD — PENDIENTES de visto bueno del admin
+
+Ninguna abierta: Audio, Configuración y Post-proceso fueron aprobadas y
+promovidas a la lista oficial como módulos 16, 17 y 18 (2026-12-15).
+Mecanismo: cuando el análisis del ecosistema detecte otro sistema repetido
+o fallido, se anota AQUÍ como propuesta con su evidencia; un agente solo
+puede trabajarlo tras el visto bueno del admin, que lo promueve a módulo
+oficial.
