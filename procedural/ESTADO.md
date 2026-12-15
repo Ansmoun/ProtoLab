@@ -145,3 +145,21 @@ consumidores, cada uno con su oráculo puente en verde:
   salas, props dentro de su sala y en celda viva, determinismo memcmp=0,
   otra semilla otro reparto, respeta max, mazo NULL seguro, presupuesto
   0.00015 ms). Ghost OK. Puente r3 23/23 intacto.
+
+## UNIDAD 7 — Wave Function Collapse (2026-12-15)
+
+- **Qué**: `RLPG_WfcRun` — modelo de aristas (N/E/S/W), colapso por
+  mínima entropía, propagación con máscaras de compatibilidad
+  precalculadas (O(popcount) por vecino), y 8 reintentos deterministas
+  con semilla derivada si hay contradicción (sin retroceso, como en la
+  época). Sin malloc; ≤ 1024 celdas, ≤ 16 tiles.
+- **Lecciones cazadas por el oráculo**: un tileset de 7 tiles sin esquinas
+  cóncavas contradice estructuralmente (por eso el oráculo usa el set
+  binario COMPLETO de 16 tiles); un tileset sin transiciones NO
+  contradice (todo-uniforme es válido) — el contraejemplo honesto son dos
+  tiles idénticos que exigen vecino norte=1.
+- **Evidencia**: oráculo 59→**68/68 PASS** (colapso limpio, aristas
+  coinciden en TODO el mapa, agua y pradera presentes, determinismo
+  memcmp=0, otras semillas otros mundos, contradicción honesta,
+  NULL/>1024 rechazados, presupuesto 32×32 = 4.74 ms min-de-10,
+  contrato ≤ 8 ms). Ghost OK, 0/15 flakes. Puente r3 23/23 intacto.

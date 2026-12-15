@@ -360,6 +360,111 @@ int RLPG_Populate(const RLPG_Dungeon *d, uint64_t seed,
     return n;
 }
 
+/* ---------------- Wave Function Collapse ------------------------------ */
+/* Máscara de candidatos: bit i = el tile i sigue posible en la celda. */
+static int rlpg_wfc_popcount(uint16_t m) {
+    int c = 0;
+    while (m) { c += m & 1; m >>= 1; }
+    return c;
+}
+
+static int rlpg_wfc_ctz(uint16_t m) {
+    int c = 0;
+    while (!(m & 1)) { m >>= 1; c++; }
+    return c;
+}
+
+/* propaga las celdas encoladas recien fijadas; -1 si contradiccion.
+ * comp[k][a]: máscara de tiles permitidos como vecino k de a
+ * (k: 0=derecha, 1=izquierda, 2=debajo, 3=encima), precalculada. */
+static int rlpg_wfc_propagate(const uint16_t comp[4][RLPG_WFC_MAX_TILES],
+                              uint16_t *cand, int w, int h,
+                              int *queue, int *qhead, int *qtail, int qcap) {
+    static const int dx[4] = { 1, -1, 0, 0 };
+    static const int dy[4] = { 0, 0, 1, -1 };
+    while (*qhead < *qtail) {
+        int cur = queue[(*qhead)++];
+        int cx = cur % w, cy = cur / w;
+        for (int k = 0; k < 4; k++) {
+            int nx = cx + dx[k], ny = cy + dy[k];
+            if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+            int ni = ny * w + nx;
+            if (rlpg_wfc_popcount(cand[ni]) == 1) continue; /* ya fijo */
+            uint16_t allowed = 0;
+            uint16_t m = cand[cur];
+            while (m) {
+                int a = rlpg_wfc_ctz(m);
+                m &= (uint16_t)(m - 1);
+                allowed |= comp[k][a];
+            }
+            uint16_t next = cand[ni] & allowed;
+            if (next == 0) return -1;
+            if (next != cand[ni]) {
+                cand[ni] = next;
+                if (rlpg_wfc_popcount(next) == 1 && *qtail < qcap)
+                    queue[(*qtail)++] = ni;
+            }
+        }
+    }
+    return 0;
+}
+
+int RLPG_WfcRun(const RLPG_WfcTile *tiles, int nTiles,
+                int w, int h, uint64_t seed, uint8_t *out) {
+    if (!tiles || !out || nTiles <= 0 || nTiles > RLPG_WFC_MAX_TILES ||
+        w <= 0 || h <= 0 || w * h > 1024) return -1;
+    static uint16_t comp[4][RLPG_WFC_MAX_TILES];
+    for (int k = 0; k < 4; k++)
+        for (int a = 0; a < nTiles; a++) comp[k][a] = 0;
+    for (int a = 0; a < nTiles; a++)
+        for (int t = 0; t < nTiles; t++) {
+            if (tiles[a].e == tiles[t].w) comp[0][a] |= 1u << t;
+            if (tiles[a].w == tiles[t].e) comp[1][a] |= 1u << t;
+            if (tiles[a].s == tiles[t].n) comp[2][a] |= 1u << t;
+            if (tiles[a].n == tiles[t].s) comp[3][a] |= 1u << t;
+        }
+    uint16_t full = (uint16_t)((1u << nTiles) - 1);
+    static uint16_t cand[1024];
+    static int queue[2048];
+    /* sin retroceso: si un intento cae en contradicción, se reinicia con
+     * la semilla derivada del intento (determinista igualmente) */
+    for (int attempt = 0; attempt < 8; attempt++) {
+        int qhead = 0, qtail = 0;
+        for (int i = 0; i < w * h; i++) { cand[i] = full; out[i] = 0xFF; }
+        RLPG_Rng rng;
+        RLPG_Stream(&rng, seed + (uint64_t)attempt * 0x9E3779B97F4A7C15ull,
+                    0xC011u);
+        int failed = 0;
+        for (;;) {
+            int pick = -1, best = nTiles + 1, remaining = 0;
+            for (int i = 0; i < w * h; i++) {
+                int pc = rlpg_wfc_popcount(cand[i]);
+                if (pc > 1) { remaining++; if (pc < best) { best = pc; pick = i; } }
+            }
+            if (remaining == 0) break;
+            if (pick < 0) { failed = 1; break; }
+            int pc = rlpg_wfc_popcount(cand[pick]);
+            int nth = RLPG_NextRange(&rng, 0, pc - 1);
+            int tile = rlpg_wfc_ctz((uint16_t)(cand[pick] >> nth));
+            for (int t = 0, seen = 0; t < nTiles; t++)
+                if (cand[pick] & (1u << t))
+                    if (seen++ == nth) { tile = t; break; }
+            cand[pick] = (uint16_t)(1u << tile);
+            qhead = 0; qtail = 0;
+            queue[qtail++] = pick;
+            if (rlpg_wfc_propagate(comp, cand, w, h,
+                                   queue, &qhead, &qtail, 2048) != 0) {
+                failed = 1; break;
+            }
+        }
+        if (failed) continue;
+        for (int i = 0; i < w * h; i++)
+            out[i] = (uint8_t)rlpg_wfc_ctz(cand[i]);
+        return 0;
+    }
+    return -1;
+}
+
 #else /* RLPG_DISABLED: stubs vacios */
 
 void RLPG_Seed(RLPG_Rng *rng, uint64_t seed) { (void)rng;(void)seed; }
@@ -379,5 +484,6 @@ void RLPG_BiomeField(const RLPG_BiomeTable *t, const float *he, const float *te,
 int RLPG_DungeonGen(uint64_t seed, const RLPG_DungeonCfg *cfg, RLPG_Dungeon *out) { (void)seed;(void)cfg;(void)out; return 0; }
 bool RLPG_DungeonConnected(const RLPG_Dungeon *d) { (void)d; return false; }
 int RLPG_Populate(const RLPG_Dungeon *d, uint64_t seed, int c, int e, RLPG_Prop *out, int max) { (void)d;(void)seed;(void)c;(void)e;(void)out;(void)max; return 0; }
+int RLPG_WfcRun(const RLPG_WfcTile *t, int n, int w, int h, uint64_t seed, uint8_t *out) { (void)t;(void)n;(void)w;(void)h;(void)seed;(void)out; return -1; }
 
 #endif /* RLPG_DISABLED */

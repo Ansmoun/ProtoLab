@@ -339,6 +339,73 @@ int main(void) {
               "%.5f ms", ms);
     }
 
+    /* ---------- 10. Wave Function Collapse ---------- */
+    {
+        /* tileset binario COMPLETO de 16 tiles: cada tile es una máscara
+         * de 4 bits (arista = agua o pradera). Incluye todos los bordes
+         * y esquinas -> sin contradicciones estructurales. */
+        RLPG_WfcTile ts[16];
+        for (int m = 0; m < 16; m++) {
+            ts[m].n = (uint8_t)((m & 1) ? 1 : 0);
+            ts[m].e = (uint8_t)((m & 2) ? 1 : 0);
+            ts[m].s = (uint8_t)((m & 4) ? 1 : 0);
+            ts[m].w = (uint8_t)((m & 8) ? 1 : 0);
+        }
+        enum { W = 32, H = 32 };
+        static uint8_t map[W*H], map2[W*H];
+        int rc = RLPG_WfcRun(ts, 16, W, H, 404, map);
+        CHECK(rc == 0, "WFC: colapsa sin contradicción", "");
+        int allValid = 1;
+        for (int i = 0; i < W*H; i++)
+            if (map[i] >= 16) { allValid = 0; break; }
+        CHECK(rc == 0 && allValid, "WFC: todas las celdas con tile válido",
+              "");
+        if (rc == 0) {
+            int adjOk = 1;
+            for (int y = 0; y < H && adjOk; y++)
+                for (int x = 0; x < W && adjOk; x++) {
+                    int a = map[y*W+x];
+                    if (x + 1 < W && ts[a].e != ts[map[y*W+x+1]].w) adjOk = 0;
+                    if (y + 1 < H && ts[a].s != ts[map[(y+1)*W+x]].n) adjOk = 0;
+                }
+            CHECK(adjOk, "WFC: todas las aristas coinciden con sus vecinas",
+                  "");
+            /* variedad: hay agua Y pradera en el mapa */
+            int hasWater = 0, hasGrass = 0;
+            for (int i = 0; i < W*H; i++) {
+                if (map[i] == 15) hasWater = 1;
+                if (map[i] == 0) hasGrass = 1;
+            }
+            CHECK(hasWater && hasGrass, "WFC: mapa con agua y pradera", "");
+        }
+        CHECK(RLPG_WfcRun(ts, 16, W, H, 404, map2) == 0 &&
+              memcmp(map, map2, sizeof(map)) == 0,
+              "WFC: determinista (memcmp=0)", "");
+        int differs = 0;
+        for (int s = 405; s < 415 && !differs; s++) {
+            if (RLPG_WfcRun(ts, 16, W, H, (uint64_t)s, map2) == 0 &&
+                memcmp(map, map2, sizeof(map)) != 0) differs = 1;
+        }
+        CHECK(differs, "WFC: otras semillas dan otros mundos", "");
+        RLPG_WfcTile bad[2] = { { 0, 0, 1, 0 }, { 0, 0, 1, 0 } };  /* ambos exigen vecino norte=1: imposible */
+        CHECK(RLPG_WfcRun(bad, 2, 8, 8, 1, map2) == -1,
+              "WFC: tileset sin transiciones = contradicción honesta", "");
+        CHECK(RLPG_WfcRun(0, 7, W, H, 1, map2) == -1 &&
+              RLPG_WfcRun(ts, 7, 40, 40, 1, map2) == -1,
+              "WFC: NULL y rejilla > 1024 rechazados", "");
+        struct timespec t0, t1;
+        double best = 1e9;
+        for (int r = 0; r < 10; r++) {
+            clock_gettime(CLOCK_MONOTONIC, &t0);
+            RLPG_WfcRun(ts, 16, 32, 32, 404, map2);
+            clock_gettime(CLOCK_MONOTONIC, &t1);
+            double ms = ((t1.tv_sec-t0.tv_sec)*1e3 + (t1.tv_nsec-t0.tv_nsec)/1e6);
+            if (ms < best) best = ms;
+        }
+        CHECK(best <= 8.0, "presupuesto: WFC 32x32 con 16 tiles <= 8 ms",
+              "%.4f ms (min de 10)", best);
+    }
+
     printf("\n== %d PASS / %d FAIL ==\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }

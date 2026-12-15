@@ -48,6 +48,19 @@ defecto). Sin estado, determinista; `temp`/`humid` NULL = mundo templado
 | `RLPG_Biome RLPG_BiomeAt(t, height, temp, humid)` | Clasifica un punto: agua→playa→(desierto/bosque/pradera por clima)→roca→nieve. |
 | `void RLPG_BiomeField(t, height, temp, humid, out, w, h)` | Campo completo w×h (uint8). 32×32 = 0.0016 ms. |
 
+## Wave Function Collapse (tiles con aristas)
+
+Modelo de aristas: cada `RLPG_WfcTile` declara el color de sus 4 bordes
+(N,E,S,W); dos tiles son vecinos si coinciden en el contacto. Colapso por
+mínima entropía (empate → menor índice de celda), propagación con máscaras
+de compatibilidad precalculadas, y **8 reintentos deterministas** con
+semilla derivada si un intento cae en contradicción (sin retroceso, como
+en la época). Sin malloc, ≤ 1024 celdas, ≤ 16 tiles.
+
+| Función | Descripción |
+|---|---|
+| `int RLPG_WfcRun(tiles, nTiles, w, h, seed, out)` | 0 = colapsado (out = índice de tile por celda), -1 = contradicción tras los 8 intentos. 32×32 con 16 tiles ≈ 4.8 ms. |
+
 ## Mazos de Rogue
 
 ```c

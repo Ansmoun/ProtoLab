@@ -24,7 +24,7 @@
    0.0016 ms). Oráculo 50/50.
 3. ~~**Generadores componibles sobre el mazo**~~ — **HECHO (2026-12-15)**: `RLPG_Populate` (cofres/enemigos anclados a salas, stream POR SALA vía RLPG_Stream; determinista, 0.00015 ms). Oráculo 59/59.
    por stream separado (rooms como anclas).
-4. **Wave Function Collapse**: tiles con restricciones + propagación
+4. ~~**Wave Function Collapse**~~ — **HECHO (2026-12-15)**: `RLPG_WfcRun` (aristas N/E/S/W, máscaras de compatibilidad, 8 reintentos deterministas; 32×32 con 16 tiles ≈ 4.8 ms). Oráculo 68/68.
    (unidad grande; se decidió sacarla del núcleo inicial).
 5. **Semillas legibles**: codificar/decodificar semilla ↔ texto ("TALLER-42")
    para compartir mundos.

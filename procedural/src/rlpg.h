@@ -122,6 +122,19 @@ int      RLPG_Populate(const RLPG_Dungeon *d, uint64_t seed,
                        int chestsPerRoom, int enemiesPerRoom,
                        RLPG_Prop *out, int max);
 
+/* ---- Wave Function Collapse (tiles con aristas) ----------------------- */
+/* Modelo simple de aristas: cada tile declara el color de sus 4 bordes
+ * (N,E,S,W). Dos tiles son vecinos si coinciden las aristas en contacto.
+ * Determinista: colapso por mínima entropía (empate -> menor índice de
+ * celda; elección de tile por stream del seed). Sin malloc.
+ * out: índice de tile por celda (w*h), 0xFF si contradicción.
+ * Devuelve 0 = colapsado, -1 = contradicción. */
+#define RLPG_WFC_MAX_TILES 16
+typedef struct RLPG_WfcTile { uint8_t n, e, s, w; } RLPG_WfcTile;
+
+int      RLPG_WfcRun(const RLPG_WfcTile *tiles, int nTiles,
+                     int w, int h, uint64_t seed, uint8_t *out);
+
 #ifdef __cplusplus
 }
 #endif
