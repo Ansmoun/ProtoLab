@@ -75,3 +75,12 @@ Verificacion 1: oraculo 80/80 checks + capa raylib (stub) 10/10; Update medio 0.
 
 **U58 (2026-12-15 04:26 UTC)**: target `asan` (ASAN+UBSAN) añadido al Makefile; oráculo en verde bajo sanitizer: 80/80 + capa stub 10/10, sin fugas ni UB.
 **U59 (2026-12-15 04:29 UTC)**: `make rlcheck` — validación OPCIONAL permanente contra raylib 6.2 real (rlsw + Xvfb del cuartel): la capa fina compila, conecta teclado+gamepad, corre 10 frames en ventana viva y cierra limpio (`fuentes=2 fallos=0`). No forma parte del oráculo headless.
+
+**U71 (2026-12-15 04:50 UTC)**: promesa "perfiles persistibles" convertida
+a código VERIFICADO: `make persist` / `make persist-asan` — integración
+OPCIONAL con gsave (13) por API pública, fuera del oráculo headless (que
+sigue puro). El perfil viaja como BLOQUE VERSIONADO de gsave: sesión 1
+remapea y commitea; apagón (Shutdown de ambos); sesión 2 recrea fuentes y
+acciones, re-Lee el bloque, LoadBindings y el mando remapeado funciona
+igual (binario y analógico). **26/26 checks**, ASAN/UBSAN limpio. Oráculo
+headless intacto: 80/80 + stub 10/10. Dependencia declarada en README.

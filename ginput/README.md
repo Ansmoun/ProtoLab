@@ -8,7 +8,9 @@ mónada (valor 0..1 + umbral); dead zone escalada, curvas y remapeo en datos;
 
 C99 puro, **sin dependencias**: el núcleo no conoce raylib — los
 ADAPTADORES entregan señales crudas (teclado/gamepad de raylib, stub de
-tests, una red). Reciclable = extraíble: copia la carpeta y usa
+tests, una red). La persistencia de perfiles con gsave (13) es OPCIONAL:
+`make persist` la compila y verifica por API pública, fuera del oráculo
+headless. Reciclable = extraíble: copia la carpeta y usa
 `src/ginput.h`.
 
 ```
@@ -19,6 +21,7 @@ demo/demo_input.c       demo "el mando que se remapea solo" (7 fases, con
                         integración gsave por API pública)
 tests/test_ginput.c     ORÁCULO del núcleo: 80 checks (stub de fuentes)
 tests/test_raylib_layer.c  validación de la capa raylib contra stub: 10 checks
+tests/test_persistencia.c  integración de perfiles con gsave (opcional, make persist)
 tests/stub_raylib.h     doble mínimo de raylib (sin ventana, sin GPU)
 docs/MOTOR.md           qué ES el input aquí: fusión de los dos mundos
 docs/API.md             referencia completa + receta + errores comunes

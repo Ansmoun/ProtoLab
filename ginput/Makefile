@@ -25,10 +25,24 @@ $(BUILD)/test_raylib_layer: tests/test_raylib_layer.c src/ginput_core.c | $(BUIL
 $(BUILD)/demo_input: demo/demo_input.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(GSAVE_DIR) $< src/ginput_core.c $(GSAVE_DIR)/gsave_core.c -o $@
 
+# Persistencia de perfiles (receta "bindings como datos"): consume gsave
+# por API pública. OPCIONAL, fuera del oráculo headless (que es puro).
+$(BUILD)/test_persistencia: tests/test_persistencia.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -I$(GSAVE_DIR) $< src/ginput_core.c $(GSAVE_DIR)/gsave_core.c -o $@
+
 # Oráculo: nada entra a main sin esta suite en verde.
 test: $(BUILD)/test_ginput $(BUILD)/test_raylib_layer
 	$(BUILD)/test_ginput
 	$(BUILD)/test_raylib_layer
+
+persist: $(BUILD)/test_persistencia
+	$(BUILD)/test_persistencia
+
+persist-asan:
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I$(GSAVE_DIR) \
+		tests/test_persistencia.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c \
+		-o $(BUILD)/test_persistencia_asan
+	$(BUILD)/test_persistencia_asan
 
 demo: $(BUILD)/demo_input
 	$(BUILD)/demo_input
@@ -58,4 +72,4 @@ rlcheck: | $(BUILD)
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all test demo asan rlcheck clean
+.PHONY: all test persist persist-asan demo asan rlcheck clean
