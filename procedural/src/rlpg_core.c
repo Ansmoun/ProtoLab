@@ -305,7 +305,7 @@ bool RLPG_DungeonConnected(const RLPG_Dungeon *d) {
     static int q[RLPG_MAX_GRID * RLPG_MAX_GRID];
     memset(vis, 0, (size_t)d->gw * d->gh);
     int qh = 0, qt = 0;
-    RLPG_Room *first = &d->rooms[0];
+    const RLPG_Room *first = &d->rooms[0];
     q[qt++] = (first->y + first->h/2) * d->gw + first->x + first->w/2;
     vis[q[0]] = 1;
     while (qh < qt) {
@@ -324,7 +324,7 @@ bool RLPG_DungeonConnected(const RLPG_Dungeon *d) {
     }
     /* todas las celdas de sala deben ser alcanzables */
     for (int r = 0; r < d->roomCount; r++) {
-        RLPG_Room *o = &d->rooms[r];
+        const RLPG_Room *o = &d->rooms[r];
         for (int y = o->y; y < o->y + o->h; y++)
             for (int x = o->x; x < o->x + o->w; x++)
                 if (!vis[y * d->gw + x]) return false;

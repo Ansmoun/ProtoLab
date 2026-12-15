@@ -108,8 +108,10 @@ int RLTX_AddDecal(const RLTX_Decal *cfg) {
     if (d.texId >= rltx_texCount) return -1;
     if (d.w <= 0 || d.h <= 0) return -1;
     /* normalizacion suave: mantener en el lienzo, no rechazar */
-    if (d.u < 0) d.u = 0; if (d.u > 1) d.u = 1;
-    if (d.v < 0) d.v = 0; if (d.v > 1) d.v = 1;
+    if (d.u < 0) d.u = 0;
+    if (d.u > 1) d.u = 1;
+    if (d.v < 0) d.v = 0;
+    if (d.v > 1) d.v = 1;
     g_decals[rltx_decalCount] = d;
     return rltx_decalCount++;
 }
@@ -126,8 +128,10 @@ void RLTX_SetDecal(int id, const RLTX_Decal *cfg) {
     RLTX_Decal d = *cfg;
     if (d.texId >= rltx_texCount) return;
     if (d.w <= 0 || d.h <= 0) return;
-    if (d.u < 0) d.u = 0; if (d.u > 1) d.u = 1;
-    if (d.v < 0) d.v = 0; if (d.v > 1) d.v = 1;
+    if (d.u < 0) d.u = 0;
+    if (d.u > 1) d.u = 1;
+    if (d.v < 0) d.v = 0;
+    if (d.v > 1) d.v = 1;
     g_decals[id] = d;
 }
 
