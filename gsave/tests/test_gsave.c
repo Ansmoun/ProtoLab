@@ -16,6 +16,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "gsave.h"
@@ -440,6 +441,71 @@ static void test_stream_primitivas(void) {
     GSv_WriterFree(w);
 }
 
+static void test_iteracion_defrag(void) {
+    /* Fase 3 del roadmap: iteración en orden de inserción + defrag a lo
+     * vivo exacto, con coste medido. */
+    GSvConfig cfg = {0};
+    cfg.path = PATH1;
+    cfg.maxBlocks = 300;
+    GSv_Init(&cfg);
+    GSv_Clear();
+    CHECK(GSv_SetInt("alfa", 1) == GSV_OK);
+    CHECK(GSv_SetInt("beta", 2) == GSV_OK);
+    CHECK(GSv_SetString("gamma", "tres") == GSV_OK);
+    CHECK(GSv_KeyCount() == 3);
+    CHECK(strcmp(GSv_KeyAt(0), "alfa") == 0);
+    CHECK(strcmp(GSv_KeyAt(1), "beta") == 0);
+    CHECK(strcmp(GSv_KeyAt(2), "gamma") == 0);
+    CHECK(GSv_KeyAt(3) == NULL);   /* fuera de rango: NULL, no crasheo */
+    CHECK(GSv_KeyAt(-1) == NULL);
+    GSv_DeleteKey("beta");
+    CHECK(strcmp(GSv_KeyAt(0), "alfa") == 0);   /* orden estable al borrar */
+    CHECK(strcmp(GSv_KeyAt(1), "gamma") == 0);
+    CHECK(GSv_KeyAt(2) == NULL);
+
+    /* muertos: crecer el valor reasigna (arena bump deja el bloque viejo),
+     * borrar deja el bloque entero */
+    CHECK(GSv_SetString("gamma", "tres-ceros-crecido") == GSV_OK);
+    GSv_DeleteKey("alfa");
+    const GSvStats* st = GSv_GetStats();
+    uint32_t antes = st->bytes;
+    uint32_t vivo = (uint32_t)strlen("tres-ceros-crecido") + 1u; /* + NUL */
+    CHECK(antes > vivo);           /* hay bytes muertos que reclamar */
+    uint32_t reclamados = 0;
+    bool dirtyAntes = GSv_IsDirty();
+    CHECK(GSv_Defrag(&reclamados) == GSV_OK);
+    CHECK(st->bytes == vivo);      /* aceptación: lo vivo EXACTO */
+    CHECK(reclamados == antes - vivo);
+    CHECK(strcmp(GSv_GetString("gamma", "?"), "tres-ceros-crecido") == 0);
+    CHECK(GSv_KeyCount() == 1 && strcmp(GSv_KeyAt(0), "gamma") == 0);
+    CHECK(GSv_IsDirty() == dirtyAntes); /* el defrag no toca el flag */
+
+    /* coste O(bytes) medido: 128 KB con mitad muerta */
+    GSv_DeleteKey("gamma");
+    for (int i = 0; i < 256; i++) {
+        char nombre[16];
+        snprintf(nombre, sizeof nombre, "t%d", i);
+        uint8_t blob[512];
+        memset(blob, (uint8_t)i, sizeof blob);
+        CHECK(GSv_SetBytes(nombre, blob, sizeof blob) == GSV_OK);
+    }
+    for (int i = 0; i < 128; i++) {
+        char nombre[16];
+        snprintf(nombre, sizeof nombre, "t%d", 2 * i);
+        GSv_DeleteKey(nombre);
+    }
+    struct timespec t0, t1;
+    clock_gettime(CLOCK_MONOTONIC, &t0);
+    CHECK(GSv_Defrag(NULL) == GSV_OK);
+    clock_gettime(CLOCK_MONOTONIC, &t1);
+    long ns = (long)(t1.tv_sec - t0.tv_sec) * 1000000000L +
+              (t1.tv_nsec - t0.tv_nsec);
+    printf("defrag: %u bytes vivos en %ld ns (%ld ns/KB)\n",
+           st->bytes, ns, ns * 1024 / (long)(st->bytes ? st->bytes : 1));
+    CHECK(st->bytes == 128u * 512u);
+    GSv_Shutdown();
+}
+
 static void test_golden_determinista(void) {
     uint32_t crc = canonical_crc();
     CHECK(crc != 0);
@@ -631,6 +697,7 @@ int main(int argc, char** argv) {
     test_autosave();
     test_compresion();
     test_formato_v1_legado();
+    test_iteracion_defrag();
     test_stream_primitivas();
     test_golden_determinista();
 

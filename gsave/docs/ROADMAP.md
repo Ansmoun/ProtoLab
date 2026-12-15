@@ -26,13 +26,18 @@ medibles; nada entra a main sin el oráculo en verde.
   NO crece más de un epsilon; coste por commit medido y declarado; golden
   regenerado A PROPÓSITO (cambio de formato declarado en ESTADO.md).
 
-## Fase 3 — robustez de la cadena (v0.3)
+## Fase 3 — robustez de la cadena (v0.3, CERRADA)
 
 - Iteración de claves (orden de inserción) para volcado/diagnóstico.
 - `GSv_Defrag()`: compactar la arena a demanda (después de borrados masivos),
   coste O(bytes), medido.
 - Aceptación: defrag reduce `arenaUsed` a lo vivo exacto; iteración estable
   en la suite.
+- **Evidencia**: oráculo 390/390 (iteración estable al borrar en medio,
+  defrag = suma exacta de vivos), ASAN/UBSAN limpio, defrag de 65 KB vivos
+  en ~2 µs (29 ns/KB); golden intacto (0x55EA3170). Bug cazado de paso:
+  `g_stats.bytes` quedaba obsoleto en la sobreescritura con reasignación
+  (corregido en `set_entry`).
 
 ## Fase 4 — sellado del contrato en la máquina del admin
 

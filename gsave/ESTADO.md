@@ -109,3 +109,13 @@ ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
 Verificacion 1: oraculo headless completo 94/94 checks ok (golden CRC32 = 0x55EA3170, esperado). | Verificacion 2: demo 7/7 fases (commit atomico medio 0.587 ms sin fsync < 1 ms; 2.139 ms con fsync de disco). Relectura API-vs-doc: 39/39 simbolos publicos docados (seccion "API publica completa" anadida al README). Modulo headless C99 puro por diseno: demo sin ventana verificada.
 
 **U58 (2026-12-15 04:26 UTC)**: target `asan` (ASAN+UBSAN) añadido al Makefile; oráculo en verde bajo sanitizer: 94/94, sin fugas ni UB.
+
+**U69 (2026-12-15 04:52 UTC) — Fase 3 del roadmap CERRADA**: iteración de
+claves en orden de inserción (`GSv_KeyAt`) + `GSv_Defrag()` (compactación
+de la arena a lo vivo EXACTO, O(bytes) en sitio). Oráculo: **390/390**
+(antes 112; +278 checks: iteración estable al borrar, defrag = suma exacta
+de vivos, 128 KB con mitad muerta), ASAN/UBSAN limpio, golden intacto
+(0x55EA3170), demo 7/7. Medición: defrag de 65 KB vivos en ~1.9 µs
+(29 ns/KB). Bug cazado de paso: `g_stats.bytes` quedaba obsoleto tras una
+sobreescritura con reasignación (corregido: ahora se actualiza en la rama
+de reasignación de `set_entry`). API pública: 41 símbolos (39 + 2).

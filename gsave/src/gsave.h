@@ -105,6 +105,11 @@ bool GSv_HasKey(const char* key);
 GSvKind GSv_GetKind(const char* key);
 void GSv_DeleteKey(const char* key);
 int GSv_KeyCount(void);
+/* Iteración de claves en ORDEN DE INSERCIÓN (volcado/diagnóstico):
+ * index 0..GSv_KeyCount()-1; NULL fuera de rango o sin módulo iniciado.
+ * El puntero apunta al nombre interno: válido hasta la siguiente
+ * operación que modifique el contenedor. */
+const char* GSv_KeyAt(int index);
 
 /* ------------------------------------------------------------------ */
 /* Bloques binarios versionados                                        */
@@ -163,6 +168,13 @@ GSvResult GSv_Load(void);
 GSvResult GSv_Commit(void);
 void GSv_Clear(void);
 bool GSv_IsDirty(void);
+
+/* Compactación de la arena a lo vivo EXACTO (tras borrados masivos o
+ * sobreescrituras que crecen: la arena bump deja bytes muertos). O(bytes)
+ * con memmove en sitio, coste medido en el oráculo. El contenido (claves,
+ * valores, orden de inserción) no cambia: no marca dirty. Devuelve en
+ * bytesReclamados (si no es NULL) lo recuperado. */
+GSvResult GSv_Defrag(uint32_t* bytesReclamados);
 
 /* ------------------------------------------------------------------ */
 /* Estadísticas y utilidades                                           */

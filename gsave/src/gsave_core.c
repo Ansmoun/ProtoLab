@@ -217,6 +217,7 @@ static GSvResult set_entry(const char* name, uint8_t kind, const void* data,
         e->version = (kind == GSV_KIND_BLOCK) ? version : 0;
         e->data = nd;
         e->len = len;
+        g_stats.bytes = g_arenaUsed;
         g_dirty = true;
         return GSV_OK;
     }
@@ -410,6 +411,35 @@ void GSv_DeleteKey(const char* key) {
 
 int GSv_KeyCount(void) {
     return g_inited ? (int)g_count : 0;
+}
+
+const char* GSv_KeyAt(int index) {
+    if (!g_inited || index < 0 || (uint32_t)index >= g_count) return NULL;
+    return g_entries[index].name;
+}
+
+/* Defrag: la arena bump nunca devuelve bytes; sobreescrituras que cambian
+ * de tamaño y borrados dejan huecos muertos. Compactación en sitio: las
+ * entradas viven en orden de inserción y su destino acumulado nunca pasa
+ * del final de la arena, así que un memmove por entrada (seguro con
+ * solape) basta. Época: el mismo truco del "garbage collect" de la SRAM
+ * de cartucho — recorrer y pegar hacia atrás. */
+GSvResult GSv_Defrag(uint32_t* bytesReclamados) {
+    if (!g_inited) return GSV_ERR_ARG;
+    uint32_t antes = g_arenaUsed;
+    uint32_t destino = 0;
+    for (uint32_t i = 0; i < g_count; i++) {
+        GsvEntry* e = &g_entries[i];
+        if (e->len == 0) continue;
+        if (e->data != g_arena + destino)
+            memmove(g_arena + destino, e->data, e->len);
+        e->data = g_arena + destino;
+        destino += e->len;
+    }
+    g_arenaUsed = destino;
+    g_stats.bytes = destino;
+    if (bytesReclamados) *bytesReclamados = antes - destino;
+    return GSV_OK;
 }
 
 /* ---------------- bloques --------------------------------------------- */

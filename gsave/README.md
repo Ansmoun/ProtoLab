@@ -93,4 +93,6 @@ completan la superficie (referencia canónica: `src/gsave.h`):
 | `GSv_WriteU16` / `GSv_WriteU32` / `GSv_WriteU64` / `GSv_WriteF64` | escritura little-endian en el `GSvWriter` |
 | `GSv_WriteStr` / `GSv_WriteBytes` | cadena con longitud / bytes crudos |
 | `GSv_WriterFree` | libera el buffer del writer |
+| `GSv_KeyAt` | iteración de claves en orden de inserción (volcado/diagnóstico); NULL fuera de rango |
+| `GSv_Defrag` | compacta la arena a lo vivo exacto (O(bytes), en sitio, sin cambiar contenido ni dirty); devuelve lo reclamado |
 | `GSv_Crc32` | CRC32 IEEE 0xEDB88320 expuesto: el oráculo y los consumidores verifican integridad sin reimplementarlo |
