@@ -21,6 +21,10 @@ se revierte o se re-declara con evidencia).
 - Demo "la fábrica": subsistemas con carga real, curvas, pico de IA, captura
   CSV, `--shot`.
 - Aceptación (cumplida en sandbox): compila/enlaza/corre contra stub.
+- **Puente laboratorio v2 (2026-12-15)**: \`tests/test_bridge_lab.c\`
+  compone los 9 módulos consumidores de ALFA en un mismo frame y los mide
+  canal a canal (20/20). Es la prueba de que el laboratorio se EXTRAe y
+  REUTILIZA: solo APIs públicas, cero includes internos.
 - **Pendiente del entorno**: corrida y captura PNG en GPU real (este sandbox
   no tiene X11/GL ni raylib precompilada; el entorno del laboratorio sí).
 

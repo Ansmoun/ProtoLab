@@ -107,3 +107,25 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
 - **Dependencias declaradas**: `procedural`, `representa3d`, `camera`,
   `ia`, `particles`, `audio` (solo este oráculo; módulos 1-10 de ALFA
   midiéndose entre sí por API pública).
+
+## UNIDAD — puente laboratorio v2: los 10 módulos en un frame (2026-12-15 ~04:41 UTC)
+
+- **Qué**: `tests/test_bridge_lab.c` v2 — el puente ya componía 6 módulos
+  consumidores (procedural, R3, cámara, IA, partículas, audio); ahora
+  añade Texturas (5), Deformación (19) y Post-proceso (18) en el MISMO
+  frame: textura procedural → decal animado → atlas; chapa de goma con
+  impacto que recupera; cadena de 5 efectos con presupuesto que degrada.
+  Telemetría (14) es el décimo módulo y SOLO mide: 16 canales con
+  presupuestos, gauges `decal_u`/`abolladura`/`fx_activos`.
+- **Lección del oráculo**: cazó una suposición falsa mía — los pesos por
+  defecto de postfx suman 0.09 (tabla RLP_DEFAULT_W), no 0.04 como decía
+  el comentario del header; con presupuesto 0.06 corren 3 de 5 y con 0,
+  los 5. El comentario del header de rlp.h quedó desactualizado con la
+  tabla real (nota para su módulo).
+- **Makefile**: LDLIBS de la demo alineado con el patrón del laboratorio
+  (faltaban Xrandr/Xext/Xrender/GLX/...; la demo no enlazaba desde
+  entorno limpio).
+- **Doble pasada**: puente 10→20/20 PASS; suite completa del módulo verde
+  (oráculo golden 8/8 + comparador 0 regresiones tol 0); demo RLSW/Xvfb
+  EXIT 0 con captura verificada por píxeles (19 colores, barras HUD
+  ×3606, rojo presupuesto ×316, texto blanco).
