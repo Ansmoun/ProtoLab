@@ -7,6 +7,8 @@
 //   ESPACIO activar/apagar la amenaza de las presas (el jugador ES la amenaza)
 //   E       activar/apagar la separacion local entre presas (no se amontonan)
 //   R       activar/apagar la alarma propagada (el panico se contagia)
+//   G       activar/apagar la manada: lider + seguidores (mismo nucleo,
+//           distintos roles = composicion de instintos, sin codigo nuevo)
 //   F2/F3/F4 escalones de calidad 0-3 (presupuesto visible)
 // El demo SE MIDE con Telemetria (14) por su API publica.
 
@@ -20,7 +22,7 @@
 #include <string.h>
 #include <math.h>
 
-#define DEMO_VERSION "ia v0.3.0"
+#define DEMO_VERSION "ia v0.4.0"
 
 static RLIA_AgentCfg preyCfg(float x, float y) {
     RLIA_AgentCfg c;
@@ -74,6 +76,10 @@ int main(int argc, char **argv)
     bool threatOn = true;
     bool sepOn = false;
     bool alarmOn = false;
+    bool packOn = false, packApplied = false;
+    for (int i = 1; i < argc; i++)
+        if (!strcmp(argv[i], "--pack")) packOn = true;
+    double packT = 0.0;
     int preyIds[9];
     for (int i = 0; i < 9; i++) preyIds[i] = i;
     RLIA_DrawCfg dc = RLIA_DrawCfgDefault();
@@ -82,6 +88,7 @@ int main(int argc, char **argv)
 
     while (!WindowShouldClose() && (!shot || frame < frames)) {
         RLTO_Hotkeys();
+        packT += GetFrameTime();
 
         float sp = 220.0f * GetFrameTime();
         if (IsKeyDown(KEY_W)) hunt[1] -= sp;
@@ -94,6 +101,23 @@ int main(int argc, char **argv)
         if (IsKeyPressed(KEY_F4)) RLIA_SetQuality(3);
         if (IsKeyPressed(KEY_E)) sepOn = !sepOn;
         if (IsKeyPressed(KEY_R)) alarmOn = !alarmOn;
+        if (IsKeyPressed(KEY_G)) packOn = !packOn;
+        if (packOn != packApplied) {
+            for (int i = 0; i < 9; i++) {
+                RLIA_AgentCfg rc = preyCfg(0, 0);
+                rc.seekEnabled = packOn;
+                if (packOn) rc.seeRange = 2000.0f;
+                RLIA_SetParams(i, &rc);
+            }
+            packApplied = packOn;
+        }
+        if (packOn) {
+            float lead[3] = { 480 + cosf(packT * 0.5f) * 300.0f,
+                              270 + sinf(packT * 0.5f) * 160.0f, 0 };
+            RLIA_SetTarget(0, lead);
+            const float *lp = RLIA_GetPos(0);
+            for (int i = 1; i < 9; i++) RLIA_SetTarget(i, lp);
+        }
         if (sepOn)
             for (int i = 0; i < 9; i++)
                 RLIA_Separate(preyIds[i], preyIds, 9, 42.0f, 0.6f);
@@ -120,12 +144,18 @@ int main(int argc, char **argv)
             DrawCircleLines((int)hunt[0], (int)hunt[1], 10,
                             (Color){ 240, 240, 240, 160 });
             RLIA_DrawAll2D(&dc);
+            if (packOn) {
+                const float *lp = RLIA_GetPos(0);
+                DrawCircleLines((int)lp[0], (int)lp[1], 16,
+                                (Color){ 255, 220, 120, 255 });
+            }
 
-        DrawText(TextFormat("agentes: %d  calidad: %d  amenaza: %s  separacion: %s  alarma: %s",
+        DrawText(TextFormat("agentes: %d calidad: %d amenaza: %s separacion: %s alarma: %s manada: %s",
                             RLIA_AgentCount(), 3, threatOn ? "ON" : "OFF",
-                            sepOn ? "ON" : "OFF", alarmOn ? "ON" : "OFF"),
+                            sepOn ? "ON" : "OFF", alarmOn ? "ON" : "OFF",
+                            packOn ? "ON" : "OFF"),
                  12, 12, 18, (Color){ 200, 220, 255, 255 });
-        DrawText("WASD caza  ESPACIO amenaza  E separacion  R alarma  F2-F4 calidad",
+        DrawText("WASD caza ESPACIO amenaza E separacion R alarma G manada F2-F4 calidad",
                  12, 34, 16, (Color){ 150, 160, 190, 255 });
         RLTO_Draw();
         EndDrawing();

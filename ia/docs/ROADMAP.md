@@ -29,11 +29,16 @@
    (en pánico REAL) grita; los hearers dentro de radius que lo ven
    (CanSee propio) huyen de SU amenaza durante seconds, bypassando su
    panicRange. O(n), sin malloc; origin+31 hearers = 0.00016 ms.
-4. **Hook de pathfinding**: cuando exista un módulo de mundo/rejilla, el
-   steering local se mantiene y se añade una consulta de camino por API
-   (documentado en MOTOR.md §5, sin reimplementar A* aquí).
-5. **Roles de manada** (líder/perseguidor): composición de instintos por
-   agente ya lo permite; falta la demo que lo muestre.
+4. **Hook de pathfinding** — CUBIERTO POR EL PUENTE (2026-12-15): el
+   oráculo-puente `tests/test_bridge_route.c` ya demuestra el patrón:
+   la ruta la genera Procedural (rejilla → RLR3, API pública) y IA la
+   consume como waypoints (steering local intacto). A* no se reimplementa
+   aquí; cuando exista un módulo de mundo/rejilla dedicado, la consulta
+   de camino entra por su API y el consumo IA no cambia.
+5. ~~**Roles de manada**~~ — **HECHO (2026-12-15)**: demo v0.4.0 (tecla G
+   / `--pack`): líder persigue un punto itinerante, seguidores persiguen
+   al líder; roles = composición de instintos sobre el MISMO núcleo
+   (`RLIA_SetParams` + `RLIA_SetTarget`), cero código nuevo en el core.
 
 ## Fuera de alcance deliberado (ver MOTOR.md §4)
 

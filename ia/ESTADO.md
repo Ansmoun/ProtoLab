@@ -147,3 +147,22 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
 - **Sigue**: punto 5 del ROADMAP — roles de manada (demo). El punto 4
   (hook pathfinding) queda bloqueado por dependencia: no existe módulo
   de mundo/rejilla que consultar.
+
+## UNIDAD — roles de manada, demo (2026-12-15 ~04:40 UTC)
+
+- **Qué**: demo v0.4.0 (tecla G / flag `--pack`): la presa 0 es LÍDER
+  (persigue un punto itinerante en círculo) y las otras 8 son
+  SEGUIDORAS (persiguen la posición del líder). Cero código nuevo en el
+  core: los roles son composición de instintos sobre el MISMO núcleo
+  (RLIA_SetParams con seekEnabled + RLIA_SetTarget por frame). La
+  prioridad FLEE > SEEK del núcleo da gratis la ruptura de formación
+  ante amenaza; la separación (E) y la alarma (R) componen encima.
+- **Dos mundos**: época = colonias RTS y bandas de RPG (roles por
+  tabla de parámetros sobre una IA única); moderno = mismo principio —
+  rol = configuración, no subclase. El líder se marca con anillo.
+- **Doble pasada**: oráculo 51/51 + puente 7/7 + ghost OK (sin cambios
+  de core — la unidad es demostrativa). RLSW/Xvfb `--pack` EXIT 0,
+  captura verificada por píxeles (quirk BGR+flip): anillo del líder
+  presente (124 px), manada en SEEK agrupada, HUD con los 4 toggles.
+- **ROADMAP IA**: los 5 puntos cerrados (4 = cubierto por el puente
+  procedural→RLR3, sin reimplementar A*). Sin pendientes de código.
