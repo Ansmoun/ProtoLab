@@ -605,6 +605,70 @@ void RL3D_BakeStatics(void)
     for (int wi = 0; wi < nWalls; wi++) wall_bake_statics(&walls[wi]);
 }
 
+// FASE 4.3: AO horneada — sombras de contacto en esquinas, UNA vez en
+// load-time, multiplicadas en la base horneada (coste por frame: CERO).
+void RL3D_BakeAO(float strength)
+{
+    if (!stLevel || strength <= 0.0f) return;
+    if (strength > 1.0f) strength = 1.0f;
+    float aoR = 1.5f; // radio de oclusion de contacto, en unidades de mundo
+    int aoCells = (int)(aoR / cellSize);
+    if (aoCells < 1) aoCells = 1;
+
+    // 8 direcciones de muestreo para las columnas (occ): fraccion bloqueada
+    static const int dx8[8] = { 1, 1, 0, -1, -1, -1, 0, 1 };
+    static const int dz8[8] = { 0, 1, 1, 1, 0, -1, -1, -1 };
+
+    for (int y = 0; y < gh; y++) {
+        for (int x = 0; x < gw; x++) {
+            int i = y * gw + x;
+            if (!stLevel[i]) continue; // AO sobre negro: invisible, saltar
+            float wx = minX + ((float)x + 0.5f) * cellSize;
+            float wz = minZ + ((float)y + 0.5f) * cellSize;
+
+            // columnas talladas: fraccion de direcciones con oclusor cerca
+            int blocked = 0;
+            for (int d = 0; d < 8; d++) {
+                for (int s = 1; s <= aoCells; s++) {
+                    int xx = x + dx8[d] * s, yy = y + dz8[d] * s;
+                    if (xx < 0 || yy < 0 || xx >= gw || yy >= gh) break;
+                    if (grid.occ[yy * gw + xx]) { blocked++; break; }
+                }
+            }
+            float occ = strength * (float)blocked / 8.0f;
+
+            // muros: proximidad al segmento (la esquina junta dos muros)
+            for (int wi = 0; wi < nWalls; wi++) {
+                RLWall *w = &walls[wi];
+                float ax = w->a.x, az = w->a.z;
+                float bx = w->b.x, bz = w->b.z;
+                float abx = bx - ax, abz = bz - az;
+                float l2 = abx * abx + abz * abz;
+                float t = ((wx - ax) * abx + (wz - az) * abz) / l2;
+                if (t < 0.0f) t = 0.0f; else if (t > 1.0f) t = 1.0f;
+                float px = wx - (ax + abx * t), pz = wz - (az + abz * t);
+                float d = sqrtf(px * px + pz * pz);
+                if (d < aoR) {
+                    float o = strength * (1.0f - d / aoR);
+                    if (o > occ) occ = o;
+                }
+            }
+            if (occ <= 0.0f) continue;
+            float f = 1.0f - occ;
+            stLevel[i] = (unsigned char)(stLevel[i] * f);
+            stR[i] = (unsigned char)(stR[i] * f);
+            stG[i] = (unsigned char)(stG[i] * f);
+            stB[i] = (unsigned char)(stB[i] * f);
+        }
+    }
+}
+
+unsigned char RL3D_DebugStaticCell(int gx, int gz)
+{
+    if (gx < 0 || gz < 0 || gx >= gw || gz >= gh) return 0;
+    return stLevel[gz * gw + gx];
+}
+
 void RL3D_CarveColumn(float x, float z, float w, float d)
 {
     int x0 = (int)((x - w/2 - minX) / cellSize); if (x0 < 0) x0 = 0;

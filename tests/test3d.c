@@ -320,6 +320,37 @@ static void test_vertex_occlusion(void)
     m.colors = 0;
 }
 
+static void test_bake_ao(void)
+{
+    printf("fase 4: AO horneada (coste cero por frame):\n");
+    RL3D_ClearLights();
+    RL3D_SetLightBudget(RL_MAX_LIGHTS, 0);
+    RL3D_Init(-8, -8, 8, 8, 64, (Color){ 0, 0, 0, 255 });
+
+    // luz estatica centrada: hornea, luego AO contra un muro al sur (z=+4)
+    int id = RL3D_AddLight((Vector3){ 0, 2, 0 }, 6.0f,
+                           (Color){ 255, 255, 255, 255 }, 1.0f);
+    RL3D_SetStatic(id, true);
+    RL3D_BakeStatics();
+    // celda central (gx=32,gz=32) lejos del muro; celda junto al muro
+    // (z=+3.9 -> gz=(3.9+8)/0.25=47) a d~0.1 del segmento
+    RL3D_AddWall((Vector3){ -8, 0, 4 }, (Vector3){ 8, 0, 4 }, 3.0f);
+    unsigned char mid = RL3D_DebugStaticCell(32, 32);
+    unsigned char junto = RL3D_DebugStaticCell(32, 47);
+    CHECK(mid > 100, "horneada plena en el centro");
+    CHECK(junto > 0, "horneada llega tambien junto al muro");
+
+    RL3D_BakeAO(1.0f);
+    unsigned char midAo = RL3D_DebugStaticCell(32, 32);
+    unsigned char juntoAo = RL3D_DebugStaticCell(32, 47);
+    CHECK(midAo == mid, "AO: la celda lejana NO cambia");
+    CHECK(juntoAo < junto / 2,
+          "AO: la celda junto al muro se oscurece (sombra de contacto)");
+
+    RL3D_ClearLights();
+    RL3D_Shutdown();
+}
+
 int main(void)
 {
     printf("rlight3d: prueba sin ventana\n");
@@ -330,6 +361,7 @@ int main(void)
     test_area_light();
     test_variable_penumbra();
     test_vertex_occlusion();
+    test_bake_ao();
     if (fallos) { printf("\n%d fallos\n", fallos); return 1; }
     printf("\ntodo ok\n");
     return 0;

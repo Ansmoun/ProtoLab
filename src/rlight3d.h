@@ -141,6 +141,18 @@ void RL3D_Detach(int id);
 void RL3D_SetStatic(int id, bool on);
 void RL3D_BakeStatics(void);
 
+// FASE 4: AO horneada (coste CERO por frame). Sombras de contacto de las
+// esquinas interiores: se calcula UNA vez en load-time contra la geometria
+// estatica (muros de AddWall + columnas de CarveColumn) y se multiplica en
+// la base horneada (stLevel/stR/stG/stB) — el frame no sabe que existe.
+// Llamar DESPUES de BakeStatics. strength 0..1 (0.7 razonable). Limite
+// honesto: solo oscurece la LUZ HORNEADA; las dinamicas no la ven (la AO
+// de Doom tambien vivia en el lightmap estatico).
+void RL3D_BakeAO(float strength);
+
+// SOLO verificacion (tests): nivel estatico horneado de una celda (0..255).
+unsigned char RL3D_DebugStaticCell(int gx, int gz);
+
 // oclusores: huella XZ de un obstaculo (columna, muro) que proyecta sombra
 void RL3D_CarveColumn(float x, float z, float w, float d);
 void RL3D_ClearOccluders(void);

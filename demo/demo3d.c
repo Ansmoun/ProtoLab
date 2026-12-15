@@ -283,6 +283,7 @@ int main(int argc, char **argv)
     idTorch = RL3D_AddTorch(TORCH_POS, 5.0f, (Color){ 255, 150, 50, 255 }, 0.9f, 0.0f);
     RL3D_SetStatic(idTorch, true);
     RL3D_BakeStatics(); // hornea suelo + paredes (llamar tras crear todo)
+    RL3D_BakeAO(0.7f);  // FASE 4: sombras de contacto horneadas (coste 0/frame)
 
     // FASE 2 — prueba de carga: n luces dim repartidas por la sala (posiciones
     // deterministas; el budget decide cuales se propagan)

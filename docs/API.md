@@ -475,7 +475,9 @@ int neon = RL3D_AddAreaLight((Vector3){-6,3.7f,-5.5f}, (Vector3){6,3.7f,-5.5f},
 
 ```c
 void RL3D_SetVertexOcclusion(bool on);       // F9 en la demo (defecto OFF)
+void RL3D_BakeAO(float strength);            // load-time, coste 0/frame
 unsigned char RL3D_DebugShadowCell(int gx, int gz); // SOLO verificacion
+unsigned char RL3D_DebugStaticCell(int gx, int gz); // SOLO verificacion
 ```
 
 - **Penumbra variable:** automatica. El borde de la sombra se difumina con
@@ -487,6 +489,10 @@ unsigned char RL3D_DebugShadowCell(int gx, int gz); // SOLO verificacion
   XZ de `RL3D_CarveColumn` (3 muestras, early-out). La demo lleva los
   pilares tallados: **F9** lo conmuta en vivo. OFF por defecto = motor
   retro intacto. Límite honesto: huellas XZ sin altura.
+- **AO horneada:** `RL3D_BakeAO(0.7f)` DESPUÉS de `BakeStatics`: sombras
+  de contacto de esquinas (muros + columnas talladas) multiplicadas en la
+  base horneada UNA vez en load-time — el frame no paga nada. Solo oscurece
+  la luz horneada; las dinámicas no la ven (como la AO de Doom).
 - **LOS horneado:** automatico e invisible — la visibilidad de toda luz de
   posición fija se calcula UNA vez y se reutiliza por memcpy (flicker que
   solo encoge el radio también reutiliza). El coste de tener sombras reales

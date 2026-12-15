@@ -376,7 +376,13 @@ buffers extra, cero pasadas de render nuevas):
    por defecto (retro intacto); meshes sin oclusores cerca pagan ~cero.
    Límite honesto: huellas XZ sin altura — un vértice por ENCIMA del
    oclusor también se bloquea.
-3. **LOS horneado (principio 2 aplicado al raycast).** La visibilidad de una
+3. **AO horneada (v0.11.0, coste CERO por frame).** `RL3D_BakeAO(strength)`
+   en load-time: proximidad a muros (distancia punto-segmento) y columnas
+   (8 direcciones de muestreo contra `occ`) multiplican la base horneada
+   (stLevel/stR/stG/stB). El frame no sabe que existe; solo oscurece la luz
+   horneada (limite honesto, como la AO de Doom). Medido: base 0.04 ms sin
+   cambio; 0.32% de pixeles tocados en la demo.
+4. **LOS horneado (principio 2 aplicado al raycast).** La visibilidad de una
    luz depende SOLO de origen + tipo/spot + oclusores: luz de posición fija
    = visibilidad CONSTANTE (el rayo radial a una celda no depende del largo
    total). Un plano `visB` por luz (`RLCVisCache`, reservado UNA vez al
