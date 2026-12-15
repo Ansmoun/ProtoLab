@@ -91,3 +91,19 @@
 
 
 ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada hecha y documentada arriba: 35/35 + golden 0 regresiones, coste 0.0034 ms/frame; demo real EXIT 0
+
+## UNIDAD puente — Laboratorio completo → Telemetría (2026-12-15)
+
+- **Qué**: composabilidad SOLO API pública con SEIS módulos a la vez: un
+  frame multi-módulo (mazo + campo fBm + ruta 3D + cámara + agentes IA +
+  partículas + audio) medido canal a canal por RLT, con presupuestos por
+  canal y gauges verificados. Oráculo nuevo `tests/test_bridge_lab.c`,
+  integrado en `make test`.
+- **Evidencia**: puente 10/10 PASS — 10 canales creados (7 scopes +
+  gauge `salas` + gauge `vivas` + contador `celdas`), `rlia_tick` medido
+  en los 30 frames (0.00017 ms, contrato ≤ 0.05), `rlpg_dungeon` generado
+  UNA vez (totalCount=1, 0.0001 ms), cero over-budget, `RLT_Get`
+  consistente en todos los canales.
+- **Dependencias declaradas**: `procedural`, `representa3d`, `camera`,
+  `ia`, `particles`, `audio` (solo este oráculo; módulos 1-10 de ALFA
+  midiéndose entre sí por API pública).

@@ -16,9 +16,10 @@ LDLIBS    = -lraylib -lX11 -lGL -lm
 
 BUILD = build
 
-test: $(BUILD)/test_core $(BUILD)/oracle $(BUILD)/ghost $(BUILD)/compare
+test: $(BUILD)/test_core $(BUILD)/oracle $(BUILD)/ghost $(BUILD)/compare $(BUILD)/test_bridge
 	$(BUILD)/ghost
 	$(BUILD)/test_core
+	$(BUILD)/test_bridge
 	$(BUILD)/oracle $(BUILD)/captura.txt
 	diff tests/golden/captura_v1.txt $(BUILD)/captura.txt && echo "ORACULO: captura 8/8 frames = golden"
 	$(BUILD)/oracle $(BUILD)/captura2.txt
@@ -35,6 +36,16 @@ $(BUILD)/rlt_core.o: src/rlt_core.c src/rlt.h | $(BUILD)
 
 $(BUILD)/test_core: tests/test_core.c $(BUILD)/rlt_core.o
 	$(CC) $(CFLAGS) -Isrc $< $(BUILD)/rlt_core.o -o $@ -lm
+
+# puente "laboratorio completo" -> telemetria, solo API publica
+# (deps declaradas: procedural, representa3d, camera, ia, particles, audio)
+LAB_SRCS = ../procedural/src/rlpg_core.c ../representa3d/src/rlr3_core.c \
+           ../camera/src/rlc_core.c ../ia/src/rlia_core.c \
+           ../particles/src/rlpt_core.c ../audio/src/rla_core.c
+$(BUILD)/test_bridge: tests/test_bridge_lab.c $(BUILD)/rlt_core.o $(LAB_SRCS)
+	$(CC) $(CFLAGS) -Isrc -I../procedural/src -I../representa3d/src \
+	  -I../camera/src -I../ia/src -I../particles/src -I../audio/src \
+	  $< $(BUILD)/rlt_core.o $(LAB_SRCS) -o $@ -lm
 
 $(BUILD)/oracle: tests/oracle.c $(BUILD)/rlt_core.o
 	$(CC) $(CFLAGS) -Isrc $< $(BUILD)/rlt_core.o -o $@
