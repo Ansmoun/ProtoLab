@@ -37,3 +37,6 @@ el mismo); lo recién cargado se vuelve visible al tick siguiente.
 presupuestado). Queda declarado para v2: PVS/portales precalculados sobre
 estas mismas secciones y occlusion culling — el diseño los admite sin
 cambiar la API.
+
+ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
+Verificacion 1: oraculo 912/912; GST_Tick de 512 secciones 0.0021 ms <= 0.05. | Verificacion 2: demo 8/8 fases (0.0022 ms), determinismo misma camara = mismas listas. Relectura API-vs-doc: 12/12 simbolos docados (seccion "API publica completa" anadida). Modulo headless C99 puro por diseno (entrega listas, no renderiza).

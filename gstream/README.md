@@ -52,3 +52,16 @@ make asan      # oráculo bajo ASAN+UBSAN, fugas incluidas
 ```
 
 Diseño y fusión de los dos mundos: [docs/MOTOR.md](docs/MOTOR.md).
+
+## API pública completa
+
+El flujo principal (New → AddSection → Tick(cámara) → listas Visible/
+JustLoaded/JustUnloaded) está en "En 10 líneas". Resto de la superficie
+(referencia canónica: `src/gstream.h`):
+
+| Símbolo | Papel |
+| --- | --- |
+| `GST_RemoveSection` | retira una sección (swap-remove) |
+| `GST_SectionCount` / `GST_SectionAt` | recorrido de las secciones vivas por índice |
+| `GST_LoadedCount` | secciones cargadas (independiente de visibilidad) |
+| `GST_SectionDist` | distancia de la cámara al AABB de la sección (0 si dentro) |
