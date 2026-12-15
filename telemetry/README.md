@@ -72,7 +72,8 @@ make golden-update         # regenerar el golden SOLO ante cambio intencional
 ```
 
 Estado: [ESTADO.md](ESTADO.md) · API: [docs/API.md](docs/API.md) ·
-Método: [docs/MOTOR.md](docs/MOTOR.md)
+Método: [docs/MOTOR.md](docs/MOTOR.md) ·
+Fases hasta v1.0: [docs/ROADMAP.md](docs/ROADMAP.md)
 
 Dependencias: ninguna (núcleo C99 puro). Sin dependencias de otros módulos
 de ProtoLab; rlight ya usa un tablón propio (demo/telemetry.h) que este

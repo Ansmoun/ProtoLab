@@ -51,5 +51,24 @@
   - Límite honesto nuevo: el binario del demo exige el entorno raylib del
     laboratorio (sin X11/ni GPU aquí); su compilación está verificada contra
     stub y su lógica contra los tests headless.
+- v0.3.1 — UNIDAD 4 verde: docs/ROADMAP.md (5 fases hasta v1.0, Fase 4 =
+  sellado del contrato de coste en el Celeron del admin) + defines
+  RLT_CAP_* visibles también en modo fantasma. Suite completa verde:
+  ghost ok, **35/35**, oráculo golden 8/8, comparador 2× tolerancia 0.
+
+## Estado de madurez del módulo (regla de la orden admin)
+
+- Oráculo en verde: **SÍ** (golden byte a byte + 35 checks + comparador).
+- Parametrización probada: **SÍ** (escalones de overlay, presupuestos
+  global/por canal, 3 modos de captura, compile-out de build, soft-toggle
+  de runtime — todo con test).
+- Doc al día: **SÍ** (MOTOR dos-mundos ANTES de código, API completa,
+  ROADMAP fases, README de uso).
+- Demo sólida: **en sandbox validada contra stub (compila/enlaza/corre)**;
+  la corrida con GPU real y captura PNG queda **BLOQUEADA POR ENTORNO**
+  (este sandbox no tiene X11/GL/raylib; no hay sudo para instalarlas).
+  Acción para el COORD/admin: correr `make demo` y `make shot` en el
+  entorno del laboratorio (mismo Makefile que rlight).
+
 
 

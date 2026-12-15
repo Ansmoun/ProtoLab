@@ -29,6 +29,10 @@
 
 #include <stdio.h>
 
+// modos de captura (validos tambien en modo fantasma)
+#define RLT_CAP_PER_FRAME 1
+#define RLT_CAP_SUMMARY   2
+
 #ifdef RLT_DISABLED
 
 // Modo fantasma: mismas firmas, coste cero, sin estado.
@@ -144,8 +148,6 @@ int    RLT_FrameOverBudget(void);      // 1 si el frame paso el presupuesto glob
 //   gauge  s;<name>;g;<frames>;<avg %.3f>;<max %.3f>;0;
 //   cuenta s;<name>;c;<total>;
 // RLT_FrameChecksum devuelve FNV-1a de la fila del frame: oraculo sin archivos.
-#define RLT_CAP_PER_FRAME 1
-#define RLT_CAP_SUMMARY   2
 void RLT_CaptureStart(FILE *f, int mode);     // f=NULL imprime a stdout
 void RLT_CaptureStop(void);
 unsigned long RLT_FrameChecksum(void);        // checksum del ULTIMO frame
