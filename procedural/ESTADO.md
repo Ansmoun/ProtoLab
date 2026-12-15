@@ -1,0 +1,57 @@
+# ESTADO — Generación Procedural (9)
+
+Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
+~03:48 UTC 2026-12-15.
+
+## Unidades cerradas
+
+### UNIDAD 1 — Núcleo determinista (VERDE, commit c5fc2ee)
+
+- `docs/MOTOR.md` escrito ANTES de programar (dos mundos: streams de PCG +
+  xorshift64* entero de la época + mazos de Rogue; descartados simplex/
+  OpenSimplex, WFC en unidad 1, rand() de plataforma).
+- `src/rlpg.h` + `src/rlpg_core.c`: xorshift64* portable, streams
+  derivados con splitmix64 (independientes entre sí), value noise entero
+  2D/3D + fBm por octavas, campo fBm optimizado (hash por rejilla, no por
+  píxel), mazos de Rogue (salas sin solapar + pasillos en L) con BFS de
+  conectividad, compile-out `-DRLPG_DISABLED`, sin malloc.
+- **Oráculo: 29/29 PASS**, evidencia con números:
+  - misma semilla = misma secuencia (memcmp=0, 1000 valores); semillas
+    distintas divergen; NextRange 1000 valores en [-3,7]; NextFloat en [0,1).
+  - streams: consumir el stream 2 NO mueve al stream 1; mismo maestro =
+    mismo stream.
+  - ruido: continuo (vecino a 0.05 → Δ0.0007), acotado [0,1), reproducible;
+    noise3 y fBm ídem; campo con relieve real (rango 0.136-0.832, no plano
+    ni ruido blanco), campo determinista (memcmp=0).
+  - mazo: 12/12 salas, dentro de la rejilla, BFS conectado, determinista
+    (memcmp=0), semilla distinta = mazo distinto.
+  - presupuestos: fBm 64×64 4 octavas = **0.03839 ms** (la primera versión
+    por píxel costaba 0.183 ms — hash por rejilla: ×4.8); mazo 32×32 =
+    **0.00604 ms** (límite 0.05 cada uno).
+  - límites: rejilla >64 rechazada, rejilla diminuta rechazada, RNG/Connected
+    NULL seguros.
+- Ghost: compila fuera con `-DRLPG_DISABLED` (PASS).
+
+### UNIDAD 2 — Demo "el taller de mundos" + docs (VERDE)
+
+- `demo/demo.c`: DOS mundos con UNA semilla — mazo de Rogue (salas azules
+  + pasillos marrones, contornos) y terreno fBm (heightmap en escala,
+  listo para Representación 3D (7)); ESPACIO nueva semilla (stream maestro
+  derivado), R = MISMA semilla (mundos idénticos: el determinismo a la
+  vista), TAB alterna vista, F2-F4 octavas; medido con Telemetría (14)
+  (scopes `rlpg_dungeon`, `rlpg_fbm`, gauge `salas`).
+- **Doble pasada**:
+  - Pasada 1 (headless, oráculo): 29/29 PASS, costes de arriba.
+  - Pasada 2 (raylib 6 real RLSW/Xvfb): `--shot` 240 frames, **EXIT 0**,
+    captura verificada POR PÍXELES (quirk BGR+flip): salas (130,90,70)×20k
+    y pasillos (60,100,130)×15.6k muestras — el mazo generado está en
+    pantalla, colores exactos de las entidades del núcleo.
+
+## Sigue
+
+- ROADMAP.md: flow noise, biomas por capas, generadores sobre el mazo,
+  WFC, semillas legibles.
+
+## Bloqueos
+
+- Ninguno.

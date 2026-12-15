@@ -1,0 +1,32 @@
+# ROADMAP — Generación Procedural (9)
+
+## Cerrado
+
+- [x] PRNG xorshift64* entero portable (misma semilla = misma secuencia).
+- [x] Streams derivados por sistema (splitmix64), independientes entre sí.
+- [x] Value noise entero 2D/3D + fBm por octavas con campo optimizado
+      (hash por rejilla, no por píxel: 0.183 → 0.038 ms).
+- [x] Mazos de Rogue parametrizados + BFS de conectividad.
+- [x] Oráculo 29/29; ghost compile-out; presupuestos verificados.
+- [x] Demo "el taller de mundos": mazo + terreno con UNA semilla,
+      R = mundos idénticos (el determinismo a la vista), verificada por
+      píxeles bajo RLSW/Xvfb (salas ~20k, pasillos ~15.6k muestras).
+
+## Pendiente (siguientes unidades, en orden)
+
+1. **Ruido de flujo (flow noise)**: dominio distorsionado con otro ruido
+   para nubes/humo — la base (hash + fBm) ya está.
+2. **Biomas por capas**: temperatura/humedad como dos campos fBm → tabla
+   de biomas parametrizable.
+3. **Generadores componibles sobre el mazo**: puertas, cofres, enemigos
+   por stream separado (rooms como anclas).
+4. **Wave Function Collapse**: tiles con restricciones + propagación
+   (unidad grande; se decidió sacarla del núcleo inicial).
+5. **Semillas legibles**: codificar/decodificar semilla ↔ texto ("TALLER-42")
+   para compartir mundos.
+
+## Fuera de alcance deliberado (ver MOTOR.md §4)
+
+- Simplex/OpenSimplex (portabilidad y patentes).
+- rand()/srand() de la plataforma (no determinista entre máquinas).
+- Cualquier dependencia de coma flotante en el PRNG (entero puro).
