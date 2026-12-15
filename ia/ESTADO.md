@@ -1,0 +1,57 @@
+# ESTADO — IA (11)
+
+Inicio de jornada ALFA: **02:51 UTC 2026-12-15** (anotado en primer commit
+de Telemetría). Módulo iniciado: ~03:15 UTC 2026-12-15.
+
+## Unidades cerradas
+
+### UNIDAD 1 — Núcleo agente-como-dato (VERDE, commit 8835d7c)
+
+- `docs/MOTOR.md` escrito ANTES de programar (dos mundos: selección por
+  prioridad de los BT + giro limitado/turnos de época; descartadas sumas
+  de fuerzas, nodos dinámicos, A* sin módulo de mundo).
+- `src/rlia.h` + `src/rlia_core.c`: API init/tick/shutdown, 128 agentes
+  estáticos sin malloc, percepción pura con cono, prioridades fijas
+  HUIR > PERSEGUIR > ERRAR > idle, turnRate, arrive, wander 3-senos,
+  calidad 0-3, compile-out `-DRLIA_DISABLED`.
+- **Oráculo: 24/24 PASS** (`make test`), evidencia con números:
+  - arrive: dist final 0.498 ≤ 0.5 tras 10 s de persecución.
+  - flee: distancia a la amenaza ×5.4 (2.00 → 10.75) en 2 s; transición
+    FLEE→WANDER al salir del pánico (verificada).
+  - prioridad: FLEE gana a SEEK con ambos en rango; vuelve a SEEK sin amenaza.
+  - transiciones por rango exactas (amenaza a 4 con pánico 5 → FLEE; a 50 → WANDER).
+  - turnRate: tras 1 s gira EXACTAMENTE 90° (pos (-0.000, 1.000)).
+  - wander acotado: deriva máx 7.37 < 30 en 10 s.
+  - determinismo: misma semilla → diff de posición 0.000000.
+  - presupuesto: Tick 64 agentes = **0.00039 ms** (límite 0.05; holgura ×128).
+  - calidad 0: **0.00013 ms** (3× más barata que calidad 3, 0.00039 ms).
+  - límites: rechaza agente 129, consultas fuera de rango y post-shutdown seguras.
+- Ghost: compila fuera con `-DRLIA_DISABLED` (PASS).
+
+### UNIDAD 2 — Demo "la cacería" + capa de dibujo + docs (VERDE)
+
+- `src/rlia_raylib.h`: triángulo orientado por velocidad, color por estado,
+  cono de visión opcional; `RLIA_DrawCfg` parametrizable.
+- `demo/demo.c`: 9 presas (cobarde: panico 130, errar) + 1 cazador
+  (persigue punto WASD); ESPACIO amenaza ON/OFF; F2/F3/F4 calidad; medido
+  con Telemetría (14) por API (scope `ia_tick`, gauge `ia_agentes`,
+  presupuesto 0.05 ms).
+- **Doble pasada**:
+  - Pasada 1 (headless, oráculo): 24/24 PASS, costes de arriba.
+  - Pasada 2 (raylib 6 real RLSW/Xvfb): `--shot` con 240 y 500 frames,
+    **EXIT 0**, captura verificada POR PÍXELES con el quirk conocido
+    BGR+flip: presas errando (azul→amarillo BGR: 240/218 muestras),
+    cazador (amarillo→azul BGR: 11/9), presas huyendo (rojo→azul profundo
+    BGR: 507/523 en zona del rebaño (180,260)), fondo oscuro dominante.
+  - Corrección de sesión aplicada de fábrica: sin `FLAG_VSYNC_HINT`,
+    `<stdlib.h>`/`<math.h>` presentes.
+
+## Sigue
+
+- ROADMAP.md: percepción multi-objetivo (amenaza más cercana de un
+  conjunto), separación local barata, alarma propagada, hook de
+  pathfinding para cuando exista Físicas/mundo.
+
+## Bloqueos
+
+- Ninguno. (Físicas/mundo no existe: diseñado sin él, hook documentado.)

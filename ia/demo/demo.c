@@ -1,0 +1,129 @@
+// demo.c — demo de IA (11): "la caceria".
+// Una manada de presas que erra (wander) y HUYE del depredador cuando lo
+// tiene a tiro de panico; un depredador que PERSIGUE el punto que mueve el
+// jugador. Personalidades = tablas de parametros sobre el MISMO nucleo
+// (Pacman: 4 fantasmas, 1 codigo).
+//   WASD   mover el punto de caza del depredador
+//   ESPACIO activar/apagar la amenaza de las presas (el jugador ES la amenaza)
+//   F2/F3/F4 escalones de calidad 0-3 (presupuesto visible)
+// El demo SE MIDE con Telemetria (14) por su API publica.
+
+#include "rlia.h"
+#include "rlia_raylib.h"
+#include "rlt.h"
+#include "rlt_raylib.h"
+#include "raylib.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+
+#define DEMO_VERSION "ia v0.1.0"
+
+static RLIA_AgentCfg preyCfg(float x, float y) {
+    RLIA_AgentCfg c;
+    memset(&c, 0, sizeof c);
+    c.pos[0] = x; c.pos[1] = y;
+    c.maxSpeed = 90.0f; c.turnRate = 4.0f; c.arriveRadius = 4.0f;
+    c.seeRange = 260.0f; c.seeFovDeg = 180.0f; c.panicRange = 130.0f;
+    c.wanderAmp = 0.6f; c.wanderFreq = 0.5f;
+    c.fleeEnabled = true; c.wanderEnabled = true;
+    c.plane = RLIA_PLANE_2D;
+    return c;
+}
+
+int main(int argc, char **argv)
+{
+    int shot = 0, frames = 240;
+    const char *shotPath = "/tmp/ia_shot.png";
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--shot") && i + 1 < argc) { shot = 1; shotPath = argv[++i]; }
+        else if (!strcmp(argv[i], "--frames") && i + 1 < argc) frames = atoi(argv[++i]);
+    }
+
+    RLIA_Init(20261215u);
+    RLIA_SetQuality(3);
+
+    float hunt[3] = { 300, 260, 0 };
+
+    // presas: personalidad "cobarde" (panico corto, erran sin rumbo)
+    for (int i = 0; i < 9; i++) {
+        RLIA_AgentCfg c = preyCfg(150 + (i % 3) * 90.0f, 120 + (i / 3) * 110.0f);
+        RLIA_AddAgent(&c);
+    }
+    // depredador: personalidad "cazador" (persigue el punto de caza)
+    RLIA_AgentCfg hunter;
+    memset(&hunter, 0, sizeof hunter);
+    hunter.pos[0] = 700; hunter.pos[1] = 420;
+    hunter.maxSpeed = 120.0f; hunter.turnRate = 3.0f; hunter.arriveRadius = 12.0f;
+    hunter.seeRange = 2000.0f; hunter.seeFovDeg = 180.0f;
+    hunter.seekEnabled = true;
+    int idHunter = RLIA_AddAgent(&hunter);
+    RLIA_SetTarget(idHunter, hunt);
+
+    RLT_Init(16.6);
+    RLT_Budget("ia_tick", 0.05f);
+
+    InitWindow(960, 540, "ProtoLab ia — " DEMO_VERSION " (la caceria)");
+    SetTargetFPS(60);
+    RLTO_SetQuality(2);
+
+    long frame = 0;
+    bool threatOn = true;
+    RLIA_DrawCfg dc = RLIA_DrawCfgDefault();
+    dc.size = 9.0f;
+    dc.drawCone = true;
+
+    while (!WindowShouldClose() && (!shot || frame < frames)) {
+        RLTO_Hotkeys();
+
+        float sp = 220.0f * GetFrameTime();
+        if (IsKeyDown(KEY_W)) hunt[1] -= sp;
+        if (IsKeyDown(KEY_S)) hunt[1] += sp;
+        if (IsKeyDown(KEY_A)) hunt[0] -= sp;
+        if (IsKeyDown(KEY_D)) hunt[0] += sp;
+        if (IsKeyPressed(KEY_SPACE)) threatOn = !threatOn;
+        if (IsKeyPressed(KEY_F2)) RLIA_SetQuality(0);
+        if (IsKeyPressed(KEY_F3)) RLIA_SetQuality(2);
+        if (IsKeyPressed(KEY_F4)) RLIA_SetQuality(3);
+        RLIA_SetTarget(idHunter, hunt);
+        for (int i = 0; i < RLIA_AgentCount() - 1; i++)
+            RLIA_SetThreat(i, RLIA_GetPos(idHunter)),
+            RLIA_SetThreatActive(i, threatOn);
+
+        RLT_FrameBegin();
+        { RLT_SCOPE(z, "ia_tick");
+            RLIA_Tick(GetFrameTime());
+        RLT_ENDZ(z); }
+
+        RLT_Begin("render");
+        ClearBackground((Color){ 14, 13, 18, 255 });
+            // el corral
+            DrawRectangleLinesEx((Rectangle){ 40, 40, 880, 460 }, 2.0f,
+                                 (Color){ 60, 60, 70, 255 });
+            // el punto de caza
+            DrawCircleLines((int)hunt[0], (int)hunt[1], 10,
+                            (Color){ 240, 240, 240, 160 });
+            RLIA_DrawAll2D(&dc);
+
+        DrawText(TextFormat("agentes: %d   calidad: %d   amenaza: %s",
+                            RLIA_AgentCount(), 3, threatOn ? "ON" : "OFF"),
+                 12, 12, 18, (Color){ 200, 220, 255, 255 });
+        DrawText("WASD caza   ESPACIO amenaza   F2/F3/F4 calidad",
+                 12, 34, 16, (Color){ 150, 160, 190, 255 });
+        RLTO_Draw();
+        EndDrawing();
+        RLT_End();
+
+        RLT_Gauge("ia_agentes", (double)RLIA_AgentCount());
+        RLT_FrameEnd();
+        if (shot && frame == frames - 1) TakeScreenshot(shotPath);
+        frame++;
+    }
+
+    RLIA_Shutdown();
+    RLT_Shutdown();
+    CloseWindow();
+    if (shot) printf("captura: %s\n", shotPath);
+    return 0;
+}
