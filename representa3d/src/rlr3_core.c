@@ -39,21 +39,46 @@ typedef struct RLR3_Route {
 static RLR3_Mesh  g_meshes[RLR3_MAX_MESHES];
 static RLR3_Route g_routes[RLR3_MAX_ROUTES];
 
+#ifndef RLR3_MAX_CHUNKS
+#define RLR3_MAX_CHUNKS 64
+#endif
+#ifndef RLR3_CHUNK_MAX
+#define RLR3_CHUNK_MAX 32      /* lado maximo del chunk (en verts) */
+#endif
+typedef struct RLR3_Chunk {
+    int      used;
+    int      gw, gh, vertCount, idxCount;
+    float    verts[RLR3_CHUNK_MAX * RLR3_CHUNK_MAX][3];
+    float    normals[RLR3_CHUNK_MAX * RLR3_CHUNK_MAX][3];
+    uint32_t idx[6 * (RLR3_CHUNK_MAX - 1) * (RLR3_CHUNK_MAX - 1)];
+    float    srcHeights[RLR3_CHUNK_MAX * RLR3_CHUNK_MAX];
+    int      srcW, srcH;
+    float    heightScale, gridStep;
+    int      step;
+    float    cx, cz;             /* centro del chunk en el mundo */
+} RLR3_Chunk;
+static RLR3_Chunk g_chunks[RLR3_MAX_CHUNKS];
+static int rlr3_chunkCount = 0;
+
 int RLR3_Init(uint32_t seed) {
     (void)seed;
     rlr3_quality = 3;
     rlr3_meshCount = 0;
     rlr3_routeCount = 0;
+    rlr3_chunkCount = 0;
     memset(g_meshes, 0, sizeof(g_meshes));
     memset(g_routes, 0, sizeof(g_routes));
+    memset(g_chunks, 0, sizeof(g_chunks));
     return 0;
 }
 
 void RLR3_Shutdown(void) {
     rlr3_meshCount = 0;
     rlr3_routeCount = 0;
+    rlr3_chunkCount = 0;
     memset(g_meshes, 0, sizeof(g_meshes));
     memset(g_routes, 0, sizeof(g_routes));
+    memset(g_chunks, 0, sizeof(g_chunks));
 }
 
 /* ---------------- generacion de terreno ----------------------------- */
@@ -167,6 +192,158 @@ int RLR3_MeshIndices(int meshId, const uint32_t **out) {
     if (!m->used) return -1;
     *out = m->idx;
     return m->idxCount;
+}
+
+/* ---------------- chunks + LOD geomorfico (v0.4) ---------------------- */
+/* construye UN chunk desde un sub-rectangulo del heightmap global.
+ * La posicion en el mundo conserva las coordenadas globales (offset). */
+static int rlr3_chunk_build(RLR3_Chunk *c, const float *heights, int W,
+                            int x0, int y0, int rw, int rh,
+                            const RLR3_TerrainCfg *cfg) {
+    int step = cfg->step >= 1 ? cfg->step : 1;
+    int gw = (rw - 1) / step + 1;
+    int gh = (rh - 1) / step + 1;
+    if (gw * gh > RLR3_CHUNK_MAX * RLR3_CHUNK_MAX) return -1;
+    float gs = cfg->gridStep > 0 ? cfg->gridStep : 1.0f;
+    c->gw = gw; c->gh = gh;
+    c->vertCount = gw * gh;
+    c->heightScale = cfg->heightScale;
+    c->gridStep = gs;
+    c->srcW = rw; c->srcH = rh;
+    for (int j = 0; j < rh; j++)
+        for (int i = 0; i < rw; i++)
+            c->srcHeights[j * rw + i] = heights[(y0 + j) * W + (x0 + i)];
+    for (int j = 0; j < gh; j++) {
+        for (int i = 0; i < gw; i++) {
+            int si = i * step, sj = j * step;
+            float hgt = c->srcHeights[sj * rw + si] * cfg->heightScale;
+            int k = j * gw + i;
+            c->verts[k][0] = (x0 + si) * gs;
+            c->verts[k][1] = hgt;
+            c->verts[k][2] = (y0 + sj) * gs;
+        }
+    }
+    c->idxCount = 0;
+    for (int j = 0; j < gh - 1; j++) {
+        for (int i = 0; i < gw - 1; i++) {
+            uint32_t v00 = (uint32_t)(j * gw + i);
+            uint32_t v10 = (uint32_t)(j * gw + i + 1);
+            uint32_t v01 = (uint32_t)((j + 1) * gw + i);
+            uint32_t v11 = (uint32_t)((j + 1) * gw + i + 1);
+            c->idx[c->idxCount++] = v00;
+            c->idx[c->idxCount++] = v01;
+            c->idx[c->idxCount++] = v10;
+            c->idx[c->idxCount++] = v10;
+            c->idx[c->idxCount++] = v01;
+            c->idx[c->idxCount++] = v11;
+        }
+    }
+    for (int j = 0; j < gh; j++) {
+        for (int i = 0; i < gw; i++) {
+            int k = j * gw + i;
+            float hl = c->verts[j*gw + (i > 0 ? i-1 : i)][1];
+            float hr = c->verts[j*gw + (i < gw-1 ? i+1 : i)][1];
+            float hd = c->verts[(j > 0 ? j-1 : j)*gw + i][1];
+            float hu = c->verts[(j < gh-1 ? j+1 : j)*gw + i][1];
+            float dx = (hr - hl) / (2.0f * gs);
+            float dz = (hu - hd) / (2.0f * gs);
+            float len = sqrtf(dx*dx + 4.0f + dz*dz);
+            if (len < 1e-6f) len = 1.0f;
+            c->normals[k][0] = -dx / len;
+            c->normals[k][1] = 2.0f / len;
+            c->normals[k][2] = -dz / len;
+        }
+    }
+    c->cx = (x0 + (rw - 1) * 0.5f) * gs;
+    c->cz = (y0 + (rh - 1) * 0.5f) * gs;
+    c->step = step;
+    return 0;
+}
+
+int RLR3_ChunkedTerrain(const float *heights, int w, int h,
+                        const RLR3_TerrainCfg *cfg, int chunkSize) {
+    if (!heights || !cfg || w <= 1 || h <= 1) return -1;
+    if (chunkSize < 8) chunkSize = 8;
+    if (chunkSize > RLR3_CHUNK_MAX) chunkSize = RLR3_CHUNK_MAX;
+    int ny = (h + chunkSize - 1) / chunkSize;
+    int nx = (w + chunkSize - 1) / chunkSize;
+    if (nx * ny > RLR3_MAX_CHUNKS) return -1;
+    rlr3_chunkCount = 0;
+    memset(g_chunks, 0, sizeof(g_chunks));
+    for (int cy = 0; cy < ny; cy++) {
+        for (int cx = 0; cx < nx; cx++) {
+            int x0 = cx * chunkSize, y0 = cy * chunkSize;
+            int rw = (x0 + chunkSize <= w) ? chunkSize : w - x0;
+            int rh = (y0 + chunkSize <= h) ? chunkSize : h - y0;
+            if (rw <= 1 || rh <= 1) continue;
+            RLR3_Chunk *c = &g_chunks[rlr3_chunkCount];
+            if (rlr3_chunk_build(c, heights, w, x0, y0, rw, rh, cfg) != 0)
+                return -1;
+            c->used = 1;
+            rlr3_chunkCount++;
+        }
+    }
+    return rlr3_chunkCount > 0 ? rlr3_chunkCount : -1;
+}
+
+int RLR3_ChunkCount(void) { return rlr3_chunkCount; }
+
+const float *RLR3_ChunkVerts(int chunkId, int *count) {
+    if (chunkId < 0 || chunkId >= rlr3_chunkCount) {
+        if (count) *count = 0;
+        return 0;
+    }
+    if (count) *count = g_chunks[chunkId].vertCount;
+    return &g_chunks[chunkId].verts[0][0];
+}
+
+const float *RLR3_ChunkNormals(int chunkId) {
+    if (chunkId < 0 || chunkId >= rlr3_chunkCount) return 0;
+    return &g_chunks[chunkId].normals[0][0];
+}
+
+int RLR3_ChunkGrid(int chunkId, int *gw, int *gh) {
+    if (chunkId < 0 || chunkId >= rlr3_chunkCount) return -1;
+    if (gw) *gw = g_chunks[chunkId].gw;
+    if (gh) *gh = g_chunks[chunkId].gh;
+    return 0;
+}
+
+int RLR3_ChunkIndices(int chunkId, const uint32_t **out) {
+    if (chunkId < 0 || chunkId >= rlr3_chunkCount || !out) return -1;
+    *out = g_chunks[chunkId].idx;
+    return g_chunks[chunkId].idxCount;
+}
+
+int RLR3_ChunkStep(int chunkId) {
+    if (chunkId < 0 || chunkId >= rlr3_chunkCount) return -1;
+    return g_chunks[chunkId].step;
+}
+
+void RLR3_ChunkLOD(float camX, float camZ, int stepNear, int stepFar,
+                   float distNear, float distFar) {
+    if (stepNear < 1) stepNear = 1;
+    if (stepFar < 1) stepFar = 1;
+    if (distFar <= distNear) distFar = distNear + 1e-3f;
+    for (int i = 0; i < rlr3_chunkCount; i++) {
+        RLR3_Chunk *c = &g_chunks[i];
+        float dx = c->cx - camX, dz = c->cz - camZ;
+        float d = sqrtf(dx*dx + dz*dz);
+        int target;
+        if (d <= distNear) target = stepNear;
+        else if (d >= distFar) target = stepFar;
+        else {
+            float t = (d - distNear) / (distFar - distNear);
+            target = stepNear + (int)((stepFar - stepNear) * t);
+            if (target < 1) target = 1;
+        }
+        if (target == c->step) continue;   /* solo rebuild al cambiar */
+        RLR3_TerrainCfg cfg = { c->heightScale, c->gridStep, target };
+        float keepCx = c->cx, keepCz = c->cz;
+        rlr3_chunk_build(c, c->srcHeights, c->srcW, 0, 0,
+                         c->srcW, c->srcH, &cfg);
+        c->cx = keepCx; c->cz = keepCz;    /* el centro es global */
+    }
 }
 
 /* ---------------- columnas voxel (Comanche) --------------------------- */
@@ -325,5 +502,13 @@ void     RLR3_SetLOD(int id, int s) { (void)id;(void)s; }
 int      RLR3_AddRoute(const float *wp, int n, int s) { (void)wp;(void)n;(void)s; return -1; }
 const float *RLR3_RoutePts(int id, int *c) { (void)id; if(c)*c=0; return 0; }
 void     RLR3_SetQuality(int q) { (void)q; }
+int      RLR3_ChunkedTerrain(const float *h, int w, int hh, const RLR3_TerrainCfg *c, int s) { (void)h;(void)w;(void)hh;(void)c;(void)s; return -1; }
+int      RLR3_ChunkCount(void) { return 0; }
+const float *RLR3_ChunkVerts(int id, int *n) { (void)id; if (n) *n = 0; return 0; }
+const float *RLR3_ChunkNormals(int id) { (void)id; return 0; }
+int      RLR3_ChunkGrid(int id, int *a, int *b) { (void)id;(void)a;(void)b; return -1; }
+int      RLR3_ChunkIndices(int id, const uint32_t **o) { (void)id;(void)o; return -1; }
+int      RLR3_ChunkStep(int id) { (void)id; return -1; }
+void     RLR3_ChunkLOD(float a, float b, int c, int d, float e, float f) { (void)a;(void)b;(void)c;(void)d;(void)e;(void)f; }
 
 #endif /* RLR3_DISABLED */

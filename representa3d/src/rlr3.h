@@ -73,6 +73,31 @@ void     RLR3_SetLOD(int meshId, int step);             /* regenerar con otro LO
 int      RLR3_AddRoute(const float *waypoints, int n, int samples);
 const float *RLR3_RoutePts(int routeId, int *count);
 
+/* ---- chunks + LOD geomorfico (v0.4) ----------------------------------- */
+/* Divide UN heightmap grande en chunks (sub-rejillas) y gestiona el LOD
+ * de cada uno por distancia a la camara. Epoca: streaming de chunks de
+ * TES II/Minecraft (piezas del mundo que se cargan/recortan solas).
+ * Moderno: LOD continuo por distancia (step interpolado entre near y
+ * far) con reconstruccion SOLO al cambiar de escalon. Un grupo de chunks
+ * por mundo: llamar de nuevo reemplaza el grupo (determinista, sin
+ * malloc). Los chunks VIVEN EN SU PROPIO pool (no gastan RLR3_MAX_MESHES).
+ * chunkSize se recorta a [8,32]; el chunk de borde se recorta al mapa. */
+int      RLR3_ChunkedTerrain(const float *heights, int w, int h,
+                             const RLR3_TerrainCfg *cfg, int chunkSize);
+int      RLR3_ChunkCount(void);
+const float *RLR3_ChunkVerts(int chunkId, int *count);
+const float *RLR3_ChunkNormals(int chunkId);
+int      RLR3_ChunkGrid(int chunkId, int *gw, int *gh);
+int      RLR3_ChunkIndices(int chunkId, const uint32_t **out);
+int      RLR3_ChunkStep(int chunkId);   /* LOD vigente (1 = todo) */
+/* LOD por distancia: d = dist(cam, centro del chunk) en unidades de
+ * mundo. d <= distNear -> stepNear; d >= distFar -> stepFar; entre medias
+ * el step se interpola lineal (redondeado hacia abajo, min 1). Solo
+ * reconstruye los chunks cuyo escalon cambia. Orden fijo = determinista. */
+void     RLR3_ChunkLOD(float camX, float camZ,
+                       int stepNear, int stepFar,
+                       float distNear, float distFar);
+
 /* ---- presupuesto ----------------------------------------------------- */
 void     RLR3_SetQuality(int q);        /* 0..3 (reservado; LOD es el escalon real) */
 

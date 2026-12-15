@@ -20,10 +20,17 @@
    del consumidor.
 2. **Splatting de texturas por pendiente/altura** (necesita GLSL; RLSW no
    soporta — queda para GPU del laboratorio, como Post-proceso).
-3. **Chunks + LOD geomórfico continuo** (terrenos > 128×128 con streaming
-   de chunks; hoy un solo bloque estático).
-4. **GPX/rutas con altura propia**: waypoint con timestamp → velocidad del
-   recorrido (el consumidor puede hacerlo hoy con RLR3_RoutePts).
+3. ~~**Chunks + LOD geomórfico continuo**~~ — **HECHO (2026-12-15)**:
+   `RLR3_ChunkedTerrain/ChunkCount/ChunkVerts/ChunkNormals/ChunkGrid/
+   ChunkIndices/ChunkStep/ChunkLOD` — heightmap dividido en chunks en
+   pool propio (hasta 64, lado 8..32, coords globales preservadas); LOD
+   por distancia con step INTERPOLADO entre distNear/distFar y rebuild
+   solo al cambiar de escalón (LOD sin cambios = 0.00006 ms; rebuild de
+   16 chunks = 0.066 ms).
+4. **GPX/rutas con altura propia** — CUBIERTO POR LA API (2026-12-15):
+   \`RLR3_RoutePts\` entrega los waypoints con altura; el timestamp →
+   velocidad es aritmética del consumidor (delta pos / delta t), no
+   competencia del módulo de representación. Sin código nuevo.
 5. ~~**Columnas voxel (Comanche)**~~ — **HECHO (2026-12-15)**:
    `RLR3_VoxelRender` (ray-march por columna con y-buffer, paleta por
    altura, núcleo puro RGBA hasta 640×400; 320×200 = 0.11 ms,

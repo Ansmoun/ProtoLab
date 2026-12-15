@@ -299,6 +299,131 @@ int main(void) {
         RLR3_Shutdown();
     }
 
+    /* ---------- chunks + LOD geomorfico (v0.4) ---------- */
+    {
+        /* heightmap 64x64: altura = (x + y) / 128 */
+        enum { HW = 64, HH = 64 };
+        static float hmap[HW * HH];
+        for (int j = 0; j < HH; j++)
+            for (int i = 0; i < HW; i++)
+                hmap[j * HW + i] = (float)(i + j) / 128.0f;
+        RLR3_TerrainCfg cfg = { 10.0f, 1.0f, 1 };
+
+        int n = RLR3_ChunkedTerrain(hmap, HW, HH, &cfg, 32);
+        CHECK(n == 4, "chunks: 64x64 con size 32 = 4 chunks", "n=%d", n);
+        CHECK(RLR3_ChunkCount() == 4, "chunks: count consistente", "");
+
+        int gw = 0, gh = 0, vc = 0;
+        RLR3_ChunkGrid(0, &gw, &gh);
+        RLR3_ChunkVerts(0, &vc);
+        CHECK(gw == 32 && gh == 32 && vc == 1024,
+              "chunks: chunk 0 = rejilla 32x32 (1024 verts)",
+              "%dx%d v=%d", gw, gh, vc);
+
+        /* orden fila-por-fila: chunk 2 = (cx=0, cy=1) -> primer vertice
+         * en (0,32) con altura (0+32)/128*10 = 2.5; chunk 3 = (32,32) */
+        const float *v2 = RLR3_ChunkVerts(2, &vc);
+        CHECK(fabsf(v2[0] - 0.0f) < 1e-3f && fabsf(v2[1] - 2.5f) < 1e-3f &&
+              fabsf(v2[2] - 32.0f) < 1e-3f,
+              "chunks: coords globales preservadas (offset)",
+              "x=%.1f y=%.1f z=%.1f", v2[0], v2[1], v2[2]);
+        const float *v3 = RLR3_ChunkVerts(3, &vc);
+        CHECK(fabsf(v3[0] - 32.0f) < 1e-3f && fabsf(v3[1] - 5.0f) < 1e-3f,
+              "chunks: chunk 3 empieza en (32,32) h=(64/128)*10",
+              "x=%.1f y=%.1f", v3[0], v3[1]);
+
+        const uint32_t *idx = 0;
+        int ic = RLR3_ChunkIndices(0, &idx);
+        CHECK(ic == 6 * 31 * 31 && idx != 0,
+              "chunks: indices 2 tri por celda", "n=%d", ic);
+
+        /* LOD por distancia: camara cerca del chunk 0 (centro ~16,16) */
+        RLR3_ChunkLOD(16.0f, 16.0f, 1, 4, 24.0f, 80.0f);
+        CHECK(RLR3_ChunkStep(0) == 1, "chunks: LOD near = step 1",
+              "step=%d", RLR3_ChunkStep(0));
+        /* chunk 3 (centro ~47.5,47.5): d=44.5 -> t=0.366 -> step 1+(int)(3*.366)=2 */
+        CHECK(RLR3_ChunkStep(3) == 2, "chunks: banda media = step interpolado",
+              "step=%d", RLR3_ChunkStep(3));
+        /* camara lejana: TODOS en step 4; rejilla (32-1)/4+1 = 8 */
+        RLR3_ChunkLOD(500.0f, 500.0f, 1, 4, 24.0f, 80.0f);
+        CHECK(RLR3_ChunkStep(0) == 4 && RLR3_ChunkStep(3) == 4,
+              "chunks: LOD far = step 4", "s0=%d s3=%d",
+              RLR3_ChunkStep(0), RLR3_ChunkStep(3));
+        RLR3_ChunkGrid(0, &gw, &gh);
+        CHECK(gw == 8 && gh == 8, "chunks: step 4 = rejilla 8x8",
+              "%dx%d", gw, gh);
+        RLR3_ChunkLOD(16.0f, 16.0f, 1, 4, 24.0f, 80.0f);
+
+        /* llamada repetida sin mover camara = sin cambios (bit a bit) */
+        const float *va = RLR3_ChunkVerts(0, &vc);
+        static float snap[32 * 32 * 3];
+        memcpy(snap, va, sizeof(snap));
+        RLR3_ChunkLOD(16.0f, 16.0f, 1, 4, 24.0f, 80.0f);
+        const float *vb = RLR3_ChunkVerts(0, &vc);
+        CHECK(memcmp(snap, vb, sizeof(snap)) == 0,
+              "chunks: LOD repetido sin cambios = identidad bit a bit", "");
+
+        /* volver a near: rebuild correcto al regresar */
+        RLR3_ChunkLOD(200.0f, 200.0f, 1, 4, 24.0f, 80.0f);
+        RLR3_ChunkLOD(16.0f, 16.0f, 1, 4, 24.0f, 80.0f);
+        CHECK(RLR3_ChunkStep(0) == 1 && RLR3_ChunkStep(3) == 2,
+              "chunks: volver a near reconstruye (y recalcula la banda media)",
+              "s0=%d s3=%d", RLR3_ChunkStep(0), RLR3_ChunkStep(3));
+
+        /* honestidad: ids invalidos, chunkSize recortado, heightmap malo */
+        CHECK(RLR3_ChunkVerts(-1, &vc) == 0 && RLR3_ChunkVerts(99, &vc) == 0 &&
+              RLR3_ChunkStep(-1) == -1 && RLR3_ChunkGrid(99, &gw, &gh) == -1 &&
+              RLR3_ChunkIndices(99, &idx) == -1,
+              "chunks: ids invalidos honestos", "");
+        CHECK(RLR3_ChunkedTerrain(0, HW, HH, &cfg, 32) == -1,
+              "chunks: heights NULL rechazado", "");
+        CHECK(RLR3_ChunkedTerrain(hmap, HW, HH, 0, 32) == -1,
+              "chunks: cfg NULL rechazado", "");
+        CHECK(RLR3_ChunkedTerrain(hmap, HW, HH, &cfg, 4) == 64,
+              "chunks: chunkSize 4 se recorta a 8 -> 8x8 = 64 chunks",
+              "n=%d", RLR3_ChunkedTerrain(hmap, HW, HH, &cfg, 4));
+        CHECK(RLR3_ChunkedTerrain(hmap, 40, 40, &cfg, 32) == 4,
+              "chunks: borde recortado (40x40 con size 32 = 4 chunks)",
+              "n=%d", RLR3_ChunkedTerrain(hmap, 40, 40, &cfg, 32));
+        int gw2 = 0, gh2 = 0;
+        RLR3_ChunkGrid(3, &gw2, &gh2);
+        CHECK(gw2 == 8 && gh2 == 8,
+              "chunks: chunk de borde 40x40 = 8x8 (recortado)", "%dx%d", gw2, gh2);
+
+        /* presupuesto: 128x128 con size 32 = 16 chunks; LOD que reconstruye
+         * todos <= 2 ms; LOD sin cambios <= 0.1 ms */
+        static float big[128 * 128];
+        for (int j = 0; j < 128; j++)
+            for (int i = 0; i < 128; i++)
+                big[j * 128 + i] = (float)((i * 7 + j * 13) % 64) / 64.0f;
+        int nb = RLR3_ChunkedTerrain(big, 128, 128, &cfg, 32);
+        CHECK(nb == 16, "chunks: 128x128 = 16 chunks", "n=%d", nb);
+        struct timespec t0, t1;
+        double best = 1e9;
+        for (int r = 0; r < 5; r++) {
+            RLR3_ChunkLOD(1.0f, 1.0f, 1, 8, 30.0f, 300.0f);  /* fuerza cambios */
+            clock_gettime(CLOCK_MONOTONIC, &t0);
+            RLR3_ChunkLOD(1.0f, 1.0f, 1, 4, 30.0f, 300.0f);
+            clock_gettime(CLOCK_MONOTONIC, &t1);
+            double ms = ((t1.tv_sec-t0.tv_sec)*1e3 + (t1.tv_nsec-t0.tv_nsec)/1e6);
+            if (ms < best) best = ms;
+        }
+        CHECK(best <= 2.0, "presupuesto: LOD con rebuild de 16 chunks <= 2 ms",
+              "%.4f ms (min de 5)", best);
+        best = 1e9;
+        for (int r = 0; r < 10; r++) {
+            clock_gettime(CLOCK_MONOTONIC, &t0);
+            RLR3_ChunkLOD(1.0f, 1.0f, 1, 4, 30.0f, 300.0f);  /* sin cambios */
+            clock_gettime(CLOCK_MONOTONIC, &t1);
+            double ms = ((t1.tv_sec-t0.tv_sec)*1e3 + (t1.tv_nsec-t0.tv_nsec)/1e6);
+            if (ms < best) best = ms;
+        }
+        CHECK(best <= 0.1, "presupuesto: LOD sin cambios <= 0.1 ms",
+              "%.5f ms (min de 10)", best);
+
+        RLR3_Shutdown();
+    }
+
     printf("\n== %d PASS / %d FAIL ==\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }

@@ -38,6 +38,32 @@ typedef struct RLR3_TerrainCfg {
 La curva es la Catmull-Rom de la época: tangentes de los vecinos, cero
 asignaciones, extremos EXACTOS en los waypoints primero y último.
 
+## Chunks + LOD geomórfico (v0.4)
+
+```c
+int  RLR3_ChunkedTerrain(const float *heights, int w, int h,
+                         const RLR3_TerrainCfg *cfg, int chunkSize);
+int  RLR3_ChunkCount(void);
+const float *RLR3_ChunkVerts(int chunkId, int *count);
+const float *RLR3_ChunkNormals(int chunkId);
+int  RLR3_ChunkGrid(int chunkId, int *gw, int *gh);
+int  RLR3_ChunkIndices(int chunkId, const uint32_t **out);
+int  RLR3_ChunkStep(int chunkId);
+void RLR3_ChunkLOD(float camX, float camZ, int stepNear, int stepFar,
+                   float distNear, float distFar);
+```
+Divide UN heightmap en chunks (sub-rejillas) en un pool PROPIO (no
+gasta RLR3_MAX_MESHES): hasta 64 chunks, chunkSize recortado a [8,32],
+chunk de borde recortado al mapa, coords globales preservadas (los
+vértices quedan donde estaban en el mapa entero). Época: streaming de
+chunks de TES II/Minecraft. Moderno: LOD continuo por distancia — el
+step se interpola lineal entre distNear/distFar (d<=near → stepNear,
+d>=far → stepFar, entre medias redondeo hacia abajo) y SOLO se
+reconstruye el chunk cuyo escalón cambia. Un grupo por mundo: llamar de
+nuevo reemplaza el grupo. Orden fijo = determinista; sin malloc.
+Devuelve nº de chunks (>=1) o -1. Medido: LOD sin cambios = 0.00006 ms;
+rebuild de 16 chunks (128×128, size 32) = 0.066 ms.
+
 ## Contrato
 
 - Terreno 64×64 regenerado = 0.021 ms; ruta 64 wp → 512 pts = 0.00536 ms

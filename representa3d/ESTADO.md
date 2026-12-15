@@ -95,3 +95,29 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   del volcado: horizonte exactamente en y=100 (h/2+pitch), cielo azul
   degradado (b≈200→214) y terreno verde debajo. RLSW/Xvfb EXIT 0.
   ROADMAP: cerrado el punto 5.
+
+## UNIDAD — chunks + LOD geomórfico (2026-12-15 ~04:34 UTC)
+
+- **Qué**: `RLR3_ChunkedTerrain` divide un heightmap en chunks
+  (pool propio de hasta 64, lado 8..32, borde recortado, coords
+  globales preservadas) + accesores `ChunkVerts/ChunkNormals/
+  ChunkGrid/ChunkIndices/ChunkStep` + `RLR3_ChunkLOD(camX,camZ,
+  stepNear,stepFar,distNear,distFar)`: step INTERPOLADO por distancia
+  (LOD geomórfico continuo) y rebuild SOLO del chunk cuyo escalón cambia.
+- **Dos mundos**: época = streaming de chunks (TES II: Daggerfall /
+  Minecraft): el mundo en piezas que se gestionan solas. Moderno: LOD
+  continuo por distancia con rebuild selectivo (cero trabajo cuando no
+  cambia: 0.00006 ms).
+- **Doble pasada**: oráculo 42→63/63 (21 checks nuevos: 4 chunks de
+  64×64, orden fila-por-fila, coords globales en chunk 2 y 3, índices
+  2 tri/celda, near=step1, banda media interpolada=step2, far=step4 con
+  rejilla 8×8, identidad bit a bit al repetir sin mover cámara, rebuild
+  al volver, chunkSize recortado a 8 → 64 chunks, borde 40×40=8×8,
+  honestidad de ids/NULL, 128×128=16 chunks, presupuestos rebuild
+  0.066 ms ≤ 2 y sin cambios 0.00006 ms ≤ 0.1) + ghost OK. El oráculo
+  cazó un bug real: el rebuild perdía el offset global del centro del
+  chunk (cx/cz recalculados en coords locales) — corregido antes del
+  commit. Demo sin regresión: RLSW/Xvfb EXIT 0, escena verificada por
+  píxeles (quirk BGR+flip).
+- **ROADMAP R3**: quedan splatting (2, GPU — fuera del sandbox) y la
+  nota de rutas GPX (4, cubierto por API).
