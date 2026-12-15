@@ -86,3 +86,21 @@ const char* s = GUI_Loc("menu.jugar");
 - `docs/MOTOR.md` — dos mundos: Dear ImGui/Unity/Canvas × PS2/atlases/
   9-slice/bitmap fonts; fusión, descartes y coste declarado.
 - `ESTADO.md` — unidades cerradas con evidencia y siguiente paso.
+
+## API pública completa
+
+El flujo principal (Init → Define → Resolve → Pointer/Tick → Hover/Clicked)
+está en "En 10 líneas". Resto de la superficie (referencia canónica:
+`src/gui.h`):
+
+| Símbolo | Papel |
+| --- | --- |
+| `GUI_Id` / `GUI_Parent` / `GUI_Count` / `GUI_Rect` | introspección de la jerarquía y rect resuelto |
+| `GUI_SetVisible` / `GUI_Visible` | visibilidad por widget (afecta hit-testing) |
+| `GUI_Hover` / `GUI_Down` | estado puro del puntero (hover; hover+apretado) |
+| `GUI_Ease` | función de easing suelta (t 0..1 → 0..1) |
+| `GUI_TweenDone` / `GUI_TweenKill` | ciclo de vida del tween |
+| `GUI_ClipRect` | clip vigente (intersección de la pila; viewport si vacía) |
+| `GUI_Canvas3DUnproject` | inversa del canvas 3D: mundo → px del canvas |
+| `GUI_LocMissing` | claves ausentes en el último tick de consulta de localización |
+| `GUI_GetError` | último error (para ids -1 de Define) |
