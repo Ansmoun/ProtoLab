@@ -37,6 +37,7 @@ typedef struct {
     // captura
     FILE       *capFile;
     int         capPerFrame;
+    int         capSummary;
     unsigned long checksum;
 } RLT_State;
 
@@ -144,6 +145,7 @@ void RLT_FrameEnd(void)
             value = (double)c->frameCount;
         }
         c->over = chOver;
+        if (chOver) c->overCount++;
         if (c->type != RLT_COUNT_CH) {
             c->history[c->histHead] = (float)value;
             c->histHead = (c->histHead + 1) % RLT_HISTORY;
@@ -258,15 +260,30 @@ int RLT_Find(const char *name)
 double RLT_FrameMs(void) { return S.frameMs; }
 int RLT_FrameOverBudget(void) { return S.frameOver; }
 
-void RLT_CaptureStart(FILE *f, int perFrame)
+void RLT_CaptureStart(FILE *f, int mode)
 {
     S.capFile = f;
-    S.capPerFrame = perFrame;
+    S.capPerFrame = (mode & RLT_CAP_PER_FRAME) ? 1 : 0;
+    S.capSummary = (mode & RLT_CAP_SUMMARY) ? 1 : 0;
 }
 
 void RLT_CaptureStop(void)
 {
+    if (S.capFile && S.capSummary) {
+        for (int i = 0; i < S.n; i++) {
+            RLT_Channel *c = &S.ch[i];
+            if (c->type == RLT_SCOPE_CH)
+                fprintf(S.capFile, "s;%s;t;%ld;%.3f;%.3f;%ld;\n", c->name, S.frameNo,
+                        c->avgMs, c->maxMs, c->overCount);
+            else if (c->type == RLT_GAUGE_CH)
+                fprintf(S.capFile, "s;%s;g;%ld;%.3f;%.3f;0;\n", c->name, S.frameNo,
+                        c->avgMs, c->maxMs);
+            else
+                fprintf(S.capFile, "s;%s;c;%ld;\n", c->name, c->totalCount);
+        }
+    }
     S.capFile = NULL;
+    S.capSummary = 0;
 }
 
 unsigned long RLT_FrameChecksum(void) { return S.checksum; }

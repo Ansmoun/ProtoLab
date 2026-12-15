@@ -86,6 +86,7 @@ typedef struct {
     int    histHead;      // siguiente posicion a escribir
     double avgMs, maxMs;  // agregados desde Init (scopes: ms; gauge: valor)
     long   totalCount;
+    long   overCount;     // frames que pasaron el presupuesto del canal
     int    over;          // 1 si el frame actual paso su presupuesto
 } RLT_Channel;
 
@@ -135,10 +136,17 @@ double RLT_FrameMs(void);              // duracion medida del ultimo frame
 int    RLT_FrameOverBudget(void);      // 1 si el frame paso el presupuesto global
 
 // --- captura determinista (oraculo) --------------------------------------
+// Modo (bitmask): 1 = fila por frame | 2 = resumen al CaptureStop | 3 = ambos.
 // Formato de fila por frame (UNA linea, '\n' final):
 //   f;<frame>;<frameMs %.3f>;<over>;<name>:<ms %.3f>/<count>;<name>:...;
-// RLT_FrameChecksum devuelve FNV-1a de esa linea: oraculo sin archivos.
-void RLT_CaptureStart(FILE *f, int perFrame); // f=NULL imprime a stdout
+// Lineas de resumen (una por canal, al CaptureStop):
+//   scope  s;<name>;t;<frames>;<avg %.3f>;<max %.3f>;<framesOver>;
+//   gauge  s;<name>;g;<frames>;<avg %.3f>;<max %.3f>;0;
+//   cuenta s;<name>;c;<total>;
+// RLT_FrameChecksum devuelve FNV-1a de la fila del frame: oraculo sin archivos.
+#define RLT_CAP_PER_FRAME 1
+#define RLT_CAP_SUMMARY   2
+void RLT_CaptureStart(FILE *f, int mode);     // f=NULL imprime a stdout
 void RLT_CaptureStop(void);
 unsigned long RLT_FrameChecksum(void);        // checksum del ULTIMO frame
 

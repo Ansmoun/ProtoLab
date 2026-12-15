@@ -16,11 +16,16 @@ LDLIBS    = -lraylib -lX11 -lGL -lm
 
 BUILD = build
 
-test: $(BUILD)/test_core $(BUILD)/oracle $(BUILD)/ghost
+test: $(BUILD)/test_core $(BUILD)/oracle $(BUILD)/ghost $(BUILD)/compare
 	$(BUILD)/ghost
 	$(BUILD)/test_core
 	$(BUILD)/oracle $(BUILD)/captura.txt
 	diff tests/golden/captura_v1.txt $(BUILD)/captura.txt && echo "ORACULO: captura 8/8 frames = golden"
+	$(BUILD)/oracle $(BUILD)/captura2.txt
+	$(BUILD)/compare $(BUILD)/captura.txt $(BUILD)/captura2.txt 0.0 >/dev/null \
+		&& echo "COMPARADOR: dos corridas del oraculo, 0 regresiones (tol 0)"
+	$(BUILD)/compare tests/golden/captura_v1.txt $(BUILD)/captura2.txt 0.0 >/dev/null \
+		&& echo "COMPARADOR: golden vs corrida nueva, 0 regresiones (tol 0)"
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -36,6 +41,9 @@ $(BUILD)/oracle: tests/oracle.c $(BUILD)/rlt_core.o
 
 $(BUILD)/ghost: tests/ghost.c
 	$(CC) $(CFLAGS) -Isrc $< -o $@
+
+$(BUILD)/compare: tests/compare.c
+	$(CC) $(CFLAGS) $< -o $@ -lm
 
 $(BUILD)/demo.o: demo/demo.c src/rlt.h src/rlt_raylib.h | $(BUILD)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@

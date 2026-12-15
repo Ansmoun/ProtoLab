@@ -77,7 +77,7 @@ int main(int argc, char **argv)
         if (IsKeyPressed(KEY_F3)) paused = !paused;
         if (IsKeyPressed(KEY_F4)) {
             capturing = !capturing;
-            if (capturing) { capFile = fopen("captura_demo.csv", "w"); RLT_CaptureStart(capFile, 1); }
+            if (capturing) { capFile = fopen("captura_demo.csv", "w"); RLT_CaptureStart(capFile, RLT_CAP_PER_FRAME | RLT_CAP_SUMMARY); }
             else { RLT_CaptureStop(); if (capFile) fclose(capFile); capFile = NULL; }
         }
         if (IsKeyPressed(KEY_F5)) easyFisica = !easyFisica;

@@ -32,4 +32,24 @@
     el entorno raylib del laboratorio, como rlight).
   - docs/API.md: referencia completa con convenciones de coste, formato de
     captura, errores comunes y las 6 decisiones de diseño con su porqué.
+- v0.3.0 — UNIDAD 3 verde: captura parametrizada + comparador de regresiones.
+  - `RLT_CaptureStart(f, modo)` ahora bitmask: `RLT_CAP_PER_FRAME` /
+    `RLT_CAP_SUMMARY` / ambos (parametrización de detalle de captura
+    prometida en MOTOR.md 5). Resumen al cerrar: por canal frames/avg/max/
+    framesOver (contadores: total); nuevo `overCount` por canal.
+  - `tests/compare.c`: baseline vs actual con tolerancia (contadores
+    exactos, ms tolerancia relativa + suelo 0.05 ms); frames desiguales y
+    canales ausentes/nuevos = regresión; exit 1 para CI. Probado: dos
+    corridas del oráculo a tolerancia 0 = 0 regresiones; captura truncada =
+    REGRESION detectada (rc=1).
+  - tests/test_core.c ahora **35/35** (resumen: avg/max/overCount de ia,
+    sin filas por frame en modo resumen). El golden NO cambió (modo
+    per-frame intacto, retrocompatible).
+  - Correcciones del camino (producidas por los propios checks): el
+    presupuesto declarado tras los frames no es retroactivo; fflush+fseek
+    antes de releer un tmpfile (stdio).
+  - Límite honesto nuevo: el binario del demo exige el entorno raylib del
+    laboratorio (sin X11/ni GPU aquí); su compilación está verificada contra
+    stub y su lógica contra los tests headless.
+
 

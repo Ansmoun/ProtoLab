@@ -52,13 +52,22 @@ todas las llamadas de medición son O(1) sin asignación; frame completo con
   "frame" no gasta un canal: presupuesto y over son globales aparte.
 
 ### Captura determinista (el oráculo)
-- `void RLT_CaptureStart(FILE *f, int perFrame)` / `RLT_CaptureStop()`.
+- `void RLT_CaptureStart(FILE *f, int mode)` / `RLT_CaptureStop()` — modo
+  bitmask: `RLT_CAP_PER_FRAME` (1) fila por frame, `RLT_CAP_SUMMARY` (2)
+  resumen al cerrar, `3` ambos.
 - Fila por frame: `f;<frame>;<frameMs>;<over>;<name>:<payload>;...`
   payload = `<ms>` (scope), `c<count>` (contador), `g<valor>` (gauge).
+- Resumen (una línea por canal al `CaptureStop`): scopes/gauges
+  `s;<name>;t|g;<frames>;<avg>;<max>;<framesOver>;` y contadores
+  `s;<name>;c;<total>;`.
 - `unsigned long RLT_FrameChecksum(void)` — FNV-1a de la fila del último
   frame: comparar corridas sin archivos. Mismo guion → mismos checksums.
 - Con reloj inyectado, la captura es byte a byte reproducible
   (`tests/oracle.c` → `tests/golden/captura_v1.txt`).
+- `tests/compare.c baseline actual [tol_pct]` — comparador de capturas para
+  corridas de reloj REAL (demo F4): contadores exactos, ms con tolerancia
+  relativa (defecto 5%) + suelo 0.05 ms; cuenta distinta de frames, canales
+  ausentes o nuevos = regresión. Exit 1 si hay regresión (para CI).
 
 ## Overlay de raylib (`src/rlt_raylib.h`, solo lectura del núcleo)
 

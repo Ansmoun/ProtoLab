@@ -14,8 +14,9 @@ src/rlt_core.c     nucleo: canales, anillos, presupuestos, captura. Sin raylib,
                    sin malloc, reloj INYECTABLE (determinismo para el oraculo)
 src/rlt_raylib.h   capa fina: overlay (texto + barras + sparklines), escalones 0-3
 demo/demo.c        "la fabrica": escena falsa con 4 subsistemas, F1-F5 en vivo
-tests/test_core.c  30 checks deterministas (reloj inyectado, sin ventana)
+tests/test_core.c  35 checks deterministas (reloj inyectado, sin ventana)
 tests/oracle.c     guion fijo -> captura byte a byte = tests/golden/captura_v1.txt
+tests/compare.c    comparador de capturas entre corridas (detector de regresiones)
 tests/ghost.c      prueba del modo fantasma (-DRLT_DISABLED: el modulo NO existe)
 ```
 
@@ -65,7 +66,7 @@ EndDrawing();
 ## Build
 
 ```bash
-make test                  # oraculo + 30 checks + modo fantasma (headless, sin GPU)
+make test                  # oraculo + 35 checks + modo fantasma + comparador (headless, sin GPU)
 make demo                  # requiere raylib (entorno del laboratorio, como rlight)
 make golden-update         # regenerar el golden SOLO ante cambio intencional
 ```

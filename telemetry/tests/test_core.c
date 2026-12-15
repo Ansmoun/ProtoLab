@@ -156,6 +156,36 @@ int main(void)
     CHECK(RLT_Begin("niv") == -1, "nivel extra rechazado");
     RLT_FrameEnd();                          // cierra todos
 
+    // --- resumen de captura (modo RLT_CAP_SUMMARY) ---------------------------
+    RLT_Shutdown();
+    RLT_Init(5.0);
+    RLT_SetClock(fake_clock, NULL);
+    FILE *cap = tmpfile();
+    CHECK(cap != NULL, "tmpfile para resumen");
+    RLT_CaptureStart(cap, RLT_CAP_SUMMARY);
+    RLT_Budget("ia", 1.5);                   // declarado ANTES: 2 frames lo pasan
+    for (int f = 0; f < 4; f++) {
+        RLT_FrameBegin();
+        RLT_Begin("ia"); advance(f < 2 ? 1.0 : 2.0); RLT_End();
+        advance(0.5);
+        RLT_FrameEnd();
+    }
+    RLT_CaptureStop();                       // escribe el resumen al cerrar
+    fflush(cap);                             // stdio: flush antes de releer
+    fseek(cap, 0, SEEK_SET);
+    char buf[2048]; size_t got = fread(buf, 1, sizeof buf - 1, cap);
+    buf[got] = 0;
+    fclose(cap);
+    {   // ia: avg (1+1+2+2)/4 = 1.5, max 2.0, 2 frames over, y NINGUNA fila f;
+        char *s = strstr(buf, "s;ia;t;");
+        CHECK(s != NULL, "resumen: linea del canal ia");
+        double avg = 0, max = 0; long over = 0, fr = 0;
+        if (s) sscanf(s, "s;%*[^;];t;%ld;%lf;%lf;%ld;", &fr, &avg, &max, &over);
+        CHECK(fr == 4 && NEAR(avg, 1.5) && NEAR(max, 2.0), "resumen: avg/max de ia");
+        CHECK(over == 2, "resumen: 2 frames over en ia");
+        CHECK(strstr(buf, "\nf;") == NULL && strncmp(buf, "f;", 2) != 0, "resumen: sin filas por frame");
+    }
+
     // --- coste propio (restriccion declarada: <= 0.05 ms/frame, 16 canales) --
     RLT_Shutdown();
     RLT_Init(16.6);

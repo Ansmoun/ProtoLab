@@ -29,7 +29,7 @@ int main(int argc, char **argv)
     RLT_Budget("ia", 3.0);
     RLT_Budget("fisica", 2.5);
     RLT_Budget("render", 8.0);
-    RLT_CaptureStart(out, 1);
+    RLT_CaptureStart(out, RLT_CAP_PER_FRAME);
 
     for (int f = 0; f < N_FRAMES; f++) {
         RLT_FrameBegin();
