@@ -206,6 +206,155 @@ int main(void) {
         CHECK(1, "shutdown: Tick/consulta post-shutdown no crashean", "");
     }
 
+    /* ===== operadores estilizados: doblar / torcer / colmear =========== */
+    {
+        RLDF_Init(7);
+        /* rejilla plana 64x64 en el plano XZ (una bandera/chapa) */
+        static float verts[4096][3];
+        int n = 0;
+        for (int z = 0; z < 64; z++)
+            for (int x = 0; x < 64; x++) {
+                verts[n][0] = (float)x * 0.1f;
+                verts[n][1] = 0.0f;
+                verts[n][2] = (float)z * 0.1f;
+                n++;
+            }
+        RLDF_Material m = RLDF_Metal();
+        int id = RLDF_AddMesh(&verts[0][0], n, &m);
+        CHECK(id >= 0, "op: malla 4096 verts añadida", "id=%d", id);
+
+        RLDF_OpCfg cfg;
+
+        /* amp=0 = identidad para los tres operadores */
+        int identityOk = 1;
+        RLDF_Op ops[3] = { RLDF_OP_BEND, RLDF_OP_TWIST, RLDF_OP_WAVE };
+        for (int oi = 0; oi < 3; oi++) {
+            cfg.op = ops[oi]; cfg.axis = 1; cfg.amp = 0.0f;
+            cfg.freq = 3.0f; cfg.phase = 0.5f;
+            RLDF_SetOperator(id, &cfg);
+            const float *v = RLDF_GetVertices(id, 0);
+            for (int i = 0; i < n && identityOk; i++)
+                if (fabsf(v[i*3] - verts[i][0]) > 1e-5f ||
+                    fabsf(v[i*3+1]) > 1e-5f ||
+                    fabsf(v[i*3+2] - verts[i][2]) > 1e-5f) identityOk = 0;
+        }
+        CHECK(identityOk, "op: amp=0 = identidad en bend/twist/wave", "");
+
+        /* BEND: a mayor curvatura, mayor desplazamiento; monótono.
+         * Eje X sobre la chapa plana (Y=0): la curva sube en Y. */
+        float bendMax[3];
+        float amps[3] = { 0.05f, 0.15f, 0.30f };
+        for (int ai = 0; ai < 3; ai++) {
+            cfg.op = RLDF_OP_BEND; cfg.axis = 0; cfg.amp = amps[ai];
+            cfg.freq = 0; cfg.phase = 0;
+            RLDF_SetOperator(id, &cfg);
+            bendMax[ai] = RLDF_MaxDisplacement(id);
+        }
+        CHECK(bendMax[0] < bendMax[1] && bendMax[1] < bendMax[2],
+              "bend: curvatura mayor = desplazamiento mayor (monótono)",
+              "%.4f < %.4f < %.4f", bendMax[0], bendMax[1], bendMax[2]);
+        CHECK(bendMax[2] > 0.5f,
+              "bend: curva de verdad (no un temblor)", "%.3f", bendMax[2]);
+
+        /* BEND conserva el orden del eje: el extremo x=0 no se mueve y
+         * el movimiento crece con la coordenada del eje (simetría) */
+        cfg.amp = 0.2f;
+        RLDF_SetOperator(id, &cfg);
+        const float *v = RLDF_GetVertices(id, 0);
+        int near0 = 0;             /* x=0.0: el arranque del arco (x = i%64) */
+        int end = 32;              /* x=3.2: ya curvado */
+        float move0 = fabsf(v[near0*3+1] - verts[near0][1]);
+        float moveEnd = fabsf(v[end*3] - verts[end][0])
+                      + fabsf(v[end*3+1] - verts[end][1]);
+        CHECK(move0 < 1e-5f && moveEnd > 10.0f * move0,
+              "bend: el arranque del arco clavado, crece con el eje",
+              "x0=%.5f end=%.4f", move0, moveEnd);
+
+        /* TWIST: conserva la distancia al eje (invariante de rotación) */
+        cfg.op = RLDF_OP_TWIST; cfg.axis = 1; cfg.amp = 0.8f;
+        RLDF_SetOperator(id, &cfg);
+        v = RLDF_GetVertices(id, 0);
+        float maxRadErr = 0.0f;
+        for (int i = 0; i < n; i++) {
+            float r0 = sqrtf(verts[i][0]*verts[i][0] + verts[i][2]*verts[i][2]);
+            float r1 = sqrtf(v[i*3]*v[i*3] + v[i*3+2]*v[i*3+2]);
+            float e = fabsf(r1 - r0);
+            if (e > maxRadErr) maxRadErr = e;
+        }
+        CHECK(maxRadErr < 1e-4f,
+              "twist: distancia al eje INVARIANTE (rotación pura)",
+              "err=%.2e", maxRadErr);
+
+        /* WAVE: periodicidad — dos puntos a un periodo de distancia tienen
+         * la MISMA altura. freq=π → periodo 2.0 unidades = 20 columnas. */
+        cfg.op = RLDF_OP_WAVE; cfg.axis = 0; cfg.amp = 0.5f;
+        cfg.freq = 3.14159265f; cfg.phase = 0.7f;
+        RLDF_SetOperator(id, &cfg);
+        v = RLDF_GetVertices(id, 0);
+        int iA = 10 * 64 + 10;          /* x=1.0, z=1.0 */
+        int iB = iA + 20 * 64;          /* x=3.0: un periodo exacto después */
+        float offA = v[iA*3+1] - verts[iA][1];
+        float offB = v[iB*3+1] - verts[iB][1];
+        CHECK(fabsf(offA - offB) < 1e-4f,
+              "wave: periodicidad exacta (2π/freq)", "%.6f vs %.6f",
+              offA, offB);
+
+        /* la onda anima: phase distinta = altura distinta en el mismo punto */
+        float h1 = offA;
+        cfg.phase = 1.7f;
+        RLDF_SetOperator(id, &cfg);
+        v = RLDF_GetVertices(id, 0);
+        CHECK(fabsf(v[iA*3+1] - verts[iA][1] - h1) > 0.01f,
+              "wave: phase anima la onda (bandera viva)", "");
+
+        /* NULL = quitar el operador: vuelve la malla base */
+        RLDF_SetOperator(id, 0);
+        v = RLDF_GetVertices(id, 0);
+        int backOk = 1;
+        for (int i = 0; i < n && backOk; i++)
+            if (fabsf(v[i*3] - verts[i][0]) > 1e-6f ||
+                fabsf(v[i*3+2] - verts[i][2]) > 1e-6f) backOk = 0;
+        CHECK(backOk, "op: NULL quita el operador (malla base exacta)", "");
+
+        /* determinismo: re-aplicar el MISMO operador = mismos bytes */
+        static float first[4096][3];
+        RLDF_SetOperator(id, &cfg);
+        v = RLDF_GetVertices(id, 0);
+        memcpy(first, v, (size_t)n * 3 * sizeof(float));
+        RLDF_SetOperator(id, &cfg);
+        v = RLDF_GetVertices(id, 0);
+        CHECK(memcmp(first, v, (size_t)n * 3 * sizeof(float)) == 0,
+              "op: mismo operador = resultado determinista", "");
+
+        /* COMPOSICIÓN: impacto sobre la malla doblada sigue funcionando */
+        float point[3] = { v[iA*3], v[iA*3+1], v[iA*3+2] };
+        float dir[3] = { 0.0f, -1.0f, 0.0f };
+        RLDF_Impact(id, point, dir, 2.0f, 0.5f);
+        float d = RLDF_MaxDisplacement(id);
+        CHECK(d > 0.3f, "composición: impacto sobre malla doblada hunde", "%.4f", d);
+
+        /* honestidad: id inválido no crashea */
+        RLDF_SetOperator(-1, &cfg);
+        RLDF_SetOperator(RLDF_MAX_MESHES + 3, &cfg);
+        RLDF_SetOperator(id, 0);
+        CHECK(1, "op: id inválido/NULL no crashean", "");
+
+        /* presupuesto: operador 4096 verts <= 0.1 ms */
+        struct timespec t0, t1;
+        double best = 1e9;
+        for (int r = 0; r < 10; r++) {
+            clock_gettime(CLOCK_MONOTONIC, &t0);
+            RLDF_SetOperator(id, &cfg);
+            clock_gettime(CLOCK_MONOTONIC, &t1);
+            double ms = ((t1.tv_sec-t0.tv_sec)*1e3 + (t1.tv_nsec-t0.tv_nsec)/1e6);
+            if (ms < best) best = ms;
+        }
+        CHECK(best <= 0.1, "presupuesto: operador 4096 verts <= 0.1 ms",
+              "%.4f ms (min de 10)", best);
+
+        RLDF_Shutdown();
+    }
+
     printf("\n== %d PASS / %d FAIL ==\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }

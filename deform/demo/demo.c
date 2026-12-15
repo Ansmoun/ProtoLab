@@ -21,7 +21,7 @@
 #include <string.h>
 #include <math.h>
 
-#define DEMO_VERSION "deform v0.1.0"
+#define DEMO_VERSION "deform v0.2.0"
 #define GW 40
 #define GH 40
 
@@ -41,11 +41,12 @@ static Ray ScreenRay(Camera3D cam, Vector2 mousePos, int width, int height)
 
 int main(int argc, char **argv)
 {
-    int shot = 0, frames = 240;
+    int shot = 0, frames = 240, opArg = 0;
     const char *shotPath = "/tmp/deform_shot.png";
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--shot") && i + 1 < argc) { shot = 1; shotPath = argv[++i]; }
         else if (!strcmp(argv[i], "--frames") && i + 1 < argc) frames = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--op") && i + 1 < argc) opArg = atoi(argv[++i]) & 3;
     }
 
     RLDF_Init(20261215u);
@@ -78,10 +79,22 @@ int main(int argc, char **argv)
 
     const char *matNames[3] = { "METAL", "GOMA", "PLASTILINA" };
     int matSel = 0;
+    int opSel = 0;   /* 0 none, 1 bend, 2 twist, 3 wave */
     float lastHit[3] = { 0, 0, 0 };
     float markT = 0.0f;
 
     long frame = 0;
+    if (opArg) {
+        RLDF_OpCfg oc = { 0 };
+        oc.axis = 0;
+        if (opArg == 1) { oc.op = RLDF_OP_BEND;  oc.amp = 0.25f; }
+        if (opArg == 2) { oc.op = RLDF_OP_TWIST; oc.amp = 0.35f; }
+        if (opArg == 3) { oc.op = RLDF_OP_WAVE;  oc.amp = 0.18f;
+                          oc.freq = 2.0f; oc.phase = 0.9f; }
+        RLDF_SetOperator(plate, &oc);
+        opSel = opArg;
+    }
+
     Camera3D camera = { 0 };
     camera.up = (Vector3){ 0, 1, 0 };
     camera.projection = CAMERA_PERSPECTIVE;
@@ -98,6 +111,24 @@ int main(int argc, char **argv)
             RLDF_Init(20261215u);
             RLDF_SetQuality(3);
             plate = RLDF_AddMesh(&verts[0][0], GW*GH, &metal);
+            opSel = 0;
+            RLDF_SetOperator(plate, 0);
+        }
+        // operadores estilizados: C cicla NONE->BEND->TWIST->WAVE
+        if (IsKeyPressed(KEY_C)) {
+            opSel = (opSel + 1) & 3;
+            RLDF_OpCfg oc = { 0 };
+            oc.axis = 0;
+            if (opSel == 1) { oc.op = RLDF_OP_BEND;  oc.amp = 0.25f; }
+            if (opSel == 2) { oc.op = RLDF_OP_TWIST; oc.amp = 0.35f; }
+            if (opSel == 3) { oc.op = RLDF_OP_WAVE;  oc.amp = 0.18f;
+                              oc.freq = 2.0f; oc.phase = 0.0f; }
+            RLDF_SetOperator(plate, opSel ? &oc : 0);
+        }
+        if (opSel == 3) {   // la bandera vive: fase por frame
+            RLDF_OpCfg oc = { RLDF_OP_WAVE, 0, 0.18f, 2.0f, 0.0f };
+            oc.phase = 3.0f * (float)frame * GetFrameTime();
+            RLDF_SetOperator(plate, &oc);
         }
         if (IsKeyPressed(KEY_F2)) RLDF_SetQuality(0);
         if (IsKeyPressed(KEY_F3)) RLDF_SetQuality(2);
@@ -154,10 +185,12 @@ int main(int argc, char **argv)
 
         int cnt = 0;
         RLDF_GetVertices(plate, &cnt);
-        DrawText(TextFormat("material: %s   verts: %d   calidad: %d   hundimiento: %.3f",
-                 matNames[matSel], cnt, 3, RLDF_MaxDisplacement(plate)),
+        const char *opName = opSel == 1 ? "BEND" : opSel == 2 ? "TWIST"
+                           : opSel == 3 ? "WAVE" : "NINGUNO";
+        DrawText(TextFormat("material: %s   op: %s (C)   verts: %d   calidad: %d   hundimiento: %.3f",
+                 matNames[matSel], opName, cnt, 3, RLDF_MaxDisplacement(plate)),
                  12, 12, 18, (Color){ 200, 220, 255, 255 });
-        DrawText("CLIC impacto   1/2/3 material   ESPACIO aplastar   R restaurar",
+        DrawText("CLIC impacto   1/2/3 material   C operador   ESPACIO aplastar   R restaurar",
                  12, 34, 16, (Color){ 150, 160, 190, 255 });
         RLTO_Draw();
         EndDrawing();

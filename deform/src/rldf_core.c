@@ -152,6 +152,51 @@ void RLDF_Squash(int meshId, int axis, float factor) {
     }
 }
 
+/* ---------------- operadores estilizados ----------------------------- */
+/* Aplica el operador sobre un vertice (matematica pura, sin estado). */
+static void rldf_op_vertex(const RLDF_OpCfg *op, float v[3]) {
+    int a = op->axis;
+    if (a < 0 || a > 2) return;
+    int p = (a + 1) % 3, q = (a + 2) % 3;
+    float out[3] = { v[0], v[1], v[2] };
+    if (op->op == RLDF_OP_BEND) {
+        /* curvatura circular de radio 1/amp (estándar de DCC/demoscene):
+         * cada corte perpendicular rota θ = amp·coord alrededor del
+         * centro (0, r). amp->0 -> cos->1, sin->0 -> identidad */
+        float th = op->amp * v[a];
+        float r  = 1.0f / op->amp;
+        float da = v[a], dp = v[p];
+        out[a] = da * cosf(th) + (r - dp) * sinf(th);
+        out[p] = r - (r - dp) * cosf(th) + da * sinf(th);
+    } else if (op->op == RLDF_OP_TWIST) {
+        float th = op->amp * v[a];
+        float c = cosf(th), s = sinf(th);
+        out[p] = v[p] * c - v[q] * s;
+        out[q] = v[p] * s + v[q] * c;
+    } else if (op->op == RLDF_OP_WAVE) {
+        out[p] = v[p] + op->amp * sinf(v[a] * op->freq + op->phase);
+    }
+    v[0] = out[0]; v[1] = out[1]; v[2] = out[2];
+}
+
+void RLDF_SetOperator(int meshId, const RLDF_OpCfg *cfg) {
+    if (meshId < 0 || meshId >= rldf_meshCount) return;
+    RLDF_Mesh *m = &g_meshes[meshId];
+    if (!cfg || cfg->op == RLDF_OP_NONE) {
+        for (int i = 0; i < m->vertCount; i++) {
+            m->pos[i][0] = m->base[i][0];
+            m->pos[i][1] = m->base[i][1];
+            m->pos[i][2] = m->base[i][2];
+        }
+        return;
+    }
+    for (int i = 0; i < m->vertCount; i++) {
+        float v[3] = { m->base[i][0], m->base[i][1], m->base[i][2] };
+        rldf_op_vertex(cfg, v);
+        m->pos[i][0] = v[0]; m->pos[i][1] = v[1]; m->pos[i][2] = v[2];
+    }
+}
+
 /* ---------------- tick: la parte elastica vuelve ------------------- */
 void RLDF_Tick(float dt) {
     if (dt <= 0) return;
@@ -216,6 +261,7 @@ void     RLDF_SetMaterial(int id, const RLDF_Material *m) { (void)id;(void)m; }
 void     RLDF_SetQuality(int q) { (void)q; }
 void     RLDF_Impact(int id, const float p[3], const float d[3], float s, float r) { (void)id;(void)p;(void)d;(void)s;(void)r; }
 void     RLDF_Squash(int id, int ax, float f) { (void)id;(void)ax;(void)f; }
+void     RLDF_SetOperator(int id, const RLDF_OpCfg *c) { (void)id;(void)c; }
 void     RLDF_Tick(float dt) { (void)dt; }
 const float *RLDF_GetVertices(int id, int *c) { (void)id; if(c)*c=0; return 0; }
 float    RLDF_MaxDisplacement(int id) { (void)id; return 0.0f; }

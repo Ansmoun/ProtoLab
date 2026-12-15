@@ -66,6 +66,35 @@ void     RLDF_Impact(int meshId, const float point[3], const float dir[3],
  * factor<1 estira los otros dos ejes (volumen aprox constante). */
 void     RLDF_Squash(int meshId, int axis, float factor);
 
+/* ---- operadores estilizados (doblar / torcer / colmear) ------------- */
+/* Epoca (demoscene, warp de espacio en tiempo real): bend/twist/wave
+ * son FUNCIONES del espacio, baratas y estables, aplicadas sobre el
+ * vertice. Moderno (deformers de DCC como Maya bend/twist): la misma
+ * matematica, parametrizada y apilable sobre el material. Fusion: el
+ * operador RE-COCHE pos desde base (es una transform de autor, se pone
+ * ANTES de golpear); amp = 0 SIEMPRE deja la malla identidad.
+ *   BEND : curvatura circular alrededor del eje (amp = rad/unidad,
+ *          radio = 1/amp; amp->0 = recto), en el plano (a+1)%3.
+ *   TWIST: giro proporcional a la coordenada del eje (rad/unidad).
+ *   WAVE : onda viajera: desplaza el eje (a+1)%3 con
+ *          amp*sin(coord*freq + phase) — bandera/vegetacion.
+ * Consumidor: para onda animada, re-llama con phase nueva por frame
+ * (4096 verts = ~0.1 ms). Los impactos posteriores trabajan sobre la
+ * forma ya doblada. NULL = quitar el operador. */
+typedef enum {
+    RLDF_OP_NONE = 0, RLDF_OP_BEND, RLDF_OP_TWIST, RLDF_OP_WAVE
+} RLDF_Op;
+
+typedef struct RLDF_OpCfg {
+    RLDF_Op op;
+    int     axis;     /* 0=X 1=Y 2=Z (eje principal del operador) */
+    float   amp;      /* rad/unidad (bend/twist) o unidades (wave) */
+    float   freq;     /* rad/unidad (solo wave)                   */
+    float   phase;    /* rad (solo wave)                          */
+} RLDF_OpCfg;
+
+void     RLDF_SetOperator(int meshId, const RLDF_OpCfg *cfg);
+
 /* ---- tick ---------------------------------------------------------- */
 void     RLDF_Tick(float dt);      /* recuperacion elastica + damping */
 

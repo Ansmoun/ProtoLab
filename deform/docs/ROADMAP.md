@@ -15,8 +15,10 @@
 
 ## Pendiente (siguientes unidades, en orden)
 
-1. **Doblar/torcer/colmear** (deformación estilizada por operadores sobre
-   la rejilla: bend, twist, wave) — la base de buffers ya lo soporta.
+1. ~~**Doblar/torcer/colmear**~~ — **HECHO (2026-12-15)**:
+   `RLDF_SetOperator` + `RLDF_OpCfg` (bend circular estándar de DCC con
+   radio 1/amp, twist rotación pura, wave viajera; amp=0 = identidad;
+   4096 verts = 0.025 ms; los impactos componen sobre la forma doblada).
 2. **Viento y tejidos**: fuerza ambiental continua por vértice (bandera/
    vegetación) integrada en `RLDF_Tick` con presupuesto.
 3. **Morph targets**: mezclar dos buffers declarados (peso 0..1) — el

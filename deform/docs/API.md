@@ -40,6 +40,19 @@ depósito elástico.
 
 ```c
 void RLDF_Squash(int meshId, int axis, float factor);
+
+/* Operadores estilizados (v0.2.0): re-cochan pos desde base. amp=0 =
+ * identidad SIEMPRE. NULL = quitar. La onda anima re-llamando con
+ * phase nueva por frame (4096 verts = 0.025 ms). */
+typedef enum { RLDF_OP_NONE=0, RLDF_OP_BEND, RLDF_OP_TWIST, RLDF_OP_WAVE } RLDF_Op;
+typedef struct RLDF_OpCfg {
+    RLDF_Op op;    /* NONE / BEND / TWIST / WAVE        */
+    int     axis;  /* 0=X 1=Y 2=Z (eje principal)       */
+    float   amp;   /* rad/unidad (bend/twist), unid (wave) */
+    float   freq;  /* rad/unidad (wave)                 */
+    float   phase; /* rad (wave)                        */
+} RLDF_OpCfg;
+void RLDF_SetOperator(int meshId, const RLDF_OpCfg *cfg);
 ```
 Estilizado: aplasta el eje `axis` por `factor` y estira los otros dos por
 `1/√factor` (volumen ≈ constante). Squash & stretch de la época.

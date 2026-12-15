@@ -76,3 +76,25 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 - **Dependencia declarada**: `procedural` (API pública; solo este oráculo).
 
 ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Verificación 1: oráculo 18/18 + puente 6/6 re-corridos hoy, en verde. Verificación 2: demo RLSW/Xvfb EXIT 0 (chapa renderizada, 507-519 muestras de malla; diff por píxeles abollada vs plana = 7,505 px), API cotejada contra doc.
+
+## UNIDAD — operadores estilizados: doblar/torcer/colmear (v0.2.0, 2026-12-15 ~04:30 UTC)
+
+- **Qué**: `RLDF_Op`/`RLDF_OpCfg`/`RLDF_SetOperator` — bend circular
+  (radio 1/amp, estándar de DCC/demoscene), twist (rotación pura, la
+  distancia al eje es INVARIANTE) y wave viajera (bandera/vegetación).
+  Todo parametrizado (eje, amp, freq, phase); amp=0 = identidad
+  garantizada; NULL = quitar; el operador RE-COCHA pos desde base y los
+  impactos posteriores componen sobre la forma doblada.
+- **Dos mundos**: época = warp de espacio de la demoscene (funciones del
+  espacio baratas y estables en tiempo real); moderno = deformers de
+  DCC (Maya/Blender bend-twist) con la misma matemática parametrizada.
+- **Demo v0.2.0**: tecla C cicla NINGUNO→BEND→TWIST→WAVE; la WAVE anima
+  (fase por frame); flag `--op N` para capturas. HUD muestra el op activo.
+- **Doble pasada**: oráculo 18→31/31 (13 checks nuevos: identidad amp=0
+  en los 3 ops, monotonía del bend, arranque del arco clavado, invariante
+  de rotación del twist err=0.00e+00, periodicidad exacta 2π/freq, fase
+  anima, NULL restaura, determinismo, composición con impacto 1.1958,
+  presupuesto 0.0247 ms ≤ 0.1 ms) + puente 6/6 + ghost OK. RLSW/Xvfb
+  EXIT 0 en NONE/BEND/TWIST/WAVE; capturas verificadas por píxeles
+  (diferencias por par de ops 16.277–19.253 muestras — cada operador se
+  distingue a la vista). ROADMAP: cerrado el punto 1.
