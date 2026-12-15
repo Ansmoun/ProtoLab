@@ -1,0 +1,86 @@
+# API — Texturas / decals (5)
+
+Header: `src/rltx.h`. Compile-out: `-DRLTX_DISABLED` (stubs vacíos).
+
+## Ciclo de vida
+
+| Función | Descripción |
+|---|---|
+| `int RLTX_Init(uint32_t seed)` | Estado estático a cero. 0 = ok. |
+| `void RLTX_Shutdown(void)` | Libera todo (sin malloc). |
+
+## Texturas (almacén estático, tipo atlas)
+
+| Función | Descripción |
+|---|---|
+| `int RLTX_AddTexture(const uint8_t *rgba, int w, int h)` | Importa bytes RGBA (máx 128×128, 8 texturas). texId ≥ 0, -1 si no cabe. |
+| `int RLTX_TextureCount(void)` | Texturas registradas. |
+| `int RLTX_TextureSize(int texId, int *w, int *h)` | Dimensiones. |
+| `const uint8_t* RLTX_TexturePixels(int texId)` | Bytes crudos. |
+
+## Decals
+
+```c
+typedef struct RLTX_Decal {
+    int   texId;        // -1 = vacío
+    float u, v;         // centro en UV 0..1
+    float w, h;         // tamaño en UV (independientes)
+    float rotDeg;       // rotación sobre su centro
+    int   layer;        // más alto = delante (orden estable)
+    RLTX_Blend blend;   // ALFA / ADD / MUL
+    bool  visible;
+} RLTX_Decal;
+```
+
+| Función | Descripción |
+|---|---|
+| `int RLTX_AddDecal(const RLTX_Decal*)` | Alta (64 máx); UV normalizada a [0,1]. |
+| `const RLTX_Decal* RLTX_GetDecal(int id)` | Lectura (NULL fuera de rango). |
+| `void RLTX_SetDecal(int id, const RLTX_Decal*)` | Edición EN VIVO (valida texId/tamaño). |
+| `void RLTX_RemoveDecal(int id)` | Baja (swap-with-last; el orden lo dan las capas). |
+
+## Interacción
+
+```c
+int RLTX_Pick(float u, float v);
+```
+Decal visible más alto bajo el punto UV, con la rotación aplicada
+(punto→espacio local del rectángulo). -1 si ninguno: es lo que usa el
+ratón para agarrar.
+
+## Persistencia
+
+| Función | Descripción |
+|---|---|
+| `int RLTX_Save(const char *path)` | Magic "RLTX" + versión + texturas + decals + CRC32. 0 = ok, -1 = no se pudo abrir. |
+| `int RLTX_Load(const char *path)` | Restaura bandeja COMPLETA. -2 = magic/versión/CRC/registro inválido (bandeja a cero). |
+
+## Compositor software (validación / calidad baja)
+
+```c
+void RLTX_Compose(uint8_t *canvas, int w, int h);
+void RLTX_SetQuality(int q);   // 0..3: paso de píxeles 4/2/1/1
+```
+Scanline afín (la época: PSX/N64): por línea de canvas intersecta el quad
+rotado del decal y mapea la textura de extremo a extremo, sin rechazar
+muestras. No toca el canal alfa del lienzo. Presupuesto verificado:
+16 decals sobre 128×128 = 0.04558 ms.
+
+## Capa de dibujo (`src/rltx_raylib.h`)
+
+```c
+RLTX_CanvasInit(&cv, w, h);        // lienzo + textura GPU
+RLTX_Compose(cv.px, cv.w, cv.h);   // núcleo compone
+RLTX_CanvasUpload(&cv);            // sube a GPU
+RLTX_CanvasDraw(&cv, dst);         // dibuja escalado
+RLTX_DrawDecalFrame(id, dst, col); // marco de selección
+RLTX_CanvasShutdown(&cv);
+```
+
+## Contrato
+
+- 16 decals / lienzo 128×128 ≤ 0.05 ms (medido 0.04558 ms; q0 0.00489 ms).
+- Sin malloc en el núcleo; buffers estáticos.
+- Determinista: misma bandeja → misma composición (memcmp = 0).
+- Save/Load idempotente; corrupción detectada con -2.
+- `-DRLTX_DISABLED` compila fuera con stubs vacíos.

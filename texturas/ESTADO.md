@@ -1,0 +1,63 @@
+# ESTADO — Texturas (5)
+
+Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
+~03:44 UTC 2026-12-15.
+
+## Unidades cerradas
+
+### UNIDAD 1 — Núcleo decals (VERDE, commit 1802420)
+
+- `docs/MOTOR.md` escrito ANTES de programar (dos mundos: decal-entidad
+  con transform en vivo + scanline afín de la época; descartadas
+  proyección 3D con depth buffer, editor UV por vértice, formatos propios).
+- `src/rltx.h` + `src/rltx_core.c`: almacén estático tipo atlas (8
+  texturas 128×128), 64 decals con UV/tamaño/rotación/capa/blending/
+  visibilidad, picking con rotación, persistencia magic+versión+CRC32,
+  compositor software, compile-out `-DRLTX_DISABLED`, sin malloc.
+- **Oráculo: 30/30 PASS**, evidencia con números:
+  - picking: gana la capa más alta; invisible no se pica; la rotación 90°
+    de un rectángulo alargado cambia el hit (verificado por punto).
+  - transform en vivo: rot/size editados y releídos exactos; textura
+    inexistente rechazada.
+  - compositor: centro pintado (220,40,40), esquina intacta, blending
+    ADITIVO exacto (100+220→255, 100+40→140).
+  - persistencia: Save/Load idempotente (compose memcmp=0 antes/después),
+    transform restaurado exacto (rot 33.5, layer 7, MUL), archivo ausente
+    = -1, magic corrupto = -2.
+  - presupuesto: 16 decals sobre 128×128 = **0.04558 ms** (límite 0.05).
+    Hallazgo de la unidad: la primera versión (bbox inversa) costaba
+    0.173 ms; el scanline afín (mapeo de la época PSX/N64, sin rechazar
+    muestras) lo dejó en ×3.8 menos.
+  - calidad 0 (paso 4): **0.00489 ms** (×9 más barata que calidad 3).
+  - límites: textura >128 rechazada, decal extra rechazado (64), decal con
+    textura inexistente rechazado, operaciones fuera de rango y
+    post-shutdown seguras.
+- Ghost: compila fuera con `-DRLTX_DISABLED` (PASS).
+
+### UNIDAD 2 — Demo "la pared de pegatinas" + docs (VERDE)
+
+- `src/rltx_raylib.h`: lienzo RGBA → textura GPU (UpdateTexture) + marco
+  de selección del decal agarrado.
+- `demo/demo.c`: pegar (N), agarrar/arrastrar con picking (CLIC), escalar
+  (rueda), rotar (Z/X), blending (ESPACIO ciclo), borrar (SUPR), guardar/
+  cargar bandeja (K/L), importar PNG real (--png, entra como bytes RGBA),
+  calidad F2-F4; medido con Telemetría (14) (scope `rltx_compose`, gauge
+  `decals_vivos`).
+- **Doble pasada**:
+  - Pasada 1 (headless, oráculo): 30/30 PASS, costes de arriba.
+  - Pasada 2 (raylib 6 real RLSW/Xvfb): `--shot` 240 frames, **EXIT 0**,
+    captura verificada POR PÍXELES con el quirk BGR+flip: las TRES
+    pegatinas presentes y nítidas (estrella 2.4k, anillo 3.4k, cara 4.0k
+    muestras de color). Corrección real de esta pasada: el fondo del
+    lienzo quedaba con alpha=24 (memset) y TODO se dibujaba al 9% de
+    opacidad — detectado por píxeles y corregido (alpha 255).
+
+## Sigue
+
+- ROADMAP.md: importación múltiple de PNGs, decals proyectados en 3D
+  (cuando exista Representación 3D), atlas dinámico, recorte/envoltura en
+  bordes, morph de bandeja.
+
+## Bloqueos
+
+- Ninguno.
