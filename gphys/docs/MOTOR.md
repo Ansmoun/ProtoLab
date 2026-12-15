@@ -62,7 +62,7 @@ deslizamiento contra estáticos.
 | Semi-implícito Euler | moderno (Catto) | estable con gravedad, una línea, determinista |
 | Solver de impulsos secuencial iterado (iteraciones = parámetro) | moderno (Catto/Gaul) | coherencia sin coste; 1 iteración = arcade, 8 = apilable |
 | Baumgarte posicional (sesgo por iteración) | moderno | sin hundimientos ni teletransportes |
-| Restitución=min, fricción combinada | moderno | regla simple, predecible, parametrizable |
+| Restitución=max, fricción media | moderno (Catto) | regla simple, predecible, parametrizable |
 | Modo Verlet para cadenas (ragdoll barato) | época (Hitman) | el 90% de ragdoll es distancia+iteraciones |
 | Broadphase uniform grid con presupuesto | moderno (Bullet) | O(cercanos), acotado; sin alloc por tick |
 | Capas + máscaras de colisión (u32) | moderno (Box2D) | filtro barato antes de test alguno |
@@ -92,7 +92,28 @@ completas (v2 si el ecosistema las pide).
   ≤ 0.20 ms por `GP_Step` de frame (medido y registrado en el oráculo).
 - Raycast contra N estáticos: O(N) sin broadphase extra en v1.
 
-## 7. Lecciones de las bases del ecosistema (revisadas, NO copiadas)
+## 7. Hallazgos de la U3 (bugs cazados con la demo)
+
+1. **Broadphase SAP por centro:** ordenar el sweep por el CENTRO de los
+   cuerpos y cortar por arista izquierda deja FUERA del alcance del corte a
+   los cuerpos anchos (un suelo hx=100 con centro 0 cae detrás de un escalón
+   pequeño): los cuerpos lo atraviesan. Arreglo: ordenar por ARISTA
+   IZQUIERDA, como manda el sweep-and-prune clásico. La demo de la rampa lo
+   cazó; el oráculo no lo veía porque sus suelos eran anchos PERO los cuerpos
+   caían siempre en el centro del rango.
+2. **Restitución=min mata rebotes:** combinando por mínimo, una bola
+   elástica contra un suelo de restitución 0 nunca rebota. Regla correcta:
+   restitución = MAX, fricción = media (Catto).
+3. **Capas de consentimiento mutuo:** basta UNA dirección de consentimiento
+   para colisionar (OR); la semántica útil exige las DOS (AND): cada uno
+   debe querer ver la capa del otro. Con OR, las máscaras selectivas son
+   imposibles de razonar.
+4. **Fricción del solver "pegajosa":** la fricción de Coulomb aplicada en
+   CADA iteración sobre-somete (8 iteraciones = frenado muy por encima de
+   mu). Es coherente pero el feel pide mu bajos; queda documentado como
+   característica de tuning, no como bug.
+
+## 8. Lecciones de las bases del ecosistema (revisadas, NO copiadas)
 
 LaneTK/open-aurum arrastran integraciones de Bullet/Box2D enteras con
 dependencias de build que nunca llegaron a compilar limpio: lección inversa —

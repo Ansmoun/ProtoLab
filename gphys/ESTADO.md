@@ -1,0 +1,53 @@
+# ESTADO — ProtoLab/gphys (módulo 8, Motor de Físicas)
+
+## v0.1.0 — U1+U2: dos mundos + núcleo + oráculo (2026-12-15)
+
+**Qué**: motor de físicas determinista en C99 puro — paso fijo (1/120 por
+defecto) con acumulador y substepping acotado (espiral de la muerte = se
+descarta el resto del frame, nunca se acumula deuda); integración semi-
+implícita de Euler; solver de impulsos secuencial con estabilización de
+Baumgarte (sesgo posicional por iteración, slop 0.01) y fricción de Coulomb
+(iteraciones parametrizables, 0 = 8); broadphase sweep-and-prune con
+insertion sort ESTABLE por arista izquierda (determinista, O(n) amortizado
+entre frames); narrowphase círculo-círculo, círculo-caja (punto más cercano,
+salida por eje mínimo si el centro entra) y caja-caja (AABB, eje de menor
+penetración); capas/máscaras de colisión con consentimiento MUTUO; cuerpos
+estático/cinemático/dinámico; restitución=max, fricción=media (Catto);
+raycast círculo/caja con punto, normal y distancia; `GP_WorldStateEquals`
+como contrato de replay para gnet (15). Presupuestos parametrizables
+(maxBodies 256, maxContacts 512, iteraciones 8, substeps 4, fixedDt, celda).
+
+**Evidencia**:
+- Oráculo **39/39** checks y limpio bajo ASAN+UBSAN (fugas incluidas).
+- Determinismo: dos mundos gemelos tras 90 frames = memcmp de cuerpos
+  idéntico (float a float).
+- Coste: GP_Step de 128 cuerpos (64 dinámicos + 64 estáticos, 8 iteraciones,
+  4 substeps) = 0.014 ms (contrato ≤ 0.20 ms), cero malloc por tick.
+- Bugs cazados en U2: semántica de capas OR→AND; grounded con normal
+  invertida; restitución=min que anulaba cualquier rebote contra suelo de
+  restitución 0; normal faltante en el raycast de círculo.
+
+## v0.1.1 — U3: demo de 8 fases + docs (2026-12-15)
+
+**Qué**: demo sin ventana — caída/reposo, rebote (impacto 13 m/s → rebote
+11.1 m/s = 85%, restitución 0.8 coherente), rampa escalonada con
+deslizamiento y fricción, torre de 6 cajas apiladas estable (sin hundimiento
+ni explosión), capas (proyectil que atraviesa lo que no comparte capa),
+raycast con punto/normal exactos, determinismo de 600 frames en dos mundos
+gemelos, y coste dentro del contrato.
+
+**Bug cazado por la demo (corregido en el núcleo)**:
+- **Broadphase SAP ordenado por centro:** el corte del sweep dejaba fuera a
+  los cuerpos ANCHOS (un suelo hx=100 con centro 0 cae detrás de un escalón
+  pequeño en el orden): la bola atravesaba el suelo al salir de la rampa.
+  Arreglo: ordenar por ARISTA IZQUIERDA (sweep-and-prune clásico). El
+  oráculo no lo cazaba porque sus cuerpos caían siempre cerca del centro del
+  suelo. Documentado en MOTOR.md §7.
+
+**Evidencia**:
+- Demo **8/8** en verde; oráculo 39/39 intacto; ASAN+UBSAN limpio.
+- Coste demo: GP_Step de 128 cuerpos = 0.008 ms (contrato ≤ 0.20).
+
+**Siguiente (si la jornada da más)**: módulo 10 de la lista BRAVO — Carga y
+Descarga de 3D (6); para gphys quedan declarados para v2: modo Verlet para
+cadenas/ragdolls y formas orientadas (OBB), ambos con sitio en el diseño.

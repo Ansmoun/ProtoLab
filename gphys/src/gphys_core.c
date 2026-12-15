@@ -179,14 +179,19 @@ static bool narrow(const GPBody* a, const GPBody* b, float* nx, float* ny,
 
 /* ---------------- broadphase: sweep-and-prune en X ---------------------------- */
 
+static float left_of(const GPBody* b) { return b->x - b->hx; }
+
 static void build_order(GPWorld* w) {
     for (uint32_t i = 0; i < w->count; i++) w->order[i] = i;
-    /* insertion sort estable: casi ordenado entre ticks = O(n), determinista */
+    /* insertion sort estable por ARISTA IZQUIERDA (sweep-and-prune clásico):
+     * casi ordenado entre ticks = O(n), determinista. Ordenar por centro
+     * rompe el corte: un cuerpo ancho (suelo) queda fuera del alcance del
+     * break y los cuerpos lo atraviesan. */
     for (uint32_t i = 1; i < w->count; i++) {
         uint32_t v = w->order[i];
-        float vx = w->bodies[v].x;
+        float vl = left_of(&w->bodies[v]);
         uint32_t j = i;
-        while (j > 0 && w->bodies[w->order[j - 1]].x > vx) {
+        while (j > 0 && left_of(&w->bodies[w->order[j - 1]]) > vl) {
             w->order[j] = w->order[j - 1];
             j--;
         }
