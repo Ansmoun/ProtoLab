@@ -1,0 +1,70 @@
+# ESTADO.md — gconf (módulo 17, BRAVO)
+
+## Versión: v0.1.0 — NÚCLEO COMPLETO, oráculo y demo en verde
+
+### Unidades cerradas
+
+**U1 — docs (dos mundos).** `docs/MOTOR.md`: fusión documentada ANTES de
+programar. Moderno: schema como ley (Lane lib.config, Godot, CVars de
+Unreal), validación en frontera, hot-reload con callbacks. Época: INI de una
+pasada (Doom/Quake), clamp silencioso, presupuestos fijos. Descartes
+documentados: watcher de sistema de archivos, tipos anidados, persistencia
+dentro del módulo.
+
+**U2 — núcleo + oráculo en verde.** `src/gconf.h` + `src/gconf_core.c`.
+- Schema: `GC_Define` (duplicado = `GC_ERR_ARG`; presupuesto =
+  `GC_ERR_FULL`); ids estables O(n) en definición, O(1) en lectura.
+- Validación en frontera con modo parametrizable (CLAMP/STRICT).
+- Hot-reload explícito: `GC_ReloadText` (INI una pasada, comentarios `#` y
+  `;`, comillas) + callbacks `GC_OnChange/OffChange`.
+- Overrides binarios compactos (solo lo no-default): roundtrip exacto;
+  clave no declarada en el bloque = `GC_ERR_ARG` honesto (el schema manda).
+- Bugs cazados por el oráculo durante la construcción: (1) el dump binario
+  escribía el contador total en vez del número de overrides — fix: contar
+  antes; (2) `GC_OnChange` aceptaba nombres no declarados — fix: el schema
+  manda, `-1`; (3) dump vacío devuelve cabecera de 4 bytes, no 0 (0 =
+  "no cabe" — semántica documentada y testeada).
+- Oráculo: **118/118** (`make test`). ASAN+UBSAN: limpio (los 2 FAIL bajo
+  sanitizadores son solo checks de tiempo; se miden en -O2 limpio).
+- Coste medido: INI dump+reload 64 ajustes = 0.026 ms; binario =
+  0.017 ms (restricción ≤ 0.05 ms, margen ~2-3x).
+
+**U3 — demo + integración gsave (13).** `demo/demo_gconf.c`: **7/7 fases**.
+Fase 5 demuestra el contrato entre módulos: overrides binarios →
+`GSv_PutBlock("config", 1, ...)` → `GSv_Commit()` (atómico+CRC+espejo,
+trabajo de gsave) → reinicio real de ambos módulos → `GSv_Load()` →
+`GC_LoadOverrides()` → sesión restaurada exacta. Coste INI 64 ajustes en
+demo: 0.010–0.013 ms. Cazado un error de la demo (no del núcleo): tras
+reload INI, TODO lo aplicado queda marcado como override — comportamiento
+correcto del núcleo, expectativa de la demo corregida.
+
+### Verificación DOBLE (orden admin U57)
+
+**PRIMERA (headless):** oráculo 118/118 (`make test`, -O2), demo 7/7
+(`make demo`), ASAN+UBSAN limpio. Costes: 0.026 ms / 0.017 ms / 0.010 ms
+(los tres dentro del contrato ≤ 0.05 ms).
+
+**SEGUNDA (visual con raylib real):** NO APLICABLE A ESTE MÓDULO — gconf no
+tiene salida visual (INI plano por diseño, documentado en MOTOR.md §4). Se
+corrió en su lugar la re-lectura completa del módulo contra su doc: API
+usada = API docada en README.md (sí, verificado función por función),
+presupuestos respetados (64 ajustes, strings ≤ 63, blob < 128 bytes),
+dependencia declarada (gsave solo en demo, verificado en Makefile y
+includes). Re-lectura de MOTOR.md contra el código: sin contradicciones.
+
+**Nota de entorno (U56, para el COORD):** setup raylib sin root EJECUTADO.
+Hallazgo real: `setup_raylib6_rlsw.sh` dice "parche aplicado" pero su
+`git apply ... || true` lo tragó en silencio — verificado con
+`git apply --check` (pasaba = NO aplicado). Aplicado a mano y recompilado
+(`libraylib.a` 3.7 MB). Aun con el parche: el smoke test (InitWindow +
+DrawText + TakeScreenshot sobre Xvfb :99) muere con SIGSEGV dentro de
+InitWindow sin shim, y se cuelga (timeout > 300 s) con el shim xkb o bajo
+gdb; última línea de log: `Platform backend: DESKTOP (RGFW)`, nunca llega a
+`Vendor: RLSW`. Queda como bloqueo REAL de la pasaña visual, no de este
+módulo (no tiene demo visual). Evidencia: /tmp/xvfb.log, exit 139/124.
+
+### Siguiente paso
+
+Módulo 20 — Puntos de enganche 2D/3D (5º de la lista BRAVO), método de los
+dos mundos primero. El bloqueo visual de rlsw se reportó al COORD en el
+canal [R01]; no bloquea módulos headless (que son la mayoría de la lista).

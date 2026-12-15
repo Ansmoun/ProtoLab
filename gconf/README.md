@@ -1,0 +1,67 @@
+# gconf — módulo 17: Motor de Configuración (BRAVO)
+
+Ajustes con **schema validado**: nombre, tipo, default, límites. El schema es
+la ley — declarar es crear; sin declaración no hay lectura ni escritura.
+Tres capas de autoridad: `default del schema ← override del usuario/sesión`,
+con lectura O(1) por id. C99 puro, sin malloc tras `GC_Init`, sin ventanas.
+
+## API pública (v0.1.0)
+
+```c
+GC_Init(&cfg); GC_Shutdown();                 /* ciclo de vida */
+GC_Define("video.ancho", GC_INT, 1280, NULL, 320, 3840);  /* schema */
+int id = GC_Id("video.ancho");                /* -1 si no declarado */
+GC_SetInt(id, 1920);                          /* valida: clamp o strict */
+int64_t v = GC_GetInt(id, 0);                 /* O(1), valor vigente */
+GC_IsOverridden(id); GC_Reset(id); GC_ResetAll();
+int w = GC_OnChange("audio.volumen", fn, ud); /* hot-reload explícito */
+GC_OffChange(w);
+GC_ReloadText(ini);  GC_DumpText(buf, cap);   /* INI plano de la era */
+GC_LoadOverrides(blob, len); GC_DumpOverrides(buf, cap); /* para gsave */
+const GCStats* st = GC_GetStats();
+```
+
+Tipos: `GC_INT`, `GC_FLOAT`, `GC_BOOL`, `GC_STR` (hasta 63 chars).
+Modo de validación parametrizable: `GC_MODE_CLAMP` (satura, defecto — el
+camino de la era) o `GC_MODE_STRICT` (rechaza con `GC_ERR_REJECT`).
+Presupuesto parametrizable: `maxEntries` (0 = 64 ajustes).
+
+## Verificación
+
+- Oráculo: `make test` — 118 checks (schema, defaults, frontera clamp/strict,
+  duplicados, presupuesto, INI roundtrip con líneas malas contadas, callbacks
+  On/Off, reset, overrides binarios con error honesto ante clave no
+  declarada, reinicio limpio). ASAN+UBSAN limpio.
+- Demo: `make demo` — 7/7 fases, incluida persistencia real con gsave (13):
+  los overrides sobreviven a un reinicio del proceso vía bloque versionado
+  `GSv_PutBlock("config", ...)`.
+- Coste medido (oráculo y demo, `-O2`): dump+reload INI de 64 ajustes =
+  0.010–0.028 ms; vía binaria = 0.017–0.024 ms. Contrato: ≤ 0.05 ms.
+
+## Dependencias
+
+- **gsave (13)** — SOLO la demo, por API pública (`GSv_PutBlock/GetBlock/
+  Load/Commit`). El núcleo y el oráculo no dependen de nada: gconf NO
+  persiste (gsave ya da atomicidad, CRC y espejo; el laboratorio no duplica).
+
+## Documentación
+
+- `docs/MOTOR.md` — método de los dos mundos: qué se toma de los motores
+  modernos (schema, validación en frontera, hot-reload con callbacks) y qué
+  de la era (INI de una pasada, clamp silencioso, presupuestos fijos), qué
+  se descarta y por qué. Leelo ANTES de tocar el núcleo.
+- `ESTADO.md` — unidades cerradas con evidencia y siguiente paso.
+
+## Uso típico
+
+```c
+GC_Init(NULL);                       /* o cfg con presupuesto propio */
+GC_Define("video.vsync", GC_BOOL, 1, NULL, 0, 0);
+/* ... el juego lee GC_Get* cada frame (O(1), cero coste) ... */
+GC_ReloadText(texto_del_usuario);    /* cuando el juego decide */
+if (quieroGuardar) {
+    uint32_t n = GC_DumpOverrides(blob, sizeof blob);
+    GSv_PutBlock("config", 1, blob, n);
+}
+GC_Shutdown();
+```
