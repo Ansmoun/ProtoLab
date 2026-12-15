@@ -76,3 +76,15 @@ Doble-tap en ventana dispara UNA vez; ventana vencida no dispara; un hold
 de 10 frames nunca es doble-tap (1 borde, no conteo). **12/12 checks**,
 ASAN/UBSAN limpio. Oráculo headless intacto: 75/75. Dependencia declarada
 en README y docs/API.md.
+
+**U79 (2026-12-15 07:15 UTC) — fuzz determinista de la cola**:
+`tests/test_fuzz.c` + targets `fuzz`/`fuzz-asan` (OPCIONALES, fuera del
+oráculo). LCG semilla fija, 20 000 ops sobre 8 eventos con suscriptor
+fijo: emit (con drops honestos ERR_FULL cuando la cola de 128 se llena),
+EmitNow inmediato, tick drenante y consultas de Pending. La sombra
+simula la entrega — UNA cola global FIFO, maxPerTick GLOBAL (lección del
+modelado: primero asumí presupuesto por evento y el fuzz lo destapó al
+instante) — y se compara de forma incremental tras cada op.
+**40 977/40 977** checks, nativo y ASAN limpio; oráculo 75/75, demo 8/8
+y gesto 12/12 intactos. El contrato FIFO + presupuesto + drop está
+hormigonado con números.

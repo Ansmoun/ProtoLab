@@ -26,6 +26,19 @@ $(BUILD)/demo_eventos: demo/demo_eventos.c src/gevent_core.c $(GINPUT_DIR)/ginpu
 $(BUILD)/test_gestos: tests/test_gestos.c src/gevent_core.c $(GINPUT_DIR)/ginput_core.c | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(GINPUT_DIR) $< src/gevent_core.c $(GINPUT_DIR)/ginput_core.c -o $@
 
+# Fuzz determinista de la cola (semilla fija, sin rand()). OPCIONAL,
+# fuera del oráculo: hormigonera, no puerta.
+$(BUILD)/test_fuzz: tests/test_fuzz.c src/gevent_core.c src/gevent.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gevent_core.c -o $@ $(LDLIBS)
+
+fuzz: $(BUILD)/test_fuzz
+	$(BUILD)/test_fuzz
+
+fuzz-asan:
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+		tests/test_fuzz.c src/gevent_core.c -o $(BUILD)/test_fuzz_asan $(LDLIBS)
+	$(BUILD)/test_fuzz_asan
+
 # Oráculo: nada entra a main sin esta suite en verde.
 test: $(BUILD)/test_gevent
 	$(BUILD)/test_gevent
@@ -50,4 +63,4 @@ asan:
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all test gesto gesto-asan demo asan clean
+.PHONY: all test gesto gesto-asan demo asan fuzz fuzz-asan clean

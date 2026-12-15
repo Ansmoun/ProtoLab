@@ -81,3 +81,7 @@ Un hilo, un bus (singleton); coincidencia exacta de nombres (sin filtros);
 la cola vive un frame (persistencia es trabajo de gsave/13); callbacks
 planos con user-data (sin closures); reloj = deltaMs del juego.
 Detalles: docs/MOTOR.md §6.
+- Fuzz determinista de la cola: `make fuzz` / `make fuzz-asan` (OPCIONAL,
+  fuera del oráculo) — 20k ops con semilla fija, cola global FIFO,
+  maxPerTick global y drops honestos, verificados contra sombra. 40 977
+  checks en verde.
