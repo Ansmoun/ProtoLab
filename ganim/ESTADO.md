@@ -105,3 +105,6 @@ BRAVO: módulo 15 — Red/NetCode (8º), headless.
   construcción, no del jugador; no aplica persistencia directa.
 - Red (15): las poses (`GAN_GetLocal` de todos los huesos) son el
   candidato natural a snapshot comprimido; decisión para entonces.
+
+ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
+Verificacion 1: oraculo 158/158 + lector .VRM/.VRMA 26/26. | Verificacion 2: demo 8/8 fases (30 huesos, 2 samplers x 30 pistas 0.0039 ms <= 0.05; .vrm del disco cargado y reproducido). Relectura API-vs-doc: 27/27 simbolos docados (seccion "API publica completa" anadida). Modulo headless C99 puro por diseno.

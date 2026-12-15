@@ -75,3 +75,19 @@ API pública (ganchos alimenta sus anclas con la transformada del hueso).
     make test    # oráculo
     make demo    # 7 fases sin ventana
     make asan    # oráculo con ASAN+UBSAN
+
+## API pública completa
+
+El flujo principal (Init → DefineBone → ClipBegin/Track/ClipEnd → Play →
+Tick → GetLocal/GetWorld) está en "En 10 líneas". Resto de la superficie
+(referencia canónica: `src/ganim.h`):
+
+| Símbolo | Papel |
+| --- | --- |
+| `GAN_BoneId` / `GAN_BoneParent` / `GAN_BoneCount` | introspección del esqueleto |
+| `GAN_Quality` | LOD de esqueleto vigente (consulta del valor puesto con SetQuality) |
+| `GAN_ClipDuration` | duración del clip |
+| `GAN_Stop` | parada del sampler con fade |
+| `GAN_SamplerActive` / `GAN_SamplerTime` | estado y tiempo del sampler |
+| `GAN_QuatNlerp` / `GAN_QuatMul` / `GAN_QuatRotate` | matemática de quaternions pública del núcleo |
+| `GAN_GetError` | último error (para ids -1) |
