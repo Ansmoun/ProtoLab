@@ -67,3 +67,25 @@ está en "En 10 líneas". Resto de la superficie (referencia canónica:
 | `GP_BodyCount` | cuerpos vivos en el mundo |
 | `GP_LinkCount` | restricciones de distancia activas |
 | `GP_Raycast` | rayo contra círculos y cajas: primer golpe con punto, normal y distancia |
+
+## Garantías (verificadas por el oráculo)
+
+DETERMINISMO: la misma secuencia de `GP_Step` sobre dos mundos creados
+igual produce el mismo estado al float (`GP_WorldStateEquals`, 51 checks).
+Paso fijo con acumulador y tope de substeps (sin espiral de la muerte).
+Solver de impulsos con Baumgarte: sin hundimiento en reposo; restitución
+coherente. Broadphase por grid con celda parametrizable; capas por bits
+(layer/mask AND mutuo). `grounded` solo con normal "desde abajo". Raycast
+círculo/caja con punto, normal y distancia del primer golpe. Links de
+distancia estilo Verlet/PBD: una cadena de 7 con latigazo sigue colgada sin
+estirarse (demo 9/9). Coste: `GP_Step` de 128 cuerpos = 0.0143 ms
+(contrato <= 0.20). ASAN+UBSAN limpio (U58).
+
+## Límites honestos (v0.2)
+
+Solo 2D, círculos y cajas AABB (sin rotación de cuerpos ni polígonos: el
+replay determinista de la era se paga así). Sin fricción rodante ni
+physique de vehículos (curvas arcade: capa del proyecto sobre `GP_LinkAdd`
+y velocidades). Sin continuo (túneles a velocidades extremas: substeps y
+tamaños de cuerpo lo atenúan). Sin sleeping (128 cuerpos caben en el
+presupuesto). Detalles: docs/MOTOR.md §6-§7.

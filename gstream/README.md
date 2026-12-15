@@ -65,3 +65,22 @@ JustLoaded/JustUnloaded) está en "En 10 líneas". Resto de la superficie
 | `GST_SectionCount` / `GST_SectionAt` | recorrido de las secciones vivas por índice |
 | `GST_LoadedCount` | secciones cargadas (independiente de visibilidad) |
 | `GST_SectionDist` | distancia de la cámara al AABB de la sección (0 si dentro) |
+
+## Garantías (verificadas por el oráculo)
+
+DETERMINISMO: misma cámara = mismas listas de visible/cargando/descargando
+(contrato con gnet: el replay reproduce el streaming; 912 checks). Frustum
+de 6 planos con p-vertex y far correcto; LOD por umbrales crecientes con
+histéresis de carga/descarga (`unloadDist >= loadDist`); cola PRESUPUESTADA
+(`loadBudget` cargas por tick, 0 = 2): nunca un hitch de streaming. La
+carga cierra el tick y la visibilidad se decide al siguiente (un paso por
+frame). AABB degenerado rechazado en la frontera. Coste: `GST_Tick` de 512
+secciones = 0.0021 ms (contrato <= 0.05). ASAN+UBSAN limpio (U58).
+
+## Límites honestos (v0.1)
+
+Occlusión solo por frustum: sin PVS/portales precalculados (camino Quake,
+pendiente de proponer como escalón) ni GPU occlusion. AABB de sección
+alineado a ejes: una sección = una caja (sub-seccionar es tarea del
+generador). El módulo NO carga bytes ni renderiza: entrega listas al dueño
+del render y de los recursos. Detalles: docs/MOTOR.md §6-§7.
