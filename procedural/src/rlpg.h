@@ -62,6 +62,31 @@ void     RLPG_Fbm2WarpedField(uint64_t seed, float ox, float oy, float scale,
                               float warpAmp, float warpScale,
                               float *out, int w, int h);
 
+/* ---- biomas por capas ------------------------------------------------ */
+/* Clasico de la época (Minecraft/Noita): bandas de altura + clima.
+ * Parametrizable al completo; sin estado, determinista. */
+typedef enum {
+    RLPG_BIOME_WATER = 0, RLPG_BIOME_SAND, RLPG_BIOME_GRASS,
+    RLPG_BIOME_FOREST, RLPG_BIOME_DESERT, RLPG_BIOME_ROCK,
+    RLPG_BIOME_SNOW, RLPG_BIOME_MAX
+} RLPG_Biome;
+
+typedef struct RLPG_BiomeTable {
+    float seaLevel;      /* altura < seaLevel       -> agua            */
+    float beach;         /* altura < beach          -> arena (playa)   */
+    float rock;          /* altura > rock           -> roca            */
+    float snow;          /* altura > snow           -> nieve           */
+    float tempHot;       /* temp   > tempHot        -> desierto        */
+    float humidWet;      /* humedad > humidWet      -> bosque          */
+} RLPG_BiomeTable;
+
+void     RLPG_BiomeDefault(RLPG_BiomeTable *t);
+RLPG_Biome RLPG_BiomeAt(const RLPG_BiomeTable *t,
+                        float height, float temp, float humid);
+void     RLPG_BiomeField(const RLPG_BiomeTable *t,
+                         const float *height, const float *temp,
+                         const float *humid, uint8_t *out, int w, int h);
+
 /* ---- mazo de Rogue --------------------------------------------------- */
 typedef struct RLPG_Room { int x, y, w, h; } RLPG_Room;
 typedef struct RLPG_Dungeon {

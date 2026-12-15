@@ -222,6 +222,77 @@ int main(void) {
               "%.5f ms (min de 10)", best);
     }
 
+    /* ---------- 8. biomas por capas ---------- */
+    {
+        RLPG_BiomeTable bt;
+        RLPG_BiomeDefault(&bt);
+        CHECK(RLPG_BiomeAt(&bt, 0.10f, 0.5f, 0.5f) == RLPG_BIOME_WATER,
+              "bioma: bajo el nivel del mar = agua", "");
+        CHECK(RLPG_BiomeAt(&bt, 0.34f, 0.5f, 0.5f) == RLPG_BIOME_SAND,
+              "bioma: playa sobre el agua", "");
+        CHECK(RLPG_BiomeAt(&bt, 0.50f, 0.5f, 0.5f) == RLPG_BIOME_GRASS,
+              "bioma: pradera en el medio", "");
+        CHECK(RLPG_BiomeAt(&bt, 0.50f, 0.9f, 0.5f) == RLPG_BIOME_DESERT,
+              "bioma: calor extremo = desierto", "");
+        CHECK(RLPG_BiomeAt(&bt, 0.50f, 0.5f, 0.9f) == RLPG_BIOME_FOREST,
+              "bioma: humedad extrema = bosque", "");
+        CHECK(RLPG_BiomeAt(&bt, 0.80f, 0.5f, 0.5f) == RLPG_BIOME_ROCK,
+              "bioma: altura = roca", "");
+        CHECK(RLPG_BiomeAt(&bt, 0.95f, 0.5f, 0.5f) == RLPG_BIOME_SNOW,
+              "bioma: cima = nieve", "");
+        CHECK(RLPG_BiomeAt(0, 0.5f, 0.5f, 0.5f) == RLPG_BIOME_GRASS,
+              "bioma: tabla NULL segura", "");
+        /* parametrizacion: subir el mar anega la pradera */
+        bt.seaLevel = 0.9f;
+        CHECK(RLPG_BiomeAt(&bt, 0.5f, 0.5f, 0.5f) == RLPG_BIOME_WATER,
+              "parametrizacion: mar alto anega todo", "");
+        RLPG_BiomeDefault(&bt);
+        /* campo: altura desde fBm, clima desde streams separados */
+        enum { W = 32, H = 32 };
+        float hgt[W*H], tmp[W*H], hum[W*H];
+        RLPG_Fbm2Field(11, 0, 0, 0.1f, 4, 0.5f, hgt, W, H);
+        RLPG_Fbm2Field(12, 0, 0, 0.07f, 3, 0.5f, tmp, W, H);
+        RLPG_Fbm2Field(13, 0, 0, 0.07f, 3, 0.5f, hum, W, H);
+        static uint8_t bio[W*H], bio2[W*H];
+        RLPG_BiomeField(&bt, hgt, tmp, hum, bio, W, H);
+        RLPG_BiomeField(&bt, hgt, tmp, hum, bio2, W, H);
+        CHECK(memcmp(bio, bio2, sizeof(bio)) == 0,
+              "biomas: determinista (memcmp=0)", "");
+        int seen[RLPG_BIOME_MAX] = {0};
+        for (int i = 0; i < W*H; i++) {
+            if (bio[i] >= RLPG_BIOME_MAX) { seen[0] = -1; break; }
+            seen[bio[i]]++;
+        }
+        int variety = 1;
+        for (int b = 0; b < RLPG_BIOME_MAX; b++) if (seen[b] < 0) variety = 0;
+        CHECK(variety && seen[RLPG_BIOME_WATER] > 0 &&
+              seen[RLPG_BIOME_GRASS] + seen[RLPG_BIOME_FOREST] +
+              seen[RLPG_BIOME_DESERT] > 0,
+              "campo real: hay agua y tierra (biomas en [0,MAX))",
+              "agua=%d bosque=%d desierto=%d roca=%d",
+              seen[RLPG_BIOME_WATER], seen[RLPG_BIOME_FOREST],
+              seen[RLPG_BIOME_DESERT], seen[RLPG_BIOME_ROCK]);
+        /* clima NULL = mundo templado (sin desierto ni bosque por clima) */
+        RLPG_BiomeField(&bt, hgt, 0, 0, bio2, W, H);
+        int noClima = 1;
+        for (int i = 0; i < W*H; i++)
+            if (bio2[i] == RLPG_BIOME_DESERT || bio2[i] == RLPG_BIOME_FOREST)
+                { noClima = 0; break; }
+        CHECK(noClima, "clima NULL: solo bandas de altura", "");
+        struct timespec t0, t1;
+        double best = 1e9;
+        for (int r = 0; r < 10; r++) {
+            clock_gettime(CLOCK_MONOTONIC, &t0);
+            for (int i = 0; i < 50; i++)
+                RLPG_BiomeField(&bt, hgt, tmp, hum, bio, W, H);
+            clock_gettime(CLOCK_MONOTONIC, &t1);
+            double ms = ((t1.tv_sec-t0.tv_sec)*1e3 + (t1.tv_nsec-t0.tv_nsec)/1e6) / 50.0;
+            if (ms < best) best = ms;
+        }
+        CHECK(best <= 0.05, "presupuesto: biomas 32x32 <= 0.05 ms",
+              "%.5f ms (min de 10)", best);
+    }
+
     printf("\n== %d PASS / %d FAIL ==\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }

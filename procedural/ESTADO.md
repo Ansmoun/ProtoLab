@@ -123,3 +123,15 @@ consumidores, cada uno con su oráculo puente en verde:
   [0,1], continuidad, warpAmp 0 degenera a fBm plano EXACTO, otra semilla
   otro campo, campo == por-punto bit a bit, presupuesto). Ghost OK,
   0/20 flakes. Puente r3 23/23 intacto.
+
+## UNIDAD 5 — Biomas por capas (2026-12-15)
+
+- **Qué**: `RLPG_BiomeTable` + `RLPG_BiomeAt` + `RLPG_BiomeField` —
+  clasificación clásica de la época: bandas de altura (agua→playa→roca→
+  nieve) + clima (calor→desierto, humedad→bosque). Tabla totalmente
+  parametrizable; clima NULL = mundo templado; sin estado, determinista.
+- **Evidencia**: oráculo 37→**50/50 PASS** (7 bandas verificadas punto a
+  punto, tabla NULL segura, parametrización mar-alto anega, campo real
+  32×32 con fBm de altura+temp+humedad: agua=144 bosque=172 desierto=5
+  roca=95, clima NULL sin biomas de clima, presupuesto 32×32 =
+  0.0016 ms min-de-10). Ghost OK. Puente r3 23/23 intacto.

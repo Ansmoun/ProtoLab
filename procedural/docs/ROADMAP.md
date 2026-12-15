@@ -18,8 +18,10 @@
    `RLPG_Fbm2Warped`/`RLPG_Fbm2WarpedField` (warpAmp/warpScale
    parametrizados; degenera en fBm plano con warpAmp 0; 64×64 4 octavas
    = 0.52 ms por-punto, ver nota de porqué en API.md). Oráculo 37/37.
-2. **Biomas por capas**: temperatura/humedad como dos campos fBm → tabla
-   de biomas parametrizable.
+2. ~~**Biomas por capas**~~ — **HECHO (2026-12-15)**:
+   `RLPG_BiomeTable` + `RLPG_BiomeAt`/`RLPG_BiomeField` (agua/playa/
+   pradera/bosque/desierto/roca/nieve; clima NULL = templado; 32×32 =
+   0.0016 ms). Oráculo 50/50.
 3. **Generadores componibles sobre el mazo**: puertas, cofres, enemigos
    por stream separado (rooms como anclas).
 4. **Wave Function Collapse**: tiles con restricciones + propagación

@@ -36,6 +36,18 @@ otro. Mismo maestro → mismos streams siempre (mundo reproducible).
 El campo es directamente convertible a heightmap de bytes
 (`(uint8_t)(v*255)`) para `RLR3_TerrainFromBytes` (Representación 3D (7)).
 
+## Biomas por capas
+
+Clásico de la época (Minecraft/Noita): bandas de altura + clima, todo
+parametrizable en `RLPG_BiomeTable` (`RLPG_BiomeDefault` = valores por
+defecto). Sin estado, determinista; `temp`/`humid` NULL = mundo templado
+(solo bandas de altura).
+
+| Función | Descripción |
+|---|---|
+| `RLPG_Biome RLPG_BiomeAt(t, height, temp, humid)` | Clasifica un punto: agua→playa→(desierto/bosque/pradera por clima)→roca→nieve. |
+| `void RLPG_BiomeField(t, height, temp, humid, out, w, h)` | Campo completo w×h (uint8). 32×32 = 0.0016 ms. |
+
 ## Mazos de Rogue
 
 ```c

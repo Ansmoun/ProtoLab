@@ -207,6 +207,40 @@ void RLPG_Fbm2WarpedField(uint64_t seed, float ox, float oy, float scale,
                                 octaves, pers, warpAmp, warpScale);
 }
 
+/* ---------------- biomas por capas ------------------------------------ */
+void RLPG_BiomeDefault(RLPG_BiomeTable *t) {
+    if (!t) return;
+    t->seaLevel = 0.30f;
+    t->beach    = 0.38f;
+    t->rock     = 0.72f;
+    t->snow     = 0.85f;
+    t->tempHot  = 0.75f;
+    t->humidWet = 0.62f;
+}
+
+RLPG_Biome RLPG_BiomeAt(const RLPG_BiomeTable *t,
+                        float height, float temp, float humid) {
+    if (!t) return RLPG_BIOME_GRASS;
+    if (height < t->seaLevel) return RLPG_BIOME_WATER;
+    if (height < t->beach)    return RLPG_BIOME_SAND;
+    if (height > t->snow)     return RLPG_BIOME_SNOW;
+    if (height > t->rock)     return RLPG_BIOME_ROCK;
+    if (temp > t->tempHot)    return RLPG_BIOME_DESERT;
+    if (humid > t->humidWet)  return RLPG_BIOME_FOREST;
+    return RLPG_BIOME_GRASS;
+}
+
+void RLPG_BiomeField(const RLPG_BiomeTable *t,
+                     const float *height, const float *temp,
+                     const float *humid, uint8_t *out, int w, int h) {
+    if (!t || !height || !out || w <= 0 || h <= 0) return;
+    int useTemp = temp != 0, useHumid = humid != 0;
+    for (int i = 0; i < w * h; i++)
+        out[i] = (uint8_t)RLPG_BiomeAt(t, height[i],
+                                       useTemp ? temp[i] : 0.0f,
+                                       useHumid ? humid[i] : 0.0f);
+}
+
 /* ---------------- mazo de Rogue -------------------------------------- */
 int RLPG_DungeonGen(uint64_t seed, const RLPG_DungeonCfg *cfg, RLPG_Dungeon *out) {
     if (!cfg || !out || cfg->gw <= 4 || cfg->gh <= 4) return 0;
@@ -311,6 +345,9 @@ float RLPG_Fbm2(uint64_t seed, float x, float y, int o, float p) { (void)seed;(v
 void RLPG_Fbm2Field(uint64_t seed, float ox, float oy, float s, int o, float p, float *out, int w, int h) { (void)seed;(void)ox;(void)oy;(void)s;(void)o;(void)p;(void)out;(void)w;(void)h; }
 float RLPG_Fbm2Warped(uint64_t seed, float x, float y, int o, float p, float wa, float ws) { (void)seed;(void)x;(void)y;(void)o;(void)p;(void)wa;(void)ws; return 0.0f; }
 void RLPG_Fbm2WarpedField(uint64_t seed, float ox, float oy, float s, int o, float p, float wa, float ws, float *out, int w, int h) { (void)seed;(void)ox;(void)oy;(void)s;(void)o;(void)p;(void)wa;(void)ws;(void)out;(void)w;(void)h; }
+void RLPG_BiomeDefault(RLPG_BiomeTable *t) { (void)t; }
+RLPG_Biome RLPG_BiomeAt(const RLPG_BiomeTable *t, float h, float te, float hu) { (void)t;(void)h;(void)te;(void)hu; return RLPG_BIOME_GRASS; }
+void RLPG_BiomeField(const RLPG_BiomeTable *t, const float *he, const float *te, const float *hu, uint8_t *o, int w, int h) { (void)t;(void)he;(void)te;(void)hu;(void)o;(void)w;(void)h; }
 int RLPG_DungeonGen(uint64_t seed, const RLPG_DungeonCfg *cfg, RLPG_Dungeon *out) { (void)seed;(void)cfg;(void)out; return 0; }
 bool RLPG_DungeonConnected(const RLPG_Dungeon *d) { (void)d; return false; }
 
