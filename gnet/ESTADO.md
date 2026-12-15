@@ -55,3 +55,6 @@ hash de estado) y coste dentro del contrato.
 **Siguiente**: módulo 9 (Físicas) según la lista BRAVO; gnet queda maduro:
 núcleo + oráculo + demo + docs, con el transporte de sockets como único
 pendiente declarado (el diseño ya lo admite: es otra vtable).
+
+ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
+Verificacion 1: oraculo 213/213; Tick de 2 peers con 64 fiables en vuelo 0.0002 ms <= 0.05. | Verificacion 2: demo 8/8 fases (0.0004 ms), incluye sesion persistente semilla+comandos a gsave con replay exacto. Relectura API-vs-doc: 24/24 simbolos docados (seccion "API publica completa" anadida). Modulo headless C99 puro por diseno (transporte inyectable).

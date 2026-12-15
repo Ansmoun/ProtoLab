@@ -56,3 +56,21 @@ make asan      # oráculo bajo ASAN+UBSAN, fugas incluidas
 ```
 
 Diseño y fusión de los dos mundos: [docs/MOTOR.md](docs/MOTOR.md).
+
+## API pública completa
+
+El flujo principal (PeerNew → Link → Send → PeerTick → Receive → PeerFree)
+está en "En 10 líneas". Resto de la superficie (referencia canónica:
+`src/gnet.h`):
+
+| Símbolo | Papel |
+| --- | --- |
+| `GNET_SetTransport` | transporte inyectable por vtable (socket propio sin tocar el núcleo) |
+| `GNET_Unlink` | desenchufa el peer de su transporte |
+| `GNET_Inject` | entrada de un datagrama desde un transporte externo (integra por CRC) |
+| `GNET_WireCut` / `GNET_WireRestore` | corte y reconexión del cable; los fiables pendientes se retransmiten solos |
+| `GNET_LinkUp` | ¿hay noticias recientes del otro lado? (linkTimeout) |
+| `GNET_ReceiveFast` | poll del canal rápido "último gana" |
+| `GNET_ReceiveEvent` | poll de eventos fiables con `eventId` (en orden, retransmitidos) |
+| `GNET_LockstepSeed` / `GNET_LockstepRecorded` | semilla de la sesión y comandos grabados (replay con gsave) |
+| `GNET_LockstepCmdAt` | comando grabado i-ésimo (jugador, bytes, len) para el replay |
