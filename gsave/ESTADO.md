@@ -1,0 +1,64 @@
+# ESTADO — ProtoLab/gsave (módulo 13, Guardado de datos)
+
+## v0.1.0 — primera unidad verde (2026-12-15)
+
+**Qué es**: contenedor de guardado con garantías — atómico (tmp + renombre),
+íntegro (CRC32 de archivo completo + validación estricta de límites),
+versionado (magic `GSV1` + versión de formato + cadena de migraciones
+declarativa vN→vN+1), con espejo `.bak` estilo memory card PSX y budgets de
+época (pool de entradas + arena bump, parametrizables). Un contenedor, dos
+usos: KV tipado (config/global) y bloques binarios opacos con versión.
+
+**Los dos mundos**: investigación y fusión documentadas ANTES de programar
+en `docs/MOTOR.md` (Unity/Godot/Unreal/Bevy × PSX/SNES/N64/Doom). Decisiones
+de adopción y descarte con porqués, incluida la lección de las bases del
+ecosistema (open-aurum, ShakoTan, Lane).
+
+**Evidencia**:
+- Oráculo: **83/83 checks** (`make test`), sin warnings (`-Wall -Wextra`,
+  gcc 14.2). Cubre: vector conocido de CRC32, roundtrip KV completo,
+  persistencia entre sesiones, primera partida, corrupción de byte medio
+  (rechazo), truncado (rechazo), espejo (recuperación por principal podrido
+  Y por principal ausente — ventana entre renombres, reparación del
+  principal, principal+espejo muertos = error limpio), migraciones (bloque
+  viejo sin migradores queda en v1; cadena v1→v2→v3 aplicada al cargar y
+  persistida; re-carga sin migraciones pendientes), presupuestos (pool,
+  arena, nombre inválido/largo = error explícito), autosave (respeta
+  presupuesto, escribe al vencerlo, coste cero con flag limpio).
+- Golden determinista: **CRC32 del archivo canónico = 0xEA9F7002**, fijado
+  con `make golden-update` (primera fijación del formato v1). El formato es
+  byte-exacto: mismo dataset → mismos bytes.
+- Demo: **7/7 fases** (`make demo`, exit 0) — primera partida, commit
+  atómico, re-apertura, corte de luz con recuperación del espejo, migración
+  v1→v2, autosave por presupuesto, coste medido.
+- **Coste medido** (sandbox, commit de 4 KB + KV con espejo): **0.75 ms sin
+  fsync** (contrato < 1 ms, CPU del módulo) / **2.2 ms con fsync** (I/O de
+  disco, durabilidad máxima). Máquina objetivo del laboratorio (Celeron 847,
+  frame 16.6 ms): pendiente de confirmar por el admin, el coste es I/O de un
+  tirón, no un bucle por frame.
+
+**Decisiones con evidencia (no intuición)**:
+- El espejo por COPIA del archivo (1ª versión) se midió A/B: 1.12 ms/commit;
+  sustituido por **doble renombre atómico** (rotación de slots de la era):
+  0.75 ms/commit, **-33%**, con salida byte-idéntica (golden intacto, sin
+  regenerar). La copia solo queda en el camino de reparación tras una
+  recuperación (raro por definición).
+- `fsync` es PARÁMETRO (`syncWrites`, defecto ON): medido que domina el
+  coste (0.75 → 2.2 ms); es durabilidad contra corte de luz, el proyecto
+  decide. Una config a cero NUNCA desactiva la durabilidad silenciosamente.
+- Los `Set*` devuelven `GSvResult`: un presupuesto agotado (`GSV_ERR_FULL`)
+  nunca falla en silencio.
+- Los getters con clave ausente/tipo equivocado devuelven el defecto (camino
+  feliz de PlayerPrefs); `HasKey`/`GetKind` desambiguan. Documentado como
+  decisión, no como accidente.
+
+**Dependencias de otros módulos**: ninguna (C99 puro, sin raylib). Diseñado
+PARA ser consumido: el módulo 17 (Configuración) se apoyará en este
+contenedor (schema = bloque versionado; hot-reload = re-Load); el 14
+(Telemetría) puede leer `GSv_GetStats()`.
+
+**Siguiente**: unidad 2 candidata — compresión opcional con presupuesto
+medido (RLE/lz por bloque), o API multi-instancia si el ecosistema lo pide.
+Pendiente del admin: confirmar costes en el Celeron 847.
+
+**Bloqueos**: ninguno.
