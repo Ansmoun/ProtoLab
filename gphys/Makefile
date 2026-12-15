@@ -9,7 +9,7 @@ LDLIBS    = -lm
 
 BUILD = build
 
-all: $(BUILD)/test_gphys
+all: $(BUILD)/test_gphys $(BUILD)/demo_gphys
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -17,9 +17,15 @@ $(BUILD):
 $(BUILD)/test_gphys: tests/test_gphys.c src/gphys_core.c src/gphys.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gphys_core.c -o $@ $(LDLIBS)
 
+$(BUILD)/demo_gphys: demo/demo_gphys.c src/gphys_core.c src/gphys.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gphys_core.c -o $@ $(LDLIBS)
+
 # Oráculo: nada entra a main sin esta suite en verde.
 test: $(BUILD)/test_gphys
 	$(BUILD)/test_gphys
+
+demo: $(BUILD)/demo_gphys
+	$(BUILD)/demo_gphys
 
 asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
