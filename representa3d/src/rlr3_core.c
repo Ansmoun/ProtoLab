@@ -25,6 +25,7 @@ typedef struct RLR3_Mesh {
     float    heightScale, gridStep;
     int      srcW, srcH;
     float    srcHeights[4096];    /* origen para regenerar con otro LOD */
+    float    ox, oz;              /* offset de origen (RLR3_TerrainCfg) */
     int      idxCount;
     uint32_t idx[RLR3_MAX_IDX];
 } RLR3_Mesh;
@@ -93,6 +94,7 @@ static int rlr3_build(RLR3_Mesh *m, const float *heights, int w, int h,
     m->vertCount = gw * gh;
     m->heightScale = cfg->heightScale;
     m->gridStep = cfg->gridStep > 0 ? cfg->gridStep : 1.0f;
+    m->ox = cfg->ox; m->oz = cfg->oz;
     m->srcW = w; m->srcH = h;
     int copy = w * h;
     if (copy > 4096) copy = 4096;
@@ -103,9 +105,9 @@ static int rlr3_build(RLR3_Mesh *m, const float *heights, int w, int h,
             int si = i * step, sj = j * step;
             float hgt = heights[sj * w + si] * cfg->heightScale;
             int k = j * gw + i;
-            m->verts[k][0] = si * gs;
+            m->verts[k][0] = si * gs + m->ox;
             m->verts[k][1] = hgt;
-            m->verts[k][2] = sj * gs;
+            m->verts[k][2] = sj * gs + m->oz;
         }
     }
     /* indices de triangulos: 2 tri por celda, CCW visto desde +Y.
@@ -338,7 +340,7 @@ void RLR3_ChunkLOD(float camX, float camZ, int stepNear, int stepFar,
             if (target < 1) target = 1;
         }
         if (target == c->step) continue;   /* solo rebuild al cambiar */
-        RLR3_TerrainCfg cfg = { c->heightScale, c->gridStep, target };
+        RLR3_TerrainCfg cfg = { c->heightScale, c->gridStep, target, 0.0f, 0.0f };
         float keepCx = c->cx, keepCz = c->cz;
         rlr3_chunk_build(c, c->srcHeights, c->srcW, 0, 0,
                          c->srcW, c->srcH, &cfg);
@@ -434,7 +436,7 @@ void RLR3_VoxelRender(int meshId, uint8_t *out, int w, int h,
 void RLR3_SetLOD(int meshId, int step) {
     if (meshId < 0 || meshId >= rlr3_meshCount) return;
     RLR3_Mesh *m = &g_meshes[meshId];
-    RLR3_TerrainCfg cfg = { m->heightScale, m->gridStep, step };
+    RLR3_TerrainCfg cfg = { m->heightScale, m->gridStep, step, m->ox, m->oz };
     rlr3_build(m, m->srcHeights, m->srcW, m->srcH, &cfg);
 }
 

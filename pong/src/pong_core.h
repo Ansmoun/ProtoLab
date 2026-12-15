@@ -43,6 +43,13 @@ typedef struct PongPower {
     bool viva;
 } PongPower;
 
+typedef enum PongObstEstado {
+    PONG_OBS_NADA = 0,
+    PONG_OBS_AVISO = 1,    /* telegrafo: marca en el suelo antes de nacer */
+    PONG_OBS_VIVA = 2,
+    PONG_OBS_MURIENDO = 3  /* parpadeo final */
+} PongObstEstado;
+
 typedef struct Pong {
     PongEstado estado;
     PongPala izq, der;
@@ -59,11 +66,18 @@ typedef struct Pong {
     bool dragActivo;
     uint64_t semilla;
     float viewportW, viewportH;
+    /* obstaculo dinamico (aparece a mitad de partido para variar el juego) */
+    PongObstEstado obsEstado;
+    float obsX, obsY, obsW, obsH;  /* centro y tamaño en unidades de mundo */
+    float obsT, obsAviso;          /* vida restante / cuenta atras del aviso */
+    float obsFase;                 /* animacion de nacida/muerte (0..1) */
+    float obsProximo;              /* segundos para el proximo obstaculo */
 } Pong;
 
 extern Pong P;
 
-/* ganancia por índice de sonido: 0 pala, 1 muro, 2 punto, 3 powerup, 4 victoria */
+/* ganancia por índice de sonido: 0 pala, 1 muro, 2 punto, 3 powerup, 4 victoria,
+ * 5 obstaculo */
 typedef void (*PongSonidoFn)(int voz, int idx, float x, float y);
 typedef void (*PongNotaFn)(const char* linea);
 
@@ -84,5 +98,6 @@ int PONG_ConfFxIntensidad(void);
 int PONG_ConfIaNivel(void);
 int PONG_Ancla(const char* nombre); /* id de ganchos para GA_Get2D en la demo */
 void PONG_SetFx(bool on);           /* conmuta postfx desde la demo/CLI */
+void PONG_Obstaculo(float* x, float* y, float* w, float* h); /* estado actual */
 
 #endif /* PONG_CORE_H */

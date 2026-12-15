@@ -199,7 +199,7 @@ void RL2D_ApplyDarkness(void)
     for (int i = 0; i < RL_MAX_LIGHTS; i++) {
         RLLight *l = &lights[i];
         if (!l->active) continue;
-        RLC_Tick(l, dt);
+        RLC_LightTick(l, dt);
 
         float r = l->radius * RLC_Flicker(l, t) * scale;
         RLC_SplatInfo si = {

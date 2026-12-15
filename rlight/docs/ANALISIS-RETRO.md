@@ -100,7 +100,7 @@ técnicas baratas de la era retro:
 | Doom: spot/sector lighting | Conos y sectores con luz dirigida | `RL2D/3D_SetSpot(dir, apertura)`: cono recortado en el splat |
 | Sombra proyectada (shadow maps) | Oclusión por geometría | Raycast LOS por celda en `RLC_Splat` (rayos ≤96, dilatación 1 celda): sombras reales detrás de columnas, coste de tile-map |
 | Emisivos (emissive materials) | Superficies que brillan y NO reciben sombra | Dibujar emisores ENCIMA del velo (2D) o en 2ª pasada 3D tras el velo; su luz con `SetBlocked(false)` |
-| Fade in/out, lamp flicker | Animación de intensidad | `RLC_Fade/RLC_Tick` (lerp de intensidad) + styles de Quake |
+| Fade in/out, lamp flicker | Animación de intensidad | `RLC_Fade/RLC_LightTick` (lerp de intensidad) + styles de Quake |
 | Light propagation / radiosity barato | La luz llena el espacio desde la fuente | `RLC_Splat` sobre la rejilla: el campo ES la luz |
 
 Principio v0.4: la luz no se "invoca", **se enciende desde un objeto** (el

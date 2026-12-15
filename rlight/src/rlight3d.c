@@ -943,7 +943,7 @@ void RL3D_ApplyFloor(void)
     for (int i = 0; i < RL_MAX_LIGHTS; i++) {
         RLLight *l = &lights[i];
         if (!l->active) continue;
-        if (!lightsTicked) RLC_Tick(l, dt); // ya tickeadas por ApplyShadows
+        if (!lightsTicked) RLC_LightTick(l, dt); // ya tickeadas por ApplyShadows
         if (l->isStatic) continue;          // horneada: coste por frame CERO
         if (lodMode[i] == RL_LOD_GLOW) continue; // FASE 2: solo presencia
 
@@ -1273,7 +1273,7 @@ void RL3D_ApplyShadows(Camera cam)
     for (int li = 0; li < RL_MAX_LIGHTS; li++) {
         RLLight *l = &lights[li];
         if (!l->active) continue;
-        RLC_Tick(l, dt);
+        RLC_LightTick(l, dt);
         apply_anchor(l);
     }
 }

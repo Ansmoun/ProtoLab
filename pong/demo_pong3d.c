@@ -25,6 +25,8 @@
 #include "rlia.h"
 #include "rlpg.h"
 #include "rlr3.h"
+#include "rlight_core.h"
+#include "rlight3d.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -35,12 +37,12 @@
 #define ALTO 800
 #define ESCALA 0.0125f          /* px de mundo 2D -> unidades 3D */
 
-static Sound sonidos[5];
+static Sound sonidos[6];
 static bool audioListo = false;
 static int curW = ANCHO, curH = ALTO;
-static const char* const rutasSonido[5] = {
-    "pong/assets/pala.wav", "pong/assets/muro.wav", "pong/assets/punto.wav",
-    "pong/assets/powerup.wav", "pong/assets/victoria.wav"
+static const char* const rutasSonido[6] = {
+    "assets/pala.wav", "assets/muro.wav", "assets/punto.wav",
+    "assets/powerup.wav", "assets/victoria.wav", "assets/obstaculo.wav"
 };
 
 static void nota(const char* linea) { printf("[pong3d] %s\n", linea); }
@@ -48,7 +50,7 @@ static void nota(const char* linea) { printf("[pong3d] %s\n", linea); }
 static void aplicar_sonido(int voz, int idx, float x, float y)
 {
     (void)x; (void)y;
-    if (voz < 0 || idx < 0 || idx > 4) return;
+    if (voz < 0 || idx < 0 || idx > 5) return;
     if (!audioListo) return;
     RLAB_Bind(voz, sonidos[idx]);
     RLAB_Play(voz);
@@ -81,7 +83,7 @@ static void terreno_init(void)
             heights[j * G + i] = RLPG_Fbm2(991u, x * 0.16f, z * 0.16f, 4, 0.5f) * 1.5f * fade;
         }
     }
-    RLR3_TerrainCfg cfg = { 1.0f, gs, 1 };
+    RLR3_TerrainCfg cfg = { 1.0f, gs, 1, -centro, -centro };
     int mesh = RLR3_TerrainFromHeight(heights, G, G, &cfg);
     if (mesh < 0) return;
 
@@ -112,16 +114,6 @@ static Color neon(float r, float g, float b, float a)
                     (unsigned char)(b * 255.0f), (unsigned char)(a * 255.0f) };
 }
 
-static const char* power_letra(PongPowerup t)
-{
-    switch (t) {
-        case PONG_PW_CRECER: return "G";
-        case PONG_PW_RAPIDA: return "R";
-        case PONG_PW_CURVA: return "C";
-        default: return "?";
-    }
-}
-
 static Color power_color(PongPowerup t)
 {
     switch (t) {
@@ -141,6 +133,71 @@ static void texto_centrado(Rectangle r, const char* s, int tam, Color c)
              (int)(r.y + r.height * 0.5f - m.y * 0.5f), tam, c);
 }
 
+/* --- estadio con rlight3d (torres + luz de bola + flash por punto) ------- */
+static int luzBola = -1, luzPunto = -1;
+static Vector3 trackBola;
+static float flashT = 0.0f;
+static int ultimosPuntos = 0;
+
+static void estadio_init(void)
+{
+    RL3D_Init(-30.0f, -30.0f, 30.0f, 30.0f, 96, (Color){ 26, 28, 44, 255 });
+    RL3D_SetVeil(0.30f);
+    RL3D_SetQuality(0);
+    /* cuatro torres: dos cian (lado izq) y dos magenta (lado der) */
+    static const Vector3 tp[4] = {
+        { -10.5f, 0, -6.5f }, { -10.5f, 0, 6.5f },
+        {  10.5f, 0, -6.5f }, {  10.5f, 0, 6.5f }
+    };
+    Color cols[4] = {
+        { 80, 200, 255, 255 }, { 80, 200, 255, 255 },
+        { 255, 110, 190, 255 }, { 255, 110, 190, 255 }
+    };
+    for (int i = 0; i < 4; i++) {
+        RL3D_CarveColumn(tp[i].x, tp[i].z, 0.5f, 0.5f);
+        int id = RL3D_AddLight(tp[i], 8.5f, cols[i], 1.15f);
+        RL3D_SetStatic(id, true);
+    }
+    RL3D_BakeStatics();
+    RL3D_BakeAO(0.6f);
+    trackBola = (Vector3){ 0.0f, 0.45f, 0.0f };
+    luzBola = RL3D_AddLight(trackBola, 4.0f, (Color){ 150, 220, 255, 255 }, 0.85f);
+    RL3D_Attach(luzBola, &trackBola, (Vector3){ 0, 0, 0 });
+    luzPunto = RL3D_AddLight((Vector3){ 0, 0, 0 }, 18.0f,
+                             (Color){ 255, 240, 170, 255 }, 0.0f);
+}
+
+static void estadio_frame(void)
+{
+    trackBola = a3(P.bola.x, P.bola.y, 0.45f);
+    int total = P.puntosI + P.puntosD;
+    if (total != ultimosPuntos) {
+        ultimosPuntos = total;
+        flashT = 1.3f;
+        RL3D_Fade(luzPunto, 2.6f, 0.06f);
+    }
+    if (flashT > 0.0f) {
+        flashT -= GetFrameTime();
+        if (flashT <= 0.0f) RL3D_Fade(luzPunto, 0.0f, 0.9f);
+    }
+}
+
+static void estadio_occlusor(void)
+{
+    RL3D_ClearOccluders();
+    RL3D_CarveColumn(-10.5f, -6.5f, 0.5f, 0.5f);
+    RL3D_CarveColumn(-10.5f,  6.5f, 0.5f, 0.5f);
+    RL3D_CarveColumn( 10.5f, -6.5f, 0.5f, 0.5f);
+    RL3D_CarveColumn( 10.5f,  6.5f, 0.5f, 0.5f);
+    if (P.obsEstado == PONG_OBS_VIVA)
+        RL3D_CarveColumn((P.obsX - PONG_CAMPO_W * 0.5f) * ESCALA,
+                         (P.obsY - PONG_CAMPO_H * 0.5f) * ESCALA,
+                         P.obsW * ESCALA, P.obsH * ESCALA);
+}
+
+static Material matTerreno;
+static bool matTerrenoListo = false;
+
 static void escena3D(Camera3D* cam, float t)
 {
     ClearBackground((Color){ 7, 9, 16, 255 });
@@ -148,9 +205,33 @@ static void escena3D(Camera3D* cam, float t)
     BeginMode3D(*cam);
 
     if (terrenoListo) {
-        Material mat = LoadMaterialDefault();
-        mat.maps[MATERIAL_MAP_DIFFUSE].color = (Color){ 34, 40, 66, 255 };
-        DrawMesh(terrenoMesh, mat, MatrixTranslate(0.0f, -0.55f, 0.0f));
+        if (!matTerrenoListo) {
+            matTerreno = LoadMaterialDefault();
+            matTerreno.maps[MATERIAL_MAP_DIFFUSE].color = (Color){ 34, 40, 66, 255 };
+            matTerrenoListo = true;
+        }
+        DrawMesh(terrenoMesh, matTerreno, MatrixTranslate(0.0f, -0.55f, 0.0f));
+    }
+
+    /* torres del estadio */
+    {
+        static const Vector3 tp[4] = {
+            { -10.5f, 0, -6.5f }, { -10.5f, 0, 6.5f },
+            {  10.5f, 0, -6.5f }, {  10.5f, 0, 6.5f }
+        };
+        Color cols[4] = {
+            { 80, 200, 255, 255 }, { 80, 200, 255, 255 },
+            { 255, 110, 190, 255 }, { 255, 110, 190, 255 }
+        };
+        for (int i = 0; i < 4; i++) {
+            DrawCylinder(tp[i], 0.22f, 0.30f, 3.1f, 8, (Color){ 30, 34, 52, 255 });
+            float pulso = 0.75f + 0.25f * sinf(t * 2.2f + i * 1.6f);
+            Vector3 copa = { tp[i].x, 3.35f, tp[i].z };
+            DrawSphere(copa, 0.34f, (Color){
+                (unsigned char)(cols[i].r * pulso),
+                (unsigned char)(cols[i].g * pulso),
+                (unsigned char)(cols[i].b * pulso), 255 });
+        }
     }
 
     /* losa de la cancha + bordes de neón */
@@ -186,6 +267,22 @@ static void escena3D(Camera3D* cam, float t)
         DrawCubeWires(pos, rad * 1.4f, rad * 1.4f, rad * 1.4f, WHITE);
     }
 
+    /* obstaculo dinamico */
+    if (P.obsEstado != PONG_OBS_NADA) {
+        Vector3 op = a3(P.obsX, P.obsY, 0.0f);
+        float alto = 0.9f * (P.obsEstado == PONG_OBS_AVISO
+                                 ? (0.15f + 0.85f * P.obsFase) : 1.0f);
+        bool blinkOut = P.obsEstado == PONG_OBS_MURIENDO &&
+                        sinf(P.obsFase * 12.0f) < 0.0f;
+        if (!blinkOut) {
+            Color c = neon(1.0f, 0.75f, 0.2f, P.obsEstado == PONG_OBS_AVISO ? 0.55f : 1.0f);
+            DrawCube((Vector3){ op.x, alto * 0.5f, op.z },
+                     P.obsW * ESCALA, alto, P.obsH * ESCALA, c);
+            DrawCubeWires((Vector3){ op.x, alto * 0.5f, op.z },
+                          P.obsW * ESCALA, alto, P.obsH * ESCALA, WHITE);
+        }
+    }
+
     /* palas */
     DrawCube(a3(P.izq.x, P.izq.y, 0.42f), P.izq.w * ESCALA, 0.5f,
              P.izq.h * ESCALA, neon(0.25f, 0.95f, 1.0f, 1.0f));
@@ -211,7 +308,27 @@ static void escena3D(Camera3D* cam, float t)
                  neon(1.0f, 0.9f, 0.4f, a));
     }
 
+    /* iluminacion retro del estadio (rlight3d): sombras planares -> charco
+     * de luz -> glows de presencia */
+    RL3D_ClearShadows();
+    RL3D_AddShadowSphere(a3(P.bola.x, P.bola.y, 0.42f), 0.17f);
+    RL3D_AddShadowBox((Vector3){ a3(P.izq.x, P.izq.y, 0.42f).x, 0.25f,
+                                 a3(P.izq.x, P.izq.y, 0.42f).z },
+                      (Vector3){ P.izq.w * ESCALA * 0.5f, 0.25f, P.izq.h * ESCALA * 0.5f });
+    RL3D_AddShadowBox((Vector3){ a3(P.der.x, P.der.y, 0.42f).x, 0.25f,
+                                 a3(P.der.x, P.der.y, 0.42f).z },
+                      (Vector3){ P.der.w * ESCALA * 0.5f, 0.25f, P.der.h * ESCALA * 0.5f });
+    if (P.obsEstado == PONG_OBS_VIVA) {
+        Vector3 op = a3(P.obsX, P.obsY, 0.0f);
+        RL3D_AddShadowBox((Vector3){ op.x, 0.45f, op.z },
+                          (Vector3){ P.obsW * ESCALA * 0.5f, 0.45f, P.obsH * ESCALA * 0.5f });
+    }
+    RL3D_ApplyShadows(*(Camera*)cam);
+    RL3D_ApplyFloor();
+    RL3D_ApplyGlows(*(Camera*)cam);
+
     EndMode3D();
+    RL3D_ApplyVeil();
     (void)t;
 }
 
@@ -229,21 +346,44 @@ static void hud(void)
     DrawText(ia, (int)r.x, (int)r.y, 18, neon(0.6f, 0.8f, 1.0f, 0.8f));
 
     Rectangle ay = r2(GUI_Rect(GUI_Id("hud.ayuda")));
-    DrawText("W/S mover · ESPACIO sacar · P pausa · F postfx · R reiniciar · F1 telemetria",
+    DrawText("W/S o clic mover · ESPACIO sacar · P pausa · F postfx · R reiniciar · F1 telemetria",
              (int)ay.x, (int)ay.y, 16, neon(0.55f, 0.65f, 0.8f, 0.85f));
+
+    if (P.estado == PONG_MENU) {
+        float t = (float)GetTime();
+        const char* titulo = "PONG NEON";
+        int tam = 74;
+        Vector2 m = MeasureTextEx(GetFontDefault(), titulo, (float)tam, 2.0f);
+        float tx = curW * 0.5f - m.x * 0.5f, ty = curH * 0.17f;
+        for (int capa = 4; capa >= 0; capa--) {
+            Color c = capa == 0 ? neon(0.9f, 0.98f, 1.0f, 1.0f)
+                                : neon(0.25f, 0.9f, 1.0f, 0.10f * (5 - capa));
+            DrawText(titulo, (int)(tx + capa * 2.5f + sinf(t * 1.3f) * capa),
+                     (int)(ty - capa * 2.0f), tam, c);
+        }
+        const char* sub = "demo de integracion - ProtoLab";
+        Vector2 ms = MeasureTextEx(GetFontDefault(), sub, 20, 1.0f);
+        DrawText(sub, (int)(curW * 0.5f - ms.x * 0.5f), (int)(ty + tam + 14), 20,
+                 neon(0.5f, 0.7f, 0.9f, 0.8f));
+    }
 
     if (P.estado == PONG_PAUSA || P.estado == PONG_FIN) {
         Rectangle panel = r2(GUI_Rect(GUI_Id("menu.panel")));
         DrawRectangleRec(panel, (Color){ 10, 14, 26, 230 });
         DrawRectangleLinesEx(panel, 2.0f, neon(0.3f, 0.9f, 1.0f, 0.9f));
-        const char* filas[2] = { "menu.reanudar", "menu.salir" };
-        for (int i = 0; i < 2; i++) {
+        const char* filas[3] = { "menu.reanudar", "menu.ianivel", "menu.salir" };
+        static const char* const niveles[3] = { "IA: FACIL", "IA: MEDIA", "IA: DIFICIL" };
+        for (int i = 0; i < 3; i++) {
             Rectangle b = r2(GUI_Rect(GUI_Id(filas[i])));
             bool hover = GUI_Hover(filas[i]);
             DrawRectangleRec(b, hover ? neon(0.2f, 0.6f, 0.9f, 0.55f)
                                       : neon(0.15f, 0.3f, 0.5f, 0.35f));
             DrawRectangleLinesEx(b, 1.5f, hover ? neon(0.5f, 1, 1, 1) : neon(0.3f, 0.6f, 1, 0.7f));
-            texto_centrado(b, GUI_Loc(filas[i]), 24,
+            const char* etq = i == 0 && P.estado == PONG_MENU
+                                  ? "JUGAR  (ESPACIO)"
+                                  : (i == 1 ? niveles[PONG_ConfIaNivel()]
+                                            : GUI_Loc(filas[i]));
+            texto_centrado(b, etq, 24,
                            hover ? WHITE : neon(0.8f, 0.9f, 1.0f, 0.9f));
         }
     }
@@ -287,6 +427,8 @@ int main(int argc, char** argv)
     GI2_ConnectKeyboard();       /* DESPUÉS de PONG_Init: GI_Init resetea fuentes */
     PONG_SetViewport((float)GetScreenWidth(), (float)GetScreenHeight());
     terreno_init();
+    estadio_init();
+    if (getenv("PONG_AUTO")) PONG_NuevaPartida();
 
     audioListo = false;
     if (!shot) {
@@ -294,7 +436,12 @@ int main(int argc, char** argv)
         audioListo = IsAudioDeviceReady();
     }
     if (audioListo) {
-        for (int i = 0; i < 5; i++) sonidos[i] = LoadSound(rutasSonido[i]);
+        for (int i = 0; i < 6; i++) {
+            sonidos[i] = LoadSound(rutasSonido[i]);
+            if (!IsSoundValid(sonidos[i]))
+                TraceLog(LOG_WARNING, "no cargo %s (corre desde pong/ tras make assets)",
+                         rutasSonido[i]);
+        }
     } else {
         nota("sin dispositivo de audio: corre en silencio");
     }
@@ -321,6 +468,8 @@ int main(int argc, char** argv)
                      IsMouseButtonDown(MOUSE_BUTTON_LEFT));
         PONG_Update(dt);
         RLTO_Hotkeys();
+        estadio_frame();
+        estadio_occlusor();
         RLC_Apply3D(&cam);
         cam.up = (Vector3){ 0, 1, 0 };
         cam.projection = CAMERA_PERSPECTIVE;
@@ -347,7 +496,7 @@ int main(int argc, char** argv)
         frame++;
     }
 
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 6; i++) {
         if (audioListo && IsSoundValid(sonidos[i])) UnloadSound(sonidos[i]);
     }
     if (audioListo) CloseAudioDevice();

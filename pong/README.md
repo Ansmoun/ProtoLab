@@ -12,13 +12,16 @@ cero acceso interno). Si un módulo no encaja en un Pong, no se fuerza.
 | `build/pong2d` | ginput, gphys, gevent, gui, particles, camera, postfx, audio, gconf, gsave, telemetry, texturas, ganchos, ia, procedural (15) |
 | `build/pong3d` | Lo anterior + representa3d y las rutas 3D de camera/particles/ganchos (16) |
 
-Quedan fuera (no encajan en un Pong): ganim, gnet, gstream, deform, rlight.
+En la 3D entra también **rlight** (estadio: 4 torres con luz estática
+horneada + AO, luz dinámica siguiendo la bola, flash del estadio en cada
+punto, sombras planares de bola/palas/obstáculo y velo). Quedan fuera (no
+encajan en un Pong): ganim, gnet, gstream, deform.
 
 ## Controles
 
 | Tecla | Acción |
 |---|---|
-| W/S o flechas | Mover pala (jugador izquierdo) |
+| W/S o flechas | Mover pala (jugador izquierdo; arriba = W) |
 | Clic izq + arrastrar | Mover pala con el ratón (prioridad sobre teclas) |
 | Espacio | Lanzar / continuar |
 | P o Esc | Pausa (menú con botones GUI clicables) |
@@ -31,8 +34,41 @@ La ventana es redimensionable y arranca ajustada al monitor (escala
 letterbox, el HUD se re-resuelve con el módulo gui). `PONG_WIN=960x600`
 fuerza el tamaño inicial (útil para probar).
 
-A 7 puntos se gana. La CPU usa el módulo `ia` (perseguir con error
-parametrizado por `ia.nivel` en la configuración).
+A 7 puntos se gana. La CPU usa el módulo `ia` (ANTICIPACIÓN: proyecta la
+trayectoria de la bola con rebotes en muros, más retardo de reacción y
+fallo deliberado parametrizados por `ia.nivel`; se elige en el título).
+
+Arranca en la **pantalla de título** (JUGAR / IA: nivel / SALIR, clicable
+o con ESPACIO). `PONG_AUTO=1` salta el menú y saca directo (capturas).
+
+## Mecánicas de partido
+
+- **Ángulo por punto de impacto**: la salida de la bola depende de dónde
+  pega en la pala (hasta ~46°) más algo de "inglés" por la velocidad de
+  la pala al golpear.
+- **Obstáculo dinámico**: cada ~9-15 s un pilar naranja invade el campo
+  (aviso parpadeante 1.2 s → pilar sólido ~9 s → parpadeo de salida).
+  Rebota la bola (no cuenta como golpe de pala), proyecta sombra y es
+  oclusor de la luz en 3D. Se retira en cada gol, pero el timer no se
+  reinicia: reaparece cuando toca.
+- **Cámara**: 2D con handheld sutil; 3D con toma RECTA y quieta en juego
+  (handheld/trauma/cenital solo en punto anotado y victoria).
+- **Audio**: `make assets` genera los WAV en `assets/` (correr desde
+  `pong/`); un sonido que no cargue avisa por TraceLog, nunca falla en
+  silencio.
+
+## Correcciones de módulos salidas de esta demo
+
+- **representa3d**: `RLR3_TerrainCfg` gana `ox`/`oz` — antes la malla de
+  terreno nacía SIEMPRE en el origen (cuadrante +X/+Z) y tapaba media
+  cancha; ahora el consumidor posiciona la rejilla en el mundo.
+- **rlight**: su tick por-luz `RLC_Tick` colisionaba con el `RLC_Tick`
+  del módulo camera al enlazarse juntos → renombrado a `RLC_LightTick`.
+- **gphys** (sin cambios, verificado): a 1800 px/s la bola NO atraviesa
+  palas (50/50 tiros al centro, 88/92 en bordes). El pase-tralez visto en
+  3D era del juego: la pala se teletransportaba por encima de la bola y
+  el solver la expulsaba con la normal invertida — `pala_mover` ya nunca
+  cruza la posición de la bola.
 
 ## Mapa módulo → pieza del juego
 

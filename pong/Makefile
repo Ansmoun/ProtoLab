@@ -29,12 +29,13 @@ MOD_SRC = src/pong_core.c \
   ../postfx/src/rlp_core.c ../audio/src/rla_core.c ../gconf/src/gconf_core.c \
   ../gsave/src/gsave_core.c ../telemetry/src/rlt_core.c ../texturas/src/rltx_core.c \
   ../ganchos/src/ganchos_core.c ../ia/src/rlia_core.c ../procedural/src/rlpg_core.c \
-  ../representa3d/src/rlr3_core.c
+  ../representa3d/src/rlr3_core.c \
+  ../rlight/src/rlight_core.c ../rlight/src/rlight2d.c ../rlight/src/rlight3d.c
 
 MOD_INC = -Isrc -I../ginput/src -I../gphys/src -I../gevent/src -I../gui/src \
   -I../particles/src -I../camera/src -I../postfx/src -I../audio/src -I../gconf/src \
   -I../gsave/src -I../telemetry/src -I../texturas/src -I../ganchos/src -I../ia/src \
-  -I../procedural/src -I../representa3d/src -I$(RLDIR)
+  -I../procedural/src -I../representa3d/src -I../rlight/src -I$(RLDIR)
 
 .PHONY: all assets shot2d shot3d clean
 
@@ -44,10 +45,10 @@ build:
 	@mkdir -p build
 
 assets: build assets/pala.wav assets/muro.wav assets/punto.wav \
-        assets/powerup.wav assets/victoria.wav
+        assets/powerup.wav assets/victoria.wav assets/obstaculo.wav
 
 assets/pala.wav assets/muro.wav assets/punto.wav assets/powerup.wav \
-assets/victoria.wav: assets/gen_wav.c | build
+assets/victoria.wav assets/obstaculo.wav: assets/gen_wav.c | build
 	$(CC) $(CFLAGS) assets/gen_wav.c -lm -o build/gen_wav
 	./build/gen_wav
 

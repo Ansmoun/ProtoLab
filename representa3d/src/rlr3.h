@@ -35,6 +35,11 @@ typedef struct RLR3_TerrainCfg {
     float heightScale;   /* multiplicador de altura            */
     float gridStep;      /* separacion entre vertices          */
     int   step;          /* LOD: 1 = todo, 2/4 salta filas/cols */
+    float ox;            /* offset de origen X del vertice (0,0) */
+    float oz;            /* offset de origen Z: la malla nace en
+                            (ox,oz) y crece +X/+Z; para centrar una
+                            rejilla de (w-1)*gs de lado pasa
+                            ox = -(w-1)*gs*0.5 (idem oz)          */
 } RLR3_TerrainCfg;
 
 /* ---- ciclo de vida ------------------------------------------------ */

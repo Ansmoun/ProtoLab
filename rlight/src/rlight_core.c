@@ -47,7 +47,7 @@ float RLC_Effective(const RLLight *l, float time)
     return base;
 }
 
-void RLC_Tick(RLLight *l, float dt)
+void RLC_LightTick(RLLight *l, float dt)
 {
     if (!l->fading) return;
     l->fadeT += dt;

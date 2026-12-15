@@ -61,12 +61,12 @@ static void test_fade(void)
     l.intensity = 0.0f;
     RLC_Fade(&l, 1.0f, 2.0f, 0.0f);
     CHECK(l.fading, "fade-in lanzado");
-    RLC_Tick(&l, 1.0f);
+    RLC_LightTick(&l, 1.0f);
     CHECK(fabsf(RLC_Effective(&l, 0.0f) - 0.5f) < 0.02f, "a mitad de camino en 1s de 2s");
-    RLC_Tick(&l, 1.0f);
+    RLC_LightTick(&l, 1.0f);
     CHECK(fabsf(l.intensity - 1.0f) < 0.02f && !l.fading, "llega al target y termina");
     RLC_Fade(&l, 0.0f, 1.0f, 0.0f);
-    RLC_Tick(&l, 0.5f);
+    RLC_LightTick(&l, 0.5f);
     CHECK(fabsf(RLC_Effective(&l, 0.0f) - 0.5f) < 0.02f, "fade-out simetrico");
 }
 

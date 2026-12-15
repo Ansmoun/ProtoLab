@@ -31,12 +31,12 @@
 #define ANCHO 1280
 #define ALTO 800
 
-static Sound sonidos[5];
+static Sound sonidos[6];
 static bool audioListo = false;
 static int curW = ANCHO, curH = ALTO;   /* tamaño de ventana actual */
-static const char* const rutasSonido[5] = {
-    "pong/assets/pala.wav", "pong/assets/muro.wav", "pong/assets/punto.wav",
-    "pong/assets/powerup.wav", "pong/assets/victoria.wav"
+static const char* const rutasSonido[6] = {
+    "assets/pala.wav", "assets/muro.wav", "assets/punto.wav",
+    "assets/powerup.wav", "assets/victoria.wav", "assets/obstaculo.wav"
 };
 
 static void nota(const char* linea) { printf("[pong] %s\n", linea); }
@@ -44,7 +44,7 @@ static void nota(const char* linea) { printf("[pong] %s\n", linea); }
 static void aplicar_sonido(int voz, int idx, float x, float y)
 {
     (void)x; (void)y;
-    if (voz < 0 || idx < 0 || idx > 4) return;
+    if (voz < 0 || idx < 0 || idx > 5) return;
     if (!audioListo) return;
     RLAB_Bind(voz, sonidos[idx]);
     RLAB_Play(voz);
@@ -192,6 +192,27 @@ static void escena(Camera2D* cam, float t)
     DrawRectangleRec((Rectangle){ P.der.x - P.der.w * 0.5f, P.der.y - P.der.h * 0.5f,
                                   P.der.w, P.der.h }, neon(1.0f, 0.45f, 0.75f, 0.95f));
 
+    /* obstaculo dinamico: aviso en el suelo -> pilar -> parpadeo final */
+    if (P.obsEstado != PONG_OBS_NADA) {
+        Rectangle ob = { P.obsX - P.obsW * 0.5f, P.obsY - P.obsH * 0.5f,
+                         P.obsW, P.obsH };
+        if (P.obsEstado == PONG_OBS_AVISO) {
+            float blink = 0.35f + 0.65f * fabsf(sinf(P.obsFase * 9.0f));
+            DrawRectangleLinesEx(ob, 2.0f, neon(1.0f, 0.75f, 0.2f, blink));
+            DrawLine((int)ob.x, (int)ob.y, (int)(ob.x + ob.width),
+                     (int)(ob.y + ob.height), neon(1.0f, 0.75f, 0.2f, blink * 0.5f));
+            DrawLine((int)(ob.x + ob.width), (int)ob.y, (int)ob.x,
+                     (int)(ob.y + ob.height), neon(1.0f, 0.75f, 0.2f, blink * 0.5f));
+        } else {
+            bool blinkOut = P.obsEstado == PONG_OBS_MURIENDO &&
+                            sinf(P.obsFase * 12.0f) < 0.0f;
+            if (!blinkOut) {
+                DrawRectangleRec(ob, neon(1.0f, 0.75f, 0.2f, 0.28f));
+                DrawRectangleLinesEx(ob, 2.5f, neon(1.0f, 0.85f, 0.3f, 0.95f));
+            }
+        }
+    }
+
     /* destellos en los morros (ganchos) cuando hay impacto reciente */
     float trauma = RLC_TraumaLevel();
     if (trauma > 0.02f && !(skip & 16)) {
@@ -226,22 +247,45 @@ static void hud(void)
     }
 
     Rectangle ay = r2(GUI_Rect(GUI_Id("hud.ayuda")));
-    DrawText("W/S mover · ESPACIO sacar · P pausa · F postfx · R reiniciar · F1 telemetria",
+    DrawText("W/S o clic mover · ESPACIO sacar · P pausa · F postfx · R reiniciar · F1 telemetria",
              (int)ay.x, (int)ay.y, 16, neon(0.55f, 0.65f, 0.8f, 0.85f));
+
+    if (P.estado == PONG_MENU) {
+        float t = (float)GetTime();
+        const char* titulo = "PONG NEON";
+        int tam = 74;
+        Vector2 m = MeasureTextEx(GetFontDefault(), titulo, (float)tam, 2.0f);
+        float tx = curW * 0.5f - m.x * 0.5f, ty = curH * 0.17f;
+        for (int capa = 4; capa >= 0; capa--) {
+            Color c = capa == 0 ? neon(0.9f, 0.98f, 1.0f, 1.0f)
+                                : neon(0.25f, 0.9f, 1.0f, 0.10f * (5 - capa));
+            DrawText(titulo, (int)(tx + capa * 2.5f + sinf(t * 1.3f) * capa),
+                     (int)(ty - capa * 2.0f), tam, c);
+        }
+        const char* sub = "demo de integracion - ProtoLab";
+        Vector2 ms = MeasureTextEx(GetFontDefault(), sub, 20, 1.0f);
+        DrawText(sub, (int)(curW * 0.5f - ms.x * 0.5f), (int)(ty + tam + 14), 20,
+                 neon(0.5f, 0.7f, 0.9f, 0.8f));
+    }
 
     /* menú de pausa (widgets del módulo gui) */
     if (P.estado == PONG_PAUSA || P.estado == PONG_FIN) {
         Rectangle panel = r2(GUI_Rect(GUI_Id("menu.panel")));
         DrawRectangleRec(panel, (Color){ 10, 14, 26, 230 });
         DrawRectangleLinesEx(panel, 2.0f, neon(0.3f, 0.9f, 1.0f, 0.9f));
-        const char* filas[2] = { "menu.reanudar", "menu.salir" };
-        for (int i = 0; i < 2; i++) {
+        const char* filas[3] = { "menu.reanudar", "menu.ianivel", "menu.salir" };
+        static const char* const niveles[3] = { "IA: FACIL", "IA: MEDIA", "IA: DIFICIL" };
+        for (int i = 0; i < 3; i++) {
             Rectangle b = r2(GUI_Rect(GUI_Id(filas[i])));
             bool hover = GUI_Hover(filas[i]);
             DrawRectangleRec(b, hover ? neon(0.2f, 0.6f, 0.9f, 0.55f)
                                       : neon(0.15f, 0.3f, 0.5f, 0.35f));
             DrawRectangleLinesEx(b, 1.5f, hover ? neon(0.5f, 1, 1, 1) : neon(0.3f, 0.6f, 1, 0.7f));
-            texto_centrado(b, GUI_Loc(filas[i]), 24,
+            const char* etq = i == 0 && P.estado == PONG_MENU
+                                  ? "JUGAR  (ESPACIO)"
+                                  : (i == 1 ? niveles[PONG_ConfIaNivel()]
+                                            : GUI_Loc(filas[i]));
+            texto_centrado(b, etq, 24,
                            hover ? WHITE : neon(0.8f, 0.9f, 1.0f, 0.9f));
         }
     }
@@ -289,6 +333,7 @@ int main(int argc, char** argv)
     if (fx) PONG_SetFx(true);
     generar_estrellas();
     cancha_init();
+    if (getenv("PONG_AUTO")) PONG_NuevaPartida();
 
     audioListo = false;
     if (!shot) {
@@ -296,7 +341,12 @@ int main(int argc, char** argv)
         audioListo = IsAudioDeviceReady();
     }
     if (audioListo) {
-        for (int i = 0; i < 5; i++) sonidos[i] = LoadSound(rutasSonido[i]);
+        for (int i = 0; i < 6; i++) {
+            sonidos[i] = LoadSound(rutasSonido[i]);
+            if (!IsSoundValid(sonidos[i]))
+                TraceLog(LOG_WARNING, "no cargo %s (corre desde pong/ tras make assets)",
+                         rutasSonido[i]);
+        }
     } else {
         nota("sin dispositivo de audio: corre en silencio");
     }
@@ -375,7 +425,7 @@ int main(int argc, char** argv)
         frame++;
     }
 
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 6; i++) {
         if (audioListo && IsSoundValid(sonidos[i])) UnloadSound(sonidos[i]);
     }
     if (audioListo) CloseAudioDevice();

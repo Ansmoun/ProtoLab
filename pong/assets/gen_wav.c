@@ -60,24 +60,28 @@ int main(void)
     if (!m) return 1;
 
     tono(m, SR / 10, ONDA_CUAD, 420, 640, 0.9f, 22.0f);
-    wav_escribir("pala.wav", m, SR / 10);
+    wav_escribir("assets/pala.wav", m, SR / 10);
 
     tono(m, SR / 14, ONDA_CUAD, 200, 200, 0.55f, 30.0f);
-    wav_escribir("muro.wav", m, SR / 14);
+    wav_escribir("assets/muro.wav", m, SR / 14);
 
     /* punto: barrido descendente largo, senoidal */
     tono(m, SR / 2, ONDA_SIN, 520, 130, 0.85f, 5.5f);
-    wav_escribir("punto.wav", m, SR / 2);
+    wav_escribir("assets/punto.wav", m, SR / 2);
 
     /* powerup: senoidal ascendente rapida */
     tono(m, SR / 4, ONDA_SIN, 330, 990, 0.8f, 9.0f);
-    wav_escribir("powerup.wav", m, SR / 4);
+    wav_escribir("assets/powerup.wav", m, SR / 4);
 
     /* victoria: dos barridos ascendentes */
     tono(m, SR * 3 / 5, ONDA_SIN, 260, 1040, 0.85f, 2.6f);
-    wav_escribir("victoria.wav", m, SR * 3 / 5);
+    wav_escribir("assets/victoria.wav", m, SR * 3 / 5);
+
+    /* obstaculo: golpe metalico grave (aparece un pilar en el campo) */
+    tono(m, SR / 5, ONDA_CUAD, 150, 88, 0.9f, 14.0f);
+    wav_escribir("assets/obstaculo.wav", m, SR / 5);
 
     free(m);
-    printf("assets: pala muro punto powerup victoria (22050 Hz PCM16)\n");
+    printf("assets: pala muro punto powerup victoria obstaculo (22050 Hz PCM16)\n");
     return 0;
 }

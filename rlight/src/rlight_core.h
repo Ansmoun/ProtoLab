@@ -89,7 +89,7 @@ float RLC_StyleLevel(const char *style, float time, float fps);
 // Intensidad efectiva: base (o fade en curso) x estilo/flicker, 0..1
 float RLC_Effective(const RLLight *l, float time);
 // Avanza el reloj de fade de la luz (llamar 1 vez por frame)
-void  RLC_Tick(RLLight *l, float dt);
+void  RLC_LightTick(RLLight *l, float dt);
 // Lanza un fade de la intensidad actual hacia target en dur segundos
 void  RLC_Fade(RLLight *l, float target, float dur, float time);
 
