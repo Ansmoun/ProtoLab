@@ -49,6 +49,19 @@
   Acción para el COORD/admin: `make demo` en el laboratorio y revisar en
   movimiento trauma (ESPACIO) y handheld (H).
 
+- v0.3.1 — DOBLE PASADA (orden COORD U57), con números:
+  - PRIMERA (headless): oráculo re-corrido — 38/38 checks, coste
+    0.00007 ms/tick, ghost verde.
+  - SEGUNDA (raylib 6 REAL, RLSW software + Xvfb, setup U56 ejecutado):
+    `demo --shot --frames 240` corre limpia y la captura se verificó por
+    análisis de píxeles (escena completa 960x540 con contenido). Ajustes
+    que salieron de esta pasada: la demo llevaba FLAG_VSYNC_HINT, que en
+    el camino software de rlsw cae en `RGFW_window_swapInterval_OpenGL`
+    sin contexto GL y revienta (segfault) — quitado (el software renderer
+    no necesita vsync); falta de `<math.h>` para `sinf` corregida.
+  - Re-lectura contra la doc: API usada = API docada; dependencia
+    declarada (solo demo: Telemetría por API).
+
 ## Siguiente módulo de la lista ALFA
 
 **Partículas (1)** — según el orden obligatorio (5º de la lista).

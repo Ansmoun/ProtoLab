@@ -16,6 +16,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 
 #define DEMO_VERSION "camera v0.1.0"
 
@@ -41,7 +42,6 @@ int main(int argc, char **argv)
     RLT_Init(16.6);
     RLT_Budget("camera_tick", 0.01f);
 
-    SetConfigFlags(FLAG_VSYNC_HINT);
     InitWindow(960, 540, "ProtoLab camera — " DEMO_VERSION " (el plato)");
     SetTargetFPS(60);
     RLTO_SetQuality(2);
