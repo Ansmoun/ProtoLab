@@ -33,7 +33,15 @@ test: $(BUILD)/test_ginput $(BUILD)/test_raylib_layer
 demo: $(BUILD)/demo_input
 	$(BUILD)/demo_input
 
+asan:
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+		tests/test_ginput.c src/ginput_core.c -o $(BUILD)/test_ginput_asan $(LDLIBS)
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+		tests/test_raylib_layer.c src/ginput_core.c -o $(BUILD)/test_raylib_layer_asan $(LDLIBS)
+	$(BUILD)/test_ginput_asan
+	$(BUILD)/test_raylib_layer_asan
+
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all test demo clean
+.PHONY: all test demo asan clean

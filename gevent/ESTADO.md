@@ -65,3 +65,5 @@ el código. Sin salida visual por diseño (módulo headless).
 
 ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
 Verificacion 1: oraculo 48/48 checks ok; emit+tick medio (32 suscriptores) 0.001512 ms <= 0.05. | Verificacion 2: demo 7/7 fases (0.001564 ms). Relectura API-vs-doc: 11/11 simbolos docados. Modulo headless C99 puro por diseno: demo sin ventana verificada.
+
+**U58 (2026-12-15 04:26 UTC)**: target `asan` (ASAN+UBSAN) añadido al Makefile; oráculo en verde bajo sanitizer: 48/48, sin fugas ni UB.

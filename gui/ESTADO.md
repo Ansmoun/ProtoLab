@@ -74,3 +74,5 @@ mundos primero. Reloj: quedan ~2h de jornada al cierre de esta unidad.
 
 ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
 Verificacion 1: oraculo 374/374; Resolve 256 widgets 0.0004 ms <= 0.05, WrapText 512 chars 0.0004 ms <= 0.02. | Verificacion 2: demo 7/7 fases (easing, planos PS2, loc ES/EN en caliente + canvas 3D). Relectura API-vs-doc: 36/36 simbolos docados (seccion "API publica completa" anadida). Modulo headless C99 puro por diseno (metricas de fuente inyectables).
+
+**U58 (2026-12-15 04:26 UTC)**: target `asan` (ASAN+UBSAN) añadido al Makefile; oráculo en verde bajo sanitizer: 374/374, sin fugas ni UB.

@@ -373,8 +373,13 @@ static void test_coste(void) {
 
     printf("coste 64 ajustes: INI dump+reload = %.4f ms, binario = %.4f ms\n",
            msIni, msBin);
-    CHECK(msIni <= 0.05);
-    CHECK(msBin <= 0.05);
+#ifdef __SANITIZE_ADDRESS__
+    double presupuesto = 0.05 * 20.0; /* instrumentado mide mas; contrato = binario real */
+#else
+    double presupuesto = 0.05;
+#endif
+    CHECK(msIni <= presupuesto);
+    CHECK(msBin <= presupuesto);
 
     GC_Shutdown();
 }

@@ -71,3 +71,5 @@ canal [R01]; no bloquea módulos headless (que son la mayoría de la lista).
 
 ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
 Verificacion 1: oraculo 118/118; 64 ajustes: INI dump+reload 0.0267 ms, binario 0.0169 ms. | Verificacion 2: demo 7/7 fases (INI dump+reload 0.0100 ms <= 0.05). Relectura API-vs-doc: 21/21 simbolos docados (seccion "API publica completa" anadida). Modulo headless C99 puro por diseno.
+
+**U58 (2026-12-15 04:26 UTC)**: target `asan` (ASAN+UBSAN) añadido al Makefile; oráculo en verde bajo sanitizer: 118/118, sin fugas ni UB.

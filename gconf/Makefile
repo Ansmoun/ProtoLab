@@ -28,7 +28,12 @@ test: $(BUILD)/test_gconf
 demo: $(BUILD)/demo_gconf
 	cd . && $(BUILD)/demo_gconf
 
+asan:
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+		tests/test_gconf.c src/gconf_core.c -o $(BUILD)/test_gconf_asan
+	$(BUILD)/test_gconf_asan
+
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all test demo clean
+.PHONY: all test demo asan clean

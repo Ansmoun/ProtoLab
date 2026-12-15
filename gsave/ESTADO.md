@@ -107,3 +107,5 @@ proceso cliente (solo LD_LIBRARY_PATH y DISPLAY=:99).
 
 ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
 Verificacion 1: oraculo headless completo 94/94 checks ok (golden CRC32 = 0x55EA3170, esperado). | Verificacion 2: demo 7/7 fases (commit atomico medio 0.587 ms sin fsync < 1 ms; 2.139 ms con fsync de disco). Relectura API-vs-doc: 39/39 simbolos publicos docados (seccion "API publica completa" anadida al README). Modulo headless C99 puro por diseno: demo sin ventana verificada.
+
+**U58 (2026-12-15 04:26 UTC)**: target `asan` (ASAN+UBSAN) añadido al Makefile; oráculo en verde bajo sanitizer: 94/94, sin fugas ni UB.
