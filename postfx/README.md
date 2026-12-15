@@ -13,7 +13,7 @@ Fusión de los dos mundos: [docs/MOTOR.md](docs/MOTOR.md)
 ```
 src/rlp.h          API publica del nucleo (la cadena como dato)
 src/rlp_core.c     nucleo: orden canonico, presupuesto con degradacion, presets
-src/rlp_raylib.h   capa fina: RT ping-pong + shaders con uniforme de intensidad (U2)
+src/rlp_raylib.h   capa fina: RT ping-pong + 5 shaders GLSL con uniforme de intensidad
 demo/demo.c        escena de muestra conmutando efectos en vivo (U2)
 tests/test_core.c  18 checks deterministas (orden, presupuesto, presets, coste)
 tests/ghost.c      modo fantasma (-DRLP_DISABLED)
@@ -45,7 +45,7 @@ make test                  # 18 checks + modo fantasma (headless, sin GPU)
 make demo                  # requiere raylib + GPU (entorno del laboratorio)
 ```
 
-Estado: [ESTADO.md](ESTADO.md) · Método: [docs/MOTOR.md](docs/MOTOR.md)
+Estado: [ESTADO.md](ESTADO.md) · Método: [docs/MOTOR.md](docs/MOTOR.md) · Fases: [docs/ROADMAP.md](docs/ROADMAP.md)
 
 **Dependencias**: ninguna en el núcleo. Los pesos de coste por efecto son
 declarados (0.01–0.03) y se verifican en GPU real en Fase 3 (ROADMAP).

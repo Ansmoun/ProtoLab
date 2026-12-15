@@ -19,3 +19,31 @@
   - Pendiente (siguiente unidad): capa fina raylib `rlp_raylib.h` (RT
     ping-pong + shaders GLSL con uniforme de intensidad: paleta/cuantizar,
     dither Bayer 4x4, scanline, viñeta) + demo conmutando en vivo.
+- v0.2.0 — UNIDAD 2 verde: capa fina raylib + demo "la cantina".
+  - `src/rlp_raylib.h`: 5 shaders GLSL 330 escritos para el módulo (mínimos,
+    con uniforme de intensidad): cuantización (8..48 niveles por intensidad),
+    dither Bayer 4x4 ANTES de cuantizar (la época: sin él, bandas), paleta
+    4-bit VGA, scanlines con grosor paramétrico, viñeta radial. RT ping-pong
+    (N efectos = N pases, como Godot/Bevy); la cadena activa la dicta el
+    núcleo y la capa solo la aplica.
+  - `demo/demo.c` "la cantina": escena en movimiento tras la cadena, F1-F5
+    toggles por efecto, F6 escalón de calidad, F7 ciclo de presupuesto (la
+    degradación automática se VE al recortar el presupuesto); el demo se
+    mide con Telemetría (14) por su API pública (dependencia declarada).
+  - Validado contra stub con RT/shaders: compila sin warnings, corre y
+    captura; `make test` 18/18.
+  - Pendiente (modo cierre del módulo): verificación visual de los shaders
+    y de los pesos de coste con GPU real (laboratorio), como en los otros.
+- v0.3.0 — UNIDAD 3 verde: docs/ROADMAP.md + madurez declarada (abajo).
+
+## Estado de madurez del módulo (regla de la orden admin)
+
+- Oráculo en verde: **SÍ** (18/18 checks con números exactos + modo fantasma).
+- Parametrización probada: **SÍ** (intensidad por efecto, presupuesto con
+  degradación, presets 0-3, toggles en vivo — todo con test).
+- Doc al día: **SÍ** (MOTOR dos-mundos antes del código, ROADMAP, README).
+- Demo sólida: **validada contra stub (0 warnings, corre, captura)**; la
+  verificación visual y de pesos con GPU real queda **BLOQUEADA POR
+  ENTORNO** (sin X11/GL/raylib/sudo aquí). Acción para el COORD/admin:
+  `make demo` en el laboratorio.
+

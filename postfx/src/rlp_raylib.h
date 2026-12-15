@@ -1,0 +1,179 @@
+// rlp_raylib.h — capa fina de Post-proceso: RT ping-pong + un pase GLSL por
+// efecto activo, con UNIFORME DE INTENSIDAD (lo que los ejemplos de raylib
+// no traen). Los shaders son las tecnicas de la epoca (docs/MOTOR.md):
+// cuantizar -> dither Bayer 4x4 -> scanline -> vineta, matematica minima.
+//
+// Uso por frame:
+//     RLPP_Load();                          // una vez (compila los shaders)
+//     ... RLP_Tick() del nucleo ...
+//     RLPP_BeginScene();                    // BeginTextureMode: dibuja TU escena
+//         ...tu escena...
+//     RLPP_EndScene();                      // aplica la cadena activa y pinta
+//
+// La cadena activa la decide el nucleo (RLP_Get): el orden, la intensidad y
+// la degradacion ya vinieron resueltos.
+
+#ifndef RLP_RAYLIB_H
+#define RLP_RAYLIB_H
+
+#include "raylib.h"
+#include "rlp.h"
+
+// shader estandar de raylib 330 con UV (el default no pasa uv al fragmento)
+static const char *RLPP_VS =
+"#version 330\n"
+"in vec3 vertexPosition; in vec2 vertexTexCoord;"
+"out vec2 fragTexCoord; out vec2 fragPos;"
+"uniform mat4 mvpMatrix;"
+"void main(){ fragTexCoord = vertexTexCoord; fragPos = vertexPosition.xy;"
+" gl_Position = mvpMatrix * vec4(vertexPosition, 1.0); }";
+
+// cuantizacion: niveles = 8 (intensity 1) .. 32 (intensity 0.something)
+static const char *RLPP_FS_QUANTIZE =
+"#version 330\n"
+"in vec2 fragTexCoord; in vec2 fragPos; out vec4 finalColor;"
+"uniform sampler2D texture0; uniform float intensity;"
+"void main(){ vec4 c = texture(texture0, fragTexCoord);"
+" float lv = mix(48.0, 8.0, clamp(intensity,0.0,1.0));"
+" vec3 q = floor(c.rgb * lv + 0.5) / lv;"
+" finalColor = vec4(mix(c.rgb, q, clamp(intensity*2.0,0.0,1.0)), c.a); }";
+
+// dither ordenado Bayer 4x4 ANTES de cuantizar (la epoca: sin el, bandas)
+static const char *RLPP_FS_DITHER =
+"#version 330\n"
+"in vec2 fragTexCoord; in vec2 fragPos; out vec4 finalColor;"
+"uniform sampler2D texture0; uniform float intensity;"
+"float bayer(vec2 p){ int x=int(mod(p.x,4.0)), y=int(mod(p.y,4.0));"
+" int m[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);"
+" return (float(m[y*4+x])+0.5)/16.0; }"
+"void main(){ vec4 c = texture(texture0, fragTexCoord);"
+" float lv = mix(48.0, 12.0, clamp(intensity,0.0,1.0));"
+" vec3 d = c.rgb + (bayer(fragPos)-0.5)/lv;"
+" d = floor(d * lv + 0.5) / lv;"
+" finalColor = vec4(mix(c.rgb, d, clamp(intensity,0.0,1.0)), c.a); }";
+
+// paleta fija: 4 bits por canal (16 niveles) estilo VGA, mezclada por intensidad
+static const char *RLPP_FS_PALETTE =
+"#version 330\n"
+"in vec2 fragTexCoord; in vec2 fragPos; out vec4 finalColor;"
+"uniform sampler2D texture0; uniform float intensity;"
+"void main(){ vec4 c = texture(texture0, fragTexCoord);"
+" vec3 p = floor(c.rgb * 16.0 + 0.5) / 16.0;"
+" finalColor = vec4(mix(c.rgb, p, clamp(intensity,0.0,1.0)), c.a); }";
+
+// scanline: oscurece lineas alternas; grosor crece con la intensidad
+static const char *RLPP_FS_SCANLINE =
+"#version 330\n"
+"in vec2 fragTexCoord; in vec2 fragPos; out vec4 finalColor;"
+"uniform sampler2D texture0; uniform float intensity; uniform vec2 resolution;"
+"void main(){ vec4 c = texture(texture0, fragTexCoord);"
+" float line = mod(fragPos.y, 3.0);"
+" float dark = line < mix(0.8, 1.8, clamp(intensity,0.0,1.0)) ? 1.0-intensity*0.45 : 1.0;"
+" finalColor = vec4(c.rgb * mix(1.0, dark, clamp(intensity*3.0,0.0,1.0)), c.a); }";
+
+// vineta radial (overlay de la epoca): radio y fuerza crecen con intensidad
+static const char *RLPP_FS_VIGNETTE =
+"#version 330\n"
+"in vec2 fragTexCoord; in vec2 fragPos; out vec4 finalColor;"
+"uniform sampler2D texture0; uniform float intensity; uniform vec2 resolution;"
+"void main(){ vec4 c = texture(texture0, fragTexCoord);"
+" vec2 rel = (fragPos / resolution) * 2.0 - 1.0;"
+" float r = length(rel);"
+" float v = smoothstep(mix(1.6, 0.9, clamp(intensity,0.0,1.0)), 0.35, r);"
+" finalColor = vec4(c.rgb * mix(1.0, v, clamp(intensity*1.5,0.0,1.0)), c.a); }";
+
+typedef struct {
+    Shader quantize, dither, palette, scanline, vignette;
+    RenderTexture2D rt[2];
+    int loaded, rtW, rtH;
+} RLPP;
+
+static RLPP RLPP_S = { 0 };
+
+static inline Shader RLPP_LoadFS(const char *fs)
+{
+    return LoadShaderFromMemory(RLPP_VS, fs);
+}
+
+static inline void RLPP_EnsureRT(int w, int h)
+{
+    if (RLPP_S.loaded && RLPP_S.rtW == w && RLPP_S.rtH == h) return;
+    if (RLPP_S.loaded) { UnloadRenderTexture(RLPP_S.rt[0]); UnloadRenderTexture(RLPP_S.rt[1]); }
+    RLPP_S.rt[0] = LoadRenderTexture(w, h);
+    RLPP_S.rt[1] = LoadRenderTexture(w, h);
+    RLPP_S.rtW = w; RLPP_S.rtH = h;
+    RLPP_S.loaded = 1;
+}
+
+static inline void RLPP_Load(void)
+{
+    RLPP_S.quantize  = RLPP_LoadFS(RLPP_FS_QUANTIZE);
+    RLPP_S.dither    = RLPP_LoadFS(RLPP_FS_DITHER);
+    RLPP_S.palette   = RLPP_LoadFS(RLPP_FS_PALETTE);
+    RLPP_S.scanline  = RLPP_LoadFS(RLPP_FS_SCANLINE);
+    RLPP_S.vignette  = RLPP_LoadFS(RLPP_FS_VIGNETTE);
+}
+
+static inline void RLPP_Unload(void)
+{
+    if (!RLPP_S.loaded) return;
+    UnloadShader(RLPP_S.quantize); UnloadShader(RLPP_S.dither);
+    UnloadShader(RLPP_S.palette);  UnloadShader(RLPP_S.scanline);
+    UnloadShader(RLPP_S.vignette);
+    UnloadRenderTexture(RLPP_S.rt[0]); UnloadRenderTexture(RLPP_S.rt[1]);
+    RLPP_S.loaded = 0;
+}
+
+static inline void RLPP_BeginScene(void)
+{
+    RLPP_EnsureRT(GetScreenWidth(), GetScreenHeight());
+    BeginTextureMode(RLPP_S.rt[0]);
+    ClearBackground(BLANK);
+}
+
+// aplica UN efecto activo de entrada src a dst (ping-pong)
+static inline void RLPP_ApplyPass(Shader sh, Texture2D src, RenderTexture2D dst, float intensity)
+{
+    Vector2 res = { (float)RLPP_S.rtW, (float)RLPP_S.rtH };
+    SetShaderValue(sh, GetShaderLocation(sh, "intensity"), &intensity, SHADER_UNIFORM_FLOAT);
+    SetShaderValue(sh, GetShaderLocation(sh, "resolution"), &res, SHADER_UNIFORM_VEC2);
+    BeginTextureMode(dst);
+    ClearBackground(BLANK);
+    BeginShaderMode(sh);
+    DrawTexturePro(src, (Rectangle){ 0, 0, (float)src.width, -(float)src.height },
+                   (Rectangle){ 0, 0, (float)RLPP_S.rtW, (float)RLPP_S.rtH },
+                   (Vector2){ 0, 0 }, 0.0f, WHITE);
+    EndShaderMode();
+    EndTextureMode();
+}
+
+static inline void RLPP_EndScene(void)
+{
+    EndTextureMode();
+    Texture2D cur = RLPP_S.rt[0].texture;
+    int dst = 1;
+    for (int i = 0; i < RLP_N(); i++) {
+        RLP_Eff e;
+        if (!RLP_Get(i, &e) || !e.active) continue;
+        Shader sh = { 0 };
+        switch (e.type) {
+            case RLP_QUANTIZE:  sh = RLPP_S.quantize;  break;
+            case RLP_DITHER:    sh = RLPP_S.dither;    break;
+            case RLP_PALETTE:   sh = RLPP_S.palette;   break;
+            case RLP_SCANLINE:  sh = RLPP_S.scanline;  break;
+            case RLP_VIGNETTE:  sh = RLPP_S.vignette;  break;
+        }
+        if (sh.id == 0) continue;
+        RLPP_ApplyPass(sh, cur, RLPP_S.rt[dst % 2], e.intensity);
+        cur = RLPP_S.rt[dst % 2].texture;
+        dst++;
+    }
+    // pinta el resultado a pantalla (volteado Y: RT de raylib)
+    BeginDrawing();
+    DrawTexturePro(cur, (Rectangle){ 0, 0, (float)cur.width, -(float)cur.height },
+                   (Rectangle){ 0, 0, (float)GetScreenWidth(), (float)GetScreenHeight() },
+                   (Vector2){ 0, 0 }, 0.0f, WHITE);
+    EndDrawing();
+}
+
+#endif // RLP_RAYLIB_H
