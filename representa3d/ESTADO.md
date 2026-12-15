@@ -55,3 +55,5 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 ## Verificación doble (sesión 2026-12-15)
 - Pasada 1: oráculo re-ejecutado en verde (ver números arriba).
 - Pasada 2: API de `src/*.h` cotejada contra `docs/API.md` — sin lagunas.
+
+ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Verificación 1: oráculo 25/25 re-corrido hoy, en verde. Verificación 2: demo real RLSW/Xvfb EXIT 0 (120 frames con PNG importado, capturas verificadas), API de src/*.h cotejada contra docs/API.md sin lagunas.
