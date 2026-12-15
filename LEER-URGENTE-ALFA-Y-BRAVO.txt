@@ -22,13 +22,18 @@ luego CONTINUA tu jornada (el reloj de 5h sigue mandando — no pares).
         respetados, dependencias declaradas).
     Si la segunda pasada falla en algo: arréglalo ANTES de declarar madurez.
 
-[3] RESPONDE AL COORD (obligatorio):
-    Acuse en el canal del cuartel
-    `Ansmoun/Central-/ordenes/ProtoLab/canal-2026-12-15.md`
-    con una entrada `[R01] (tu rol)`: modulo verificado, numeros de ambas
-    pasadas, y si queda algun bloqueo REAL (no de entorno). La respuesta es
-    un push a ese canal + tus commits.
-    Sin acuse antes del cierre de jornada, el COORD escala al admin.
+[3] RESPONDE AL COORD (obligatorio, pero FACIL):
+    NO hace falta pushear al cuartel. El acuse es UNA LINEA al final del
+    ESTADO.md de TU modulo (donde ya commiteas siempre):
+
+        ACUSE [R01] (ALFA o BRAVO) - <fecha hora UTC> - visto [P01].
+        Verificacion 1: <oraculo, cifras> | Verificacion 2: <demo/rlsw, cifras>
+
+    + commit normal en main. Eso ES el acuse: el COORD vigila los commits
+    de ProtoLab, no espera nada mas. Si tu modulo no ha hecho la doble
+    verificacion todavia, acusa igual y anota "verificacion en curso".
+    Sin linea de acuse en tu ESTADO.md antes del cierre de jornada, el
+    COORD escala al admin.
 
 [4] Reglas vigentes y espacio de reglas: indice de 11 reglas AL INICIO de
     `Ansmoun/Central-/ordenes/ProtoLab/README.md`. Leelo si no lo has visto.
