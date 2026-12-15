@@ -98,6 +98,12 @@ siguientes multiplica el coste.
 
 ## FASE 3 — Luces de área (superficies que emiten luz)
 
+> **COMPLETA en v0.9.0** (emisor de segmento con splat de origen extendido,
+> 1 slot del budget, vertex light por segmento, horneado de estáticas, golden
+> propio `area_neon`; contrato medido en MOTOR.md 5k: +0.13 ms / ~6× más
+> barato que 20 luces puntuales). Item 2 (color emisivo por celda) queda
+> documentado para fase posterior.
+
 **Objetivo de optimización: la forma de la luz sin coste de forma.** Una
 lámpara de área real (n far-lights por superficie) destroza el budget; la
 solución retro es hornear la ESTRUCTURA y propagar barato.

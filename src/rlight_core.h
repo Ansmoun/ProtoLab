@@ -19,10 +19,10 @@
 #define RL_GRAD_SIZE 256
 
 // version del motor (imprimida en el titulo de los demos para verificar builds)
-#define RLIGHT_VERSION "v0.8.5"
+#define RLIGHT_VERSION "v0.9.0"
 
 // Tipos de luz
-typedef enum { RL_LIGHT_POINT = 0, RL_LIGHT_SPOT = 1 } RLLightType;
+typedef enum { RL_LIGHT_POINT = 0, RL_LIGHT_SPOT = 1, RL_LIGHT_AREA = 2 } RLLightType;
 
 // Light styles de Quake (Carmack 1996): string de niveles 'a'=apagada..
 // 'z'=maximo, avanzando a styleFps pasos/segundo. Presets historicos.
@@ -43,6 +43,10 @@ typedef enum { RL_LIGHT_POINT = 0, RL_LIGHT_SPOT = 1 } RLLightType;
 typedef struct {
     bool active;
     float x, y, z;
+    // FASE 3 — luz de AREA: extremo B del segmento emisor (x,y,z es el A).
+    // El splat propaga desde el segmento entero (distancia celda->segmento),
+    // NO como N luces. En tipo POINT/SPOT se ignora.
+    float ex, ey, ez;
     float radius;
     Color color;
     float intensity;      // 0..1 (base; RLC_Effective aplica estilo/fade)
@@ -133,6 +137,12 @@ typedef struct {
     // borde de su sala; fuera no gasta ni un splat). 0 = sin recorte.
     int clip;
     int rx0, ry0, rx1, ry1;
+    // FASE 3 — luz de AREA: si area = 1, el origen de propagacion es el
+    // SEGMENTO (cx,cy)-(ex,ey) en celdas (ex/ey = extremo B). La caida usa
+    // la distancia celda->segmento: la forma del emisor emerge (banda, no
+    // circulo) con coste de UN splat. dy sigue siendo la altura comun.
+    int area;
+    float ex, ey;
 } RLC_SplatInfo;
 
 // Estampa una luz en la rejilla respetando oclusores (sombras por raycast

@@ -50,6 +50,7 @@ static const float pilar[4][2] = { { -4, -4 }, { 4, -4 }, { -4, 4 }, { 4, 4 } };
 #define F_STROBE  "mzmzmzmmzmz"
 
 static int idLuz, idRojo, idAzul, idEsfera, idTorch;
+static int idNeon = -1; // FASE 3: tubo de neon (luz de AREA), F8 lo conmuta
 static Vector3 orbPos; // posicion de la esfera: la luz anclada la sigue
 
 // geometria receptora: meshes low-poly iluminados por VERTICE. Los meshes
@@ -215,7 +216,7 @@ int main(int argc, char **argv)
     int shot = 0, frames = 120, quality = 0, cells = 288;
     const char *shotPath = "shot3d.png";
     float trail = 0.0f, t0 = 0.0f;
-    int noblackout = 0, steady = 0, noorb = 0;
+    int noblackout = 0, steady = 0, noorb = 0, neon = 0;
     int nExtra = 0, roomSel = -1, bFull = -1, bMid = 0, quiet = 0, noglows = 0;
     int extraIds[64], nExtraIds = 0; // carga F7 (alta/baja en vivo con teclas)
 
@@ -235,6 +236,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--room") && i + 1 < argc) roomSel = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--quiet")) quiet = 1; // sin panel F1 (capturas)
         else if (!strcmp(argv[i], "--noglows")) noglows = 1; // A/B del coste GPU
+        else if (!strcmp(argv[i], "--neon")) neon = 1; // FASE 3: tubo de neon (goldens)
     }
 
     InitWindow(W, H, "rlight3d " RLIGHT_VERSION " - la galeria (F1 telemetria)");
@@ -270,6 +272,10 @@ int main(int argc, char **argv)
                      (Vector3){ muro[i][2], 0, muro[i][3] }, muro[i][4]);
 
     // antorcha ESTATICA de esquina: se hornea 1 vez, coste por frame cero
+    if (neon) // FASE 3: el tubo de neon del techo (F8 lo conmuta en vivo)
+        idNeon = RL3D_AddAreaLight((Vector3){ -6.0f, 3.7f, -5.5f },
+                                   (Vector3){ 6.0f, 3.7f, -5.5f }, 4.5f,
+                                   (Color){ 90, 220, 255, 255 }, 0.9f, 0.0f);
     idTorch = RL3D_AddTorch(TORCH_POS, 5.0f, (Color){ 255, 150, 50, 255 }, 0.9f, 0.0f);
     RL3D_SetStatic(idTorch, true);
     RL3D_BakeStatics(); // hornea suelo + paredes (llamar tras crear todo)
@@ -299,11 +305,12 @@ int main(int argc, char **argv)
     tl.visible = !quiet; // --quiet: sin panel (capturas de oro deterministas)
     tl.unlocked = 1; // vsync manda (F2 pone cap de 60)
     snprintf(tl.extra[0], 160, "roja+azul (sombras de color) + horneada + anclada | F1");
-    snprintf(tl.help, 160, "F4 glow | F5 budget | F6 sala | F7 carga 60 luces");
+    snprintf(tl.help, 160, "F4 glow | F5 budget | F6 sala | F7 carga | F8 neon");
 
     Color col = { 255, 255, 255, 255 };
     int prevFase = -1, prevSmooth = 1;
     int budgetOn = (bFull >= 0); // F5
+    int neonKey = neon; // F8: 0/1
     int roomKey = (roomSel == 0) ? 1 : (roomSel == 1 ? 2 : 0); // F6: 0 -/1 O/2 E
     int f = 0;
     while (!WindowShouldClose()) {
@@ -356,6 +363,17 @@ int main(int argc, char **argv)
             if (budgetOn) RL3D_SetLightBudget(8, 8);
             else RL3D_SetLightBudget(RL_MAX_LIGHTS, 0);
         }
+        if (IsKeyPressed(KEY_F8)) {
+            neonKey = !neonKey;
+            if (neonKey && idNeon < 0)
+                idNeon = RL3D_AddAreaLight((Vector3){ -6.0f, 3.7f, -5.5f },
+                                           (Vector3){ 6.0f, 3.7f, -5.5f }, 4.5f,
+                                           (Color){ 90, 220, 255, 255 }, 0.9f, 0.0f);
+            else if (!neonKey && idNeon >= 0) {
+                RL3D_RemoveLight(idNeon);
+                idNeon = -1;
+            }
+        }
         if (IsKeyPressed(KEY_F6)) {
             roomKey = (roomKey + 1) % 3; // 0 sin sala, 1 oeste, 2 este
             if (roomKey == 1) RL3D_Room(-13.0f, -11.0f, 0.0f, 11.0f);
@@ -402,6 +420,11 @@ int main(int argc, char **argv)
                 if (!noglows)
                     RL3D_ApplyGlows(cam); // neon por capas aditivas
                 draw_emisor(t, col);
+                if (neonKey) { // el tubo de neon se ve (FASE 3)
+                    Vector3 na = { -6.0f, 3.7f, -5.5f }, nb = { 6.0f, 3.7f, -5.5f };
+                    DrawCylinderEx(na, nb, 0.09f, 0.09f, 8,
+                                   (Color){ 190, 240, 255, 255 });
+                }
             EndMode3D();
             float cpuMs = (float)(GetTime() - t0c) * 1000.0f;
             RL3DFrameStats st;
@@ -423,13 +446,14 @@ int main(int argc, char **argv)
             snprintf(tl.extra[3], 160,
                      "resto (GPU+vsync): %.2f ms", frameMs - cpuMs);
             snprintf(tl.extra[4], 160,
-                     "F4 glow:%s  F5 bud:%s  F6 sala:%s  F7 luz:%s",
+                     "F4 glow:%s F5 bud:%s F6 sala:%s F7 luz:%s F8 neon:%s",
                      noglows ? "OFF" : "ON", budgetOn ? "8+8" : "off",
                      roomKey == 1 ? "O" : (roomKey == 2 ? "E" : "-"),
-                     nExtraIds ? "60" : "off");
+                     nExtraIds ? "60" : "off", neonKey ? "ON" : "off");
             RLT_Update(&tl, 1, cells);
-            DrawText(RLIGHT_VERSION, W - MeasureText(RLIGHT_VERSION, 16) - 12,
-                     H - 24, 16, (Color){ 210, 210, 210, 255 });
+            if (!quiet) // la version en pantalla ensucia las capturas de oro
+                DrawText(RLIGHT_VERSION, W - MeasureText(RLIGHT_VERSION, 16) - 12,
+                         H - 24, 16, (Color){ 210, 210, 210, 255 });
         EndDrawing();
 
         f++;

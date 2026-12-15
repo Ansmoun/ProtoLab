@@ -332,6 +332,33 @@ CPU de paredes), `glow` (billboards), `vertex` (vertex light acumulado).
    por píxel contra `tests/golden/*.png`. Ninguna optimización entra si
    cambia la salida visual.
 
+## 5k. Luces de área — la forma sin el coste de la forma (FASE 3)
+
+`RL3D_AddAreaLight(a, b, r, color, intensidad, flicker)`: el segmento `a-b`
+emite. La misma rejilla que RECIBE luz invierte su papel y EMITE: un solo
+pase de splat con origen extendido (distancia celda→segmento, `t` clampeado
+a [0,1]), NO un bucle de N luces — la técnica retro (Quake: *area lights se
+aproximan con la propia rejilla*).
+
+**Contrato de coste (medido, sandbox, escena base):**
+
+| Concepto | Número |
+|---|---|
+| Splat del neón (12 unidades, r=4.5) | +0.13 ms sobre el base (0.40→0.53) |
+| Mismo brillo con 20 luces puntuales | ~+0.8 ms (~6× más caro) |
+| Slots del budget | **1** (`full` 4→5), no 20 |
+| Glows | 1-6 billboards a lo largo del tubo |
+| Vertex light | distancia vértice→segmento (arrays `ex/ey/ez` por luz) |
+| Sombras de suelo del área | **NO** (fase 4); `shadowF` sin memset extra |
+| Charco vertical en muros | **NO** (vía de luz puntual); los muros reciben por vertex light |
+
+Detalles sellados: el bbox del splat es la CÁPSULA (A,B ± r); el LOS muestrea
+K puntos a lo largo del segmento (K = clamp(len/(0.75r)+1, 1, 8), unión de
+visibilidad, bbox extendido — el neón detrás de un pilar se apaga igual que
+una farola); el budget ordena por el punto medio del segmento; las estáticas
+horneadas aceptan área (hornear un neón = coste 0/frame). Color emisivo por
+celda (lava abigarrada): fase posterior, horneado en load-time.
+
 ## 6. Presupuesto de coste (objetivo: muy muy ligero)
 
 | Operación | Coste |

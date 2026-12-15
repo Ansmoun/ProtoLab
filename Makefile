@@ -29,10 +29,10 @@ $(BUILD)/rlight2d.o: src/rlight2d.c src/rlight2d.h src/rlight_core.h | $(BUILD)
 $(BUILD)/rlight3d.o: src/rlight3d.c src/rlight3d.h src/rlight_core.h | $(BUILD)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
-$(BUILD)/demo2d.o: demo/demo2d.c | $(BUILD)
+$(BUILD)/demo2d.o: demo/demo2d.c src/rlight2d.h src/rlight_core.h | $(BUILD)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
-$(BUILD)/demo3d.o: demo/demo3d.c | $(BUILD)
+$(BUILD)/demo3d.o: demo/demo3d.c src/rlight3d.h src/rlight_core.h | $(BUILD)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
 $(BUILD)/demo2d: $(BUILD)/demo2d.o $(BUILD)/rlight2d.o $(CORE)

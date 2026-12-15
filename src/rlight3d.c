@@ -149,6 +149,9 @@ static void budget_frame(void)
         RLLight *l = &lights[i];
         if (!l->active || l->isStatic) { lodMode[i] = RL_LOD_FULL; continue; }
         Vector3 p = light_pos(l);
+        if (l->type == RL_LIGHT_AREA) // FASE 3: 1 luz en el budget (centro del segmento)
+            p = (Vector3){ (p.x + l->ex) * 0.5f, (p.y + l->ey) * 0.5f,
+                           (p.z + l->ez) * 0.5f };
         float dx = p.x - rcv.x, dy = p.y - rcv.y, dz = p.z - rcv.z;
         float d = dx * dx + dy * dy + dz * dz;
         // insertion sort en arreglo fijo (las luces vivas quedan ordenadas)
@@ -407,6 +410,27 @@ int RL3D_AddLight(Vector3 pos, float radius, Color color, float intensity)
     return RL3D_AddTorch(pos, radius, color, intensity, 0.0f);
 }
 
+// FASE 3 — luz de AREA: el segmento A-B EMITE luz (neon de techo, tira LED,
+// lava). Propaga como UN solo splat con origen extendido (distancia
+// celda->segmento: la forma emerge, banda y no circulo) y cuenta como UNA
+// luz en el budget. Sin sombras de suelo por ahora (fase 4).
+int RL3D_AddAreaLight(Vector3 a, Vector3 b, float radius, Color color,
+                      float intensity, float flicker)
+{
+    lightsDirty++;
+    int id = find_free();
+    if (id < 0) return -1;
+    lights[id] = (RLLight){
+        .active = true, .x = a.x, .y = a.y, .z = a.z,
+        .ex = b.x, .ey = b.y, .ez = b.z,
+        .radius = radius, .color = color, .intensity = intensity,
+        .flicker = flicker, .flickerSpeed = 3.0f, .seed = (float)(id * 17),
+        .type = RL_LIGHT_AREA, .blocked = true, .owner = -1,
+        .dirx = 1.0f, .diry = 0.0f, .aperture = 0.5f
+    };
+    return id;
+}
+
 int RL3D_AddTorch(Vector3 pos, float radius, Color color, float intensity, float flicker)
 {
     lightsDirty++;
@@ -547,6 +571,11 @@ void RL3D_BakeStatics(void)
             .color = l->color, .intensity = l->intensity, // horneado neutro: sin estilo ni flicker
             .ignoreOcc = !l->blocked, .selfR = l->selfR / cellSize,
         };
+        if (l->type == RL_LIGHT_AREA) { // FASE 3: hornear la banda entera
+            si.area = 1;
+            si.ex = (l->ex - minX) / cellSize - 0.5f;
+            si.ey = (l->ez - minZ) / cellSize - 0.5f;
+        }
         RLC_Splat(&grid, &si);
     }
     memcpy(stLevel, grid.level, n);
@@ -586,8 +615,15 @@ static int room_cells(const RLLight *l, float rc, int *ax, int *ay, int *bx, int
 {
     float cx = (l->x - minX) / cellSize - 0.5f;
     float cy = (l->z - minZ) / cellSize - 0.5f;
-    int lx0 = (int)(cx - rc), lx1 = (int)(cx + rc) + 1;
-    int ly0 = (int)(cy - rc), ly1 = (int)(cy + rc) + 1;
+    float ex = cx, ey = cy;
+    if (l->type == RL_LIGHT_AREA) { // la capsula cubre el segmento entero
+        ex = (l->ex - minX) / cellSize - 0.5f;
+        ey = (l->ez - minZ) / cellSize - 0.5f;
+    }
+    float mx0 = (cx < ex) ? cx : ex, mx1 = (cx > ex) ? cx : ex;
+    float my0 = (cy < ey) ? cy : ey, my1 = (cy > ey) ? cy : ey;
+    int lx0 = (int)(mx0 - rc), lx1 = (int)(mx1 + rc) + 1;
+    int ly0 = (int)(my0 - rc), ly1 = (int)(my1 + rc) + 1;
     *ax = 0; *ay = 0; *bx = gw; *by = gh;
     if (roomClip) {
         *ax = (int)((roomX0 - minX) / cellSize);
@@ -596,6 +632,10 @@ static int room_cells(const RLLight *l, float rc, int *ax, int *ay, int *bx, int
         *by = (int)((roomZ1 - minZ) / cellSize) + 1;
         if (lx0 >= *bx || lx1 <= *ax || ly0 >= *by || ly1 <= *ay) return 0;
     }
+    if (*ax < lx0) *ax = lx0;
+    if (*ay < ly0) *ay = ly0;
+    if (*bx > lx1) *bx = lx1;
+    if (*by > ly1) *by = ly1;
     if (*ax < 0) *ax = 0;
     if (*ay < 0) *ay = 0;
     if (*bx > gw) *bx = gw;
@@ -644,19 +684,6 @@ void RL3D_ApplyFloor(void)
         }
         frameStats.splatCells += (bx - ax) * (by - ay);
 
-        double ts = GetTime();
-        // SOMBRAS DE ESTA LUZ (por luz: colores). Memset SOLO en el bbox del
-        // splat: es la unica zona donde RLC_Splat lee shadowF (la raster puede
-        // escribir fuera, esas celdas nadie las lee). HIBRIDO: con bbox grande
-        // un memset unico gana (menos llamadas); con bbox chico, por filas.
-        if ((size_t)(bx - ax) * (by - ay) > (size_t)gw * gh / 2)
-            memset(shadowF, 255, gw * gh);
-        else
-            for (int yy = ay; yy < by; yy++)
-                memset(shadowF + (size_t)yy * gw + ax, 255, (size_t)(bx - ax));
-        raster_floor_shadows(l, eff, lr);
-        frameStats.shadowMs += (float)(GetTime() - ts) * 1000.0f;
-
         RLC_SplatInfo si = {
             .cx = (l->x - minX) / cellSize - 0.5f,
             .cy = (l->z - minZ) / cellSize - 0.5f,
@@ -668,6 +695,30 @@ void RL3D_ApplyFloor(void)
             .shadowF = shadowF,
             .clip = roomClip, .rx0 = ax, .ry0 = ay, .rx1 = bx, .ry1 = by,
         };
+        double ts = GetTime();
+        if (l->type == RL_LIGHT_AREA) {
+            // FASE 3: el emisor de area propaga desde el SEGMENTO con coste
+            // de UN splat y SIN raster de sombras de suelo (fase 4: penumbra
+            // y oclusion de 2o nivel). shadowF NULL: el fill no multiplica.
+            si.area = 1;
+            si.ex = (l->ex - minX) / cellSize - 0.5f;
+            si.ey = (l->ez - minZ) / cellSize - 0.5f;
+            si.shadowF = 0;
+        } else {
+            // SOMBRAS DE ESTA LUZ (por luz: colores). Memset SOLO en el bbox
+            // del splat: es la unica zona donde RLC_Splat lee shadowF (la
+            // raster puede escribir fuera, esas celdas nadie las lee).
+            // HIBRIDO: con bbox grande un memset unico gana (menos llamadas);
+            // con bbox chico, por filas.
+            if ((size_t)(bx - ax) * (by - ay) > (size_t)gw * gh / 2)
+                memset(shadowF, 255, gw * gh);
+            else
+                for (int yy = ay; yy < by; yy++)
+                    memset(shadowF + (size_t)yy * gw + ax, 255, (size_t)(bx - ax));
+            raster_floor_shadows(l, eff, lr);
+        }
+        frameStats.shadowMs += (float)(GetTime() - ts) * 1000.0f;
+
         ts = GetTime();
         RLC_Splat(&grid, &si);
         frameStats.splatMs += (float)(GetTime() - ts) * 1000.0f;
@@ -1269,6 +1320,9 @@ void RL3D_VertexLight(Mesh *mesh, Matrix transform)
     // nada de lo precalculado depende del vertice.
     float effL[RL_MAX_LIGHTS], rcL[RL_MAX_LIGHTS];
     float lxL[RL_MAX_LIGHTS], lyL[RL_MAX_LIGHTS], lzL[RL_MAX_LIGHTS];
+    // FASE 3: por luz de area, el vector del segmento (0 = luz de punto)
+    float sdX[RL_MAX_LIGHTS], sdY[RL_MAX_LIGHTS], sdZ[RL_MAX_LIGHTS];
+    float sdInv[RL_MAX_LIGHTS];
     int crL[RL_MAX_LIGHTS], cgL[RL_MAX_LIGHTS], cbL[RL_MAX_LIGHTS];
     int nl = 0;
     for (int li = 0; li < RL_MAX_LIGHTS; li++) {
@@ -1288,6 +1342,19 @@ void RL3D_VertexLight(Mesh *mesh, Matrix transform)
         effL[nl] = eff;
         rcL[nl] = rc;
         lxL[nl] = lx; lyL[nl] = ly; lzL[nl] = lz;
+        sdX[nl] = sdY[nl] = sdZ[nl] = 0.0f;
+        sdInv[nl] = 0.0f;
+        if (l->type == RL_LIGHT_AREA) { // B sigue al ancla si la hay
+            float bx = l->ex, by = l->ey, bz = l->ez;
+            if (l->anchor) {
+                bx += l->anchorOfs.x;
+                by += l->anchorOfs.y;
+                bz += l->anchorOfs.z;
+            }
+            sdX[nl] = bx - lx; sdY[nl] = by - ly; sdZ[nl] = bz - lz;
+            float l2 = sdX[nl] * sdX[nl] + sdY[nl] * sdY[nl] + sdZ[nl] * sdZ[nl];
+            sdInv[nl] = (l2 > 1e-6f) ? 1.0f / l2 : 0.0f;
+        }
         crL[nl] = l->color.r; cgL[nl] = l->color.g; cbL[nl] = l->color.b;
         nl++;
     }
@@ -1299,7 +1366,15 @@ void RL3D_VertexLight(Mesh *mesh, Matrix transform)
         float accR = 0, accG = 0, accB = 0;
         for (int k = 0; k < nl; k++) {
             float dx = wp.x - lxL[k], dy = wp.y - lyL[k], dz = wp.z - lzL[k];
-            float d2 = dx * dx + dy * dy + dz * dz;
+            float d2;
+            if (sdInv[k] > 0.0f) { // area: distancia vertice->SEGMENTO
+                float tt = (dx * sdX[k] + dy * sdY[k] + dz * sdZ[k]) * sdInv[k];
+                if (tt < 0.0f) tt = 0.0f; else if (tt > 1.0f) tt = 1.0f;
+                float px = dx - sdX[k] * tt, py = dy - sdY[k] * tt, pz = dz - sdZ[k] * tt;
+                d2 = px * px + py * py + pz * pz;
+            } else {
+                d2 = dx * dx + dy * dy + dz * dz;
+            }
             float rc = rcL[k];
             if (d2 >= rc * rc) continue;
             float att = (1.0f - sqrtf(d2) / rc) * effL[k] * RL3D_VLIGHT_GAIN;
@@ -1347,6 +1422,10 @@ void RL3D_ApplyWalls(void)
         for (int li = 0; li < RL_MAX_LIGHTS; li++) {
             RLLight *l = &lights[li];
             if (!l->active || l->isStatic) continue;
+            // FASE 3: el charco vertical de los muros es de PUNTOS; el area
+            // ilumina los muros via vertex light (los muros son meshes). Su
+            // banda en muros vendra con la fase 4.
+            if (l->type == RL_LIGHT_AREA) continue;
             if (lodMode[li] == RL_LOD_GLOW) continue; // FASE 2: solo presencia
             float eff = RLC_Effective(l, t);
             if (eff <= 0.02f) continue;
@@ -1531,17 +1610,36 @@ void RL3D_ApplyGlows(Camera cam)
             if (!l->active) continue;
             float eff = RLC_Effective(l, t);
             if (eff <= 0.01f) continue;
-            Color tint = l->color;
-            // neon por capas aditivas concentricas (bloom retro sin post-proceso)
-            const float capa[3] = { 1.0f, 2.4f, 4.6f };
-            const float alfa[3] = { 1.0f, 0.30f, 0.12f };
-            for (int k = 0; k < 3; k++) {
-                int a = (int)(eff * RL3D_GLOW * alfa[k] * 255.0f);
-                if (a <= 0) continue;
-                tint = l->color;
-                tint.a = (unsigned char)((a > 255) ? 255 : a);
-                DrawBillboard(cam, grad, (Vector3){ l->x, l->y, l->z },
-                              2.0f * RL3D_GLOW_RADIUS * capa[k], tint);
+            // FASE 3: presencia a lo largo del tubo (muestras acotadas:
+            // sigue siendo UNA luz en el budget, solo son unos quads mas)
+            Vector3 gp = { l->x, l->y, l->z };
+            Vector3 gs = { 0, 0, 0 };
+            int gsN = 1;
+            if (l->type == RL_LIGHT_AREA) {
+                gs = (Vector3){ l->ex - l->x, l->ey - l->y, l->ez - l->z };
+                float segLen = sqrtf(gs.x * gs.x + gs.y * gs.y + gs.z * gs.z);
+                gsN = (int)(segLen / (RL3D_GLOW_RADIUS * 2.0f)) + 1;
+                if (gsN > 6) gsN = 6;
+                if (gsN < 1) gsN = 1;
+            }
+            for (int smp = 0; smp < gsN; smp++) {
+                if (gsN > 1) {
+                    float ft = (float)smp / (float)(gsN - 1);
+                    gp = (Vector3){ l->x + gs.x * ft, l->y + gs.y * ft,
+                                    l->z + gs.z * ft };
+                }
+                Color tint = l->color;
+                // neon por capas aditivas concentricas (bloom retro sin post-proceso)
+                const float capa[3] = { 1.0f, 2.4f, 4.6f };
+                const float alfa[3] = { 1.0f, 0.30f, 0.12f };
+                for (int k = 0; k < 3; k++) {
+                    int a = (int)(eff * RL3D_GLOW * alfa[k] * 255.0f);
+                    if (a <= 0) continue;
+                    tint = l->color;
+                    tint.a = (unsigned char)((a > 255) ? 255 : a);
+                    DrawBillboard(cam, grad, gp,
+                                  2.0f * RL3D_GLOW_RADIUS * capa[k], tint);
+                }
             }
         }
     EndBlendMode();

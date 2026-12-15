@@ -434,6 +434,43 @@ base de los tests de oro: `make test-golden` compara por píxel la captura
 contra `tests/golden/*.png` (regenerar con `make golden-update` SOLO en
 cambios visuales intencionales).
 
+### 3.9 Luces de área (FASE 3, v0.9)
+
+```c
+int RL3D_AddAreaLight(Vector3 a, Vector3 b, float radius, Color color,
+                      float intensity, float flicker); // segmento emisor
+```
+
+- **Qué es:** el segmento `a-b` EMITE luz (neón de techo, tira LED, lava).
+  La rejilla del campo resuelve la distancia celda→segmento (proyección con
+  `t` clampeado a [0,1]): el resultado es la FORMA del emisor — una banda
+  bajo el tubo, no un círculo — con la misma caída lineal que una luz
+  puntual. Mover `a` (o borrar y re-crear) mueve el tubo entero.
+- **Coste (el contrato de la fase):** UN solo splat de origen extendido, NO
+  un bucle de N luces. Mide como UNA luz en el budget de la Fase 2 (ocupa
+  1 slot `full`, no N). Medición de aceptación (sandbox, escena base):
+  splat 0.40→0.53 ms con el neón de 12 unidades encendido; una tira
+  equivalente con 20 luces puntuales costaría ~6× más. El vertex light
+  también usa distancia vértice→segmento: los muros y meshes reciben la
+  banda por la vía PS2/GCN, sin código nuevo.
+- **Límites honestos (fase 4):** el área NO rasteriza sombras de suelo ni
+  deja charco vertical en los muros (el charco es la vía de luz puntual; los
+  muros igual reciben por vertex light). No soporta anclaje
+  (`RL3D_Attach`): un neón de techo no se mueve; si necesitas moverlo,
+  `RL3D_Move(id, nueva_pos_a)` desplaza el extremo B con él.
+- **Color emisivo por celda** (lava con zonas naranjas/amarillas): horneado
+  en load-time, fase posterior — documentado, no implementado.
+- **Glows:** la tira emite 1-6 billboards de muestra a lo largo del segmento
+  (según longitud), no uno por unidad.
+- **Demo:** tecla **F8** conmuta el neón del techo en vivo (alta/baja real).
+
+Receta:
+
+```c
+int neon = RL3D_AddAreaLight((Vector3){-6,3.7f,-5.5f}, (Vector3){6,3.7f,-5.5f},
+                             4.5f, (Color){90,220,255,255}, 0.9f, 0.0f);
+```
+
 ## 4. Recetas rápidas
 
 ```c

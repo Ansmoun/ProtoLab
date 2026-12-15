@@ -118,6 +118,8 @@ RL3D_ApplyVeil();           // velo de oscuridad (opcional: con geometria
 
 ![demo 3D](docs/demo3d.png)
 
+![neon de area (F8)](docs/demo3d_neon.png)
+
 ![apagon colectivo](docs/demo3d_apagon.png)
 
 Tuning 3D (defines en rlight3d.h): `RL3D_POOL_GAIN` (fuerza del charco, 3.0),

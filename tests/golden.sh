@@ -59,5 +59,6 @@ check() { # nombre, args del demo...
 
 check galeria
 check budget_lod --lights 60 --budget 8,8 --room 1
+check area_neon --neon
 
 exit $rc

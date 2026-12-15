@@ -129,12 +129,31 @@ void RLC_ClearOcc(RLGrid *g)
 // halo cierra completo sin dilatacion. Los rayos mueren al tocar un oclusor
 // (que queda iluminado en su cara) y NO se dilata: la sombra es absoluta.
 // El borde se suaviza despues con penumbra 3x3, no con filtros.
+// FASE 3 (area): los rayos salen de K puntos muestrados a lo largo del
+// segmento (K acotado: el coste del LOS no escala con celdas) y la vis es la
+// UNION — el oclusor que corta a un tramo del tubo no apaga a los demas.
 static void compute_vis(RLGrid *g, const RLC_SplatInfo *si)
 {
     int x0 = (int)(si->cx - si->r); if (x0 < 0) x0 = 0;
     int y0 = (int)(si->cy - si->r); if (y0 < 0) y0 = 0;
     int x1 = (int)(si->cx + si->r) + 2; if (x1 > g->w) x1 = g->w;
     int y1 = (int)(si->cy + si->r) + 2; if (y1 > g->h) y1 = g->h;
+    float segx = 0.0f, segy = 0.0f, segLen2 = 0.0f;
+    if (si->area) { // bbox que cubre el segmento entero + radio
+        segx = si->ex - si->cx;
+        segy = si->ey - si->cy;
+        segLen2 = segx * segx + segy * segy;
+        int ax0 = (int)(si->ex - si->r), ax1 = (int)(si->ex + si->r) + 2;
+        int ay0 = (int)(si->ey - si->r), ay1 = (int)(si->ey + si->r) + 2;
+        if (ax0 < x0) x0 = ax0;
+        if (ay0 < y0) y0 = ay0;
+        if (ax1 > x1) x1 = ax1;
+        if (ay1 > y1) y1 = ay1;
+        if (x0 < 0) x0 = 0;
+        if (y0 < 0) y0 = 0;
+        if (x1 > g->w) x1 = g->w;
+        if (y1 > g->h) y1 = g->h;
+    }
 
     for (int y = y0; y < y1; y++)
         memset(g->vis + y * g->w + x0, 0, x1 - x0);
@@ -147,6 +166,14 @@ static void compute_vis(RLGrid *g, const RLC_SplatInfo *si)
         a1 = base + ap;
     }
     float arc = a1 - a0;
+
+    // K muestras a lo largo del segmento (separacion ~ 3/4 de radio): la
+    // union de sus rayos cierra el halo del tubo sin abrir el presupuesto.
+    int samples = 1;
+    if (si->area && segLen2 > 1e-6f) {
+        samples = (int)(sqrtf(segLen2) / (si->r * 0.75f)) + 1;
+        if (samples > 8) samples = 8;
+    }
     int rays = (int)(arc * si->r * 1.5f);
     if (rays < 12) rays = 12;
     if (rays > 4096) rays = 4096;
@@ -157,20 +184,24 @@ static void compute_vis(RLGrid *g, const RLC_SplatInfo *si)
 
     float selfR2 = si->selfR * si->selfR;
 
-    for (int ri = 0; ri <= rays; ri++) {
-        float ang = a0 + (a1 - a0) * ((rays > 0) ? (float)ri / rays : 0.0f);
-        float dx = cosf(ang), ddy = sinf(ang);
-        float px = si->cx, py = si->cy;
-        for (int s = 0; s < steps; s++) {
-            px += dx * st;
-            py += ddy * st;
-            int ix = (int)px, iy = (int)py;
-            if (ix < x0 || iy < y0 || ix >= x1 || iy >= y1) break;
-            int i = iy * g->w + ix;
-            g->vis[i] = 1;
-            // el oclusor detiene el rayo, salvo dentro del propio emisor
-            float ex = px - si->cx, ey = py - si->cy;
-            if (g->occ[i] && ex * ex + ey * ey > selfR2) break;
+    for (int smp = 0; smp < samples; smp++) {
+        float ft = (samples > 1) ? (float)smp / (float)(samples - 1) : 0.0f;
+        float ox = si->cx + segx * ft, oy = si->cy + segy * ft;
+        for (int ri = 0; ri <= rays; ri++) {
+            float ang = a0 + (a1 - a0) * ((rays > 0) ? (float)ri / rays : 0.0f);
+            float dx = cosf(ang), ddy = sinf(ang);
+            float px = ox, py = oy;
+            for (int s = 0; s < steps; s++) {
+                px += dx * st;
+                py += ddy * st;
+                int ix = (int)px, iy = (int)py;
+                if (ix < x0 || iy < y0 || ix >= x1 || iy >= y1) break;
+                int i = iy * g->w + ix;
+                g->vis[i] = 1;
+                // el oclusor detiene el rayo, salvo dentro del propio emisor
+                float ex = px - ox, ey = py - oy;
+                if (g->occ[i] && ex * ex + ey * ey > selfR2) break;
+            }
         }
     }
 
@@ -195,6 +226,22 @@ void RLC_Splat(RLGrid *g, const RLC_SplatInfo *si)
     int y0 = (int)(si->cy - si->r); if (y0 < 0) y0 = 0;
     int x1 = (int)(si->cx + si->r) + 1; if (x1 > g->w) x1 = g->w;
     int y1 = (int)(si->cy + si->r) + 1; if (y1 > g->h) y1 = g->h;
+    float segx = 0.0f, segy = 0.0f, segLen2 = 0.0f;
+    if (si->area) { // el bbox cubre el SEGMENTO +- radio (capsula)
+        segx = si->ex - si->cx;
+        segy = si->ey - si->cy;
+        segLen2 = segx * segx + segy * segy;
+        int ax0 = (int)(si->ex - si->r), ax1 = (int)(si->ex + si->r) + 1;
+        int ay0 = (int)(si->ey - si->r), ay1 = (int)(si->ey + si->r) + 1;
+        if (ax0 < x0) x0 = ax0;
+        if (ay0 < y0) y0 = ay0;
+        if (ax1 > x1) x1 = ax1;
+        if (ay1 > y1) y1 = ay1;
+        if (x0 < 0) x0 = 0;
+        if (y0 < 0) y0 = 0;
+        if (x1 > g->w) x1 = g->w;
+        if (y1 > g->h) y1 = g->h;
+    }
     if (si->clip) { // FASE 2: la luz muere en el borde de su sala (O(1))
         if (si->rx0 > x0) x0 = si->rx0;
         if (si->ry0 > y0) y0 = si->ry0;
@@ -203,6 +250,8 @@ void RLC_Splat(RLGrid *g, const RLC_SplatInfo *si)
         if (x0 >= x1 || y0 >= y1) return; // bbox entero fuera de la sala
     }
     float rr = si->r * si->r;
+    float dh2 = si->dy * si->dy; // altura comun del emisor (area)
+    if (si->area && dh2 >= rr) return; // el tubo entero queda fuera de alcance
 
     int useOcc = g->hasOcc && !si->ignoreOcc;
     if (useOcc) compute_vis(g, si);
@@ -210,17 +259,21 @@ void RLC_Splat(RLGrid *g, const RLC_SplatInfo *si)
     for (int y = y0; y < y1; y++) {
         float dcy = (float)y + 0.5f - si->cy;
         int rowi = y * g->w;
-        float dy2 = dcy * dcy + si->dy * si->dy;
+        float dy2 = dcy * dcy + dh2;
         // RETRO (recorte por geometria): si la fila entera cae fuera del
         // disco (dy2 >= rr => d2 = dcx^2 + dy2 >= rr para TODA x), ni un
         // ciclo en ella. Mismas celdas procesadas: salida identica.
-        if (dy2 >= rr) continue;
+        if (!si->area && dy2 >= rr) continue;
         // cuerda del circulo en esta fila (+1 celda de margen: el test d2
         // exacto sigue dentro; el margen solo recorta las esquinas del bbox,
         // que estan siempre fuera del disco)
-        float dm = sqrtf(rr - dy2);
-        int xa = (int)floorf(si->cx - 0.5f - dm) - 1; if (xa < x0) xa = x0;
-        int xb = (int)floorf(si->cx - 0.5f + dm) + 2; if (xb > x1) xb = x1;
+        float dm = 0.0f;
+        int xa = x0, xb = x1;
+        if (!si->area) {
+            dm = sqrtf(rr - dy2);
+            xa = (int)floorf(si->cx - 0.5f - dm) - 1; if (xa < x0) xa = x0;
+            xb = (int)floorf(si->cx - 0.5f + dm) + 2; if (xb > x1) xb = x1;
+        }
         for (int x = xa; x < xb; x++) {
             int i = rowi + x;
             float visf = 1.0f;
@@ -238,8 +291,21 @@ void RLC_Splat(RLGrid *g, const RLC_SplatInfo *si)
                         continue;
                 }
             }
-            float dcx = (float)x + 0.5f - si->cx;
-            float d2 = dcx * dcx + dy2;
+            float d2;
+            if (si->area) { // FASE 3: distancia celda->SEGMENTO en el plano
+                float wx = (float)x + 0.5f - si->cx;
+                float wy = (float)y + 0.5f - si->cy;
+                float tt = 0.0f;
+                if (segLen2 > 1e-6f) {
+                    tt = (wx * segx + wy * segy) / segLen2;
+                    if (tt < 0.0f) tt = 0.0f; else if (tt > 1.0f) tt = 1.0f;
+                }
+                float px = wx - segx * tt, py = wy - segy * tt;
+                d2 = px * px + py * py + dh2;
+            } else {
+                float dcx = (float)x + 0.5f - si->cx;
+                d2 = dcx * dcx + dy2;
+            }
             if (d2 >= rr) continue;
             float v = (1.0f - sqrtf(d2) / si->r) * si->intensity * visf;
             if (si->shadowF) {

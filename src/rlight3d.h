@@ -57,6 +57,11 @@ void RL3D_SetTrail(float persistence); // 0 = sin estela (defecto); 0.9 = larga
 
 int  RL3D_AddLight(Vector3 pos, float radius, Color color, float intensity);
 int  RL3D_AddTorch(Vector3 pos, float radius, Color color, float intensity, float flicker);
+// FASE 3 — luz de AREA: el segmento a-b emite luz (neon de techo, tira LED,
+// lava). Un solo splat de origen extendido (cuesta como UNA luz, no como N)
+// y ocupa 1 slot del budget. Sin sombras de suelo por ahora (fase 4).
+int  RL3D_AddAreaLight(Vector3 a, Vector3 b, float radius, Color color,
+                       float intensity, float flicker);
 void RL3D_RemoveLight(int id);
 void RL3D_ClearLights(void);
 RLLight *RL3D_Get(int id);

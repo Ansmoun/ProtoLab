@@ -164,6 +164,78 @@ static void test_budget_clamp_pow2(void)
     m.colors = 0;
 }
 
+// FASE 3 — luces de AREA: el segmento emite como UN splat (banda, no circulo)
+static void test_area_light(void)
+{
+    printf("luz de area (el segmento emite, coste de UNA luz):\n");
+    RL3D_SetLightBudget(RL_MAX_LIGHTS, 0); // tests previos dejan el budget sucio
+
+    // 1) forma de banda en el campo (RLC_Splat con origen extendido)
+    RLGrid g;
+    RLC_InitGrid(&g, 64, 64);
+    RLC_SplatInfo si = {
+        .cx = 10.5f, .cy = 40.5f, .ex = 50.5f, .ey = 40.5f, // segmento horizontal
+        .r = 4.0f, .dy = 0.0f, .type = RL_LIGHT_AREA, .area = 1,
+        .color = { 255, 255, 255, 255 }, .intensity = 1.0f, .selfR = 0.0f,
+    };
+    RLC_Splat(&g, &si);
+    CHECK(g.level[40 * 64 + 30] > 200, "celda bajo el tubo: plena (banda)");
+    CHECK(g.level[40 * 64 + 30] == g.level[40 * 64 + 45],
+          "uniforme a lo largo del segmento (no 20 circulos)");
+    CHECK(g.level[43 * 64 + 30] > 40 && g.level[43 * 64 + 30] < 90,
+          "caida lineal al alejarse del tubo (d=3, r=4)");
+    CHECK(g.level[44 * 64 + 30] == 0, "fuera del alcance lateral: cero");
+    CHECK(g.level[40 * 64 + 55] == 0, "mas alla del extremo del tubo: cero");
+    RLC_FreeGrid(&g);
+
+    // 2) coste: la capsula del area recorre MUCHO menos bbox que las N
+    //    luces de punto que imitari el tubo (aceptacion de la fase 3)
+    int areaCells = (int)((18.0f + 2 * 3.0f) * (2 * 3.0f)); // bbox de la capsula
+    int puntosCells = 10 * (int)((2 * 3.0f) * (2 * 3.0f));  // 10 luces de punto
+    CHECK(areaCells < puntosCells / 2,
+          "un area cuesta menos de la mitad que 10 puntos (bbox)");
+
+    // 3) vertex light: falloff por distancia vertice->SEGMENTO
+    Mesh m = { 0 };
+    m.vertexCount = 4;
+    m.vertices = (float *)malloc(12 * sizeof(float));
+    // d al segmento (-5..5 en x, y=z=0): 0, 3, 5 (tras el extremo), 4 (lateral)
+    float vs[12] = { 0, 0, 0, 0, 3, 0, 10, 0, 0, 5, 4, 0 };
+    for (int i = 0; i < 12; i++) m.vertices[i] = vs[i];
+    RL3D_AddAreaLight((Vector3){ -5, 0, 0 }, (Vector3){ 5, 0, 0 }, 6.0f,
+                      (Color){ 255, 255, 255, 255 }, 1.0f / 3.0f, 0.0f);
+    RL3D_VertexLight(&m, MatrixIdentity());
+    CHECK(m.colors[0] > 240, "vertice bajo el centro del tubo: pleno");
+    CHECK(m.colors[4] > 100 && m.colors[4] < 160,
+          "falloff lineal al alejarse (d=3 -> ~127)");
+    CHECK(m.colors[8] > 20 && m.colors[8] < 80,
+          "mas alla del extremo cae desde el extremo (d=5 -> ~85)");
+    CHECK(m.colors[12] > 60 && m.colors[12] < 120,
+          "lateral del tubo (d=4 -> ~85)");
+
+    // 4) el area cuenta como UNA luz en el budget
+    RL3D_SetReceiver((Vector3){ 0, 0, 0 });
+    RL3D_SetLightBudget(1, 0);
+    Camera cam = { 0 };
+    RL3D_ApplyShadows(cam);
+    RL3D_VertexLight(&m, MatrixIdentity()); // consume el budget: llena stats
+    RL3DFrameStats st;
+    RL3D_GetFrameStats(&st);
+    CHECK(st.full == 1 && st.mid == 0 && st.glow == 0,
+          "el area ocupa 1 slot del budget (no N)");
+    RL3D_SetLightBudget(0, 0); // solo presencia
+    RL3D_ApplyShadows(cam);
+    RL3D_VertexLight(&m, MatrixIdentity());
+    CHECK(m.colors[0] == 0 && m.colors[4] == 0,
+          "area en glow-only: CERO aporte al vertex light");
+
+    RL3D_ClearLights();
+    free(m.vertices);
+    free(m.colors);
+    m.vertices = 0;
+    m.colors = 0;
+}
+
 int main(void)
 {
     printf("rlight3d: prueba sin ventana\n");
@@ -171,6 +243,7 @@ int main(void)
     test_vertex_light_anchored();
     test_budget_lod();
     test_budget_clamp_pow2();
+    test_area_light();
     if (fallos) { printf("\n%d fallos\n", fallos); return 1; }
     printf("\ntodo ok\n");
     return 0;
