@@ -58,3 +58,13 @@ pendiente declarado (el diseño ya lo admite: es otra vtable).
 
 ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
 Verificacion 1: oraculo 213/213; Tick de 2 peers con 64 fiables en vuelo 0.0002 ms <= 0.05. | Verificacion 2: demo 8/8 fases (0.0004 ms), incluye sesion persistente semilla+comandos a gsave con replay exacto. Relectura API-vs-doc: 24/24 simbolos docados (seccion "API publica completa" anadida). Modulo headless C99 puro por diseno (transporte inyectable).
+
+**U73 (2026-12-15 04:57 UTC)**: receta de fragmentación convertida a código
+VERIFICADO: `make fragmenta` / `make fragmenta-asan` — payloads de 503,
+504 y 1500 bytes troceados a <= 512 (cabecera id/idx/total/len de la capa
+de proyecto), reensamblados byte a byte en orden sobre el canal fiable.
+**37/37 checks**, ASAN/UBSAN limpio. Oráculo intacto: 219/219. Descubrimiento
+de la receta (docado en README): el primer byte del body fiable es del
+protocolo (0 = aplicación, 1/2 = lockstep/eventos internos) — un payload
+que empiece por 1/2 se interpreta mal y se descarta en silencio; la receta
+prefija con 0 (REL_APP).

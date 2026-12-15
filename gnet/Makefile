@@ -18,6 +18,11 @@ $(BUILD):
 $(BUILD)/test_gnet: tests/test_gnet.c src/gnet_core.c src/gnet.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gnet_core.c -o $@ $(LDLIBS)
 
+# Fragmentación de payloads grandes (receta de capa de proyecto sobre el
+# canal fiable). OPCIONAL, fuera del oráculo headless.
+$(BUILD)/test_fragmenta: tests/test_fragmenta.c src/gnet_core.c | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gnet_core.c -o $@ $(LDLIBS)
+
 $(BUILD)/demo_gnet: demo/demo_gnet.c src/gnet_core.c src/gnet.h \
 		$(GSAVE)/gsave_core.c $(GSAVE)/gsave.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(GSAVE) $< src/gnet_core.c \
@@ -26,6 +31,15 @@ $(BUILD)/demo_gnet: demo/demo_gnet.c src/gnet_core.c src/gnet.h \
 # Oráculo: nada entra a main sin esta suite en verde.
 test: $(BUILD)/test_gnet
 	$(BUILD)/test_gnet
+
+fragmenta: $(BUILD)/test_fragmenta
+	$(BUILD)/test_fragmenta
+
+fragmenta-asan:
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+		tests/test_fragmenta.c src/gnet_core.c \
+		-o $(BUILD)/test_fragmenta_asan $(LDLIBS)
+	$(BUILD)/test_fragmenta_asan
 
 demo: $(BUILD)/demo_gnet
 	$(BUILD)/demo_gnet
@@ -38,4 +52,4 @@ asan:
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all test demo asan clean
+.PHONY: all test fragmenta fragmenta-asan demo asan clean

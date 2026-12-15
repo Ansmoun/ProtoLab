@@ -97,5 +97,9 @@ frame). Integridad por CRC, no seguridad: sin encriptación ni firma (tarea
 de la capa del proyecto). Transporte socket/NAT/descubrimiento de peers:
 tarea del proyecto vía `GNET_SetTransport` (la vtable no toca el núcleo).
 Mensajes de hasta `maxMsg` bytes (0 = 512): payloads mayores se fragmentan
-en la capa del proyecto. Loopback simétrico por defecto; un transporte de
-verdad necesita su propia cola de sockets. Detalles: docs/MOTOR.md.
+en la capa del proyecto (`make fragmenta` lo verifica; OJO: el PRIMER byte
+del body fiable es del protocolo — `0` = aplicación, `1`/`2` = lockstep/
+eventos internos; un payload de aplicación que empiece por 1 o 2 se
+interpreta mal. Prefija siempre con 0). Loopback simétrico por defecto; un
+transporte de verdad necesita su propia cola de sockets. Detalles:
+docs/MOTOR.md.
