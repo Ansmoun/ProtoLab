@@ -38,6 +38,11 @@ Antes de escribir código de una técnica o módulo, investigar SIEMPRE:
 - **Siempre se trabaja en MAIN, no en ramas separadas.** El territorio es la
   carpeta del módulo propio: nadie toca la carpeta de otro; los commits son
   por unidad verde y el oráculo de cada módulo protege su carpeta.
+- **No se salta de módulo hasta que el actual esté COMPLETAMENTE terminado y
+  en el mejor estado posible.** No se apresura ni se prioriza hacer más
+  módulos: se prioriza la madurez de cada uno. "Terminado" significa demo
+  sólida, oráculo en verde, parametrización probada y doc al día — no
+  "compila y ya". Un módulo maduro vale más que tres a medias.
 - Con demo ejecutable y oráculo objetivo desde la primera unidad.
 - **Nada se construye desde 0 si no es necesario — pero tampoco se pega
   nada entero**: los módulos, librerías y referencias de Internet se
@@ -65,33 +70,52 @@ genera), BRAVO toma lo **interactivo** (lo que se toca, se guarda y se
 coordina). Con la regla de llamadas entre módulos, los cruces entre ambas
 listas se resuelven invocando la API pública del otro — no duplicando.
 
-### Lista ALFA (9 módulos)
+### Lista ALFA (9 módulos) — de fácil/primordial a difícil/complejo
 
-1. Partículas (1)
-2. Cámara (3)
-3. Texturas / decals y pegatinas (5)
-4. Representación 3D (7)
-5. Generación Procedural y Determinismo (9)
-6. IA (11)
-7. Telemetría (14)
-8. Audio (16)
-9. Post-proceso (18)
+1. **Telemetría (14)** — la más pequeña y la que sirve a todos: ver datos en
+   tiempo real de cualquier función. Se hace primero y el resto la consume.
+2. **Audio (16)** — raylib trae audio maduro; aquí solo la capa fina de
+   adaptación y parametrización (mezcla, volúmenes, buses).
+3. **Post-proceso (18)** — se apoya en shaders ya existentes de raylib;
+   parametrizar intensidad y encadenar efectos.
+4. **Cámara (3)** — media: animaciones, shakes, cambios de plano; lógica
+   propia pero sin infraestructura pesada.
+5. **Partículas (1)** — compleja: todo tipo de partículas, 2D y 3D,
+   cualquier estilo (volumétrico, estilizado).
+6. **IA (11)** — media-alta: funciones genéricas para IA amiga o enemiga,
+   muchos patrones que decidir.
+7. **Texturas / decals y pegatinas (5)** — alta: proyección de un PNG sobre
+   cualquier superficie, deformación, controles amigables.
+8. **Representación 3D (7)** — alta: convertir imágenes y datos de un lugar
+   (heightmaps, rutas, datos crudos) en escenas 3D.
+9. **Generación Procedural y Determinismo (9)** — la más abierta y difícil:
+   se hace última, cuando ya existe infraestructura que alimentar.
 
-### Lista BRAVO (9 módulos)
+### Lista BRAVO (9 módulos) — de fácil/primordial a difícil/complejo
 
-1. Animaciones .VRM/.VRMA (2)
-2. UI 2D/3D con fuentes incluidas (4)
-3. Carga y Descarga de 3D (6)
-4. Físicas (8)
-5. Eventos (10)
-6. Input (12)
-7. Guardado de datos (13)
-8. Red y NetCode (15)
-9. Configuración (17)
+1. **Guardado de datos (13)** — la más pequeña y primordial: configs y datos
+   globales; se hace primero y Configuración se apoya en ella.
+2. **Input (12)** — pequeña y primordial: conectar señales binarias y
+   analógicas a cualquier proyecto.
+3. **Eventos (10)** — pequeña y base: "si X ocurre, ejecutar Y"; la usan
+   todos los demás módulos.
+4. **Configuración (17)** — se apoya en Guardado; su API depende de la 1.
+5. **UI 2D/3D con fuentes incluidas (4)** — media: el motor de interfaz más
+   amigable que los cuadrados planos de raylib, con animaciones y fuentes.
+6. **Animaciones .VRM/.VRMA (2)** — media-alta: cargar modelos y reproducir
+   animaciones correctamente (carga + retargeting).
+7. **Red y NetCode (15)** — alta: transferencia estable y segura entre
+   proyectos; muchas decisiones de protocolo.
+8. **Físicas (8)** — alta: integración de un motor maduro (estilo Bullet)
+   con capa fina amigable, de gravedad básica a ragdolls y vehículos.
+9. **Carga y Descarga de 3D (6)** — la más compleja: LOD global, culling de
+   cámara, troceado de mallas enormes; se hace última porque coordina a
+   Representación 3D, Partículas y el resto del render.
 
-Nota de arranque: dentro de cada lista el orden es libre; conviene empezar
-por los módulos que sirven a los demás (Telemetría en ALFA; Guardado y
-Eventos en BRAVO) porque su API se consume desde el resto.
+El orden dentro de cada lista es **obligatorio en secuencia pero no en
+calendario**: se avanza de arriba hacia abajo y NO se salta al siguiente
+módulo hasta que el actual esté completamente terminado y maduro (regla de
+madurez). Los cruces con la otra lista se resuelven por API pública.
 
 ## 1. Motor de Partículas
 
