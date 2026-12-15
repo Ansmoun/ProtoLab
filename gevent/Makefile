@@ -1,0 +1,34 @@
+# gevent — ProtoLab módulo 10: Motor de Eventos
+#
+# C99 puro: el núcleo y el oráculo NO dependen de raylib ni de otros módulos.
+# La demo demuestra la integración con ginput (módulo 12) por API pública.
+
+CC       ?= cc
+CFLAGS   ?= -O2 -std=c99 -Wall -Wextra
+
+GINPUT_DIR = ../ginput/src
+
+BUILD = build
+
+all: $(BUILD)/test_gevent $(BUILD)/demo_eventos
+
+$(BUILD):
+	mkdir -p $(BUILD)
+
+$(BUILD)/test_gevent: tests/test_gevent.c src/gevent_core.c src/gevent.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gevent_core.c -o $@
+
+$(BUILD)/demo_eventos: demo/demo_eventos.c src/gevent_core.c $(GINPUT_DIR)/ginput_core.c | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -I$(GINPUT_DIR) $< src/gevent_core.c $(GINPUT_DIR)/ginput_core.c -o $@
+
+# Oráculo: nada entra a main sin esta suite en verde.
+test: $(BUILD)/test_gevent
+	$(BUILD)/test_gevent
+
+demo: $(BUILD)/demo_eventos
+	$(BUILD)/demo_eventos
+
+clean:
+	rm -rf $(BUILD)
+
+.PHONY: all test demo clean

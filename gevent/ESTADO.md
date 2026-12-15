@@ -1,0 +1,51 @@
+# ESTADO — ProtoLab/gevent (módulo 10, Eventos)
+
+## v0.1.0 — primera unidad verde (2026-12-15)
+
+**Qué es**: bus de eventos con contrato de temporización — "ocurre" (Emit,
+O(1) a cola fija) y "se ejecuta" (GEV_Tick en UN punto fijo del frame) son
+momentos distintos. Prioridad descendente + FIFO (determinista), once,
+cooldown por suscriptor con reloj inyectado, desconexión segura en mitad de
+despacho, re-entrada acotada (EmitNow con profundidad parametrizable),
+presupuesto por tick. Todo con presupuestos fijos de la era (cola y
+suscripciones pre-reservadas en Init, desborde = error explícito).
+
+**Los dos mundos**: fusión documentada ANTES de programar en docs/MOTOR.md
+(event buses/FSM/debounce modernos × triggers de Doom/Quake, scripting con
+presupuesto fijo, colas de tamaño fijo de la era). Descartes con porqué:
+hilos/locks, payloads reflexivos, FSM integrada, persistencia de colas.
+
+**Evidencia**:
+- Oráculo: **48/48 checks**. Orden A→B→C→Z verificado (prioridad 10,5,5,1
+  con FIFO a igualdad); cola fija maxQueue=4 → 6 emisiones = 4 en cola +
+  `GEV_ERR_FULL` explícito; presupuesto maxPerTick=2 → 2 despachos por tick;
+  once exacto (5 emisiones, 1 disparo); cooldown: 3 emisiones a 0/50/110 ms
+  → 2 disparos + skipped contado; Off en mitad de despacho → pase limpio
+  ("C", sin B); cadena de re-emisión → un paso por tick (3 ticks, 3 pasos);
+  EmitNow con profundidad 1 → el anidado pasa a cola; payload opaco;
+  errores explícitos (ARG/NOT_FOUND/STATE).
+- Demo: **7/7 fases** con integración ginput (12) por API pública:
+  Pressed("saltar") → Emit("salto") → sonido/partículas/puntaje en orden,
+  1 salto → 1 ejecución de cada sistema.
+- **Coste medido**: Emit+Tick medio con 32 suscriptores = **0.0015 ms**
+  (restricción declarada ≤ 0.05 ms: 33× de margen).
+
+**Correcciones durante la unidad (medir antes de creer)**:
+- BUG REAL del primer núcleo encontrado por el oráculo: el despacho
+  re-seleccionaba al mismo suscriptor infinitamente (bucle colgado) — fix:
+  marca por mensaje (`lastMsg`), un suscriptor dispara UNA vez por mensaje.
+- BUG REAL de diseño: el Tick procesaba también lo encolado DURANTE el
+  tick → las cadenas corrían enteras en un frame. Fix: presupuesto congelado
+  al entrar (un paso por frame, determinista — camino de Doom).
+- El cooldown no actúa con la cola vacía (no hay despacho que saltar):
+  documentado en el test con la secuencia correcta.
+
+**Dependencias**: núcleo = NINGUNA (C99 puro). La demo demuestra la
+integración con ginput (12) por API pública — el núcleo no la necesita.
+Diseñado PARA ser consumido: Input (12) le da los bordes; FSMs/IA del
+consumidor se alimentan de estos eventos; Red (15) exige el determinismo.
+
+**Siguiente**: según el reloj y el orden obligatorio de BRAVO —
+**Configuración (17)**, que se apoya en Guardado (13) ya maduro.
+
+**Bloqueos**: ninguno.
