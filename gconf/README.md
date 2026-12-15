@@ -77,3 +77,24 @@ está en "En 10 líneas". Resto de la superficie (referencia canónica:
 | `GC_Type` | tipo declarado del ajuste (introspección del schema) |
 | `GC_SetFloat` / `GC_SetBool` / `GC_SetStr` | escritura de sesión con validación y mode (clamp/strict); `Str` copia hasta `GC_MAX_STR` |
 | `GC_GetFloat` / `GC_GetBool` | lectura O(1) del valor vigente con defecto por llamada |
+
+## Garantías (verificadas por el oráculo)
+
+El schema es la LEY: leer o escribir un ajuste no declarado es error
+explícito (`GC_ERR_NOT_FOUND`), nunca silencio. Validación en la frontera
+con modo parametrizable (clamp satura; strict rechaza). Tres capas de
+autoridad (default del schema ← override ← sesión) y reset que vuelve a
+fábrica sin overrides fantasma (`GC_Reset`/`GC_ResetAll`). Hot-reload
+explícito con callbacks al aplicar. INI tolerante: línea inválida o clave
+desconocida se SALTA con conteo (`badLines`/`unknown` en stats), nunca
+aborta el archivo. Overrides binarios compactos solo con lo no-default.
+Lectura O(1) por id. Coste: 64 ajustes, INI dump+reload 0.0267 ms, binario
+0.0169 ms. ASAN+UBSAN limpio (U58).
+
+## Límites honestos (v0.1)
+
+Strings de hasta 63 bytes (`GC_MAX_STR`); sin tipos anidados, listas ni
+structs (un ajuste = un escalar). Sin persistencia propia: gsave (13) ya da
+atomicidad, CRC y espejo — no se duplica. INI plano sin secciones
+(clave = valor). Un solo hilo, un solo bus (singleton como todo el
+laboratorio). Detalles: docs/MOTOR.md.

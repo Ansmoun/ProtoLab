@@ -91,3 +91,22 @@ Tick → GetLocal/GetWorld) está en "En 10 líneas". Resto de la superficie
 | `GAN_SamplerActive` / `GAN_SamplerTime` | estado y tiempo del sampler |
 | `GAN_QuatNlerp` / `GAN_QuatMul` / `GAN_QuatRotate` | matemática de quaternions pública del núcleo |
 | `GAN_GetError` | último error (para ids -1) |
+
+## Garantías (verificadas por el oráculo)
+
+Esqueleto por huesos con rol humanoid canónico VRM; clips por canales
+(T/R/S) con keyframes copiados a la arena (cero punteros externos);
+muestreo con nlerp/lerp y clamp a extremos; cross-fade con pesos
+normalizados entre 2 samplers; composición de pose mundial en UNA pasada
+(padres primero); LOD de esqueleto parametrizable (completo / sin dedos /
+solo núcleo). Lector .VRM/.VRMA con oráculo propio (26 checks). Cero malloc
+tras Init. Coste: 30 huesos, 2 samplers x 30 pistas = 0.0039 ms
+(contrato <= 0.05). ASAN+UBSAN limpio (U58).
+
+## Límites honestos (v0.1)
+
+nlerp, no slerp (la era pagaba nlerp; visualmente suficiente a 30-60 Hz
+para ángulos pequeños). Cross-fade global (sin máscaras parciales por
+hueso). Sin IK ni root motion: la pose es local; el desplazamiento del
+personaje lo integra el juego. Solo humanoid VRM mapeado; esqueletos
+personalizados = `GAN_H_NONE` con nombres propios. Detalles: docs/MOTOR.md.

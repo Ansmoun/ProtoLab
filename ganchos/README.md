@@ -94,3 +94,22 @@ la superficie (referencia canónica: `src/ganchos.h`):
 | `GA_QuatFromAxisAngle` / `GA_QuatMul` / `GA_QuatRotate` | matemática de quaternions pública del núcleo 3D |
 | `GA_QuatFromZRot` / `GA_QuatToZRot` | puente 2D: rotación Z ↔ quat |
 | `GA_GetError` | último error (para ids -1 de Define/Attach) |
+
+## Garantías (verificadas por el oráculo)
+
+UNA pasada por frame O(n+m): anclas en orden de declaración (padres
+primero) y acoplamientos después; cero malloc tras Init. Rígido exacto o
+smooth con damp exponencial parametrizable; slots múltiples por ancla;
+compensación de escala del padre parametrizable (anti-skew). El mismo
+núcleo vec3/quat alimenta la salida 2D (proyección plana, rotación Z) y la
+3D. Consultas O(1) del resultado cacheado. Coste: 128 anclas en cadena +
+128 acoplamientos = 0.0049 ms (contrato <= 0.05). ASAN+UBSAN limpio (U58).
+
+## Límites honestos (v0.1)
+
+Solo jerarquía de transformadas: sin física de eslabones (una cadena que
+cuelga es gphys 8 + ganchos). Smooth de primer orden (damp exponencial; sin
+muelles subamortiguados). Los padres se declaran ANTES que los hijos: por
+construcción no hay ciclos, pero mover un hospedador no reordena la
+declaración. Quaternions asume unitarios (las matemáticas públicas no
+normalizan). Detalles: docs/MOTOR.md.

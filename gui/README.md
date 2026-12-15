@@ -104,3 +104,25 @@ está en "En 10 líneas". Resto de la superficie (referencia canónica:
 | `GUI_Canvas3DUnproject` | inversa del canvas 3D: mundo → px del canvas |
 | `GUI_LocMissing` | claves ausentes en el último tick de consulta de localización |
 | `GUI_GetError` | último error (para ids -1 de Define) |
+
+## Garantías (verificadas por el oráculo)
+
+Layout resoluble en UNA pasada (anclas + pivote + offset relativo al padre,
+raíces contra el viewport); hit-testing puro con estilo inmediato por
+encima; 9-slice y atlas como matemática de rects; texto con métricas
+inyectables (medir/parte/alinea, sin renderizar); easing polinómico y
+exponencial (la era no pagaba splines por botón); transición de planos con
+perspectiva falsa (camino PS2); pila de recortes con intersección; canvas
+3D proyectable y su inversa; localización por tablas con cambio de locale
+en caliente y fallback al defecto. Cero malloc tras Init. Coste: Resolve de
+256 widgets 0.0004 ms (<= 0.05), WrapText de 512 chars 0.0004 ms (<= 0.02).
+ASAN+UBSAN limpio (U58).
+
+## Límites honestos (v0.1)
+
+No renderiza: entrega rects/métricas/clip; pintar es capa raylib del
+proyecto. Una fuente activa a la vez (`GUI_SetFont` global). Sin widgets
+compuestos (lista, tabla, scroll virtual: se componen con la jerarquía).
+WrapText por palabras: sin medición por glifo ni kerning. Las cadenas de
+localización viven en una arena fija (no crecen tras Init). Detalles:
+docs/MOTOR.md.

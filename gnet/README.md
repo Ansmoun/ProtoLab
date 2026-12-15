@@ -74,3 +74,28 @@ está en "En 10 líneas". Resto de la superficie (referencia canónica:
 | `GNET_ReceiveEvent` | poll de eventos fiables con `eventId` (en orden, retransmitidos) |
 | `GNET_LockstepSeed` / `GNET_LockstepRecorded` | semilla de la sesión y comandos grabados (replay con gsave) |
 | `GNET_LockstepCmdAt` | comando grabado i-ésimo (jugador, bytes, len) para el replay |
+
+## Garantías (verificadas por el oráculo)
+
+FIABILIDAD: canal fiable-ordenado con ACK por ticks y retransmisión con
+jitter determinista por seq (sin resonancia de pérdidas); canal rápido
+"último gana" con contrapresión; eventos fiables (kind=2) retransmitidos y
+EN ORDEN. INTEGRIDAD: CRC en cada datagrama; corrupto = descartado con
+conteo. RECONEXIÓN: `WireCut`/`WireRestore` — los fiables pendientes se
+retransmiten solos cuando el cable vuelve; `LinkUp` detecta el peer
+muerto. DETERMINISMO: lockstep semilla+comandos con input delay (GGPO) y
+PRNG xorshift32 de sesión; la sesión grabada (seed + comandos en orden) da
+replay EXACTO vía gsave. Cable de defectos DETERMINISTAS (latencia,
+pérdida cada N, corrupción cada N: el oráculo reproduce cada pérdida).
+Coste: tick de 2 peers con 64 fiables en vuelo 0.0002 ms (<= 0.05).
+ASAN+UBSAN limpio, sin fugas (U3/U58).
+
+## Límites honestos (v0.1)
+
+Sin hilos: el tiempo es el tick del juego (`GNET_PeerTick`, una llamada por
+frame). Integridad por CRC, no seguridad: sin encriptación ni firma (tarea
+de la capa del proyecto). Transporte socket/NAT/descubrimiento de peers:
+tarea del proyecto vía `GNET_SetTransport` (la vtable no toca el núcleo).
+Mensajes de hasta `maxMsg` bytes (0 = 512): payloads mayores se fragmentan
+en la capa del proyecto. Loopback simétrico por defecto; un transporte de
+verdad necesita su propia cola de sockets. Detalles: docs/MOTOR.md.
