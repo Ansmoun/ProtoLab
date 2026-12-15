@@ -1,0 +1,101 @@
+# MOTOR.md — gphys (módulo 8): Motor de Físicas
+
+## 1. Qué ES aquí
+
+Un motor de físicas con **coherencia manda sobre realismo**: cuerpos
+estáticos, cinemáticos y dinámicos; integración con paso fijo + substepping;
+colisiones con resolución de impulsos parametrizable (restitución, fricción);
+broadphase con presupuestos; raycast para disparos; todo determinista (misma
+secuencia de ticks = mismo estado, requisito del ecosistema: gnet graba
+sesiones y el replay DEBE reproducir la física). C99 puro, sin raylib en el
+núcleo; la capa fina de raylib se construye encima, no dentro. Núcleo único
+de simetría 2D/3D: el solver de impulsos es dimensionalmente neutro (vectores
+de N componentes); las formas concretas (círculo/AABB 2D, esfera/AABB 3D) son
+la capa fina del mismo motor.
+
+## 2. Mundo moderno — motores maduros
+
+- **Box2D (Erin Catto):** el orden secuencial del solver importa; la
+  integración semi-implícita de Euler (velocidad primero, posición después)
+  es MÁS estable que la explícita para gravedad+suelo; el Baumgarte
+  stabilization (sesgo posicional fraccionado por iteración) evita el
+  hundimiento sin separación posicional violenta. Warm starting (reusar el
+  impulso del frame anterior) — se descarta en v1: complica el determinismo
+  entre replays con distinto orden de creación.
+- **Bullet/Jolt:** broadphase (AABB tree / grid) ANTES de narrowphase;
+  substepping parametrizable (fixed dt interno, el frame real se trocea);
+  capas/máscaras de colisión como filtro barato antes de cualquier test.
+- **Randy Gaul / Impulse Engine (tutorial canónico):** un solver de impulsos
+  secuencial con clipping es suficiente para juegos; la iteración (8-10) es
+  un parámetro de calidad, no una constante sagrada.
+
+Se toma: semi-implícito Euler, solver de impulsos secuencial iterado,
+substepping, broadphase→narrowphase, capas de colisión, restitución y
+fricción combinadas por regla simple (min/max).
+
+## 3. Mundo de época — hardware limitado
+
+- **Doom/Build (90s):** la "física" era coherente sin ser realista: movimiento
+  con aceleración/fricción exponenciales, colisión por deslizamiento contra
+  muros, SIN solver de contactos. Lección: el 90% del feel de un juego es
+  movimiento + deslizamiento, no dinámica de cuerpos rígidos.
+- **Mario/arcade:** constantes afinadas a mano (gravedad de subida ≠ bajada,
+  fricción de suelo ≠ aire) — parametrización como característica, no
+  como accidente.
+- **Verlet + restricciones (Hitman/ragdolls de la era, Jak & Daxter):**
+  integración de Verlet con restricciones de distancia relajadas por
+  iteración: baratísimo, estable y suficiente para ragdolls y telas.
+  Queda como modo v2 (las cadenas se construyen sobre el mismo mundo).
+- **Consola 16-bit:** sin flotantes (o caros): paso fijo ENTERO y acumulador
+  de tiempo — el patrón "fixed timestep + accumulator" (Glenn Fiedler) viene
+  de ahí y sigue siendo LA respuesta al determinismo.
+
+Se toma: paso fijo con acumulador y máscara de espiral de la muerte,
+fricción/restitución como constantes de diseño, Verlet para cadenas,
+deslizamiento contra estáticos.
+
+## 4. La FUSIÓN — qué se toma de cada lado y por qué
+
+| Decisión | De dónde | Por qué |
+|---|---|---|
+| Paso fijo + acumulador + substepping parametrizable | época (Fiedler) + moderno (Jolt) | determinismo primero; el juego llama una vez por frame |
+| Semi-implícito Euler | moderno (Catto) | estable con gravedad, una línea, determinista |
+| Solver de impulsos secuencial iterado (iteraciones = parámetro) | moderno (Catto/Gaul) | coherencia sin coste; 1 iteración = arcade, 8 = apilable |
+| Baumgarte posicional (sesgo por iteración) | moderno | sin hundimientos ni teletransportes |
+| Restitución=min, fricción combinada | moderno | regla simple, predecible, parametrizable |
+| Modo Verlet para cadenas (ragdoll barato) | época (Hitman) | el 90% de ragdoll es distancia+iteraciones |
+| Broadphase uniform grid con presupuesto | moderno (Bullet) | O(cercanos), acotado; sin alloc por tick |
+| Capas + máscaras de colisión (u32) | moderno (Box2D) | filtro barato antes de test alguno |
+| Deslizamiento contra estáticos | época (Doom) | el feel de control que todo juego espera |
+| Cuerpos: estático / cinemático / dinámico | moderno | la tríada universal, sin sorpresas |
+
+Descartes explícitos: warm starting (rompe replays si el orden varía),
+continous collision CCD completo (raycast + substepping cubre el caso de
+juego), JIT/SIMD (C99 puro, claridad primero), articulaciones motorizadas
+completas (v2 si el ecosistema las pide).
+
+## 5. Composición por capas
+
+- El núcleo NO depende de raylib, ni de gnet, ni de gsave: cuerpos + mundo +
+  step. La determinismo es el contrato con gnet (15): misma secuencia de
+  `GP_Step` = mismos estados, sin estado oculto fuera del mundo.
+- Depende de NADA de los módulos hermanos en v1. El raycast es la API que
+  consumirá el módulo de armas/disparos; las capas, la que consumirá el
+  gameplay.
+- La capa raylib (debug draw) vive en la demo, no en el núcleo.
+
+## 6. Coste declarado (contrato, verificado en el oráculo)
+
+- `GP_Step` O(cuerpos + pares cercanos × iteraciones), cero malloc por tick
+  (pool fijo parametrizable).
+- 64 cuerpos dinámicos + 64 estáticos, 8 iteraciones, 4 substeps: presupuesto
+  ≤ 0.20 ms por `GP_Step` de frame (medido y registrado en el oráculo).
+- Raycast contra N estáticos: O(N) sin broadphase extra en v1.
+
+## 7. Lecciones de las bases del ecosistema (revisadas, NO copiadas)
+
+LaneTK/open-aurum arrastran integraciones de Bullet/Box2D enteras con
+dependencias de build que nunca llegaron a compilar limpio: lección inversa —
+el núcleo aquí es C99 sin dependencias y con presupuestos explícitos; si un
+día se integra Bullet real, será DETRÁS de esta API, como transporte
+alternativo, igual que gnet aísla el socket.

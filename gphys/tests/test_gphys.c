@@ -1,0 +1,400 @@
+#define _POSIX_C_SOURCE 199309L
+
+/* gphys — ORÁCULO del módulo 8. Nada entra a main sin esta suite en verde. */
+#include "gphys.h"
+
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+
+#define CHECK(cond)                                                       \
+    do {                                                                  \
+        g_total++;                                                        \
+        if (!(cond)) {                                                    \
+            g_fallan++;                                                   \
+            printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond);        \
+        }                                                                 \
+    } while (0)
+
+static int g_total, g_fallan;
+
+static double now_ms(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (double)ts.tv_sec * 1000.0 + (double)ts.tv_nsec / 1e6;
+}
+
+static void tick(GPWorld* w, int n) {
+    for (int i = 0; i < n; i++) GP_Step(w, 1.0f / 60.0f);
+}
+
+/* ---------------- 1. ciclo de vida y argumentos ---------------------------- */
+
+static void test_ciclo(void) {
+    GPWorld* w = GP_WorldNew(NULL);
+    CHECK(w != NULL);
+    CHECK(GP_AddBody(NULL, NULL) == NULL);
+    CHECK(GP_AddBody(w, NULL) == NULL);
+    GPBodyDesc d = {0};
+    d.shape = GP_SHAPE_BOX;
+    CHECK(GP_AddBody(w, &d) == NULL);          /* hx = 0 */
+    d.hx = 1;
+    d.hy = 1;
+    d.type = GP_DYNAMIC;
+    CHECK(GP_AddBody(w, &d) == NULL);          /* dinámico sin masa */
+    d.type = GP_STATIC;
+    GPBody* s = GP_AddBody(w, &d);
+    CHECK(s && s->id != 0);
+    d.type = GP_DYNAMIC;
+    d.mass = 1;
+    GPBody* b = GP_AddBody(w, &d);
+    CHECK(b && b->id != s->id);
+    CHECK(GP_BodyCount(w) == 2);
+    GP_RemoveBody(w, s);
+    CHECK(GP_BodyCount(w) == 1);
+    CHECK(GP_AddBody(w, &d) != NULL);          /* hueco reutilizado */
+    GP_WorldFree(w);
+    GP_WorldFree(NULL);                        /* no revienta */
+}
+
+/* ---------------- 2. determinismo: dos mundos = mismo estado ---------------- */
+
+static void test_determinismo(void) {
+    GPWorld* w1 = GP_WorldNew(NULL);
+    GPWorld* w2 = GP_WorldNew(NULL);
+    GPBodyDesc d = {0};
+    d.shape = GP_SHAPE_BOX;
+    d.type = GP_STATIC;
+    d.hx = 50;
+    d.hy = 1;
+    d.y = 0;
+    GP_AddBody(w1, &d);
+    GP_AddBody(w2, &d);
+    d.type = GP_DYNAMIC;
+    d.mass = 1;
+    d.restitution = 0.5f;
+    d.friction = 0.4f;
+    d.y = 5;
+    d.vx = 1.25f;
+    GP_AddBody(w1, &d);
+    GP_AddBody(w2, &d);
+    for (int i = 0; i < 90; i++) {
+        GP_Step(w1, 1.0f / 60.0f);
+        GP_Step(w2, 1.0f / 60.0f);
+    }
+    CHECK(GP_WorldStateEquals(w1, w2));
+    GP_WorldFree(w1);
+    GP_WorldFree(w2);
+}
+
+/* ---------------- 3. caída y reposo sobre el suelo -------------------------- */
+
+static void test_caida(void) {
+    GPConfig cfg = {0};
+    cfg.fixedDt = 1.0f / 60.0f;
+    cfg.gravityY = -9.8f;
+    GPWorld* w = GP_WorldNew(&cfg);
+    GPBodyDesc d = {0};
+    d.shape = GP_SHAPE_BOX;
+    d.type = GP_STATIC;
+    d.hx = 50;
+    d.hy = 1;
+    GP_AddBody(w, &d);
+    d.shape = GP_SHAPE_CIRCLE;
+    d.type = GP_DYNAMIC;
+    d.mass = 1;
+    d.y = 5;
+    d.hx = 0.5f;
+    GPBody* b = GP_AddBody(w, &d);
+    tick(w, 240);
+    CHECK(b->grounded);
+    CHECK(fabsf(b->vy) < 0.1f);
+    CHECK(fabsf(b->y - 1.5f) < 0.05f);          /* suelo(1) + radio(0.5) */
+    CHECK(b->y >= 1.4f);                        /* sin hundimiento */
+    GP_WorldFree(w);
+}
+
+/* ---------------- 4. rebote con restitución ---------------------------------- */
+
+static void test_rebote(void) {
+    GPConfig cfg = {0};
+    cfg.fixedDt = 1.0f / 60.0f;
+    cfg.gravityY = -10.0f;
+    GPWorld* w = GP_WorldNew(&cfg);
+    GPBodyDesc d = {0};
+    d.shape = GP_SHAPE_BOX;
+    d.type = GP_STATIC;
+    d.hx = 50;
+    d.hy = 1;
+    GP_AddBody(w, &d);
+    d.shape = GP_SHAPE_CIRCLE;
+    d.type = GP_DYNAMIC;
+    d.mass = 1;
+    d.restitution = 0.8f;
+    d.y = 10;
+    d.hx = 0.5f;
+    GPBody* b = GP_AddBody(w, &d);
+    float vyAntesDeBajar = 0;
+    bool subio = false;
+    for (int i = 0; i < 240; i++) {
+        GP_Step(w, 1.0f / 60.0f);
+        if (b->vy > 1.0f) subio = true;         /* rebotó hacia arriba */
+        if (b->vy < -3.0f) vyAntesDeBajar = b->vy;
+    }
+    CHECK(subio);                               /* hubo rebote real */
+    CHECK(vyAntesDeBajar < -3.0f);
+    GP_WorldFree(w);
+}
+
+/* ---------------- 5. apilamiento: no se hunde, no explota -------------------- */
+
+static void test_apilado(void) {
+    GPConfig cfg = {0};
+    cfg.fixedDt = 1.0f / 60.0f;
+    cfg.gravityY = -9.8f;
+    GPWorld* w = GP_WorldNew(&cfg);
+    GPBodyDesc d = {0};
+    d.shape = GP_SHAPE_BOX;
+    d.type = GP_STATIC;
+    d.hx = 50;
+    d.hy = 1;
+    GP_AddBody(w, &d);
+    d.type = GP_DYNAMIC;
+    d.mass = 1;
+    d.friction = 0.8f;
+    d.hx = 1;
+    d.hy = 1;
+    d.y = 2;
+    GPBody* abajo = GP_AddBody(w, &d);
+    d.y = 4.2f;
+    GPBody* arriba = GP_AddBody(w, &d);
+    tick(w, 300);
+    CHECK(abajo->y > 1.8f && abajo->y < 2.2f);   /* descansa sobre el suelo */
+    CHECK(arriba->y > 3.8f && arriba->y < 4.5f); /* descansa sobre el otro */
+    CHECK(arriba->grounded);
+    CHECK(fabsf(arriba->vx) < 0.5f);
+    GP_WorldFree(w);
+}
+
+/* ---------------- 6. capas y máscaras ---------------------------------------- */
+
+static void test_capas(void) {
+    GPConfig cfg = {0};
+    cfg.fixedDt = 1.0f / 60.0f;
+    cfg.gravityY = 0;
+    GPWorld* w = GP_WorldNew(&cfg);
+    GPBodyDesc d = {0};
+    d.shape = GP_SHAPE_BOX;
+    d.type = GP_STATIC;
+    d.hx = 1;
+    d.hy = 10;
+    d.layer = 2;
+    d.mask = 4;                                  /* solo capa 4 */
+    GP_AddBody(w, &d);
+    d.type = GP_DYNAMIC;
+    d.mass = 1;
+    d.hy = 1;
+    d.x = -10;
+    d.y = 0;
+    d.vx = 5;
+    d.layer = 1;
+    d.mask = 2;                                  /* solo capa 2: NO la 2 */
+    GPBody* b = GP_AddBody(w, &d);
+    tick(w, 240);
+    CHECK(b->x > 5);                             /* atravesó el muro */
+    GP_WorldFree(w);
+
+    /* mismos cuerpos con máscara compatible: sí colisiona */
+    w = GP_WorldNew(&cfg);
+    d.layer = 2;
+    d.mask = 4;
+    d.type = GP_STATIC;
+    d.x = 0;
+    d.vx = 0;
+    GP_AddBody(w, &d);
+    d.type = GP_DYNAMIC;
+    d.layer = 4;
+    d.mask = 2;
+    d.x = -10;
+    d.vx = 5;
+    b = GP_AddBody(w, &d);
+    tick(w, 240);
+    CHECK(b->x < 5);                             /* frenado por el muro */
+    GP_WorldFree(w);
+}
+
+/* ---------------- 7. estáticos y cinemáticos ---------------------------------- */
+
+static void test_tipos(void) {
+    GPConfig cfg = {0};
+    cfg.fixedDt = 1.0f / 60.0f;
+    cfg.gravityY = -10.0f;
+    GPWorld* w = GP_WorldNew(&cfg);
+    GPBodyDesc d = {0};
+    d.shape = GP_SHAPE_BOX;
+    d.type = GP_STATIC;
+    d.hx = 1;
+    d.hy = 1;
+    d.y = 0;
+    GPBody* s = GP_AddBody(w, &d);
+    d.type = GP_KINEMATIC;
+    d.x = -20;
+    d.vx = 3;
+    GPBody* k = GP_AddBody(w, &d);
+    tick(w, 30);
+    CHECK(s->x == 0 && s->y == 0);               /* estático jamás se mueve */
+    CHECK(fabsf(k->x - (-20 + 1.5f)) < 0.01f);   /* cinemático avanza a vx */
+    CHECK(k->vy == 0);                           /* sin gravedad para él */
+    GP_WorldFree(w);
+}
+
+/* ---------------- 8. deslizamiento con fricción ------------------------------- */
+
+static void test_friccion(void) {
+    GPConfig cfg = {0};
+    cfg.fixedDt = 1.0f / 60.0f;
+    cfg.gravityY = -10.0f;
+    GPWorld* w = GP_WorldNew(&cfg);
+    GPBodyDesc d = {0};
+    d.shape = GP_SHAPE_BOX;
+    d.type = GP_STATIC;
+    d.hx = 100;
+    d.hy = 1;
+    GP_AddBody(w, &d);
+    d.type = GP_DYNAMIC;
+    d.mass = 1;
+    d.friction = 0.9f;
+    d.hx = 0.5f;
+    d.hy = 0.5f;
+    d.y = 2;
+    d.vx = 8;
+    GPBody* b = GP_AddBody(w, &d);
+    tick(w, 300);
+    CHECK(b->vx < 0.5f);                         /* la fricción lo frena */
+    GP_WorldFree(w);
+}
+
+/* ---------------- 9. raycast --------------------------------------------------- */
+
+static void test_raycast(void) {
+    GPWorld* w = GP_WorldNew(NULL);
+    GPBodyDesc d = {0};
+    d.shape = GP_SHAPE_CIRCLE;
+    d.type = GP_STATIC;
+    d.hx = 1;
+    d.x = 5;
+    d.layer = 1;
+    GPBody* c = GP_AddBody(w, &d);
+    d.shape = GP_SHAPE_BOX;
+    d.x = 10;
+    d.hx = 2;
+    d.hy = 2;
+    GPBody* bx = GP_AddBody(w, &d);
+    GPHit h = {0};
+    CHECK(GP_Raycast(w, 0, 0, 1, 0, 100, &h) == c->id);
+    CHECK(fabsf(h.dist - 4) < 0.001f);           /* círculo en x=5, r=1 */
+    CHECK(fabsf(h.x - 4) < 0.001f && h.ny == 0 && h.nx < 0);
+    CHECK(GP_Raycast(w, 0, 0, 0, 1, 100, &h) == 0); /* al cielo: nada */
+    CHECK(GP_Raycast(w, 7, 0, 1, 0, 100, &h) == bx->id);
+    CHECK(fabsf(h.x - 8) < 0.001f);              /* cara izquierda de la caja */
+    CHECK(GP_Raycast(w, 0, 0, 1, 0, 2, &h) == 0); /* dist insuficiente */
+    GP_RemoveBody(w, c);
+    CHECK(GP_Raycast(w, 0, 0, 1, 0, 100, &h) == bx->id);
+    GP_WorldFree(w);
+}
+
+/* ---------------- 10. espiral de la muerte ------------------------------------ */
+
+static void test_espiral(void) {
+    GPWorld* w = GP_WorldNew(NULL);
+    GPBodyDesc d = {0};
+    d.shape = GP_SHAPE_BOX;
+    d.type = GP_DYNAMIC;
+    d.mass = 1;
+    d.hx = 1;
+    d.hy = 1;
+    d.y = 5;
+    GPBody* b = GP_AddBody(w, &d);
+    for (int i = 0; i < 60; i++) GP_Step(w, 5.0f); /* frame absurdamente largo */
+    CHECK(b->y < 100.0f);                        /* acotado, no explota */
+    GP_WorldFree(w);
+}
+
+/* ---------------- 11. presupuesto --------------------------------------------- */
+
+static void test_coste(void) {
+    GPWorld* w = GP_WorldNew(NULL);
+    GPBodyDesc d = {0};
+    d.shape = GP_SHAPE_BOX;
+    d.type = GP_STATIC;
+    d.hx = 0.5f;
+    d.hy = 0.5f;
+    for (int i = 0; i < 64; i++) {
+        d.x = (float)(i % 8) * 1.5f;
+        d.y = (float)(i / 8) * 1.5f;
+        GP_AddBody(w, &d);
+    }
+    d.type = GP_DYNAMIC;
+    d.mass = 1;
+    for (int i = 0; i < 64; i++) {
+        d.x = (float)(i % 8) * 1.5f;
+        d.y = (float)(i / 8) * 1.5f + 20.0f;
+        GP_AddBody(w, &d);
+    }
+    const int REPS = 100;
+    double t0 = now_ms();
+    for (int i = 0; i < REPS; i++) GP_Step(w, 1.0f / 60.0f);
+    double ms = (now_ms() - t0) / REPS;
+    printf("     (GP_Step de 128 cuerpos = %.4f ms; contrato <= 0.20)\n", ms);
+    CHECK(ms <= 0.20);
+    GP_WorldFree(w);
+}
+
+/* ---------------- 12. remove durante la sim                                    */
+
+static void test_remove_vivo(void) {
+    GPConfig cfg = {0};
+    cfg.fixedDt = 1.0f / 60.0f;
+    cfg.gravityY = -9.8f;
+    GPWorld* w = GP_WorldNew(&cfg);
+    GPBodyDesc d = {0};
+    d.shape = GP_SHAPE_BOX;
+    d.type = GP_STATIC;
+    d.hx = 50;
+    d.hy = 1;
+    GP_AddBody(w, &d);
+    d.type = GP_DYNAMIC;
+    d.mass = 1;
+    d.hx = 0.5f;
+    d.hy = 0.5f;
+    d.y = 3;
+    GPBody* a = GP_AddBody(w, &d);
+    d.y = 6;
+    GPBody* b = GP_AddBody(w, &d);
+    tick(w, 60);
+    GP_RemoveBody(w, a);
+    tick(w, 60);
+    CHECK(GP_BodyCount(w) == 2);
+    CHECK(b->grounded);                          /* el vivo sigue simulando */
+    GP_WorldFree(w);
+}
+
+int main(void) {
+    printf("== %s — oráculo ==\n\n", GPHYS_VERSION);
+    test_ciclo();
+    test_determinismo();
+    test_caida();
+    test_rebote();
+    test_apilado();
+    test_capas();
+    test_tipos();
+    test_friccion();
+    test_raycast();
+    test_espiral();
+    test_coste();
+    test_remove_vivo();
+    printf("\ngphys oráculo: %d pasan, %d fallan\n", g_total - g_fallan,
+           g_fallan);
+    return g_fallan ? 1 : 0;
+}
