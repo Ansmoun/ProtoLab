@@ -1,0 +1,105 @@
+# MOTOR.md — qué es animar un esqueleto aquí (módulo 2, VRM/VRMA)
+
+## 1. Qué ES aquí
+
+El runtime de animación esquelética: un **esqueleto declarado por huesos**
+(padre + reposo), **clips de keyframes** (canales de traslación/rotación/
+escala por hueso, con tiempos), **muestreo con interpolación** (lerp para
+posición/escala, slerp para rotación — sin gimbal lock), **blending por
+pesos** (cross-fade con transición limpia entre clips), **máquina de
+reproducción** (loop, velocidad, stop) y **composición de la pose mundial**
+en una pasada padres→hijos (el mismo camino que ganchos demostró).
+Presupuesto de huesos parametrizable por calidad (LOD de esqueleto, lección
+directa de la era). La lectura del fichero .VRMA real (contenedor glTF-Binary
++ JSON) es la capa de recursos: el núcleo consume clips ya en memoria con
+la MISMA estructura de datos que define VRMA (canales por hueso humanoide).
+
+## 2. Mundo moderno — motores maduros
+
+- **Unity/Godot (import VRM)**: mapean los huesos del modelo a la tabla
+  HUMANOIDE estándar de VRM (hips, spine, chest, neck, head, hombros,
+  brazos, piernas...) — el retarget existe porque los nombres son una
+  tabla, no convenios.
+- **Máquinas de animación**: clips como estados, cross-fade con duración
+  fija, pesos normalizados; Godot aplica el blend por canal.
+- **VRMA (VRM Animation)**: un glTF con extensión `VRMC_vrm_animation`:
+  pistas de rotación/traslación por nodo humanoide, expresadas como
+  keyframes con tiempos en segundos.
+- Se toma de lo moderno: la **tabla humanoide** como schema (los huesos se
+  registran por NOMBRE canónico), **cross-fade por pesos normalizados**,
+  y el **formato de clip** (canales con pares tiempo/valor).
+
+## 3. Mundo de época — hardware limitado
+
+- **PS2/GCN**: presupuesto de huesos por personaje (~20-30 en juego, skin-
+  ning por vértices en hardware); las animaciones eran pistas de quats
+  comprimidos, un solo clip activo por malla casi siempre.
+- **Blending de la era**: cross-fade lineal a peso fijo en N frames; nada
+  de grafos de estados generales.
+- Se toma de la época: **presupuesto fijo de huesos/clips/samplers**,
+  **cero malloc tras Init**, **un pase de muestreo+blend+composición por
+  frame** O(huesos activos), y **LOD de esqueleto parametrizable** (calidad
+  0 = todos los huesos; 1 = sin dedos; 2 = núcleo humanoid).
+
+## 4. La FUSIÓN — qué se toma de cada lado y por qué
+
+1. **Tabla humanoide como schema** (moderno): `GAN_DefineBone` recibe el
+   nombre canónico VRM; `GAN_Humanoid(id)` devuelve su rol estándar. El
+   retarget futuro y la carga .VRM dependen de esta tabla, no de nombres.
+2. **Clips = canales con keyframes** (moderno, formato VRMA):
+   `GAN_ClipBegin/Track/End`; cada canal es una lista ordenada de pares
+   (t, valor) por hueso; el muestreo busca el segmento y interpola.
+3. **Muestreo con slerp** (moderno con matemática de la era): rotación con
+   nlerp normalizado (slerp completo es caro y en huesos el nlerp basta —
+   la era lo hacía así), posición/escala con lerp; fuera de rango: clamp
+   al primer/último keyframe (clamp, no loop — el loop lo decide el
+   sampler).
+4. **Cross-fade con pesos normalizados** (moderno): dos samplers activos
+   máximo por defecto (presupuesto); el peso de salida baja linealmente
+   mientras el de entrada sube; al terminar, el saliente muere (lápida).
+5. **LOD de esqueleto parametrizable** (época): `GAN_SetQuality` filtra
+   qué huesos se actualizan por frame (0 = todos, 1 = sin dedos, 2 = núcleo
+   humanoid). Los huesos fuera de calidad conservan su última pose.
+6. **Presupuestos y una pasada** (época): `maxBones` 0=64, `maxClips` 0=16,
+   `maxSamplers` 0=4; `GAN_Tick` = muestrear samplers activos + blend +
+   componer mundo, todo O(huesos), cero malloc.
+7. **Composición mundial compartida** (ecosistema): la matemática quat es
+   la misma lección de rlight/ganchos — implementación propia mínima, sin
+   librerías.
+
+**Lo que se DESCARTA y por qué:**
+- **Parseo de glTF/JSON en el núcleo v0.1**: la capa de recursos (lectura
+  del contenedor GLB y del JSON de VRMA) es un paso aparte y honesto; el
+  runtime consume la estructura YA extraída. Anotado como siguiente unidad
+  en ESTADO.md, no escondido.
+- **IK, retarget completo, blend trees arbitrarios**: el cross-fade cubre
+  la transición limpia que pide el módulo; grafos generales son otro módulo.
+- **Skinning de vértices**: consume poses; el skinning real pertenece a la
+  capa de render (raylib), no al runtime.
+- **Física secundaria (pelo, faldas)**: módulo de Físicas (8); aquí solo
+  el esqueleto rígido.
+- **Compresión de keyframes**: la arena de clips es memoria acotada pero
+  sin compresión cuántica; medir primero (la era comprimía porque debía).
+
+### Coste declarado (contrato, verificado en el oráculo)
+- `GAN_Tick` con 30 huesos y 2 samplers activos: **≤ 0.05 ms**.
+- Cero malloc tras `GAN_Init`; presupuesto fijo de huesos/clips/samplers.
+
+## 5. Lecciones de las bases del ecosistema (revisadas, NO copiadas)
+
+- **ganchos (20)**: composición padres→hijos con quats y orden de
+  declaración como pasada topológica — mismo método, probado aquí también.
+- **open-aurum**: animación con nombres de hueso sueltos y búsqueda por
+  strcmp en caliente cada frame; aquí los ids se resuelven UNA vez al
+  declarar pistas.
+- **Lane**: schema explícito vence al guess — la tabla humanoide ES el schema.
+
+## 6. Límites honestos (lo que ganim NO hace, v0.1)
+
+- No lee ficheros .VRM/.VRMA del disco todavía (capa de recursos GLB+JSON
+  anotada como siguiente unidad; el runtime consume la estructura extraída,
+  idéntica a la de VRMA).
+- No skinnea vértices ni renderiza.
+- Sin IK ni blend trees; cross-fade entre 2 samplers.
+- Sin compresión de keyframes (arena acotada, medido en el oráculo).
+- Sin física secundaria.
