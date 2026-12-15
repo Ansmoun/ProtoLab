@@ -54,3 +54,16 @@ make asan      # oráculo bajo ASAN+UBSAN, fugas incluidas
 ```
 
 Diseño y fusión de los dos mundos: [docs/MOTOR.md](docs/MOTOR.md).
+
+## API pública completa
+
+El flujo principal (WorldNew → AddBody → Step → leer GP_Body → WorldFree)
+está en "En 10 líneas". Resto de la superficie (referencia canónica:
+`src/gphys.h`):
+
+| Símbolo | Papel |
+| --- | --- |
+| `GP_RemoveBody` | retira un cuerpo (swap-remove: los ids de otros no cambian) |
+| `GP_BodyCount` | cuerpos vivos en el mundo |
+| `GP_LinkCount` | restricciones de distancia activas |
+| `GP_Raycast` | rayo contra círculos y cajas: primer golpe con punto, normal y distancia |
