@@ -21,3 +21,19 @@
     efectivos con SetSoundVolume/Pan + streams), demo de audio con escena
     2D/3D, y validación real en el entorno del laboratorio (aquí no hay
     device ni raylib: mismo bloqueo de entorno que Telemetría, documentado).
+- v0.2.0 — UNIDAD 2 verde: capa fina raylib + demo "el laberinto sonoro".
+  - `src/rla_raylib.h`: RLAB_Bind/Play/Apply aplican los efectivos del
+    núcleo (SetSoundVolume/Pan); música por RLAB_MusicSet/MusicTick con
+    rotación vía RLA_NextTrack y hook del consumidor (nombre→archivo).
+  - `demo/demo.c`: oyente-jugador (WASD), NPC orbital con voz AMBIENT que
+    demuestra pan/falloff en vivo, ping SFX, ducking declarado
+    (SFX→MUSIC), música OPCIONAL (sin assets corre en silencio, sin fallo
+    — límite honesto). **Primera composición entre módulos del laboratorio:
+    el demo se mide a sí mismo con Telemetría (14) por su API pública**
+    (scopes input/audio_mix/render + overlay con F1; dependencia declarada
+    en el README y en el Makefile).
+  - Validado contra stub de raylib con audio: compila sin warnings, enlaza,
+    corre y captura (`--shot`); `make test` sigue 30/30.
+  - Pendiente (modo cierre del módulo): validación con AUDIO REAL en el
+    entorno del laboratorio (device + assets), igual que Telemetría.
+

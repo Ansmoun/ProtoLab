@@ -9,7 +9,7 @@ DISPLAY     ?= :0
 
 CC       ?= cc
 CFLAGS   ?= -O2 -std=c99 -Wall -Wextra
-INCLUDES  = -Isrc -I$(RAYLIB_HOME)/src -I$(X11ROOT)/usr/include
+INCLUDES  = -Isrc -I../telemetry/src -I$(RAYLIB_HOME)/src -I$(X11ROOT)/usr/include
 LIBDIRS   = -L$(RAYLIB_HOME)/src -L$(X11ROOT)/usr/lib/x86_64-linux-gnu
 LDLIBS    = -lraylib -lX11 -lGL -lm
 
@@ -34,7 +34,11 @@ $(BUILD)/ghost: tests/ghost.c
 $(BUILD)/demo.o: demo/demo.c src/rla.h src/rla_raylib.h | $(BUILD)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
-$(BUILD)/demo: $(BUILD)/demo.o $(BUILD)/rla_core.o
+# dependencia declarada: el demo consume Telemetria (14) por su API publica
+$(BUILD)/rlt_core_audio.o: ../telemetry/src/rlt_core.c | $(BUILD)
+	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
+
+$(BUILD)/demo: $(BUILD)/demo.o $(BUILD)/rla_core.o $(BUILD)/rlt_core_audio.o
 	$(CC) $^ -o $@ $(LIBDIRS) $(LDLIBS)
 
 demo: $(BUILD)/demo
