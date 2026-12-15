@@ -1,0 +1,39 @@
+# ESTADO — ProtoLab/gstream (módulo 6, Carga y Descarga de 3D)
+
+## v0.1.0 — U1+U2+U3: dos mundos + núcleo + demo + docs (2026-12-15)
+
+**Qué**: director de escena determinista en C99 puro — el mundo se parte en
+SECCIONES AABB descargables (época Build/Quake); frustum culling por 6
+planos con test p-vertex (moderno); LOD discreto por umbrales de distancia
+declarados por sección (hasta 4 escalones, época PS2); cola de carga FIFO
+con PRESUPUESTO por tick (0 = 2 cargas, estilo World Partition + pantallas
+de transición de la era PSX); descarga con HISTÉRESIS (unloadDist ≥
+loadDist, cero thrashing); conteo de instancias por sección expuesto para
+batching; listas del tick (visibles, recién cargadas, recién descargadas);
+presupuestos parametrizables (maxSections 512, loadBudget 2, loadDist 80,
+unloadDist 100 — todo 0 = defecto). La cámara es un DATO, no un objeto de
+raylib. Sin malloc por tick.
+
+**Bugs cazados por el oráculo y la demo (corregidos en el núcleo)**:
+1. Plano far con signo invertido (`f·cam - far` en vez de `+ far`): nada
+   resultaba visible jamás.
+2. Normal de plano lateral construida con el CANTO del frustum en vez de
+   `±right + sw·f`: el frustum rechazaba geometría legítima.
+3. AABB degenerado (sin volumen) aceptado como sección.
+
+**Evidencia**:
+- Oráculo **912/912** checks y limpio bajo ASAN+UBSAN (fugas incluidas).
+- Demo **8/8**: frustum delante/detrás, presupuesto 1/tick, histéresis sin
+  thrashing, LOD 0/1/2 a 8/43/78 m, paseo de 80 ticks (pico 16 de 32
+  secciones, 4 descargas, presupuesto jamás roto), instancing (40 copias →
+  1 draw batcheable), determinismo de 60 frames en dos directores gemelos.
+- Coste: GST_Tick de 512 secciones = 0.0023 ms (contrato ≤ 0.05 ms), cero
+  malloc por tick.
+
+**Semántica declarada**: la carga cierra el tick (encola y presupuesta en
+el mismo); lo recién cargado se vuelve visible al tick siguiente.
+
+**Estado del módulo**: MADURO para v1 (celdas + culling + LOD + streaming
+presupuestado). Queda declarado para v2: PVS/portales precalculados sobre
+estas mismas secciones y occlusion culling — el diseño los admite sin
+cambiar la API.
