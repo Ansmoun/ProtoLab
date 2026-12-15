@@ -263,6 +263,34 @@ static void test_lod(void) {
     GAN_Shutdown();
 }
 
+static void test_matematica_y_stats(void) {
+    /* matemática pública del núcleo + stats/quality (consultas) */
+    CHECK(GAN_Init(NULL) == GAN_OK);
+    esqueleto();
+
+    GAN_SetQuality(GAN_Q_NO_FINGERS);
+    CHECK(GAN_Quality() == GAN_Q_NO_FINGERS);
+    GAN_SetQuality(GAN_Q_FULL);
+    CHECK(GAN_Quality() == GAN_Q_FULL);
+
+    /* mul de rotaciones Z = suma de ángulos: 0.5 + 0.25 = 0.75 rad */
+    GANQuat m = GAN_QuatMul(quat_z(0.5f), quat_z(0.25f));
+    GANVec3 v = GAN_QuatRotate(m, v3(1, 0, 0));
+    CHECK(nearf(v.x, cosf(0.75f), 1e-4f));
+    CHECK(nearf(v.y, sinf(0.75f), 1e-4f));
+
+    /* nlerp entre Z de 0 y 1 rad al 50%: mismo eje, punto medio exacto */
+    GANQuat n = GAN_QuatNlerp(quat_z(0.0f), quat_z(1.0f), 0.5f);
+    v = GAN_QuatRotate(n, v3(1, 0, 0));
+    CHECK(nearf(v.x, cosf(0.5f), 1e-4f));
+    CHECK(nearf(v.y, sinf(0.5f), 1e-4f));
+
+    const GANStats* st = GAN_GetStats();
+    CHECK(st != NULL);
+    CHECK(st->bones == (uint32_t)GAN_BoneCount());
+    GAN_Shutdown();
+}
+
 static void test_presupuestos(void) {
     GANConfig cfg;
     memset(&cfg, 0, sizeof cfg);
@@ -367,6 +395,7 @@ int main(void) {
     test_crossfade();
     test_composicion();
     test_lod();
+    test_matematica_y_stats();
     test_presupuestos();
     test_coste();
     test_reinit_limpio();
