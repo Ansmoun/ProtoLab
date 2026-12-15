@@ -11,11 +11,21 @@ all: test ghost
 build:
 	@mkdir -p build
 
-test: build build/test_core
+test: build build/test_core build/test_bridge
 	@./build/test_core
+	@./build/test_bridge
 
 build/test_core: src/rldf_core.c src/rldf.h tests/test_core.c | build
 	$(CC) $(CFLAGS) tests/test_core.c src/rldf_core.c -Isrc -lm -o $@
+
+# puente procedural -> deformacion, solo API publica (dependencia declarada)
+bridge: build build/test_bridge
+	@./build/test_bridge
+
+build/test_bridge: src/rldf_core.c src/rldf.h tests/test_bridge_noise.c \
+                   ../procedural/src/rlpg_core.c ../procedural/src/rlpg.h | build
+	$(CC) $(CFLAGS) tests/test_bridge_noise.c src/rldf_core.c \
+	  ../procedural/src/rlpg_core.c -Isrc -I../procedural/src -lm -o $@
 
 ghost: build build/ghost
 	@./build/ghost && echo "ghost OK: modulo compila fuera con -DRLDF_DISABLED"

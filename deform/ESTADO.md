@@ -61,3 +61,16 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 ## Verificación doble (sesión 2026-12-15)
 - Pasada 1: oráculo re-ejecutado en verde (ver números arriba).
 - Pasada 2: API de `src/*.h` cotejada contra `docs/API.md` — sin lagunas.
+
+## UNIDAD puente — Terreno fBm → Deformación (2026-12-15)
+
+- **Qué**: composabilidad SOLO API pública: `RLPG_Fbm2Field` (procedural)
+  genera la chapa de terreno y elige dónde caen los impactos; la chapa
+  de metal se abolla con cráter local. Oráculo nuevo
+  `tests/test_bridge_noise.c`, target `make bridge`, integrado en
+  `make test`.
+- **Evidencia**: puente 6/6 PASS (abolladura máx 0.2409; cráter local:
+  cerca 0.0268 vs lejos 0.0029 por vértice; determinismo bit a bit;
+  parametrización de materiales verificada: goma 0.0320 vs plastilina
+  0.4800 tras 2 s). Oráculo base 18/18 en verde.
+- **Dependencia declarada**: `procedural` (API pública; solo este oráculo).
