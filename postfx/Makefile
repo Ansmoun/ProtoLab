@@ -11,7 +11,7 @@ CC       ?= cc
 CFLAGS   ?= -O2 -std=c99 -Wall -Wextra
 INCLUDES  = -Isrc -I../telemetry/src -I$(RAYLIB_HOME)/src -I$(X11ROOT)/usr/include
 LIBDIRS   = -L$(RAYLIB_HOME)/src -L$(X11ROOT)/usr/lib/x86_64-linux-gnu
-LDLIBS    = -lraylib -lX11 -lGL -lm
+LDLIBS    = -lraylib -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp -lm -ldl -lpthread
 
 BUILD = build
 

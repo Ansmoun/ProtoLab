@@ -56,9 +56,14 @@ shot: demo
 $(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h
 	$(CC) $(CFLAGS) -c ../telemetry/src/rlt_core.c -I$(RLT_INC) -o $@
 
-build/demo: src/rlpt_core.c src/rlpt.h src/rlpt_raylib.h demo/demo.c $(RLT_OBJ)
-	$(CC) $(CFLAGS) demo/demo.c src/rlpt_core.c $(RLT_OBJ) $(RLLIB) \
-	  -Isrc -I$(RLT_INC) -I$(RLDIR) $(RAYLIB_LIBS) -o $@
+RLC_OBJ = build/rlc_core_pt.o
+
+build/demo: src/rlpt_core.c src/rlpt.h src/rlpt_raylib.h demo/demo.c $(RLT_OBJ) $(RLC_OBJ)
+	$(CC) $(CFLAGS) demo/demo.c src/rlpt_core.c $(RLT_OBJ) $(RLC_OBJ) $(RLLIB) \
+	  -Isrc -I$(RLT_INC) -I$(RLDIR) -I../camera/src $(RAYLIB_LIBS) -o $@
+
+$(RLC_OBJ): ../camera/src/rlc_core.c ../camera/src/rlc.h
+	$(CC) $(CFLAGS) -c ../camera/src/rlc_core.c -I../camera/src -o $@
 
 clean:
 	rm -rf build

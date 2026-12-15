@@ -5,6 +5,8 @@
 CC      ?= cc
 CFLAGS  ?= -std=c99 -Wall -Wextra -O2
 MODULE   = camera
+RAYLIB_HOME ?= /workspace/raylib-src-6
+X11ROOT      ?= /workspace/x11root
 
 .PHONY: all test ghost clean
 
@@ -49,8 +51,10 @@ $(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h
 
 build/demo: src/rlc_core.c src/rlc.h src/rlc_raylib.h demo/demo.c $(RLT_OBJ)
 	$(CC) $(CFLAGS) demo/demo.c src/rlc_core.c $(RLT_OBJ) \
-	  -Isrc -I$(RLT_INC) -I/usr/local/include \
-	  -L/usr/local/lib -lraylib -lm -o $@
+	  -Isrc -I$(RLT_INC) -I$(RAYLIB_HOME)/src \
+	  -L$(RAYLIB_HOME)/src -L$(X11ROOT)/usr/lib/x86_64-linux-gnu \
+	  -lraylib -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
+	  -lxcb -lXau -lXdmcp -lm -ldl -lpthread -o $@
 
 clean:
 	rm -rf build

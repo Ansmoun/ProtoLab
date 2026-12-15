@@ -56,7 +56,7 @@ shot: demo
 $(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h
 	$(CC) $(CFLAGS) -c ../telemetry/src/rlt_core.c -I$(RLT_INC) -o $@
 
-build/demo: src/rldf_core.c src/rldf.h demo/demo.c $(RLT_OBJ)
+build/demo: src/rldf_core.c src/rldf.h demo/demo.c $(RLT_OBJ) $(RLC_OBJ)
 	$(CC) $(CFLAGS) demo/demo.c src/rldf_core.c $(RLT_OBJ) $(RLC_OBJ) $(RLLIB) \
 	  -Isrc -I$(RLT_INC) -I../camera/src -I$(RLDIR) $(RAYLIB_LIBS) -o $@
 
