@@ -25,8 +25,12 @@
    `wrap` en `RLTX_Decal` — la parte que sobresale del lienzo sale por
    el lado opuesto (toroidal, como el repeat wrap del sampler). Con el
    quad dentro del lienzo, wrap es IDENTIDAD bit a bit (verificado).
-5. **Animación por capas**: interpolar transform entre decals (morph de
-   bandeja) con la persistencia como formato de keyframes.
+5. ~~**Animación por capas**~~ — **HECHO (2026-12-15)**:
+   `RLTX_AddAnim/SetAnim/RemoveAnim/AnimCount/AnimTick` + `RLTX_Anim`
+   (keyframes A/B, easing lineal|smooth, ciclo ping-pong A→B→A de
+   `duration` s, pausa por canal; dueña de u,v,w,h,rotDeg). 16 canales
+   por AnimTick = 0.00014 ms. La pausa la cazó el oráculo: estaba sin
+   implementar en el primer pase.
 
 ## Fuera de alcance deliberado (ver MOTOR.md §4)
 

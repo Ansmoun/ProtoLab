@@ -98,3 +98,30 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   ghost OK. RLSW/Xvfb EXIT 0. ROADMAP: cerrado el punto 4. Un fallo del
   propio test cazado en el camino (textura pasada como int[] con alpha
   0 en little-endian — corregido a uint8_t[]).
+
+## UNIDAD — animación por capas (2026-12-15 ~04:32 UTC)
+
+- **Qué**: canales de animación `RLTX_AddAnim/SetAnim/RemoveAnim/
+  AnimCount/AnimTick` + `RLTX_Anim` — cada canal interpola u,v,w,h,
+  rotDeg de un decal entre keyframes A/B en ciclos ping-pong A→B→A de
+  `duration` s, easing lineal (triángulo, época) o smooth (smoothstep),
+  pausa por canal, reloj propio determinista. El canal es dueño de esos
+  5 campos mientras playing; los fijos salen del keyframe A. 16 canales
+  max, sin malloc.
+- **Dos mundos**: época = morph de bandeja de demos de los 90 (lerp
+  entre estados declarados, sin curvas); moderno = canales con easing
+  y reloj propio (sin RNG), mismo contrato de ownership que los sistemas
+  de animación actuales.
+- **Doble pasada**: oráculo 36→51/51 (15 checks nuevos: creación, mitad
+  exacta del ciclo, keyframe B exacto, vuelta a A, easing smooth
+  verificado contra smoothstep esperado, campos fijos de A, pausa sin
+  avance, coreografía bit a bit, honestidad NULL/duration/ease/ids,
+  canal dormido con decalId inválido, remove, presupuesto 16 canales =
+  0.00014 ms ≤ 0.01) + puente 9/9 + ghost OK. La pausa cazó un bug
+  real: el primer core no guardaba `playing` — el oráculo lo detectó y
+  se corrigió ANTES del commit. Demo v0.3.0: tecla A / --anim (canal
+  smooth sobre el pegatín 1, u/rot/w oscilan); RLSW/Xvfb EXIT 0,
+  captura verificada por píxeles (quirk BGR+flip): pared + HUD.
+- **ROADMAP Texturas**: quedan importación múltiple en demo (1),
+  decals proyectados 3D (2, hook — espera Representación 3D consumer)
+  y atlas dinámico (3, GPU).

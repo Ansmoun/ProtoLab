@@ -295,6 +295,128 @@ int main(void) {
         RLTX_Shutdown();
     }
 
+    /* ---------- anim: canales de animacion por capas ---------- */
+    {
+        RLTX_Init(1);
+        uint8_t tex[8 * 8 * 4];
+        memset(tex, 200, sizeof(tex));
+        int texId = RLTX_AddTexture(tex, 8, 8);
+        RLTX_Decal base = { .texId = texId, .u = 0.2f, .v = 0.3f,
+                            .w = 0.10f, .h = 0.20f, .rotDeg = 0.0f,
+                            .layer = 2, .blend = RLTX_BLEND_ALPHA,
+                            .visible = true };
+        int dec = RLTX_AddDecal(&base);
+        CHECK(dec == 0, "anim: decal base creado", "id=%d", dec);
+
+        RLTX_Anim an = { .decalId = dec, .a = base, .b = base,
+                         .duration = 1.0f,
+                         .ease = RLTX_EASE_LINEAR, .playing = true };
+        an.b.u = 0.8f; an.b.w = 0.30f; an.b.rotDeg = 90.0f;
+        int aid = RLTX_AddAnim(&an);
+        CHECK(aid == 0 && RLTX_AnimCount() == 1,
+              "anim: canal creado", "id=%d n=%d", aid, RLTX_AnimCount());
+
+        /* 0.25 s de ciclo 1 s: fase x=0.25 -> triangulo 0.5 -> MITAD */
+        RLTX_AnimTick(0.25f);
+        const RLTX_Decal *cur = RLTX_GetDecal(dec);
+        CHECK(fabsf(cur->u - 0.5f) < 1e-5f &&
+              fabsf(cur->w - 0.20f) < 1e-5f &&
+              fabsf(cur->rotDeg - 45.0f) < 1e-4f,
+              "anim: 1/4 de ciclo = mitad exacta del recorrido (lineal)",
+              "u=%.4f w=%.4f rot=%.2f", cur->u, cur->w, cur->rotDeg);
+        CHECK(cur->texId == texId && cur->layer == 2 &&
+              cur->blend == RLTX_BLEND_ALPHA && cur->visible,
+              "anim: campos fijos salen del keyframe A", "");
+
+        /* 0.25 s mas: x=0.5 -> triangulo 1.0 -> keyframe B exacto */
+        RLTX_AnimTick(0.25f);
+        cur = RLTX_GetDecal(dec);
+        CHECK(fabsf(cur->u - 0.8f) < 1e-5f && fabsf(cur->rotDeg - 90.0f) < 1e-4f,
+              "anim: medio ciclo = keyframe B exacto",
+              "u=%.4f rot=%.2f", cur->u, cur->rotDeg);
+
+        /* 0.5 s mas: ciclo completo -> vuelve a A */
+        RLTX_AnimTick(0.5f);
+        cur = RLTX_GetDecal(dec);
+        CHECK(fabsf(cur->u - 0.2f) < 1e-5f,
+              "anim: ciclo completo = ping-pong de vuelta a A",
+              "u=%.4f", cur->u);
+
+        /* easing smooth: canal nuevo, x=0.1 -> tri=0.2 -> smooth=0.104 */
+        RLTX_Anim an2 = an;
+        an2.ease = RLTX_EASE_SMOOTH;
+        RLTX_Decal dA = RLTX_GetDecal(dec) ? *RLTX_GetDecal(dec) : base;
+        (void)dA;
+        an2.a = base;
+        int aid2 = RLTX_AddAnim(&an2);
+        /* ponemos el decal en A manualmente para medir solo el canal 2 */
+        RLTX_SetDecal(dec, &base);
+        RLTX_AnimTick(0.1f);
+        cur = RLTX_GetDecal(dec);
+        float pexp = 0.2f * 0.2f * (3.0f - 2.0f * 0.2f);
+        float uexp = base.u + (an2.b.u - base.u) * pexp;
+        CHECK(fabsf(cur->u - uexp) < 1e-4f,
+              "anim: easing smooth = smoothstep del triangulo",
+              "u=%.4f esp=%.4f", cur->u, uexp);
+
+        /* pausa: sin avance (se pausan TODOS los canales del decal) */
+        an2.playing = false;
+        RLTX_SetAnim(aid2, &an2);
+        RLTX_Anim paused = an; paused.playing = false;
+        RLTX_SetAnim(aid, &paused);
+        float uBefore = RLTX_GetDecal(dec)->u;
+        RLTX_AnimTick(0.3f);
+        CHECK(fabsf(RLTX_GetDecal(dec)->u - uBefore) < 1e-6f,
+              "anim: pausado no avanza", "");
+
+        /* determinismo: dos band�as identicas = posiciones bit a bit */
+        RLTX_Anim an3 = { .decalId = dec, .a = base, .b = an.b,
+                          .duration = 1.0f,
+                          .ease = RLTX_EASE_LINEAR, .playing = true };
+        RLTX_SetAnim(aid2, &an3);
+        RLTX_SetDecal(dec, &base);
+        RLTX_AnimTick(0.37f);
+        float u1 = RLTX_GetDecal(dec)->u;
+        RLTX_SetAnim(aid2, &an3);
+        RLTX_SetDecal(dec, &base);
+        RLTX_AnimTick(0.37f);
+        float u2 = RLTX_GetDecal(dec)->u;
+        CHECK(u1 == u2, "anim: coreografia repetida bit a bit", "");
+
+        /* honestidad: NULL, duration<=0, ease invalido, id invalido,
+         * decalId invalido (no-op), remove */
+        CHECK(RLTX_AddAnim(0) == -1, "anim: NULL rechazado", "");
+        RLTX_Anim bad = an3; bad.duration = 0.0f;
+        CHECK(RLTX_AddAnim(&bad) == -1, "anim: duration 0 rechazada", "");
+        bad = an3; bad.ease = (RLTX_Ease)7;
+        CHECK(RLTX_AddAnim(&bad) == -1, "anim: ease invalido rechazado", "");
+        RLTX_SetAnim(-1, &an3); RLTX_SetAnim(99, &an3);
+        RLTX_RemoveAnim(-1); RLTX_RemoveAnim(99);
+        RLTX_Anim ghost = an3; ghost.decalId = 42;
+        int gid = RLTX_AddAnim(&ghost);
+        RLTX_AnimTick(0.1f);
+        CHECK(gid >= 0, "anim: decalId invalido = canal dormido (no crashea)", "");
+        RLTX_RemoveAnim(gid); RLTX_RemoveAnim(aid2); RLTX_RemoveAnim(aid);
+        CHECK(RLTX_AnimCount() == 0, "anim: remove limpia", "");
+
+        /* presupuesto: 16 canales por AnimTick <= 0.01 ms */
+        RLTX_Anim many = an3;
+        for (int i = 0; i < 16; i++) RLTX_AddAnim(&many);
+        struct timespec t0, t1;
+        double best = 1e9;
+        for (int r = 0; r < 10; r++) {
+            clock_gettime(CLOCK_MONOTONIC, &t0);
+            RLTX_AnimTick(1.0f / 60.0f);
+            clock_gettime(CLOCK_MONOTONIC, &t1);
+            double ms = ((t1.tv_sec-t0.tv_sec)*1e3 + (t1.tv_nsec-t0.tv_nsec)/1e6);
+            if (ms < best) best = ms;
+        }
+        CHECK(best <= 0.01, "presupuesto: 16 canales por AnimTick <= 0.01 ms",
+              "%.5f ms (min de 10)", best);
+
+        RLTX_Shutdown();
+    }
+
     printf("\n== %d PASS / %d FAIL ==\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }

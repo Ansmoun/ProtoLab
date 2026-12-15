@@ -84,6 +84,29 @@ RLTX_DrawDecalFrame(id, dst, col); // marco de selección
 RLTX_CanvasShutdown(&cv);
 ```
 
+## Animación por capas (v0.6)
+
+```c
+typedef enum RLTX_Ease { RLTX_EASE_LINEAR = 0, RLTX_EASE_SMOOTH = 1 } RLTX_Ease;
+typedef struct RLTX_Anim {
+    int decalId; RLTX_Decal a, b; float duration; RLTX_Ease ease; bool playing;
+} RLTX_Anim;
+int  RLTX_AddAnim(const RLTX_Anim *cfg);   /* id >= 0, -1 invalido/lleno */
+void RLTX_SetAnim(int id, const RLTX_Anim *cfg);  /* editar (t a 0) */
+void RLTX_RemoveAnim(int id);              /* swap-with-last */
+int  RLTX_AnimCount(void);
+void RLTX_AnimTick(float dt);
+```
+Un canal interpola `u,v,w,h,rotDeg` de un decal entre los keyframes A y
+B en ciclos ping-pong A→B→A de `duration` segundos, con easing lineal
+(triángulo, época) o smooth (smoothstep). Reloj propio determinista, sin
+aleatorio. Mientras `playing`, el canal es DUEÑO de u,v,w,h,rotDeg (los
+otros campos salen del keyframe A): para editar esos campos en vivo,
+pausa o quita el canal. `decalId` inválido = canal dormido (no-op);
+`RemoveDecal` con swap invalida ids: re-declarar o quitar el canal.
+Validación: NULL, `duration <= 0` o ease fuera de rango = -1.
+16 canales por AnimTick medidos: 0.00014 ms. Demo: tecla A / `--anim`.
+
 ## Contrato
 
 - 16 decals / lienzo 128×128 ≤ 0.05 ms (medido 0.04558 ms; q0 0.00489 ms).

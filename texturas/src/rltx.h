@@ -51,6 +51,38 @@ typedef struct RLTX_Decal {
                          * cambia NADA (identidad, verificado en oraculo). */
 } RLTX_Decal;
 
+/* ---- animacion por capas (v0.6) --------------------------------------- */
+/* Un canal interpola u,v,w,h,rotDeg de un decal entre dos keyframes
+ * (A y B) en ciclos ping-pong A->B->A de `duration` segundos, con easing
+ * parametrizable. Epoca: los morph de bandeja de las demos de los 90
+ * (lerp entre estados declarados, sin curvas); moderno: canales con
+ * easing suave y reloj propio determinista (sin aleatorio). La animacion
+ * es DUEÑA de u,v,w,h,rotDeg mientras playing: otros campos del decal
+ * (texId/layer/blend/wrap) salen del keyframe A. El juego edita el decal
+ * en vivo y la animacion lo pisa en el siguiente AnimTick — para editar
+ * esos campos, pausar o quitar el canal. decalId invalido = canal en
+ * pausa de facto (no-op, no crashea). RemoveDecal con swap invalida ids:
+ * el consumidor re-declara o quita el canal. */
+typedef enum RLTX_Ease {
+    RLTX_EASE_LINEAR = 0,   /* triangulo puro (epoca)        */
+    RLTX_EASE_SMOOTH = 1    /* smoothstep sobre el triangulo */
+} RLTX_Ease;
+
+typedef struct RLTX_Anim {
+    int        decalId;
+    RLTX_Decal a;        /* keyframe A (y donantes de campos fijos) */
+    RLTX_Decal b;        /* keyframe B (solo u,v,w,h,rotDeg)        */
+    float      duration; /* segundos por ciclo completo A->B->A     */
+    RLTX_Ease  ease;
+    bool       playing;
+} RLTX_Anim;
+
+int      RLTX_AddAnim(const RLTX_Anim *cfg);   /* id >= 0, -1 invalido/lleno */
+void     RLTX_SetAnim(int id, const RLTX_Anim *cfg);   /* editar (t a 0) */
+void     RLTX_RemoveAnim(int id);              /* swap-with-last */
+int      RLTX_AnimCount(void);
+void     RLTX_AnimTick(float dt);              /* avanza canales y pinta decals */
+
 /* ---- ciclo de vida ------------------------------------------------ */
 int      RLTX_Init(uint32_t seed);                  /* 0 = ok */
 void     RLTX_Shutdown(void);

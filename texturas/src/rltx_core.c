@@ -30,6 +30,21 @@ typedef struct RLTX_Tex {
 static RLTX_Tex  g_tex[RLTX_MAX_TEXTURES];
 static RLTX_Decal g_decals[RLTX_MAX_DECALS];
 
+#ifndef RLTX_MAX_ANIMS
+#define RLTX_MAX_ANIMS 16
+#endif
+typedef struct RLTX_AnimS {
+    int      used;
+    int      playing;
+    int      decalId;
+    RLTX_Decal a, b;
+    float    duration;
+    int      ease;
+    float    t;          /* fases acumuladas (ciclos completos) */
+} RLTX_AnimS;
+static RLTX_AnimS g_anims[RLTX_MAX_ANIMS];
+static int rltx_animCount = 0;
+
 /* ---------------- CRC32 (tabla menor, sin malloc) ------------------ */
 static uint32_t rltx_crc32(const uint8_t *data, size_t len) {
     uint32_t crc = 0xFFFFFFFFu;
@@ -120,6 +135,68 @@ void RLTX_RemoveDecal(int id) {
     if (id < 0 || id >= rltx_decalCount) return;
     g_decals[id] = g_decals[rltx_decalCount - 1];
     rltx_decalCount--;
+}
+
+/* ---------------- animacion por capas (v0.6) ----------------------- */
+int RLTX_AddAnim(const RLTX_Anim *cfg) {
+    if (!cfg || rltx_animCount >= RLTX_MAX_ANIMS) return -1;
+    if (cfg->duration <= 0.0f) return -1;
+    if (cfg->ease < RLTX_EASE_LINEAR || cfg->ease > RLTX_EASE_SMOOTH) return -1;
+    RLTX_AnimS *s = &g_anims[rltx_animCount];
+    s->used = 1;
+    s->playing = cfg->playing ? 1 : 0;
+    s->decalId = cfg->decalId;
+    s->a = cfg->a;
+    s->b = cfg->b;
+    s->duration = cfg->duration;
+    s->ease = (int)cfg->ease;
+    s->t = 0.0f;
+    return rltx_animCount++;
+}
+
+void RLTX_SetAnim(int id, const RLTX_Anim *cfg) {
+    if (id < 0 || id >= rltx_animCount || !cfg) return;
+    if (cfg->duration <= 0.0f) return;
+    if (cfg->ease < RLTX_EASE_LINEAR || cfg->ease > RLTX_EASE_SMOOTH) return;
+    RLTX_AnimS *s = &g_anims[id];
+    s->playing = cfg->playing ? 1 : 0;
+    s->decalId = cfg->decalId;
+    s->a = cfg->a;
+    s->b = cfg->b;
+    s->duration = cfg->duration;
+    s->ease = (int)cfg->ease;
+    s->t = 0.0f;
+}
+
+void RLTX_RemoveAnim(int id) {
+    if (id < 0 || id >= rltx_animCount) return;
+    g_anims[id] = g_anims[rltx_animCount - 1];
+    memset(&g_anims[rltx_animCount - 1], 0, sizeof(RLTX_AnimS));
+    rltx_animCount--;
+}
+
+int RLTX_AnimCount(void) { return rltx_animCount; }
+
+void RLTX_AnimTick(float dt) {
+    if (dt <= 0) return;
+    for (int i = 0; i < rltx_animCount; i++) {
+        RLTX_AnimS *s = &g_anims[i];
+        if (!s->used || !s->playing) continue;
+        if (s->decalId < 0 || s->decalId >= rltx_decalCount) continue;
+        /* reloj propio: fase ping-pong en [0,1] */
+        s->t += dt / s->duration;
+        float x = s->t - floorf(s->t);
+        float tri = (x < 0.5f) ? x * 2.0f : 2.0f - x * 2.0f;
+        float p = (s->ease == RLTX_EASE_SMOOTH)
+                ? tri * tri * (3.0f - 2.0f * tri) : tri;
+        RLTX_Decal d = s->a;
+        d.u      = s->a.u      + (s->b.u      - s->a.u)      * p;
+        d.v      = s->a.v      + (s->b.v      - s->a.v)      * p;
+        d.w      = s->a.w      + (s->b.w      - s->a.w)      * p;
+        d.h      = s->a.h      + (s->b.h      - s->a.h)      * p;
+        d.rotDeg = s->a.rotDeg + (s->b.rotDeg - s->a.rotDeg) * p;
+        RLTX_SetDecal(s->decalId, &d);
+    }
 }
 
 /* ---------------- interaccion: picking ------------------------------ */
@@ -387,5 +464,10 @@ int      RLTX_Save(const char *path) { (void)path; return -1; }
 int      RLTX_Load(const char *path) { (void)path; return -1; }
 void     RLTX_Compose(uint8_t *canvas, int w, int h) { (void)canvas;(void)w;(void)h; }
 void     RLTX_SetQuality(int q) { (void)q; }
+int      RLTX_AddAnim(const RLTX_Anim *c) { (void)c; return -1; }
+void     RLTX_SetAnim(int id, const RLTX_Anim *c) { (void)id;(void)c; }
+void     RLTX_RemoveAnim(int id) { (void)id; }
+int      RLTX_AnimCount(void) { return 0; }
+void     RLTX_AnimTick(float dt) { (void)dt; }
 
 #endif /* RLTX_DISABLED */

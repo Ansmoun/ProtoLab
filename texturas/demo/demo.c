@@ -20,7 +20,7 @@
 #include <string.h>
 #include <math.h>
 
-#define DEMO_VERSION "texturas v0.2.0"
+#define DEMO_VERSION "texturas v0.3.0"
 #define CW 480
 #define CH 270
 #define SAVE_PATH "/tmp/rltx_demo_bandEja.bin"
@@ -111,6 +111,18 @@ int main(int argc, char **argv)
                       .blend = RLTX_BLEND_ALPHA, .visible = true };
     RLTX_AddDecal(&d0); RLTX_AddDecal(&d1); RLTX_AddDecal(&d2);
 
+    // canal de animacion sobre el pegatin 1 (oscilacion ping-pong)
+    int animOn = 0, animId = -1;
+    for (int i = 1; i < argc; i++)
+        if (!strcmp(argv[i], "--anim")) animOn = 1;
+    if (animOn) {
+        RLTX_Anim an0 = { .decalId = 1, .a = d1, .b = d1,
+                          .duration = 2.0f,
+                          .ease = RLTX_EASE_SMOOTH, .playing = true };
+        an0.b.u = 0.30f; an0.b.rotDeg = 40.0f; an0.b.w = 0.34f;
+        animId = RLTX_AddAnim(&an0);
+    }
+
     RLT_Init(16.6);
     RLT_Budget("rltx_compose", 0.05f);
 
@@ -186,6 +198,24 @@ int main(int argc, char **argv)
         }
         if (IsKeyPressed(KEY_K)) RLTX_Save(SAVE_PATH);
         if (IsKeyPressed(KEY_L)) RLTX_Load(SAVE_PATH);
+        if (IsKeyPressed(KEY_A)) {
+            animOn = !animOn;
+            if (animOn && animId < 0) {
+                RLTX_Anim an = {
+                    .decalId = 1, .a = d1,
+                    .b = d1, .duration = 2.0f,
+                    .ease = RLTX_EASE_SMOOTH, .playing = true };
+                an.b.u = 0.30f; an.b.rotDeg = 40.0f; an.b.w = 0.34f;
+                animId = RLTX_AddAnim(&an);
+            } else if (animId >= 0) {
+                RLTX_Anim an2 = { .decalId = 1, .a = d1, .b = d1,
+                                  .duration = 2.0f,
+                                  .ease = RLTX_EASE_SMOOTH,
+                                  .playing = animOn };
+                RLTX_SetAnim(animId, &an2);
+            }
+        }
+        RLTX_AnimTick(GetFrameTime());
         if (IsKeyPressed(KEY_F2)) RLTX_SetQuality(0);
         if (IsKeyPressed(KEY_F3)) RLTX_SetQuality(2);
         if (IsKeyPressed(KEY_F4)) RLTX_SetQuality(3);
