@@ -110,6 +110,18 @@ int      RLPG_DungeonGen(uint64_t seed, const RLPG_DungeonCfg *cfg,
 /* BFS: true si TODAS las salas estan conectadas por grid>0. */
 bool     RLPG_DungeonConnected(const RLPG_Dungeon *d);
 
+/* ---- poblado del mazo ------------------------------------------------ */
+/* Props anclados a salas: cofres (kind 1) y enemigos (kind 2) en celdas
+ * libres de cada sala, cada sala con SU stream (RLPG_Stream(seed, sala)).
+ * Determinista; el mazo no se modifica. Devuelve el nº de props. */
+#define RLPG_PROP_CHEST  1
+#define RLPG_PROP_ENEMY  2
+typedef struct RLPG_Prop { int room, x, y; uint8_t kind; } RLPG_Prop;
+
+int      RLPG_Populate(const RLPG_Dungeon *d, uint64_t seed,
+                       int chestsPerRoom, int enemiesPerRoom,
+                       RLPG_Prop *out, int max);
+
 #ifdef __cplusplus
 }
 #endif

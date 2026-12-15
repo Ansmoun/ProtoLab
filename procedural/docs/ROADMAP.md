@@ -22,7 +22,7 @@
    `RLPG_BiomeTable` + `RLPG_BiomeAt`/`RLPG_BiomeField` (agua/playa/
    pradera/bosque/desierto/roca/nieve; clima NULL = templado; 32×32 =
    0.0016 ms). Oráculo 50/50.
-3. **Generadores componibles sobre el mazo**: puertas, cofres, enemigos
+3. ~~**Generadores componibles sobre el mazo**~~ — **HECHO (2026-12-15)**: `RLPG_Populate` (cofres/enemigos anclados a salas, stream POR SALA vía RLPG_Stream; determinista, 0.00015 ms). Oráculo 59/59.
    por stream separado (rooms como anclas).
 4. **Wave Function Collapse**: tiles con restricciones + propagación
    (unidad grande; se decidió sacarla del núcleo inicial).

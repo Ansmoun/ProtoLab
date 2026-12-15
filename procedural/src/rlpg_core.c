@@ -332,6 +332,34 @@ bool RLPG_DungeonConnected(const RLPG_Dungeon *d) {
     return true;
 }
 
+/* ---------------- poblado del mazo ------------------------------------ */
+int RLPG_Populate(const RLPG_Dungeon *d, uint64_t seed,
+                  int chestsPerRoom, int enemiesPerRoom,
+                  RLPG_Prop *out, int max) {
+    if (!d || !out || max <= 0 || d->roomCount <= 0) return 0;
+    if (chestsPerRoom < 0) chestsPerRoom = 0;
+    if (enemiesPerRoom < 0) enemiesPerRoom = 0;
+    int n = 0;
+    for (int r = 0; r < d->roomCount; r++) {
+        RLPG_Rng rng;
+        RLPG_Stream(&rng, seed, (uint32_t)(r + 1));   /* stream POR SALA */
+        const RLPG_Room *o = &d->rooms[r];
+        for (int c = 0; c < chestsPerRoom + enemiesPerRoom; c++) {
+            if (n >= max) return n;
+            int x = o->x + RLPG_NextRange(&rng, 0, o->w - 1);
+            int y = o->y + RLPG_NextRange(&rng, 0, o->h - 1);
+            if (d->grid[y * d->gw + x] == 0) continue; /* celda libre sola */
+            out[n].room = r;
+            out[n].x = x;
+            out[n].y = y;
+            out[n].kind = c < chestsPerRoom ? RLPG_PROP_CHEST
+                                            : RLPG_PROP_ENEMY;
+            n++;
+        }
+    }
+    return n;
+}
+
 #else /* RLPG_DISABLED: stubs vacios */
 
 void RLPG_Seed(RLPG_Rng *rng, uint64_t seed) { (void)rng;(void)seed; }
@@ -350,5 +378,6 @@ RLPG_Biome RLPG_BiomeAt(const RLPG_BiomeTable *t, float h, float te, float hu) {
 void RLPG_BiomeField(const RLPG_BiomeTable *t, const float *he, const float *te, const float *hu, uint8_t *o, int w, int h) { (void)t;(void)he;(void)te;(void)hu;(void)o;(void)w;(void)h; }
 int RLPG_DungeonGen(uint64_t seed, const RLPG_DungeonCfg *cfg, RLPG_Dungeon *out) { (void)seed;(void)cfg;(void)out; return 0; }
 bool RLPG_DungeonConnected(const RLPG_Dungeon *d) { (void)d; return false; }
+int RLPG_Populate(const RLPG_Dungeon *d, uint64_t seed, int c, int e, RLPG_Prop *out, int max) { (void)d;(void)seed;(void)c;(void)e;(void)out;(void)max; return 0; }
 
 #endif /* RLPG_DISABLED */

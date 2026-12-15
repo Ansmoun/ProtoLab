@@ -293,6 +293,52 @@ int main(void) {
               "%.5f ms (min de 10)", best);
     }
 
+    /* ---------- 9. poblado del mazo: props por streams ---------- */
+    {
+        RLPG_DungeonCfg pc = { .gw = 32, .gh = 32, .roomTarget = 6,
+                               .minW = 3, .minH = 3, .maxW = 6, .maxH = 6,
+                               .tries = 20 };
+        RLPG_Dungeon pd;
+        CHECK(RLPG_DungeonGen(88, &pc, &pd) >= 3, "poblado: mazo con salas",
+              "%d", pd.roomCount);
+        static RLPG_Prop props[256], props2[256];
+        int n = RLPG_Populate(&pd, 55, 2, 3, props, 256);
+        CHECK(n == pd.roomCount * 5,
+              "poblado: cuenta exacta (2 cofres + 3 enemigos x sala)",
+              "%d de %d salas", n, pd.roomCount);
+        int inside = 1, kindsOk = 1;
+        for (int i = 0; i < n; i++) {
+            const RLPG_Room *o = &pd.rooms[props[i].room];
+            if (props[i].x < o->x || props[i].x >= o->x + o->w ||
+                props[i].y < o->y || props[i].y >= o->y + o->h) inside = 0;
+            if (props[i].x < 0 || props[i].x >= pd.gw ||
+                props[i].y < 0 || props[i].y >= pd.gh) inside = 0;
+            if (pd.grid[props[i].y * pd.gw + props[i].x] == 0) inside = 0;
+            if (props[i].kind != RLPG_PROP_CHEST &&
+                props[i].kind != RLPG_PROP_ENEMY) kindsOk = 0;
+        }
+        CHECK(inside, "poblado: props dentro de su sala y en celda viva", "");
+        CHECK(kindsOk, "poblado: kinds validos", "");
+        int n2 = RLPG_Populate(&pd, 55, 2, 3, props2, 256);
+        CHECK(n2 == n && memcmp(props, props2, sizeof(RLPG_Prop) * n) == 0,
+              "poblado: determinista (memcmp=0)", "");
+        int n3 = RLPG_Populate(&pd, 56, 2, 3, props2, 256);
+        CHECK(n3 == n && memcmp(props, props2, sizeof(RLPG_Prop) * n) != 0,
+              "poblado: otra semilla = otro reparto", "");
+        CHECK(RLPG_Populate(&pd, 55, 2, 3, props2, 4) == 4,
+              "poblado: respeta el max del buffer", "");
+        CHECK(RLPG_Populate(0, 55, 2, 3, props2, 256) == 0,
+              "poblado: mazo NULL seguro", "");
+        struct timespec t0, t1;
+        clock_gettime(CLOCK_MONOTONIC, &t0);
+        for (int i = 0; i < 500; i++)
+            RLPG_Populate(&pd, 55, 2, 3, props, 256);
+        clock_gettime(CLOCK_MONOTONIC, &t1);
+        double ms = ((t1.tv_sec-t0.tv_sec)*1e3 + (t1.tv_nsec-t0.tv_nsec)/1e6) / 500.0;
+        CHECK(ms <= 0.05, "presupuesto: poblado de 6 salas <= 0.05 ms",
+              "%.5f ms", ms);
+    }
+
     printf("\n== %d PASS / %d FAIL ==\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }

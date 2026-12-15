@@ -135,3 +135,13 @@ consumidores, cada uno con su oráculo puente en verde:
   32×32 con fBm de altura+temp+humedad: agua=144 bosque=172 desierto=5
   roca=95, clima NULL sin biomas de clima, presupuesto 32×32 =
   0.0016 ms min-de-10). Ghost OK. Puente r3 23/23 intacto.
+
+## UNIDAD 6 — Poblado del mazo (2026-12-15)
+
+- **Qué**: `RLPG_Populate` — cofres (kind 1) y enemigos (kind 2) anclados
+  a salas, cada sala con SU stream (`RLPG_Stream(seed, sala)`), celdas
+  vivas garantizadas, buffer acotado, mazo inmutable.
+- **Evidencia**: oráculo 50→**59/59 PASS** (cuenta exacta 30 props en 6
+  salas, props dentro de su sala y en celda viva, determinismo memcmp=0,
+  otra semilla otro reparto, respeta max, mazo NULL seguro, presupuesto
+  0.00015 ms). Ghost OK. Puente r3 23/23 intacto.
