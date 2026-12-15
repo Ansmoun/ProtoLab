@@ -163,3 +163,21 @@ consumidores, cada uno con su oráculo puente en verde:
   memcmp=0, otras semillas otros mundos, contradicción honesta,
   NULL/>1024 rechazados, presupuesto 32×32 = 4.74 ms min-de-10,
   contrato ≤ 8 ms). Ghost OK, 0/15 flakes. Puente r3 23/23 intacto.
+
+## UNIDAD 8 — Demo v0.2.0 "el taller de mundos" (2026-12-15)
+
+- **Qué**: la demo ahora muestra los CUATRO mundos con UNA semilla (TAB
+  cicla): mazo Rogue / terreno fBm / biomas coloreados (7 biomas con
+  streams de clima separados) / mosaico WFC (tileset binario de 16).
+  Scopes de Telemetría nuevos: `rlpg_biomas`, `rlpg_wfc`. Flag `--view N`
+  para capturas por panel.
+- **Doble pasada**: oráculo 68/68 + puente 23/23; RLSW/Xvfb EXIT 0 en las
+  4 vistas; capturas verificadas POR PÍXELES (quirk BGR+flip):
+  - mazo: salas ×78.5k, pasillos ×63.3k muestras
+  - biomas: agua ×46.3k, pradera ×173.4k, bosque ×39.6k, roca ×16.0k,
+    nieve ×1.4k (los 7 biomas en pantalla)
+  - WFC: pradera ×23.6k, agua ×20.4k
+  - determinismo: dos corridas misma semilla — mundo byte a byte
+    idéntico (filas 0-353, ancho completo); la única región que difiere
+    (filas 354-500) es el panel del HUD de Telemetría con números de
+    frame vivos.
