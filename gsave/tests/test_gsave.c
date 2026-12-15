@@ -401,6 +401,45 @@ static void test_autosave(void) {
     GSv_Shutdown();
 }
 
+static void test_stream_primitivas(void) {
+    /* escritura: U8/U16/U32/U64/F64/Str/Bytes al writer, lectura simétrica
+     * acotada del reader (migradores), CRC consistente */
+    GSvWriter* w = GSv_WriterCreate();
+    CHECK(w != NULL);
+    CHECK(GSv_WriteU8(w, 0xAB) == GSV_OK);
+    CHECK(GSv_WriteU16(w, 0xCAFE) == GSV_OK);
+    CHECK(GSv_WriteU32(w, 0xDEADBEEFu) == GSV_OK);
+    CHECK(GSv_WriteU64(w, 0x0123456789ABCDEFull) == GSV_OK);
+    CHECK(GSv_WriteF64(w, 3.5) == GSV_OK);
+    CHECK(GSv_WriteStr(w, "hola") == GSV_OK);
+    const uint8_t crudos[3] = {1, 2, 3};
+    CHECK(GSv_WriteBytes(w, crudos, 3) == GSV_OK);
+    uint32_t len = 0;
+    const uint8_t* data = GSv_WriterData(w, &len);
+    CHECK(data != NULL && len > 0);
+    CHECK(GSv_Crc32(data, len) == GSv_Crc32(data, len));
+
+    GSvReader r;
+    r.data = data;
+    r.len = len;
+    r.pos = 0;
+    uint8_t u8; uint16_t u16; uint32_t u32; uint64_t u64; double f64;
+    CHECK(GSv_ReadU8(&r, &u8) == GSV_OK && u8 == 0xAB);
+    CHECK(GSv_ReadU16(&r, &u16) == GSV_OK && u16 == 0xCAFE);
+    CHECK(GSv_ReadU32(&r, &u32) == GSV_OK && u32 == 0xDEADBEEFu);
+    CHECK(GSv_ReadU64(&r, &u64) == GSV_OK && u64 == 0x0123456789ABCDEFull);
+    CHECK(GSv_ReadF64(&r, &f64) == GSV_OK && f64 == 3.5);
+    char buf[8];
+    CHECK(GSv_ReadStr(&r, buf, sizeof buf) == GSV_OK &&
+          strcmp(buf, "hola") == 0);
+    uint8_t eco[3];
+    CHECK(GSv_ReadBytes(&r, eco, 3) == GSV_OK &&
+          eco[0] == 1 && eco[1] == 2 && eco[2] == 3);
+    uint8_t extra; /* lectura PASADO el final: error limpio, no crasheo */
+    CHECK(GSv_ReadU8(&r, &extra) != GSV_OK);
+    GSv_WriterFree(w);
+}
+
 static void test_golden_determinista(void) {
     uint32_t crc = canonical_crc();
     CHECK(crc != 0);
@@ -592,6 +631,7 @@ int main(int argc, char** argv) {
     test_autosave();
     test_compresion();
     test_formato_v1_legado();
+    test_stream_primitivas();
     test_golden_determinista();
 
     printf("gsave oráculo: %d/%d checks ok\n", g_pass, g_pass + g_fail);
