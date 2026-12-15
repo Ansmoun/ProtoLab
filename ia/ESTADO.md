@@ -81,3 +81,5 @@ de Telemetría). Módulo iniciado: ~03:15 UTC 2026-12-15.
   presupuesto 64 agentes = 0.00015 ms/tick (contrato ≤ 0.05).
 - **Dependencias declaradas**: `procedural`, `representa3d` (solo este
   oráculo).
+
+ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Verificación 1: oráculo 28/28 + puente 7/7 re-corridos hoy, en verde (incluye la regresión 3D del fix PLANE_3D). Verificación 2: demo RLSW/Xvfb EXIT 0, captura verificada por píxeles (quirk BGR+flip), API cotejada contra doc.
