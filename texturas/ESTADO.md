@@ -65,3 +65,16 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 ## Verificación doble (sesión 2026-12-15)
 - Pasada 1: oráculo re-ejecutado en verde (ver números arriba).
 - Pasada 2: API de `src/*.h` cotejada contra `docs/API.md` — sin lagunas.
+
+## UNIDAD puente — Campo fBm → Texturas (2026-12-15)
+
+- **Qué**: composabilidad SOLO API pública: `RLPG_Fbm2Field` (procedural)
+  se convierte en textura RGBA del almacén; el pico del campo coloca un
+  decal y `RLTX_Pick` lo encuentra. Oráculo nuevo
+  `tests/test_bridge_noise.c`, target `make bridge`, integrado en
+  `make test`.
+- **Evidencia**: puente 9/9 PASS (brillo = altura verificada píxel a
+  píxel: R=244=esperado; determinismo bit a bit; Pick correcto en pico y
+  esquina; presupuesto campo 32×32 + textura = 0.0238 ms). Oráculo base
+  30/30 en verde.
+- **Dependencia declarada**: `procedural` (API pública; solo este oráculo).
