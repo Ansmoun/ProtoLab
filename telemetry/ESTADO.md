@@ -20,3 +20,16 @@
     adoptado/descartado y límites honestos. Escrita ANTES de programar.
 - Pendiente (siguiente unidad): capa fina raylib (`rlt_raylib.h` overlay con
   escalones de calidad 0-3) + demo "la fábrica" + captura PNG del demo.
+- v0.2.0 — UNIDAD 2 verde: capa fina raylib + demo "la fábrica".
+  - `src/rlt_raylib.h`: overlay solo-lectura del núcleo con escalones de
+    calidad 0-3 (parametrizado), barras de presupuesto en rojo al pasarse
+    (stat de Unreal) y sparklines de historia (ImGui), F1 cicla en vivo.
+    Validado contra stub de raylib: compila, enlaza y corre headless.
+  - `demo/demo.c` "la fábrica": 4 subsistemas con trabajo real de CPU
+    (spin calibrado), curvas de carga, F1 escalon / F2 pico de IA (over
+    en vivo) / F3 pausa / F4 captura CSV / F5 física ligera; `--shot` para
+    captura PNG. Compilación verificada contra stub (el binario real exige
+    el entorno raylib del laboratorio, como rlight).
+  - docs/API.md: referencia completa con convenciones de coste, formato de
+    captura, errores comunes y las 6 decisiones de diseño con su porqué.
+
