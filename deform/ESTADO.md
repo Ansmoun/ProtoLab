@@ -74,3 +74,5 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
   parametrización de materiales verificada: goma 0.0320 vs plastilina
   0.4800 tras 2 s). Oráculo base 18/18 en verde.
 - **Dependencia declarada**: `procedural` (API pública; solo este oráculo).
+
+ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Verificación 1: oráculo 18/18 + puente 6/6 re-corridos hoy, en verde. Verificación 2: demo RLSW/Xvfb EXIT 0 (chapa renderizada, 507-519 muestras de malla; diff por píxeles abollada vs plana = 7,505 px), API cotejada contra doc.
