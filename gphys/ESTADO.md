@@ -84,3 +84,10 @@ solapados y contacta al acercar, determinismo con rotación). ASAN limpio.
 Coste: GP_Step 128 cuerpos = 0.0138 ms (antes 0.0143: el cachéo de extents
 compensa). Demo 9/9. Check de coste bajo sanitizador relajado con el
 precedente de gconf (el contrato es a -O2 nativo).
+
+**U72b (2026-12-15 04:52 UTC)**: `make rlcheck` ampliado con ESCENA 2 —
+rampa OBB a -45° pintada en ventana real (rlsw + Xvfb): la bola cae, apoya
+en la cara girada (distancia firmada a la cara = 15.99 ≈ 16 = hy + radio),
+grounded=1, desliza 29 unidades cuesta abajo y el PÍXEL de contacto es el
+color exacto de la rampa (BGRA con swap, como manda el quirk del renderer).
+rlcheck gphys: 2/2 escenas OK. No forma parte del oráculo headless.
