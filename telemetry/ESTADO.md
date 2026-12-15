@@ -129,3 +129,13 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
   (oráculo golden 8/8 + comparador 0 regresiones tol 0); demo RLSW/Xvfb
   EXIT 0 con captura verificada por píxeles (19 colores, barras HUD
   ×3606, rojo presupuesto ×316, texto blanco).
+
+## EVIDENCIA — extracción real fuera del repo (2026-12-15 ~04:44 UTC)
+
+- Prueba de la promesa del laboratorio: consumidor en `/tmp/extract`
+  (FUERA del repo) con SOLO `rlt.h`+`rlt_core.c`, `rlpg.h`+`rlpg_core.c`,
+  `rlr3.h`+`rlr3_core.c` copiados: compila con -Wall -Wextra y 0 warnings,
+  genera terreno fBm desde la semilla legible "TALLER-42" (seed text →
+  FNV), malla 1089 verts, canal RLT "verts" reporta 1089. EXIT 0.
+- Tres módulos extraídos y reutilizados por APIs públicas, cero rutas del
+  laboratorio, cero includes internos.
