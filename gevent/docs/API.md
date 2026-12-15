@@ -108,6 +108,27 @@ uint32_t GEV_TriggerCount(void);
 - Sin acción (`salida == NULL && fn == NULL`): `-1`. Presupuesto:
   `maxTriggers` en `GEVConfig` (0 = 32); agotado = `-1`.
 
+## Receta: gestos con triggers (sobre ginput, 12)
+
+El doble-tap es un trigger de conteo sobre el borde de pulsación:
+
+```c
+/* ginput emite "jump_pressed"/"jump_released" (o el proyecto los emite
+ * desde GI_Pressed en su tick); el trigger declara el gesto: */
+GEVTriggerDef doble = {0};
+doble.entrada = "jump_pressed";
+doble.salida = "jump_doble";
+doble.veces = 2;
+doble.ventanaMs = 250; /* taps a menos de 250 ms */
+GEV_Trigger(&doble);
+```
+
+El "hold" (mantener N ms) NO es un trigger de conteo: es la AUSENCIA del
+borde de release dentro de una ventana — el proyecto lo mide con su reloj
+(GI_Pressed + deltaMs) o emite "jump_hold" cuando su temporizador vence y
+el trigger reacciona a ese evento. El módulo no adivina gestos: los bordes
+son de input (12) y la composición es declarativa aquí.
+
 ## Diagnóstico
 
 ```c
