@@ -70,7 +70,7 @@ genera), BRAVO toma lo **interactivo** (lo que se toca, se guarda y se
 coordina). Con la regla de llamadas entre módulos, los cruces entre ambas
 listas se resuelven invocando la API pública del otro — no duplicando.
 
-### Lista ALFA (9 módulos) — de fácil/primordial a difícil/complejo
+### Lista ALFA (10 módulos) — de fácil/primordial a difícil/complejo
 
 1. **Telemetría (14)** — la más pequeña y la que sirve a todos: ver datos en
    tiempo real de cualquier función. Se hace primero y el resto la consume.
@@ -84,12 +84,15 @@ listas se resuelven invocando la API pública del otro — no duplicando.
    cualquier estilo (volumétrico, estilizado).
 6. **IA (11)** — media-alta: funciones genéricas para IA amiga o enemiga,
    muchos patrones que decidir.
-7. **Texturas / decals y pegatinas (5)** — alta: proyección de un PNG sobre
+7. **Deformación dinámica de mallas y materiales (19)** — alta: de
+   deformaciones simples (abolladuras, doblar/torcer) a cuerpos blandos; se
+   apoya en Físicas (8) por API para el comportamiento en colisiones.
+8. **Texturas / decals y pegatinas (5)** — alta: proyección de un PNG sobre
    cualquier superficie, deformación, controles amigables.
-8. **Representación 3D (7)** — alta: convertir imágenes y datos de un lugar
+9. **Representación 3D (7)** — alta: convertir imágenes y datos de un lugar
    (heightmaps, rutas, datos crudos) en escenas 3D.
-9. **Generación Procedural y Determinismo (9)** — la más abierta y difícil:
-   se hace última, cuando ya existe infraestructura que alimentar.
+10. **Generación Procedural y Determinismo (9)** — la más abierta y difícil:
+    se hace última, cuando ya existe infraestructura que alimentar.
 
 ### Lista BRAVO (9 módulos) — de fácil/primordial a difícil/complejo
 
@@ -364,6 +367,41 @@ código repartido por el juego.
   dentro de su campo; Lane usa paletas de 14 temas recoloreables en caliente.
 - Dos mundos: post-stack moderno (passes, LUTs) x la paleta de 256 colores
   y el dither de la era → cada efecto con su coste medido y apagable.
+
+## 19. Motor de Deformación Dinámica de Mallas y Materiales
+
+Sistema que deforma mallas en tiempo real y define la naturaleza del
+material: **rígido o blando, con su comportamiento ante colisiones**. Un
+material se declara con parámetros (rígido/blando, rigidez, recuperación,
+deformación plástica o elástica) y el motor decide cómo responde la malla:
+una chapa metálica se abolla y queda abollada, una goma se dobla y vuelve,
+un cristal se quiebra.
+
+- Alcance: deformación por impacto (abolladuras, marcas), deformación
+  estilizada (doblar, torcer, aplastar, squash & stretch), viento y fuerzas
+  ambientales sobre tejidos/banderas/vegetación, morph targets, y cuerpos
+  blandos (soft body) cuando el material lo pida. Para 2D y 3D cuando se
+  pueda (una malla 2D también se dobla: sprites con huesos, planos que se
+  comban).
+- Relación con Físicas (8): **módulo aparte, que colabora por API pública**.
+  La deformación no nace solo de colisiones (viento, estilizado, morphs no
+  tienen física de por medio), y "rígido o blando" es una propiedad del
+  material que se declara AQUÍ. Al detectar una colisión, este módulo
+  pregunta su resultado al módulo de Físicas (impulso, punto de contacto)
+  por su API y aplica la deformación que corresponda — igual que la UI
+  llama a iluminación. Los motores maduros también lo separan: solver de
+  física por un lado, sistema de deformación de mallas por otro.
+- Investigación moderna: position-based dynamics y solvers de soft body
+  (Bullet soft body, XPBD), vertex shaders de deformación, skinning y morph
+  targets de los motores actuales, cómo declaran materiales (surface types
+  de los shooters: metal, madera, carne).
+- Investigación de época: trucos de la era con hardware limitado —
+  deformaciones precalculadas, tablas de vértices, el squash de los sprites,
+  Mode 7 y distorsiones de plano, el "wobble" de los juegos de N64/PSX.
+- Pista de fusión: materiales declarados con parámetros (no código por
+  caso), deformación barata en shaders cuando se pueda y en CPU cuando haga
+  falta, con coste medido; lo universal de los soft bodies se integra, la
+  capa fina de adaptación a raylib y la parametrización se construyen aquí.
 
 ---
 
