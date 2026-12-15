@@ -1,0 +1,80 @@
+/* rlpg.h — Generacion Procedural y Determinismo (9): nucleo puro.
+ * Headless, determinista (aritmetica entera pura), sin malloc.
+ * La capa raylib (rlpg_raylib.h) solo DIBUJA lo que este nucleo genera.
+ *
+ * Compile-out:  -DRLPG_DISABLED  (stubs vacios, cero coste).
+ *
+ * Modelo (ver docs/MOTOR.md):
+ *   - xorshift64* entero: misma semilla = misma secuencia EN CUALQUIER MAQUINA.
+ *   - Streams derivados por sistema: consumir uno no mueve a los demas.
+ *   - Value noise entero 2D/3D + fBm por octavas.
+ *   - Mazos de Rogue: salas sin solaparse + pasillos en L conectados.
+ */
+#ifndef RLPG_H
+#define RLPG_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifndef RLPG_MAX_ROOMS
+#define RLPG_MAX_ROOMS 32
+#endif
+#ifndef RLPG_MAX_GRID
+#define RLPG_MAX_GRID 64
+#endif
+
+typedef struct RLPG_Rng { uint64_t state; } RLPG_Rng;
+
+/* ---- PRNG (el nucleo de todo) -------------------------------------- */
+void     RLPG_Seed(RLPG_Rng *rng, uint64_t seed);
+uint32_t RLPG_NextU32(RLPG_Rng *rng);          /* 32 bits uniformes     */
+float    RLPG_NextFloat(RLPG_Rng *rng);        /* [0,1) determinista    */
+int      RLPG_NextRange(RLPG_Rng *rng, int lo, int hi); /* [lo,hi] entero */
+
+/* ---- streams deterministas ----------------------------------------- */
+/* Deriva un stream independiente del maestro: RLPG_Stream(&rng, seed, id).
+ * Consumir este stream NO afecta a otro con distinto id. */
+void     RLPG_Stream(RLPG_Rng *rng, uint64_t masterSeed, uint32_t id);
+
+/* ---- ruido ---------------------------------------------------------- */
+/* Value noise entero (hash + smoothstep), 2D y 3D: [0,1). */
+float    RLPG_Noise2(uint64_t seed, float x, float y);
+float    RLPG_Noise3(uint64_t seed, float x, float y, float z);
+/* fBm: octavas oct, persistencia pers (cada octava aporta pers^i). */
+float    RLPG_Fbm2(uint64_t seed, float x, float y,
+                   int octaves, float pers);
+void     RLPG_Fbm2Field(uint64_t seed, float ox, float oy, float scale,
+                        int octaves, float pers,
+                        float *out, int w, int h);   /* w*h floats fila a fila */
+
+/* ---- mazo de Rogue --------------------------------------------------- */
+typedef struct RLPG_Room { int x, y, w, h; } RLPG_Room;
+typedef struct RLPG_Dungeon {
+    int       gw, gh;                     /* rejilla efectiva          */
+    uint8_t   grid[RLPG_MAX_GRID * RLPG_MAX_GRID]; /* 0 vacio, 1 sala, 2 pasillo */
+    int       roomCount;
+    RLPG_Room rooms[RLPG_MAX_ROOMS];
+} RLPG_Dungeon;
+
+/* Parametros del mazo. tries = intentos de colocacion por sala. */
+typedef struct RLPG_DungeonCfg {
+    int gw, gh;          /* rejilla (<= RLPG_MAX_GRID) */
+    int roomTarget;      /* salas deseadas             */
+    int minW, minH, maxW, maxH;
+    int tries;           /* intentos de solape por sala */
+} RLPG_DungeonCfg;
+
+/* Genera el mazo. Devuelve el nº de salas colocadas (0 = fallo). */
+int      RLPG_DungeonGen(uint64_t seed, const RLPG_DungeonCfg *cfg,
+                      RLPG_Dungeon *out);
+/* BFS: true si TODAS las salas estan conectadas por grid>0. */
+bool     RLPG_DungeonConnected(const RLPG_Dungeon *d);
+
+#ifdef __cplusplus
+}
+#endif
+#endif /* RLPG_H */

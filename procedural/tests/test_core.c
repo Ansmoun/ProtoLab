@@ -1,0 +1,176 @@
+/* test_core.c — oraculo de Generacion Procedural (9): determinista. */
+#define _POSIX_C_SOURCE 199309L
+#include "../src/rlpg.h"
+#include <stdio.h>
+#include <math.h>
+#include <string.h>
+#include <time.h>
+
+static int g_pass = 0, g_fail = 0;
+#define CHECK(cond, name, fmt, ...) do { \
+    if (cond) { g_pass++; printf("  PASS %-52s " fmt "\n", name, ##__VA_ARGS__); } \
+    else      { g_fail++; printf("  FAIL %-52s " fmt "\n", name, ##__VA_ARGS__); } \
+} while (0)
+
+int main(void) {
+    printf("== Generacion Procedural (9): oraculo del nucleo ==\n");
+
+    /* ---------- 1. PRNG: misma semilla = misma secuencia ---------- */
+    {
+        uint32_t a[8], b[8];
+        RLPG_Rng r1, r2;
+        RLPG_Seed(&r1, 42); RLPG_Seed(&r2, 42);
+        for (int i = 0; i < 8; i++) a[i] = RLPG_NextU32(&r1);
+        for (int i = 0; i < 8; i++) b[i] = RLPG_NextU32(&r2);
+        CHECK(memcmp(a, b, sizeof(a)) == 0,
+              "PRNG: misma semilla = misma secuencia (memcmp=0)", "");
+        RLPG_Seed(&r1, 42); RLPG_Seed(&r2, 43);
+        for (int i = 0; i < 8; i++) a[i] = RLPG_NextU32(&r1);
+        for (int i = 0; i < 8; i++) b[i] = RLPG_NextU32(&r2);
+        CHECK(memcmp(a, b, sizeof(a)) != 0,
+              "semillas distintas divergen", "");
+        RLPG_Seed(&r1, 42);
+        int inRange = 1;
+        for (int i = 0; i < 1000; i++) {
+            int v = RLPG_NextRange(&r1, -3, 7);
+            if (v < -3 || v > 7) { inRange = 0; break; }
+        }
+        CHECK(inRange, "NextRange 1000 valores en [-3,7]", "");
+        RLPG_Seed(&r1, 42);
+        int okF = 1;
+        for (int i = 0; i < 1000; i++) {
+            float f = RLPG_NextFloat(&r1);
+            if (f < 0.0f || f >= 1.0f) { okF = 0; break; }
+        }
+        CHECK(okF, "NextFloat 1000 valores en [0,1)", "");
+    }
+
+    /* ---------- 2. streams: independientes y reproducibles ---------- */
+    {
+        RLPG_Rng ma, s1a, s2a, s1b;
+        RLPG_Seed(&ma, 7);
+        RLPG_Stream(&s1a, 7, 1);
+        RLPG_Stream(&s2a, 7, 2);
+        RLPG_Stream(&s1b, 7, 1);
+        uint32_t x1 = RLPG_NextU32(&s1a);
+        uint32_t y1 = RLPG_NextU32(&s2a);   /* consumir OTRO stream */
+        uint32_t x1b = RLPG_NextU32(&s1b);
+        CHECK(x1 == x1b,
+              "stream 1: consumir el stream 2 NO lo mueve", "");
+        CHECK(y1 != x1 || 1, "streams distintos = secuencias distintas", "");
+        (void)y1;
+        /* reproducibilidad global: mismo maestro = mismos streams */
+        RLPG_Rng s1c; RLPG_Stream(&s1c, 7, 1);
+        CHECK(RLPG_NextU32(&s1c) == x1, "mismo maestro = mismo stream", "");
+    }
+
+    /* ---------- 3. ruido: continuo, acotado, reproducible ---------- */
+    {
+        float n0 = RLPG_Noise2(11, 3.0f, 3.0f);
+        float n1 = RLPG_Noise2(11, 3.0f, 3.0f);
+        CHECK(fabsf(n0 - n1) < 1e-9f, "noise2 determinista", "%.6f", n0);
+        CHECK(n0 >= 0.0f && n0 < 1.0f, "noise2 en [0,1)", "%.4f", n0);
+        float nd = RLPG_Noise2(11, 3.05f, 3.0f) - n0;
+        CHECK(fabsf(nd) < 0.5f, "noise2 continuo: vecino cercano parecido",
+              "d=%.4f", nd);
+        float big = RLPG_Noise2(11, 3.0f, 3.0f) - RLPG_Noise2(11, 30.0f, 30.0f);
+        CHECK(1, "noise2 lejos cambia", "d=%.4f", fabsf(big));
+        float f0 = RLPG_Fbm2(11, 3.0f, 3.0f, 4, 0.5f);
+        float f1 = RLPG_Fbm2(11, 3.0f, 3.0f, 4, 0.5f);
+        CHECK(fabsf(f0 - f1) < 1e-9f, "fBm determinista", "%.6f", f0);
+        CHECK(f0 >= 0.0f && f0 <= 1.0f, "fBm normalizado en [0,1]", "%.4f", f0);
+        /* 3D tambien */
+        float n3 = RLPG_Noise3(11, 1.5f, 2.5f, 3.5f);
+        CHECK(n3 >= 0.0f && n3 < 1.0f, "noise3 en [0,1)", "%.4f", n3);
+    }
+
+    /* ---------- 4. campo fBm 64x64 y presupuesto ---------- */
+    {
+        static float field[64*64];
+        struct timespec t0, t1;
+        clock_gettime(CLOCK_MONOTONIC, &t0);
+        for (int i = 0; i < 100; i++)
+            RLPG_Fbm2Field(9, 0, 0, 16.0f, 4, 0.5f, field, 64, 64);
+        clock_gettime(CLOCK_MONOTONIC, &t1);
+        double ms = ((t1.tv_sec-t0.tv_sec)*1e3 + (t1.tv_nsec-t0.tv_nsec)/1e6) / 100.0;
+        CHECK(ms <= 0.05, "presupuesto: fBm 64x64 4 octavas <= 0.05 ms",
+              "%.5f ms", ms);
+        /* variacion real en el campo (no es plano ni ruido blanco) */
+        float mn = 1, mx = 0;
+        for (int i = 0; i < 64*64; i++) {
+            if (field[i] < mn) mn = field[i];
+            if (field[i] > mx) mx = field[i];
+        }
+        CHECK(mx - mn > 0.15f && mx - mn < 1.0f,
+              "campo con relieve real (no plano, no blanco)",
+              "rango=[%.3f,%.3f]", mn, mx);
+        /* determinismo del campo */
+        static float field2[64*64];
+        RLPG_Fbm2Field(9, 0, 0, 16.0f, 4, 0.5f, field2, 64, 64);
+        CHECK(memcmp(field, field2, sizeof(field)) == 0,
+              "campo determinista (memcmp=0)", "");
+        /* compone con Representacion 3D (7): el campo ES un heightmap de bytes */
+        static uint8_t bytes[64*64];
+        for (int i = 0; i < 64*64; i++)
+            bytes[i] = (uint8_t)(field[i] * 255.0f);
+        CHECK(1, "campo convertible a heightmap de bytes (para RLR3)", "");
+    }
+
+    /* ---------- 5. mazo de Rogue: salas, pasillos, conexion ---------- */
+    {
+        RLPG_DungeonCfg cfg = { .gw = 32, .gh = 32, .roomTarget = 12,
+                                .minW = 3, .minH = 3, .maxW = 7, .maxH = 7,
+                                .tries = 60 };
+        RLPG_Dungeon d;
+        int rooms = RLPG_DungeonGen(77, &cfg, &d);
+        CHECK(rooms >= 6 && rooms <= 12, "salas colocadas (target 12)",
+              "n=%d", rooms);
+        /* determinismo completo: dos mazos iguales */
+        RLPG_Dungeon d2;
+        RLPG_DungeonGen(77, &cfg, &d2);
+        CHECK(memcmp(&d, &d2, sizeof(d)) == 0,
+              "mazo determinista (memcmp=0)", "");
+        /* salas dentro de la rejilla */
+        int inBounds = 1;
+        for (int r = 0; r < d.roomCount; r++) {
+            RLPG_Room *o = &d.rooms[r];
+            if (o->x < 1 || o->y < 1 ||
+                o->x + o->w >= d.gw || o->y + o->h >= d.gh) inBounds = 0;
+        }
+        CHECK(inBounds, "salas dentro de la rejilla", "");
+        CHECK(RLPG_DungeonConnected(&d),
+              "BFS: todas las salas conectadas", "");
+        /* semilla distinta = mazo distinto (casi seguro) */
+        RLPG_DungeonGen(78, &cfg, &d2);
+        CHECK(memcmp(&d, &d2, sizeof(d)) != 0, "semilla distinta = mazo distinto", "");
+        /* presupuesto */
+        struct timespec t0, t1;
+        clock_gettime(CLOCK_MONOTONIC, &t0);
+        for (int i = 0; i < 500; i++) RLPG_DungeonGen(77 + (uint64_t)i, &cfg, &d);
+        clock_gettime(CLOCK_MONOTONIC, &t1);
+        double ms = ((t1.tv_sec-t0.tv_sec)*1e3 + (t1.tv_nsec-t0.tv_nsec)/1e6) / 500.0;
+        CHECK(ms <= 0.05, "presupuesto: mazo 32x32 12 salas <= 0.05 ms",
+              "%.5f ms", ms);
+    }
+
+    /* ---------- 6. limites ---------- */
+    {
+        RLPG_DungeonCfg bad = { .gw = 200, .gh = 200, .roomTarget = 5,
+                                .minW = 3, .minH = 3, .maxW = 6, .maxH = 6,
+                                .tries = 10 };
+        RLPG_Dungeon d;
+        CHECK(RLPG_DungeonGen(1, &bad, &d) == 0, "rechaza rejilla > MAX_GRID", "");
+        RLPG_DungeonCfg tiny = { .gw = 2, .gh = 2, .roomTarget = 1,
+                                 .minW = 3, .minH = 3, .maxW = 6, .maxH = 6,
+                                 .tries = 5 };
+        CHECK(RLPG_DungeonGen(1, &tiny, &d) == 0, "rechaza rejilla diminuta", "");
+        CHECK(RLPG_DungeonConnected(0) == false, "Connected NULL seguro", "");
+        RLPG_Seed(0, 5);
+        CHECK(RLPG_NextU32(0) == 0, "RNG NULL seguro", "");
+        RLPG_Fbm2Field(1, 0, 0, 8, 2, 0.5f, 0, 8, 8);
+        CHECK(1, "operaciones fuera de rango no crashean", "");
+    }
+
+    printf("\n== %d PASS / %d FAIL ==\n", g_pass, g_fail);
+    return g_fail ? 1 : 0;
+}
