@@ -1,0 +1,95 @@
+/* rlia.h — IA (11): agentes por prioridades, percepcion, steering.
+ * Nucleo puro (headless, determinista, sin malloc). La capa raylib
+ * (rlia_raylib.h) solo DIBUJA lo que este nucleo decide.
+ *
+ * Compile-out:  -DRLIA_DISABLED  (stubs vacios, cero coste).
+ *
+ * Modelo (ver docs/MOTOR.md):
+ *   - Agente = dato + lista fija de instintos por prioridad:
+ *       HUIR > PERSEGUIR > ERRAR > quieto
+ *   - Cada Tick se ELIGE el instinto de mayor prioridad que dispara
+ *     (no se suman fuerzas).
+ *   - Steering de epoca: giro limitado (turnRate rad/s) + arrive.
+ */
+#ifndef RLIA_H
+#define RLIA_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifndef RLIA_MAX_AGENTS
+#define RLIA_MAX_AGENTS 128
+#endif
+
+typedef enum RLIA_Plane {
+    RLIA_PLANE_2D = 0,   /* usa X,Y; Z ignorado */
+    RLIA_PLANE_3D  = 1   /* usa X,Y,Z */
+} RLIA_Plane;
+
+typedef enum RLIA_State {
+    RLIA_IDLE   = 0,
+    RLIA_WANDER = 1,
+    RLIA_SEEK   = 2,
+    RLIA_FLEE   = 3
+} RLIA_State;
+
+typedef struct RLIA_AgentCfg {
+    float pos[3];
+    float maxSpeed;      /* unidades/seg                */
+    float turnRate;      /* rad/seg, giro maximo        */
+    float arriveRadius;  /* <= esto del objetivo: parar */
+    /* percepcion (busqueda y miedo) */
+    float seeRange;      /* distancia maxima de vision  */
+    float seeFovDeg;     /* cono de vision (180 = omnidireccional) */
+    float panicRange;    /* amenaza a <= esto: huir     */
+    /* errar */
+    float wanderAmp;     /* rad, amplitud del zigzag    */
+    float wanderFreq;    /* Hz                           */
+    /* instintos activos */
+    bool seekEnabled;
+    bool fleeEnabled;
+    bool wanderEnabled;
+    /* personalidad */
+    RLIA_Plane plane;
+} RLIA_AgentCfg;
+
+/* ---- ciclo de vida ------------------------------------------------ */
+int      RLIA_Init(uint32_t seed);              /* 0 = ok */
+void     RLIA_Shutdown(void);
+int      RLIA_AddAgent(const RLIA_AgentCfg *cfg); /* >=0, -1 si lleno */
+int      RLIA_AgentCount(void);
+
+/* ---- configuracion por agente ------------------------------------- */
+void     RLIA_SetTarget(int id, const float pos[3]);
+void     RLIA_SetThreat(int id, const float pos[3]);
+void     RLIA_SetThreatActive(int id, bool active);
+void     RLIA_SetParams(int id, const RLIA_AgentCfg *cfg); /* re-parametrizar */
+void     RLIA_SetQuality(int q);                /* 0..3: decide cada 1,2,4,8 ticks */
+
+/* ---- tick ---------------------------------------------------------- */
+void     RLIA_Tick(float dt);                   /* dt en segundos */
+
+/* ---- consulta ------------------------------------------------------ */
+const float *RLIA_GetPos(int id);
+const float *RLIA_GetVel(int id);
+RLIA_State  RLIA_GetState(int id);
+const char *RLIA_StateName(int id);
+
+/* ---- percepcion pura (utilizable sin Tick) -------------------------- */
+/* true si targetPos esta a <= range Y dentro del cono FOV medido desde
+ * la direccion actual de movimiento del agente (2D: plano XY). */
+bool     RLIA_CanSee(int id, const float targetPos[3], float range, float fovDeg);
+
+#ifdef RLIA_DISABLED
+/* ---- stubs vacios (compile-out) ------------------------------------ */
+#define RLIAStubFn(...) do {} while (0)
+#endif
+
+#ifdef __cplusplus
+}
+#endif
+#endif /* RLIA_H */

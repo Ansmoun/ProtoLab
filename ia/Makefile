@@ -1,0 +1,54 @@
+# IA (11) — ProtoLab / ALFA
+# Uso: make test | make ghost | make demo | make shot | make clean
+# Demo: raylib 6 real (RAYLIB_HOME) o validacion headless con stub (STUB=1)
+
+CC      ?= cc
+CFLAGS  ?= -std=c99 -Wall -Wextra -O2
+
+.PHONY: all test ghost demo shot clean
+
+all: test ghost
+
+build:
+	@mkdir -p build
+
+test: build build/test_core
+	@./build/test_core
+
+build/test_core: src/rlia_core.c src/rlia.h tests/test_core.c | build
+	$(CC) $(CFLAGS) tests/test_core.c src/rlia_core.c -Isrc -lm -o $@
+
+ghost: build build/ghost
+	@./build/ghost && echo "ghost OK: modulo compila fuera con -DRLIA_DISABLED"
+
+build/ghost: tests/ghost.c | build
+	$(CC) $(CFLAGS) -DRLIA_DISABLED tests/ghost.c -Isrc -o $@
+
+# --- demo: raylib real (laboratorio) o stub headless (sandbox) ---
+RLT_INC = ../telemetry/src
+RLT_OBJ = build/rlt_core_ia.o
+
+ifeq ($(STUB),1)
+RLDIR   = /tmp/rlstub
+RLLIB   = /tmp/rlstub/stub.c
+else
+RLDIR   ?= /workspace/raylib-src-6/src
+RLLIB   = $(RLDIR)/libraylib.a
+RAYLIB_LIBS ?= -L/workspace/x11root/usr/lib/x86_64-linux-gnu -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp -lm -ldl -lpthread
+endif
+
+demo: build $(RLT_OBJ) build/demo
+	@echo "demo construida: ./build/demo"
+
+shot: demo
+	./build/demo --shot /tmp/ia_shot.png --frames 240
+
+$(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h
+	$(CC) $(CFLAGS) -c ../telemetry/src/rlt_core.c -I$(RLT_INC) -o $@
+
+build/demo: src/rlia_core.c src/rlia.h src/rlia_raylib.h demo/demo.c $(RLT_OBJ)
+	$(CC) $(CFLAGS) demo/demo.c src/rlia_core.c $(RLT_OBJ) $(RLLIB) \
+	  -Isrc -I$(RLT_INC) -I$(RLDIR) $(RAYLIB_LIBS) -o $@
+
+clean:
+	rm -rf build

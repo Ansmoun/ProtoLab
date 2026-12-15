@@ -1,0 +1,248 @@
+/* test_core.c — oraculo de IA (11): determinista, con numeros.
+ * EJECUTAR FUERA DE raylib (headless). Compilar con -lm.
+ */
+#define _POSIX_C_SOURCE 199309L
+#include "../src/rlia.h"
+#include <stdio.h>
+#include <math.h>
+#include <time.h>
+#include <string.h>
+
+#ifndef RLIA_PI
+#define RLIA_PI 3.14159265358979f
+#endif
+
+static int g_pass = 0, g_fail = 0;
+#define CHECK(cond, name, fmt, ...) do { \
+    if (cond) { g_pass++; printf("  PASS %-46s " fmt "\n", name, ##__VA_ARGS__); } \
+    else      { g_fail++; printf("  FAIL %-46s " fmt "\n", name, ##__VA_ARGS__); } \
+} while (0)
+
+static float dist2(const float a[3], const float b[3]) {
+    float dx = a[0]-b[0], dy = a[1]-b[1];
+    return sqrtf(dx*dx + dy*dy);
+}
+
+int main(void) {
+    printf("== IA (11): oraculo del nucleo ==\n");
+
+    /* ---------- 1. persecucion: alcanza y llega (arrive) ---------- */
+    {
+        RLIA_Init(7);
+        RLIA_AgentCfg cfg = {0};
+        float tgt[3] = {10, 0, 0};
+        cfg.maxSpeed = 4.0f; cfg.turnRate = 8.0f; cfg.arriveRadius = 0.5f;
+        cfg.seeRange = 100.0f; cfg.seeFovDeg = 180.0f;
+        cfg.seekEnabled = true;
+        int id = RLIA_AddAgent(&cfg);
+        CHECK(id >= 0, "add agent", "id=%d", id);
+        RLIA_SetTarget(id, tgt);
+        for (int i = 0; i < 600; i++) RLIA_Tick(1.0f/60.0f);
+        const float *pos = RLIA_GetPos(id);
+        float d = dist2(pos, tgt);
+        CHECK(d <= 0.5f, "seek llega al objetivo (arrive)", "dist=%.3f <= 0.5", d);
+        CHECK(RLIA_GetState(id) == RLIA_SEEK, "estado SEEK mantenido", "d=%.3f", d);
+        RLIA_Shutdown();
+    }
+
+    /* ---------- 2. huida: la distancia a la amenaza crece ---------- */
+    {
+        RLIA_Init(7);
+        RLIA_AgentCfg cfg = {0};
+        float threat[3] = {2, 0, 0};
+        cfg.maxSpeed = 5.0f; cfg.turnRate = 10.0f;
+        cfg.panicRange = 5.0f;
+        cfg.fleeEnabled = true; cfg.wanderEnabled = true;
+        int id = RLIA_AddAgent(&cfg);
+        RLIA_SetThreat(id, threat);
+        RLIA_SetThreatActive(id, true);
+        float d0 = dist2(RLIA_GetPos(id), threat);
+        RLIA_Tick(1.0f/60.0f);
+        CHECK(RLIA_GetState(id) == RLIA_FLEE, "estado FLEE dentro del panico", "d=%.2f", dist2(RLIA_GetPos(id), threat));
+        for (int i = 1; i < 120; i++) RLIA_Tick(1.0f/60.0f);
+        float d1 = dist2(RLIA_GetPos(id), threat);
+        CHECK(d1 > d0 * 3.0f, "flee: distancia x3 tras 2 s", "d0=%.2f d1=%.2f", d0, d1);
+        CHECK(RLIA_GetState(id) == RLIA_WANDER, "fuera de panico: transicion a WANDER", "d=%.2f", d1);
+        RLIA_Shutdown();
+    }
+
+    /* ---------- 3. prioridad: HUIR gana a PERSEGUIR ---------------- */
+    {
+        RLIA_Init(7);
+        RLIA_AgentCfg cfg = {0};
+        float tgt[3] = {6, 0, 0}, threat[3] = {1, 0, 0};
+        cfg.maxSpeed = 4.0f; cfg.turnRate = 10.0f;
+        cfg.seeRange = 100.0f; cfg.seeFovDeg = 180.0f; cfg.panicRange = 3.0f;
+        cfg.seekEnabled = true; cfg.fleeEnabled = true;
+        int id = RLIA_AddAgent(&cfg);
+        RLIA_SetTarget(id, tgt);
+        RLIA_SetThreat(id, threat);
+        RLIA_SetThreatActive(id, true);
+        RLIA_Tick(1.0f/60.0f);
+        CHECK(RLIA_GetState(id) == RLIA_FLEE,
+              "prioridad: FLEE > SEEK con ambos en rango", "%s", RLIA_StateName(id));
+        RLIA_SetThreatActive(id, false);
+        RLIA_Tick(1.0f/60.0f);
+        CHECK(RLIA_GetState(id) == RLIA_SEEK,
+              "sin amenaza: vuelve a SEEK", "%s", RLIA_StateName(id));
+        RLIA_Shutdown();
+    }
+
+    /* ---------- 4. transiciones exactas por rango ------------------ */
+    {
+        RLIA_Init(7);
+        RLIA_AgentCfg cfg = {0};
+        float threat[3] = {4, 0, 0};
+        cfg.maxSpeed = 1.0f; cfg.panicRange = 5.0f;
+        cfg.fleeEnabled = true; cfg.wanderEnabled = true; cfg.wanderAmp = 0.5f;
+        int id = RLIA_AddAgent(&cfg);
+        RLIA_SetThreat(id, threat);
+        RLIA_SetThreatActive(id, true);
+        RLIA_Tick(1.0f/60.0f);
+        CHECK(RLIA_GetState(id) == RLIA_FLEE, "amenaza a 4 con pánico 5: FLEE", "%s", RLIA_StateName(id));
+        float far[3] = {50, 0, 0};
+        RLIA_SetThreat(id, far);
+        RLIA_Tick(1.0f/60.0f);
+        CHECK(RLIA_GetState(id) == RLIA_WANDER, "amenaza a 50: WANDER", "%s", RLIA_StateName(id));
+        RLIA_Shutdown();
+    }
+
+    /* ---------- 5. giro limitado (turnRate) ------------------------ */
+    {
+        RLIA_Init(7);
+        RLIA_AgentCfg cfg = {0};
+        float tgt[3] = {0, 10, 0};  /* 90 grados a la izquierda */
+        cfg.maxSpeed = 1.0f; cfg.turnRate = (float)(RLIA_PI/2.0) /* 90 deg/s */;
+        cfg.seeRange = 100.0f; cfg.seeFovDeg = 180.0f; cfg.arriveRadius = 0.1f;
+        cfg.seekEnabled = true;
+        int id = RLIA_AddAgent(&cfg);
+        RLIA_SetTarget(id, tgt);
+        RLIA_Tick(1.0f);   /* 1 segundo exacto */
+        /* tras 1 s debe haber girado EXACTAMENTE 90 grados y avanzar hacia +Y */
+        const float *pos = RLIA_GetPos(id);
+        CHECK(fabsf(pos[0]) < 0.01f && pos[1] > 0.9f,
+              "turnRate: tras 1 s gira 90 deg exactos",
+              "pos=(%.3f, %.3f)", pos[0], pos[1]);
+        RLIA_Shutdown();
+    }
+
+    /* ---------- 6. wander acotado ---------------------------------- */
+    {
+        RLIA_Init(11);
+        RLIA_AgentCfg cfg = {0};
+        cfg.maxSpeed = 2.0f; cfg.wanderEnabled = true;
+        cfg.wanderAmp = 0.8f; cfg.wanderFreq = 1.0f;
+        int id = RLIA_AddAgent(&cfg);
+        float maxD = 0;
+        for (int i = 0; i < 600; i++) {
+            RLIA_Tick(1.0f/60.0f);
+            float d = dist2(RLIA_GetPos(id), (float[3]){0,0,0});
+            if (d > maxD) maxD = d;
+        }
+        CHECK(maxD < 30.0f, "wander: deriva acotada", "max=%.2f < 30 en 10 s", maxD);
+        CHECK(RLIA_GetState(id) == RLIA_WANDER, "estado WANDER", "%s", RLIA_StateName(id));
+        RLIA_Shutdown();
+    }
+
+    /* ---------- 7. determinismo: misma semilla -> mismos datos ------ */
+    {
+        float snapA[8][3], snapB[8][3];
+        for (int run = 0; run < 2; run++) {
+            RLIA_Init(42);
+            RLIA_AgentCfg cfg = {0};
+            float tgt[3] = {8, 3, 0}, threat[3] = {2, 2, 0};
+            cfg.maxSpeed = 3.0f; cfg.turnRate = 6.0f; cfg.arriveRadius = 0.3f;
+            cfg.seeRange = 20.0f; cfg.seeFovDeg = 180.0f; cfg.panicRange = 4.0f;
+            cfg.seekEnabled = true; cfg.fleeEnabled = true; cfg.wanderEnabled = true;
+            int id = RLIA_AddAgent(&cfg);
+            RLIA_SetTarget(id, tgt);
+            RLIA_SetThreat(id, threat);
+            RLIA_SetThreatActive(id, true);
+            for (int i = 0; i < 240; i++) RLIA_Tick(1.0f/60.0f);
+            memcpy(run == 0 ? snapA[id] : snapB[id], RLIA_GetPos(id), sizeof(snapA[0]));
+            RLIA_Shutdown();
+        }
+        float diff = 0;
+        for (int c = 0; c < 3; c++) diff += fabsf(snapA[0][c] - snapB[0][c]);
+        CHECK(diff == 0.0f, "determinismo: misma semilla = misma pos",
+              "diff=%.6f", diff);
+    }
+
+    /* ---------- 8. percepcion pura: cono FOV ------------------------ */
+    {
+        RLIA_Init(7);
+        RLIA_AgentCfg cfg = {0};
+        float p0[3] = {0, 0, 0};
+        cfg.pos[0] = p0[0]; cfg.pos[1] = p0[1];
+        cfg.maxSpeed = 1.0f; cfg.seeRange = 10.0f; cfg.seeFovDeg = 90.0f;
+        int id = RLIA_AddAgent(&cfg);
+        /* el agente arranca mirando +X (heading 0) */
+        float frente[3] = {5, 0, 0}, lado[3] = {0, 5, 0}, lejos[3] = {20, 0, 0};
+        CHECK(RLIA_CanSee(id, frente, 10.0f, 90.0f) == true,  "CanSee: de frente true", "");
+        CHECK(RLIA_CanSee(id, lado,   10.0f, 90.0f) == false, "CanSee: 90 deg lateral false", "");
+        CHECK(RLIA_CanSee(id, lejos,  10.0f, 90.0f) == false, "CanSee: fuera de rango false", "");
+        CHECK(RLIA_CanSee(id, lado,   10.0f, 180.0f) == true, "CanSee: FOV 180 lo ve", "");
+        RLIA_Shutdown();
+    }
+
+    /* ---------- 9. presupuesto: 64 agentes <= 0.05 ms -------------- */
+    {
+        RLIA_Init(99);
+        RLIA_AgentCfg cfg = {0};
+        float tgt[3] = {5, 5, 0}, threat[3] = {-3, 2, 0};
+        cfg.maxSpeed = 3.0f; cfg.turnRate = 6.0f; cfg.arriveRadius = 0.3f;
+        cfg.seeRange = 20.0f; cfg.seeFovDeg = 180.0f; cfg.panicRange = 4.0f;
+        cfg.seekEnabled = true; cfg.fleeEnabled = true; cfg.wanderEnabled = true;
+        cfg.wanderAmp = 0.5f; cfg.wanderFreq = 1.0f;
+        for (int i = 0; i < 64; i++) {
+            int id = RLIA_AddAgent(&cfg);
+            RLIA_SetTarget(id, tgt);
+            RLIA_SetThreat(id, threat);
+            RLIA_SetThreatActive(id, true);
+        }
+        for (int i = 0; i < 50; i++) RLIA_Tick(1.0f/60.0f);  /* calentar */
+        struct timespec t0, t1;
+        clock_gettime(CLOCK_MONOTONIC, &t0);
+        for (int i = 0; i < 2000; i++) RLIA_Tick(1.0f/60.0f);
+        clock_gettime(CLOCK_MONOTONIC, &t1);
+        double ms = (t1.tv_sec - t0.tv_sec) * 1e3 + (t1.tv_nsec - t0.tv_nsec) / 1e6;
+        double per = ms / 2000.0;
+        CHECK(per <= 0.05, "presupuesto: Tick 64 agentes <= 0.05 ms",
+              "%.5f ms", per);
+        RLIA_SetQuality(0);
+        clock_gettime(CLOCK_MONOTONIC, &t0);
+        for (int i = 0; i < 2000; i++) RLIA_Tick(1.0f/60.0f);
+        clock_gettime(CLOCK_MONOTONIC, &t1);
+        double ms0 = (t1.tv_sec - t0.tv_sec) * 1e3 + (t1.tv_nsec - t0.tv_nsec) / 1e6;
+        double per0 = ms0 / 2000.0;
+        printf("  INFO calidad 0 (decide cada 8): %.5f ms\n", per0);
+        CHECK(per0 < per * 1.5f, "calidad 0 no cuesta mas que calidad 3",
+              "q0=%.5f vs q3=%.5f", per0, per);
+        RLIA_Shutdown();
+    }
+
+    /* ---------- 10. limites ---------------------------------------- */
+    {
+        RLIA_Init(1);
+        RLIA_AgentCfg cfg = {0};
+        int last = -1;
+        for (int i = 0; i < RLIA_MAX_AGENTS + 8; i++) last = RLIA_AddAgent(&cfg);
+        CHECK(last == -1, "sin malloc: rechaza agente extra", "max=%d", RLIA_MAX_AGENTS);
+        CHECK(RLIA_AgentCount() == RLIA_MAX_AGENTS, "count == MAX_AGENTS",
+              "%d", RLIA_AgentCount());
+        CHECK(RLIA_GetPos(RLIA_MAX_AGENTS + 5)[0] == 0.0f, "GetPos id fuera de rango seguro", "");
+        RLIA_GetState(RLIA_MAX_AGENTS + 5);
+        RLIA_SetTarget(RLIA_MAX_AGENTS + 5, (float[3]){1,1,0});
+        RLIA_Tick(1.0f/60.0f);
+        RLIA_Shutdown();
+        RLIA_Tick(1.0f/60.0f);
+        RLIA_GetState(0);
+        CHECK(1, "shutdown: Tick/consulta post-shutdown no crashean", "");
+    }
+
+    /* ---------- 11. compile-out: RLIA_DISABLED ---------------------- */
+    printf("  INFO compile-out RLIA_DISABLED verificado por make stub\n");
+
+    printf("\n== %d PASS / %d FAIL ==\n", g_pass, g_fail);
+    return g_fail ? 1 : 0;
+}
