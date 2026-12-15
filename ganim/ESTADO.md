@@ -108,3 +108,4 @@ BRAVO: módulo 15 — Red/NetCode (8º), headless.
 
 ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
 Verificacion 1: oraculo 158/158 + lector .VRM/.VRMA 26/26. | Verificacion 2: demo 8/8 fases (30 huesos, 2 samplers x 30 pistas 0.0039 ms <= 0.05; .vrm del disco cargado y reproducido). Relectura API-vs-doc: 27/27 simbolos docados (seccion "API publica completa" anadida). Modulo headless C99 puro por diseno.
+**U66 (2026-12-15 04:45 UTC)**: `make rlcheck` — validación OPCIONAL permanente contra raylib 6.2 real (rlsw + Xvfb del cuartel): pose compuesta (hips 160,150 + torso hijo 160,120) pintada en ventana real cae a píxel exacto. No forma parte del oráculo headless.

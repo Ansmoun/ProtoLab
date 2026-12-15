@@ -76,6 +76,19 @@ API pública (ganchos alimenta sus anclas con la transformada del hueso).
     make demo    # 7 fases sin ventana
     make asan    # oráculo con ASAN+UBSAN
 
+## Verificación opcional contra raylib real
+
+El núcleo es headless; contra raylib de verdad (setup rlsw del cuartel,
+requiere ventana: Xvfb :99), opcional:
+
+```
+make rlcheck RAYLIB_HOME=/workspace/raylib-src-6 X11ROOT=/workspace/x11root
+```
+
+Prueba: la pose mundial compuesta por `GAN_Tick` (raíz + hijo con offset
+local) pintada en una ventana real cae a píxel exacto donde el esqueleto
+dice — el puente pose->render, no solo los números.
+
 ## API pública completa
 
 El flujo principal (Init → DefineBone → ClipBegin/Track/ClipEnd → Play →
