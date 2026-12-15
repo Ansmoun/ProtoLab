@@ -87,6 +87,21 @@ const char* s = GUI_Loc("menu.jugar");
   9-slice/bitmap fonts; fusión, descartes y coste declarado.
 - `ESTADO.md` — unidades cerradas con evidencia y siguiente paso.
 
+## Verificación opcional contra raylib real
+
+El núcleo es headless (matemática de rects/métricas); contra raylib de
+verdad (setup rlsw del cuartel, requiere ventana: Xvfb :99), opcional:
+
+```
+make rlcheck RAYLIB_HOME=/workspace/raylib-src-6 X11ROOT=/workspace/x11root
+```
+
+Prueba: `GUI_Resolve` produce rects que PINTADOS en una ventana real
+aparecen donde toca (verificación de píxeles del frame: barra inferior,
+botón hijo y fondo), el hit-testing arranca con el puntero real y el
+módulo cierra limpio. Hallazgo documentado: el framebuffer del renderer
+software RLSW es BGRA (R/B intercambiados al muestrear).
+
 ## API pública completa
 
 El flujo principal (Init → Define → Resolve → Pointer/Tick → Hover/Clicked)
