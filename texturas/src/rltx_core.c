@@ -286,10 +286,13 @@ void RLTX_Compose(uint8_t *canvas, int w, int h) {
             if (py[k] < ymin) ymin = py[k];
             if (py[k] > ymax) ymax = py[k];
         }
-        int y0 = (int)(ymin - 0.5f); if (y0 < 0) y0 = 0;
-        int y1 = (int)(ymax + 0.5f) + 1; if (y1 > h) y1 = h;
+        int y0 = (int)(ymin - 0.5f);
+        int y1 = (int)(ymax + 0.5f) + 1;
+        if (!d->wrap) { if (y0 < 0) y0 = 0; if (y1 > h) y1 = h; }
 
         for (int y = y0; y < y1; y += step) {
+            int yr = y;
+            if (d->wrap) { yr %= h; if (yr < 0) yr += h; }
             float yc = y + 0.5f;
             float xe[2], ux[2], vx[2];
             int n = 0;
@@ -313,8 +316,12 @@ void RLTX_Compose(uint8_t *canvas, int w, int h) {
             }
             int x0 = (int)(xe[0] + 0.5f);
             int x1 = (int)(xe[1] - 0.5f);
-            if (x0 < 0) x0 = 0;
-            if (x1 >= w) x1 = w - 1;
+            if (d->wrap) {
+                if (x1 - x0 >= w) { x0 = 0; x1 = w - 1; }  /* span gigante */
+            } else {
+                if (x0 < 0) x0 = 0;
+                if (x1 >= w) x1 = w - 1;
+            }
             if (x0 > x1) continue;
             if (x1 < x0) continue;
             float span = xe[1] - xe[0];
@@ -322,9 +329,11 @@ void RLTX_Compose(uint8_t *canvas, int w, int h) {
             float dv = span > 1e-6f ? (vx[1] - vx[0]) / span : 0.0f;
             float lu = ux[0] + ((float)x0 + 0.5f - xe[0]) * du;
             float lvv = vx[0] + ((float)x0 + 0.5f - xe[0]) * dv;
-            uint8_t *row = &canvas[(size_t)y * w * 4];
+            uint8_t *row = &canvas[(size_t)yr * w * 4];
             float invWd = 1.0f / d->w, invHd = 1.0f / d->h;
             for (int x = x0; x <= x1; x += step) {
+                int xc = x;
+                if (d->wrap) { xc %= w; if (xc < 0) xc += w; }
                 int tx = (int)((lu * invWd + 0.5f) * t->w);
                 int ty = (int)((lvv * invHd + 0.5f) * t->h);
                 lu += du * step;
@@ -332,7 +341,7 @@ void RLTX_Compose(uint8_t *canvas, int w, int h) {
                 if (tx < 0) tx = 0; else if (tx >= t->w) tx = t->w - 1;
                 if (ty < 0) ty = 0; else if (ty >= t->h) ty = t->h - 1;
                 const uint8_t *sp = &t->px[((size_t)ty * t->w + tx) * 4];
-                uint8_t *dp = &row[(size_t)x * 4];
+                uint8_t *dp = &row[(size_t)xc * 4];
                 int alpha = sp[3];
                 if (alpha == 0) continue;
                 if (d->blend == RLTX_BLEND_ALPHA) {

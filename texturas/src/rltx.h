@@ -44,6 +44,11 @@ typedef struct RLTX_Decal {
     int   layer;        /* orden estable: mas alto = delante */
     RLTX_Blend blend;
     bool  visible;
+    bool  wrap;         /* v0.5: envolver en el borde (toroidal); la parte
+                         * que sobresale del lienzo sale por el otro lado.
+                         * Epoca: tile/wrap de PSX/N64. Moderno: repeat wrap
+                         * de sampler. Si el quad cabe entero, wrap no
+                         * cambia NADA (identidad, verificado en oraculo). */
 } RLTX_Decal;
 
 /* ---- ciclo de vida ------------------------------------------------ */

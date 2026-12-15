@@ -208,6 +208,93 @@ int main(void) {
         CHECK(1, "shutdown: operaciones post-shutdown no crashean", "");
     }
 
+    /* ---- modo envolver (wrap toroidal) ---- */
+    {
+        RLTX_Init(7);
+        uint8_t w1px[4] = { 255, 255, 255, 255 };   /* 1x1 blanca opaca */
+        int tid = RLTX_AddTexture(w1px, 1, 1);
+        CHECK(tid >= 0, "wrap: textura 1x1 blanca añadida", "id=%d", tid);
+
+        int W = 64, H = 64;
+        static uint8_t cvA[64 * 64 * 4], cvB[64 * 64 * 4];
+
+        /* IDENTIDAD: decal completamente dentro -> wrap NO cambia nada */
+        RLTX_Decal in = { .texId = tid, .u = 0.5f, .v = 0.5f, .w = 0.3f, .h = 0.3f,
+                          .rotDeg = 30, .layer = 1, .blend = RLTX_BLEND_ALPHA,
+                          .visible = true, .wrap = false };
+        RLTX_AddDecal(&in);
+        RLTX_Decal inW = in; inW.wrap = true;
+        RLTX_AddDecal(&inW);
+        memset(cvA, 0, sizeof(cvA)); memset(cvB, 0, sizeof(cvB));
+        RLTX_Compose(cvA, W, H);          /* solo el sin wrap */
+        /* comparar: el decal con wrap debe pintar exactamente los mismos
+         * pixeles que el sin wrap (componemos uno por uno) */
+        static uint8_t cvOnly[64 * 64 * 4], cvOnlyW[64 * 64 * 4];
+        RLTX_SetDecal(1, &(RLTX_Decal){ .visible = false });
+        memset(cvOnly, 0, sizeof(cvOnly));
+        RLTX_Compose(cvOnly, W, H);
+        RLTX_SetDecal(0, &(RLTX_Decal){ .visible = false });
+        RLTX_SetDecal(1, &inW);
+        memset(cvOnlyW, 0, sizeof(cvOnlyW));
+        RLTX_Compose(cvOnlyW, W, H);
+        CHECK(memcmp(cvOnly, cvOnlyW, sizeof(cvOnly)) == 0,
+              "wrap: quad dentro del lienzo = identidad bit a bit", "");
+
+        /* ENVOLVER: decal centrado en la esquina (0,0) medio fuera:
+         * sin wrap se recorta (menos pixeles); con wrap aparece por la
+         * esquina opuesta (w-1,h-1) */
+        RLTX_Decal cor = { .texId = tid, .u = 0.0f, .v = 0.0f, .w = 0.4f, .h = 0.4f,
+                           .rotDeg = 0, .layer = 1, .blend = RLTX_BLEND_ALPHA,
+                           .visible = true, .wrap = false };
+        RLTX_SetDecal(0, &cor);
+        RLTX_SetDecal(1, &(RLTX_Decal){ .visible = false });
+        memset(cvA, 0, sizeof(cvA));
+        RLTX_Compose(cvA, W, H);
+        int litA = 0;
+        for (size_t i = 0; i < sizeof(cvA); i += 4)
+            if (cvA[i] == 255) litA++;
+
+        RLTX_Decal corW = cor; corW.wrap = true;
+        RLTX_SetDecal(0, &corW);
+        memset(cvB, 0, sizeof(cvB));
+        RLTX_Compose(cvB, W, H);
+        int litB = 0, opCorner = 0;
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++) {
+                size_t i = ((size_t)y * W + x) * 4;
+                if (cvB[i] == 255) {
+                    litB++;
+                    if (x >= W - 8 && y >= H - 8) opCorner++;
+                }
+            }
+        CHECK(litB > litA,
+              "wrap: el decal fuera del borde pinta MAS que el recortado",
+              "recortado=%d envuelto=%d", litA, litB);
+        CHECK(opCorner > 8,
+              "wrap: la parte sobrante aparece en la esquina opuesta",
+              "%d px en (w-1,h-1)", opCorner);
+
+        /* simetria toroidal: lo que sale por arriba entra por abajo
+         * (fila 0 y fila H-1 iluminadas a la vez cerca del borde izq) */
+        int row0 = 0, rowLast = 0;
+        for (int x = 0; x < 8; x++) {
+            if (cvB[((size_t)0 * W + x) * 4] == 255) row0++;
+            if (cvB[((size_t)(H - 1) * W + x) * 4] == 255) rowLast++;
+        }
+        CHECK(row0 > 0 && rowLast > 0,
+              "wrap: toroidal real (primer y ultimo borde tocados)",
+              "row0=%d rowLast=%d", row0, rowLast);
+
+        /* determinismo: mismo compose = mismos bytes */
+        static uint8_t cvC[64 * 64 * 4];
+        memset(cvC, 0, sizeof(cvC));
+        RLTX_Compose(cvC, W, H);
+        CHECK(memcmp(cvB, cvC, sizeof(cvB)) == 0,
+              "wrap: compose determinista bit a bit", "");
+
+        RLTX_Shutdown();
+    }
+
     printf("\n== %d PASS / %d FAIL ==\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }

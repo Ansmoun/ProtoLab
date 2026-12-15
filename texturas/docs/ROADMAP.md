@@ -21,8 +21,10 @@
    MOTOR.md §5).
 3. **Atlas dinámico**: empacar texturas pequeñas en un atlas grande para
    reducir cambios de textura en GPU.
-4. **Deformación del decal que sobresale**: recorte/deformación al borde
-   del lienzo (hoy se recorta por scanline; falta el modo "envolver").
+4. ~~**Modo "envolver" al borde**~~ — **HECHO (2026-12-15)**: campo
+   `wrap` en `RLTX_Decal` — la parte que sobresale del lienzo sale por
+   el lado opuesto (toroidal, como el repeat wrap del sampler). Con el
+   quad dentro del lienzo, wrap es IDENTIDAD bit a bit (verificado).
 5. **Animación por capas**: interpolar transform entre decals (morph de
    bandeja) con la persistencia como formato de keyframes.
 

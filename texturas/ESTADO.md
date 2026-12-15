@@ -80,3 +80,21 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 - **Dependencia declarada**: `procedural` (API pública; solo este oráculo).
 
 ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Verificación 1: oráculo 30/30 + puente 9/9 re-corridos hoy, en verde. Verificación 2: demo RLSW/Xvfb EXIT 0, brillo=altura verificado píxel a píxel (R=244 esperado), API cotejada contra doc.
+
+## UNIDAD — modo envolver (wrap toroidal) (v0.2.0, 2026-12-15 ~05:00 UTC)
+
+- **Qué**: campo `wrap` en `RLTX_Decal` — la parte del decal que
+  sobresale del lienzo sale por el lado opuesto (direccion toroidal,
+  como el repeat wrap del sampler). Si el quad cabe entero, wrap NO
+  cambia NADA (identidad bit a bit verificada).
+- **Dos mundos**: época = tile/wrap por hardware de PSX/N64; moderno =
+  repeat wrap del sampler. Nada nuevo inventado: el camino de scanline
+  existente ahora addressing modular en lugar de clamp.
+- **Demo v0.2.0**: tecla W alterna wrap en la pegatina agarrada.
+- **Doble pasada**: oráculo 30→36/36 (6 checks nuevos: identidad bit a
+  bit del quad interior, más píxeles pintados al envolver (537→1018),
+  la parte sobrante aparece en la esquina opuesta (64 px), toroidal
+  real (row0=8/rowLast=8), determinismo bit a bit) + puente 9/9 +
+  ghost OK. RLSW/Xvfb EXIT 0. ROADMAP: cerrado el punto 4. Un fallo del
+  propio test cazado en el camino (textura pasada como int[] con alpha
+  0 en little-endian — corregido a uint8_t[]).

@@ -30,6 +30,9 @@ typedef struct RLTX_Decal {
     RLTX_Blend blend;   // ALFA / ADD / MUL
     bool  visible;
 } RLTX_Decal;
+// v0.2: campo `wrap` (bool) — envolver en el borde (toroidal). Con el
+// quad dentro del lienzo es IDENTIDAD bit a bit; al salir, la parte
+// sobrante aparece por el lado opuesto.
 ```
 
 | Función | Descripción |

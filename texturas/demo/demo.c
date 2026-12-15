@@ -4,6 +4,7 @@
 //   RUEDA          escalar el decal agarrado    Z/X  rotar
 //   TAB            cambiar pegatina a pegar     N    pegar una nueva
 //   ESPACIO        ciclo de blending (alfa/aditivo/multiplicativo)
+//   W              envolver en el borde (wrap toroidal)
 //   SUPR           quitar el decal agarrado     K/L  guardar/cargar bandeja
 //   F2/F3/F4       escalones de calidad del compositor
 // Importa un PNG con --png ruta (la textura entra como bytes RGBA).
@@ -19,7 +20,7 @@
 #include <string.h>
 #include <math.h>
 
-#define DEMO_VERSION "texturas v0.1.0"
+#define DEMO_VERSION "texturas v0.2.0"
 #define CW 480
 #define CH 270
 #define SAVE_PATH "/tmp/rltx_demo_bandEja.bin"
@@ -169,7 +170,12 @@ int main(int argc, char **argv)
                 }
                 if (IsKeyPressed(KEY_SPACE)) {
                     RLTX_Decal d = *RLTX_GetDecal(grab);
-                    d.blend = (d.blend + 1) % 3;
+                    d.blend = (RLTX_Blend)((d.blend + 1) % 3);
+                    RLTX_SetDecal(grab, &d);
+                }
+                if (IsKeyPressed(KEY_W)) {
+                    RLTX_Decal d = *RLTX_GetDecal(grab);
+                    d.wrap = !d.wrap;
                     RLTX_SetDecal(grab, &d);
                 }
                 if (IsKeyPressed(KEY_DELETE)) {
@@ -202,7 +208,7 @@ int main(int argc, char **argv)
         DrawText(TextFormat("pegatinas: %d   agarrada: %s   calidad: %d",
                  RLTX_DecalCount(), grab >= 0 ? "SI" : "no", 3),
                  12, 12, 18, (Color){ 200, 220, 255, 255 });
-        DrawText(TextFormat("TAB pegatina: %s   ESPACIO blending   K/L guardar/cargar",
+        DrawText(TextFormat("TAB pegatina: %s   ESPACIO blending   W wrap   K/L guardar/cargar",
                  texNames[texNameSel]),
                  12, 34, 16, (Color){ 150, 160, 190, 255 });
         RLTO_Draw();
