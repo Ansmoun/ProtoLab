@@ -1,0 +1,71 @@
+# ganim — módulo 2: Animaciones .VRM/.VRMA, esqueleto (BRAVO)
+
+Esqueleto humanoid (tabla de 25 roles VRM como schema), clips de canales
+(pos/rot/scale con keyframes en una arena de presupuesto fijo) y samplers
+con cross-fade. Un `GAN_Tick(dt)` por frame: muestrea, mezcla con pesos y
+compone padres→hijos en UNA pasada. C99 puro, cero malloc tras `GAN_Init`.
+
+**Alcance v0.1.0 (honesto):** el núcleo de animación es COMPLETO y
+reutilizable; la capa de lectura de ficheros .VRM/.VRMA (contenedor GLB +
+JSON + arrays binarios) NO está implementada aún — es la siguiente unidad
+natural (documentado en docs/MOTOR.md §6). Mientras tanto el hospedador
+declara huesos y clips por API, que es exactamente lo que un cargador
+haría tras parsear.
+
+## API pública (v0.1.0)
+
+```c
+GANConfig cfg = {0};            /* 0 = presupuestos por defecto */
+GAN_Init(&cfg); GAN_Shutdown();
+
+/* 1) esqueleto: tabla, no código (el schema es el humanoid de VRM) */
+int hips = GAN_DefineBone("hips", -1, GAN_H_HIPS);
+int arm  = GAN_DefineBone("arm_r", hips, GAN_H_RIGHT_UPPER_ARM);
+GANTransform rest = {{0,1,0},{0,0,0,1},{1,1,1}};
+GAN_SetRest(arm, &rest);
+
+/* 2) clips: construcción Begin/Track*/End (el clip se confirma en End) */
+int c = GAN_ClipBegin("saludo", 2.0f);
+GAN_Track(c, arm, GAN_CH_ROT, tiempos, quats, nKeys);
+GAN_ClipEnd();                  /* devuelve el id definitivo */
+
+/* 3) reproducción: init/tick/shutdown por frame */
+int s = GAN_Play(c, true, 1.0f);            /* loop, velocidad */
+GAN_CrossFade(s, otroClip, 0.25f, true, 1); /* fundido en 0.25 s */
+GAN_Tick(dt);                               /* UNA llamada por frame */
+const GANTransform* w = GAN_GetWorld(arm);  /* pose compuesta O(1) */
+
+/* 4) LOD de esqueleto (parametrizable, no todo-o-nada) */
+GAN_SetQuality(GAN_Q_NO_FINGERS);  /* congela dedos */
+GAN_SetQuality(GAN_Q_CORE);        /* congela todo lo no-humanoid */
+```
+
+## Parametrización
+
+- Presupuestos en Init: `maxBones` (0=64), `maxClips` (0=16),
+  `maxSamplers` (0=4, recomendado 2 para cross-fade), `clipArenaKB`
+  (0=256 KB de keyframes). Desborde = `GAN_ERR_FULL`, nunca crece.
+- Calidad global: `GAN_Q_FULL` / `GAN_Q_NO_FINGERS` / `GAN_Q_CORE` — los
+  huesos excluidos se CONGELAN en su última pose (LOD de la era: no
+  desaparecen, dejan de costar).
+- `speed` por sampler, `loop` por sampler, `GAN_SetTime` para scrubbing.
+
+## Contratos verificados (oráculo 158/158, demo 7/7)
+
+- Tick de 30 huesos × 2 samplers × 30 pistas de 120 keys = **0.004 ms**
+  (contrato ≤ 0.05 ms, margen >10x). ASAN+UBSAN limpio.
+- nlerp SOLO para mezclar samplers (caminos < 1 rad, barato); slerp para
+  muestrear keyframes (precisión en toda la pista). Decisión en MOTOR.md.
+- Arena sin retroceso: un track que no cabe falla limpio y no consume.
+- Los no-loop mueren DESPUÉS de dejar puesta su pose final.
+
+## Dependencias
+
+NINGUNA (C99 puro, -lm). Otros módulos pueden consumir `GAN_GetWorld` por
+API pública (ganchos alimenta sus anclas con la transformada del hueso).
+
+## Uso
+
+    make test    # oráculo
+    make demo    # 7 fases sin ventana
+    make asan    # oráculo con ASAN+UBSAN
