@@ -1,0 +1,23 @@
+# ESTADO — ProtoLab/audio (módulo 16)
+
+- Sesión ALFA 2026-12-15 (inicio 02:51 UTC). Módulo anterior: Telemetría (14)
+  cerrada en su mejor estado posible este entorno (ver telemetry/ESTADO.md).
+- v0.1.0 — UNIDAD 1 verde: núcleo de decisión de mezcla.
+  - `src/rla.h` API pública: buses (volumen/mute), presupuesto de voces con
+    **robo por prioridad** (empate: la más vieja; rechazo si el nuevo es de
+    menor prioridad), espacialización 2D/3D con la MISMA fórmula (falloff
+    lineal / lineal-clamped elegible, suelo minGain, pan por lateral),
+    ducking parametrizado (amount/attack/release), cuantización retro
+    opcional (PSG 16 niveles), rotación de música determinista, compile-out
+    `-DRLA_DISABLED`.
+  - `tests/test_core.c`: **30/30 checks ok** (números exactos; detectó 2
+    decisiones mal sembradas antes del commit: el suelo minGain anulaba el
+    silencio del modelo LINEAR, y el ataque del ducking no era "tiempo hasta
+    el amount completo").
+  - **Coste medido: 0.00009 ms/tick con 32 voces** (restricción ≤ 0.02 ms;
+    ~220× de margen). Cero malloc. docs/MOTOR.md (dos mundos) ANTES de
+    programar; docs/API.md completa con decisiones y errores comunes.
+  - Pendiente (siguiente unidad): capa fina raylib `rla_raylib.h` (aplicar
+    efectivos con SetSoundVolume/Pan + streams), demo de audio con escena
+    2D/3D, y validación real en el entorno del laboratorio (aquí no hay
+    device ni raylib: mismo bloqueo de entorno que Telemetría, documentado).
