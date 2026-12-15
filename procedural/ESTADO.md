@@ -59,3 +59,18 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 ## Verificación doble (sesión 2026-12-15)
 - Pasada 1: oráculo re-ejecutado en verde (ver números arriba).
 - Pasada 2: API de `src/*.h` cotejada contra `docs/API.md` — sin lagunas.
+
+## UNIDAD 3 — Puente Procedural → Representación 3D (2026-12-15)
+
+- **Qué**: composabilidad real entre módulos, SOLO API pública:
+  `RLPG_Fbm2Field` (procedural) alimenta `RLR3_TerrainFromHeight`
+  (representa3d). Oráculo nuevo `tests/test_bridge_r3.c`, target
+  `make bridge`, integrado en `make test`.
+- **Evidencia**: 14/14 PASS. Correspondencia exacta verificada
+  (`vert.y == altura_fBm * heightScale` en muestra central), pipeline
+  determinista bit a bit (misma semilla → memcmp verts/normales = 0),
+  otra semilla → terreno distinto.
+- **Presupuesto**: campo fBm 64×64 + construcción de terreno completo
+  = **0.1208 ms** (< 1 ms de presupuesto).
+- **Dependencia declarada**: `representa3d` (API pública, compilación
+  por fuentes, sin copiar código interno).

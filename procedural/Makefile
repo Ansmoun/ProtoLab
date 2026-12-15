@@ -6,16 +6,26 @@ CFLAGS  ?= -std=c99 -Wall -Wextra -O2
 
 .PHONY: all test ghost demo shot clean
 
-all: test ghost
+all: test ghost bridge
 
 build:
 	@mkdir -p build
 
-test: build build/test_core
+test: build build/test_core build/test_bridge
 	@./build/test_core
+	@./build/test_bridge
 
 build/test_core: src/rlpg_core.c src/rlpg.h tests/test_core.c | build
 	$(CC) $(CFLAGS) tests/test_core.c src/rlpg_core.c -Isrc -lm -o $@
+
+# puente procedural -> representa3d, solo API publica (dependencia declarada)
+bridge: build build/test_bridge
+	@./build/test_bridge
+
+build/test_bridge: src/rlpg_core.c src/rlpg.h tests/test_bridge_r3.c \
+                   ../representa3d/src/rlr3_core.c ../representa3d/src/rlr3.h | build
+	$(CC) $(CFLAGS) tests/test_bridge_r3.c src/rlpg_core.c \
+	  ../representa3d/src/rlr3_core.c -Isrc -I../representa3d/src -lm -o $@
 
 ghost: build build/ghost
 	@./build/ghost && echo "ghost OK: modulo compila fuera con -DRLPG_DISABLED"
