@@ -238,6 +238,67 @@ int main(void) {
         RLR3_Shutdown();
     }
 
+    /* ---------- columnas voxel (Comanche) ---------- */
+    {
+        static float hv[64 * 64];
+        for (int j = 0; j < 64; j++)
+            for (int i = 0; i < 64; i++)
+                hv[j * 64 + i] = 0.5f + 0.5f * sinf(i * 0.3f) * cosf(j * 0.2f);
+        RLR3_Init(1);
+        RLR3_TerrainCfg cfg = { .heightScale = 10.0f, .gridStep = 1.0f, .step = 1 };
+        int id = RLR3_TerrainFromHeight(hv, 64, 64, &cfg);
+        CHECK(id >= 0, "voxel: terreno listo", "id=%d", id);
+
+        static uint8_t vb[320 * 200 * 4];
+        memset(vb, 0, sizeof(vb));
+        RLR3_VoxelRender(id, vb, 320, 200, 32.0f, 2.0f, 30.0f, 0.0f, 1.2f);
+
+        /* todo el buffer con alpha 255 (sin basura) */
+        int alphaOk = 1;
+        for (int i = 3; i < 320 * 200 * 4; i += 4)
+            if (vb[i] != 255) { alphaOk = 0; break; }
+        CHECK(alphaOk, "voxel: buffer completo escrito (alpha=255)", "");
+
+        /* cielo arriba, tierra abajo: la fila 10 difiere de la fila 190 */
+        int skyDiff = memcmp(&vb[(size_t)10 * 320 * 4], &vb[(size_t)190 * 320 * 4], 320 * 4) != 0;
+        CHECK(skyDiff, "voxel: cielo arriba y terreno abajo (render real)", "");
+
+        /* determinismo bit a bit */
+        static uint8_t vb2[320 * 200 * 4];
+        RLR3_VoxelRender(id, vb2, 320, 200, 32.0f, 2.0f, 30.0f, 0.0f, 1.2f);
+        CHECK(memcmp(vb, vb2, sizeof(vb)) == 0,
+              "voxel: mismo encuadre = mismos bytes", "");
+
+        /* camera height distinta = render distinto */
+        RLR3_VoxelRender(id, vb2, 320, 200, 32.0f, 2.0f, 80.0f, 0.0f, 1.2f);
+        CHECK(memcmp(vb, vb2, sizeof(vb)) != 0,
+              "voxel: otra altura de camara = otra vista", "");
+
+        /* honestidad: id invalido / tamano fuera de rango no escriben */
+        static uint8_t guard[16];
+        memset(guard, 0xAB, sizeof(guard));
+        RLR3_VoxelRender(-1, guard, 8, 8, 0, 0, 10, 0, 1.0f);
+        RLR3_VoxelRender(id, guard, 700, 8, 0, 0, 10, 0, 1.0f);
+        RLR3_VoxelRender(id, 0, 320, 200, 0, 0, 10, 0, 1.0f);
+        CHECK(guard[0] == 0xAB && guard[15] == 0xAB,
+              "voxel: id invalido/tamano grande/NULL sin escribir", "");
+
+        /* presupuesto: 320x200 <= 4 ms */
+        struct timespec t0, t1;
+        double best = 1e9;
+        for (int r = 0; r < 10; r++) {
+            clock_gettime(CLOCK_MONOTONIC, &t0);
+            RLR3_VoxelRender(id, vb, 320, 200, 32.0f, 2.0f, 30.0f, 0.0f, 1.2f);
+            clock_gettime(CLOCK_MONOTONIC, &t1);
+            double ms = ((t1.tv_sec-t0.tv_sec)*1e3 + (t1.tv_nsec-t0.tv_nsec)/1e6);
+            if (ms < best) best = ms;
+        }
+        CHECK(best <= 4.0, "presupuesto: voxel 320x200 <= 4 ms",
+              "%.4f ms (min de 10)", best);
+
+        RLR3_Shutdown();
+    }
+
     printf("\n== %d PASS / %d FAIL ==\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }

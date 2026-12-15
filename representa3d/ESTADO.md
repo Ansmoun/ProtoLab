@@ -76,3 +76,22 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   0.2 ms) + ghost OK. RLSW/Xvfb EXIT 0 (demo sin regresión).
   ROADMAP: cerrado el punto 1 (splating queda para GPU; chunks/voxels
   siguen abiertos).
+
+## UNIDAD — columnas voxel (Comanche) (v0.3, 2026-12-15 ~05:20 UTC)
+
+- **Qué**: `RLR3_VoxelRender(meshId, out RGBA, w, h, camX, camZ, camH,
+  pitch, fov)` — representación alternativa del MISMO heightmap: para
+  cada columna se marcha por el rayo (paso progresivo), se consulta el
+  heightmap de origen (clamp, sin wrap) y un y-buffer por columna pinta
+  el span vertical. Paleta por altura (agua→pradera→roca→nieve).
+  Núcleo puro, hasta 640×400, sin malloc.
+- **Dos mundos**: época = Comanche Voxel Space (1992): un y-buffer por
+  columna, sin GPU; moderno = el mismo truco para canvas 2D baratos sin
+  depth buffer.
+- **Evidencia**: oráculo 35→42/42 (7 checks nuevos: buffer completo con
+  alpha=255, cielo arriba/terreno abajo, determinismo bit a bit, altura
+  de cámara distinta = vista distinta, honestidad id/tamaño/NULL sin
+  escribir, presupuesto 320×200 = 0.1106 ms ≤ 4 ms) + ghost OK. Perfil
+  del volcado: horizonte exactamente en y=100 (h/2+pitch), cielo azul
+  degradado (b≈200→214) y terreno verde debajo. RLSW/Xvfb EXIT 0.
+  ROADMAP: cerrado el punto 5.

@@ -76,6 +76,19 @@ const float *RLR3_RoutePts(int routeId, int *count);
 /* ---- presupuesto ----------------------------------------------------- */
 void     RLR3_SetQuality(int q);        /* 0..3 (reservado; LOD es el escalon real) */
 
+/* ---- columnas voxel (Comanche, 1992) --------------------------------- */
+/* Representacion alternativa del MISMO heightmap: para cada columna de
+ * pantalla se marcha por el rayo (z creciente), se consulta la altura y
+ * con un y-buffer se pinta el span vertical (lo mas alto tapa a lo de
+ * atras). Epoca: Comanche Voxel Space — sin GPUs, un y-buffer por
+ * columna. Moderno: el mismo truco que usan los canvas 2D baratos de
+ * hoy cuando no hay depth buffer. Nucleo puro: out RGBA w*h (w<=640,
+ * h<=400), paleta por altura, determinista bit a bit.
+ * camH en unidades de mundo; pitch en pantalla (pixeles); fov en rad. */
+void     RLR3_VoxelRender(int meshId, uint8_t *out, int w, int h,
+                          float camX, float camZ, float camH,
+                          float pitch, float fov);
+
 #ifdef __cplusplus
 }
 #endif

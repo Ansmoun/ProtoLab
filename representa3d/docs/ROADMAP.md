@@ -24,8 +24,10 @@
    de chunks; hoy un solo bloque estático).
 4. **GPX/rutas con altura propia**: waypoint con timestamp → velocidad del
    recorrido (el consumidor puede hacerlo hoy con RLR3_RoutePts).
-5. **Columnas voxel (Comanche)**: representación alternativa del mismo
-   heightmap para calidad mínima.
+5. ~~**Columnas voxel (Comanche)**~~ — **HECHO (2026-12-15)**:
+   `RLR3_VoxelRender` (ray-march por columna con y-buffer, paleta por
+   altura, núcleo puro RGBA hasta 640×400; 320×200 = 0.11 ms,
+   determinista bit a bit). Calidad mínima SIN GPU del mismo heightmap.
 
 ## Fuera de alcance deliberado (ver MOTOR.md §4)
 

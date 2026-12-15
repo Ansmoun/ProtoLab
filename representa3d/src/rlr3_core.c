@@ -169,6 +169,91 @@ int RLR3_MeshIndices(int meshId, const uint32_t **out) {
     return m->idxCount;
 }
 
+/* ---------------- columnas voxel (Comanche) --------------------------- */
+static int rlr3_vclamp(int v) { return v < 0 ? 0 : (v > 255 ? 255 : v); }
+
+static uint32_t rlr3_voxelPalette(float hn) {
+    /* paleta por altura normalizada [0,1]: agua->pradera->roca->nieve */
+    if (hn < 0.0f) hn = 0.0f;
+    if (hn > 1.0f) hn = 1.0f;
+    float r, g, b;
+    if (hn < 0.30f) {              /* agua/pradera baja */
+        float t = hn / 0.30f;
+        r = 30.0f + t * 30.0f; g = 90.0f + t * 55.0f; b = 160.0f - t * 40.0f;
+    } else if (hn < 0.65f) {       /* pradera -> roca */
+        float t = (hn - 0.30f) / 0.35f;
+        r = 60.0f + t * 65.0f; g = 145.0f - t * 20.0f; b = 120.0f - t * 60.0f;
+    } else {                        /* roca -> nieve */
+        float t = (hn - 0.65f) / 0.35f;
+        r = 125.0f + t * 115.0f; g = 125.0f + t * 117.0f; b = 60.0f + t * 188.0f;
+    }
+    return ((uint32_t)rlr3_vclamp((int)r) << 0)
+         | ((uint32_t)rlr3_vclamp((int)g) << 8)
+         | ((uint32_t)rlr3_vclamp((int)b) << 16)
+         | (uint32_t)0xFF000000u;
+}
+
+void RLR3_VoxelRender(int meshId, uint8_t *out, int w, int h,
+                      float camX, float camZ, float camH,
+                      float pitch, float fov) {
+    if (meshId < 0 || meshId >= rlr3_meshCount || !out) return;
+    if (w <= 0 || h <= 0 || w > 640 || h > 400) return;
+    RLR3_Mesh *m = &g_meshes[meshId];
+    if (!m->used) return;
+
+    /* fondo: cielo degradado arriba/abajo */
+    for (int y = 0; y < h; y++) {
+        float t = (float)y / (float)h;
+        uint8_t r = (uint8_t)(90 + 60 * t);
+        uint8_t g = (uint8_t)(140 + 50 * t);
+        uint8_t b = (uint8_t)(200 + 30 * t);
+        for (int x = 0; x < w; x++) {
+            uint8_t *p = &out[((size_t)y * w + x) * 4];
+            p[0] = r; p[1] = g; p[2] = b; p[3] = 255;
+        }
+    }
+
+    int ybuf[640];
+    float halfFov = tanf(fov * 0.5f);
+    float horizon = h * 0.5f + pitch;
+    int sw = m->srcW, sh = m->srcH;
+    float hs = m->heightScale, gs = m->gridStep;
+
+    for (int x = 0; x < w; x++) {
+        float ndc = ((float)x + 0.5f) / (float)w * 2.0f - 1.0f;
+        float ang = atanf(ndc * halfFov);          /* yaw de la columna */
+        float dx = sinf(ang), dz = cosf(ang);
+        int ytop = h;
+        float dist = 1.0f, dstep = 1.0f;
+        while (dist < 220.0f && ytop > 0) {
+            float px = camX + dx * dist * gs;
+            float pz = camZ + dz * dist * gs;
+            /* muestra del heightmap origen con clamp (sin wrap) */
+            int mi = (int)(px / gs); if (mi < 0) mi = 0; if (mi >= sw) mi = sw - 1;
+            int mj = (int)(pz / gs); if (mj < 0) mj = 0; if (mj >= sh) mj = sh - 1;
+            float hn = m->srcHeights[mj * sw + mi];
+            float ground = hn * hs;
+            int sy = (int)((camH - ground) / dist + horizon);
+            if (sy < ytop) {
+                if (sy < 0) sy = 0;
+                uint32_t col = rlr3_voxelPalette(hn);
+                for (int yy = sy; yy < ytop; yy++) {
+                    uint8_t *p = &out[((size_t)yy * w + x) * 4];
+                    p[0] = (uint8_t)(col & 0xFF);
+                    p[1] = (uint8_t)((col >> 8) & 0xFF);
+                    p[2] = (uint8_t)((col >> 16) & 0xFF);
+                    p[3] = 255;
+                }
+                ytop = sy;
+            }
+            dist += dstep;
+            dstep += 1.0f;            /* muestreo progresivo (epoca) */
+        }
+        ybuf[x] = ytop;
+        (void)ybuf;
+    }
+}
+
 void RLR3_SetLOD(int meshId, int step) {
     if (meshId < 0 || meshId >= rlr3_meshCount) return;
     RLR3_Mesh *m = &g_meshes[meshId];
