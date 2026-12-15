@@ -19,12 +19,17 @@ Quedan fuera (no encajan en un Pong): ganim, gnet, gstream, deform, rlight.
 | Tecla | Acción |
 |---|---|
 | W/S o flechas | Mover pala (jugador izquierdo) |
+| Clic izq + arrastrar | Mover pala con el ratón (prioridad sobre teclas) |
 | Espacio | Lanzar / continuar |
 | P o Esc | Pausa (menú con botones GUI clicables) |
 | F | Post-proceso ON/OFF (apagable por gconf, defecto OFF) |
 | R | Reiniciar partida |
 | F1 | Escalones de telemetría (overlay RLT) |
 | Ratón | Menú de pausa |
+
+La ventana es redimensionable y arranca ajustada al monitor (escala
+letterbox, el HUD se re-resuelve con el módulo gui). `PONG_WIN=960x600`
+fuerza el tamaño inicial (útil para probar).
 
 A 7 puntos se gana. La CPU usa el módulo `ia` (perseguir con error
 parametrizado por `ia.nivel` en la configuración).

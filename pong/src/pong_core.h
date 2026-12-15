@@ -55,6 +55,8 @@ typedef struct Pong {
     int ultimoGolpe;          /* 0 = izq, 1 = der (dueño del powerup) */
     char banner[64];
     bool fxActivas, salir, demo3d;
+    float dragY;              /* arrastre del puntero (coordenada de mundo) */
+    bool dragActivo;
     uint64_t semilla;
     float viewportW, viewportH;
 } Pong;
@@ -71,6 +73,7 @@ void PONG_SetSonidoHook(PongSonidoFn fn);
 void PONG_SetNotaHook(PongNotaFn fn);
 void PONG_SetViewport(float w, float h);
 void PONG_Pointer(float x, float y, bool pressed);
+void PONG_Arrastrar(float mundoY, bool activo);
 void PONG_Update(float dt);   /* un frame completo de lógica */
 void PONG_NuevaPartida(void);
 void PONG_Nota(const char* linea); /* aviso del núcleo (hook de demo, opcional) */

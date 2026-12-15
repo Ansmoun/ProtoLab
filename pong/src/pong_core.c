@@ -273,6 +273,30 @@ static void declarar_postfx(void)
     RLP_SetIntensity(cua, 0.15f * k);
 }
 
+/* Bindings de teclado, perezosos: GI_Init RESETEA las fuentes conectadas,
+ * asi que el consumidor puede conectar el teclado antes o despues de
+ * PONG_Init; reintenta en cada Update hasta que "teclado" exista. */
+static bool bindsPendientes = false;
+
+static void bind_teclado(void)
+{
+    int teclado = GI_FindSource("teclado");
+    if (teclado < 0) {
+        bindsPendientes = true;
+        return;
+    }
+    GI_Bind(accArriba, teclado, 87, false);   /* W */
+    GI_Bind(accArriba, teclado, 265, false);  /* arriba */
+    GI_Bind(accAbajo, teclado, 83, false);    /* S */
+    GI_Bind(accAbajo, teclado, 264, false);   /* abajo */
+    GI_Bind(accPausa, teclado, 80, false);    /* P */
+    GI_Bind(accPausa, teclado, 256, false);   /* Esc */
+    GI_Bind(accLanzar, teclado, 32, false);   /* espacio */
+    GI_Bind(accFx, teclado, 70, false);       /* F */
+    GI_Bind(accReset, teclado, 82, false);    /* R */
+    bindsPendientes = false;
+}
+
 static void declarar_audio(void)
 {
     RLA_Init(16);
@@ -387,6 +411,8 @@ void PONG_Init(uint64_t semilla, const char* savePath, bool demo3d)
 
     RLT_Init(16.6);
 
+    bind_teclado();
+
     GIConfig gic = { 0 };
     GI_Init(&gic);
     accArriba = GI_AddAction("arriba");
@@ -395,18 +421,7 @@ void PONG_Init(uint64_t semilla, const char* savePath, bool demo3d)
     accLanzar = GI_AddAction("lanzar");
     accFx = GI_AddAction("fx");
     accReset = GI_AddAction("reiniciar");
-    int teclado = GI_FindSource("teclado");
-    if (teclado >= 0) {
-        GI_Bind(accArriba, teclado, 87, false);   /* W */
-        GI_Bind(accArriba, teclado, 265, false);  /* arriba */
-        GI_Bind(accAbajo, teclado, 83, false);    /* S */
-        GI_Bind(accAbajo, teclado, 264, false);   /* abajo */
-        GI_Bind(accPausa, teclado, 80, false);    /* P */
-        GI_Bind(accPausa, teclado, 256, false);   /* Esc */
-        GI_Bind(accLanzar, teclado, 32, false);   /* espacio */
-        GI_Bind(accFx, teclado, 70, false);       /* F */
-        GI_Bind(accReset, teclado, 82, false);    /* R */
-    }
+    bind_teclado();
 
     GCConfig gcc = { 0 };
     GC_Init(&gcc);
@@ -620,14 +635,34 @@ static void detectar_eventos(float dt)
     prevVy = bolaBody->vy;
 }
 
-static void logica_jugando(float dt)
+/* control del jugador (izq): teclado W/S o arrastre del puntero (prioritario) */
+static void control_jugador(float dt)
 {
-    /* palas: jugador (izq) e IA (der) */
     float dir = GI_Value("arriba") - GI_Value("abajo");
     float objetivo = dir * VEL_PALA;
+    if (P.dragActivo) {
+        float d = P.dragY - P.izq.y;
+        if (d > VEL_PALA) d = VEL_PALA;
+        if (d < -VEL_PALA) d = -VEL_PALA;
+        objetivo = d * 12.0f;
+        if (objetivo > VEL_PALA) objetivo = VEL_PALA;
+        if (objetivo < -VEL_PALA) objetivo = -VEL_PALA;
+    }
     float suave = 1.0f - expf(-14.0f * dt);
     P.izq.vy += (objetivo - P.izq.vy) * suave;
     pala_mover(&P.izq, palaIzqBody, P.izq.vy * dt, dt);
+}
+
+void PONG_Arrastrar(float mundoY, bool activo)
+{
+    P.dragY = mundoY;
+    P.dragActivo = activo;
+}
+
+static void logica_jugando(float dt)
+{
+    /* palas: jugador (izq) e IA (der) */
+    control_jugador(dt);
 
     if (agenteIA >= 0) {
         const float objetivoIA[3] = { bolaBody->x, bolaBody->y, 0.0f };
@@ -696,11 +731,7 @@ static void logica_jugando(float dt)
 
 static void logica_sacando(float dt)
 {
-    float dir = GI_Value("arriba") - GI_Value("abajo");
-    float objetivo = dir * VEL_PALA;
-    float suave = 1.0f - expf(-14.0f * dt);
-    P.izq.vy += (objetivo - P.izq.vy) * suave;
-    pala_mover(&P.izq, palaIzqBody, P.izq.vy * dt, dt);
+    control_jugador(dt);
     if (agenteIA >= 0) {
         const float centro[3] = { CAMPO_W * 0.5f, CAMPO_H * 0.5f, 0.0f };
         RLIA_SetTarget(agenteIA, centro);
@@ -736,6 +767,7 @@ static void gui_menu(float dt)
 void PONG_Update(float dt)
 {
     if (dt <= 0.0f) dt = 1.0f / 60.0f;
+    if (bindsPendientes) bind_teclado();
     RLT_FrameBegin();
 
     /* teclas globales */

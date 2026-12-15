@@ -33,6 +33,7 @@
 
 static Sound sonidos[5];
 static bool audioListo = false;
+static int curW = ANCHO, curH = ALTO;   /* tamaño de ventana actual */
 static const char* const rutasSonido[5] = {
     "pong/assets/pala.wav", "pong/assets/muro.wav", "pong/assets/punto.wav",
     "pong/assets/powerup.wav", "pong/assets/victoria.wav"
@@ -257,13 +258,33 @@ int main(int argc, char** argv)
     }
 
 
-    InitWindow(ANCHO, ALTO, "Pong Neón - ProtoLab (2D)");
+    /* ventana adaptable: 1280x800 base escalada al monitor (capped), redim. */
+    int winW = ANCHO, winH = ALTO;
+    {
+        const char* wenv = getenv("PONG_WIN");
+        if (wenv) sscanf(wenv, "%dx%d", &winW, &winH);
+        else {
+            int mw = GetMonitorWidth(0), mh = GetMonitorHeight(0);
+            if (mw > 0 && mh > 0) {
+                float esc = (mw - 80.0f) < (mh - 80.0f) * (1280.0f / 800.0f)
+                                ? (float)(mw - 80) / 1280.0f
+                                : (float)(mh - 80) / 800.0f;
+                if (esc > 1.0f) esc = 1.0f;
+                if (esc < 0.3f) esc = 0.3f;
+                winW = (int)(ANCHO * esc);
+                winH = (int)(ALTO * esc);
+            }
+        }
+    }
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE);
+    InitWindow(winW, winH, "Pong Neón - ProtoLab (2D)");
     SetTargetFPS(60);
+    curW = GetScreenWidth(); curH = GetScreenHeight();
 
-    GI2_ConnectKeyboard();
     PONG_SetSonidoHook(aplicar_sonido);
     PONG_SetNotaHook(nota);
     PONG_Init(20261215u, "/tmp/pong2d.save", false);
+    GI2_ConnectKeyboard();       /* DESPUÉS de PONG_Init: GI_Init resetea fuentes */
     PONG_SetViewport((float)ANCHO, (float)ALTO);
     if (fx) PONG_SetFx(true);
     generar_estrellas();
@@ -310,6 +331,26 @@ int main(int argc, char** argv)
         RLTO_Hotkeys();
         RLC_Apply2D(&cam);
         if (!(skip & 128)) cancha_frame();
+
+        /* ventana redimensionable: viewport + letra y cámara escalada */
+        int ww = GetScreenWidth(), wh = GetScreenHeight();
+        if (ww != curW || wh != curH) {
+            curW = ww; curH = wh;
+            PONG_SetViewport((float)curW, (float)curH);
+        }
+        {
+            float esc = (float)curW / ANCHO < (float)curH / ALTO
+                            ? (float)curW / ANCHO : (float)curH / ALTO;
+            if (esc > 1.0f) esc = 1.0f;
+            cam.offset = (Vector2){ curW * 0.5f, curH * 0.5f };
+            cam.zoom *= esc;
+        }
+
+        /* arrastre de la pala con el botón izquierdo (no en captura) */
+        if (!shot) {
+            float wy = ((float)GetMouseY() - cam.offset.y) / cam.zoom + cam.target.y;
+            PONG_Arrastrar(wy, IsMouseButtonDown(MOUSE_BUTTON_LEFT));
+        }
 
         bool fx = P.fxActivas;
         if (fx) RLPP_BeginScene();

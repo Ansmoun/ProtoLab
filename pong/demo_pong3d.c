@@ -37,6 +37,7 @@
 
 static Sound sonidos[5];
 static bool audioListo = false;
+static int curW = ANCHO, curH = ALTO;
 static const char* const rutasSonido[5] = {
     "pong/assets/pala.wav", "pong/assets/muro.wav", "pong/assets/punto.wav",
     "pong/assets/powerup.wav", "pong/assets/victoria.wav"
@@ -258,14 +259,33 @@ int main(int argc, char** argv)
     }
 
     SetConfigFlags(FLAG_MSAA_4X_HINT);
-    InitWindow(ANCHO, ALTO, "Pong Neón - ProtoLab (3D)");
+    /* ventana adaptable: 1280x800 base escalada al monitor (capped), redim. */
+    int winW = ANCHO, winH = ALTO;
+    {
+        const char* wenv = getenv("PONG_WIN");
+        if (wenv) sscanf(wenv, "%dx%d", &winW, &winH);
+        else {
+            int mw = GetMonitorWidth(0), mh = GetMonitorHeight(0);
+            if (mw > 0 && mh > 0) {
+                float esc = (mw - 80.0f) < (mh - 80.0f) * (1280.0f / 800.0f)
+                                ? (float)(mw - 80) / 1280.0f
+                                : (float)(mh - 80) / 800.0f;
+                if (esc > 1.0f) esc = 1.0f;
+                if (esc < 0.3f) esc = 0.3f;
+                winW = (int)(ANCHO * esc);
+                winH = (int)(ALTO * esc);
+            }
+        }
+    }
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE);
+    InitWindow(winW, winH, "Pong Neón - ProtoLab (3D)");
     SetTargetFPS(60);
 
-    GI2_ConnectKeyboard();
     PONG_SetSonidoHook(aplicar_sonido);
     PONG_SetNotaHook(nota);
     PONG_Init(20261215u, "/tmp/pong3d.save", true);
-    PONG_SetViewport((float)ANCHO, (float)ALTO);
+    GI2_ConnectKeyboard();       /* DESPUÉS de PONG_Init: GI_Init resetea fuentes */
+    PONG_SetViewport((float)GetScreenWidth(), (float)GetScreenHeight());
     terreno_init();
 
     audioListo = false;
@@ -304,6 +324,13 @@ int main(int argc, char** argv)
         RLC_Apply3D(&cam);
         cam.up = (Vector3){ 0, 1, 0 };
         cam.projection = CAMERA_PERSPECTIVE;
+
+        /* ventana redimensionable: actualizar viewport del núcleo */
+        int ww = GetScreenWidth(), wh = GetScreenHeight();
+        if (ww != curW || wh != curH) {
+            curW = ww; curH = wh;
+            PONG_SetViewport((float)curW, (float)curH);
+        }
 
         bool fx = P.fxActivas;
         if (fx) RLPP_BeginScene();
