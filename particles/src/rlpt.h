@@ -1,0 +1,95 @@
+// rlpt.h — Particulas (modulo 1): API publica del nucleo puro.
+// Nucleo: C99, sin raylib, sin malloc, determinista (semilla inyectable).
+// La capa raylib (rlpt_raylib.h) APLICA: billboards 2D / sprites 3D.
+// Fusion en docs/MOTOR.md (Niagara/Unity x Doom/Quake + pool fijo).
+#ifndef RLPT_H
+#define RLPT_H
+
+#include <stddef.h>
+
+#ifndef RLPT_DISABLED
+
+#define RLPT_MAX_EMITTERS  16
+#define RLPT_MAX_PARTICLES 1024
+
+// particula minima (epoca): el dibujo la viste, el nucleo solo la simula
+typedef struct {
+    float pos[3];
+    float vel[3];
+    float age;          // segundos vivos
+    float life;         // vida total; muere al alcanzarla
+    float size0, size1; // curva lineal de tamano por edad
+    float col0[4];      // RGBA 0..1 al nacer
+    float col1[4];      // RGBA 0..1 al morir
+    float drag;         // friccion exponencial por segundo (0 = sin friccion)
+    int   emitter;      // id del emisor que la pario (-1 si huerfana)
+} RLPT_Particle;
+
+typedef struct {
+    // origen y forma del chorro
+    float   pos[3];        // origen 3D (2D usa x,y)
+    float   area[3];       // semi-extens de la caja de emision (0 = punto)
+    float   dir[3];        // direccion base (normalizada por el nucleo)
+    float   spread;        // semi-apertura del cono en radianes (0 = rayo recto)
+    float   speed;         // velocidad de salida (unidades/s)
+    float   speedJitter;   // +/- variacion de velocidad (0 = exacta)
+    // caudal
+    float   rate;          // particulas por segundo (0 = solo bursts)
+    int     burst;         // particulas por RLPTE_Burst() / arranque
+    float   life0, life1;  // vida aleatoria entre ambos (0 = sin lotes)
+    // curvas de vida (lerp linea: el truco de los sprites de la epoca)
+    float   size0, size1;
+    float   col0[4], col1[4];
+    // fisica barata (Doom/Quake: sin colision)
+    float   gravity[3];
+    float   drag;          // heredado por las particulas que emite
+    // presupuesto
+    int     maxLive;       // techo propio (<= pool global)
+} RLPT_Emitter;
+
+// ---- ciclo de vida del modulo -------------------------------------------
+void  RLPT_Init(unsigned seed);      // semilla inyectable: determinismo
+void  RLPT_Shutdown(void);
+
+// ---- emisores -------------------------------------------------------------
+int   RLPT_AddEmitter(const RLPT_Emitter *e);          // id >= 0, -1 si lleno
+void  RLPT_RemoveEmitter(int id);
+void  RLPT_SetEmitterPos(int id, const float pos[3]);
+int   RLPT_EmitterCount(void);
+
+// ---- disparo --------------------------------------------------------------
+void  RLPT_Burst(int id);            // emite e->burst ya (para impactos)
+
+// ---- por frame ------------------------------------------------------------
+// dt real; dentro integra a paso fijo (RLPT_FIXED_DT) con acumulador:
+// mismo guion -> misma simulacion, sin importar como llegue el dt.
+void  RLPT_Tick(float dt);
+
+// ---- lectura para dibujar (la capa raylib la consume) --------------------
+int   RLPT_ParticleCount(void);
+const RLPT_Particle *RLPT_GetParticle(int i);   // NULL fuera de rango
+
+// edad normalizada 0..1 y curvas evaluadas (por si el dibujo las quiere)
+float RLPT_ParticleT(const RLPT_Particle *p);
+void  RLPT_ParticleSize(const RLPT_Particle *p, float *size);
+void  RLPT_ParticleColor(const RLPT_Particle *p, float rgba[4]);
+
+// ---- parametrizacion global ----------------------------------------------
+void  RLPT_SetQuality(int q);        // 0..3 escala caudal y techo (25..100%)
+int   RLPT_Quality(void);
+void  RLPT_SetGlobalBudget(int maxParticles);  // techo del pool vivo
+int   RLPT_LiveCount(void);
+void  RLPT_SetDropped(int on);       // telemetria propia: cuenta descartes
+int   RLPT_Dropped(void);
+
+// determinismo: resembrar en marcha (tests/oraculo)
+void  RLPT_ReSeed(unsigned seed);
+
+#define RLPT_FIXED_DT (1.0f / 120.0f)
+
+#else
+// ---- modo fantasma: el modulo existe pero no hace nada -------------------
+typedef struct { int unused; } RLPT_Particle;
+typedef struct { int unused; } RLPT_Emitter;
+#endif // RLPT_DISABLED
+#endif // RLPT_H
