@@ -241,6 +241,126 @@ static void test_errores(void) {
     CHECK(GEV_Emit("x", NULL, 0) == GEV_ERR_STATE);
 }
 
+static void cb_trigger_count(const GEVEvent* ev, void* ud) {
+    (void)ev;
+    (void)ud;
+    g_counter++;
+}
+
+static void test_triggers(void) {
+    /* trigger básico: 1 ocurrencia -> acción por defecto (emitir salida) */
+    GEV_Init(NULL);
+    g_log[0] = '\0';
+    g_counter = 0;
+    GEVTriggerDef t1 = {0};
+    t1.entrada = "boton";
+    t1.salida = "salto";
+    t1.fn = cb_trigger_count;
+    int id = GEV_Trigger(&t1);
+    CHECK(id >= 0);
+    CHECK(GEV_TriggerCount() == 1);
+    GEV_On("salto", cb_letter, "S", 0);
+    GEV_Emit("boton", NULL, 0);
+    GEV_Tick(0.0f); /* el trigger cuenta, dispara: fn inline + salida a cola */
+    CHECK(g_counter == 1);
+    CHECK(GEV_Pending() == 1); /* la salida espera al siguiente tick */
+    GEV_Tick(0.0f);
+    CHECK(strcmp(g_log, "S") == 0); /* la salida se despachó */
+    GEV_Shutdown();
+
+    /* veces=3 en ventana: dispara solo al tercer golpe; si la ventana
+     * expira antes, la cuenta vuelve a cero */
+    GEV_Init(NULL);
+    g_counter = 0;
+    GEVTriggerDef t2 = {0};
+    t2.entrada = "golpe";
+    t2.salida = "combo";
+    t2.veces = 3;
+    t2.ventanaMs = 100;
+    CHECK(GEV_Trigger(&t2) >= 0);
+    GEV_On("combo", cb_trigger_count, NULL, 0);
+    GEV_Emit("golpe", NULL, 0);
+    GEV_Emit("golpe", NULL, 0);
+    GEV_Tick(0.0f); /* ventana abierta, contador 2 */
+    GEV_Tick(150.0f); /* la ventana expira: contador a cero */
+    GEV_Emit("golpe", NULL, 0);
+    GEV_Tick(0.0f);
+    CHECK(g_counter == 0); /* no llegó a 3 dentro de la ventana */
+    GEV_Emit("golpe", NULL, 0);
+    GEV_Emit("golpe", NULL, 0);
+    GEV_Emit("golpe", NULL, 0);
+    GEV_Tick(0.0f);
+    CHECK(GEV_Pending() == 1);
+    GEV_Tick(0.0f);
+    CHECK(g_counter == 1); /* tres golpes seguidos: combo */
+    GEV_Shutdown();
+
+    /* prioridad de triggers sobre el mismo evento: desc, FIFO a igualdad */
+    GEV_Init(NULL);
+    g_log[0] = '\0';
+    GEVTriggerDef ta = {0};
+    ta.entrada = "x";
+    ta.fn = cb_letter;
+    ta.userData = (void*)"B"; /* FIFO: se registra primero, dispara segundo */
+    ta.prioridad = 1;
+    CHECK(GEV_Trigger(&ta) >= 0);
+    GEVTriggerDef tb = {0};
+    tb.entrada = "x";
+    tb.fn = cb_letter;
+    tb.userData = (void*)"A";
+    tb.prioridad = 9;
+    CHECK(GEV_Trigger(&tb) >= 0);
+    GEV_Emit("x", NULL, 0);
+    GEV_Tick(0.0f);
+    CHECK(strcmp(g_log, "AB") == 0);
+    CHECK(GEV_TriggerOff(0) == GEV_OK);
+    CHECK(GEV_TriggerOff(0) == GEV_ERR_NOT_FOUND);
+    CHECK(GEV_TriggerCount() == 1);
+    GEV_Shutdown();
+
+    /* errores: sin acción, entrada inválida, presupuesto agotado */
+    GEV_Init(NULL);
+    GEVConfig cfg = {0};
+    cfg.maxTriggers = 1;
+    GEV_Shutdown();
+    GEV_Init(&cfg);
+    GEVTriggerDef mal = {0};
+    mal.entrada = "x"; /* ni salida ni fn */
+    CHECK(GEV_Trigger(&mal) == -1);
+    mal.salida = "y";
+    CHECK(GEV_Trigger(&mal) >= 0);
+    GEVTriggerDef otro = {0};
+    otro.entrada = "x";
+    otro.salida = "y";
+    CHECK(GEV_Trigger(&otro) == -1); /* maxTriggers = 1 agotado */
+    GEVTriggerDef largo = {0};
+    largo.entrada = "esta-cadena-pasa-de-treinta-y-un-bytes";
+    largo.salida = "y";
+    CHECK(GEV_Trigger(&largo) == -1);
+    GEV_Shutdown();
+
+    /* cadena por triggers: X -> Y -> Z, un paso por tick (Doom) */
+    GEV_Init(NULL);
+    g_log[0] = '\0';
+    GEVTriggerDef c1 = {0};
+    c1.entrada = "X";
+    c1.salida = "Y";
+    CHECK(GEV_Trigger(&c1) >= 0);
+    GEVTriggerDef c2 = {0};
+    c2.entrada = "Y";
+    c2.salida = "Z";
+    CHECK(GEV_Trigger(&c2) >= 0);
+    GEV_On("Z", cb_letter, (void*)"Z", 0);
+    GEV_Emit("X", NULL, 0);
+    GEV_Tick(0.0f); /* X -> dispara c1, Y en cola */
+    GEV_Tick(0.0f); /* Y -> dispara c2, Z en cola */
+    GEV_Tick(0.0f); /* Z -> suscriptor */
+    CHECK(strcmp(g_log, "Z") == 0);
+    CHECK(GEV_Pending() == 0);
+    CHECK(GEV_GetStats()->triggerFires == 2);
+    GEV_Shutdown();
+}
+
 static void test_coste(void) {
     /* contrato: 1000 emisiones + despacho con 32 suscriptores <= 0.05 ms */
     GEVConfig cfg = {0};
@@ -272,6 +392,7 @@ int main(void) {
     test_emitnow_profundidad();
     test_payload();
     test_errores();
+    test_triggers();
     test_coste();
     printf("gevent oráculo: %d/%d checks ok\n", g_pass, g_pass + g_fail);
     return g_fail == 0 ? 0 : 1;

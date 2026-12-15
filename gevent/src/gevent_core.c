@@ -8,6 +8,7 @@
 #define GEV_DEF_SUBS 64
 #define GEV_DEF_QUEUE 128
 #define GEV_DEF_DEPTH 1
+#define GEV_DEF_TRIGGERS 32
 
 typedef struct {
     char evento[GEV_MAX_NAME + 1];
@@ -39,8 +40,24 @@ typedef struct {
     uint32_t tag;
 } GevMsg;
 
+typedef struct {
+    char entrada[GEV_MAX_NAME + 1];
+    char salida[GEV_MAX_NAME + 1]; /* vacía = sin acción por defecto */
+    GEVCallback fn;
+    void* userData;
+    uint32_t veces;
+    uint32_t ventanaMs;
+    float restanteVentanaMs;
+    uint32_t contador;
+    int prioridad;
+    bool active;
+} GevTrigger;
+
 static GevSub* g_subs;
 static uint32_t g_subCap, g_subCount;
+static GevTrigger* g_triggers;
+static uint32_t g_triggerCap, g_triggerCount;
+static uint32_t* g_feedOrder; /* índices de triggers que casan con el msg */
 static GevMsg* g_queue;
 static uint32_t g_queueCap, g_queueHead, g_queueTail, g_queueLen;
 static uint32_t g_maxPerTick;
@@ -62,24 +79,26 @@ GEVResult GEV_Init(const GEVConfig* cfg) {
 
     GEVConfig def;
     if (!cfg) {
-        def.maxSubscribers = 0;
-        def.maxQueue = 0;
-        def.maxPerTick = 0;
-        def.maxDepth = 0;
+        memset(&def, 0, sizeof def);
         cfg = &def;
     }
     g_subCap = cfg->maxSubscribers ? cfg->maxSubscribers : GEV_DEF_SUBS;
     g_queueCap = cfg->maxQueue ? cfg->maxQueue : GEV_DEF_QUEUE;
+    g_triggerCap = cfg->maxTriggers ? cfg->maxTriggers : GEV_DEF_TRIGGERS;
+    g_feedOrder = NULL;
     g_maxPerTick = cfg->maxPerTick;
     g_maxDepth = cfg->maxDepth ? cfg->maxDepth : GEV_DEF_DEPTH;
 
     g_subs = (GevSub*)calloc(g_subCap, sizeof(GevSub));
     g_queue = (GevMsg*)calloc(g_queueCap, sizeof(GevMsg));
-    if (!g_subs || !g_queue) {
+    g_triggers = (GevTrigger*)calloc(g_triggerCap, sizeof(GevTrigger));
+    g_feedOrder = (uint32_t*)calloc(g_triggerCap, sizeof(uint32_t));
+    if (!g_subs || !g_queue || !g_triggers || !g_feedOrder) {
         GEV_Shutdown();
         return GEV_ERR_ARG;
     }
     g_subCount = 0;
+    g_triggerCount = 0;
     g_queueHead = g_queueTail = g_queueLen = 0;
     g_inited = true;
     g_nowDepth = 0;
@@ -90,16 +109,25 @@ GEVResult GEV_Init(const GEVConfig* cfg) {
 void GEV_Shutdown(void) {
     free(g_subs);
     free(g_queue);
+    free(g_triggers);
+    free(g_feedOrder);
     g_subs = NULL;
     g_queue = NULL;
+    g_triggers = NULL;
+    g_feedOrder = NULL;
     g_subCap = g_subCount = 0;
+    g_triggerCap = g_triggerCount = 0;
     g_queueCap = g_queueHead = g_queueTail = g_queueLen = 0;
     g_inited = false;
     memset(&g_stats, 0, sizeof g_stats);
 }
 
 const GEVStats* GEV_GetStats(void) {
+    uint32_t vivos = 0;
+    for (uint32_t i = 0; i < g_triggerCount; i++)
+        if (g_triggers[i].active) vivos++;
     g_stats.subscribers = g_subCount;
+    g_stats.triggers = vivos;
     return &g_stats;
 }
 
@@ -249,6 +277,86 @@ uint32_t GEV_Pending(void) {
     return g_queueLen;
 }
 
+/* ---------------- triggers declarativos --------------------------------- */
+
+int GEV_Trigger(const GEVTriggerDef* def) {
+    if (!g_inited) return -1;
+    if (!def || !name_valid(def->entrada)) return -1;
+    if (!def->salida && !def->fn) return -1; /* al menos una acción */
+    if (def->salida && !name_valid(def->salida)) return -1;
+    if (g_triggerCount >= g_triggerCap) return -1;
+    GevTrigger* t = &g_triggers[g_triggerCount];
+    memset(t, 0, sizeof *t);
+    strcpy(t->entrada, def->entrada);
+    if (def->salida) strcpy(t->salida, def->salida);
+    t->fn = def->fn;
+    t->userData = def->userData;
+    t->veces = def->veces ? def->veces : 1;
+    t->ventanaMs = def->ventanaMs;
+    t->prioridad = def->prioridad;
+    t->active = true;
+    return (int)g_triggerCount++;
+}
+
+GEVResult GEV_TriggerOff(int id) {
+    if (!g_inited) return GEV_ERR_STATE;
+    if (id < 0 || (uint32_t)id >= g_triggerCount) return GEV_ERR_NOT_FOUND;
+    if (!g_triggers[id].active) return GEV_ERR_NOT_FOUND;
+    g_triggers[id].active = false;
+    return GEV_OK;
+}
+
+uint32_t GEV_TriggerCount(void) {
+    if (!g_inited) return 0;
+    uint32_t vivos = 0;
+    for (uint32_t i = 0; i < g_triggerCount; i++)
+        if (g_triggers[i].active) vivos++;
+    return vivos;
+}
+
+/* evaluación de un mensaje contra los triggers vivos: prioridad desc y
+ * FIFO a igualdad (orden construido una vez en Init, sin malloc por tick) */
+static void triggers_feed(const char* evento) {
+    uint32_t n = 0;
+    for (uint32_t i = 0; i < g_triggerCount; i++) {
+        GevTrigger* t = &g_triggers[i];
+        if (!t->active || strcmp(t->entrada, evento) != 0) continue;
+        g_feedOrder[n++] = i;
+    }
+    for (uint32_t i = 1; i < n; i++) { /* inserción: n pequeño y casi ordenado */
+        uint32_t id = g_feedOrder[i];
+        int j = (int)i - 1;
+        while (j >= 0 &&
+               (g_triggers[g_feedOrder[j]].prioridad <
+                    g_triggers[id].prioridad ||
+                (g_triggers[g_feedOrder[j]].prioridad ==
+                     g_triggers[id].prioridad &&
+                 g_feedOrder[j] > id))) {
+            g_feedOrder[j + 1] = g_feedOrder[j];
+            j--;
+        }
+        g_feedOrder[j + 1] = id;
+    }
+    for (uint32_t k = 0; k < n; k++) {
+        GevTrigger* t = &g_triggers[g_feedOrder[k]];
+        if (t->ventanaMs > 0 && t->restanteVentanaMs <= 0.0f)
+            t->restanteVentanaMs = (float)t->ventanaMs;
+        t->contador++;
+        if (t->contador < t->veces) continue;
+        t->contador = 0;
+        t->restanteVentanaMs = 0.0f;
+        g_stats.triggerFires++;
+        if (t->fn) {
+            GEVEvent ev;
+            ev.nombre = t->entrada;
+            ev.payload = NULL;
+            ev.tag = 0;
+            t->fn(&ev, t->userData);
+        }
+        if (t->salida[0] != '\0') GEV_Emit(t->salida, NULL, 0);
+    }
+}
+
 /* ---------------- tick: el punto fijo del frame ------------------------ */
 
 void GEV_Tick(float deltaMs) {
@@ -271,5 +379,16 @@ void GEV_Tick(float deltaMs) {
         g_nowDepth = g_maxDepth; /* dentro del tick, EmitNow permitido */
         dispatch_to_subs(m.evento, m.payload, m.tag);
         g_nowDepth = 0;
+        triggers_feed(m.evento);
+    }
+    /* ventanas de triggers: expiran con el reloj del frame */
+    for (uint32_t i = 0; i < g_triggerCount; i++) {
+        GevTrigger* t = &g_triggers[i];
+        if (!t->active || t->restanteVentanaMs <= 0.0f) continue;
+        t->restanteVentanaMs -= deltaMs;
+        if (t->restanteVentanaMs <= 0.0f) {
+            t->restanteVentanaMs = 0.0f;
+            t->contador = 0; /* la ventana cerró: cuenta a cero */
+        }
     }
 }

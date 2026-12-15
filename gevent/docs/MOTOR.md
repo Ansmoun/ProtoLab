@@ -102,6 +102,26 @@ con "una vez", presupuestos conocidos.**
 - **ShakoTan**: campeonatos y economía reaccionan a eventos de partida —
   cadenas con `once` exactas para "primera vez que...".
 
+## 5b. Triggers declarativos (v0.1.1) — la mitad "si X ocurre, ejecutar Y"
+
+El bus despacha lo que YA ocurre; el trigger declara lo que DEBE ocurrir:
+"N ocurrencias de ENTRADA dentro de una ventana → acción por defecto".
+
+- De la época: los triggers de Doom/Quake disparaban al pisar una línea, con
+  contador y rearme manual; sin ventana de tiempo (el mundo cargaba a pasos
+  fijos y eso YA era la ventana). El trigger aquí hereda esa disciplina: se
+  evalúa en el punto fijo del frame y su salida entra en cola para el tick
+  SIGUIENTE — una cadena X->Y->Z avanza un eslabón por frame, igual que las
+  puertas de Doom.
+- De los motores modernos: condiciones compuestas declarativas (conteo N en
+  ventana deslizante) y la acción por defecto como DATO (un evento de
+  salida encadenable) en vez de código imperativo: el diseñador declara, el
+  código no se toca.
+- Fusión: ventana de tiempo parametrizable (0 = sin ventana, como la época)
+  sobre la evaluación a paso fijo de la época; prioridad de evaluación
+  determinista (desc, FIFO) como el resto del bus, para que el NetCode
+  pueda grabar y reproducir triggers.
+
 ## 6. Límites honestos (lo que gevent NO hace, v0.1)
 
 - Un solo hilo, un solo bus (singleton, como rlight/gsave/ginput).

@@ -14,7 +14,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define GEVENT_VERSION "gevent v0.1.0"
+#define GEVENT_VERSION "gevent v0.1.1"
 #define GEV_MAX_NAME 31 /* bytes, sin NUL */
 
 #ifdef __cplusplus
@@ -42,6 +42,7 @@ typedef struct GEVConfig {
     uint32_t maxQueue;       /* 0 = 128 */
     uint32_t maxPerTick;     /* 0 = sin límite */
     uint32_t maxDepth;       /* profundidad de EmitNow; 0 = 1 */
+    uint32_t maxTriggers;    /* 0 = 32 */
 } GEVConfig;
 
 typedef struct GEVStats {
@@ -50,6 +51,8 @@ typedef struct GEVStats {
     uint32_t dispatched;
     uint32_t skipped;
     uint32_t drops;
+    uint32_t triggers;     /* triggers activos */
+    uint32_t triggerFires; /* disparos de triggers acumulados */
 } GEVStats;
 
 /* ------------------------------------------------------------------ */
@@ -68,6 +71,26 @@ int GEV_Find(const char* evento); /* primer suscriptor activo del evento */
 GEVResult GEV_Emit(const char* evento, void* payload, uint32_t tag);
 GEVResult GEV_EmitNow(const char* evento, void* payload, uint32_t tag);
 uint32_t GEV_Pending(void);
+
+/* Triggers declarativos: "si ENTRADA ocurre VECES en ventana de tiempo,
+ * disparar la acción por defecto (EMITIR salida, encadenable) y/o fn".
+ * Evaluación determinista en el punto fijo del frame (GEV_Tick), en orden
+ * de prioridad descendente y a igualdad FIFO; el evento de salida entra en
+ * cola y se despacha en el tick SIGUIENTE (un paso por frame). */
+typedef struct GEVTriggerDef {
+    const char* entrada; /* evento observado (<= 31 bytes) */
+    const char* salida;  /* acción por defecto: emitir este evento
+                          * (NULL = solo callback; al menos una acción) */
+    uint32_t veces;      /* ocurrencias necesarias; 0 = 1 */
+    uint32_t ventanaMs;  /* 0 = sin ventana (cuentan siempre) */
+    int prioridad;       /* orden de evaluación (desc; a igualdad FIFO) */
+    GEVCallback fn;      /* opcional; corre inline al disparar */
+    void* userData;
+} GEVTriggerDef;
+
+int GEV_Trigger(const GEVTriggerDef* def); /* id o -1 (GEV_GetStats) */
+GEVResult GEV_TriggerOff(int id);
+uint32_t GEV_TriggerCount(void);
 
 void GEV_Tick(float deltaMs);
 

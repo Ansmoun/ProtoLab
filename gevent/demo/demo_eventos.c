@@ -179,6 +179,35 @@ int main(void) {
         fase("7. coste del bus por frame", medio <= 0.05);
     }
 
+    /* FASE 8 — triggers declarativos: "si X ocurre N veces, ejecutar Y" */
+    {
+        GEVConfig cfg = {0};
+        GEV_Shutdown();
+        GEV_Init(&cfg);
+        g_log[0] = '\0';
+        g_logros = 0;
+        GEVTriggerDef combo = {0};
+        combo.entrada = "golpe";
+        combo.salida = "combo";
+        combo.veces = 3;
+        combo.ventanaMs = 200;
+        GEV_Trigger(&combo);
+        GEVTriggerDef logro = {0};
+        logro.entrada = "combo";
+        logro.salida = "LOGRO";
+        logro.fn = cb_logro;
+        GEV_Trigger(&logro);
+        GEV_On("LOGRO", cb_letter, (void*)"L", 0);
+        for (int i = 0; i < 3; i++) {
+            GEV_Emit("golpe", NULL, 0);
+            GEV_Tick(0.0f);
+        }
+        GEV_Tick(0.0f); /* combo se despacha: el trigger logro dispara */
+        GEV_Tick(0.0f); /* LOGRO llega al suscriptor */
+        fase("8. triggers: 3 golpes en ventana -> combo -> logro",
+             g_logros == 1 && g_log[0] == 'L');
+    }
+
     GEV_Shutdown();
     GI_Shutdown();
     printf("\n%d/%d fases ok — %s\n", g_fases_ok, g_fases_total,

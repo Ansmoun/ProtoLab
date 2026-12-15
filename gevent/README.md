@@ -15,9 +15,9 @@ usa `src/gevent.h`.
 ```
 src/gevent.h            API pública (suscripción, emisión, tick, stats)
 src/gevent_core.c       núcleo: cola fija, despacho por prioridad, cooldown
-demo/demo_eventos.c     demo "si saltas, el mundo reacciona" (7 fases, con
+demo/demo_eventos.c     demo "si saltas, el mundo reacciona" (8 fases, con
                         integración ginput por API pública)
-tests/test_gevent.c     ORÁCULO: 48 checks
+tests/test_gevent.c     ORÁCULO: 72 checks
 docs/MOTOR.md           qué ES un evento aquí: fusión de los dos mundos
 docs/API.md             referencia completa + receta + errores comunes
 ESTADO.md               log por versión (qué / por qué / evidencia)
@@ -57,6 +57,20 @@ make demo      # demo de 7 fases; exit 0 solo si TODO pasó
 - **Desconexión segura** en mitad de despacho; `once` exacto.
 - **Coste medido**: Emit+Tick con 32 suscriptores = 0.0015 ms (contrato
   ≤ 0.05 ms).
+
+## Triggers declarativos (v0.1.1)
+
+Además del bus, triggers del estilo "si ENTRADA ocurre VECES en una ventana
+de tiempo, disparar la acción por defecto (EMITIR salida, encadenable) y/o
+un callback":
+
+```c
+GEVTriggerDef t = {.entrada="golpe", .salida="combo", .veces=3, .ventanaMs=200};
+GEV_Trigger(&t);
+```
+
+Evaluación determinista en el punto fijo del frame; la salida entra en cola
+y se despacha en el tick siguiente (un paso por frame, cadenas Doom).
 
 ## Límites honestos (v0.1)
 
