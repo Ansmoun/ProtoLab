@@ -424,6 +424,118 @@ static void test_golden_determinista(void) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Secciones nuevas (v0.2): compresión y formato v1 legado             */
+/* ------------------------------------------------------------------ */
+
+static void put_u64_local(uint8_t* p, uint64_t v) {
+    for (int i = 0; i < 8; i++) p[i] = (uint8_t)((v >> (8 * i)) & 0xFF);
+}
+
+static void put_u32_local(uint8_t* p, uint32_t v) {
+    p[0] = (uint8_t)(v & 0xFF);
+    p[1] = (uint8_t)((v >> 8) & 0xFF);
+    p[2] = (uint8_t)((v >> 16) & 0xFF);
+    p[3] = (uint8_t)((v >> 24) & 0xFF);
+}
+
+static void test_compresion(void) {
+    /* dataset con runs largos (mapa/tilemap de la era): RLE debe ganar */
+    static uint8_t mapa[2048];
+    for (int i = 0; i < 2048; i++) mapa[i] = (uint8_t)((i / 64) & 0xFF);
+
+    GSvConfig cfg = {0};
+    cfg.path = PATH1;
+    cfg.integrity = GSV_INTEGRITY_CRC32;
+    GSv_Init(&cfg); /* NONE por defecto */
+    GSv_Clear();
+    GSv_SetBytes("mapa", mapa, sizeof mapa);
+    GSv_Commit();
+    long sinComprimir = file_size(PATH1);
+    GSv_Shutdown();
+
+    cfg.compress = GSV_COMPRESS_RLE;
+    GSv_Init(&cfg);
+    GSv_Clear();
+    GSv_SetBytes("mapa", mapa, sizeof mapa);
+    GSv_Commit();
+    long comprimido = file_size(PATH1);
+    printf("      RLE: %ld -> %ld bytes (%.1f%%)\n", sinComprimir, comprimido,
+           100.0 * comprimido / sinComprimir);
+    CHECK(comprimido < sinComprimir / 2); /* runs de 64: gana de sobra */
+    GSv_Shutdown();
+
+    /* transparente: al cargar, los bytes vivos son los crudos */
+    GSv_Init(&cfg);
+    CHECK(GSv_Load() == GSV_OK);
+    uint8_t out[2048];
+    CHECK(GSv_GetBytes("mapa", out, sizeof out) == sizeof mapa);
+    CHECK(memcmp(out, mapa, sizeof mapa) == 0);
+    GSv_Shutdown();
+
+    /* dataset que RLE NO gana (aleatorio): se guarda crudo y no rompe */
+    static uint8_t ruido[512];
+    uint32_t semilla = 12345;
+    for (int i = 0; i < 512; i++) {
+        semilla = semilla * 1103515245u + 12345u;
+        ruido[i] = (uint8_t)(semilla >> 16);
+    }
+    GSv_Init(&cfg);
+    GSv_Clear();
+    GSv_SetBytes("ruido", ruido, sizeof ruido);
+    CHECK(GSv_Commit() == GSV_OK); /* sin GSV_ERR_FULL ni expansión tóxica */
+    GSv_Shutdown();
+    GSv_Init(&cfg);
+    CHECK(GSv_Load() == GSV_OK);
+    CHECK(GSv_GetBytes("ruido", out, sizeof out) == sizeof ruido);
+    CHECK(memcmp(out, ruido, sizeof ruido) == 0);
+    GSv_Shutdown();
+}
+
+static void test_formato_v1_legado(void) {
+    /* un archivo GSV1 v1 construido A MANO se sigue leyendo (migración de
+     * formato: nunca se descarta un save viejo) */
+    uint8_t payload[128];
+    uint32_t pos = 0;
+    payload[pos++] = 5; /* nameLen */
+    payload[pos++] = GSV_KIND_I64;
+    payload[pos++] = 0;
+    payload[pos++] = 0; /* version u16 = 0 */
+    payload[pos++] = 8;
+    payload[pos++] = 0;
+    payload[pos++] = 0;
+    payload[pos++] = 0; /* len = 8 */
+    memcpy(payload + pos, "nivel", 5);
+    pos += 5;
+    put_u64_local(payload + pos, 33);
+    pos += 8;
+
+    uint8_t archivo[20 + 128];
+    memcpy(archivo, "GSV1", 4);
+    archivo[4] = 1;
+    archivo[5] = 0; /* fmt = 1 */
+    archivo[6] = 1;
+    archivo[7] = 0; /* flags CRC */
+    archivo[8] = archivo[9] = archivo[10] = archivo[11] = 0;
+    put_u32_local(archivo + 12, pos);
+    put_u32_local(archivo + 16, 1); /* 1 entrada */
+    memcpy(archivo + 20, payload, pos);
+    uint32_t total = 20u + pos;
+    put_u32_local(archivo + 8, GSv_Crc32(archivo, total));
+
+    FILE* f = fopen(PATH1, "wb");
+    CHECK(f != NULL);
+    fwrite(archivo, 1, total, f);
+    fclose(f);
+
+    GSvConfig cfg = {0};
+    cfg.path = PATH1;
+    GSv_Init(&cfg);
+    CHECK(GSv_Load() == GSV_OK);
+    CHECK(GSv_GetInt("nivel", -1) == 33);
+    GSv_Shutdown();
+}
+
+/* ------------------------------------------------------------------ */
 
 static void print_usage(void) {
     printf("uso: test_gsave [--golden | --golden-update]\n");
@@ -478,6 +590,8 @@ int main(int argc, char** argv) {
     test_migraciones();
     test_presupuestos();
     test_autosave();
+    test_compresion();
+    test_formato_v1_legado();
     test_golden_determinista();
 
     printf("gsave oráculo: %d/%d checks ok\n", g_pass, g_pass + g_fail);

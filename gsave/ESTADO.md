@@ -1,5 +1,24 @@
 # ESTADO — ProtoLab/gsave (módulo 13, Guardado de datos)
 
+## v0.2.0 — Fase 2 del roadmap: compresión opcional (2026-12-15)
+
+**Qué**: `GSV_COMPRESS_RLE` — RLE adaptativo POR ENTRADA (la era comprimía
+así sus saves): solo se guarda comprimido si gana bytes; en memoria la
+entrada siempre vive cruda (transparente al consumidor). Formato de
+contenedor v2 (`comp u8` + `storedLen u32` por entrada); los archivos v1 se
+siguen leyendo (migración de FORMATO, probada con un archivo v1 construido a
+mano en el oráculo).
+
+**Evidencia**:
+- Oráculo **94/94** checks (10 nuevos: RLE gana en tilemap — 2085 -> 101
+  bytes, 4.8% —; roundtrip transparente; dataset aleatorio se queda crudo y
+  no rompe; archivo v1 legado se carga).
+- Golden regenerado A PROPÓSITO (cambio de formato declarado):
+  `0xEA9F7002 -> 0x55EA3170`. Demo 7/7 intacta (usa NONE por defecto).
+- Coste del encode: O(bytes), un malloc temporal por entrada durante el
+  commit, liberado al terminar.
+
+
 ## v0.1.0 — primera unidad verde (2026-12-15)
 
 **Qué es**: contenedor de guardado con garantías — atómico (tmp + renombre),

@@ -39,6 +39,13 @@ typedef enum GSvResult {
     GSV_ERR_RANGE = -7       /* lectura fuera de límites (migradores) */
 } GSvResult;
 
+typedef enum GSvCompress {
+    GSV_COMPRESS_NONE = 0,   /* tal cual: bytes vivos a disco */
+    GSV_COMPRESS_RLE = 1     /* RLE adaptativo por entrada: solo si gana bytes
+                              * (la era comprimía así sus saves: barato y
+                              * predecible, O(bytes), sin bufetes de memoria) */
+} GSvCompress;
+
 typedef enum GSvIntegrity {
     GSV_INTEGRITY_NONE = 0,  /* sin CRC: velocidad máxima, sin garantías */
     GSV_INTEGRITY_CRC32 = 1, /* CRC32 de archivo completo en la cabecera */
@@ -68,6 +75,8 @@ typedef struct GSvConfig {
     uint32_t syncWrites;     /* 0 = fsync en cada commit (defecto, durabilidad
                               * máxima); 1 = sin fsync (rápido, la ventana de
                               * caché del disco queda expuesta al corte) */
+    uint32_t compress;       /* GSvCompress: 0 = NONE (defecto); 1 = RLE
+                              * adaptativo por entrada, solo si gana bytes */
 } GSvConfig;
 
 GSvResult GSv_Init(const GSvConfig* cfg);

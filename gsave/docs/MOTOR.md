@@ -101,9 +101,12 @@ presupuestos fijos conocidos.**
   impredecibles, y una comilla mal puesta es corrupción. El binario es el
   camino de la época y el que Unity/Unreal usan para saves. (El módulo 17
   hará el texto del `config.ini` ENCIMA de este contenedor.)
-- Compresión (LZMA como open-aurum): en v0.1 no la hay, a propósito. Primero
-  el contrato de integridad y atomicidad; compresión es unidad futura y se
-  negociará con presupuesto medido.
+- ~~Compresión (LZMA como open-aurum)~~ → RESUELTO en v0.2 con el camino de
+  la época: RLE adaptativo POR ENTRADA (pares cuenta+valor, O(bytes), cero
+  bufetes de memoria), solo si gana bytes (dataset aleatorio se queda
+  crudo). Medido: mapa con runs de 64 → 4.8% del tamaño. LZMA se queda
+  descartado: coste de CPU impredecible para un frame y dependencia nueva
+  sin justificar.
 - Encriptación/hashing fuerte (HMAC): el guardado de configuración y datos
   globales no es un problema de seguridad contra el usuario; el checksum es
   integridad, no firma. Se documenta como límite honesto.
@@ -141,7 +144,8 @@ presupuestos fijos conocidos.**
 
 ## 6. Límites honestos (lo que gsave NO hace, v0.1)
 
-- Sin compresión, sin cifrado, sin firma HMAC.
+- Sin cifrado, sin firma HMAC. Compresión: RLE adaptativo por entrada
+  (v0.2); no hay LZMA ni diccionarios (coste impredecible en frame).
 - Sin sincronización entre procesos/hilos (un contenedor = un dueño).
 - Sobrescribir una clave con datos más grandes reserva espacio nuevo en la
   arena; la arena no se compacta hasta el próximo `GSv_Init`/`GSv_Load`

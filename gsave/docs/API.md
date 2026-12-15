@@ -31,6 +31,8 @@ typedef struct GSvConfig {
     uint32_t      autosaveMs;    // 0 = autosave desactivado (defecto)
     uint32_t      syncWrites;    // 0 = fsync por commit (defecto, durabilidad
                                  // máxima); 1 = sin fsync (camino rápido)
+    uint32_t      compress;      // GSV_COMPRESS_NONE (defecto) o
+                                 // GSV_COMPRESS_RLE (adaptativo por entrada)
 } GSvConfig;
 ```
 
@@ -127,6 +129,16 @@ typedef struct GSvStats {
 } GSvStats;
 const GSvStats* GSv_GetStats(void);
 ```
+
+## Compresión (`GSvCompress`)
+
+| Modo | Qué hace | Cuándo usarlo |
+|---|---|---|
+| `GSV_COMPRESS_NONE` | bytes vivos a disco tal cual | defecto; datos pequeños o ya compactos |
+| `GSV_COMPRESS_RLE` | RLE adaptativo POR ENTRADA: solo se guarda comprimido si gana bytes; transparente al cargar | tilemaps, tablas, datos con runs — el saves de la era |
+
+En memoria la entrada SIEMPRE vive cruda: `GetBytes`/`GetBlock` nunca ven
+compresión. Los archivos v1 (sin compresión) se siguen leyendo.
 
 ## Resultados
 

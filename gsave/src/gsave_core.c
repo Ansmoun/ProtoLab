@@ -13,7 +13,8 @@
 #endif
 
 #define GSV_MAGIC "GSV1"
-#define GSV_FMT_VERSION 1
+#define GSV_FMT_VERSION 2
+#define GSV_FMT_V1 1
 #define GSV_HDR 20
 #define GSV_FLAG_CRC 1u
 #define GSV_DEF_BLOCKS 64
@@ -55,6 +56,7 @@ static char* g_path;
 static char* g_tmpPath;
 static char* g_bakPath;
 static GSvIntegrity g_integrity;
+static uint32_t g_compress;
 static uint32_t g_autosaveMs;
 static uint32_t g_syncWrites;
 static float g_autosaveElapsed;
@@ -131,6 +133,38 @@ static double get_f64(const uint8_t* p) {
     double v;
     memcpy(&v, &bits, 8);
     return v;
+}
+
+
+/* ---------------- RLE adaptativo (época: pares cuenta+valor) --------- */
+
+static uint32_t rle_encode(const uint8_t* in, uint32_t n, uint8_t* out,
+                           uint32_t cap) {
+    uint32_t o = 0, i = 0;
+    while (i < n) {
+        uint8_t v = in[i];
+        uint32_t run = 1;
+        while (i + run < n && in[i + run] == v && run < 255u) run++;
+        if (o + 2u > cap) return 0;
+        out[o++] = (uint8_t)run;
+        out[o++] = v;
+        i += run;
+    }
+    return o;
+}
+
+static uint32_t rle_decode(const uint8_t* in, uint32_t n, uint8_t* out,
+                           uint32_t rawLen) {
+    uint32_t o = 0, i = 0;
+    while (i + 2u <= n) {
+        uint32_t cnt = in[i];
+        if (cnt == 0 || o + cnt > rawLen) return 0;
+        memset(out + o, in[i + 1], cnt);
+        o += cnt;
+        i += 2;
+    }
+    if (i != n || o != rawLen) return 0;
+    return o;
 }
 
 /* ---------------- arena bump (presupuesto fijo, cero oculto) --------- */
@@ -216,6 +250,7 @@ GSvResult GSv_Init(const GSvConfig* cfg) {
         def.maxBytes = 0;
         def.autosaveMs = 0;
         def.syncWrites = 0;
+        def.compress = 0;
         cfg = &def;
     }
     if (!cfg->path || cfg->path[0] == '\0') return GSV_ERR_ARG;
@@ -223,6 +258,7 @@ GSvResult GSv_Init(const GSvConfig* cfg) {
     g_maxBlocks = cfg->maxBlocks ? cfg->maxBlocks : GSV_DEF_BLOCKS;
     g_arenaCap = cfg->maxBytes ? cfg->maxBytes : GSV_DEF_BYTES;
     g_integrity = cfg->integrity;
+    g_compress = cfg->compress;
     g_autosaveMs = cfg->autosaveMs;
     g_syncWrites = cfg->syncWrites;
 
@@ -665,11 +701,42 @@ static uint32_t entry_name_len(const GsvEntry* e) {
 }
 
 static GSvResult serialize_container(uint8_t** out, uint32_t* outLen) {
+    /* pase 1: representación en disco de cada entrada (RLE solo si gana) */
     uint32_t total = GSV_HDR;
-    for (uint32_t i = 0; i < g_count; i++)
-        total += 8u + entry_name_len(&g_entries[i]) + g_entries[i].len;
+    uint8_t** stored = (uint8_t**)calloc(g_count ? g_count : 1, sizeof(uint8_t*));
+    uint32_t* storedLen = (uint32_t*)calloc(g_count ? g_count : 1, sizeof(uint32_t));
+    if (!stored || !storedLen) {
+        free(stored);
+        free(storedLen);
+        return GSV_ERR_IO;
+    }
+    for (uint32_t i = 0; i < g_count; i++) {
+        GsvEntry* e = &g_entries[i];
+        uint32_t nlen = entry_name_len(e);
+        uint32_t sLen = e->len;
+        if (g_compress == GSV_COMPRESS_RLE && e->len >= 4u) {
+            uint8_t* enc = (uint8_t*)malloc(e->len);
+            if (enc) {
+                uint32_t encLen = rle_encode(e->data, e->len, enc, e->len);
+                if (encLen > 0 && encLen < e->len) {
+                    stored[i] = enc;
+                    storedLen[i] = encLen;
+                    sLen = encLen;
+                } else {
+                    free(enc);
+                }
+            }
+        }
+        if (!stored[i]) storedLen[i] = e->len;
+        total += 13u + nlen + sLen;
+    }
     uint8_t* buf = (uint8_t*)malloc(total);
-    if (!buf) return GSV_ERR_IO;
+    if (!buf) {
+        for (uint32_t i = 0; i < g_count; i++) free(stored[i]);
+        free(stored);
+        free(storedLen);
+        return GSV_ERR_IO;
+    }
     memcpy(buf, GSV_MAGIC, 4);
     put_u16(buf + 4, GSV_FMT_VERSION);
     uint16_t flags = (g_integrity >= GSV_INTEGRITY_CRC32) ? GSV_FLAG_CRC : 0u;
@@ -683,15 +750,24 @@ static GSvResult serialize_container(uint8_t** out, uint32_t* outLen) {
         uint32_t nlen = entry_name_len(e);
         buf[pos++] = (uint8_t)nlen;
         buf[pos++] = e->kind;
+        buf[pos++] = stored[i] ? 1u : 0u;
         put_u16(buf + pos, e->version);
         pos += 2;
         put_u32(buf + pos, e->len);
         pos += 4;
+        put_u32(buf + pos, storedLen[i]);
+        pos += 4;
         memcpy(buf + pos, e->name, nlen);
         pos += nlen;
-        if (e->len > 0) memcpy(buf + pos, e->data, e->len);
-        pos += e->len;
+        if (storedLen[i] > 0) {
+            if (stored[i]) memcpy(buf + pos, stored[i], storedLen[i]);
+            else memcpy(buf + pos, e->data, storedLen[i]);
+        }
+        pos += storedLen[i];
+        free(stored[i]);
     }
+    free(stored);
+    free(storedLen);
     if (flags & GSV_FLAG_CRC) put_u32(buf + 8, GSv_Crc32(buf, total));
     *out = buf;
     *outLen = total;
@@ -702,7 +778,7 @@ static GSvResult parse_container(const uint8_t* buf, uint32_t size) {
     if (size < GSV_HDR) return GSV_ERR_CORRUPT;
     if (memcmp(buf, GSV_MAGIC, 4) != 0) return GSV_ERR_CORRUPT;
     uint16_t fmt = get_u16(buf + 4);
-    if (fmt != GSV_FMT_VERSION) return GSV_ERR_CORRUPT;
+    if (fmt != GSV_FMT_VERSION && fmt != GSV_FMT_V1) return GSV_ERR_CORRUPT;
     uint16_t flags = get_u16(buf + 6);
     uint32_t crcStored = get_u32(buf + 8);
     uint32_t payLen = get_u32(buf + 12);
@@ -721,18 +797,35 @@ static GSvResult parse_container(const uint8_t* buf, uint32_t size) {
     clear_state();
     uint32_t pos = GSV_HDR;
     for (uint32_t i = 0; i < count; i++) {
-        if (pos + 8u > size) return GSV_ERR_CORRUPT;
-        uint32_t nlen = buf[pos++];
-        uint32_t kind = buf[pos++];
-        uint16_t ver = get_u16(buf + pos);
-        pos += 2;
-        uint32_t len = get_u32(buf + pos);
-        pos += 4;
+        uint32_t comp = 0, len, storedLen;
+        uint32_t nlen, kind, ver;
+        if (fmt >= GSV_FMT_VERSION) {
+            if (pos + 13u > size) return GSV_ERR_CORRUPT;
+            nlen = buf[pos++];
+            kind = buf[pos++];
+            comp = buf[pos++];
+            ver = get_u16(buf + pos);
+            pos += 2;
+            len = get_u32(buf + pos);
+            pos += 4;
+            storedLen = get_u32(buf + pos);
+            pos += 4;
+        } else {
+            if (pos + 8u > size) return GSV_ERR_CORRUPT;
+            nlen = buf[pos++];
+            kind = buf[pos++];
+            ver = get_u16(buf + pos);
+            pos += 2;
+            len = get_u32(buf + pos);
+            pos += 4;
+            storedLen = len;
+        }
         if (nlen == 0 || nlen > GSV_MAX_NAME) return GSV_ERR_CORRUPT;
         if (kind < GSV_KIND_BLOCK || kind > GSV_KIND_BYTES)
             return GSV_ERR_CORRUPT;
+        if (comp > 1) return GSV_ERR_CORRUPT;
         if (pos + nlen > size) return GSV_ERR_CORRUPT;
-        if (len > size - pos) return GSV_ERR_CORRUPT;
+        if (storedLen > size - pos) return GSV_ERR_CORRUPT;
         if (g_count >= g_maxBlocks) return GSV_ERR_CORRUPT;
         if ((uint64_t)g_arenaUsed + (uint64_t)len > (uint64_t)g_arenaCap)
             return GSV_ERR_CORRUPT;
@@ -741,12 +834,22 @@ static GSvResult parse_container(const uint8_t* buf, uint32_t size) {
         e->name[nlen] = '\0';
         pos += nlen;
         e->kind = (uint8_t)kind;
-        e->version = ver;
+        e->version = (uint16_t)ver;
         e->len = len;
         e->data = g_arena + g_arenaUsed;
-        if (len > 0) memcpy(e->data, buf + pos, len);
+        if (storedLen > 0) {
+            if (comp == 1) {
+                /* v2 comprimida: se descomprime a la arena (en memoria la
+                 * entrada SIEMPRE vive cruda: transparente al consumidor) */
+                if (rle_decode(buf + pos, storedLen, e->data, len) == 0)
+                    return GSV_ERR_CORRUPT;
+            } else {
+                if (storedLen != len) return GSV_ERR_CORRUPT;
+                memcpy(e->data, buf + pos, storedLen);
+            }
+        }
         g_arenaUsed += len;
-        pos += len;
+        pos += storedLen;
     }
     if (pos != size) return GSV_ERR_CORRUPT;
     for (uint32_t i = 0; i < g_count; i++) {

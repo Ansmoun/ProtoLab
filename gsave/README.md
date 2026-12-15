@@ -17,7 +17,7 @@ src/gsave_core.c       núcleo: contenedor binario, CRC32, atómica, arena de
                        presupuestos fijos, cadena de migraciones
 demo/demo_save.c       demo "la partida que sobrevive al apagón" (7 fases,
                        sin ventana: el guardado no es visual)
-tests/test_gsave.c     ORÁCULO: 83 checks + golden determinista del formato
+tests/test_gsave.c     ORÁCULO: 94 checks + golden determinista del formato
 tests/golden.sh        golden del formato: ver / regenerar a propósito
 docs/MOTOR.md          qué ES el guardado aquí: fusión de los dos mundos
 docs/API.md            referencia completa + recetas + errores comunes
@@ -46,7 +46,7 @@ de los dos mundos: [docs/MOTOR.md](docs/MOTOR.md).
 ## Compilar y verificar
 
 ```sh
-make test      # oráculo: 83 checks + golden determinista (debe estar verde)
+make test      # oráculo: 94 checks + golden determinista (debe estar verde)
 make demo      # demo de 7 fases; sale 0 solo si TODO pasó
 ```
 
@@ -63,13 +63,18 @@ make demo      # demo de 7 fases; sale 0 solo si TODO pasó
   está bien.
 - **Migraciones**: el bloque viejo se transforma al cargar con migradores
   registrados (`v1 -> v2 -> v3`), nunca se descarta; un migrador que falla
-  deja el bloque en su versión.
+  deja el bloque en su versión. Y el FORMATO también migra: un archivo v1
+  (sin compresión) se sigue leyendo en v2.
+- **Compresión opcional** (v0.2): RLE adaptativo por entrada, solo si gana
+  bytes, transparente en memoria. Medido: tilemap con runs de 64 → 4.8%
+  del tamaño.
 - **Presupuestos de época**: pool de entradas + arena de datos de tamaño
   fijo (parametrizables); pasarse es un error explícito, no un crecimiento
   silencioso. `Tick` con flag limpio: coste cero.
 
-## Límites honestos (v0.1)
+## Límites honestos
 
-Sin compresión, sin cifrado, sin firma; un contenedor = un dueño (sin
-hilos); la arena no se compacta hasta el próximo `Init`/`Load`; nombres
-case-sensitive ≤ 31 bytes. Detalles y porqués: docs/MOTOR.md §6.
+Sin cifrado ni firma; compresión solo RLE adaptativo por entrada (sin LZMA:
+coste impredecible en frame); un contenedor = un dueño (sin hilos); la
+arena no se compacta hasta el próximo `Init`/`Load`; nombres case-sensitive
+≤ 31 bytes. Detalles y porqués: docs/MOTOR.md §6.
