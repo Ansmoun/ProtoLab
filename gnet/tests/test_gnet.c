@@ -34,7 +34,8 @@ static void tick_n(GNETPeer* a, GNETPeer* b, int n) {
 }
 
 static void test_ciclo(void) {
-    CHECK(GNET_PeerNew(NULL) != NULL);
+    GNETPeer* huerfano = GNET_PeerNew(NULL);
+    CHECK(huerfano != NULL);
     GNETConfig cfg = {0};
     cfg.maxMsg = 100;
     GNETPeer* p = GNET_PeerNew(&cfg);
@@ -71,6 +72,7 @@ static void test_ciclo(void) {
     CHECK(GNET_ReceiveReliable(b, buf, sizeof buf) == 5);
     GNET_PeerFree(a);
     GNET_PeerFree(b);
+    GNET_PeerFree(huerfano);
 }
 
 static void test_fiable_y_rapido(void) {

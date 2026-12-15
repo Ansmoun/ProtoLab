@@ -53,6 +53,7 @@ y la sesión como semilla+comandos (grabable con gsave, módulo 13).
 | Retardo de input parametrizable | moderno (GGPO) | tolera latencia sin romper el determinismo |
 | Presupuestos: pendientes, cmd, evento, MTU | época | desborde = error honesto, nunca crecer |
 | Eventos fiables con callback/poll | moderno | la capa de juego no quiere saber de paquetes |
+| Jitter determinista por seq en la retransmisión (ackTimeout + seq&7) | U3, hallazgo propio | con pérdidas PERIÓDICAS deterministas, un timeout fijo por ráfaga entra en resonancia: los mismos seqs caen siempre en el slot perdido (medido: 3/12 entregados en 120 ticks). El jitter decorrela los relojes por paquete sin romper el determinismo (9/9 combinaciones pérdida×timeout convergen) |
 
 Descartes explícitos: socket real (siguiente transporte; el sandbox no tiene
 red y el diseño no lo necesita), encriptación TLS (capa encima, no núcleo),
@@ -62,9 +63,11 @@ compresión de snapshot (módulo 9 la da por API si existe).
 ## 5. Composición por capas
 
 - gnet NO reimplementa persistencia: la sesión (semilla + comandos) se
-  graba con la API pública de **gsave (13)** — `GSv_Writer`/`GSv_PutBlock` —
-  y eso ES el replay y la reconstrucción de una reconexión. Dependencia
-  declarada: gsave. Nada de gsave se copia.
+  graba con la API pública de **gsave (13)** — `GSv_Init`/`GSv_PutBlock`/
+  `GSv_GetBlock` — y eso ES el replay y la reconstrucción de una
+  reconexión. La demo lo demuestra: sesión lockstep → bloque de gsave →
+  replay exacto en un peer nuevo SIN red, mismo hash de estado.
+  Dependencia declarada: gsave. Nada de gsave se copia.
 - Los motores del ecosistema solo necesitan `GNET_Send*/Receive*` por peer.
 
 ## 6. Coste declarado (contrato, verificado en el oráculo)
@@ -75,6 +78,24 @@ compresión de snapshot (módulo 9 la da por API si existe).
 - Lockstep: sincronizar un tick O(comandos), cero asignaciones.
 
 ## 7. Lecciones de las bases del ecosistema (revisadas, NO copiadas)
+
+## 8. Hallazgos de la U3 (bugs cazados con la demo determinista)
+
+1. **Resonancia pérdida-retransmisión:** timeout fijo global + pérdida
+   periódica = livelock parcial (los mismos seqs recaen en el slot caído).
+   Mitigado con jitter determinista por seq (ver §4). Lección: la
+   determinidad del cable de pruebas ES una condición de laboratorio que
+   encuentra fallos que una red aleatoria escondería durante meses.
+2. **Eventos no fiables de verdad:** `GNET_SendEvent` enviaba un datagrama
+   único sin pending ni retransmisión aunque su doc prometía canal fiable:
+   con pérdida 1/3 el evento moría para siempre (la demo lo cazó). Ahora
+   los eventos viajan como REL con kind propio (REL_EVT), retransmitidos
+   y EN ORDEN, con contrapresión honesta (sin hueco en la cola = no se
+   reconoce = el emisor retransmite).
+3. **Un byte de menos:** el body del evento contaba 4 de cabecera cuando
+   lleva 5 (kind+id+len): el receptor copiaba el payload desplazado y el
+   primer byte del mensaje era basura. El oráculo lo validaba por id/len
+   y no lo veía; la demo, que compara el CONTENIDO, sí.
 
 open-aurum porta un protocolo con el bloque de red OMITIDO (setSendSaveData,
 makeDataPacket, handleReadData esperan un transporte): lección inversa — el

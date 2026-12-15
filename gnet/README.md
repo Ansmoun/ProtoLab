@@ -1,0 +1,58 @@
+# ProtoLab — gnet (módulo 15: Red y NetCode)
+
+Transferencia de datos ESTABLE y SEGURA entre instancias del juego, con el
+transporte como una **vtable intercambiable**: el módulo no sabe si los bytes
+viajan por memoria (loopback con defectos deterministas), por socket o por el
+bus de otro motor. Canal fiable-ordenado con ACK y retransmisión, canal rápido
+"último gana", eventos fiables en orden, CRC32 por paquete, corte/reconexión y
+sesiones **lockstep deterministas** (misma semilla + mismos comandos = mismo
+estado, grabable como replay).
+
+C99 puro, **sin raylib ni hilos**: todo avanza con el tick del dueño del bucle.
+Reciclable = extraíble: copia la carpeta y usa `src/gnet.h`.
+
+```
+src/gnet.h             API pública (ciclo, canales, eventos, lockstep, wire)
+src/gnet_core.c        núcleo: transporte vtable + loopback determinista,
+                       canales fiable/rápido, CRC32, lockstep, journal
+demo/demo_gnet.c       demo de 8 fases (sin ventana; la red no es visual)
+tests/test_gnet.c      ORÁCULO: 213 checks (transporte, canales, defectos,
+                       lockstep, sesión, coste)
+docs/MOTOR.md          fusión de los dos mundos + hallazgos de implementación
+ESTADO.md              log por versión (qué / por qué / evidencia)
+```
+
+## En 10 líneas
+
+```c
+GNETPeer* yo = GNET_PeerNew(NULL);        // presupuestos por defecto
+GNETPeer* el = GNET_PeerNew(NULL);
+GNETWireCfg w = { .latencyTicks = 2, .loseEvery = 3 };  // cable malo
+GNET_Link(yo, el, &w);                    // loopback determinista
+
+GNET_SendReliable(yo, "importante", 10);  // fiable, en orden, retransmite
+GNET_SendFast(yo, &estado, sizeof estado); // último gana, sin ACK
+GNET_SendEvent(yo, EVT_LOGRO, "x", 1);    // fiable, en orden, con id
+
+for (;;) {                                // por frame del juego
+    GNET_PeerTick(yo); GNET_PeerTick(el);
+    while (GNET_ReceiveReliable(el, buf, sizeof buf) > 0) { /* ... */ }
+}
+GNET_PeerFree(yo); GNET_PeerFree(el);
+```
+
+Lockstep: `GNET_LockstepStart(peer, semilla, jugadores, yo, retardo)` → cada
+tick `GNET_Rand` + `GNET_LockstepSubmit` de tu comando →
+`GNET_LockstepCanAdvance` / `GNET_LockstepAdvance`. El journal
+(semilla+comandos) se graba con **gsave (13)** por su API pública y ES el
+replay: la demo reconstruye la sesión en un peer nuevo sin red, mismo hash.
+
+## Compilar y verificar
+
+```sh
+make test      # oráculo: 213 checks (debe estar verde)
+make demo      # demo de 8 fases; sale 0 solo si TODO pasó
+make asan      # oráculo bajo ASAN+UBSAN, fugas incluidas
+```
+
+Diseño y fusión de los dos mundos: [docs/MOTOR.md](docs/MOTOR.md).

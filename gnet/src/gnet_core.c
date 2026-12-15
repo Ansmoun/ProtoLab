@@ -38,12 +38,13 @@ static uint32_t crc32(const uint8_t* d, uint32_t n) {
 
 enum { PK_REL = 1, PK_ACK = 2, PK_FAST = 3, PK_EVT = 4, PK_PING = 5,
        PK_PONG = 6 };
-enum { REL_APP = 0, REL_LSCMD = 1 };
+enum { REL_APP = 0, REL_LSCMD = 1, REL_EVT = 2 };
 
 typedef struct {
     uint16_t seq;
     uint32_t len;
     uint32_t sendTick;
+    uint32_t timeout;
     uint8_t tries;
     bool inUse;
     uint8_t* data;
@@ -269,6 +270,7 @@ GNETResult GNET_SendReliable(GNETPeer* p, const void* data, uint32_t len) {
     s->len = len;
     memcpy(s->data, data, len);
     s->sendTick = p->ticks;
+    s->timeout = p->cfg.ackTimeout + (s->seq & 7);
     s->tries = 1;
     s->inUse = true;
     uint8_t* pkt = p->scratch;
@@ -302,15 +304,32 @@ GNETResult GNET_SendEvent(GNETPeer* p, uint16_t eventId, const void* data,
         return GNET_ERR_ARG;
     if (!p->linked) return GNET_ERR_LINK;
     /* los eventos viajan por el canal fiable (ordenados, retransmitidos):
-     * payload REL = kind 0? No: los eventos son un paquete propio pero
-     * necesitan fiabilidad, así que van en REL con kind = evento */
+     * payload REL = [kind 2][eventId u16][len u16][bytes] */
     uint8_t* pkt = p->scratch;
     uint8_t* q = pkt;
-    *q++ = PK_EVT;
+    *q++ = PK_REL;
+    q = put16(q, p->nextSeq++);
+    uint16_t body = 5 + len;
+    q = put16(q, body);
+    *q++ = REL_EVT;
     q = put16(q, eventId);
     q = put16(q, (uint16_t)len);
     if (len) memcpy(q, data, len);
     q += len;
+    Pend* s = NULL;
+    for (uint32_t i = 0; i < p->cfg.maxPending; i++)
+        if (!p->pend[i].inUse) {
+            s = &p->pend[i];
+            break;
+        }
+    if (!s) return GNET_ERR_FULL;
+    s->seq = (uint16_t)(p->nextSeq - 1);
+    s->len = body;
+    memcpy(s->data, pkt + 5, body);
+    s->sendTick = p->ticks;
+    s->timeout = p->cfg.ackTimeout + (s->seq & 7);
+    s->tries = 1;
+    s->inUse = true;
     peer_emit(p, pkt, (uint32_t)(q - pkt));
     return GNET_OK;
 }
@@ -345,6 +364,7 @@ static GNETResult ls_send_cmd(GNETPeer* p, uint8_t player, uint32_t tick,
     s->len = body;
     memcpy(s->data, pkt + 5, body);
     s->sendTick = p->ticks;
+    s->timeout = p->cfg.ackTimeout + (s->seq & 7);
     s->tries = 1;
     s->inUse = true;
     peer_emit(p, pkt, (uint32_t)(q - pkt));
@@ -536,6 +556,24 @@ static void handle_datagram(GNETPeer* p, const uint8_t* d, uint32_t len,
                         p->lsCmd[player].len = clen;
                         p->lsGotMask |= (uint8_t)(1u << player);
                     }
+                    /* un comando de un tick FUTURO no se reconoce: si el
+                     * receptor aún no llegó a ese tick, el emisor debe
+                     * retransmitir cuando él alcance (si no, deadlock) */
+                    aceptado = tick <= p->lsTick;
+                } else if (blen >= 4 && body[0] == REL_EVT) {
+                    uint16_t eid = body[1] | (body[2] << 8);
+                    uint16_t elen = (uint16_t)(body[3] | (body[4] << 8));
+                    if ((uint32_t)elen + 5 != blen) return; /* miente */
+                    if (p->evtCount >= GNET_MAX_EVTS) {
+                        aceptado = false; /* sin hueco: el emisor retransmite */
+                    } else {
+                        Evt* e = &p->evts[p->evtTail];
+                        e->id = eid;
+                        e->len = elen;
+                        if (elen) memcpy(e->data, body + 5, elen);
+                        p->evtTail = (p->evtTail + 1) % GNET_MAX_EVTS;
+                        p->evtCount++;
+                    }
                 } else if (p->relInCount < p->cfg.maxPending) {
                     Slot* s = &p->relIn[p->relInTail];
                     memcpy(s->data, body, blen);
@@ -555,7 +593,7 @@ static void handle_datagram(GNETPeer* p, const uint8_t* d, uint32_t len,
                 }
             } else if ((uint16_t)(seq - p->wantSeq) > 0x8000u) {
                 /* duplicado viejo: re-ACK para que el emisor no espere */
-                uint8_t ack[5];
+                uint8_t ack[9];
                 ack[0] = PK_ACK;
                 put32(ack + 1, p->wantSeq);
                 peer_emit(p, ack, 5);
@@ -636,10 +674,9 @@ void GNET_PeerTick(GNETPeer* p) {
     for (uint32_t i = 0; i < p->cfg.maxPending; i++) {
         Pend* s = &p->pend[i];
         if (!s->inUse) continue;
-        if (p->ticks - s->sendTick >= p->cfg.ackTimeout) {
+        if (p->ticks - s->sendTick >= s->timeout) {
             if (s->tries < 255) {
                 s->tries++;
-                s->sendTick = p->ticks;
                 p->stats.retransmits++;
                 uint8_t* pkt = p->scratch;
                 uint8_t* q = pkt;
