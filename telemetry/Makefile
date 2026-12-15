@@ -1,0 +1,61 @@
+# telemetry — modulo 14 de ProtoLab: Telemetria
+#
+# Nucleo headless (sin raylib): make test   <- oraculo + tests + modo fantasma
+# Demo con raylib (como rlight, requiere el entorno del laboratorio):
+#   make RAYLIB_HOME=/workspace/raylib-src-6 X11ROOT=/workspace/x11root demo
+
+RAYLIB_HOME ?= /workspace/raylib-src-6
+X11ROOT     ?= /workspace/x11root
+DISPLAY     ?= :0
+
+CC       ?= cc
+CFLAGS   ?= -O2 -std=c99 -Wall -Wextra
+INCLUDES  = -Isrc -I$(RAYLIB_HOME)/src -I$(X11ROOT)/usr/include
+LIBDIRS   = -L$(RAYLIB_HOME)/src -L$(X11ROOT)/usr/lib/x86_64-linux-gnu
+LDLIBS    = -lraylib -lX11 -lGL -lm
+
+BUILD = build
+
+test: $(BUILD)/test_core $(BUILD)/oracle $(BUILD)/ghost
+	$(BUILD)/ghost
+	$(BUILD)/test_core
+	$(BUILD)/oracle $(BUILD)/captura.txt
+	diff tests/golden/captura_v1.txt $(BUILD)/captura.txt && echo "ORACULO: captura 8/8 frames = golden"
+
+$(BUILD):
+	mkdir -p $(BUILD)
+
+$(BUILD)/rlt_core.o: src/rlt_core.c src/rlt.h | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/test_core: tests/test_core.c $(BUILD)/rlt_core.o
+	$(CC) $(CFLAGS) -Isrc $< $(BUILD)/rlt_core.o -o $@ -lm
+
+$(BUILD)/oracle: tests/oracle.c $(BUILD)/rlt_core.o
+	$(CC) $(CFLAGS) -Isrc $< $(BUILD)/rlt_core.o -o $@
+
+$(BUILD)/ghost: tests/ghost.c
+	$(CC) $(CFLAGS) -Isrc $< -o $@
+
+$(BUILD)/demo.o: demo/demo.c src/rlt.h src/rlt_raylib.h | $(BUILD)
+	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
+
+$(BUILD)/demo: $(BUILD)/demo.o $(BUILD)/rlt_core.o
+	$(CC) $^ -o $@ $(LIBDIRS) $(LDLIBS)
+
+demo: $(BUILD)/demo
+	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) $(BUILD)/demo
+
+# captura determinista del demo (sin GPU la estetica cambia; la captura del
+# oraculo del modulo es la headless de arriba)
+shot: $(BUILD)/demo
+	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) \
+		$(BUILD)/demo --shot /tmp/telemetry_demo.png --frames 240
+
+golden-update: $(BUILD)/oracle
+	$(BUILD)/oracle tests/golden/captura_v1.txt
+
+clean:
+	rm -rf $(BUILD)
+
+.PHONY: test demo shot golden-update clean
