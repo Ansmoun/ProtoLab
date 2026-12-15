@@ -400,6 +400,17 @@ cada celda que cruza el rayo UNA vez; el marchado fijo pagaba 2.5 muestras
 por celda) y tiene culling por bloques 16×16 de oclusores (luz sin oclusores
 cerca: memset y fuera).
 
+## 5m. GI horneada de 1 rebote (FASE 5)
+
+`RL3D_BakeGI(strength)` en load-time, tras `BakeStatics`: cada celda de la
+base horneada con nivel >= 40 re-emite su luz (color incluido: color
+bleeding) con un splat de radio 2 unidades REUSANDO `RLC_Splat` — el rebote
+pasa por el mismo LOS y respeta los oclusores. Suma aditiva con techo sobre
+stLevel/stR/stG/stB. Cero estructuras dinámicas, un barrido secuencial.
+Aceptación medida (tests): codo en L con LOS directo bloqueado recibe luz
+por rebote (0 → 11); el frame budget NO cambia (base=0.04 ms verificado).
+Pendiente (5.3): re-bake incremental por luz.
+
 ## 6. Presupuesto de coste (objetivo: muy muy ligero)
 
 | Operación | Coste |

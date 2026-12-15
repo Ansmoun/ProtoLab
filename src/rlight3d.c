@@ -669,6 +669,62 @@ unsigned char RL3D_DebugStaticCell(int gx, int gz)
     return stLevel[gz * gw + gx];
 }
 
+// FASE 5: GI de 1 rebote — cada celda iluminada de la horneada re-emite una
+// fraccion a sus vecinas reusando RLC_Splat (con su LOS: el rebote respeta
+// oclusores) y transportando el COLOR que recibio (color bleeding). Todo en
+// load-time; el frame no cambia ni un milisegundo.
+void RL3D_BakeGI(float strength)
+{
+    if (!staticsBaked || strength <= 0.0f) return;
+    if (strength > 1.0f) strength = 1.0f;
+    int n = gw * gh;
+    float rCells = 2.0f / cellSize; // alcance del rebote: 2 unidades
+    if (rCells < 2.0f) rCells = 2.0f;
+
+    // scratch = la rejilla del suelo (patron de BakeStatics): limpiar,
+    // splattear los rebotes, sumar, dejar limpia
+    memset(grid.level, 0, n);
+    memset(grid.cr, 0, n);
+    memset(grid.cg, 0, n);
+    memset(grid.cb, 0, n);
+
+    for (int y = 0; y < gh; y++) {
+        for (int x = 0; x < gw; x++) {
+            int i = y * gw + x;
+            if (stLevel[i] < 40) continue; // solo celdas con luz que rebote
+            RLC_SplatInfo si = {
+                .cx = (float)x + 0.5f,
+                .cy = (float)y + 0.5f,
+                .r = rCells,
+                .dy = 0.0f,
+                .type = RL_LIGHT_POINT,
+                .color = { stR[i], stG[i], stB[i], 255 },
+                .intensity = strength * (float)stLevel[i] / 255.0f,
+                .ignoreOcc = 0, // el rebote tambien respeta oclusores
+                .selfR = 0.0f,
+                .lid = -1,
+            };
+            RLC_Splat(&grid, &si);
+        }
+    }
+
+    // suma aditiva con techo (los rebotes de todas las celdas SUMAN)
+    for (int i = 0; i < n; i++) {
+        int v = stLevel[i] + grid.level[i];
+        stLevel[i] = (unsigned char)((v > 255) ? 255 : v);
+        v = stR[i] + grid.cr[i];
+        stR[i] = (unsigned char)((v > 255) ? 255 : v);
+        v = stG[i] + grid.cg[i];
+        stG[i] = (unsigned char)((v > 255) ? 255 : v);
+        v = stB[i] + grid.cb[i];
+        stB[i] = (unsigned char)((v > 255) ? 255 : v);
+    }
+    memset(grid.level, 0, n);
+    memset(grid.cr, 0, n);
+    memset(grid.cg, 0, n);
+    memset(grid.cb, 0, n);
+}
+
 void RL3D_CarveColumn(float x, float z, float w, float d)
 {
     int x0 = (int)((x - w/2 - minX) / cellSize); if (x0 < 0) x0 = 0;

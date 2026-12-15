@@ -151,6 +151,13 @@ ya existen.
 
 ## FASE 5 — Iluminación global horneada
 
+> Items 1 y 2 **COMPLETOS en v0.12.0** (`RL3D_BakeGI`: cada celda iluminada
+> de la horneada re-emite una fracción a sus vecinas REUSANDO el splat con
+> su LOS — el rebote respeta oclusores y transporta COLOR; todo en
+> load-time, el frame no cambia ni un ms — verificado base=0.04 ms).
+> Aceptación medida: codo en L recibe luz sin ruta directa (0 → 11).
+> Item 3 (re-bake incremental por luz) queda pendiente.
+
 **Objetivo de optimización: GI barata por construcción — todo en load-time,
 cero por frame.** La radiosity de manual (Quake) es la única GI cuyo coste
 en runtime es literalmente nulo: se hornea.

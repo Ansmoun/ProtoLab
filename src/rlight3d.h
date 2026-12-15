@@ -150,6 +150,15 @@ void RL3D_BakeStatics(void);
 // de Doom tambien vivia en el lightmap estatico).
 void RL3D_BakeAO(float strength);
 
+// FASE 5: GI horneada de 1 rebote (coste CERO por frame). Cada celda de la
+// base horneada re-emite una fraccion de SU luz a las vecinas (radiosity de
+// manual, Quake) REUSANDO el splat con LOS: el rebote tambien respeta
+// oclusores y transporta COLOR (color bleeding: la zona teñida de rojo
+// rebota rojo). Llamar DESPUES de BakeStatics (y antes de BakeAO). strength
+// 0..1 (0.35 razonable). Limite honesto: solo suelo horneado; las dinamicas
+// no rebotan.
+void RL3D_BakeGI(float strength);
+
 // SOLO verificacion (tests): nivel estatico horneado de una celda (0..255).
 unsigned char RL3D_DebugStaticCell(int gx, int gz);
 

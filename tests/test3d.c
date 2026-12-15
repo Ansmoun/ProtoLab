@@ -351,6 +351,38 @@ static void test_bake_ao(void)
     RL3D_Shutdown();
 }
 
+static void test_bake_gi(void)
+{
+    printf("fase 5: GI horneada de 1 rebote (aceptacion: codo en L):\n");
+    RL3D_ClearLights();
+    RL3D_SetLightBudget(RL_MAX_LIGHTS, 0);
+    RL3D_Init(-8, -8, 8, 8, 64, (Color){ 0, 0, 0, 255 });
+
+    // pasillo en L: muro occ en x=0 de z=-8 a z=+4; luz estatica al oeste
+    for (int zz = 0; zz < 48; zz++)
+        RL3D_CarveColumn(0.0f, -8.0f + zz * 0.25f + 0.125f, 0.25f, 0.25f);
+    int id = RL3D_AddLight((Vector3){ -4, 2, 0 }, 10.0f,
+                           (Color){ 255, 255, 255, 255 }, 1.0f);
+    RL3D_SetStatic(id, true);
+    RL3D_BakeStatics();
+
+    int gx = 34, gz = 46; // codo: su LOS directo esta bloqueado por el muro
+    int cx = 8, cz = 32;  // control: zona iluminada directa
+    int pre = RL3D_DebugStaticCell(gx, gz);
+    int preC = RL3D_DebugStaticCell(cx, cz);
+    CHECK(pre < 10, "codo sin luz directa (LOS bloqueado)");
+
+    RL3D_BakeGI(0.5f);
+    int post = RL3D_DebugStaticCell(gx, gz);
+    int postC = RL3D_DebugStaticCell(cx, cz);
+    CHECK(post > pre + 5,
+          "codo en L RECIBE luz por rebote (sin ruta directa)");
+    CHECK(postC > preC, "la zona iluminada tambien suma su rebote");
+
+    RL3D_ClearLights();
+    RL3D_Shutdown();
+}
+
 int main(void)
 {
     printf("rlight3d: prueba sin ventana\n");
@@ -362,6 +394,7 @@ int main(void)
     test_variable_penumbra();
     test_vertex_occlusion();
     test_bake_ao();
+    test_bake_gi();
     if (fallos) { printf("\n%d fallos\n", fallos); return 1; }
     printf("\ntodo ok\n");
     return 0;
