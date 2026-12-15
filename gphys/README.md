@@ -55,6 +55,20 @@ make asan      # oráculo bajo ASAN+UBSAN, fugas incluidas
 
 Diseño y fusión de los dos mundos: [docs/MOTOR.md](docs/MOTOR.md).
 
+## Verificación opcional contra raylib real
+
+El núcleo es headless; contra raylib de verdad (setup rlsw del cuartel,
+requiere ventana: Xvfb :99), opcional:
+
+```
+make rlcheck RAYLIB_HOME=/workspace/raylib-src-6 X11ROOT=/workspace/x11root
+```
+
+Prueba: una bola dinámica cae con gravedad y reposa sobre un suelo estático
+en el estado que la física dice (y = top + radio exacto, `grounded=1`) y
+PINTADA en una ventana real cae a píxel exacto donde toca. Convención del
+módulo: down = -y (la gravedad por defecto es -9.8 en y).
+
 ## API pública completa
 
 El flujo principal (WorldNew → AddBody → Step → leer GP_Body → WorldFree)

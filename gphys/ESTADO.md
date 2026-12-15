@@ -71,3 +71,4 @@ Descarga de 3D (6); para gphys quedan declarados para v2: formas orientadas
 
 ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
 Verificacion 1: oraculo 51/51; GP_Step de 128 cuerpos 0.0143 ms <= 0.20. | Verificacion 2: demo 9/9 fases (cadena de 7 con latigazo sostenida por restricciones de distancia). Relectura API-vs-doc: 10/10 simbolos docados (seccion "API publica completa" anadida). Modulo headless C99 puro por diseno (determinismo contrato gnet).
+**U65 (2026-12-15 04:42 UTC)**: `make rlcheck` — validación OPCIONAL permanente contra raylib 6.2 real (rlsw + Xvfb del cuartel): bola dinámica reposa en y=-35.00 exacto sobre suelo estático (top -45 + radio 10, grounded=1) y pintada en ventana real cae a píxel exacto. Convención fijada en doc: down = -y. No forma parte del oráculo headless.
