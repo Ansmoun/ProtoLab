@@ -99,7 +99,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   0.001 ms ≤ 0.02 ms) + puente 7/7 + ghost OK. RLSW/Xvfb EXIT 0 (demo
   sin regresión). ROADMAP: cerrado el punto 1.
 
-## UNIDAD — separación local (2026-12-15 ~04:25 UTC)
+## UNIDAD — separación local (2026-12-15 ~04:15 UTC)
 
 - **Qué**: `RLIA_Separate(id, otherIds, n, radius, strength)` — los
   agentes del propio módulo dejan de amontonarse sin necesidad del módulo
@@ -121,7 +121,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   verificada por píxeles (quirk BGR+flip): escena + HUD con el toggle.
 - **Sigue**: punto 3 del ROADMAP — alarma propagada (pánico contagioso).
 
-## UNIDAD — alarma propagada (2026-12-15 ~04:50 UTC)
+## UNIDAD — alarma propagada (2026-12-15 ~04:26 UTC)
 
 - **Qué**: `RLIA_SetAlarm(originId, hearerIds, n, radius, seconds)` — un
   agente que huye de verdad "grita" y contagia pánico a los que lo ven:
