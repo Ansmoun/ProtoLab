@@ -78,3 +78,19 @@ Sin cifrado ni firma; compresión solo RLE adaptativo por entrada (sin LZMA:
 coste impredecible en frame); un contenedor = un dueño (sin hilos); la
 arena no se compacta hasta el próximo `Init`/`Load`; nombres case-sensitive
 ≤ 31 bytes. Detalles y porqués: docs/MOTOR.md §6.
+
+## API pública completa
+
+La capa de sesión (arena, KV, contenedor atómico, espejo, apagón) está en
+"En 10 líneas" y "Garantías". Las primitivas de stream acotado y el CRC
+completan la superficie (referencia canónica: `src/gsave.h`):
+
+| Símbolo | Papel |
+| --- | --- |
+| `GSv_ReadU16` / `GSv_ReadU32` / `GSv_ReadU64` / `GSv_ReadF64` | lectura little-endian acotada del `GSvReader`: toda lectura verifica límites y falla limpio si se pasa |
+| `GSv_ReadStr` | cadena con longitud prefijada al buffer (`cap`) |
+| `GSv_ReadBytes` | `len` bytes crudos verificados |
+| `GSv_WriteU16` / `GSv_WriteU32` / `GSv_WriteU64` / `GSv_WriteF64` | escritura little-endian en el `GSvWriter` |
+| `GSv_WriteStr` / `GSv_WriteBytes` | cadena con longitud / bytes crudos |
+| `GSv_WriterFree` | libera el buffer del writer |
+| `GSv_Crc32` | CRC32 IEEE 0xEDB88320 expuesto: el oráculo y los consumidores verifican integridad sin reimplementarlo |

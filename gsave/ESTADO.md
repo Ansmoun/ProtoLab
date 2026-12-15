@@ -97,3 +97,13 @@ visual por diseño (módulo headless).
 rlsw del setup NO se aplicaba en silencio (`|| true`); aplicado a mano; el
 smoke raylib+Xvfb sigue muriendo en InitWindow (SIGSEGV sin shim xkb,
 cuelgue con él) — reportado en canal [R01].
+
+**ACTUALIZACIÓN (2026-12-15 04:23 UTC)**: el bloqueo de entorno está
+RESUELTO con el setup completo del cuartel (`setup_x11root.sh` +
+`setup_raylib6_rlsw.sh`): smoke raylib 6.2 rlsw bajo Xvfb corre limpio
+(InitWindow + DrawText + screenshot: fondo (40,40,60) y 940 px de
+RAYWHITE verificados en el PNG des-filtrado), SIN LD_PRELOAD en el
+proceso cliente (solo LD_LIBRARY_PATH y DISPLAY=:99).
+
+ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
+Verificacion 1: oraculo headless completo 94/94 checks ok (golden CRC32 = 0x55EA3170, esperado). | Verificacion 2: demo 7/7 fases (commit atomico medio 0.587 ms sin fsync < 1 ms; 2.139 ms con fsync de disco). Relectura API-vs-doc: 39/39 simbolos publicos docados (seccion "API publica completa" anadida al README). Modulo headless C99 puro por diseno: demo sin ventana verificada.
