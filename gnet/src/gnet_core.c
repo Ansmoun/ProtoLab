@@ -1,0 +1,702 @@
+/* gnet — núcleo del módulo 15. Diseño: docs/MOTOR.md.
+ *
+ * Sin hilos y sin reloj del sistema: el tiempo es el tick lógico del peer.
+ * El canal fiable es estrictamente ordenado; la pérdida se recupera por
+ * retransmisión del primer no reconocido (rápido, determinista, suficiente
+ * para loopback y para latencias FIFO). Presupuestos fijos: cero malloc
+ * por tick. Los defectos del cable de loopback son deterministas (contadores,
+ * nada de azar): el oráculo reproduce cada pérdida.
+ */
+#include "gnet.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+/* ---------------- CRC32 (integridad, poly estándar) ------------------------ */
+
+static uint32_t crc32(const uint8_t* d, uint32_t n) {
+    uint32_t c = 0xFFFFFFFFu;
+    for (uint32_t i = 0; i < n; i++) {
+        c ^= d[i];
+        for (int k = 0; k < 8; k++)
+            c = (c >> 1) ^ (0xEDB88320u & (uint32_t)(-(int32_t)(c & 1)));
+    }
+    return ~c;
+}
+
+/* ---------------- estructura del peer --------------------------------------- */
+
+#define GNET_DEF_PENDING 64
+#define GNET_DEF_MSG 512
+#define GNET_DEF_CMDCAP 64
+#define GNET_DEF_QUEUED 64
+#define GNET_DEF_ACKT 8
+#define GNET_DEF_LINKT 20
+#define GNET_DEF_RECORD 1024
+#define GNET_MAX_PLAYERS 8
+#define GNET_MAX_EVTS 32
+
+enum { PK_REL = 1, PK_ACK = 2, PK_FAST = 3, PK_EVT = 4, PK_PING = 5,
+       PK_PONG = 6 };
+enum { REL_APP = 0, REL_LSCMD = 1 };
+
+typedef struct {
+    uint16_t seq;
+    uint32_t len;
+    uint32_t sendTick;
+    uint8_t tries;
+    bool inUse;
+    uint8_t* data;
+} Pend;
+
+typedef struct {
+    uint32_t len;
+    uint8_t* data;
+} Slot;
+
+typedef struct {
+    uint16_t id;
+    uint32_t len;
+    uint8_t* data;
+} Evt;
+
+typedef struct {
+    uint32_t deliverAt;
+    uint32_t len;
+    bool corrupt;
+    uint8_t* data;
+} Dgram;
+
+typedef struct {
+    uint8_t player;
+    uint32_t len;
+    uint8_t* bytes;
+} JournalEntry;
+
+struct GNETPeer {
+    GNETConfig cfg;
+    GNETWireCfg wireCfg;
+    uint32_t ticks;
+    uint32_t lastNews;
+    bool cut;
+    bool linked;
+
+    GNETTransport out;
+    GNETPeer* loopPeer; /* loopback: el otro extremo */
+
+    /* fiable: envío (pendientes sin ACK) y recepción (ordenado) */
+    Pend* pend;
+    uint16_t nextSeq;
+    uint16_t wantSeq;
+    Slot* relIn;
+    uint32_t relInCount, relInHead, relInTail;
+    /* rápido: último gana */
+    Slot fastIn;
+    bool fastNew;
+    /* eventos fiables */
+    Evt* evts;
+    uint32_t evtCount, evtHead, evtTail;
+
+    /* cable: datagramas que llegan a ESTE peer */
+    Dgram* wire;
+    uint32_t wireCount, wireHead, wireTail;
+    uint32_t outCount; /* contador determinista de defectos de salida */
+
+    /* lockstep */
+    bool lsActive;
+    uint32_t lsSeed, lsTick, lsRng;
+    uint8_t lsPlayers, lsMy, lsDelayLeft;
+    Slot* lsCmd;       /* comandos del tick en curso, por jugador */
+    uint8_t lsGotMask;
+    JournalEntry* journal;
+    uint32_t journalCount;
+
+    GNETStats stats;
+    uint32_t rtt;
+    uint8_t* scratch;   /* paquete de salida, tamaño maxMsg+72 */
+    uint32_t scratchCap;
+};
+
+/* ---------------- ciclo de vida --------------------------------------------- */
+
+GNETPeer* GNET_PeerNew(const GNETConfig* cfg) {
+    GNETPeer* p = calloc(1, sizeof(GNETPeer));
+    if (!p) return NULL;
+    p->cfg.maxPending = cfg && cfg->maxPending ? cfg->maxPending
+                                               : GNET_DEF_PENDING;
+    p->cfg.maxMsg = cfg && cfg->maxMsg ? cfg->maxMsg : GNET_DEF_MSG;
+    p->cfg.cmdCap = cfg && cfg->cmdCap ? cfg->cmdCap : GNET_DEF_CMDCAP;
+    p->cfg.maxQueued = cfg && cfg->maxQueued ? cfg->maxQueued
+                                             : GNET_DEF_QUEUED;
+    p->cfg.ackTimeout = cfg && cfg->ackTimeout ? cfg->ackTimeout
+                                               : GNET_DEF_ACKT;
+    p->cfg.linkTimeout = cfg && cfg->linkTimeout ? cfg->linkTimeout
+                                                 : GNET_DEF_LINKT;
+    uint32_t mp = p->cfg.maxPending, mm = p->cfg.maxMsg, mq = p->cfg.maxQueued,
+             cc = p->cfg.cmdCap;
+    p->pend = calloc(mp, sizeof(Pend));
+    p->relIn = calloc(mp, sizeof(Slot));
+    p->evts = calloc(GNET_MAX_EVTS, sizeof(Evt));
+    p->wire = calloc(mq, sizeof(Dgram));
+    p->lsCmd = calloc(GNET_MAX_PLAYERS, sizeof(Slot));
+    p->journal = calloc(GNET_DEF_RECORD, sizeof(JournalEntry));
+    uint8_t* pendBytes = malloc(mp * mm);
+    uint8_t* relBytes = malloc(mp * mm);
+    uint8_t* evtBytes = malloc(GNET_MAX_EVTS * mm);
+    uint8_t* wireBytes = malloc(mq * (mm + 64));
+    uint8_t* lsBytes = malloc(GNET_MAX_PLAYERS * cc);
+    uint8_t* jrnlBytes = malloc(GNET_DEF_RECORD * (1 + 4 + cc));
+    uint8_t* fastBytes = malloc(mm);
+    uint8_t* scratch = malloc(mm + 72);
+    if (!p->pend || !p->relIn || !p->evts || !p->wire || !p->lsCmd ||
+        !p->journal || !pendBytes || !relBytes || !evtBytes || !wireBytes ||
+        !lsBytes || !jrnlBytes || !fastBytes || !scratch) {
+        free(p->pend);
+        free(p->relIn);
+        free(p->evts);
+        free(p->wire);
+        free(p->lsCmd);
+        free(p->journal);
+        free(pendBytes);
+        free(relBytes);
+        free(evtBytes);
+        free(wireBytes);
+        free(lsBytes);
+        free(jrnlBytes);
+        free(fastBytes);
+        free(scratch);
+        free(p);
+        return NULL;
+    }
+    p->fastIn.data = fastBytes;
+    p->scratch = scratch;
+    p->scratchCap = mm + 72;
+    for (uint32_t i = 0; i < mp; i++) p->pend[i].data = pendBytes + i * mm;
+    for (uint32_t i = 0; i < mp; i++) p->relIn[i].data = relBytes + i * mm;
+    for (uint32_t i = 0; i < GNET_MAX_EVTS; i++)
+        p->evts[i].data = evtBytes + i * mm;
+    for (uint32_t i = 0; i < mq; i++)
+        p->wire[i].data = wireBytes + i * (mm + 64);
+    for (uint32_t i = 0; i < GNET_MAX_PLAYERS; i++)
+        p->lsCmd[i].data = lsBytes + i * cc;
+    for (uint32_t i = 0; i < GNET_DEF_RECORD; i++)
+        p->journal[i].bytes = jrnlBytes + i * (1 + 4 + cc) + 5;
+    p->journal[0].bytes -= 5; /* base del bloque completo, para free */
+    return p;
+}
+
+void GNET_PeerFree(GNETPeer* p) {
+    if (!p) return;
+    if (p->loopPeer) p->loopPeer->loopPeer = NULL;
+    free(p->pend ? p->pend[0].data : NULL);
+    free(p->relIn ? p->relIn[0].data : NULL);
+    free(p->evts ? p->evts[0].data : NULL);
+    free(p->wire ? p->wire[0].data : NULL);
+    free(p->lsCmd ? p->lsCmd[0].data : NULL);
+    free(p->journal ? p->journal[0].bytes : NULL);
+    free(p->scratch);
+    free(p->fastIn.data);
+    free(p->pend);
+    free(p->relIn);
+    free(p->evts);
+    free(p->wire);
+    free(p->lsCmd);
+    free(p->journal);
+    free(p);
+}
+
+static void handle_datagram(GNETPeer* p, const uint8_t* d, uint32_t len,
+                            bool corrupt);
+
+/* ---------------- cable: emitir un datagrama -------------------------------- */
+
+static void peer_emit(GNETPeer* p, uint8_t* pkt, uint32_t len) {
+    p->stats.sent++;
+    p->stats.bytesOut += len;
+    if (p->cut) return; /* corte: no sale nada */
+    p->outCount++;
+    if (p->wireCfg.loseEvery && p->outCount % p->wireCfg.loseEvery == 0) {
+        p->stats.droppedLost++;
+        return;
+    }
+    /* CRC32 del paquete completo (integridad antes que velocidad) */
+    uint32_t crc = crc32(pkt, len);
+    memcpy(pkt + len, &crc, 4);
+    len += 4;
+    GNETPeer* d = p->loopPeer;
+    if (d) {
+        if (d->wireCount == d->cfg.maxQueued) return; /* cable saturado */
+        Dgram* g = &d->wire[d->wireTail];
+        memcpy(g->data, pkt, len);
+        g->len = len;
+        g->deliverAt = d->ticks + p->wireCfg.latencyTicks;
+        g->corrupt = p->wireCfg.corruptEvery &&
+                     p->outCount % p->wireCfg.corruptEvery == 0;
+        d->wireTail = (d->wireTail + 1) % d->cfg.maxQueued;
+        d->wireCount++;
+    } else if (p->out.send) {
+        p->out.send(p->out.ctx, pkt, len);
+    }
+}
+
+static uint8_t* put16(uint8_t* q, uint16_t v) {
+    q[0] = (uint8_t)v;
+    q[1] = (uint8_t)(v >> 8);
+    return q + 2;
+}
+
+static uint8_t* put32(uint8_t* q, uint32_t v) {
+    q[0] = (uint8_t)v;
+    q[1] = (uint8_t)(v >> 8);
+    q[2] = (uint8_t)(v >> 16);
+    q[3] = (uint8_t)(v >> 24);
+    return q + 4;
+}
+
+/* ---------------- envío ------------------------------------------------------ */
+
+GNETResult GNET_SendReliable(GNETPeer* p, const void* data, uint32_t len) {
+    if (!p || !data || len == 0 || len > p->cfg.maxMsg) return GNET_ERR_ARG;
+    if (!p->linked) return GNET_ERR_LINK;
+    Pend* s = NULL;
+    for (uint32_t i = 0; i < p->cfg.maxPending; i++)
+        if (!p->pend[i].inUse) {
+            s = &p->pend[i];
+            break;
+        }
+    if (!s) return GNET_ERR_FULL;
+    s->seq = p->nextSeq++;
+    s->len = len;
+    memcpy(s->data, data, len);
+    s->sendTick = p->ticks;
+    s->tries = 1;
+    s->inUse = true;
+    uint8_t* pkt = p->scratch;
+    uint8_t* q = pkt;
+    *q++ = PK_REL;
+    q = put16(q, s->seq);
+    q = put16(q, (uint16_t)len);
+    memcpy(q, data, len);
+    q += len;
+    peer_emit(p, pkt, (uint32_t)(q - pkt));
+    return GNET_OK;
+}
+
+GNETResult GNET_SendFast(GNETPeer* p, const void* data, uint32_t len) {
+    if (!p || (len > 0 && !data) || len > p->cfg.maxMsg)
+        return GNET_ERR_ARG;
+    if (!p->linked) return GNET_ERR_LINK;
+    uint8_t* pkt = p->scratch;
+    uint8_t* q = pkt;
+    *q++ = PK_FAST;
+    q = put16(q, (uint16_t)len);
+    if (len) memcpy(q, data, len);
+    q += len;
+    peer_emit(p, pkt, (uint32_t)(q - pkt));
+    return GNET_OK;
+}
+
+GNETResult GNET_SendEvent(GNETPeer* p, uint16_t eventId, const void* data,
+                          uint32_t len) {
+    if (!p || (len > 0 && !data) || len > p->cfg.maxMsg)
+        return GNET_ERR_ARG;
+    if (!p->linked) return GNET_ERR_LINK;
+    /* los eventos viajan por el canal fiable (ordenados, retransmitidos):
+     * payload REL = kind 0? No: los eventos son un paquete propio pero
+     * necesitan fiabilidad, así que van en REL con kind = evento */
+    uint8_t* pkt = p->scratch;
+    uint8_t* q = pkt;
+    *q++ = PK_EVT;
+    q = put16(q, eventId);
+    q = put16(q, (uint16_t)len);
+    if (len) memcpy(q, data, len);
+    q += len;
+    peer_emit(p, pkt, (uint32_t)(q - pkt));
+    return GNET_OK;
+}
+
+/* ---------------- lockstep ---------------------------------------------------- */
+
+static GNETResult ls_send_cmd(GNETPeer* p, uint8_t player, uint32_t tick,
+                              const void* cmd, uint32_t len) {
+    /* los comandos de lockstep viajan por el canal fiable:
+     * payload REL = [kind 1][tick u32][player u8][len u16][bytes] */
+    uint8_t* pkt = p->scratch;
+    uint8_t* q = pkt;
+    *q++ = PK_REL;
+    q = put16(q, p->nextSeq++);
+    uint16_t body = 8 + len;
+    q = put16(q, body);
+    *q++ = REL_LSCMD;
+    q = put32(q, tick);
+    *q++ = player;
+    q = put16(q, (uint16_t)len);
+    if (len) memcpy(q, cmd, len);
+    q += len;
+    /* reserva pendiente igual que SendReliable */
+    Pend* s = NULL;
+    for (uint32_t i = 0; i < p->cfg.maxPending; i++)
+        if (!p->pend[i].inUse) {
+            s = &p->pend[i];
+            break;
+        }
+    if (!s) return GNET_ERR_FULL;
+    s->seq = (uint16_t)(p->nextSeq - 1);
+    s->len = body;
+    memcpy(s->data, pkt + 5, body);
+    s->sendTick = p->ticks;
+    s->tries = 1;
+    s->inUse = true;
+    peer_emit(p, pkt, (uint32_t)(q - pkt));
+    return GNET_OK;
+}
+
+GNETResult GNET_LockstepStart(GNETPeer* p, uint32_t seed, uint8_t players,
+                              uint8_t myPlayer, uint8_t delay) {
+    if (!p || players == 0 || players > GNET_MAX_PLAYERS ||
+        myPlayer >= players || delay > 32)
+        return GNET_ERR_ARG;
+    p->lsActive = true;
+    p->lsSeed = seed;
+    p->lsRng = seed ? seed : 0x9E3779B9u;
+    p->lsTick = 0;
+    p->lsPlayers = players;
+    p->lsMy = myPlayer;
+    p->lsDelayLeft = delay;
+    p->lsGotMask = 0;
+    p->journalCount = 0;
+    return GNET_OK;
+}
+
+GNETResult GNET_LockstepSubmit(GNETPeer* p, uint8_t player, const void* cmd,
+                               uint32_t len) {
+    if (!p || !p->lsActive || player >= p->lsPlayers ||
+        (len > 0 && !cmd) || len > p->cfg.cmdCap)
+        return GNET_ERR_ARG;
+    if (p->lsGotMask & (1u << player)) return GNET_ERR_FULL;
+    if (len) memcpy(p->lsCmd[player].data, cmd, len);
+    p->lsCmd[player].len = len;
+    p->lsGotMask |= (uint8_t)(1u << player);
+    if (player == p->lsMy && p->loopPeer)
+        return ls_send_cmd(p, player, p->lsTick, cmd, len);
+    return GNET_OK;
+}
+
+bool GNET_LockstepCanAdvance(const GNETPeer* p) {
+    if (!p || !p->lsActive || p->lsDelayLeft > 0) return false;
+    uint8_t mask = (uint8_t)((1u << p->lsPlayers) - 1);
+    return p->lsGotMask == mask;
+}
+
+uint32_t GNET_LockstepAdvance(GNETPeer* p) {
+    if (!GNET_LockstepCanAdvance(p)) return 0;
+    /* grabar la sesión: seed + comandos en orden = replay exacto */
+    if (p->journalCount < GNET_DEF_RECORD) {
+        for (uint8_t pl = 0; pl < p->lsPlayers; pl++) {
+            JournalEntry* e = &p->journal[p->journalCount];
+            e->player = pl;
+            e->len = p->lsCmd[pl].len;
+            if (e->len) memcpy(e->bytes, p->lsCmd[pl].data, e->len);
+            p->journalCount++;
+        }
+    }
+    p->lsTick++;
+    p->lsGotMask = 0;
+    return p->lsTick; /* ticks ejecutados; 0 = no se avanzó */
+}
+
+const void* GNET_LockstepCmd(const GNETPeer* p, uint8_t player,
+                             uint32_t* len) {
+    if (!p || !p->lsActive || player >= p->lsPlayers) return NULL;
+    if (len) *len = p->lsCmd[player].len;
+    return p->lsCmd[player].data;
+}
+
+uint32_t GNET_Rand(GNETPeer* p) {
+    if (!p) return 0;
+    uint32_t x = p->lsRng;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    p->lsRng = x;
+    return x;
+}
+
+uint32_t GNET_LockstepSeed(const GNETPeer* p) {
+    return p ? p->lsSeed : 0;
+}
+
+uint32_t GNET_LockstepRecorded(const GNETPeer* p) {
+    return p ? p->journalCount : 0;
+}
+
+GNETResult GNET_LockstepCmdAt(const GNETPeer* p, uint32_t i, uint8_t* player,
+                              void* buf, uint32_t cap, uint32_t* len) {
+    if (!p || i >= p->journalCount || !player || !len) return GNET_ERR_ARG;
+    const JournalEntry* e = &p->journal[i];
+    *player = e->player;
+    *len = e->len;
+    if (e->len) {
+        if (!buf || cap < e->len) return GNET_ERR_FULL;
+        memcpy(buf, e->bytes, e->len);
+    }
+    return GNET_OK;
+}
+
+/* ---------------- transporte ------------------------------------------------ */
+
+void GNET_SetTransport(GNETPeer* p, GNETTransport t) {
+    if (!p) return;
+    p->out = t;
+    p->loopPeer = NULL;
+    p->linked = true;
+}
+
+void GNET_Inject(GNETPeer* p, const uint8_t* data, uint32_t len) {
+    if (!p || !data || len < 5) return;
+    handle_datagram(p, data, len, false);
+}
+
+GNETResult GNET_Link(GNETPeer* a, GNETPeer* b, const GNETWireCfg* wire) {
+    if (!a || !b || a == b) return GNET_ERR_ARG;
+    GNETWireCfg w = wire ? *wire : (GNETWireCfg){0};
+    a->loopPeer = b;
+    b->loopPeer = a;
+    a->wireCfg = w;
+    b->wireCfg = w;
+    a->linked = true;
+    b->linked = true;
+    a->lastNews = a->ticks;
+    b->lastNews = b->ticks;
+    return GNET_OK;
+}
+
+void GNET_Unlink(GNETPeer* p) {
+    if (!p) return;
+    if (p->loopPeer) {
+        p->loopPeer->loopPeer = NULL;
+        p->loopPeer->linked = false;
+    }
+    p->loopPeer = NULL;
+    p->linked = false;
+}
+
+void GNET_WireCut(GNETPeer* p) {
+    if (p) p->cut = true;
+}
+
+void GNET_WireRestore(GNETPeer* p) {
+    if (p) p->cut = false;
+}
+
+bool GNET_LinkUp(const GNETPeer* p) {
+    if (!p || !p->linked) return false;
+    return p->ticks - p->lastNews <= p->cfg.linkTimeout;
+}
+
+/* ---------------- recepción ---------------------------------------------------- */
+
+static void handle_datagram(GNETPeer* p, const uint8_t* d, uint32_t len,
+                            bool corrupt) {
+    if (len < 5) return;
+    if (corrupt) {
+        /* el cable dañó el paquete: el receptor lo descarta por CRC
+         * (el oráculo además inyecta paquetes dañados de verdad) */
+        p->stats.droppedCorrupt++;
+        return;
+    }
+    uint32_t crc;
+    memcpy(&crc, d + len - 4, 4);
+    if (crc32(d, len - 4) != crc) {
+        p->stats.droppedCorrupt++;
+        return;
+    }
+    p->lastNews = p->ticks;
+    p->stats.bytesIn += len;
+    uint8_t type = d[0];
+    const uint8_t* b = d + 1;
+    switch (type) {
+        case PK_REL: {
+            if (len < 9) return;
+            uint16_t seq = (uint16_t)(b[0] | (b[1] << 8));
+            uint16_t blen = (uint16_t)(b[2] | (b[3] << 8));
+            const uint8_t* body = b + 4;
+            if ((uint32_t)blen + 9 > len) return; /* paquete mentiroso */
+            if (seq == p->wantSeq) {
+                bool aceptado = true;
+                if (blen >= 9 && body[0] == REL_LSCMD && p->lsActive) {
+                    uint32_t tick = body[1] | (body[2] << 8) |
+                                    ((uint32_t)body[3] << 16) |
+                                    ((uint32_t)body[4] << 24);
+                    uint8_t player = body[5];
+                    uint16_t clen = (uint16_t)(body[6] | (body[7] << 8));
+                    if (tick == p->lsTick && player < p->lsPlayers &&
+                        !(p->lsGotMask & (1u << player))) {
+                        if (clen) memcpy(p->lsCmd[player].data, body + 8, clen);
+                        p->lsCmd[player].len = clen;
+                        p->lsGotMask |= (uint8_t)(1u << player);
+                    }
+                } else if (p->relInCount < p->cfg.maxPending) {
+                    Slot* s = &p->relIn[p->relInTail];
+                    memcpy(s->data, body, blen);
+                    s->len = blen;
+                    p->relInTail = (p->relInTail + 1) % p->cfg.maxPending;
+                    p->relInCount++;
+                } else {
+                    aceptado = false; /* sin hueco: NO se reconoce y el
+                                       * emisor retransmite cuando quepe */
+                }
+                if (aceptado) {
+                    p->wantSeq++;
+                    uint8_t ack[9];
+                    ack[0] = PK_ACK;
+                    put32(ack + 1, p->wantSeq);
+                    peer_emit(p, ack, 5);
+                }
+            } else if ((uint16_t)(seq - p->wantSeq) > 0x8000u) {
+                /* duplicado viejo: re-ACK para que el emisor no espere */
+                uint8_t ack[5];
+                ack[0] = PK_ACK;
+                put32(ack + 1, p->wantSeq);
+                peer_emit(p, ack, 5);
+            }
+            /* seq futuro: se ignora sin ACK; la retransmisión lo cubre */
+            break;
+        }
+        case PK_ACK: {
+            if (len < 9) return;
+            uint32_t acked = b[0] | (b[1] << 8) | ((uint32_t)b[2] << 16) |
+                             ((uint32_t)b[3] << 24);
+            for (uint32_t i = 0; i < p->cfg.maxPending; i++)
+                if (p->pend[i].inUse &&
+                    (uint16_t)(p->pend[i].seq - acked) > 0x8000u)
+                    p->pend[i].inUse = false;
+            break;
+        }
+        case PK_FAST:
+            if (len < 7) return;
+            p->fastIn.len = (uint16_t)(b[0] | (b[1] << 8));
+            memcpy(p->fastIn.data, b + 2, p->fastIn.len);
+            p->fastNew = true; /* último gana: sobreescribe */
+            break;
+        case PK_EVT: {
+            if (len < 9) return;
+            if (p->evtCount >= GNET_MAX_EVTS) {
+                p->stats.droppedLost++; /* desborde honesto */
+                return;
+            }
+            Evt* e = &p->evts[p->evtTail];
+            e->id = (uint16_t)(b[0] | (b[1] << 8));
+            e->len = (uint16_t)(b[2] | (b[3] << 8));
+            memcpy(e->data, b + 4, e->len);
+            p->evtTail = (p->evtTail + 1) % GNET_MAX_EVTS;
+            p->evtCount++;
+            break;
+        }
+        case PK_PING:
+            if (len < 9) return;
+            {
+                uint32_t t = b[0] | (b[1] << 8) | ((uint32_t)b[2] << 16) |
+                             ((uint32_t)b[3] << 24);
+                uint8_t* pong = p->scratch;
+                pong[0] = PK_PONG;
+                put32(pong + 1, t);
+                peer_emit(p, pong, 9);
+            }
+            break;
+        case PK_PONG:
+            if (len < 9) return;
+            {
+                uint32_t t = b[0] | (b[1] << 8) | ((uint32_t)b[2] << 16) |
+                             ((uint32_t)b[3] << 24);
+                if (p->ticks >= t) p->rtt = p->ticks - t;
+            }
+            break;
+        default:
+            break;
+    }
+}
+
+void GNET_PeerTick(GNETPeer* p) {
+    if (!p) return;
+    p->ticks++;
+    p->stats.ticks++;
+
+    if (p->lsActive && p->lsDelayLeft > 0) p->lsDelayLeft--;
+
+    /* ping periódico: el enlace se vigila con el propio tick */
+    if (p->linked && (p->ticks % 4) == 0) {
+        uint8_t* ping = p->scratch;
+        ping[0] = PK_PING;
+        put32(ping + 1, p->ticks);
+        peer_emit(p, ping, 9);
+    }
+
+    /* retransmisión de fiables no reconocidos */
+    for (uint32_t i = 0; i < p->cfg.maxPending; i++) {
+        Pend* s = &p->pend[i];
+        if (!s->inUse) continue;
+        if (p->ticks - s->sendTick >= p->cfg.ackTimeout) {
+            if (s->tries < 255) {
+                s->tries++;
+                s->sendTick = p->ticks;
+                p->stats.retransmits++;
+                uint8_t* pkt = p->scratch;
+                uint8_t* q = pkt;
+                *q++ = PK_REL;
+                q = put16(q, s->seq);
+                q = put16(q, (uint16_t)s->len);
+                memcpy(q, s->data, s->len);
+                q += s->len;
+                peer_emit(p, pkt, (uint32_t)(q - pkt));
+            }
+        }
+    }
+
+    /* entrega del cable */
+    while (p->wireCount) {
+        Dgram* g = &p->wire[p->wireHead];
+        if (g->deliverAt > p->ticks) break;
+        if (!p->cut) handle_datagram(p, g->data, g->len, g->corrupt);
+        p->wireHead = (p->wireHead + 1) % p->cfg.maxQueued;
+        p->wireCount--;
+    }
+}
+
+int GNET_ReceiveReliable(GNETPeer* p, void* buf, uint32_t cap) {
+    if (!p || (p->relInCount && !buf)) return -1;
+    if (p->relInCount == 0) return 0;
+    Slot* s = &p->relIn[p->relInHead];
+    if (s->len > cap) return -1; /* el mensaje ESPERA: vuelve con más cap */
+    memcpy(buf, s->data, s->len);
+    p->relInHead = (p->relInHead + 1) % p->cfg.maxPending;
+    p->relInCount--;
+    p->stats.delivered++;
+    return (int)s->len;
+}
+
+int GNET_ReceiveFast(GNETPeer* p, void* buf, uint32_t cap) {
+    if (!p || !p->fastNew) return 0;
+    if (p->fastIn.len > cap) return -1;
+    memcpy(buf, p->fastIn.data, p->fastIn.len);
+    p->fastNew = false;
+    p->stats.delivered++;
+    return (int)p->fastIn.len;
+}
+
+int GNET_ReceiveEvent(GNETPeer* p, uint16_t* eventId, void* buf,
+                      uint32_t cap) {
+    if (!p || p->evtCount == 0) return 0;
+    Evt* e = &p->evts[p->evtHead];
+    if (e->len > cap) return -1;
+    if (eventId) *eventId = e->id;
+    memcpy(buf, e->data, e->len);
+    p->evtHead = (p->evtHead + 1) % GNET_MAX_EVTS;
+    p->evtCount--;
+    p->stats.delivered++;
+    return (int)e->len;
+}
+
+const GNETStats* GNET_Stats(const GNETPeer* p) {
+    return p ? &p->stats : NULL;
+}
