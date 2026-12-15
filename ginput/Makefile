@@ -30,6 +30,19 @@ $(BUILD)/demo_input: demo/demo_input.c src/ginput_core.c $(GSAVE_DIR)/gsave_core
 $(BUILD)/test_persistencia: tests/test_persistencia.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(GSAVE_DIR) $< src/ginput_core.c $(GSAVE_DIR)/gsave_core.c -o $@
 
+# Multijugador (receta "N jugadores con perfiles"): solo API pública,
+# sin gsave. OPCIONAL, fuera del oráculo headless.
+$(BUILD)/test_multijugador: tests/test_multijugador.c src/ginput_core.c src/ginput.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/ginput_core.c -o $@
+
+multi: $(BUILD)/test_multijugador
+	$(BUILD)/test_multijugador
+
+multi-asan:
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+		tests/test_multijugador.c src/ginput_core.c -o $(BUILD)/test_multijugador_asan
+	$(BUILD)/test_multijugador_asan
+
 # Oráculo: nada entra a main sin esta suite en verde.
 test: $(BUILD)/test_ginput $(BUILD)/test_raylib_layer
 	$(BUILD)/test_ginput
@@ -72,4 +85,4 @@ rlcheck: | $(BUILD)
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all test persist persist-asan demo asan rlcheck clean
+.PHONY: all test persist persist-asan multi multi-asan demo asan rlcheck clean

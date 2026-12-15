@@ -420,6 +420,7 @@ GIResult GI_LoadBindings(const uint8_t* buf, uint32_t len) {
     uint32_t pos = 0, count = 0;
     for (int k = 0; k < 4; k++)
         count |= (uint32_t)buf[pos++] << (8 * k);
+    g_bindCount = 0; /* REEMPLAZA, no mezcla: doc "limpia y aplica" (U77) */
     for (uint32_t i = 0; i < count; i++) {
         if (pos >= len) return GIN_ERR_DATA;
         uint32_t al = buf[pos++];

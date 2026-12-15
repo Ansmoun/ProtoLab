@@ -84,3 +84,18 @@ remapea y commitea; apagón (Shutdown de ambos); sesión 2 recrea fuentes y
 acciones, re-Lee el bloque, LoadBindings y el mando remapeado funciona
 igual (binario y analógico). **26/26 checks**, ASAN/UBSAN limpio. Oráculo
 headless intacto: 80/80 + stub 10/10. Dependencia declarada en README.
+
+**U77 (2026-12-15 06:10 UTC) — receta multijugador + fix de LoadBindings**:
+la afirmación del README ("perfiles de bindings ya existen para montar N
+jugadores") pasa a evidencia: `tests/test_multijugador.c` + targets
+`multi`/`multi-asan` (OPCIONALES, fuera del oráculo headless). Dos
+jugadores = dos espacios de acción (P1_/P2_) sobre fuentes distintas,
+incluida una fuente COMPARTIDA (botones distintos, sin veto); ejes
+cruzados con dead zone escalada verificada por número; contrato 0..1
+docado (el eje negativo NO llega a la acción); perfil serializado
+→ vaciado → recarga intacta; perfiles degenerados deterministas
+(cabecera corta = GIN_ERR_DATA; count=0 = perfil vacío legítimo).
+**30/30**, ASAN limpio, oráculo 80/80 y persist 26/26 intactos.
+**Bug cazado y arreglado**: `GI_LoadBindings` NO limpiaba los bindings
+previos (mezclaba), contradiciendo su doc "limpia y aplica" — U71 no lo
+vio porque cargaba sobre init fresco. FIX: reemplaza tras leer count.

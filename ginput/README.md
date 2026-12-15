@@ -93,3 +93,6 @@ del módulo 10 sobre estos bordes); un snapshot global (perfiles de bindings
 ya existen para montar N jugadores); serialización de bindings sin
 curvas/sensibilidad (tuning del proyecto, no del jugador). Detalles:
 docs/MOTOR.md §6.
+- Multijugador: `make multi` / `make multi-asan` (OPCIONAL, fuera del
+  oráculo) — 2 jugadores con espacios de acción P1_/P2_, fuente física
+  compartida sin veto, y perfil serializado que reemplaza (no mezcla).
