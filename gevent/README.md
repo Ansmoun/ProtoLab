@@ -17,7 +17,7 @@ src/gevent.h            API pública (suscripción, emisión, tick, stats)
 src/gevent_core.c       núcleo: cola fija, despacho por prioridad, cooldown
 demo/demo_eventos.c     demo "si saltas, el mundo reacciona" (8 fases, con
                         integración ginput por API pública)
-tests/test_gevent.c     ORÁCULO: 72 checks
+tests/test_gevent.c     ORÁCULO: 75 checks
 docs/MOTOR.md           qué ES un evento aquí: fusión de los dos mundos
 docs/API.md             referencia completa + receta + errores comunes
 ESTADO.md               log por versión (qué / por qué / evidencia)
