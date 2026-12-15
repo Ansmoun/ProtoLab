@@ -231,6 +231,31 @@ static void test_instancias_remove(void) {
     GST_Free(w);
 }
 
+/* ---------------- 7b. consultas de secciones ------------------------------ */
+
+static void test_consultas(void) {
+    GSTWorld* w = GST_New(NULL);
+    GSTSectionDesc cerca = seccion(5, 0, 0, 3, 1);
+    GSTSectionDesc lejos = seccion(90, 0, 0, 3, 1);
+    GSTSection* sc = GST_AddSection(w, &cerca);
+    GST_AddSection(w, &lejos);
+    GSTCamera c = cam(0, 0, 0, 1, 0, 0);
+    GST_Tick(w, &c); /* cerca carga (radio 80), lejos queda fuera */
+    CHECK(GST_JustLoadedCount(w) == 1);
+    CHECK(GST_JustLoadedAt(w, 0) == sc);
+    CHECK(GST_JustUnloadedCount(w) == 0);
+    float dCerca = GST_SectionDist(w, sc); /* cámara en 0, AABB desde x=2 */
+    CHECK(dCerca > 1.5f && dCerca < 2.5f);
+    /* fuera de radio: descarga con histéresis (lista = SOLO este tick) */
+    GSTCamera lejosCam = cam(200, 0, 0, 1, 0, 0);
+    GST_Tick(w, &lejosCam);
+    CHECK(GST_JustUnloadedCount(w) == 1);
+    CHECK(GST_SectionDist(w, GST_SectionAt(w, 0)) > 90.0f);
+    GST_Tick(w, &lejosCam);
+    CHECK(GST_JustUnloadedCount(w) == 0); /* ya no hay novedad */
+    GST_Free(w);
+}
+
 /* ---------------- 8. presupuesto de coste ---------------------------------------------- */
 
 static void test_coste(void) {
@@ -263,6 +288,7 @@ int main(void) {
     test_lod();
     test_determinismo();
     test_instancias_remove();
+    test_consultas();
     test_coste();
     printf("\ngstream oráculo: %d pasan, %d fallan\n", g_total - g_fallan,
            g_fallan);
