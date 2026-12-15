@@ -29,8 +29,15 @@ Antes de escribir código de una técnica o módulo, investigar SIEMPRE:
   el camino demostrado por rlight (core reciclable + componentes delgados
   2D/3D). Un módulo que nace mono-plano se diseña igualmente con su lógica
   central separada de la salida, para que el 2D no cueste reescribirlo.
-- **Autocontenidos**: una carpeta en la raíz con todo dentro; nada de
-  archivos sueltos en la raíz; sin dependencias entre módulos.
+- **Autocontenidos en su carpeta, pero pueden LLAMAR a otros módulos**: un
+  módulo vive en su carpeta con todo dentro (nada de archivos sueltos en la
+  raíz), y si lo necesita — la UI pide iluminación, las animaciones piden
+  físicas — invoca al otro módulo por su API pública, con la dependencia
+  declarada en su doc. Nunca se copia el código interno del otro módulo: se
+  llama.
+- **Siempre se trabaja en MAIN, no en ramas separadas.** El territorio es la
+  carpeta del módulo propio: nadie toca la carpeta de otro; los commits son
+  por unidad verde y el oráculo de cada módulo protege su carpeta.
 - Con demo ejecutable y oráculo objetivo desde la primera unidad.
 - **Nada se construye desde 0 si no es necesario — pero tampoco se pega
   nada entero**: los módulos, librerías y referencias de Internet se
@@ -50,6 +57,41 @@ Antes de escribir código de una técnica o módulo, investigar SIEMPRE:
   idea, no código.
 
 ---
+
+## Reparto de módulos por rol (orden admin, 2026-12-15)
+
+Dos listas disjuntas: ALFA toma lo **perceptivo** (lo que se ve, se oye y se
+genera), BRAVO toma lo **interactivo** (lo que se toca, se guarda y se
+coordina). Con la regla de llamadas entre módulos, los cruces entre ambas
+listas se resuelven invocando la API pública del otro — no duplicando.
+
+### Lista ALFA (9 módulos)
+
+1. Partículas (1)
+2. Cámara (3)
+3. Texturas / decals y pegatinas (5)
+4. Representación 3D (7)
+5. Generación Procedural y Determinismo (9)
+6. IA (11)
+7. Telemetría (14)
+8. Audio (16)
+9. Post-proceso (18)
+
+### Lista BRAVO (9 módulos)
+
+1. Animaciones .VRM/.VRMA (2)
+2. UI 2D/3D con fuentes incluidas (4)
+3. Carga y Descarga de 3D (6)
+4. Físicas (8)
+5. Eventos (10)
+6. Input (12)
+7. Guardado de datos (13)
+8. Red y NetCode (15)
+9. Configuración (17)
+
+Nota de arranque: dentro de cada lista el orden es libre; conviene empezar
+por los módulos que sirven a los demás (Telemetría en ALFA; Guardado y
+Eventos en BRAVO) porque su API se consume desde el resto.
 
 ## 1. Motor de Partículas
 
