@@ -72,3 +72,4 @@ ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
 Verificacion 1: oraculo 353/353; Resolve (128 anclas en cadena + 128 acoplamientos) 0.0049 ms <= 0.05. | Verificacion 2: demo 7/7 fases (0.0050 ms), incluye salida 2D (HUD) y 3D del mismo nucleo. Relectura API-vs-doc: 20/20 simbolos docados (seccion "API publica completa" anadida). Modulo headless C99 puro por diseno.
 
 **U58 (2026-12-15 04:26 UTC)**: target `asan` (ASAN+UBSAN) añadido al Makefile; oráculo en verde bajo sanitizer: 353/353, sin fugas ni UB.
+**U64 (2026-12-15 04:38 UTC)**: `make rlcheck` — validación OPCIONAL permanente contra raylib 6.2 real (rlsw + Xvfb del cuartel): cadena hospedador→ancla hija pintada en ventana real cae a píxel exacto (100,100)+(160,130); con el hospedador girado 90°, el offset (60,30) rota a (−30,60) → canon (70,160), verificado en el frame. No forma parte del oráculo headless.

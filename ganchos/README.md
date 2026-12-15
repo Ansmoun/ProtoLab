@@ -79,6 +79,20 @@ identidad. Los padres se declaran ANTES que los hijos (si no,
   de los RPGs; fusion, descartes y coste declarado.
 - `ESTADO.md` — unidades cerradas con evidencia y siguiente paso.
 
+## Verificación opcional contra raylib real
+
+El núcleo es headless; contra raylib de verdad (setup rlsw del cuartel,
+requiere ventana: Xvfb :99), opcional:
+
+```
+make rlcheck RAYLIB_HOME=/workspace/raylib-src-6 X11ROOT=/workspace/x11root
+```
+
+Prueba: la salida 2D (`GA_Get2D`) pintada en una ventana real cae a píxel
+exacto donde toca — hospedador + ancla hija con offset, y el offset
+ROTADO 90° cuando el hospedador gira (`GA_QuatFromZRot` verificado en el
+frame, no solo en números).
+
 ## API pública completa
 
 El flujo principal (Init → Define/DefineAll → SetHostTransform → Attach →
