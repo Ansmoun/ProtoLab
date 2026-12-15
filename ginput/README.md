@@ -65,6 +65,23 @@ make demo      # demo de 7 fases; exit 0 solo si TODO pasó
   persistibles con el módulo 13 (gsave) por API pública; la demo lo
   demuestra sobreviviendo a un reinicio completo.
 
+## API pública completa
+
+El flujo principal (Init → AddSource/AddAction/Bind → Update → Down/
+Pressed/Released/ValueId → Shutdown) está en "En 12 líneas". Resto de la
+superficie (referencia canónica: `src/ginput.h`):
+
+| Símbolo | Papel |
+| --- | --- |
+| `GI_FindSource` / `GI_FindAction` | ids por nombre (-1 si no existen) |
+| `GI_SetButton` / `GI_SetAxis` | alimentación cruda de una fuente (la capa raylib la llama por ti) |
+| `GI_SetDeadZone` | zona muerta por eje |
+| `GI_UnbindAll` | desliga todos los bindings de una acción |
+| `GI_SetCurve` / `GI_SetSensitivity` / `GI_SetInvert` / `GI_SetThreshold` | curva, sensibilidad, inversión y umbral por acción |
+| `GI_DownId` / `GI_ValueId` / `GI_PressedId` / `GI_ReleasedId` | consultas por id (equivalentes a las por nombre) |
+| `GI_SerializeBindings` / `GI_LoadBindings` | bindings ↔ bytes compactos (persistidos con gsave) |
+| `GI_GetStats` | contadores del motor |
+
 ## Límites honestos (v0.1)
 
 Sin captura propia de dispositivos (los adaptadores entregan señales); sin
