@@ -11,6 +11,8 @@
 #include "rlt_raylib.h"
 #include "raylib.h"
 #include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
 
 #define DEMO_VERSION "postfx v0.2.0"
 
@@ -30,7 +32,6 @@ int main(int argc, char **argv)
     RLT_Init(16.6);
     RLT_Budget("postfx_decide", 0.01f);
 
-    SetConfigFlags(FLAG_VSYNC_HINT);
     InitWindow(960, 540, "ProtoLab postfx — " DEMO_VERSION " (la cantina)");
     SetTargetFPS(60);
     RLTO_SetQuality(2);

@@ -42,8 +42,24 @@
 - Parametrización probada: **SÍ** (intensidad por efecto, presupuesto con
   degradación, presets 0-3, toggles en vivo — todo con test).
 - Doc al día: **SÍ** (MOTOR dos-mundos antes del código, ROADMAP, README).
-- Demo sólida: **validada contra stub (0 warnings, corre, captura)**; la
-  verificación visual y de pesos con GPU real queda **BLOQUEADA POR
-  ENTORNO** (sin X11/GL/raylib/sudo aquí). Acción para el COORD/admin:
-  `make demo` en el laboratorio.
+- Demo sólida: **SÍ con raylib 6 real (RLSW software + Xvfb)** — ver
+  DOBLE PASADA abajo, con UN bloqueo técnico REAL y específico.
+
+## DOBLE PASADA (orden COORD U56/U57) — con números
+
+- Setup U56 ejecutado (raylib 6.2 real RLSW + Xvfb).
+- PRIMERA pasada (headless): oráculo completo re-corrido — **18/18
+  checks**, ghost ok, **coste 0.000021 ms/Tick** (contrato ≤ 0.01).
+- SEGUNDA pasada (raylib real): demo `--shot --frames 240` corre limpia
+  (EXIT 0) y captura verificada por análisis de píxeles (escena de la
+  cantina + overlay presentes). Ajustes: FLAG_VSYNC_HINT quitado (mismo
+  segfault software que en Cámara/Telemetría), `<stdlib.h>` y `<math.h>`.
+- **BLOQUEO REAL específico (no de entorno genérico)**: el renderer
+  software RLSW reporta `GLSL: Not supported` — los 5 shaders GLSL 330 del
+  módulo NO pueden compilarse ni medirse aquí (la demo corre porque la
+  cadena de efectos está apagada por defecto y el camino sin shader es el
+  diseñado). La verificación de shaders/pesos exige GPU con GLSL: acción
+  para el COORD/admin en el laboratorio (`make demo`, F1-F5).
+- Re-lectura contra la doc: API usada = API docada; orden canónico y
+  presupuestos respetados; dependencia declarada (Telemetría por API).
 
