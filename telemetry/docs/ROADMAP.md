@@ -47,9 +47,12 @@ condicionado — y cache del canal de último acceso).
 
 - Migrar el tablón propio de los demos de rlight (`demo/telemetry.h`) a
   llamar a ESTE módulo por su API pública (dependencia declarada en rlight;
-  el tablón muere).
+  el tablón muere). *(PENDIENTE — rlight no es carpeta ALFA.)*
 - Instrumentar un módulo ALFA de muestra (Post-proceso o Cámara) con scopes
   y presupuesto por efecto: el desglose por subsistema es el producto que
-  los demás consumen.
+  los demás consumen. **(HECHO — 2026-12-15: las 8 demos ALFA
+  posteriores a Telemetría — postfx, camera, particles, ia, deform,
+  texturas, representa3d, procedural — llaman a `RLT_Begin`/`RLT_Gauge`/
+  `RLT_Budget` por API pública; ver `RLT scopes` en cada demo.)**
 - Los "STATS por stderr" de open-aurum y el árbitro de bench de LaneTK son
   los consumidores de referencia a consultar (idea, no código).

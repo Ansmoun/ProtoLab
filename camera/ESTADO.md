@@ -67,3 +67,18 @@
 **Partículas (1)** — según el orden obligatorio (5º de la lista).
 
 ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada hecha y documentada arriba: 38/38, coste 0.00007 ms/tick; demo real EXIT 0, captura verificada
+
+## UNIDAD puente — Ruta 3D → Cámara (2026-12-15)
+
+- **Qué**: composabilidad SOLO API pública entre tres módulos: el mazo
+  procedural + campo fBm dan waypoints, `RLR3_AddRoute` los convierte en
+  ruta Catmull-Rom de 256 puntos, y esa ruta conduce la toma 3D de la
+  cámara (`RLC_AddShot3D`/`MoveShot`/`Tick`/`Get3D`). Oráculo nuevo
+  `tests/test_bridge_route.c`, target `make bridge`, integrado en
+  `make test`.
+- **Evidencia**: 7/7 PASS (oráculo base 38/38 sigue en verde). La cámara
+  sigue la ruta punto a punto (< 1e-4), arranca en el primer waypoint y
+  aterriza en el último, vuelo determinista bit a bit, trauma decae
+  monotónico hasta 0.
+- **Dependencias declaradas**: `procedural`, `representa3d` (solo este
+  oráculo; la demo de cámara sigue dependiendo solo de Telemetría).
