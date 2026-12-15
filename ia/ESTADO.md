@@ -99,7 +99,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   0.001 ms ≤ 0.02 ms) + puente 7/7 + ghost OK. RLSW/Xvfb EXIT 0 (demo
   sin regresión). ROADMAP: cerrado el punto 1.
 
-## UNIDAD — separación local (2026-12-15 ~05:45 UTC)
+## UNIDAD — separación local (2026-12-15 ~04:25 UTC)
 
 - **Qué**: `RLIA_Separate(id, otherIds, n, radius, strength)` — los
   agentes del propio módulo dejan de amontonarse sin necesidad del módulo
