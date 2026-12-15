@@ -1,0 +1,86 @@
+/* rltx.h — Texturas / decals (5): pegatinas con transform en vivo.
+ * Nucleo puro (headless, determinista, sin malloc). La capa raylib
+ * (rltx_raylib.h) solo RASTERIZA lo que este nucleo compone.
+ *
+ * Compile-out:  -DRLTX_DISABLED  (stubs vacios, cero coste).
+ *
+ * Modelo (ver docs/MOTOR.md):
+ *   - Decal = entidad: textura (almacen estatico RGBA), UV (0..1),
+ *     tamano, rotacion, blending (alfa/aditivo/multiplicativo), capa.
+ *   - Picking por punto; persistencia Save/Load con magic+CRC.
+ *   - Compositor software de validacion (calidad baja / oraculo).
+ */
+#ifndef RLTX_H
+#define RLTX_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifndef RLTX_MAX_TEXTURES
+#define RLTX_MAX_TEXTURES 8
+#endif
+#ifndef RLTX_MAX_TEXSIZE
+#define RLTX_MAX_TEXSIZE 128
+#endif
+#ifndef RLTX_MAX_DECALS
+#define RLTX_MAX_DECALS 64
+#endif
+
+typedef enum RLTX_Blend {
+    RLTX_BLEND_ALPHA = 0,
+    RLTX_BLEND_ADD   = 1,
+    RLTX_BLEND_MUL   = 2
+} RLTX_Blend;
+
+typedef struct RLTX_Decal {
+    int   texId;        /* -1 = sin textura (vacio)      */
+    float u, v;         /* centro en UV 0..1             */
+    float w, h;         /* tamano en UV (ancho, alto)    */
+    float rotDeg;       /* rotacion sobre su centro      */
+    int   layer;        /* orden estable: mas alto = delante */
+    RLTX_Blend blend;
+    bool  visible;
+} RLTX_Decal;
+
+/* ---- ciclo de vida ------------------------------------------------ */
+int      RLTX_Init(uint32_t seed);                  /* 0 = ok */
+void     RLTX_Shutdown(void);
+
+/* ---- texturas (almacen estatico, tipo atlas) ----------------------- */
+/* Importa bytes RGBA (w*h*4). Devuelve texId >= 0, -1 si no cabe. */
+int      RLTX_AddTexture(const uint8_t *rgba, int w, int h);
+int      RLTX_TextureCount(void);
+int      RLTX_TextureSize(int texId, int *w, int *h);
+const uint8_t *RLTX_TexturePixels(int texId);
+
+/* ---- decals -------------------------------------------------------- */
+int      RLTX_AddDecal(const RLTX_Decal *cfg);      /* id >= 0, -1 si lleno */
+int      RLTX_DecalCount(void);
+const RLTX_Decal *RLTX_GetDecal(int id);
+void     RLTX_SetDecal(int id, const RLTX_Decal *cfg);  /* editar EN VIVO */
+void     RLTX_RemoveDecal(int id);                  /* swap-with-last */
+
+/* ---- interaccion ---------------------------------------------------- */
+/* Decal visible mas alto bajo el punto UV; -1 si ninguno. */
+int      RLTX_Pick(float u, float v);
+
+/* ---- persistencia ---------------------------------------------------- */
+/* Formato binario versionado: magic RLTX + version + decals + CRC.
+ * 0 = ok, -1 = no se pudo abrir, -2 = magic/version/CRC invalido. */
+int      RLTX_Save(const char *path);
+int      RLTX_Load(const char *path);
+
+/* ---- compositor software (validacion / calidad baja) ----------------- */
+/* Compone la bandeja visible sobre un lienzo RGBA w*h*4 (El consumidor
+ * provee el buffer; puede ser NULL para medir solo el recorrido). */
+void     RLTX_Compose(uint8_t *canvas, int w, int h);
+void     RLTX_SetQuality(int q);                    /* 0..3: paso de pixeles 1/1/2/4 */
+
+#ifdef __cplusplus
+}
+#endif
+#endif /* RLTX_H */
