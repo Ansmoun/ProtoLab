@@ -125,3 +125,21 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
 - **ROADMAP Texturas**: quedan importación múltiple en demo (1),
   decals proyectados 3D (2, hook — espera Representación 3D consumer)
   y atlas dinámico (3, GPU).
+
+## UNIDAD — importación múltiple de PNGs, demo (2026-12-15 ~04:32 UTC)
+
+- **Qué**: `--png ruta` repetible (hasta 8) en la demo — cada PNG entra
+  en la bandeja de texturas (redimensionado a 128 máx/lado, RGBA) y
+  además se pega como decal propio en la fila superior (layer 4+n).
+  Sin cambios de core: la API `RLTX_AddTexture` ya era múltiple; la
+  limitación estaba en el importador de la demo.
+- **Dos mundos**: época = importación por línea de comandos de las
+  tools de la demoscene; moderno = bandeja multi-textura (la API ya lo
+  permitía), argv repetible tipo CLI actual.
+- **Doble pasada**: oráculo 51/51 + puente 9/9 + ghost OK (sin cambios
+  de core). RLSW/Xvfb con 3 PNGs de prueba (rojo/verde/azul) EXIT 0,
+  captura verificada por píxeles (quirk BGR+flip): los 3 decals
+  importados visibles (3651/3179/6462 px por color). Regresión: sin
+  --png EXIT 0 (bandeja de fábrica intacta).
+- **ROADMAP Texturas**: quedan decals proyectados 3D (hook, espera
+  consumer) y atlas dinámico (GPU).

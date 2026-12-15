@@ -14,8 +14,10 @@
 
 ## Pendiente (siguientes unidades, en orden)
 
-1. **Importación desde disco en el núcleo de demo**: cargar PNGs múltiples
-   y redimensionarlos al registrar (hoy la demo importa 1 por --png).
+1. ~~**Importación desde disco en el núcleo de demo**~~ — **HECHO
+   (2026-12-15)**: `--png` repetible (hasta 8); cada importado entra en
+   la bandeja Y se pega como decal en fila superior (evidencia por
+   píxeles: 3 PNGs de colores = 3 decals visibles).
 2. **Decals proyectados en 3D**: cuando exista Representación 3D (7),
    proyectar el quad sobre la geometría con su UV (hook documentado en
    MOTOR.md §5).

@@ -7,7 +7,8 @@
 //   W              envolver en el borde (wrap toroidal)
 //   SUPR           quitar el decal agarrado     K/L  guardar/cargar bandeja
 //   F2/F3/F4       escalones de calidad del compositor
-// Importa un PNG con --png ruta (la textura entra como bytes RGBA).
+// Importa PNGs con --png ruta (repetible; la textura entra como bytes
+// RGBA, redimensionada a 128 max por lado).
 // Medicion con Telemetria (14): scope rltx_compose, gauge decals.
 
 #include "rltx.h"
@@ -66,11 +67,13 @@ int main(int argc, char **argv)
 {
     int shot = 0, frames = 240;
     const char *shotPath = "/tmp/texturas_shot.png";
-    const char *pngPath = 0;
+    const char *pngPaths[8];
+    int pngCount = 0;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--shot") && i + 1 < argc) { shot = 1; shotPath = argv[++i]; }
         else if (!strcmp(argv[i], "--frames") && i + 1 < argc) frames = atoi(argv[++i]);
-        else if (!strcmp(argv[i], "--png") && i + 1 < argc) pngPath = argv[++i];
+        else if (!strcmp(argv[i], "--png") && i + 1 < argc && pngCount < 8)
+            pngPaths[pngCount++] = argv[++i];
     }
 
     RLTX_Init(20261215u);
@@ -83,21 +86,36 @@ int main(int argc, char **argv)
     texFace(px, 32, 32);  int texFaceId  = RLTX_AddTexture(px, 32, 32);
     int texSel = texStarId;
 
-    // importar PNG del usuario (la textura entra como bytes RGBA)
+    // importar PNGs del usuario (la textura entra como bytes RGBA;
+    // cada importado se pega ademas como decal en fila superior)
     int texImported = -1;
-    if (pngPath && FileExists(pngPath)) {
-        Image img = LoadImage(pngPath);
-        if (IsImageValid(img)) {
-            if (img.width > 128 || img.height > 128)
-                ImageResize(&img, img.width > img.height ? 128 : img.width,
-                                 img.height > img.width ? 128 : img.height);
-            ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
-            texImported = RLTX_AddTexture((const uint8_t *)img.data,
-                                          img.width, img.height);
-            UnloadImage(img);
+    int importedIds[8];
+    int importedN = 0;
+    for (int p = 0; p < pngCount; p++) {
+        if (!FileExists(pngPaths[p])) continue;
+        Image img = LoadImage(pngPaths[p]);
+        if (!IsImageValid(img)) continue;
+        if (img.width > 128 || img.height > 128)
+            ImageResize(&img, img.width > img.height ? 128 : img.width,
+                             img.height > img.width ? 128 : img.height);
+        ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+        int tid = RLTX_AddTexture((const uint8_t *)img.data,
+                                  img.width, img.height);
+        if (tid >= 0) {
+            if (texImported < 0) texImported = tid;
+            if (importedN < 8) importedIds[importedN++] = tid;
         }
+        UnloadImage(img);
     }
     if (texImported >= 0) texSel = texImported;
+    for (int p = 0; p < importedN; p++) {
+        RLTX_Decal di = { .texId = importedIds[p],
+                          .u = 0.14f + 0.13f * p, .v = 0.12f,
+                          .w = 0.11f, .h = 0.11f, .rotDeg = 0,
+                          .layer = 4 + p, .blend = RLTX_BLEND_ALPHA,
+                          .visible = true };
+        RLTX_AddDecal(&di);
+    }
 
     // bandeja inicial: tres pegatinas ya pegadas
     RLTX_Decal d0 = { .texId = texStarId, .u = 0.30f, .v = 0.35f, .w = 0.20f,
