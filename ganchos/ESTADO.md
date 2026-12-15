@@ -1,0 +1,69 @@
+# ESTADO.md — ganchos (módulo 20, BRAVO)
+
+## Versión: v0.1.0 — NÚCLEO COMPLETO, oráculo y demo en verde
+
+### Unidades cerradas
+
+**U1 — docs (dos mundos).** `docs/MOTOR.md`: fusión documentada ANTES de
+programar. Moderno: sockets de Unreal (transformada relativa + composición
+mundial, anti-skew de escala no uniforme), attach points de Unity, empties
+de Blender/Godot. Época: hardpoints a mano de los juegos de coches, anclas
+de sprites por frame, slots por bitmask de los RPGs, una pasada O(n) sin
+asignación. Descartes documentados: watcher del renderizador, física de
+tela en el retardo, ciclos y topológico general, persistencia.
+
+**U2 — núcleo + oráculo en verde.** `src/ganchos.h` + `src/ganchos_core.c`.
+- Schema: anclas con nombre por `GA_Define`/`GA_DefineAll` (duplicado y
+  padre-no-declarado = error honesto; el orden de declaración es el orden
+  de resolución).
+- Composición jerárquica con quats (sin gimbal lock): `world = parentWorld
+  ∘ local` para anclas y para acoplamientos (dos capas, como Unreal).
+- Acoplamientos: rígido exacto o SMOOTH con damp exponencial + nlerp
+  (primera vez salta al objetivo; dt=0 congelado — idempotencia del reloj).
+- Compensación de escala parametrizable por pieza (INHERIT/COMPENSATE).
+- Presupuestos fijos (maxAnchors/maxAttachments), `GA_ERR_FULL`, cero
+  malloc tras Init.
+- Bugs cazados por el oráculo durante la construcción: (1) detach con swap
+  cambiaba ids por debajo del usuario — fix: lápidas con reutilización de
+  slot (ids estables); (2) dt=0 en modo SMOOTH saltaba al objetivo — fix:
+  el damp con dt=0 no mueve nada.
+- Oráculo: **353/353** (`make test`). ASAN+UBSAN limpio.
+- Coste medido: Resolve de 128 anclas en cadena + 128 acoplamientos =
+  0.005 ms (contrato ≤ 0.05 ms, margen ~10x).
+
+**U3 — demo + docs.** `demo/demo_ganchos.c`: **7/7 fases** (coche
+declarado en datos, jerarquía viva de 2 niveles, slots múltiples rígidos,
+banderín con damp siguiendo al coche — lag estacionario v/tasa documentado
+en la propia demo —, anti-skew con escala no uniforme, salida 2D del mismo
+núcleo, coste). Makefile, README con API y contrato del motor, ESTADO.
+
+### Verificación DOBLE (orden admin U57)
+
+**PRIMERA (headless):** oráculo 353/353 (`make test`, -O2), demo 7/7
+(`make demo`), ASAN+UBSAN limpio. Coste: 0.005 ms por Resolve (128+128),
+dentro del contrato ≤ 0.05 ms.
+
+**SEGUNDA (re-lectura contra la doc):** API usada = API docada en
+README.md (verificado función por función); presupuestos respetados (128
+anclas + 128 acoplamientos en el test de coste, blob sin asignaciones);
+dependencias: NINGUNA declarada y verificada (ni raylib ni módulos —
+los hospedadores se alimentan a mano). MOTOR.md re-leído contra el código:
+la pasada única, los lápids/ids estables y el contrato del hospedador
+están tal como se documentaron. Sin salida visual por diseño (entrega
+transformadas; el renderizador decide — documentado en MOTOR.md §6).
+
+### Siguiente paso
+
+Módulo 4 — UI con fuentes (6º de la lista BRAVO). El bloqueo visual de
+rlsw (Xvfb+rlsw muere en InitWindow; reportado en canal [R01] con
+evidencia) afectará a su demo visual si la necesita; el oráculo headless
+no depende de eso.
+
+### Notas de relación con otros módulos (para cuando existan)
+
+- Animaciones (2): moverá los huesos; ganchos resuelve dónde queda el
+  ancla (el hospedador se alimenta con la transformada del hueso).
+- Físicas (8): montará ruedas al chasis con restricciones; el lag actual
+  es damp exponencial, NO física.
+- Configuración (17) / Guardado (13): no aplican — las anclas son datos
+  del modelo, no del jugador (decisión documentada en MOTOR.md §4).

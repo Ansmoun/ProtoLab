@@ -1,0 +1,80 @@
+# ganchos — módulo 20: Puntos de Enganche 2D/3D (BRAVO)
+
+Anclas con nombre (sockets/hardpoints) sobre hospedadores: se acopla
+cualquier cosa (ruedas, alerones, ropa, cámaras, partículas, luces) y la
+sigue sin costura. Transformada local + composición mundial en UNA pasada
+por frame, orden de declaración = orden de resolución (padres primero).
+Núcleo único vec3/quat con dos salidas: 3D (transformada completa) y 2D
+(x, y, rotación Z, escala plana). C99 puro, matemáticas propias mínimas,
+cero malloc tras `GA_Init`.
+
+## API pública (v0.1.0)
+
+```c
+GA_Init(&cfg); GA_Shutdown();
+
+/* la tabla viaja con el modelo: datos, no código */
+GADef coche[] = {
+    {"chasis",  -1, {0,0,0}, {0,0,0,1}, {1,1,1}},   /* raíz = hospedador */
+    {"eje_del",  0, {1.2,0,-0.8}, {0,0,0,1}, {1,1,1}},
+    {"rueda_fl", 1, {0,0,-0.4}, {0,0,0,1}, {1,1,1}},
+};
+GA_DefineAll(coche, 4);
+
+/* cada frame: el motor alimenta las raíces y resuelve UNA pasada */
+GA_SetHostTransform(0, &world_del_chasis);
+GA_Resolve(dt);
+const GATransform* w = GA_GetWorld(GA_Id("rueda_fl"));  /* O(1) */
+
+/* acoplar algo con SU local encima: rígido o con retardo */
+GAAttachDef banderin = {"banderin", GA_Id("maletero"),
+                        {0,0,0.5}, {0,0,0,1}, {1,1,1},
+                        GA_SMOOTH, 8.0f, GA_SCALE_INHERIT};
+int b = GA_Attach(&banderin);
+const GATransform* wb = GA_GetAttachWorld(b);
+GA_Detach(b);                       /* lápida: ids estables, slot reutilizado */
+
+/* salida 2D del mismo núcleo */
+GA_Get2D(id, &x, &y, &rotZ, &escalaXY);
+```
+
+## Parametrización
+
+- Presupuestos en Init: `maxAnchors` (0=128), `maxAttachments` (0=128);
+  desborde = `GA_ERR_FULL`, nunca crece.
+- Modo de acoplamiento por pieza: `GA_RIGID` (rueda, alerón) o `GA_SMOOTH`
+  con tasa de damp por segundo (prendas ligeras; el retraso estacionario
+  es v/tasa — física real es módulo 8).
+- Escala del padre por pieza: `GA_SCALE_INHERIT` o `GA_SCALE_COMPENSATE`
+  (anti-skew, la lección de Unreal hecha opción).
+
+## Contrato del motor
+
+Las raíces (hospedadores) se alimentan CADA frame con
+`GA_SetHostTransform` antes de `GA_Resolve`; sin llamada vuelven a
+identidad. Los padres se declaran ANTES que los hijos (si no,
+`GA_ERR_ARG`): el orden de declaración ES la pasada topológica, gratis.
+
+## Verificación
+
+- Oráculo: `make test` — 353 checks (jerarquía 2 niveles, tabla de datos,
+  contrato de hospedadores, slots múltiples, rígido exacto, smooth con
+  convergencia y dt=0 congelado, compensación de escala, lápidas,
+  presupuestos FULL, salida 2D, cadena de 128 niveles). ASAN+UBSAN limpio.
+- Demo: `make demo` — 7/7 fases (coche declarado en datos, jerarquía viva,
+  slots, banderín con damp siguiendo al coche, anti-skew, HUD 2D, coste).
+- Coste medido: `GA_Resolve` con 128 anclas en cadena + 128 acoplamientos
+  = 0.005 ms (contrato ≤ 0.05 ms, margen ~10x).
+
+## Dependencias
+
+- NINGUNA. El núcleo y el oráculo son C99 puro sin librerías. Animaciones
+  (2) y Físicas (8) aún no existen: los hospedadores se alimentan a mano
+  (la demo lo demuestra); cuando existan, se llaman por API pública.
+
+## Documentación
+
+- `docs/MOTOR.md` — dos mundos: sockets de Unreal/attach de Unity ×
+  hardpoints a mano de los juegos de coches de la era y slots por bitmask
+  de los RPGs; fusion, descartes y coste declarado.
+- `ESTADO.md` — unidades cerradas con evidencia y siguiente paso.
