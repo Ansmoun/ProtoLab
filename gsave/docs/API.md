@@ -97,6 +97,8 @@ GSvResult GSv_RegisterMigration(const char* nombre, uint16_t desdeVersion,
 - Lectura/escritura del migrador: `GSv_ReadU8/U16/U32/U64/F64/Str/Bytes`
   y `GSv_WriteU8/U16/U32/U64/F64/Str/Bytes` + `GSv_WriterCreate/Data/Free`.
   Toda lectura verifica límites: un migrador no puede leer de más.
+- `GSv_Crc32` está expuesto: el oráculo y los consumidores verifican
+  integridad sin reimplementar el CRC32 IEEE 0xEDB88320.
 - Si no hay migrador para una versión intermedia, el bloque queda tal cual
   (migrable más tarde), nunca se descarta.
 
