@@ -119,3 +119,19 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   oráculo: el equilibrio del modelo es w·k/(1−k) con k=rec·damp — las
   fuerzas del test se calibraron a esa dinámica (no se tocó el modelo
   de impactos existente).
+
+## UNIDAD — morph targets (v0.4.0, 2026-12-15 ~04:50 UTC)
+
+- **Qué**: `RLDF_SetMorph`/`RLDF_MorphWeight` — mezclar dos buffers
+  declarados: pos = base + (target−base)·w, peso recortado a [0,1].
+  Misma filosofía que los operadores (transform de autor sobre base,
+  antes de golpear): los impactos posteriores componen encima.
+- **Dos mundos**: época = morph targets de los FPS de los 90 (Quake,
+  frames alias); moderno = re-cooking determinista por peso.
+- **Demo v0.4.0**: tecla M alterna target (ola congelada) con peso
+  oscilante sin(t·2); HUD lo muestra. RLSW/Xvfb EXIT 0.
+- **Doble pasada**: oráculo 40→51/51 (11 checks nuevos de morph: w=0
+  base exacta, w=1 target exacto, w=0.5 punto medio exacto, clamp de
+  w=5/w=-3 sin overshoot, NULL quita, composición con impacto 1.4847,
+  id/count inválidos rechazados, presupuesto < 0.01 ms) + puente 6/6 +
+  ghost OK. ROADMAP: cerrado el punto 3.

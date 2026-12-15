@@ -21,7 +21,7 @@
 #include <string.h>
 #include <math.h>
 
-#define DEMO_VERSION "deform v0.3.0"
+#define DEMO_VERSION "deform v0.4.0"
 #define GW 40
 #define GH 40
 
@@ -80,6 +80,7 @@ int main(int argc, char **argv)
     const char *matNames[3] = { "METAL", "GOMA", "PLASTILINA" };
     int matSel = 0;
     int opSel = 0;   /* 0 none, 1 bend, 2 twist, 3 wave */
+    int morphOn = 0;
     int windOn = 0;
     float lastHit[3] = { 0, 0, 0 };
     float markT = 0.0f;
@@ -138,6 +139,24 @@ int main(int argc, char **argv)
             if (windOn) RLDF_SetWind(wdir, 200.0f, 3.0f);
             else        RLDF_SetWind(0, 0.0f, 0.0f);
         }
+        // morph: M alterna target (ola congelada) con peso oscilante
+        if (IsKeyPressed(KEY_M)) {
+            morphOn = !morphOn;
+            if (morphOn) {
+                static float target[GW*GH][3];
+                for (int i = 0; i < GW*GH; i++) {
+                    int gx = i % GW, gz = i / GW;
+                    target[i][0] = verts[i][0];
+                    target[i][1] = 0.8f * sinf((float)gx * 0.3f);
+                    target[i][2] = verts[i][2];
+                }
+                RLDF_SetMorph(plate, &target[0][0], GW*GH);
+            } else {
+                RLDF_SetMorph(plate, 0, GW*GH);
+            }
+        }
+        if (morphOn) RLDF_MorphWeight(plate,
+            0.5f + 0.5f * sinf((float)frame * GetFrameTime() * 2.0f));
         if (IsKeyPressed(KEY_F2)) RLDF_SetQuality(0);
         if (IsKeyPressed(KEY_F3)) RLDF_SetQuality(2);
         if (IsKeyPressed(KEY_F4)) RLDF_SetQuality(3);
@@ -195,10 +214,10 @@ int main(int argc, char **argv)
         RLDF_GetVertices(plate, &cnt);
         const char *opName = opSel == 1 ? "BEND" : opSel == 2 ? "TWIST"
                            : opSel == 3 ? "WAVE" : "NINGUNO";
-        DrawText(TextFormat("material: %s   op: %s (C)   viento: %s   verts: %d   calidad: %d   hundimiento: %.3f",
-                 matNames[matSel], opName, windOn ? "ON" : "calma", cnt, 3, RLDF_MaxDisplacement(plate)),
+        DrawText(TextFormat("material: %s   op: %s (C)   viento: %s   morph: %s   verts: %d   calidad: %d   hundimiento: %.3f",
+                 matNames[matSel], opName, windOn ? "ON" : "calma", morphOn ? "M" : "-", cnt, 3, RLDF_MaxDisplacement(plate)),
                  12, 12, 18, (Color){ 200, 220, 255, 255 });
-        DrawText("CLIC impacto   1/2/3 material   C operador   V viento   ESPACIO aplastar   R restaurar",
+        DrawText("CLIC impacto   1/2/3 material   C operador   V viento   M morph   ESPACIO aplastar   R restaurar",
                  12, 34, 16, (Color){ 150, 160, 190, 255 });
         RLTO_Draw();
         EndDrawing();

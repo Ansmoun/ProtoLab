@@ -59,6 +59,12 @@ void RLDF_SetOperator(int meshId, const RLDF_OpCfg *cfg);
  * buffer elastico: la goma forma sag de equilibrio y al cortar VUELVE.
  * dir NULL o strength 0 = calma. Init deja calma y fase a cero. */
 void RLDF_SetWind(const float dir[3], float strength, float gustFreq);
+
+/* Morph targets (v0.4.0): pos = base + (target-base)*w; w se recorta a
+ * [0,1]. NULL/count mal = quitar el target (vuelve la base). Los
+ * impactos posteriores componen sobre la forma morphada. */
+int  RLDF_SetMorph(int meshId, const float *target, int count);
+void RLDF_MorphWeight(int meshId, float w);
 ```
 Estilizado: aplasta el eje `axis` por `factor` y estira los otros dos por
 `1/√factor` (volumen ≈ constante). Squash & stretch de la época.

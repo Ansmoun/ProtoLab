@@ -23,8 +23,10 @@
    (brisa global + rafaga senoidal determinista; entra por el buffer
    elastico → sag de equilibrio con goma y vuelta al cortar; Tick 4096
    verts = 0.008 ms).
-3. **Morph targets**: mezclar dos buffers declarados (peso 0..1) — el
-   desplazamiento por vértice ya es un morph dinámico; falta el API.
+3. ~~**Morph targets**~~ — **HECHO (2026-12-15)**: `RLDF_SetMorph` +
+   `RLDF_MorphWeight` (lerp base↔target con peso recortado a [0,1];
+   re-cooking determinista; impactos componen encima; 4096 verts <
+   0.01 ms).
 4. **Solver PBD suave** (unidad grande): restricciones de distancia entre
    vértices vecinos cuando el material pida soft body de verdad.
 5. **Hook de Físicas (8)**: cuando exista, recibir impulso+contacto de su

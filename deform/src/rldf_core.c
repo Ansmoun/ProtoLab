@@ -31,6 +31,9 @@ typedef struct RLDF_Mesh {
     float    base[RLDF_MAX_VERTS][3];    /* posiciones originales   */
     float    pos[RLDF_MAX_VERTS][3];     /* posiciones deformadas   */
     float    elastic[RLDF_MAX_VERTS][3]; /* parte que vuelve        */
+    float    morph[RLDF_MAX_VERTS][3];   /* target B (si hay)       */
+    int      hasMorph;
+    float    morphW;
     RLDF_Material mat;
 } RLDF_Mesh;
 
@@ -219,6 +222,43 @@ void RLDF_SetWind(const float dir[3], float strength, float gustFreq) {
     rldf_windGust = gustFreq > 0.0f ? gustFreq : 0.0f;
 }
 
+/* ---------------- morph targets ---------------------------------------- */
+int RLDF_SetMorph(int meshId, const float *target, int count) {
+    if (meshId < 0 || meshId >= rldf_meshCount) return -1;
+    RLDF_Mesh *m = &g_meshes[meshId];
+    if (!target || count != m->vertCount) {
+        m->hasMorph = 0;
+        for (int i = 0; i < m->vertCount; i++) {
+            m->pos[i][0] = m->base[i][0];
+            m->pos[i][1] = m->base[i][1];
+            m->pos[i][2] = m->base[i][2];
+        }
+        return -1;
+    }
+    memcpy(m->morph, target, (size_t)count * 3 * sizeof(float));
+    m->hasMorph = 1;
+    if (m->morphW <= 0.0f) m->morphW = 0.0f;
+    if (m->morphW >= 1.0f) m->morphW = 1.0f;
+    return 0;
+}
+
+void RLDF_MorphWeight(int meshId, float w) {
+    if (meshId < 0 || meshId >= rldf_meshCount) return;
+    RLDF_Mesh *m = &g_meshes[meshId];
+    m->morphW = w;
+    if (m->morphW < 0.0f) m->morphW = 0.0f;
+    if (m->morphW > 1.0f) m->morphW = 1.0f;
+    if (!m->hasMorph) return;
+    for (int i = 0; i < m->vertCount; i++) {
+        m->pos[i][0] = m->base[i][0]
+                     + (m->morph[i][0] - m->base[i][0]) * m->morphW;
+        m->pos[i][1] = m->base[i][1]
+                     + (m->morph[i][1] - m->base[i][1]) * m->morphW;
+        m->pos[i][2] = m->base[i][2]
+                     + (m->morph[i][2] - m->base[i][2]) * m->morphW;
+    }
+}
+
 /* ---------------- tick: la parte elastica vuelve ------------------- */
 void RLDF_Tick(float dt) {
     if (dt <= 0) return;
@@ -300,6 +340,8 @@ void     RLDF_Impact(int id, const float p[3], const float d[3], float s, float 
 void     RLDF_Squash(int id, int ax, float f) { (void)id;(void)ax;(void)f; }
 void     RLDF_SetOperator(int id, const RLDF_OpCfg *c) { (void)id;(void)c; }
 void     RLDF_SetWind(const float dir[3], float st, float gf) { (void)dir;(void)st;(void)gf; }
+int      RLDF_SetMorph(int id, const float *t, int c) { (void)id;(void)t;(void)c; return -1; }
+void     RLDF_MorphWeight(int id, float w) { (void)id;(void)w; }
 void     RLDF_Tick(float dt) { (void)dt; }
 const float *RLDF_GetVertices(int id, int *c) { (void)id; if(c)*c=0; return 0; }
 float    RLDF_MaxDisplacement(int id) { (void)id; return 0.0f; }

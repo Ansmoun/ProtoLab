@@ -108,6 +108,17 @@ typedef struct RLDF_OpCfg {
 
 void     RLDF_SetOperator(int meshId, const RLDF_OpCfg *cfg);
 
+/* ---- morph targets --------------------------------------------------- */
+/* Mezclar dos buffers declarados: pos = base + (target-base)*w.
+ * Epoca: los morph targets de los FPS de los 90 (Quake: alias frames).
+ * Moderno: el peso por mesh con re-cooking determinista (misma filosofia
+ * que los operadores: transform de autor sobre base, se pone ANTES de
+ * golpear; los impactos posteriores componen encima). w=0 = base
+ * exacta, w=1 = target exacto. weight fuera de [0,1] se recorta.
+ * NULL = quitar el target (vuelve la base). */
+int      RLDF_SetMorph(int meshId, const float *target, int count);
+void     RLDF_MorphWeight(int meshId, float w);
+
 /* ---- tick ---------------------------------------------------------- */
 void     RLDF_Tick(float dt);      /* recuperacion elastica + damping */
 

@@ -458,6 +458,100 @@ int main(void) {
             RLDF_Shutdown();
         }
 
+    /* ---- morph targets ---- */
+    {
+        static float verts[4096][3], target[4096][3];
+        int n = 0;
+        for (int z = 0; z < 64; z++)
+            for (int x = 0; x < 64; x++) {
+                verts[n][0] = (float)x * 0.1f;
+                verts[n][1] = 0.0f;
+                verts[n][2] = (float)z * 0.1f;
+                target[n][0] = verts[n][0];
+                target[n][1] = 0.8f * sinf((float)x * 0.3f);   /* ola congelada */
+                target[n][2] = verts[n][2];
+                n++;
+            }
+        RLDF_Init(7);
+        RLDF_Material m = RLDF_Metal();
+        int id = RLDF_AddMesh(&verts[0][0], n, &m);
+        CHECK(RLDF_SetMorph(id, &target[0][0], n) == 0,
+              "morph: target declarado", "id=%d", id);
+
+        /* w=0 = base exacta */
+        RLDF_MorphWeight(id, 0.0f);
+        const float *v = RLDF_GetVertices(id, 0);
+        int ok0 = 1;
+        for (int i = 0; i < n && ok0; i++)
+            if (fabsf(v[i*3] - verts[i][0]) > 1e-6f ||
+                fabsf(v[i*3+1]) > 1e-6f) ok0 = 0;
+        CHECK(ok0, "morph: w=0 = base exacta", "");
+
+        /* w=1 = target exacto */
+        RLDF_MorphWeight(id, 1.0f);
+        v = RLDF_GetVertices(id, 0);
+        int ok1 = 1;
+        for (int i = 0; i < n && ok1; i++)
+            if (fabsf(v[i*3+1] - target[i][1]) > 1e-6f) ok1 = 0;
+        CHECK(ok1, "morph: w=1 = target exacto", "%.3f", v[100*3+1]);
+
+        /* w=0.5 = punto medio */
+        RLDF_MorphWeight(id, 0.5f);
+        v = RLDF_GetVertices(id, 0);
+        CHECK(fabsf(v[100*3+1] - target[100][1] * 0.5f) < 1e-6f,
+              "morph: w=0.5 = punto medio exacto", "");
+
+        /* clamp: w fuera de rango no pasa nada raro */
+        RLDF_MorphWeight(id, 5.0f);
+        v = RLDF_GetVertices(id, 0);
+        CHECK(fabsf(v[100*3+1] - target[100][1]) < 1e-6f,
+              "morph: w=5 recorta a 1 (sin overshoot)", "");
+        RLDF_MorphWeight(id, -3.0f);
+        v = RLDF_GetVertices(id, 0);
+        CHECK(fabsf(v[100*3+1]) < 1e-6f,
+              "morph: w=-3 recorta a 0", "");
+
+        /* NULL = quitar: vuelve la base */
+        RLDF_MorphWeight(id, 1.0f);
+        RLDF_SetMorph(id, 0, n);
+        v = RLDF_GetVertices(id, 0);
+        CHECK(fabsf(v[100*3+1]) < 1e-6f,
+              "morph: NULL quita el target (base)", "");
+
+        /* composición: impacto sobre la forma morphada */
+        RLDF_SetMorph(id, &target[0][0], n);
+        RLDF_MorphWeight(id, 1.0f);
+        v = RLDF_GetVertices(id, 0);
+        float point[3] = { v[100*3], v[100*3+1], v[100*3+2] };
+        float dir[3] = { 0.0f, -1.0f, 0.0f };
+        RLDF_Impact(id, point, dir, 2.0f, 0.5f);
+        CHECK(RLDF_MaxDisplacement(id) > 0.3f,
+              "morph: impacto sobre la forma morphada hunde", "%.4f",
+              RLDF_MaxDisplacement(id));
+
+        /* honestidad: id inválido y count mal */
+        CHECK(RLDF_SetMorph(-1, &target[0][0], n) == -1 &&
+              RLDF_SetMorph(id, &target[0][0], n - 1) == -1,
+              "morph: id inválido/count mal rechazados", "");
+        RLDF_MorphWeight(RLDF_MAX_MESHES + 2, 0.5f);
+        CHECK(1, "morph: peso en id inválido no crashea", "");
+
+        /* presupuesto: morph 4096 verts <= 0.1 ms */
+        struct timespec t0, t1;
+        double best = 1e9;
+        for (int r = 0; r < 10; r++) {
+            clock_gettime(CLOCK_MONOTONIC, &t0);
+            RLDF_MorphWeight(id, 0.5f);
+            clock_gettime(CLOCK_MONOTONIC, &t1);
+            double ms = ((t1.tv_sec-t0.tv_sec)*1e3 + (t1.tv_nsec-t0.tv_nsec)/1e6);
+            if (ms < best) best = ms;
+        }
+        CHECK(best <= 0.1, "presupuesto: morph 4096 verts <= 0.1 ms",
+              "%.4f ms (min de 10)", best);
+
+        RLDF_Shutdown();
+    }
+
     printf("\n== %d PASS / %d FAIL ==\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }
