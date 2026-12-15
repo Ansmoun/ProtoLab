@@ -257,6 +257,12 @@ void RL3D_AddShadowModel(Model model, Vector3 pos)
 static unsigned char *stLevel, *stR, *stG, *stB;
 static int staticsBaked;
 
+// FASE 5.3: horneado por luz — plano L/R/G/B de CADA estatica, para re-bake
+// incremental: mover una luz no re-hornea las demas (O(1) luces tocadas).
+static unsigned char *stOne[RL_MAX_LIGHTS][4];
+static int giBaked, aoBaked; // capas extra ya aplicadas sobre la horneada
+static float giStrength, aoStrength;
+
 // paredes que reciben luz: mismo charco que el suelo, en el plano del muro
 typedef struct {
     Vector3 a, b, dir, n; // base, direccion unitaria y normal (lado iluminado)
@@ -334,7 +340,14 @@ void RL3D_Init(float ax, float az, float bx, float bz, int cells, Color amb)
     stR = (unsigned char *)calloc(gw * gh, 1);
     stG = (unsigned char *)calloc(gw * gh, 1);
     stB = (unsigned char *)calloc(gw * gh, 1);
+    for (int i = 0; i < RL_MAX_LIGHTS; i++) { // planes por luz ya no valen
+        for (int k = 0; k < 4; k++) { free(stOne[i][k]); stOne[i][k] = 0; }
+    }
     staticsBaked = 0;
+    giBaked = 0;
+    aoBaked = 0;
+    giStrength = 0.0f;
+    aoStrength = 0.0f;
     lightsTicked = 0;
     nShadows = 0;
     nWalls = 0;
@@ -369,6 +382,12 @@ void RL3D_Shutdown(void)
     bloomA = bloomB = 0;
     shadowF = 0;
     stLevel = stR = stG = stB = 0;
+    for (int i = 0; i < RL_MAX_LIGHTS; i++) { // FASE 5.3: planes por luz
+        for (int k = 0; k < 4; k++) { free(stOne[i][k]); stOne[i][k] = 0; }
+    }
+    staticsBaked = 0;
+    giBaked = 0;
+    aoBaked = 0;
     pool.id = 0;
     grad.id = 0;
 }
@@ -559,49 +578,101 @@ void RL3D_SetStatic(int id, bool on)
     if (l) { l->isStatic = on; lightsDirty++; }
 }
 
-void RL3D_BakeStatics(void)
+// FASE 5.3: hornea UNA luz estatica en sus propios planos stOne[li] (la
+// rejilla del suelo hace de scratch y queda limpia al salir).
+static void bake_one(int li)
 {
     int n = gw * gh;
-    // la rejilla del suelo hace de scratch: se limpia, se hornea, se copia
-    memset(grid.level, 0, n);
+    RLLight *l = &lights[li];
+    if (!stOne[li][0]) {
+        for (int k = 0; k < 4; k++)
+            stOne[li][k] = (unsigned char *)calloc(n, 1);
+    }
+    for (int k = 0; k < 4; k++) memset(stOne[li][k], 0, n);
+    memset(grid.level, 0, n); // scratch limpio
     memset(grid.cr, 0, n);
     memset(grid.cg, 0, n);
     memset(grid.cb, 0, n);
-    memset(stLevel, 0, n);
-    memset(stR, 0, n);
-    memset(stG, 0, n);
-    memset(stB, 0, n);
 
-    for (int i = 0; i < RL_MAX_LIGHTS; i++) {
-        RLLight *l = &lights[i];
-        if (!l->active || !l->isStatic) continue;
-        RLC_SplatInfo si = {
-            .cx = (l->x - minX) / cellSize - 0.5f,
-            .cy = (l->z - minZ) / cellSize - 0.5f,
-            .r = l->radius / cellSize,
-            .dy = l->y / cellSize,
-            .type = l->type, .dirx = l->dirx, .diry = l->diry, .cosAp = cosf(l->aperture),
-            .color = l->color, .intensity = l->intensity, // horneado neutro: sin estilo ni flicker
-            .ignoreOcc = !l->blocked, .selfR = l->selfR / cellSize,
-            .lid = -1, // horneado: fuera de la cache de visibilidad
-        };
-        if (l->type == RL_LIGHT_AREA) { // FASE 3: hornear la banda entera
-            si.area = 1;
-            si.ex = (l->ex - minX) / cellSize - 0.5f;
-            si.ey = (l->ez - minZ) / cellSize - 0.5f;
-        }
-        RLC_Splat(&grid, &si);
+    RLC_SplatInfo si = {
+        .cx = (l->x - minX) / cellSize - 0.5f,
+        .cy = (l->z - minZ) / cellSize - 0.5f,
+        .r = l->radius / cellSize,
+        .dy = l->y / cellSize,
+        .type = l->type, .dirx = l->dirx, .diry = l->diry, .cosAp = cosf(l->aperture),
+        .color = l->color, .intensity = l->intensity, // horneado neutro: sin estilo ni flicker
+        .ignoreOcc = !l->blocked, .selfR = l->selfR / cellSize,
+        .lid = -1, // horneado: fuera de la cache de visibilidad
+    };
+    if (l->type == RL_LIGHT_AREA) { // FASE 3: hornear la banda entera
+        si.area = 1;
+        si.ex = (l->ex - minX) / cellSize - 0.5f;
+        si.ey = (l->ez - minZ) / cellSize - 0.5f;
     }
-    memcpy(stLevel, grid.level, n);
-    memcpy(stR, grid.cr, n);
-    memcpy(stG, grid.cg, n);
-    memcpy(stB, grid.cb, n);
+    RLC_Splat(&grid, &si);
+
+    memcpy(stOne[li][0], grid.level, n);
+    memcpy(stOne[li][1], grid.cr, n);
+    memcpy(stOne[li][2], grid.cg, n);
+    memcpy(stOne[li][3], grid.cb, n);
     memset(grid.level, 0, n); // deja el scratch limpio para el frame en curso
     memset(grid.cr, 0, n);
     memset(grid.cg, 0, n);
     memset(grid.cb, 0, n);
-    staticsBaked = 1;
+}
 
+// FASE 5.3: fusiona los planes por luz en la base horneada. La suma con techo
+// es asociativa: el resultado es pixel-identico al bake secuencial antiguo.
+static void merge_statics(void)
+{
+    int n = gw * gh;
+    memset(stLevel, 0, n);
+    memset(stR, 0, n);
+    memset(stG, 0, n);
+    memset(stB, 0, n);
+    for (int i = 0; i < RL_MAX_LIGHTS; i++) {
+        if (!stOne[i][0] || !lights[i].active || !lights[i].isStatic) continue;
+        for (int c = 0; c < n; c++) {
+            int v = stLevel[c] + stOne[i][0][c];
+            stLevel[c] = (unsigned char)((v > 255) ? 255 : v);
+            v = stR[c] + stOne[i][1][c];
+            stR[c] = (unsigned char)((v > 255) ? 255 : v);
+            v = stG[c] + stOne[i][2][c];
+            stG[c] = (unsigned char)((v > 255) ? 255 : v);
+            v = stB[c] + stOne[i][3][c];
+            stB[c] = (unsigned char)((v > 255) ? 255 : v);
+        }
+    }
+    staticsBaked = 1;
+}
+
+// FASE 5.3: re-aplica las capas extra (AO, GI) tras un merge, si estaban.
+static void rebake_layers(void)
+{
+    if (aoBaked) RL3D_BakeAO(aoStrength);
+    if (giBaked) RL3D_BakeGI(giStrength);
+}
+
+void RL3D_BakeStatics(void)
+{
+    for (int i = 0; i < RL_MAX_LIGHTS; i++) {
+        if (lights[i].active && lights[i].isStatic) bake_one(i);
+    }
+    merge_statics();
+
+    for (int wi = 0; wi < nWalls; wi++) wall_bake_statics(&walls[wi]);
+}
+
+// FASE 5.3: re-hornea UNA luz estatica que se movio o cambio: barato (una
+// luz), pixel-identico a un rebake completo, y re-aplica AO/GI si habia.
+void RL3D_RebakeStatic(int id)
+{
+    RLLight *l = RL3D_Get(id);
+    if (!l || !staticsBaked) return;
+    if (!l->active || !l->isStatic) return;
+    bake_one(id);
+    merge_statics();
+    rebake_layers();
     for (int wi = 0; wi < nWalls; wi++) wall_bake_statics(&walls[wi]);
 }
 
@@ -611,6 +682,8 @@ void RL3D_BakeAO(float strength)
 {
     if (!stLevel || strength <= 0.0f) return;
     if (strength > 1.0f) strength = 1.0f;
+    aoBaked = 1; // FASE 5.3: re-aplicable tras un RebakeStatic
+    aoStrength = strength;
     float aoR = 1.5f; // radio de oclusion de contacto, en unidades de mundo
     int aoCells = (int)(aoR / cellSize);
     if (aoCells < 1) aoCells = 1;
@@ -698,6 +771,8 @@ void RL3D_BakeGI(float strength)
 {
     if (!staticsBaked || strength <= 0.0f) return;
     if (strength > 1.0f) strength = 1.0f;
+    giBaked = 1; // FASE 5.3: re-aplicable tras un RebakeStatic
+    giStrength = strength;
     int n = gw * gh;
     float rCells = 2.0f / cellSize; // alcance del rebote: 2 unidades
     if (rCells < 2.0f) rCells = 2.0f;

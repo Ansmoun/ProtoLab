@@ -477,6 +477,7 @@ int neon = RL3D_AddAreaLight((Vector3){-6,3.7f,-5.5f}, (Vector3){6,3.7f,-5.5f},
 void RL3D_SetVertexOcclusion(bool on);       // F9 en la demo (defecto OFF)
 void RL3D_BakeAO(float strength);            // load-time, coste 0/frame
 void RL3D_BakeGI(float strength);            // FASE 5: 1 rebote, coste 0/frame
+void RL3D_RebakeStatic(int id);              // FASE 5.3: re-hornea UNA estática
 unsigned char RL3D_DebugShadowCell(int gx, int gz); // SOLO verificacion
 unsigned char RL3D_DebugStaticCell(int gx, int gz); // SOLO verificacion
 ```
@@ -509,6 +510,10 @@ unsigned char RL3D_DebugStaticCell(int gx, int gz); // SOLO verificacion
   posición fija se calcula UNA vez y se reutiliza por memcpy (flicker que
   solo encoge el radio también reutiliza). El coste de tener sombras reales
   en el campo quedó medido en +0.12 ms/frame (MOTOR.md 5l).
+- **Re-bake incremental (FASE 5.3):** `RL3D_Move(id, pos)` +
+  `RL3D_RebakeStatic(id)` re-hornea SOLO esa estática (sus planos propios +
+  merge; re-aplica AO/GI si estaban horneadas). Pixel-idéntico al bake
+  completo; el coste de edición es por luz tocada, no por mapa.
 
 ## 4. Recetas rápidas
 

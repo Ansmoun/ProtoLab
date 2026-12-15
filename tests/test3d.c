@@ -409,6 +409,69 @@ static void test_sample_field(void)
     RL3D_Shutdown();
 }
 
+static void test_rebake_static(void)
+{
+    printf("fase 5.3: re-bake incremental por luz (RL3D_RebakeStatic):\n");
+    RL3D_ClearLights();
+    RL3D_SetLightBudget(RL_MAX_LIGHTS, 0);
+    RL3D_Init(-8, -8, 8, 8, 64, (Color){ 0, 0, 0, 255 });
+
+    // dos estaticas separadas: A al oeste (-4,0), B al este (+4,0)
+    int a = RL3D_AddLight((Vector3){ -4, 2, 0 }, 6.0f,
+                          (Color){ 255, 255, 255, 255 }, 1.0f);
+    int b = RL3D_AddLight((Vector3){ 4, 2, 0 }, 6.0f,
+                          (Color){ 255, 255, 255, 255 }, 1.0f);
+    RL3D_SetStatic(a, true);
+    RL3D_SetStatic(b, true);
+    RL3D_BakeStatics();
+
+    int gxOld = (int)((4.0f + 8.0f) / 0.25f);  // celda vieja de B (gx=48)
+    int gxNew = (int)((-7.0f + 8.0f) / 0.25f); // destino nuevo (gx=4, esquina)
+    int gzNew = (int)((-7.0f + 8.0f) / 0.25f);
+    unsigned char baseOld = RL3D_DebugStaticCell(gxOld, 32);
+    unsigned char baseNew = RL3D_DebugStaticCell(gxNew, gzNew);
+    unsigned char baseMid = RL3D_DebugStaticCell(32, 32);
+    CHECK(baseOld > 100, "B horneada en su celda original");
+    CHECK(baseNew < 10, "destino sin luz antes del rebake");
+
+    // mover B a la esquina noroeste y re-hornear SOLO B
+    RL3D_Move(b, (Vector3){ -7.0f, 2.0f, -7.0f });
+    RL3D_RebakeStatic(b);
+    unsigned char postOld = RL3D_DebugStaticCell(gxOld, 32);
+    unsigned char postNew = RL3D_DebugStaticCell(gxNew, gzNew);
+    unsigned char postMid = RL3D_DebugStaticCell(32, 32);
+    CHECK(postOld < 10, "la celda vieja de B cae (su plano se movio)");
+    CHECK(postNew > 100, "la celda nueva de B recibe su luz");
+    CHECK(postMid < baseMid, "el centro pierde la luz de B al alejarse");
+
+    // pixel-identico a un rebake completo desde cero
+    RL3D_BakeStatics();
+    CHECK(RL3D_DebugStaticCell(gxOld, 32) == postOld,
+          "rebake completo coincide (celda vieja)");
+    CHECK(RL3D_DebugStaticCell(gxNew, gzNew) == postNew,
+          "rebake completo coincide (celda nueva)");
+    CHECK(RL3D_DebugStaticCell(32, 32) == postMid,
+          "rebake completo coincide (solape)");
+
+    // con AO sobre la base: el rebake de A re-aplica la capa, y el resultado
+    // es pixel-identico al pipeline completo (bake + AO)
+    RL3D_AddWall((Vector3){ -8, 0, 4 }, (Vector3){ 8, 0, 4 }, 3.0f);
+    RL3D_BakeAO(1.0f);
+    unsigned char aoCell = RL3D_DebugStaticCell(32, 47);
+    CHECK(aoCell < postMid, "AO aplicada sobre la base re-horneada");
+
+    RL3D_Move(a, (Vector3){ -2.0f, 2.0f, 0.0f });
+    RL3D_RebakeStatic(a);
+    unsigned char aoCell2 = RL3D_DebugStaticCell(32, 47);
+    RL3D_BakeStatics();
+    RL3D_BakeAO(1.0f);
+    CHECK(aoCell2 == RL3D_DebugStaticCell(32, 47),
+          "rebake incremental + AO = pipeline completo (pixel-identico)");
+
+    RL3D_ClearLights();
+    RL3D_Shutdown();
+}
+
 int main(void)
 {
     printf("rlight3d: prueba sin ventana\n");
@@ -422,6 +485,7 @@ int main(void)
     test_bake_ao();
     test_bake_gi();
     test_sample_field();
+    test_rebake_static();
     if (fallos) { printf("\n%d fallos\n", fallos); return 1; }
     printf("\ntodo ok\n");
     return 0;

@@ -151,12 +151,13 @@ ya existen.
 
 ## FASE 5 — Iluminación global horneada
 
-> Items 1 y 2 **COMPLETOS en v0.12.0** (`RL3D_BakeGI`: cada celda iluminada
-> de la horneada re-emite una fracción a sus vecinas REUSANDO el splat con
-> su LOS — el rebote respeta oclusores y transporta COLOR; todo en
+> Items 1, 2 y 3 **COMPLETOS en v0.12.0/v0.14.0** (`RL3D_BakeGI`: cada celda
+> iluminada de la horneada re-emite una fracción a sus vecinas REUSANDO el
+> splat con su LOS — el rebote respeta oclusores y transporta COLOR; todo en
 > load-time, el frame no cambia ni un ms — verificado base=0.04 ms).
 > Aceptación medida: codo en L recibe luz sin ruta directa (0 → 11).
-> Item 3 (re-bake incremental por luz) queda pendiente.
+> Item 3 (re-bake incremental): `RL3D_RebakeStatic(id)` — planes por luz,
+> mover una estática re-hornea SOLO su trozo; pixel-idéntico al bake completo.
 
 **Objetivo de optimización: GI barata por construcción — todo en load-time,
 cero por frame.** La radiosity de manual (Quake) es la única GI cuyo coste
@@ -171,8 +172,11 @@ en runtime es literalmente nulo: se hornea.
 2. **Color bleeding horneado** en la misma iteración (el rebote transporta
    color: la pared roja tiñe el suelo): mismo pase, mismo coste.
 3. **Re-bake incremental.** Aporte por luz guardado separado en load-time y
-   fusionado por max(): cambiar una estática re-hornea SOLO su trozo, no el
+   fusionado con techo: cambiar una estática re-hornea SOLO su trozo, no el
    nivel. El coste de edición se paga por luz tocada, no por mapa.
+   *COMPLETO en v0.14.0: planos L/R/G/B por luz (`stOne`), `bake_one` +
+   `merge_statics` (suma con techo, asociativa — pixel-idéntica al bake
+   secuencial), `RL3D_RebakeStatic(id)` re-aplica AO/GI si estaban horneadas.*
 
 ## FASE 6 — v1.0 del módulo
 

@@ -141,6 +141,14 @@ void RL3D_Detach(int id);
 void RL3D_SetStatic(int id, bool on);
 void RL3D_BakeStatics(void);
 
+// FASE 5.3: re-bake incremental. El aporte de cada estatica vive en SU
+// plano (reservado UNA vez en SetStatic) y la fusion es la SUMA de planos =
+// identica al bake completo (pixel-identico). Mover o cambiar una estatica
+// re-hornea SOLO su trozo: RL3D_Move(id) + RL3D_RebakeStatic(id) — el coste
+// de edicion se paga por luz tocada, no por mapa (load-time). Re-aplica
+// GI/AO si ya estaban horneadas.
+void RL3D_RebakeStatic(int id);
+
 // FASE 4: AO horneada (coste CERO por frame). Sombras de contacto de las
 // esquinas interiores: se calcula UNA vez en load-time contra la geometria
 // estatica (muros de AddWall + columnas de CarveColumn) y se multiplica en

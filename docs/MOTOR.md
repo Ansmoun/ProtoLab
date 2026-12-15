@@ -409,7 +409,17 @@ pasa por el mismo LOS y respeta los oclusores. Suma aditiva con techo sobre
 stLevel/stR/stG/stB. Cero estructuras dinámicas, un barrido secuencial.
 Aceptación medida (tests): codo en L con LOS directo bloqueado recibe luz
 por rebote (0 → 11); el frame budget NO cambia (base=0.04 ms verificado).
-Pendiente (5.3): re-bake incremental por luz.
+
+## 5n. Re-bake incremental por luz (FASE 5, item 3)
+
+El aporte de CADA estática vive en sus propios planos L/R/G/B (`stOne`,
+reservados lazy en el bake). `BakeStatics` = `bake_one` por luz +
+`merge_statics` (suma con techo — asociativa, pixel-idéntica al bake
+secuencial). `RL3D_RebakeStatic(id)` re-hornea UNA luz movida o cambiada:
+memset de SUS planos, un splat, merge y re-aplicación de las capas AO/GI si
+estaban horneadas (`giBaked/aoBaked` guardan su fuerza). El coste de edición
+se paga por luz tocada, no por mapa. Verificado: rebake incremental ==
+pipeline completo, pixel-idéntico (con y sin AO).
 
 ## 6. Presupuesto de coste (objetivo: muy muy ligero)
 
