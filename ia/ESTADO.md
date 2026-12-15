@@ -55,3 +55,7 @@ de Telemetría). Módulo iniciado: ~03:15 UTC 2026-12-15.
 ## Bloqueos
 
 - Ninguno. (Físicas/mundo no existe: diseñado sin él, hook documentado.)
+
+## Verificación doble (sesión 2026-12-15)
+- Pasada 1: oráculo re-ejecutado en verde (ver números arriba).
+- Pasada 2: API de `src/*.h` cotejada contra `docs/API.md` — sin lagunas.

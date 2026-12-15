@@ -73,6 +73,8 @@ RLIA_DrawAgent2D(id, &dc);                // un agente (triángulo orientado)
 RLIA_DrawAll2D(&dc);                      // todos
 ```
 Colores por estado parametrizables (`colIdle/colWander/colSeek/colFlee`).
+Helper público: `Color RLIA_StateColor(RLIA_DrawCfg *c, RLIA_State s)` —
+color del estado, el mismo que usan los draws (útil para HUD propio).
 
 ## Contrato
 

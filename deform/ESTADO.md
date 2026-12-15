@@ -57,3 +57,7 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 ## Bloqueos
 
 - Ninguno. (Físicas no existe: impacto como dato, hook documentado.)
+
+## Verificación doble (sesión 2026-12-15)
+- Pasada 1: oráculo re-ejecutado en verde (ver números arriba).
+- Pasada 2: API de `src/*.h` cotejada contra `docs/API.md` — sin lagunas.

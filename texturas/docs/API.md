@@ -66,6 +66,10 @@ rotado del decal y mapea la textura de extremo a extremo, sin rechazar
 muestras. No toca el canal alfa del lienzo. Presupuesto verificado:
 16 decals sobre 128×128 = 0.04558 ms.
 
+| Función | Descripción |
+|---|---|
+| `int RLTX_DecalCount(void)` | Decales activos en la bandeja. |
+
 ## Capa de dibujo (`src/rltx_raylib.h`)
 
 ```c
