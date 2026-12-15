@@ -1,0 +1,54 @@
+# ESTADO — ProtoLab/camera (modulo 3)
+
+- Sesión ALFA 2026-12-15 (inicio 02:51 UTC). Módulos anteriores cerrados:
+  Telemetría (14) · Audio (16) · Post-proceso (18).
+- v0.1.0 — UNIDAD 1 verde: núcleo de decisión de cámara.
+  - `src/rlc.h` API pública: tomas 2D/3D (`RLC_MAX_SHOTS` 16), corte seco vs
+    **blend con smoothstep** parametrizado en segundos, **shake por trauma²**
+    con decaimiento lineal y offset/rotación máximos declarados, **handheld**
+    por toma (amplitud + frecuencia), lectura de la transformada final
+    (Get2D/Get3D), compile-out `-DRLC_DISABLED` (sección ghost incluida).
+  - `src/rlc_core.c`: matemática pura, sin raylib, sin malloc, determinista
+    (ruido = 3 senos encadenados, la tabla barata de la época; easing =
+    smoothstep t²(3−2t)). docs/MOTOR.md (dos mundos) escrito ANTES de
+    programar, como exige la orden.
+  - `tests/test_core.c`: **38/38 checks en verde** con números exactos.
+    Detectó 2 fallos ANTES del commit (ambos del oráculo, no del núcleo):
+    el test esperaba el final del blend invertido (iba HACIA wide, no hacia
+    close) y el primer `Go` tras `Init` es corte por diseño (no hay toma
+    previa de la que fundir) — decisión documentada en API.md.
+  - **Coste medido: 0.00007 ms/tick con 16 tomas activas + trauma + handheld**
+    (contrato ≤ 0.01 ms; ~140× de margen). Cero malloc.
+- v0.2.0 — UNIDAD 2 verde: capa raylib + demo "el plato".
+  - `src/rlc_raylib.h`: `RLC_Apply2D`/`RLC_Apply3D` vuelcan la transformada
+    final del núcleo a `Camera2D`/`Camera3D` (target/zoom/rotation y
+    position/target/fovy). La capa no decide nada.
+  - `demo/demo.c`: 3 tomas (wide/close-handheld/dutch 12°), corte con 1/2/3,
+    fundido de 1 s con B, trauma con ESPACIO, handheld con H, WASD mueve la
+    toma activa. **Se mide con Telemetría (14) por su API pública**
+    (scope `camera_tick` + overlay F1; dependencia declarada en README y
+    Makefile — mismo camino que audio y postfx).
+  - Validada contra stub de raylib: compila sin warnings, enlaza, corre y
+    captura (`--shot`); `make test` sigue 38/38; `make ghost` verde.
+- v0.3.0 — UNIDAD 3 verde: docs/API.md (decisiones + errores comunes),
+  docs/ROADMAP.md (4 fases) y este ESTADO. MOTOR.md se entregó en la unidad 0
+  (antes de programar, como manda el método).
+
+## Estado de madurez del módulo (regla de la orden admin)
+
+- Oráculo en verde: **SÍ** (38/38 checks con números exactos + modo fantasma
+  + presupuesto de coste verificado).
+- Parametrización probada: **SÍ** (duración de blend por llamada, decay/
+  offset/rotación del shake, amplitud/frecuencia del handheld por toma,
+  número de tomas — todo con test de números exactos o límite).
+- Doc al día: **SÍ** (MOTOR dos-mundos ANTES del código, API con decisiones
+  y errores comunes, ROADMAP 4 fases, README con dependencia declarada).
+- Demo sólida: **validada contra stub (0 warnings, corre, captura)**; la
+  corrida con GPU/display real queda **BLOQUEADA POR ENTORNO** (sin X11 ni
+  raylib ni sudo en este sandbox; mismo bloqueo que Telemetría/Audio/PostFX).
+  Acción para el COORD/admin: `make demo` en el laboratorio y revisar en
+  movimiento trauma (ESPACIO) y handheld (H).
+
+## Siguiente módulo de la lista ALFA
+
+**Partículas (1)** — según el orden obligatorio (5º de la lista).

@@ -1,0 +1,227 @@
+// rlc_core.c — nucleo de Camara: tomas, blends, trauma y handheld.
+// Sin raylib, sin malloc, determinista (ruido de tablas de seno).
+// Fusion en docs/MOTOR.md (Cinemachine/Unreal x Resident Evil/tablas de la epoca).
+
+#include "rlc.h"
+#include <stdio.h>
+#include <string.h>
+#include <math.h>
+
+#ifndef RLC_DISABLED
+
+static RLC_Shot S[RLC_MAX_SHOTS];
+static int S_n;
+static int S_active, S_prev;
+static float S_blendT, S_blendDur;      // blendT crece hasta blendDur
+static int   S_blending;
+static float S_trauma;
+static float S_shakeDecay, S_shakeMaxOff, S_shakeMaxRot;
+static float S_time;
+// transformada final
+static float F_pos[3], F_target[3], F_fov, F_zoom, F_rotDeg;
+
+// ruido determinista de tablas de seno (la epoca): [-1, 1], coste ~0
+static float rlc_noise(float t)
+{
+    return 0.55f * sinf(t * 1.7f + 1.3f)
+         + 0.35f * sinf(t * 2.9f + 0.6f)
+         + 0.10f * sinf(t * 4.3f + 2.1f);
+}
+
+static float rlc_smooth(float t)   // smoothstep de la época (sin dependencias)
+{
+    if (t < 0.0f) t = 0.0f;
+    if (t > 1.0f) t = 1.0f;
+    return t * t * (3.0f - 2.0f * t);
+}
+
+void RLC_Init(void)
+{
+    memset(S, 0, sizeof S);
+    S_n = 0;
+    S_active = S_prev = -1;
+    S_blendT = S_blendDur = 0.0f;
+    S_blending = 0;
+    S_trauma = 0.0f;
+    S_shakeDecay = 1.0f;
+    S_shakeMaxOff = 10.0f;
+    S_shakeMaxRot = 2.0f;
+    S_time = 0.0f;
+    memset(F_pos, 0, sizeof F_pos);
+    memset(F_target, 0, sizeof F_target);
+    F_fov = 60.0f;
+    F_zoom = 1.0f;
+    F_rotDeg = 0.0f;
+}
+
+void RLC_Shutdown(void) { RLC_Init(); }
+
+static RLC_Shot *rlc_at(int id)
+{
+    if (id < 0 || id >= S_n) return NULL;
+    return &S[id];
+}
+
+int RLC_AddShot2D(const char *name, float x, float y, float zoom, float rotDeg)
+{
+    if (S_n >= RLC_MAX_SHOTS) return -1;
+    RLC_Shot *s = &S[S_n];
+    memset(s, 0, sizeof *s);
+    snprintf(s->name, sizeof s->name, "%s", name ? name : "");
+    s->dim = RLC_DIM_2D;
+    s->pos[0] = x; s->pos[1] = y;
+    s->zoom = zoom > 0.0f ? zoom : 1.0f;
+    s->rotDeg = rotDeg;
+    s->present = 1;
+    return S_n++;
+}
+
+int RLC_AddShot3D(const char *name, const float pos[3], const float target[3], float fov)
+{
+    if (S_n >= RLC_MAX_SHOTS) return -1;
+    RLC_Shot *s = &S[S_n];
+    memset(s, 0, sizeof *s);
+    snprintf(s->name, sizeof s->name, "%s", name ? name : "");
+    s->dim = RLC_DIM_3D;
+    s->pos[0] = pos[0]; s->pos[1] = pos[1]; s->pos[2] = pos[2];
+    s->target[0] = target[0]; s->target[1] = target[1]; s->target[2] = target[2];
+    s->fov = fov;
+    s->zoom = 1.0f;
+    s->present = 1;
+    return S_n++;
+}
+
+void RLC_MoveShot(int id, float x, float y, float z)
+{
+    RLC_Shot *s = rlc_at(id);
+    if (!s) return;
+    s->pos[0] = x; s->pos[1] = y; s->pos[2] = z;
+}
+
+void RLC_SetHandheld(int id, float amp, float freq)
+{
+    RLC_Shot *s = rlc_at(id);
+    if (!s) return;
+    s->hhAmp = amp > 0.0f ? amp : 0.0f;
+    s->hhFreq = freq > 0.0f ? freq : 1.0f;
+}
+
+void RLC_Handheld(int id, int on)
+{
+    RLC_Shot *s = rlc_at(id);
+    if (!s) return;
+    s->hhAmp = on ? (s->hhAmp > 0.0f ? s->hhAmp : 1.0f) : 0.0f;
+}
+
+void RLC_Go(int id, float blendSeconds)
+{
+    RLC_Shot *s = rlc_at(id);
+    if (!s || id == S_active) return;
+    if (S_active < 0 || blendSeconds <= 0.0f) {
+        S_active = id;                 // corte seco (Resident Evil)
+        S_blending = 0;
+        return;
+    }
+    S_prev = S_active;                 // blend Cinemachine
+    S_active = id;
+    S_blendDur = blendSeconds;
+    S_blendT = 0.0f;
+    S_blending = 1;
+}
+
+void RLC_Trauma(float amount)
+{
+    S_trauma += amount;
+    if (S_trauma < 0.0f) S_trauma = 0.0f;
+    if (S_trauma > 1.0f) S_trauma = 1.0f;
+}
+
+void RLC_SetShake(float decayPerSec, float maxOffset, float maxRotDeg)
+{
+    S_shakeDecay = decayPerSec > 0.0f ? decayPerSec : 1.0f;
+    S_shakeMaxOff = maxOffset > 0.0f ? maxOffset : 0.0f;
+    S_shakeMaxRot = maxRotDeg > 0.0f ? maxRotDeg : 0.0f;
+}
+
+static void rlc_copy_shot(const RLC_Shot *s, float *pos, float *tgt, float *fov,
+                          float *zoom, float *rot)
+{
+    pos[0] = s->pos[0]; pos[1] = s->pos[1]; pos[2] = s->pos[2];
+    tgt[0] = s->target[0]; tgt[1] = s->target[1]; tgt[2] = s->target[2];
+    *fov = s->dim == RLC_DIM_3D ? s->fov : 0.0f;
+    *zoom = s->zoom;
+    *rot = s->rotDeg;
+}
+
+void RLC_Tick(float dt)
+{
+    if (dt < 0.0f) dt = 0.0f;
+    S_time += dt;
+
+    // blend activo: interpola prev -> active con smoothstep
+    float e = 1.0f;
+    if (S_blending) {
+        S_blendT += dt;
+        if (S_blendT >= S_blendDur) { S_blending = 0; S_blendT = S_blendDur; }
+        e = rlc_smooth(S_blendT / S_blendDur);
+    }
+    RLC_Shot *a = rlc_at(S_active);
+    if (!a) return;
+    rlc_copy_shot(a, F_pos, F_target, &F_fov, &F_zoom, &F_rotDeg);
+    if (S_blending) {
+        RLC_Shot *p = rlc_at(S_prev);
+        if (p) {
+            float ppos[3], ptgt[3], pfov, pzoom, prot;
+            rlc_copy_shot(p, ppos, ptgt, &pfov, &pzoom, &prot);
+            for (int i = 0; i < 3; i++) {
+                F_pos[i] = ppos[i] + (F_pos[i] - ppos[i]) * e;
+                F_target[i] = ptgt[i] + (F_target[i] - ptgt[i]) * e;
+            }
+            F_fov = pfov + (F_fov - pfov) * e;
+            F_zoom = pzoom + (F_zoom - pzoom) * e;
+            F_rotDeg = prot + (F_rotDeg - prot) * e;
+        }
+    }
+
+    // shake por trauma^2 (Cinemachine): decae lineal con la tasa declarada
+    if (S_trauma > 0.0f) {
+        S_trauma -= dt * S_shakeDecay;
+        if (S_trauma < 0.0f) S_trauma = 0.0f;
+        float amp = S_shakeMaxOff * S_trauma * S_trauma;
+        F_pos[0] += amp * rlc_noise(S_time * 11.0f);
+        F_pos[1] += amp * rlc_noise(S_time * 13.0f + 5.0f);
+        F_rotDeg += S_shakeMaxRot * S_trauma * S_trauma * rlc_noise(S_time * 9.0f + 2.0f);
+        if (a->dim == RLC_DIM_3D) {
+            F_pos[2] += amp * 0.5f * rlc_noise(S_time * 15.0f + 1.0f);
+            F_target[0] += amp * 0.6f * rlc_noise(S_time * 8.0f + 3.0f);
+        }
+    }
+
+    // handheld de la toma activa: ruido de tablas, determinista
+    if (a->hhAmp > 0.0f) {
+        float w = S_time * a->hhFreq;
+        F_pos[0] += a->hhAmp * rlc_noise(w);
+        F_pos[1] += a->hhAmp * 0.7f * rlc_noise(w + 7.0f);
+        F_rotDeg += a->hhAmp * 0.25f * rlc_noise(w + 11.0f);
+    }
+}
+
+void RLC_Get2D(float *x, float *y, float *zoom, float *rotDeg)
+{
+    if (x) *x = F_pos[0];
+    if (y) *y = F_pos[1];
+    if (zoom) *zoom = F_zoom;
+    if (rotDeg) *rotDeg = F_rotDeg;
+}
+
+void RLC_Get3D(float pos[3], float target[3], float *fov)
+{
+    if (pos) { pos[0] = F_pos[0]; pos[1] = F_pos[1]; pos[2] = F_pos[2]; }
+    if (target) { target[0] = F_target[0]; target[1] = F_target[1]; target[2] = F_target[2]; }
+    if (fov) *fov = F_fov;
+}
+
+float RLC_TraumaLevel(void) { return S_trauma; }
+int RLC_ActiveShot(void) { return S_active; }
+
+#endif // RLC_DISABLED
