@@ -9,6 +9,7 @@
  *   5. LOD de esqueleto: NO_FINGERS congela dedos, CORE congela lo accesorio
  *   6. composición: el padre rota y el hijo viaja pegado (pose mundial)
  *   7. coste: Tick de 30 huesos x 2 samplers x 120 keys <= 0.05 ms
+ *   8. .vrm del disco: el lector GLB lo convierte en esqueleto + clip
  *
  * make demo && build/demo_ganim
  */
@@ -20,6 +21,7 @@
 #include <time.h>
 
 #include "ganim.h"
+#include "ganim_glb.h"
 
 static int g_fases_ok;
 static int g_fases_total;
@@ -95,6 +97,70 @@ static void montar_esqueleto(void) {
         if (strcmp(TABLA[i].nombre, "faldon") == 0) rest.pos = v3(0, 0, 0);
         GAN_SetRest(mapa[i], &rest);
     }
+}
+
+/* ---- fase 8: carga de un .vrm real (contenedor GLB) ------------------- */
+/* el demo escribe un .vrm mínimo (nodos con nombres humanoid + una
+ * animación) y el lector lo convierte en esqueleto + clip por API pública */
+static bool escribir_vrm_demo(const char* path) {
+    static const float times[3] = {0, 1, 2};
+    static const float rots[3][4] = {{0, 0, 0, 1},
+                                     {0, 0, 0.70710678f, 0.70710678f},
+                                     {0, 0, 0, 1}};
+    unsigned char bin[64];
+    size_t binLen = 0;
+    memcpy(bin + binLen, times, sizeof times);
+    binLen += sizeof times;
+    memcpy(bin + binLen, rots, sizeof rots);
+    binLen += sizeof rots;
+    const char* json =
+        "{"
+        "\"asset\":{\"version\":\"2.0\"},"
+        "\"nodes\":["
+        "{\"name\":\"hips\",\"children\":[1]},"
+        "{\"name\":\"spine\",\"children\":[2]},"
+        "{\"name\":\"chest\",\"children\":[3]},"
+        "{\"name\":\"rightUpperArm\",\"children\":[4]},"
+        "{\"name\":\"rightHand\"}"
+        "],"
+        "\"animations\":[{"
+        "\"name\":\"saludo_vrm\","
+        "\"samplers\":[{\"input\":0,\"output\":1}],"
+        "\"channels\":[{\"sampler\":0,"
+        "\"target\":{\"node\":4,\"path\":\"rotation\"}}]}],"
+        "\"accessors\":["
+        "{\"bufferView\":0,\"componentType\":5126,\"count\":3,"
+        "\"type\":\"SCALAR\"},"
+        "{\"bufferView\":1,\"componentType\":5126,\"count\":3,"
+        "\"type\":\"VEC4\"}"
+        "],"
+        "\"bufferViews\":["
+        "{\"buffer\":0,\"byteOffset\":0,\"byteLength\":12},"
+        "{\"buffer\":0,\"byteOffset\":12,\"byteLength\":48}"
+        "],"
+        "\"buffers\":[{\"byteLength\":60}]"
+        "}";
+    FILE* f = fopen(path, "wb");
+    if (!f) return false;
+    size_t jsonLen = strlen(json);
+    size_t jsonPad = (4 - jsonLen % 4) % 4;
+    uint32_t total = 12 + 8 + (uint32_t)(jsonLen + jsonPad) + 8 +
+                     (uint32_t)binLen;
+    uint32_t magic = 0x46546C67u, version = 2;
+    fwrite(&magic, 4, 1, f);
+    fwrite(&version, 4, 1, f);
+    fwrite(&total, 4, 1, f);
+    uint32_t tipoJson = 0x4E4F534Ju;
+    fwrite(&(uint32_t){(uint32_t)(jsonLen + jsonPad)}, 4, 1, f);
+    fwrite(&tipoJson, 4, 1, f);
+    fwrite(json, 1, jsonLen, f);
+    for (size_t i = 0; i < jsonPad; i++) fputc(' ', f);
+    uint32_t tipoBin = 0x004E4942u;
+    fwrite(&(uint32_t){(uint32_t)binLen}, 4, 1, f);
+    fwrite(&tipoBin, 4, 1, f);
+    fwrite(bin, 1, binLen, f);
+    fclose(f);
+    return true;
 }
 
 int main(void) {
@@ -277,6 +343,25 @@ int main(void) {
         fase("7. coste: un Tick O(huesos x samplers) dentro del presupuesto",
              ms <= 0.05);
     }
+
+    GAN_Shutdown();
+
+    /* ---- fase 8: .vrm del disco -> esqueleto + clip reproducido --------- */
+    GAN_Init(NULL);
+    bool ok8 = false;
+    if (escribir_vrm_demo("build/demo.vrm")) {
+        GANLoadResult r;
+        if (GAN_LoadGLB("build/demo.vrm", &r) == GAN_OK && r.clips == 1) {
+            int clip = GAN_ClipId("saludo_vrm");
+            GAN_Play(clip, false, 1);
+            GAN_Tick(1.0f); /* la mano del fichero a 90 grados */
+            const GANTransform* w = GAN_GetWorld(GAN_BoneId("rightHand"));
+            ok8 = clip >= 0 && r.bones == 5 && w != NULL &&
+                  nearf(euler_z(w), 1.5707963f, 2e-3f);
+        }
+    }
+    fase("8. .vrm del disco: 5 huesos humanoid + clip cargado y reproducido",
+         ok8);
 
     GAN_Shutdown();
 

@@ -12,7 +12,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define GANIM_VERSION "ganim v0.1.0"
+#define GANIM_VERSION "ganim v0.1.1"
 #define GAN_MAX_NAME 31
 
 #ifdef __cplusplus

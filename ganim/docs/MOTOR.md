@@ -96,10 +96,28 @@ la MISMA estructura de datos que define VRMA (canales por hueso humanoide).
 
 ## 6. Límites honestos (lo que ganim NO hace, v0.1)
 
-- No lee ficheros .VRM/.VRMA del disco todavía (capa de recursos GLB+JSON
-  anotada como siguiente unidad; el runtime consume la estructura extraída,
-  idéntica a la de VRMA).
 - No skinnea vértices ni renderiza.
 - Sin IK ni blend trees; cross-fade entre 2 samplers.
 - Sin compresión de keyframes (arena acotada, medido en el oráculo).
 - Sin física secundaria.
+- Lector GLB (v0.1, hecho): nodes con nombre → huesos (roles humanoid de
+  VRM), TRS del nodo → rest, animations → clips (canales rotation/
+  translation/scale, acceso directo al chunk BIN sin copiar). Con
+  animaciones solo se definen los huesos animados + ancestros (un .VRM
+  real arrastra cientos de nodos de malla); sin animaciones, todos los
+  nodos nombrados. JSON parser mínimo propio (DOM desechable con malloc
+  solo durante la carga; cero asignaciones por frame). Fuera de alcance:
+  morph targets/weights, skins de vértices, ficheros .bin externos,
+  texturas y mallas — eso es de otros módulos.
+
+## 7. v0.1.1 — el lector .VRM/.VRMA (unidad U4)
+
+Un .VRM y un .VRMA son el MISMO contenedor (GLB de glTF 2.0: magic
+"glTF", chunk JSON, chunk BIN); un .VRMA es solo una animación dentro de
+ese contenedor. La decisión moderna (Unity/Godot: el asset se importa a
+la estructura del motor y el runtime NUNCA toca el fichero) se fusiona
+con la de época (cargar de una tirada, sin re-lecturas, sin copiar de
+más): el lector mapea el fichero a la API pública del núcleo —
+DefineBone/SetRest/ClipBegin/Track/ClipEnd — y desaparece; el runtime
+solo ve huesos y clips. Los keyframes se copian UNA vez a la arena del
+núcleo; el DOM del JSON se destruye al terminar la carga.

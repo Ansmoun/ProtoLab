@@ -1,18 +1,16 @@
-# ganim — módulo 2: Animaciones .VRM/.VRMA, esqueleto (BRAVO)
+# ganim — módulo 2: Animaciones .VRM/.VRMA: esqueleto + lector (BRAVO)
 
 Esqueleto humanoid (tabla de 25 roles VRM como schema), clips de canales
 (pos/rot/scale con keyframes en una arena de presupuesto fijo) y samplers
 con cross-fade. Un `GAN_Tick(dt)` por frame: muestrea, mezcla con pesos y
 compone padres→hijos en UNA pasada. C99 puro, cero malloc tras `GAN_Init`.
 
-**Alcance v0.1.0 (honesto):** el núcleo de animación es COMPLETO y
-reutilizable; la capa de lectura de ficheros .VRM/.VRMA (contenedor GLB +
-JSON + arrays binarios) NO está implementada aún — es la siguiente unidad
-natural (documentado en docs/MOTOR.md §6). Mientras tanto el hospedador
-declara huesos y clips por API, que es exactamente lo que un cargador
-haría tras parsear.
+**Alcance v0.1.1:** núcleo de animación + lector .VRM/.VRMA (contenedor
+GLB de glTF 2.0: huesos humanoid por nombre, rest desde el TRS del nodo,
+animaciones → clips). Fuera de alcance honesto: skinning de vértices,
+morph targets, IK, blend trees (documentado en docs/MOTOR.md §6).
 
-## API pública (v0.1.0)
+## API pública (v0.1.1)
 
 ```c
 GANConfig cfg = {0};            /* 0 = presupuestos por defecto */
@@ -35,7 +33,12 @@ GAN_CrossFade(s, otroClip, 0.25f, true, 1); /* fundido en 0.25 s */
 GAN_Tick(dt);                               /* UNA llamada por frame */
 const GANTransform* w = GAN_GetWorld(arm);  /* pose compuesta O(1) */
 
-/* 4) LOD de esqueleto (parametrizable, no todo-o-nada) */
+/* 4) o directamente desde el disco: .vrm / .vrma / .glb */
+GANLoadResult r;
+GAN_LoadGLB("personaje.vrm", &r);   /* huesos + rest + clips */
+int clip = GAN_ClipId("saludo");    /* r.clipNames[i] lista lo cargado */
+
+/* 5) LOD de esqueleto (parametrizable, no todo-o-nada) */
 GAN_SetQuality(GAN_Q_NO_FINGERS);  /* congela dedos */
 GAN_SetQuality(GAN_Q_CORE);        /* congela todo lo no-humanoid */
 ```
@@ -50,10 +53,13 @@ GAN_SetQuality(GAN_Q_CORE);        /* congela todo lo no-humanoid */
   desaparecen, dejan de costar).
 - `speed` por sampler, `loop` por sampler, `GAN_SetTime` para scrubbing.
 
-## Contratos verificados (oráculo 158/158, demo 7/7)
+## Contratos verificados (oráculo 158/158 + lector 26/26, demo 8/8)
 
 - Tick de 30 huesos × 2 samplers × 30 pistas de 120 keys = **0.004 ms**
-  (contrato ≤ 0.05 ms, margen >10x). ASAN+UBSAN limpio.
+  (contrato ≤ 0.05 ms, margen >10x). ASAN+UBSAN limpio en ambas suites.
+- Lector GLB: errores honestos (fichero ausente = NOT_FOUND, magic
+  corrupto = ARG); con animaciones solo definen huesos animados + ancestros
+  (un .VRM real arrastra cientos de nodos de malla, el presupuesto manda).
 - nlerp SOLO para mezclar samplers (caminos < 1 rad, barato); slerp para
   muestrear keyframes (precisión en toda la pista). Decisión en MOTOR.md.
 - Arena sin retroceso: un track que no cabe falla limpio y no consume.
