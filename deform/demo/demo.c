@@ -21,7 +21,7 @@
 #include <string.h>
 #include <math.h>
 
-#define DEMO_VERSION "deform v0.2.0"
+#define DEMO_VERSION "deform v0.3.0"
 #define GW 40
 #define GH 40
 
@@ -80,6 +80,7 @@ int main(int argc, char **argv)
     const char *matNames[3] = { "METAL", "GOMA", "PLASTILINA" };
     int matSel = 0;
     int opSel = 0;   /* 0 none, 1 bend, 2 twist, 3 wave */
+    int windOn = 0;
     float lastHit[3] = { 0, 0, 0 };
     float markT = 0.0f;
 
@@ -129,6 +130,13 @@ int main(int argc, char **argv)
             RLDF_OpCfg oc = { RLDF_OP_WAVE, 0, 0.18f, 2.0f, 0.0f };
             oc.phase = 3.0f * (float)frame * GetFrameTime();
             RLDF_SetOperator(plate, &oc);
+        }
+        // viento: V alterna calma/brisa con rafaga
+        if (IsKeyPressed(KEY_V)) {
+            windOn = !windOn;
+            float wdir[3] = { 1.0f, 0.0f, 0.0f };
+            if (windOn) RLDF_SetWind(wdir, 200.0f, 3.0f);
+            else        RLDF_SetWind(0, 0.0f, 0.0f);
         }
         if (IsKeyPressed(KEY_F2)) RLDF_SetQuality(0);
         if (IsKeyPressed(KEY_F3)) RLDF_SetQuality(2);
@@ -187,10 +195,10 @@ int main(int argc, char **argv)
         RLDF_GetVertices(plate, &cnt);
         const char *opName = opSel == 1 ? "BEND" : opSel == 2 ? "TWIST"
                            : opSel == 3 ? "WAVE" : "NINGUNO";
-        DrawText(TextFormat("material: %s   op: %s (C)   verts: %d   calidad: %d   hundimiento: %.3f",
-                 matNames[matSel], opName, cnt, 3, RLDF_MaxDisplacement(plate)),
+        DrawText(TextFormat("material: %s   op: %s (C)   viento: %s   verts: %d   calidad: %d   hundimiento: %.3f",
+                 matNames[matSel], opName, windOn ? "ON" : "calma", cnt, 3, RLDF_MaxDisplacement(plate)),
                  12, 12, 18, (Color){ 200, 220, 255, 255 });
-        DrawText("CLIC impacto   1/2/3 material   C operador   ESPACIO aplastar   R restaurar",
+        DrawText("CLIC impacto   1/2/3 material   C operador   V viento   ESPACIO aplastar   R restaurar",
                  12, 34, 16, (Color){ 150, 160, 190, 255 });
         RLTO_Draw();
         EndDrawing();

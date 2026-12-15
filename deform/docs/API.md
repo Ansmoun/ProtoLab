@@ -53,6 +53,12 @@ typedef struct RLDF_OpCfg {
     float   phase; /* rad (wave)                        */
 } RLDF_OpCfg;
 void RLDF_SetOperator(int meshId, const RLDF_OpCfg *cfg);
+
+/* Viento (v0.3.0): brisa global con rafaga senoidal determinista (la
+ * fase viene del tiempo acumulado por Tick). El empuje entra por el
+ * buffer elastico: la goma forma sag de equilibrio y al cortar VUELVE.
+ * dir NULL o strength 0 = calma. Init deja calma y fase a cero. */
+void RLDF_SetWind(const float dir[3], float strength, float gustFreq);
 ```
 Estilizado: aplasta el eje `axis` por `factor` y estira los otros dos por
 `1/√factor` (volumen ≈ constante). Squash & stretch de la época.

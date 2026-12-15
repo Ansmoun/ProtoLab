@@ -55,6 +55,19 @@ int      RLDF_AddMesh(const float *vertices, int count,
 void     RLDF_SetMaterial(int meshId, const RLDF_Material *mat);
 void     RLDF_SetQuality(int q);   /* 0..3: escalones de coste */
 
+/* ---- viento (fuerza ambiental continua) ------------------------------ */
+/* Epoca: banderas y hierba de los juegos de los 90 (fuerza senoidal
+ * barata por frame). Moderno: la rafaga es una onda de Ammann et al
+ * simplificada — strength modulada por 0.7+0.3*sin(t*gustFreq), sin
+ * ruido caro. Fusion: empuje continuo al buffer elastico: el material
+ * con recovery alto forma equilibrio visible (sag), y al cortar el
+ * viento VUELVE solo. Determinista: la fase viene del tiempo acumulado
+ * por Tick (misma secuencia de dt = mismo viento).
+ * dir se normaliza; strength = unidades/segundo; dir NULL o strength
+ * 0 = calma. */
+void     RLDF_SetWind(const float dir[3], float strength, float gustFreq);
+
+
 /* ---- entrada de deformacion ---------------------------------------- */
 /* Impacto: punto de contacto, fuerza (unidades arbitrarias), radio de
  * falloff. Los vertices a distancia d <= radius se hunden a lo largo de

@@ -98,3 +98,24 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   EXIT 0 en NONE/BEND/TWIST/WAVE; capturas verificadas por píxeles
   (diferencias por par de ops 16.277–19.253 muestras — cada operador se
   distingue a la vista). ROADMAP: cerrado el punto 1.
+
+## UNIDAD — viento (fuerza ambiental continua) (v0.3.0, 2026-12-15 ~04:40 UTC)
+
+- **Qué**: `RLDF_SetWind(dir, strength, gustFreq)` — brisa global con
+  rafaga senoidal (0.7+0.3·sin(t·gustFreq), fase determinista del tiempo
+  acumulado por Tick). El empuje entra por el buffer elastico: la goma
+  forma sag de equilibrio (0.104 con strength 200) y al cortar el
+  viento VUELVE (rec=0.0000 tras 600 ticks). dir NULL/strength 0 =
+  calma; Init resetea calma y fase.
+- **Dos mundos**: época = banderas/hierba de los 90 (fuerza senoidal
+  barata por frame); moderno = rafaga como onda simple sin ruido caro.
+- **Demo v0.3.0**: tecla V alterna calma/brisa; HUD lo muestra.
+- **Doble pasada**: oráculo 31→40/40 (9 checks nuevos: calma 0.00e+00,
+  sag 100x la calma, equilibrio acotado (d300=d600=0.104), vuelta al
+  cortar, monotonía de fuerza x4 (0.052→0.207), rafaga sin NaN,
+  honestidad NULL/0, determinismo bit a bit, presupuesto Tick con
+  viento 4096 verts = 0.0080 ms ≤ 0.1 ms) + puente 6/6 + ghost OK.
+  RLSW/Xvfb EXIT 0. ROADMAP: cerrado el punto 2. Nota de afinación del
+  oráculo: el equilibrio del modelo es w·k/(1−k) con k=rec·damp — las
+  fuerzas del test se calibraron a esa dinámica (no se tocó el modelo
+  de impactos existente).

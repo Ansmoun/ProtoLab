@@ -19,8 +19,10 @@
    `RLDF_SetOperator` + `RLDF_OpCfg` (bend circular estándar de DCC con
    radio 1/amp, twist rotación pura, wave viajera; amp=0 = identidad;
    4096 verts = 0.025 ms; los impactos componen sobre la forma doblada).
-2. **Viento y tejidos**: fuerza ambiental continua por vértice (bandera/
-   vegetación) integrada en `RLDF_Tick` con presupuesto.
+2. ~~**Viento y tejidos**~~ — **HECHO (2026-12-15)**: `RLDF_SetWind`
+   (brisa global + rafaga senoidal determinista; entra por el buffer
+   elastico → sag de equilibrio con goma y vuelta al cortar; Tick 4096
+   verts = 0.008 ms).
 3. **Morph targets**: mezclar dos buffers declarados (peso 0..1) — el
    desplazamiento por vértice ya es un morph dinámico; falta el API.
 4. **Solver PBD suave** (unidad grande): restricciones de distancia entre

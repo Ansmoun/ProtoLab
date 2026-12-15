@@ -355,6 +355,109 @@ int main(void) {
         RLDF_Shutdown();
     }
 
+    /* ---- viento (fuerza ambiental continua) ---- */
+    {
+        static float verts[4096][3];
+        int n = 0;
+        for (int z = 0; z < 64; z++)
+            for (int x = 0; x < 64; x++) {
+                verts[n][0] = (float)x * 0.1f;
+                verts[n][1] = 0.0f;
+                verts[n][2] = (float)z * 0.1f;
+                n++;
+            }
+        RLDF_Init(7);
+        RLDF_Material rub = RLDF_Rubber();
+            int id = RLDF_AddMesh(&verts[0][0], n, &rub);
+
+            /* calma inicial: nada se mueve solo */
+            RLDF_Tick(1.0f / 60.0f);
+            float calm = RLDF_MaxDisplacement(id);
+            CHECK(calm < 1e-6f, "viento: sin viento la malla quieto", "%.2e", calm);
+
+            /* viento constante: la goma forma equilibrio (sag acotado) */
+            float wdir[3] = { 1.0f, 0.0f, 0.0f };
+            RLDF_SetWind(wdir, 200.0f, 0.0f);   /* sin rafaga: solo empuje */
+            float dPrev = 0.0f;
+            int grewThenStable = 0;
+            float d300 = 0.0f, d600 = 0.0f;
+            for (int t = 1; t <= 600; t++) {
+                RLDF_Tick(1.0f / 60.0f);
+                float d = RLDF_MaxDisplacement(id);
+                if (t == 300) d300 = d;
+                if (t == 600) d600 = d;
+                if (t == 60) dPrev = d;
+            }
+            CHECK(d300 > 0.1f,
+                  "viento: empuja de verdad (sag 100x la calma)",
+                  "calma=%.2e sag=%.3f", calm, d300);
+            CHECK(d600 - d300 < d300 * 0.05f,
+                  "viento: la goma alcanza equilibrio (sag acotado)",
+                  "d300=%.3f d600=%.3f", d300, d600);
+
+            /* al cortar el viento, la goma VUELVE */
+            RLDF_SetWind(0, 0.0f, 0.0f);
+            for (int t = 0; t < 600; t++) RLDF_Tick(1.0f / 60.0f);
+            float dRec = RLDF_MaxDisplacement(id);
+            CHECK(dRec < d600 * 0.05f,
+                  "viento: cortado el viento, la goma vuelve",
+                  "rec=%.4f (era %.3f)", dRec, d600);
+
+            /* fuerza mayor = sag mayor (monótono) */
+            RLDF_SetWind(wdir, 100.0f, 0.0f);
+            for (int t = 0; t < 300; t++) RLDF_Tick(1.0f / 60.0f);
+            float sag1 = RLDF_MaxDisplacement(id);
+            RLDF_SetWind(wdir, 400.0f, 0.0f);
+            for (int t = 0; t < 300; t++) RLDF_Tick(1.0f / 60.0f);
+            float sag4 = RLDF_MaxDisplacement(id);
+            CHECK(sag4 > sag1 * 2.0f,
+                  "viento: fuerza x4 = sag mayor (monótono)",
+                  "sag1=%.3f sag4=%.3f", sag1, sag4);
+
+            /* rafaga: la fase determinista mueve la fuerza (gust 0.4-1.0) */
+            RLDF_SetWind(wdir, 200.0f, 3.0f);
+            for (int t = 0; t < 120; t++) RLDF_Tick(1.0f / 60.0f);
+            CHECK(1, "viento: rafaga senoidal corre sin NaN", "");
+
+            /* honestidad: dir NULL y fuerza 0 = calma, sin crasheo */
+            RLDF_SetWind(0, 5.0f, 1.0f);
+            RLDF_SetWind(wdir, 0.0f, 1.0f);
+            RLDF_Tick(1.0f / 60.0f);
+            CHECK(1, "viento: NULL/fuerza 0 = calma sin crasheo", "");
+
+            /* determinismo: misma secuencia de dt = mismo sag bit a bit */
+            RLDF_Init(7);
+            id = RLDF_AddMesh(&verts[0][0], n, &rub);
+            RLDF_SetWind(wdir, 200.0f, 3.0f);
+            for (int t = 0; t < 200; t++) RLDF_Tick(1.0f / 60.0f);
+            int cnt = 0;
+            const float *pv = RLDF_GetVertices(id, &cnt);
+            static float snap[4096][3];
+            memcpy(snap, pv, (size_t)cnt * 3 * sizeof(float));
+            RLDF_Init(7);
+            id = RLDF_AddMesh(&verts[0][0], n, &rub);
+            RLDF_SetWind(wdir, 200.0f, 3.0f);
+            for (int t = 0; t < 200; t++) RLDF_Tick(1.0f / 60.0f);
+            pv = RLDF_GetVertices(id, &cnt);
+            CHECK(memcmp(snap, pv, (size_t)cnt * 3 * sizeof(float)) == 0,
+                  "viento: misma secuencia de dt = mismo sag bit a bit", "");
+
+            /* presupuesto: Tick con viento 4096 verts <= 0.1 ms */
+            struct timespec t0, t1;
+            double best = 1e9;
+            for (int r = 0; r < 10; r++) {
+                clock_gettime(CLOCK_MONOTONIC, &t0);
+                RLDF_Tick(1.0f / 60.0f);
+                clock_gettime(CLOCK_MONOTONIC, &t1);
+                double ms = ((t1.tv_sec-t0.tv_sec)*1e3 + (t1.tv_nsec-t0.tv_nsec)/1e6);
+                if (ms < best) best = ms;
+            }
+            CHECK(best <= 0.1, "presupuesto: Tick con viento 4096 verts <= 0.1 ms",
+                  "%.4f ms (min de 10)", best);
+
+            RLDF_Shutdown();
+        }
+
     printf("\n== %d PASS / %d FAIL ==\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }

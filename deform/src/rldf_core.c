@@ -16,6 +16,12 @@
 #endif
 
 static int rldf_quality = 3;
+
+/* estado del viento (global: una brisa por mundo) */
+static float rldf_windDir[3] = { 0, 0, 0 };
+static float rldf_windStr = 0.0f;
+static float rldf_windGust = 1.0f;
+static float rldf_time = 0.0f;
 static int rldf_meshCount = 0;
 
 typedef struct RLDF_Mesh {
@@ -50,6 +56,8 @@ int RLDF_Init(uint32_t seed) {
     rldf_meshCount = 0;
     rldf_quality = 3;
     memset(g_meshes, 0, sizeof(g_meshes));
+    rldf_windStr = 0.0f;          /* calma tras re-init */
+    rldf_time = 0.0f;             /* fase de rafaga determinista */
     return 0;
 }
 
@@ -197,9 +205,29 @@ void RLDF_SetOperator(int meshId, const RLDF_OpCfg *cfg) {
     }
 }
 
+void RLDF_SetWind(const float dir[3], float strength, float gustFreq) {
+    if (!dir || strength <= 0.0f) {
+        rldf_windStr = 0.0f;
+        return;
+    }
+    float l = sqrtf(dir[0]*dir[0] + dir[1]*dir[1] + dir[2]*dir[2]);
+    if (l < 1e-6f) { rldf_windStr = 0.0f; return; }
+    rldf_windDir[0] = dir[0] / l;
+    rldf_windDir[1] = dir[1] / l;
+    rldf_windDir[2] = dir[2] / l;
+    rldf_windStr = strength;
+    rldf_windGust = gustFreq > 0.0f ? gustFreq : 0.0f;
+}
+
 /* ---------------- tick: la parte elastica vuelve ------------------- */
 void RLDF_Tick(float dt) {
     if (dt <= 0) return;
+    rldf_time += dt;
+    /* rafaga: onda senoidal sobre la fuerza (barata, determinista) */
+    float gust = 1.0f;
+    if (rldf_windStr > 0.0f && rldf_windGust > 0.0f)
+        gust = 0.7f + 0.3f * sinf(rldf_time * rldf_windGust);
+    float wstep = rldf_windStr * gust * dt;
     for (int mi = 0; mi < rldf_meshCount; mi++) {
         RLDF_Mesh *m = &g_meshes[mi];
         float rec = 1.0f - powf(1.0f - m->mat.recovery, dt); /* frame-rate indep */
@@ -207,6 +235,15 @@ void RLDF_Tick(float dt) {
         if (rec > 1.0f) rec = 1.0f;
         float damp = 1.0f - m->mat.damping * 0.5f;
         for (int i = 0; i < m->vertCount; i++) {
+            if (wstep > 0.0f) {
+                /* el viento entra por el buffer elastico: con recovery
+                 * alto hay equilibrio (sag); al cortar, vuelve solo */
+                float wx = rldf_windDir[0] * wstep;
+                float wy = rldf_windDir[1] * wstep;
+                float wz = rldf_windDir[2] * wstep;
+                m->pos[i][0] += wx; m->pos[i][1] += wy; m->pos[i][2] += wz;
+                m->elastic[i][0] += wx; m->elastic[i][1] += wy; m->elastic[i][2] += wz;
+            }
             if (m->elastic[i][0] == 0 && m->elastic[i][1] == 0 && m->elastic[i][2] == 0)
                 continue;
             float ex = m->elastic[i][0] * rec * damp;
@@ -262,6 +299,7 @@ void     RLDF_SetQuality(int q) { (void)q; }
 void     RLDF_Impact(int id, const float p[3], const float d[3], float s, float r) { (void)id;(void)p;(void)d;(void)s;(void)r; }
 void     RLDF_Squash(int id, int ax, float f) { (void)id;(void)ax;(void)f; }
 void     RLDF_SetOperator(int id, const RLDF_OpCfg *c) { (void)id;(void)c; }
+void     RLDF_SetWind(const float dir[3], float st, float gf) { (void)dir;(void)st;(void)gf; }
 void     RLDF_Tick(float dt) { (void)dt; }
 const float *RLDF_GetVertices(int id, int *c) { (void)id; if(c)*c=0; return 0; }
 float    RLDF_MaxDisplacement(int id) { (void)id; return 0.0f; }
