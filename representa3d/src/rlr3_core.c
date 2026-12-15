@@ -25,6 +25,8 @@ typedef struct RLR3_Mesh {
     float    heightScale, gridStep;
     int      srcW, srcH;
     float    srcHeights[4096];    /* origen para regenerar con otro LOD */
+    int      idxCount;
+    uint32_t idx[RLR3_MAX_IDX];
 } RLR3_Mesh;
 
 typedef struct RLR3_Route {
@@ -79,6 +81,24 @@ static int rlr3_build(RLR3_Mesh *m, const float *heights, int w, int h,
             m->verts[k][0] = si * gs;
             m->verts[k][1] = hgt;
             m->verts[k][2] = sj * gs;
+        }
+    }
+    /* indices de triangulos: 2 tri por celda, CCW visto desde +Y.
+     * t1 = (v00, v01, v10), t2 = (v10, v01, v11) */
+    m->idxCount = 0;
+    for (int j = 0; j < gh - 1; j++) {
+        for (int i = 0; i < gw - 1; i++) {
+            uint32_t v00 = (uint32_t)(j * gw + i);
+            uint32_t v10 = (uint32_t)(j * gw + i + 1);
+            uint32_t v01 = (uint32_t)((j + 1) * gw + i);
+            uint32_t v11 = (uint32_t)((j + 1) * gw + i + 1);
+            if (m->idxCount + 6 > RLR3_MAX_IDX) return -1;
+            m->idx[m->idxCount++] = v00;
+            m->idx[m->idxCount++] = v01;
+            m->idx[m->idxCount++] = v10;
+            m->idx[m->idxCount++] = v10;
+            m->idx[m->idxCount++] = v01;
+            m->idx[m->idxCount++] = v11;
         }
     }
     /* normales por diferencia finita de la REJILLA (la epoca, barata):
@@ -139,6 +159,14 @@ int RLR3_MeshGrid(int meshId, int *gw, int *gh) {
     if (gw) *gw = g_meshes[meshId].gw;
     if (gh) *gh = g_meshes[meshId].gh;
     return 0;
+}
+
+int RLR3_MeshIndices(int meshId, const uint32_t **out) {
+    if (meshId < 0 || meshId >= rlr3_meshCount || !out) return -1;
+    RLR3_Mesh *m = &g_meshes[meshId];
+    if (!m->used) return -1;
+    *out = m->idx;
+    return m->idxCount;
 }
 
 void RLR3_SetLOD(int meshId, int step) {

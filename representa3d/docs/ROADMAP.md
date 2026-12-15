@@ -13,8 +13,11 @@
 
 ## Pendiente (siguientes unidades, en orden)
 
-1. **Índices de triángulos** además del wireframe (la malla lista para
-   DrawMesh con material del consumidor).
+1. ~~**Índices de triángulos**~~ — **HECHO (2026-12-15)**:
+   `RLR3_MeshIndices` (2 tris por celda, winding CCW visto desde +Y,
+   cobertura completa sin islas; se regenera con SetLOD; rebuild 32×32
+   con índices = 0.006 ms). La malla está lista para Draw con material
+   del consumidor.
 2. **Splatting de texturas por pendiente/altura** (necesita GLSL; RLSW no
    soporta — queda para GPU del laboratorio, como Post-proceso).
 3. **Chunks + LOD geomórfico continuo** (terrenos > 128×128 con streaming

@@ -54,6 +54,16 @@ int      RLR3_TerrainFromBytes(const uint8_t *bytes, int w, int h,
 /* Consulta de la malla generada (buffers vivos). */
 const float *RLR3_MeshVerts(int meshId, int *count);
 const float *RLR3_MeshNormals(int meshId);
+/* Indices de triangulos (v0.2): 3 por tri, 2 tri por celda, winding CCW
+ * visto desde +Y (malla lista para Draw con material del consumidor).
+ * Devuelve el NUMERO de indices (o -1); *out apunta al buffer interno.
+ * Epoca: listas de indices de PS2/GameCube (memoria/2). Moderno: mismo
+ * index buffer que esperaria raylib rlgl o cualquier GPU. Se regenera
+ * con SetLOD. */
+#ifndef RLR3_MAX_IDX
+#define RLR3_MAX_IDX 98304   /* 6 * (128*128) */
+#endif
+int      RLR3_MeshIndices(int meshId, const uint32_t **out);
 int      RLR3_MeshGrid(int meshId, int *gw, int *gh);   /* rejilla efectiva */
 void     RLR3_SetLOD(int meshId, int step);             /* regenerar con otro LOD */
 

@@ -57,3 +57,22 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 - Pasada 2: API de `src/*.h` cotejada contra `docs/API.md` — sin lagunas.
 
 ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Verificación 1: oráculo 25/25 re-corrido hoy, en verde. Verificación 2: demo real RLSW/Xvfb EXIT 0 (120 frames con PNG importado, capturas verificadas), API de src/*.h cotejada contra docs/API.md sin lagunas.
+
+## UNIDAD — índices de triángulos (v0.2, 2026-12-15 ~05:10 UTC)
+
+- **Qué**: `RLR3_MeshIndices(meshId, &out)` — index buffer de la malla
+  del terreno: 2 triángulos por celda, winding CCW visto desde +Y
+  (normal +Y verificada con producto cruz en TODOS los triángulos),
+  cobertura completa de los 4096 vértices (sin islas). Se regenera
+  junto con la rejilla en SetLOD. Buffer estático, sin malloc.
+- **Dos mundos**: época = listas de índices de PS2/GameCube (la mitad
+  de memoria por malla); moderno = el mismo index buffer que esperaría
+  raylib rlgl o cualquier GPU. La malla queda lista para Draw con el
+  material del consumidor (antes solo wireframe).
+- **Doble pasada**: oráculo 25→35/35 (10 checks nuevos: recuento
+  6·(gw−1)·(gh−1) = 23814, rango de índices, cobertura, winding CCW,
+  reconstrucción bit a bit, SetLOD regenera (64×64 step 2 → 32×32,
+  ni=5766), id inválido, presupuesto rebuild 32×32 = 0.0062 ms ≤
+  0.2 ms) + ghost OK. RLSW/Xvfb EXIT 0 (demo sin regresión).
+  ROADMAP: cerrado el punto 1 (splating queda para GPU; chunks/voxels
+  siguen abiertos).

@@ -152,6 +152,92 @@ int main(void) {
         CHECK(1, "shutdown: operaciones post-shutdown no crashean", "");
     }
 
+    /* ---------- indices de triangulos (v0.2) ---------- */
+    {
+        static float hIdx[64 * 64];
+        for (int j = 0; j < 64; j++)
+            for (int i = 0; i < 64; i++)
+                hIdx[j * 64 + i] = 0.5f + 0.5f * sinf(i * 0.3f) * cosf(j * 0.2f);
+        RLR3_Init(1);
+        RLR3_TerrainCfg cfg = { .heightScale = 10.0f, .gridStep = 1.0f, .step = 1 };
+        int id = RLR3_TerrainFromHeight(hIdx, 64, 64, &cfg);
+        CHECK(id >= 0, "indices: terreno 64x64 creado", "id=%d", id);
+
+        int gw = 0, gh = 0;
+        RLR3_MeshGrid(id, &gw, &gh);
+        const uint32_t *ix = 0;
+        int ni = RLR3_MeshIndices(id, &ix);
+        CHECK(ni == 6 * (gw - 1) * (gh - 1),
+              "indices: 6*(gw-1)*(gh-1)", "ni=%d grid=%dx%d", ni, gw, gh);
+        CHECK(ix != 0, "indices: buffer no NULL", "");
+
+        /* todos los indices dentro de rango; cada vertice referenciado */
+        int cnt = 0;
+        RLR3_MeshVerts(id, &cnt);
+        int inRange = 1;
+        static uint8_t seenBig[16384];
+        memset(seenBig, 0, sizeof(seenBig));
+        for (int i = 0; i < ni; i++) {
+            if (ix[i] >= (uint32_t)cnt) { inRange = 0; break; }
+            seenBig[ix[i]] = 1;
+        }
+        int covered = 1;
+        for (int i = 0; i < cnt; i++) if (!seenBig[i]) { covered = 0; break; }
+        CHECK(inRange, "indices: todos dentro de [0,vertCount)", "");
+        CHECK(covered, "indices: los 4096 vertices referenciados (sin islas)", "");
+
+        /* winding CCW visto desde +Y: normal del tri x producto cruz +Y */
+        const float *v = RLR3_MeshVerts(id, &cnt);
+        int up = 1;
+        for (int i = 0; i + 2 < ni; i += 3) {
+            float ax=v[ix[i]*3], ay=v[ix[i]*3+1], az=v[ix[i]*3+2];
+            float bx=v[ix[i+1]*3], by=v[ix[i+1]*3+1], bz=v[ix[i+1]*3+2];
+            float cx=v[ix[i+2]*3], cy=v[ix[i+2]*3+1], cz=v[ix[i+2]*3+2];
+            float e1x=bx-ax, e1y=by-ay, e1z=bz-az;
+            float e2x=cx-ax, e2y=cy-ay, e2z=cz-az;
+            float ny = e1z*e2x - e1x*e2z;   /* componente Y del cross */
+            if (ny <= 0) { up = 0; break; }
+        }
+        CHECK(up, "indices: winding CCW (normal +Y en TODOS los tris)", "");
+
+        /* determinismo: reconstruir = mismos bytes */
+        int id2 = RLR3_TerrainFromHeight(hIdx, 64, 64, &cfg);
+        const uint32_t *ix2 = 0;
+        int ni2 = RLR3_MeshIndices(id2, &ix2);
+        CHECK(ni2 == ni && memcmp(ix, ix2, (size_t)ni * 4) == 0,
+              "indices: reconstruccion bit a bit", "");
+
+        /* SetLOD regenera: 64x64 step 2 -> rejilla 32x32 */
+        RLR3_SetLOD(id, 2);
+        RLR3_MeshGrid(id, &gw, &gh);
+        ni = RLR3_MeshIndices(id, &ix);
+        CHECK(ni == 6 * (gw - 1) * (gh - 1) && gw == 32 && ni == 5766,
+              "indices: SetLOD regenera el index buffer", "ni=%d gw=%d", ni, gw);
+
+        /* honestidad: id invalido / NULL */
+        CHECK(RLR3_MeshIndices(-1, &ix) == -1 &&
+              RLR3_MeshIndices(RLR3_MAX_MESHES + 1, &ix) == -1,
+              "indices: id invalido rechazado", "");
+
+        /* presupuesto: construir indices 32x32 <= 0.2 ms */
+        struct timespec t0, t1;
+        double best = 1e9;
+        RLR3_TerrainCfg c32 = { 5.0f, 1.0f, 1 };
+        int id32 = RLR3_TerrainFromHeight(hIdx, 32, 32, &c32);
+        (void)id32;
+        for (int r = 0; r < 10; r++) {
+            clock_gettime(CLOCK_MONOTONIC, &t0);
+            RLR3_SetLOD(id32, 1);
+            clock_gettime(CLOCK_MONOTONIC, &t1);
+            double ms = ((t1.tv_sec-t0.tv_sec)*1e3 + (t1.tv_nsec-t0.tv_nsec)/1e6);
+            if (ms < best) best = ms;
+        }
+        CHECK(best <= 0.2, "presupuesto: rebuild con indices 32x32 <= 0.2 ms",
+              "%.4f ms (min de 10)", best);
+
+        RLR3_Shutdown();
+    }
+
     printf("\n== %d PASS / %d FAIL ==\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }
