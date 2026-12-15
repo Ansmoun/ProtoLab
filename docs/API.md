@@ -44,7 +44,7 @@ RLx_RemoveLight(id);      // o RLx_ClearLights() para vaciar todo
 ```
 
 - `AddLight` = `AddTorch(..., flicker=0)`: luz estable.
-- IDs reutilizables, **máximo `RL_MAX_LIGHTS` = 32** (define ajustable).
+- IDs reutilizables, **máximo `RL_MAX_LIGHTS` = 64** (define ajustable).
 - Las luces VIVEN en un arreglo estático del componente; `RLx_Get(id)`
   devuelve el puntero para tocar campos directamente (deuda consciente:
   en un prototipo es más honesto exponer la struct que inventar 20 setters).
@@ -141,10 +141,15 @@ baja-resolución con `level` 0..255 y color RGB acumulado):
 
 - `RLC_Splat(g, info)`: siembra la luz con **caída lineal** `(1 - d/radio) × eff`
   y raycast LOS contra los oclusores: lo que queda DETRÁS de una columna
-  recibe 0 (sombra real con borde duro).
+  recibe 0 (sombra real con borde duro). Semántica `max`: solo SUBE valores,
+  así que un splat a intensidad 0 no escribe ni una celda (v0.14.1).
 - `RLC_Frame(g)`: aplica la **estela** (decay por frame) o limpia. 0 = sin
   estela; 0.9 = fósforo de CRT.
 - `RLC_Quantize(g, levels)`: escalonado retro de niveles (0 = suave).
+  Variantes `RLC_QuantizeRect` / `RLC_PackGlowRect` (v0.14.1): igual, pero
+  SOLO dentro de un rectángulo — el pack por rectángulo sucio del motor 3D
+  las usa para no re-empaquetar lo que no cambió. Las globales delegan en
+  ellas con el rectángulo completo.
 - `RLC_SetOcc / ClearOcc`: marcar celdas bloqueadas.
 
 > **Por qué una rejilla baja-res y no un píxel por píxel.** Un lightmap a
@@ -230,7 +235,10 @@ RL3D_SetVeil(0.5f);           // si usas velo
 
 Las tres se SUMAN (la demo usa las tres a la vez). No son redundantes: el
 charco da el gradiente suave y las sombras; el vertex light da la respuesta
-del material en cualquier cuerpo.
+del material en cualquier cuerpo. Y desde v0.13 hay una cuarta vía, para el
+JUEGO y no para el render: **leer el campo ya calculado** con
+`RL3D_Sample(x, z)` / `RL3D_SampleColor(x, z, &out)` (FASE 6, O(1)) —
+sigilo, IA que ve la luz, mecánicas (sección 3.10).
 
 #### 3.2.1 Paredes con luz y sombras
 
@@ -331,7 +339,12 @@ brillantes). `selfR` evita que un emisor se haga sombra a sí mismo.
 
 ```c
 RL3D_SetStatic(idTorch, true);
-RL3D_BakeStatics();   // 1 vez tras crear la escena (re-hornear si cambian)
+RL3D_BakeStatics();        // 1 vez tras crear la escena (re-hornear si cambian)
+// ...BakeAO / BakeGI si se quiere (una vez, en load-time)...
+
+// EDICION en caliente (FASE 5.3, v0.14): re-hornea SOLO esa luz
+RL3D_Move(idTorch, nuevaPos);
+RL3D_RebakeStatic(idTorch);   // luz + re-aplica AO/GI en su orden original
 ```
 
 Se hornean en el charco base del suelo Y de las paredes (fusión por `max()`),
@@ -339,9 +352,19 @@ fuera del bucle dinámico: **coste por frame CERO**. Sin estilo ni flicker
 (lo horneado no parpadea; usa `RL_STYLE_NORMAL`). El APAGÓN de la demo es la
 prueba: todo lo dinámico a negro y la esquina de la antorcha sigue iluminada.
 
+`BakeStatics` guarda el aporte de CADA estática en planos propios y los
+fusiona (suma con techo, pixel-idéntico al bake secuencial): mover una luz y
+llamar `RL3D_RebakeStatic(id)` cuesta lo que cuesta ESA luz, no el mapa.
+La demo lo enseña en vivo: **F10** mueve la antorcha horneada norte↔sur.
+
 > **Por qué bake.** Es el lightmap de Quake aplicado a luces puntuales: lo
 > que no se mueve no se recalcula. Un nivel con 20 antorchas fijas no paga
-> ni una de ellas por frame.
+> ni una de ellas por frame. Los planos por luz añaden la pieza que le faltaba
+> al lightmap de Quake: la EDICIÓN barata (su re-bake incremental).
+
+> **Límite honesto:** si GI está horneada, `RebakeStatic` re-aplicarla es
+> O(rejilla) (~9.4 ms en la escena de prueba) — llámalo fuera del frame, o
+> re-hornea completo en load. Con la base sola o con AO es barato siempre.
 
 ### 3.5 Glows, velo, bloom
 
@@ -471,7 +494,7 @@ int neon = RL3D_AddAreaLight((Vector3){-6,3.7f,-5.5f}, (Vector3){6,3.7f,-5.5f},
                              4.5f, (Color){90,220,255,255}, 0.9f, 0.0f);
 ```
 
-### 3.10 Sombras de segundo nivel (FASE 4, v0.10)
+### 3.10 Sombras de segundo nivel, GI horneada, re-bake y lectura del campo (FASE 4–6)
 
 ```c
 void RL3D_SetVertexOcclusion(bool on);       // F9 en la demo (defecto OFF)
@@ -530,6 +553,10 @@ RL3D_Attach(id, &playerPos, (Vector3){0, 1.6f, 0});
 int t = RL3D_AddTorch(posPared, 5.0f, (Color){255,150,50,255}, 0.9f, 0.0f);
 RL3D_SetStatic(t, true); RL3D_BakeStatics();
 
+// La MISMA antorcha, arrancada de la pared y re-colocada en caliente
+RL3D_Move(t, nuevaPos);
+RL3D_RebakeStatic(t);   // re-hornea SOLO esa luz (F10 en la demo)
+
 // LAMPARA que se rompe: apagon con fade y rebote con flicker
 RL3D_Fade(idLampara, 0.0f, 0.15f);
 // ...y 2 segundos despues:
@@ -559,7 +586,7 @@ RL3D_AddShadowModel(npcModel, npcPos);   // cada frame (o AddShadowPoints)
 | Todo se ve del color del último lightmap | primitivos crudos tras el motor | el motor ya restaura la textura; revisa orden de draws |
 | Vertex light "no llega" a un mesh grande | falta de teselado | ~1 vértice por unidad |
 | Pared con luz invertida (brillo arriba) | orden A→B del `AddWall` | la normal queda a la izquierda de A→B visto desde arriba |
-| 20 fps con muchas luces | presupuesto: 32 luces × splat | usa `SetStatic`+bake para las fijas; baja `cells`; menos luces dinámicas |
+| 20 fps con muchas luces | presupuesto: hasta 64 luces × splat | usa `SetStatic`+bake para las fijas; baja `cells`; menos luces dinámicas |
 
 ---
 
@@ -591,18 +618,25 @@ RL3D_AddShadowModel(npcModel, npcPos);   // cada frame (o AddShadowPoints)
 14. **CPU raster, GPU solo dibuja** (§3.2.1): el motor calcula luz como en
     1996-2004 y usa la GPU solo para componer — funciona igual en software
     renderer, iGPU humilde o GPU real.
+15. **Re-bake incremental por planos** (§3.4, v0.14): el lightmap de Quake
+    pagaba la edición re-horneando el mapa entero; aquí cada estática guarda
+    SU aporte y `RL3D_RebakeStatic(id)` paga solo la luz tocada.
+16. **Pack por rectángulo sucio** (§7, v0.14.1): tactica de dirty-rects de
+    los scrollgames — si la rejilla no cambió fuera de una zona, su lightmap
+    empaquetado sigue valido; el apagón estable no empaqueta casi nada.
 
 ## 7. Presupuesto de coste por frame
 
 | Operación | Coste |
 |---|---|
-| splat de una luz | O(rayos ≤96 × pasos) + relleno del disco |
+| splat de una luz | O(rayos ≤96 × pasos) + relleno del disco; **0 si eff=0** (no escribe nada) |
 | estela | 1 multiplicación por celda tocada |
-| cuantizado | 1 lookup por celda (solo si `SetQuality(n>0)`) |
-| empaquetado | 1 pasada lineal a un buffer RGBA pequeño |
+| cuantizado | 1 lookup por celda (solo si `SetQuality(n>0)`), SOLO en el rect sucio |
+| empaquetado | SOLO el rectángulo sucio del frame (v0.14.1): zona horneada + bboxes de splat + margen de bloom |
+| bloom | 3 pasadas lineales sobre la rejilla del halo (escaneo acotado al rect sucio) |
 | sombras planares | proyecciones + hulls + scanlines (CPU) |
-| bloom | 3 pasadas lineales sobre la rejilla del halo |
 | luces estáticas | 0 por frame (base horneada, fusión max) |
+| re-bake de UNA estática | ~1 splat + merge (0.2 ms medido con 8 estáticas); con GI horneada, O(rejilla): fuera del frame |
 | luz anclada | 3 sumas por luz |
 | vertex light | nVértices × nLuces + 1 UpdateMeshBuffer por instancia |
 | paredes | por pared: mini-rejilla + splat + sombras + 1 subida |
@@ -610,10 +644,14 @@ RL3D_AddShadowModel(npcModel, npcPos);   // cada frame (o AddShadowPoints)
 | culling por sala | O(1) por luz (intersección de bboxes) |
 | GPU | 1 textura suelo + N texturas pared + N billboards + quads aditivos |
 
-**Convenciones de coste de la API (freeze v0.8):** `RL3D_Init`,
-`RL3D_BakeStatics` y `RL3D_AddWall` son LOAD-TIME ONLY (reservan y hornean);
-`RL3D_Move`, `RL3D_Fade`, `RL3D_PlayStyle`, `RL3D_SetReceiver`,
-`RL3D_SetLightBudget` y `RL3D_Room` son O(1) y llamables por frame;
+**Convenciones de coste de la API (freeze v0.8, extendido hasta v0.14):**
+`RL3D_Init`, `RL3D_BakeStatics`, `RL3D_BakeAO`, `RL3D_BakeGI` y
+`RL3D_AddWall` son LOAD-TIME ONLY (reservan y hornean); `RL3D_Move`,
+`RL3D_Fade`, `RL3D_PlayStyle`, `RL3D_SetReceiver`, `RL3D_SetLightBudget` y
+`RL3D_Room` son O(1) y llamables por frame; `RL3D_RebakeStatic` es de
+EDICIÓN (por luz tocada — barato salvo con GI horneada, véase 3.4);
 `RL3D_ApplyShadows/ApplyFloor/ApplyWalls/ApplyGlows/VertexLight` son el
 trabajo del frame (desglose en `RL3D_GetFrameStats`) y respetan el LOD y la
-sala activa. La FASE 3-6 no pueden superar el contrato de MOTOR.md.
+sala activa. Desde v0.14.1 el pack del frame es por rectángulo sucio: en
+escenas estáticas o apagones, cuantizar/empaquetar/bloom solo tocan la zona
+cambiada. La FASE 3-6 no pueden superar el contrato de MOTOR.md.
