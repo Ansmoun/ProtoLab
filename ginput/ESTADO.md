@@ -74,3 +74,4 @@ ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
 Verificacion 1: oraculo 80/80 checks + capa raylib (stub) 10/10; Update medio 0.000110 ms <= 0.01. | Verificacion 2: demo 7/7 fases (0.000111 ms). Ademas, capa fina ginput_raylib.h compilada y EJECUTADA contra raylib 6.2 REAL (rlsw software, ventana real bajo Xvfb, setup del cuartel): tec=0 pad=1 fuentes=2, 10 frames GI2_Poll+GI_Update dentro de InitWindow real, cierre limpio. API-vs-doc: 27/27 simbolos docados.
 
 **U58 (2026-12-15 04:26 UTC)**: target `asan` (ASAN+UBSAN) añadido al Makefile; oráculo en verde bajo sanitizer: 80/80 + capa stub 10/10, sin fugas ni UB.
+**U59 (2026-12-15 04:29 UTC)**: `make rlcheck` — validación OPCIONAL permanente contra raylib 6.2 real (rlsw + Xvfb del cuartel): la capa fina compila, conecta teclado+gamepad, corre 10 frames en ventana viva y cierra limpio (`fuentes=2 fallos=0`). No forma parte del oráculo headless.
