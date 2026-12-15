@@ -96,3 +96,6 @@ completan la superficie (referencia canónica: `src/gsave.h`):
 | `GSv_KeyAt` | iteración de claves en orden de inserción (volcado/diagnóstico); NULL fuera de rango |
 | `GSv_Defrag` | compacta la arena a lo vivo exacto (O(bytes), en sitio, sin cambiar contenido ni dirty); devuelve lo reclamado |
 | `GSv_Crc32` | CRC32 IEEE 0xEDB88320 expuesto: el oráculo y los consumidores verifican integridad sin reimplementarlo |
+- Fuzz determinista: `make fuzz` / `make fuzz-asan` (OPCIONAL, fuera del
+  oráculo) — 20k ops con semilla fija contra sombra, defrag periódico y
+  commit→apagón→load exacto. 27 748 checks en verde.

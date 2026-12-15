@@ -119,3 +119,13 @@ de vivos, 128 KB con mitad muerta), ASAN/UBSAN limpio, golden intacto
 (29 ns/KB). Bug cazado de paso: `g_stats.bytes` quedaba obsoleto tras una
 sobreescritura con reasignación (corregido: ahora se actualiza en la rama
 de reasignación de `set_entry`). API pública: 41 símbolos (39 + 2).
+
+**U78 (2026-12-15 06:55 UTC) — fuzz determinista del núcleo**:
+`tests/test_fuzz.c` + targets `fuzz`/`fuzz-asan` (OPCIONALES, hormigonadora
+fuera del oráculo). LCG con semilla fija (sin rand), 20 000 ops mixtas
+sobre 64 claves (set de 5 tipos / delete / verificación), invariantes
+contra sombra en cada op, `GSv_Defrag` cada 2 500 ops con iteración
+completa verificada, y ciclo commit→apagón→load que reproduce la sombra
+EXACTA (mirror). **27 748/27 748** checks, nativo y ASAN limpio; oráculo
+390/390 y golden intactos. Cero bugs destapados: el núcleo aguanta el
+bombardeo — la madurez medida, no asumida.

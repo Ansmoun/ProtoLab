@@ -21,6 +21,19 @@ $(BUILD)/test_gsave: tests/test_gsave.c src/gsave_core.c src/gsave.h | $(BUILD)
 $(BUILD)/demo_save: demo/demo_save.c src/gsave_core.c src/gsave.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gsave_core.c -o $@
 
+# Fuzz determinista del núcleo clave-valor (semilla fija, sin rand()).
+# OPCIONAL, fuera del oráculo: es una hormigonadora, no una puerta.
+$(BUILD)/test_fuzz: tests/test_fuzz.c src/gsave_core.c src/gsave.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gsave_core.c -o $@ $(LDLIBS)
+
+fuzz: $(BUILD)/test_fuzz
+	$(BUILD)/test_fuzz
+
+fuzz-asan:
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+		tests/test_fuzz.c src/gsave_core.c -o $(BUILD)/test_fuzz_asan $(LDLIBS)
+	$(BUILD)/test_fuzz_asan
+
 # Oráculo: nada entra a main sin esta suite en verde.
 #   make test               -> oráculo completo (incluye golden determinista)
 #   make golden-update      -> regenera el golden A PROPÓSITO (cambio de formato declarado)
@@ -41,4 +54,4 @@ asan:
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all test golden-update demo asan clean
+.PHONY: all test golden-update fuzz fuzz-asan demo asan clean
