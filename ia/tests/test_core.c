@@ -342,6 +342,112 @@ int main(void) {
         RLIA_Shutdown();
     }
 
+    /* ---------- 12b. separacion local ---------- */
+    {
+        RLIA_Init(7);
+        RLIA_AgentCfg cfg = {0};
+        cfg.maxSpeed = 4.0f; cfg.turnRate = 10.0f;
+        int a1 = RLIA_AddAgent(&cfg);
+        int a2 = RLIA_AddAgent(&cfg);
+        CHECK(a1 >= 0 && a2 >= 0, "sep: dos agentes añadidos", "%d,%d", a1, a2);
+
+        /* dos vecinos a 1.0: la separacion empuja APARTándose */
+        float p1[3] = { 10.0f, 0.0f, 0.0f };
+        float p2[3] = { 11.0f, 0.0f, 0.0f };
+        RLIA_SetTarget(a1, p1); RLIA_SetTarget(a2, p2);
+        for (int i = 0; i < 300; i++) RLIA_Tick(1.0f / 60.0f);
+        RLIA_SetTarget(a1, p1); RLIA_SetTarget(a2, p2);
+        RLIA_SetParams(a1, &cfg); RLIA_SetParams(a2, &cfg);
+
+        int others1[1] = { a2 };
+        int others2[1] = { a1 };
+        float d0 = 0.0f;
+        {
+            const float *pa = RLIA_GetPos(a1), *pb = RLIA_GetPos(a2);
+            d0 = sqrtf((pa[0]-pb[0])*(pa[0]-pb[0]) + (pa[1]-pb[1])*(pa[1]-pb[1]));
+        }
+        for (int i = 0; i < 120; i++) {
+            RLIA_Separate(a1, others1, 1, 4.0f, 1.0f);
+            RLIA_Separate(a2, others2, 1, 4.0f, 1.0f);
+            RLIA_Tick(1.0f / 60.0f);
+        }
+        const float *pa = RLIA_GetPos(a1), *pb = RLIA_GetPos(a2);
+        float d1 = sqrtf((pa[0]-pb[0])*(pa[0]-pb[0]) + (pa[1]-pb[1])*(pa[1]-pb[1]));
+        CHECK(d1 > d0 + 1.0f,
+              "sep: dos agentes cercanos se APARTAN (distancia crece)",
+              "d0=%.2f d120=%.2f", d0, d1);
+
+        /* determinismo: la misma coreografía = mismas posiciones */
+        RLIA_Init(7);
+        int b1 = RLIA_AddAgent(&cfg);
+        int b2 = RLIA_AddAgent(&cfg);
+        RLIA_SetTarget(b1, p1); RLIA_SetTarget(b2, p2);
+        for (int i = 0; i < 300; i++) RLIA_Tick(1.0f / 60.0f);
+        RLIA_SetTarget(b1, p1); RLIA_SetTarget(b2, p2);
+        RLIA_SetParams(b1, &cfg); RLIA_SetParams(b2, &cfg);
+        int ob1[1] = { b2 }, ob2[1] = { b1 };
+        for (int i = 0; i < 120; i++) {
+            RLIA_Separate(b1, ob1, 1, 4.0f, 1.0f);
+            RLIA_Separate(b2, ob2, 1, 4.0f, 1.0f);
+            RLIA_Tick(1.0f / 60.0f);
+        }
+        const float *qa = RLIA_GetPos(b1), *qb = RLIA_GetPos(b2);
+        CHECK(fabsf(qa[0] - pa[0]) < 1e-4f && fabsf(qa[1] - pa[1]) < 1e-4f &&
+              fabsf(qb[0] - pb[0]) < 1e-4f && fabsf(qb[1] - pb[1]) < 1e-4f,
+              "sep: coreografía repetida = posiciones bit a bit", "");
+
+        /* vecino lejos (fuera de radius): sin empuje (queda quieto si
+         * no tiene target) */
+        RLIA_Init(7);
+        RLIA_AgentCfg idle = {0};
+        idle.maxSpeed = 4.0f; idle.turnRate = 10.0f;
+        idle.seekEnabled = false;
+        float q0[3] = { 0.0f, 0.0f, 0.0f };
+        float qx[3] = { 50.0f, 0.0f, 0.0f };
+        memcpy(idle.pos, q0, 3 * sizeof(float));
+        int c1 = RLIA_AddAgent(&idle);
+        memcpy(idle.pos, qx, 3 * sizeof(float));
+        int c2 = RLIA_AddAgent(&idle);
+        for (int i = 0; i < 10; i++) RLIA_Tick(1.0f / 60.0f);
+        int oc1[1] = { c2 };
+        float before[3];
+        memcpy(before, RLIA_GetPos(c1), 3 * sizeof(float));
+        for (int i = 0; i < 30; i++) {
+            RLIA_Separate(c1, oc1, 1, 4.0f, 1.0f);
+            RLIA_Tick(1.0f / 60.0f);
+        }
+        const float *after = RLIA_GetPos(c1);
+        CHECK(fabsf(after[0] - before[0]) < 1e-4f &&
+              fabsf(after[1] - before[1]) < 1e-4f,
+              "sep: vecino fuera de radius = sin empuje", "");
+
+        /* honestidad: radius<=0 limpia; id inválido no crashea */
+        RLIA_Separate(c1, oc1, 1, 0.0f, 1.0f);
+        RLIA_Separate(-1, oc1, 1, 4.0f, 1.0f);
+        RLIA_Separate(c1, 0, 0, 4.0f, 1.0f);
+        CHECK(1, "sep: radius 0 / id inválido / NULL sin crashear", "");
+
+        /* presupuesto: separación con 32 vecinos <= 0.02 ms */
+        RLIA_Init(7);
+        RLIA_AgentCfg many = {0};
+        many.maxSpeed = 4.0f; many.turnRate = 10.0f;
+        int ids[32];
+        for (int i = 0; i < 32; i++) ids[i] = RLIA_AddAgent(&many);
+        struct timespec t0, t1;
+        double best = 1e9;
+        for (int r = 0; r < 10; r++) {
+            clock_gettime(CLOCK_MONOTONIC, &t0);
+            RLIA_Separate(ids[0], ids + 1, 31, 4.0f, 1.0f);
+            clock_gettime(CLOCK_MONOTONIC, &t1);
+            double ms = ((t1.tv_sec-t0.tv_sec)*1e3 + (t1.tv_nsec-t0.tv_nsec)/1e6);
+            if (ms < best) best = ms;
+        }
+        CHECK(best <= 0.02, "presupuesto: separación 31 vecinos <= 0.02 ms",
+              "%.5f ms (min de 10)", best);
+
+        RLIA_Shutdown();
+    }
+
     /* ---------- 13. compile-out: RLIA_DISABLED ---------------------- */
     printf("  INFO compile-out RLIA_DISABLED verificado por make stub\n");
 

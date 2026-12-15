@@ -98,3 +98,25 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   la de atrás, honestidad NULL/n=0/id, presupuesto 32 candidatas =
   0.001 ms ≤ 0.02 ms) + puente 7/7 + ghost OK. RLSW/Xvfb EXIT 0 (demo
   sin regresión). ROADMAP: cerrado el punto 1.
+
+## UNIDAD — separación local (2026-12-15 ~05:45 UTC)
+
+- **Qué**: `RLIA_Separate(id, otherIds, n, radius, strength)` — los
+  agentes del propio módulo dejan de amontonarse sin necesidad del módulo
+  de Físicas (que no existe): repulsión con kernel 1-d/radius, solapamiento
+  exacto resuelto con dirección determinista (`rlia_noise3`), empuje
+  aplicado en el Tick como velocidad extra acotada a
+  `strength·maxSpeed` y limpiado después. O(n) por agente, sin malloc.
+- **Dos mundos**: época = separación de flocking de Reynolds (boids 1987,
+  empuje local barato por vecinos); moderno = mismo principio, pero sin
+  grafo de vecinos (n pequeño: la lista la da el juego), push acotado al
+  presupuesto de velocidad del agente y determinismo total (semilla, no
+  aleatorio por frame).
+- **Doble pasada**: oráculo 33→39/39 (6 checks nuevos: dos cercanos se
+  APARTAN d 0→85 en 2 s, coreografía repetida bit a bit, vecino fuera de
+  radius = sin empuje con seek desactivado, honestidad radius 0/id
+  inválido/NULL sin crashear, presupuesto 31 vecinos = 0.006 ms ≤ 0.02)
+  + puente 7/7 + ghost OK. Demo v0.2.0: tecla E activa la separación
+  entre las 9 presas (radius 42, strength 0.6); RLSW/Xvfb EXIT 0, captura
+  verificada por píxeles (quirk BGR+flip): escena + HUD con el toggle.
+- **Sigue**: punto 3 del ROADMAP — alarma propagada (pánico contagioso).

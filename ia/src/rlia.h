@@ -92,6 +92,18 @@ bool     RLIA_CanSee(int id, const float targetPos[3], float range, float fovDeg
  * malloc; lista NULL o n<=0 = -1. */
 int      RLIA_NearestVisible(int id, const float *positions, int n);
 
+/* Separacion local (v0.3): empuje para NO solaparse con otros agentes.
+ * Calcula la repulsion de los agentes de la lista a distancia < radius
+ * (kernel 1-d/radius, direccion desde el vecino; empate exacto se
+ * resuelve con ruido determinista) y la ACUMULA en el agente: el
+ * siguiente Tick la aplica como empuje de velocidad (con clamp a
+ * strength*maxSpeed) y la limpia. Los otrosIds son indices de agentes
+ * de ESTE modulo; el consumidor la llama antes de Tick (patron:
+ * para cada agente, Separate(...); Tick global). O(n) por llamada,
+ * sin malloc. radius<=0 o strength<=0 = limpia el empuje. */
+void     RLIA_Separate(int id, const int *otherIds, int n,
+                       float radius, float strength);
+
 #ifdef RLIA_DISABLED
 /* ---- stubs vacios (compile-out) ------------------------------------ */
 #define RLIAStubFn(...) do {} while (0)

@@ -45,6 +45,8 @@ typedef struct RLIA_Agent {
     RLIA_State state;
     RLIA_Plane plane;
     bool     seekEnabled, fleeEnabled, wanderEnabled;
+    float    sepPush[3];     /* separacion acumulada (v0.3) */
+    float    sepStrength;
 } RLIA_Agent;
 
 static RLIA_Agent g_agents[RLIA_MAX_AGENTS];
@@ -166,6 +168,45 @@ const float *RLIA_GetVel(int id) {
 }
 
 /* ------------------- percepcion pura ------------------------------ */
+void RLIA_Separate(int id, const int *otherIds, int n,
+                   float radius, float strength) {
+    if (id < 0 || id >= rlia_count) return;
+    RLIA_Agent *a = &g_agents[id];
+    if (!otherIds || n <= 0 || radius <= 0.0f || strength <= 0.0f) {
+        a->sepPush[0] = a->sepPush[1] = a->sepPush[2] = 0.0f;
+        a->sepStrength = 0.0f;
+        return;
+    }
+    a->sepPush[0] = a->sepPush[1] = a->sepPush[2] = 0.0f;
+    a->sepStrength = strength;
+    for (int k = 0; k < n; k++) {
+        int o = otherIds[k];
+        if (o < 0 || o >= rlia_count || o == id) continue;
+        RLIA_Agent *b = &g_agents[o];
+        if (!b->used) continue;
+        float dx = a->pos[0] - b->pos[0];
+        float dy = a->pos[1] - b->pos[1];
+        float dz = a->pos[2] - b->pos[2];
+        float d = (a->plane == RLIA_PLANE_3D)
+                ? sqrtf(dx*dx + dy*dy + dz*dz)
+                : sqrtf(dx*dx + dy*dy);
+        if (d >= radius) continue;
+        float k2;
+        if (d < 1e-5f) {
+            /* solapados: direccion determinista por ruido de 3 senos */
+            float ang = rlia_noise3((uint32_t)(id * 131 + o), 0.0f) * RLIA_TAU;
+            dx = cosf(ang); dy = sinf(ang); dz = 0.0f;
+            k2 = 1.0f;
+        } else {
+            k2 = 1.0f - d / radius;
+            dx /= d; dy /= d; dz /= d;
+        }
+        a->sepPush[0] += dx * k2;
+        a->sepPush[1] += dy * k2;
+        a->sepPush[2] += dz * k2;
+    }
+}
+
 int RLIA_NearestVisible(int id, const float *positions, int n) {
     if (id < 0 || id >= rlia_count || !positions || n <= 0) return -1;
     const RLIA_Agent *a = &g_agents[id];
@@ -307,6 +348,16 @@ void RLIA_Tick(float dt) {
         }
         default: break;
         }
+        /* separacion: empuje de velocidad con clamp, luego se limpia */
+        if (a->sepStrength > 0.0f) {
+            float vmax = a->maxSpeed * a->sepStrength;
+            float vx = a->sepPush[0] * vmax, vy = a->sepPush[1] * vmax,
+                  vz = a->sepPush[2] * vmax;
+            a->vel[0] += vx; a->vel[1] += vy;
+            if (a->plane == RLIA_PLANE_3D) a->vel[2] += vz;
+            a->sepPush[0] = a->sepPush[1] = a->sepPush[2] = 0.0f;
+            a->sepStrength = 0.0f;
+        }
         /* integrar */
         a->pos[0] += a->vel[0] * dt;
         a->pos[1] += a->vel[1] * dt;
@@ -325,6 +376,7 @@ void     RLIA_SetThreat(int id, const float pos[3]) { (void)id; (void)pos; }
 void     RLIA_SetThreatActive(int id, bool active) { (void)id; (void)active; }
 void     RLIA_SetParams(int id, const RLIA_AgentCfg *cfg) { (void)id; (void)cfg; }
 void     RLIA_SetQuality(int q) { (void)q; }
+void     RLIA_Separate(int id, const int *o, int n, float r, float s) { (void)id;(void)o;(void)n;(void)r;(void)s; }
 void     RLIA_Tick(float dt) { (void)dt; }
 const float *RLIA_GetPos(int id) { (void)id; static const float z[3]={0,0,0}; return z; }
 const float *RLIA_GetVel(int id) { (void)id; static const float z[3]={0,0,0}; return z; }

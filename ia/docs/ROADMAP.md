@@ -18,8 +18,12 @@
    `RLIA_NearestVisible(id, posiciones, n)` — el índice de la candidata
    MÁS CERCANA que el agente ve (su rango y su FOV); -1 si ninguna.
    O(n) lineal honesto, sin malloc; 32 candidatas = 0.001 ms.
-2. **Separación local** (módulo Físicas no existe): evitar solaparse entre
-   agentes del mismo módulo, barato O(n²) acotado por presupuesto.
+2. ~~**Separación local**~~ — **HECHO (2026-12-15)**:
+   `RLIA_Separate(id, otherIds, n, radius, strength)` — empuje de
+   repulsión (kernel 1-d/radius, solapamiento exacto resuelto con
+   dirección determinista) aplicado en el Tick como velocidad extra
+   acotada a strength·maxSpeed. O(n) por agente, sin malloc; 31
+   vecinos = 0.006 ms.
 3. **Alarma propagada**: un agente que huye "grita" y contagia pánico a
    los que lo ven (grafo de percepción, presupuesto acotado).
 4. **Hook de pathfinding**: cuando exista un módulo de mundo/rejilla, el

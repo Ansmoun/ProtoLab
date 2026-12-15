@@ -70,6 +70,31 @@ bool RLIA_CanSee(int id, const float targetPos[3], float range, float fovDeg);
 Distancia ≤ range Y dentro del cono `fovDeg` medido desde el rumbo actual
 (`heading`). Sin estado, sin Tick: el juego la usa para SUS decisiones.
 
+## Percepción multi-objetivo
+
+```c
+int RLIA_NearestVisible(int id, const float *positions, int n);
+```
+De una lista plana de `n` posiciones candidatas (x,y,z consecutivos),
+devuelve el ÍNDICE de la MÁS CERCANA que el agente ve (con SU seeRange y
+SU seeFovDeg, vía `RLIA_CanSee`). -1 si ninguna es visible, si la lista
+es NULL o `n <= 0`. Escaneo lineal O(n), sin malloc.
+32 candidatas medidas: 0.001 ms.
+
+## Separación local
+
+```c
+void RLIA_Separate(int id, const int *otherIds, int n, float radius, float strength);
+```
+Acumula, para el Tick siguiente, un empuje de repulsión alejándose de los
+vecinos de `otherIds` que estén a menos de `radius` (kernel 1 - d/radius;
+solapamiento exacto d≈0 → dirección determinista de ruido). En el
+`RLIA_Tick` el empuje se aplica como velocidad extra acotada a
+`strength · maxSpeed` y se limpia. Llamar UNA vez por agente y frame,
+ANTES del Tick. `radius <= 0`, `strength <= 0`, lista NULL, `n <= 0` o id
+inválido = no-op (limpia cualquier empuje pendiente). O(n) por agente,
+sin malloc; 31 vecinos medidos: 0.006 ms.
+
 ## Capa de dibujo (`src/rlia_raylib.h`)
 
 ```c
