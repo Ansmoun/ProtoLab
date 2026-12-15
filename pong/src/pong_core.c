@@ -55,7 +55,6 @@ static GPBody* palaDerBody;
 static float prevVx, prevVy, coolMuro, coolPala;
 static float sacaDir = 1.0f;
 static int golpesPalaDesdePower;
-static PongPowerup proximoPower;
 
 typedef struct { float x, y; int lado; int power; } PongFx;
 static PongFx fxRing[4];

@@ -1,14 +1,26 @@
 # Pong Neón — demo de integración de ProtoLab (NO es un módulo)
 # Uso: make assets | make | make shot2d | make shot3d | make clean
+#
+# En un PC normal:   make RAYLIB_HOME=/ruta/a/raylib/src
+#   (RAYLIB_HOME = la carpeta que contiene raylib.h, rlgl.h y libraylib.a;
+#    si aún no está compilada: cd <raylib>/src && make raylib)
+# En el sandbox: los defaults valen (X11ROOT detecta el stack del cuartel).
 
 CC      ?= cc
 CFLAGS  ?= -std=c99 -Wall -Wextra -O2
 
-RLDIR   ?= /workspace/raylib-src-6/src
-RLLIB    = $(RLDIR)/libraylib.a
-RAYLIB_LIBS ?= -L/workspace/x11root/usr/lib/x86_64-linux-gnu \
+RAYLIB_HOME ?= /workspace/raylib-src-6/src
+RLDIR        = $(RAYLIB_HOME)
+X11ROOT     ?= /workspace/x11root
+
+ifeq ($(wildcard $(X11ROOT)/usr/lib/x86_64-linux-gnu),)
+# fuera del sandbox: libs del sistema (deps de escritorio de raylib)
+RAYLIB_LIBS ?= -lX11 -lXrandr -lXext -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread
+else
+RAYLIB_LIBS ?= -L$(X11ROOT)/usr/lib/x86_64-linux-gnu \
   -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp \
   -lm -ldl -lpthread
+endif
 
 # núcleos de los módulos consumidos SOLO por API pública
 MOD_SRC = src/pong_core.c \
@@ -40,11 +52,11 @@ assets/victoria.wav: assets/gen_wav.c | build
 	./build/gen_wav
 
 build/pong2d: $(MOD_SRC) demo_pong2d.c | build
-	$(CC) $(CFLAGS) demo_pong2d.c $(MOD_SRC) $(RLLIB) \
+	$(CC) $(CFLAGS) demo_pong2d.c $(MOD_SRC) $(RLDIR)/libraylib.a \
 	  $(MOD_INC) $(RAYLIB_LIBS) -o $@
 
 build/pong3d: $(MOD_SRC) demo_pong3d.c | build
-	$(CC) $(CFLAGS) demo_pong3d.c $(MOD_SRC) $(RLLIB) \
+	$(CC) $(CFLAGS) demo_pong3d.c $(MOD_SRC) $(RLDIR)/libraylib.a \
 	  $(MOD_INC) $(RAYLIB_LIBS) -o $@
 
 shot2d: build/pong2d

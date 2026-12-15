@@ -3,7 +3,6 @@
  * y capturas headless (--shot ruta --frames N).
  */
 #include "raylib.h"
-#include "rlgl.h"
 
 #include "../src/pong_core.h"
 #include "ginput.h"
