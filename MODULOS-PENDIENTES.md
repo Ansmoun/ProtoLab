@@ -32,11 +32,17 @@ Antes de escribir código de una técnica o módulo, investigar SIEMPRE:
 - **Autocontenidos**: una carpeta en la raíz con todo dentro; nada de
   archivos sueltos en la raíz; sin dependencias entre módulos.
 - Con demo ejecutable y oráculo objetivo desde la primera unidad.
-- **Nada se construye desde 0 si no es necesario**: buscar referencias en
-  Internet y USAR módulos gratuitos de Internet siempre que cumplan un
-  estándar de calidad. El resultado buscado son módulos **reutilizables,
-  fáciles de implementar y fáciles de modular** — NO algo único desde 0.
-  Anota en el doc del módulo qué se tomó de fuera, de dónde y por qué.
+- **Nada se construye desde 0 si no es necesario — pero tampoco se pega
+  nada entero**: los módulos, librerías y referencias de Internet se
+  ANALIZAN: se toma lo bueno y se desecha lo malo. La decisión es por CAPAS:
+  donde el conocimiento es universal o el problema ya está resuelto y maduro
+  (fórmulas, algoritmos, una librería de físicas), se integra la solución
+  existente en vez de reimplementarla; donde el valor está en la adaptación
+  (que hable con raylib, que sea parametrizable, que encaje en la API del
+  módulo), esa capa fina y amigable se construye aquí. El objetivo son
+  módulos **reutilizables, fáciles de implementar y fáciles de modular** —
+  no algo único desde 0 ni un empaste de piezas ajenas. Anota en el doc del
+  módulo qué se adoptó, de dónde, qué se descartó y por qué.
 - **Bases existentes**: muchos de estos módulos están medio hechos o tienen
   una base en otros repos del administrador. Hay PERMISO de revisarlos
   (extraer lecciones, ver qué falló) pero NUNCA de copiarlos tal cual:
