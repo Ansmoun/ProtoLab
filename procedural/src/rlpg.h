@@ -158,6 +158,21 @@ typedef struct RLPG_CavesCfg {
 void RLPG_CavesDefault(RLPG_CavesCfg *c);
 void RLPG_CavesGen(uint64_t seed, const RLPG_CavesCfg *cfg, uint8_t *out);
 
+/* ---- semillas legibles ------------------------------------------------ */
+/* Epoca: codigos cortos en mayusculas de los shareware/roguelike, que se
+ * copiaban a mano y por voz. Moderno: alfabeto Crockford base32 (sin
+ * I/L/O/U para no confundir con 1/0 al dictar). Fusion: base32 Crockford
+ * en grupos 5-4-4 ("T4XXX-XXXX-XXXX"), 13 chars = 64 bits exactos.
+ * RLPG_SeedEncode: escribe el codigo canonico + NUL (out >= 17 bytes).
+ * RLPG_SeedDecode: acepta el canonico con guiones opcionales, minusculas
+ * y confusiones tipicas (O->0, I/L->1, U->V). 0 ok, -1 invalido.
+ * RLPG_SeedFromText: texto libre -> semilla (FNV-1a 64), para usar
+ * "TALLER-42" como semilla directamente. */
+#define RLPG_SEED_CODE_LEN 16   /* 13 chars + 2 guiones + NUL */
+void RLPG_SeedEncode(uint64_t seed, char *out);
+int  RLPG_SeedDecode(const char *code, uint64_t *out);
+uint64_t RLPG_SeedFromText(const char *text);
+
 #ifdef __cplusplus
 }
 #endif

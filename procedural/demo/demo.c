@@ -48,6 +48,7 @@ int main(int argc, char **argv)
     static uint8_t caves[48*48];
     RLPG_CavesCfg ccfg; RLPG_CavesDefault(&ccfg);
     int wfcOk = 0;
+    char seedCode[RLPG_SEED_CODE_LEN];
     int octaves = 4;
     RLPG_BiomeTable bt;
     RLPG_BiomeDefault(&bt);
@@ -75,6 +76,7 @@ int main(int argc, char **argv)
         { RLT_SCOPE(z, "rlpg_wfc"); \
             wfcOk = RLPG_WfcRun(ts, 16, WW, WH, masterSeed + 3, wfc) == 0; \
         RLT_ENDZ(z); } \
+        RLPG_SeedEncode(masterSeed, seedCode); \
         { RLT_SCOPE(z, "rlpg_cuevas"); \
             RLPG_CavesGen(masterSeed + 4, &ccfg, caves); \
         RLT_ENDZ(z); } \
@@ -184,7 +186,8 @@ int main(int argc, char **argv)
                 }
         }
 
-        DrawText(TextFormat("semilla: %08llx%08llx   %s   calidad: octavas=%d",
+        DrawText(TextFormat("semilla: %s (%08llx%08llx)   %s   calidad: octavas=%d",
+                 seedCode,
                  (unsigned long long)(masterSeed >> 32),
                  (unsigned long long)(masterSeed & 0xffffffff),
                  view == 0 ? "MAZO ROGUE" : view == 1 ? "TERRENO fBm" :

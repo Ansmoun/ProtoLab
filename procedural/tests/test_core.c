@@ -508,6 +508,65 @@ int main(void) {
               "%.4f ms (min de 10)", best);
     }
 
+    /* ===== UNIDAD 10: semillas legibles ================================ */
+    {
+        char code[RLPG_SEED_CODE_LEN];
+        uint64_t back = 0;
+
+        RLPG_SeedEncode(0, code);
+        CHECK(RLPG_SeedDecode(code, &back) == 0 && back == 0,
+              "semillas: 0 codifica y decodifica", "%s", code);
+
+        /* roundtrip de 1000 semillas arbitrarias */
+        int ok = 1;
+        RLPG_Rng rng; RLPG_Seed(&rng, 0xABCDEF01ull);
+        for (int i = 0; i < 1000; i++) {
+            uint64_t s = ((uint64_t)RLPG_NextU32(&rng) << 32)
+                       | RLPG_NextU32(&rng);
+            RLPG_SeedEncode(s, code);
+            if (RLPG_SeedDecode(code, &back) != 0 || back != s) { ok = 0; break; }
+        }
+        CHECK(ok, "semillas: roundtrip 1000 semillas de 64 bits", "");
+
+        /* formato canonico: 5-4-4, 16 chars con NUL, solo alfabeto Crockford */
+        RLPG_SeedEncode(0x9E3779B97F4A7C15ull, code);
+        CHECK(strlen(code) == 15 && code[5] == '-' && code[10] == '-',
+              "semillas: formato canonico 5-4-4", "%s", code);
+
+        uint64_t a = 0, b = 0;
+        CHECK(RLPG_SeedDecode("AAAAA-AAAA-AAAA", &a) == 0 &&
+              RLPG_SeedDecode("aaaaa-aaaa-aaaa", &b) == 0 && a == b,
+              "semillas: minusculas aceptadas (dictado por chat)", "");
+        CHECK(RLPG_SeedDecode("OOO1I-L1O1-IL1O1", &a) == -1 ||
+              RLPG_SeedDecode("OOOOO-OOOO-OOOO", &a) == 0,
+              "semillas: O confunde con 0 (Crockford)", "");
+        CHECK(RLPG_SeedDecode("IIIII-LLLL-IIII", &a) == 0 && a == 0x1084210842108421ull,
+              "semillas: I/L confunden con 1", "0x%llx", (unsigned long long)a);
+        CHECK(RLPG_SeedDecode("@@@@@-@@@@-@@@@", &a) == -1,
+              "semillas: caracter fuera del alfabeto = rechazada", "");
+        CHECK(RLPG_SeedDecode("CORTA", &a) == -1 &&
+              RLPG_SeedDecode("", &a) == -1 &&
+              RLPG_SeedDecode(0, &a) == -1,
+              "semillas: longitud mal / vacia / NULL = rechazadas", "");
+
+        uint64_t t1 = RLPG_SeedFromText("TALLER-42");
+        uint64_t t2 = RLPG_SeedFromText("TALLER-42");
+        uint64_t t3 = RLPG_SeedFromText("TALLER-43");
+        CHECK(t1 == t2 && t1 != t3,
+              "semillas: texto libre -> semilla (FNV-1a) determinista", "");
+
+        /* el texto canónico también sirve para compartir: mismo mundo */
+        uint8_t cw1[48*48], cw2[48*48];
+        RLPG_CavesCfg cc; RLPG_CavesDefault(&cc);
+        RLPG_CavesGen(t1, &cc, cw1);
+        uint64_t dec;
+        RLPG_SeedEncode(t1, code);
+        RLPG_SeedDecode(code, &dec);
+        RLPG_CavesGen(dec, &cc, cw2);
+        CHECK(memcmp(cw1, cw2, sizeof(cw1)) == 0,
+              "semillas: codigo compartido reproduce el MISMO mundo", "%s", code);
+    }
+
     printf("\n== %d PASS / %d FAIL ==\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }

@@ -532,6 +532,56 @@ void RLPG_CavesGen(uint64_t seed, const RLPG_CavesCfg *cfg, uint8_t *out) {
     memcpy(out, a, (size_t)(w * h));
 }
 
+/* ---------------- semillas legibles ---------------------------------- */
+static const char RLPG_B32[] = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+
+void RLPG_SeedEncode(uint64_t seed, char *out) {
+    if (!out) return;
+    char code[14];
+    for (int i = 12; i >= 0; i--)
+        code[i] = RLPG_B32[(seed >> (5 * (12 - i))) & 31];
+    code[13] = 0;
+    int p = 0;
+    for (int i = 0; i < 13; i++) {
+        if (i == 5 || i == 9) out[p++] = '-';
+        out[p++] = code[i];
+    }
+    out[p] = 0;
+}
+
+int RLPG_SeedDecode(const char *code, uint64_t *out) {
+    if (!code || !out) return -1;
+    uint64_t v = 0;
+    int n = 0;
+    for (const char *p = code; *p; p++) {
+        char c = *p;
+        if (c == '-') continue;
+        if (c >= 'a' && c <= 'z') c = (char)(c - 'a' + 'A');
+        if (c == 'O') c = '0';
+        if (c == 'I' || c == 'L') c = '1';
+        if (c == 'U') c = 'V';
+        int idx = -1;
+        for (int i = 0; i < 32; i++)
+            if (RLPG_B32[i] == c) { idx = i; break; }
+        if (idx < 0) return -1;
+        v = (v << 5) | (uint64_t)idx;
+        n++;
+    }
+    if (n != 13) return -1;
+    *out = v;
+    return 0;
+}
+
+uint64_t RLPG_SeedFromText(const char *text) {
+    if (!text) return 0;
+    uint64_t h = 0xCBF29CE484222325ull;   /* FNV-1a 64 */
+    for (const unsigned char *p = (const unsigned char *)text; *p; p++) {
+        h ^= (uint64_t)*p;
+        h *= 0x100000001B3ull;
+    }
+    return h ? h : 0x9E3779B97F4A7C15ull;
+}
+
 #else /* RLPG_DISABLED: stubs vacios */
 
 void RLPG_Seed(RLPG_Rng *rng, uint64_t seed) { (void)rng;(void)seed; }
@@ -554,5 +604,8 @@ int RLPG_Populate(const RLPG_Dungeon *d, uint64_t seed, int c, int e, RLPG_Prop 
 int RLPG_WfcRun(const RLPG_WfcTile *t, int n, int w, int h, uint64_t seed, uint8_t *out) { (void)t;(void)n;(void)w;(void)h;(void)seed;(void)out; return -1; }
 void RLPG_CavesDefault(RLPG_CavesCfg *c) { (void)c; }
 void RLPG_CavesGen(uint64_t seed, const RLPG_CavesCfg *cfg, uint8_t *out) { (void)seed;(void)cfg;(void)out; }
+void RLPG_SeedEncode(uint64_t seed, char *out) { (void)seed;(void)out; }
+int RLPG_SeedDecode(const char *code, uint64_t *out) { (void)code;(void)out; return -1; }
+uint64_t RLPG_SeedFromText(const char *text) { (void)text; return 0; }
 
 #endif /* RLPG_DISABLED */

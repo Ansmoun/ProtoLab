@@ -206,3 +206,21 @@ consumidores, cada uno con su oráculo puente en verde:
   sigue: semillas legibles).
 
 ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada hecha y documentada arriba: oráculo 79/79 + puente 23/23, cuevas 0.24 ms (≤1 ms), WFC 4.88 ms (≤8 ms); demo real EXIT 0 (RLSW/Xvfb), vista cuevas verificada por píxeles (muros ×189,966, suelo ×232,803), API/ROADMAP re-leídos contra la doc.
+
+## UNIDAD 10 — Semillas legibles (2026-12-15, ~04:25 UTC)
+
+- **Qué**: `RLPG_SeedEncode`/`RLPG_SeedDecode`/`RLPG_SeedFromText` —
+  compartir mundos con código corto: base32 Crockford (sin I/L/O/U) en
+  grupos 5-4-4, 13 chars = 64 bits exactos. El decode acepta minúsculas y
+  las confusiones de dictado (O→0, I/L→1, U→V); `SeedFromText` convierte
+  texto libre ("TALLER-42") en semilla vía FNV-1a 64.
+- **Dos mundos**: época = códigos en mayúsculas de shareware/roguelike
+  que se copiaban a mano; moderno = alfabeto Crockford anti-confusión.
+- **Demo**: la HUD ahora muestra el código compartible
+  (`semilla: XXXXX-XXXX-XXXX (hex)`).
+- **Doble pasada**: oráculo 87→89/89 (10 checks nuevos: roundtrip de
+  1000 semillas de 64 bits, formato canónico, minúsculas, O→0, I/L→1,
+  rechazo de caracteres fuera de alfabeto/longitud/NULL, FNV
+  determinista y "el código compartido reproduce el MISMO mundo" —
+  memcmp de cuevas 48×48) + puente 23/23. RLSW/Xvfb EXIT 0 con el código
+  en pantalla. Roadmap del módulo: SIN puntos pendientes de núcleo.
