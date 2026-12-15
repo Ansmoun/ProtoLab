@@ -78,3 +78,19 @@ identidad. Los padres se declaran ANTES que los hijos (si no,
   hardpoints a mano de los juegos de coches de la era y slots por bitmask
   de los RPGs; fusion, descartes y coste declarado.
 - `ESTADO.md` — unidades cerradas con evidencia y siguiente paso.
+
+## API pública completa
+
+El flujo principal (Init → Define/DefineAll → SetHostTransform → Attach →
+Resolve → GetWorld/GetAttachWorld/Get2D) está en "En 10 líneas". Resto de
+la superficie (referencia canónica: `src/ganchos.h`):
+
+| Símbolo | Papel |
+| --- | --- |
+| `GA_Parent` | id del padre del ancla (-1 si raíz/hospedador) |
+| `GA_Count` | número de anclas declaradas |
+| `GA_SetLocal` | ajuste en caliente de la transformada local de un ancla |
+| `GA_AttachmentsOf` | lista los ids de acoplamiento montados en un ancla (slots) |
+| `GA_QuatFromAxisAngle` / `GA_QuatMul` / `GA_QuatRotate` | matemática de quaternions pública del núcleo 3D |
+| `GA_QuatFromZRot` / `GA_QuatToZRot` | puente 2D: rotación Z ↔ quat |
+| `GA_GetError` | último error (para ids -1 de Define/Attach) |
