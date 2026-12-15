@@ -84,6 +84,14 @@ const char *RLIA_StateName(int id);
  * la direccion actual de movimiento del agente (2D: plano XY). */
 bool     RLIA_CanSee(int id, const float targetPos[3], float range, float fovDeg);
 
+/* Percepcion multi-objetivo: de una LISTA de posiciones candidatas
+ * devuelve el INDICE de la mas cercana que el agente ve (CanSee con su
+ * rango/FOV); -1 si no ve ninguna. Epoca: el target mas cercano de los
+ * shooters de los 90 (linear scan honesto). Moderno: igual — para n
+ * pequeno el escaneo lineal gana a cualquier estructura. O(n), sin
+ * malloc; lista NULL o n<=0 = -1. */
+int      RLIA_NearestVisible(int id, const float *positions, int n);
+
 #ifdef RLIA_DISABLED
 /* ---- stubs vacios (compile-out) ------------------------------------ */
 #define RLIAStubFn(...) do {} while (0)

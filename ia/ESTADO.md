@@ -83,3 +83,18 @@ de Telemetría). Módulo iniciado: ~03:15 UTC 2026-12-15.
   oráculo).
 
 ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Verificación 1: oráculo 28/28 + puente 7/7 re-corridos hoy, en verde (incluye la regresión 3D del fix PLANE_3D). Verificación 2: demo RLSW/Xvfb EXIT 0, captura verificada por píxeles (quirk BGR+flip), API cotejada contra doc.
+
+## UNIDAD — percepción multi-objetivo (2026-12-15 ~05:30 UTC)
+
+- **Qué**: `RLIA_NearestVisible(id, positions, n)` — de una lista de
+  posiciones candidatas devuelve el ÍNDICE de la MÁS CERCANA que el
+  agente ve (usa su seeRange y su seeFovDeg vía CanSee); -1 si ninguna,
+  si la lista es NULL o n<=0. Escaneo lineal O(n) honesto, sin malloc.
+- **Dos mundos**: época = el target-más-cercano de los shooters de los
+  90 (linear scan); moderno = igual — para n pequeño el escaneo lineal
+  gana a cualquier estructura espacial.
+- **Doble pasada**: oráculo 28→33/33 (5 checks nuevos: elige la más
+  cercana de las visibles, ninguna visible = -1, el cono FOV filtra a
+  la de atrás, honestidad NULL/n=0/id, presupuesto 32 candidatas =
+  0.001 ms ≤ 0.02 ms) + puente 7/7 + ghost OK. RLSW/Xvfb EXIT 0 (demo
+  sin regresión). ROADMAP: cerrado el punto 1.

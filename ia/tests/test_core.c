@@ -281,7 +281,68 @@ int main(void) {
         RLIA_Shutdown();
     }
 
-    /* ---------- 12. compile-out: RLIA_DISABLED ---------------------- */
+    /* ---------- 12. percepcion multi-objetivo (nearest visible) -------- */
+    {
+        RLIA_Init(7);
+        RLIA_AgentCfg cfg = {0};
+        cfg.pos[0] = 0.0f; cfg.pos[1] = 0.0f; cfg.pos[2] = 0.0f;
+        cfg.seeRange = 50.0f; cfg.seeFovDeg = 180.0f;
+        int id = RLIA_AddAgent(&cfg);
+
+        /* tres candidatas: la del medio es la mas cercana visible */
+        float cands[3][3] = {
+            { 30.0f, 0.0f, 0.0f },    /* visible, lejos */
+            { 10.0f, 0.0f, 0.0f },    /* visible, cerca <- esperado */
+            { 80.0f, 0.0f, 0.0f },    /* fuera de rango */
+        };
+        CHECK(RLIA_NearestVisible(id, &cands[0][0], 3) == 1,
+              "multi: elige la mas CERCANA de las visibles", "");
+
+        /* todas fuera de rango = -1 (nadie visto) */
+        float far3[2][3] = { { 100.0f, 0, 0 }, { 200.0f, 0, 0 } };
+        CHECK(RLIA_NearestVisible(id, &far3[0][0], 2) == -1,
+              "multi: ninguna visible = -1", "");
+
+        /* FOV estrecho: la de atras no se ve aunque este cerca */
+        RLIA_AgentCfg narrow = cfg;
+        narrow.seeFovDeg = 60.0f;
+        RLIA_SetParams(id, &narrow);
+        float behind[2][3] = {
+            { -5.0f, 0, 0 },    /* detras, cerca — fuera del cono */
+            { 20.0f, 0, 0 },    /* delante, lejos — en el cono */
+        };
+        CHECK(RLIA_NearestVisible(id, &behind[0][0], 2) == 1,
+              "multi: el cono FOV filtra (la de detras no cuenta)", "");
+
+        /* honestidad: NULL/n<=0/id invalido = -1 sin crashear */
+        CHECK(RLIA_NearestVisible(id, 0, 3) == -1 &&
+              RLIA_NearestVisible(id, &cands[0][0], 0) == -1 &&
+              RLIA_NearestVisible(-1, &cands[0][0], 3) == -1,
+              "multi: NULL/n=0/id invalido = -1", "");
+
+        /* presupuesto: 32 candidatas <= 0.02 ms */
+        struct timespec t0, t1;
+        float many[32][3];
+        for (int i = 0; i < 32; i++) {
+            many[i][0] = (float)(i * 7 % 40);
+            many[i][1] = 0.0f;
+            many[i][2] = (float)(i * 3 % 40);
+        }
+        double best = 1e9;
+        for (int r = 0; r < 10; r++) {
+            clock_gettime(CLOCK_MONOTONIC, &t0);
+            RLIA_NearestVisible(id, &many[0][0], 32);
+            clock_gettime(CLOCK_MONOTONIC, &t1);
+            double ms = ((t1.tv_sec-t0.tv_sec)*1e3 + (t1.tv_nsec-t0.tv_nsec)/1e6);
+            if (ms < best) best = ms;
+        }
+        CHECK(best <= 0.02, "presupuesto: 32 candidatas <= 0.02 ms",
+              "%.5f ms (min de 10)", best);
+
+        RLIA_Shutdown();
+    }
+
+    /* ---------- 13. compile-out: RLIA_DISABLED ---------------------- */
     printf("  INFO compile-out RLIA_DISABLED verificado por make stub\n");
 
     printf("\n== %d PASS / %d FAIL ==\n", g_pass, g_fail);

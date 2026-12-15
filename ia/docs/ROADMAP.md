@@ -14,9 +14,10 @@
 
 ## Pendiente (siguientes unidades, en orden)
 
-1. **Percepción de múltiples objetivos**: elegir la amenaza/objetivo MÁS
-   CERCANO de un conjunto (`RLIA_SetNearestThreatOf(n, lista)` o similar)
-   — manadas contra manadas.
+1. ~~**Percepción de múltiples objetivos**~~ — **HECHO (2026-12-15)**:
+   `RLIA_NearestVisible(id, posiciones, n)` — el índice de la candidata
+   MÁS CERCANA que el agente ve (su rango y su FOV); -1 si ninguna.
+   O(n) lineal honesto, sin malloc; 32 candidatas = 0.001 ms.
 2. **Separación local** (módulo Físicas no existe): evitar solaparse entre
    agentes del mismo módulo, barato O(n²) acotado por presupuesto.
 3. **Alarma propagada**: un agente que huye "grita" y contagia pánico a

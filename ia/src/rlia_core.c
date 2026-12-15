@@ -166,6 +166,25 @@ const float *RLIA_GetVel(int id) {
 }
 
 /* ------------------- percepcion pura ------------------------------ */
+int RLIA_NearestVisible(int id, const float *positions, int n) {
+    if (id < 0 || id >= rlia_count || !positions || n <= 0) return -1;
+    const RLIA_Agent *a = &g_agents[id];
+    int best = -1;
+    float bestD = 1e30f;
+    for (int i = 0; i < n; i++) {
+        const float *p = &positions[i * 3];
+        if (!RLIA_CanSee(id, p, a->seeRange, a->seeFovDeg)) continue;
+        float dx = p[0] - a->pos[0];
+        float dy = p[1] - a->pos[1];
+        float dz = p[2] - a->pos[2];
+        float dist = (a->plane == RLIA_PLANE_3D)
+                   ? sqrtf(dx*dx + dy*dy + dz*dz)
+                   : sqrtf(dx*dx + dy*dy);
+        if (dist < bestD) { bestD = dist; best = i; }
+    }
+    return best;
+}
+
 bool RLIA_CanSee(int id, const float targetPos[3], float range, float fovDeg) {
     if (id < 0 || id >= rlia_count || !targetPos) return false;
     const RLIA_Agent *a = &g_agents[id];
@@ -311,6 +330,7 @@ const float *RLIA_GetPos(int id) { (void)id; static const float z[3]={0,0,0}; re
 const float *RLIA_GetVel(int id) { (void)id; static const float z[3]={0,0,0}; return z; }
 RLIA_State  RLIA_GetState(int id) { (void)id; return RLIA_IDLE; }
 const char *RLIA_StateName(int id) { (void)id; return "IDLE"; }
+int      RLIA_NearestVisible(int id, const float *p, int n) { (void)id;(void)p;(void)n; return -1; }
 bool     RLIA_CanSee(int id, const float targetPos[3], float range, float fovDeg) {
     (void)id; (void)targetPos; (void)range; (void)fovDeg; return false;
 }
