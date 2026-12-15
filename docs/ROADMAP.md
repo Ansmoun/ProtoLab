@@ -195,6 +195,15 @@ publicados no está terminado.
    espera ese número).
 4. **Tests de oro con GPU** como puerta de toda fusión futura. — ACTIVA
 5. **Demos 2D/3D como especificación visual** del módulo. — EN docs/
+6. **Spot en vertex light y cabeceo 3D** (mejora anotada, v0.14): hoy el cono
+   del spot (`RL3D_SetSpot`) moldea el campo del suelo/muros, pero la vía
+   vertex light trata TODA luz como omnidireccional, y la dirección vive en
+   XZ (sin cabeceo: una linterna no apunta arriba/abajo). Mejora en dos
+   piezas: (a) el vertex light evalúa el MISMO test de cono (dot ≥ cosAp)
+   por vértice — 2 mults y un compare por luz y vértice, barato en low-poly;
+   (b) `dir` pasa a Vector3 con pitch (el cono en el campo XZ se acota con
+   el proyectado). Caso de uso: faros de coche y linternas que iluminan los
+   cuerpos de forma direccional, no solo el suelo.
 
 ---
 
