@@ -56,7 +56,7 @@ make test                  # 30 checks + modo fantasma (headless, sin device)
 make demo                  # requiere raylib + assets/ (entorno del laboratorio)
 ```
 
-Estado: [ESTADO.md](ESTADO.md) · API: [docs/API.md](docs/API.md)
+Estado: [ESTADO.md](ESTADO.md) · API: [docs/API.md](docs/API.md) · Fases: [docs/ROADMAP.md](docs/ROADMAP.md)
 
 **Dependencias declaradas**: ninguna en el núcleo. El DEMO consume
 **Telemetría (14) por su API pública** (`-I../telemetry/src`, regla en el

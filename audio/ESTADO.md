@@ -36,4 +36,21 @@
     corre y captura (`--shot`); `make test` sigue 30/30.
   - Pendiente (modo cierre del módulo): validación con AUDIO REAL en el
     entorno del laboratorio (device + assets), igual que Telemetría.
+- v0.3.0 — UNIDAD 3 verde: docs/ROADMAP.md (4 fases; Fase 3 = validación con
+  audio real en laboratorio, bloqueada por entorno como en Telemetría).
+
+## Estado de madurez del módulo (regla de la orden admin)
+
+- Oráculo en verde: **SÍ** (30/30 checks con números exactos + modo fantasma).
+- Parametrización probada: **SÍ** (volumen/mute por bus, presupuesto de
+  voces, dos modelos de falloff + minGain, ducking amount/ataque/liberación,
+  cuantización PSG opcional, playlist — todo con test de números exactos).
+- Doc al día: **SÍ** (MOTOR dos-mundos antes del código, API con decisiones,
+  ROADMAP, README con dependencia declarada).
+- Demo sólida: **validada contra stub (0 warnings, corre, captura)**; la
+  corrida con device real queda **BLOQUEADA POR ENTORNO** (sin audio device
+  ni raylib ni sudo en este sandbox). Acción para el COORD/admin: `make demo`
+  en el laboratorio con `assets/` (ping_a/b.wav, paso.wav, track0-2.wav
+  opcionales).
+
 
