@@ -1,0 +1,59 @@
+# ESTADO — Deformación (19)
+
+Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
+~03:40 UTC 2026-12-15.
+
+## Unidades cerradas
+
+### UNIDAD 1 — Núcleo material + impacto (VERDE, commit 9f62d0c)
+
+- `docs/MOTOR.md` escrito ANTES de programar (dos mundos: surface types
+  declarados + tablas de vértices/kernel barato de época; descartados
+  solver PBD completo, skinning, GPU — RLSW sin GLSL).
+- `src/rldf.h` + `src/rldf_core.c`: materiales por 4 parámetros
+  (stiffness/recovery/plasticity/damping), Metal/Rubber/Clay, impacto como
+  dato con kernel 1-t², elastico vuelve + plástico queda, squash con
+  volumen, calidad 0-3, compile-out `-DRLDF_DISABLED`, sin malloc
+  (8 mallas × 4096 vértices estáticos).
+- **Oráculo: 18/18 PASS**, evidencia con números:
+  - metal: hunde 0.350 con fuerza 1 (stiffness 0.35) y la abolladura
+    QUEDA: 0.350 → 0.298 tras 10 s (plasticidad 0.85).
+  - goma: se hunde 0.800 (×2.3 el metal) y VUELVE: 0.800 → 0.0400 (×0.05).
+  - falloff exacto: vértice a 2.26 del impacto intacto (z=0.000000);
+    cercano hundido.
+  - stiffness escala: goma/metal = 2.29 ≈ 0.80/0.35.
+  - squash Y 0.5: y×0.5 exacto, x×√2 exacto (0.1414).
+  - determinismo: mismo impacto → memcmp = 0.
+  - presupuesto: impacto+Tick 1024 vértices = **0.00284 ms** (límite 0.05).
+  - calidad 0: **0.00161 ms** (no cuesta más, ×1.8 más barata).
+  - recuperación independiente del framerate (60×dt=1/60 ≡ 6×dt=10/60).
+  - límites: malla >4096 rechazada, malla extra rechazada, consultas
+    fuera de rango y post-shutdown seguras.
+- Ghost: compila fuera con `-DRLDF_DISABLED` (PASS).
+
+### UNIDAD 2 — Demo "la chapa" + docs (VERDE)
+
+- `src/rldf_raylib.h`: wireframe vivo de la rejilla deformada + anillo de
+  impacto. `demo/demo.c`: clic = abolladura (rayo→plano, GetMouseRay no
+  expuesto en esta build: réplica de su matemática con raymath),
+  materiales 1/2/3 en caliente, ESPACIO aplasta, R restaura, F2-F4 calidad;
+  trauma de Cámara (3) por API en cada golpe; medido con Telemetría (14)
+  (scope `rldf_impact`, gauge `hundimiento_max`).
+- **Doble pasada**:
+  - Pasada 1 (headless, oráculo): 18/18 PASS, costes de arriba.
+  - Pasada 2 (raylib 6 real RLSW/Xvfb): `--shot` 240/80/40 frames,
+    **EXIT 0** en todas; chapa renderizada (507-519 muestras de malla);
+    **diff por píxeles impactada(frame 80) vs plana(frame 40) = 7.505 px
+    (1.45%)** — la abolladura llega al render; fondo oscuro dominante.
+  - Correcciones de sesión aplicadas: sin `FLAG_VSYNC_HINT`, `<stdlib.h>`/
+    `<math.h>`, `GetMouseRay` re-implementado con raymath, núcleo de
+    Cámara enlazado (rlc_core.c) por API pública.
+
+## Sigue
+
+- ROADMAP.md: doblar/torcer/colmear, viento y tejidos, morph targets,
+  solver PBD suave, hook de Físicas.
+
+## Bloqueos
+
+- Ninguno. (Físicas no existe: impacto como dato, hook documentado.)

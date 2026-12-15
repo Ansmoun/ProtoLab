@@ -26,6 +26,7 @@ build/ghost: tests/ghost.c | build
 # --- demo: raylib real (laboratorio) o stub headless (sandbox) ---
 RLT_INC = ../telemetry/src
 RLT_OBJ = build/rlt_core_df.o
+RLC_OBJ = build/rlc_core_df.o
 
 ifeq ($(STUB),1)
 RLDIR   = /tmp/rlstub
@@ -36,7 +37,7 @@ RLLIB   = $(RLDIR)/libraylib.a
 RAYLIB_LIBS ?= -L/workspace/x11root/usr/lib/x86_64-linux-gnu -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp -lm -ldl -lpthread
 endif
 
-demo: build $(RLT_OBJ) build/demo
+demo: build $(RLT_OBJ) $(RLC_OBJ) build/demo
 	@echo "demo construida: ./build/demo"
 
 shot: demo
@@ -46,8 +47,11 @@ $(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h
 	$(CC) $(CFLAGS) -c ../telemetry/src/rlt_core.c -I$(RLT_INC) -o $@
 
 build/demo: src/rldf_core.c src/rldf.h demo/demo.c $(RLT_OBJ)
-	$(CC) $(CFLAGS) demo/demo.c src/rldf_core.c $(RLT_OBJ) $(RLLIB) \
-	  -Isrc -I$(RLT_INC) -I$(RLDIR) $(RAYLIB_LIBS) -o $@
+	$(CC) $(CFLAGS) demo/demo.c src/rldf_core.c $(RLT_OBJ) $(RLC_OBJ) $(RLLIB) \
+	  -Isrc -I$(RLT_INC) -I../camera/src -I$(RLDIR) $(RAYLIB_LIBS) -o $@
 
 clean:
 	rm -rf build
+
+$(RLC_OBJ): ../camera/src/rlc_core.c ../camera/src/rlc.h
+	$(CC) $(CFLAGS) -c ../camera/src/rlc_core.c -I../camera/src -o $@

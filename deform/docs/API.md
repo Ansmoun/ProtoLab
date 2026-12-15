@@ -1,0 +1,74 @@
+# API — Deformación (19)
+
+Header: `src/rldf.h`. Compile-out: `-DRLDF_DISABLED` (stubs vacíos).
+
+## Materiales
+
+```c
+typedef struct RLDF_Material {
+    float stiffness;    // hundimiento por unidad de fuerza
+    float recovery;     // fracción elástica que vuelve por segundo
+    float plasticity;   // fracción del hundimiento que queda (0..1)
+    float damping;      // amortiguación de la vuelta (0..1)
+} RLDF_Material;
+
+RLDF_Material RLDF_Metal(void);   // 0.35 / 0.10 / 0.85 / 0.6 — abolladura queda
+RLDF_Material RLDF_Rubber(void);  // 0.80 / 0.90 / 0.05 / 0.4 — se hunde y vuelve
+RLDF_Material RLDF_Clay(void);    // 0.60 / 0.00 / 1.00 / 1.0 — todo queda
+```
+
+## Ciclo de vida
+
+| Función | Descripción |
+|---|---|
+| `int RLDF_Init(uint32_t seed)` | Estado estático a cero. 0 = ok. |
+| `void RLDF_Shutdown(void)` | Libera todo (sin malloc). |
+| `int RLDF_AddMesh(const float *verts, int count, const RLDF_Material*)` | Copia la malla (count × float[3]). id ≥ 0, -1 si no cabe (`RLDF_MAX_VERTS` 4096, `RLDF_MAX_MESHES` 8). |
+| `void RLDF_SetMaterial(int id, const RLDF_Material*)` | Cambia el material EN CALIENTE (la abolladura existente no cambia de naturaleza). |
+| `void RLDF_SetQuality(int q)` | 0..3: paso del kernel 4/2/1/1 vértices (con herencia suave al vecino salteado). |
+
+## Deformación
+
+```c
+void RLDF_Impact(int meshId, const float point[3], const float dir[3],
+                 float strength, float radius);
+```
+Los vértices a distancia d ≤ radius se hunden a lo largo de `dir`
+(normalizada 1 vez) con kernel `1-(d/radius)²`, escalado por `stiffness`.
+Cada hundimiento se reparte: `plasticity` queda fijo, el resto va al
+depósito elástico.
+
+```c
+void RLDF_Squash(int meshId, int axis, float factor);
+```
+Estilizado: aplasta el eje `axis` por `factor` y estira los otros dos por
+`1/√factor` (volumen ≈ constante). Squash & stretch de la época.
+
+## Tick
+
+`void RLDF_Tick(float dt)` — la parte elástica decae con
+`1-(1-recovery)^dt` (independiente del framerate, verificado: 60×1/60 ≡
+6×10/60) amortiguada por `damping`. La plástica no se toca NUNCA.
+
+## Consulta
+
+| Función | Descripción |
+|---|---|
+| `const float* RLDF_GetVertices(int id, int *count)` | Buffer VIVO deformado (id fuera de rango → NULL/0). |
+| `float RLDF_MaxDisplacement(id)` | Desplazamiento máx. absoluto (oráculo y HUD). |
+| `int RLDF_MeshVertexCount(id)` | Nº de vértices. |
+
+## Capa de dibujo (`src/rldf_raylib.h`)
+
+```c
+RLDF_DrawGridLines3D(meshId, gridW, gridH, color);  // wireframe de rejilla viva
+RLDF_DrawImpactMark(point, radius, color);          // anillo de impacto
+```
+
+## Contrato
+
+- Impacto + Tick sobre 1024 vértices ≤ 0.05 ms (medido 0.00284 ms).
+- Sin malloc; buffers estáticos.
+- Determinista: mismo impacto → mismos vértices (memcmp = 0).
+- `-DRLDF_DISABLED` compila fuera con stubs vacíos.
+- Frame-rate independiente en la recuperación (fórmula cerrada).
