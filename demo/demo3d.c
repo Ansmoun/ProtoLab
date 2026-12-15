@@ -79,8 +79,18 @@ static const float muro[4][6] = {
     { -12.8f, 10.8f, -12.8f, -10.8f, 4.0f }, // oeste (normal +x)
 };
 #define TORCH_POS ((Vector3){ 7.0f, 2.4f, -10.1f })  // antorcha estatica (norte)
+#define TORCH_ALT ((Vector3){ 7.0f, 2.4f, 10.1f })   // F10: pared sur (re-bake)
 #define ROJO_POS  ((Vector3){ -11.9f, 2.2f, 0.0f })  // farola roja (oeste)
 #define AZUL_POS  ((Vector3){ 11.9f, 2.2f, 0.0f })   // farola azul (este)
+
+static Vector3 torchPos = TORCH_POS; // FASE 5.3: la antorcha horneada se MUEVE (F10)
+
+// matrices del cuerpo de la antorcha (F10 las re-coloca con la luz)
+static void torch_xf(void)
+{
+    xfTorch[0] = MatrixTranslate(torchPos.x, torchPos.y - 0.35f, torchPos.z);
+    xfTorch[1] = MatrixTranslate(torchPos.x, torchPos.y + 0.05f, torchPos.z);
+}
 
 static Color hsv(float h, float v)
 {
@@ -157,8 +167,7 @@ static void build_scene(void)
 
     mTorch[0] = GenMeshCube(0.5f, 0.7f, 0.5f);  // cuerpo
     mTorch[1] = GenMeshCube(0.34f, 0.2f, 0.34f); // brasa
-    xfTorch[0] = MatrixTranslate(TORCH_POS.x, TORCH_POS.y - 0.35f, TORCH_POS.z);
-    xfTorch[1] = MatrixTranslate(TORCH_POS.x, TORCH_POS.y + 0.05f, TORCH_POS.z);
+    torch_xf();
 
     mEsfera = GenMeshSphere(0.9f, 16, 12);
 }
@@ -280,7 +289,7 @@ int main(int argc, char **argv)
         idNeon = RL3D_AddAreaLight((Vector3){ -6.0f, 3.7f, -5.5f },
                                    (Vector3){ 6.0f, 3.7f, -5.5f }, 4.5f,
                                    (Color){ 90, 220, 255, 255 }, 0.9f, 0.0f);
-    idTorch = RL3D_AddTorch(TORCH_POS, 5.0f, (Color){ 255, 150, 50, 255 }, 0.9f, 0.0f);
+    idTorch = RL3D_AddTorch(torchPos, 5.0f, (Color){ 255, 150, 50, 255 }, 0.9f, 0.0f);
     RL3D_SetStatic(idTorch, true);
     RL3D_BakeStatics(); // hornea suelo + paredes (llamar tras crear todo)
     RL3D_BakeGI(0.35f); // FASE 5: 1 rebote con color horneado (coste 0/frame)
@@ -311,7 +320,7 @@ int main(int argc, char **argv)
     tl.visible = !quiet; // --quiet: sin panel (capturas de oro deterministas)
     tl.unlocked = 1; // vsync manda (F2 pone cap de 60)
     snprintf(tl.extra[0], 160, "roja+azul (sombras de color) + horneada + anclada | F1");
-    snprintf(tl.help, 160, "F4 glow | F5 budget | F6 sala | F7 carga | F8 neon | F9 oclu");
+    snprintf(tl.help, 160, "F4 glow | F5 budget | F6 sala | F7 carga | F8 neon | F9 oclu | F10 re-bake");
 
     Color col = { 255, 255, 255, 255 };
     int prevFase = -1, prevSmooth = 1;
@@ -368,6 +377,12 @@ int main(int argc, char **argv)
         if (IsKeyPressed(KEY_F9)) { // FASE 4: oclusion del vertex light
             vtxOn = !vtxOn;
             RL3D_SetVertexOcclusion(vtxOn);
+        }
+        if (IsKeyPressed(KEY_F10)) { // FASE 5.3: re-bake incremental en vivo
+            torchPos = (torchPos.z < 0.0f) ? TORCH_ALT : TORCH_POS;
+            RL3D_Move(idTorch, torchPos);
+            RL3D_RebakeStatic(idTorch); // re-hornea SOLO la antorcha
+            torch_xf();
         }
         if (IsKeyPressed(KEY_F5)) {
             budgetOn = !budgetOn;

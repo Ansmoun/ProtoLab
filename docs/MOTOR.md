@@ -417,9 +417,16 @@ reservados lazy en el bake). `BakeStatics` = `bake_one` por luz +
 `merge_statics` (suma con techo — asociativa, pixel-idéntica al bake
 secuencial). `RL3D_RebakeStatic(id)` re-hornea UNA luz movida o cambiada:
 memset de SUS planos, un splat, merge y re-aplicación de las capas AO/GI si
-estaban horneadas (`giBaked/aoBaked` guardan su fuerza). El coste de edición
+estaban horneadas (`giBaked/aoBaked` guardan su fuerza, y su ORDEN — GI
+antes que AO en la demo: el orden cambia el píxel). El coste de edición
 se paga por luz tocada, no por mapa. Verificado: rebake incremental ==
-pipeline completo, pixel-idéntico (con y sin AO).
+pipeline completo, pixel-idéntico (con y sin AO, y con el orden GI→AO).
+Medido (8 estáticas): bake completo 0.43 ms vs re-bake de 1 luz 0.21 ms.
+Límite honesto: si GI está horneada, re-aplicarla pasa por TODA la rejilla
+(~9.4 ms con la escena de prueba) — el re-bake incremental brilla con la
+base sola o con AO; con GI conviene re-hornear completo fuera del frame.
+La demo lo muestra en vivo: **F10** mueve la antorcha horneada norte↔sur
+(luz + cuerpo + re-bake, un 0.2 ms fuera del frame).
 
 ## 6. Presupuesto de coste (objetivo: muy muy ligero)
 

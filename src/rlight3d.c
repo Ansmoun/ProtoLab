@@ -262,6 +262,7 @@ static int staticsBaked;
 static unsigned char *stOne[RL_MAX_LIGHTS][4];
 static int giBaked, aoBaked; // capas extra ya aplicadas sobre la horneada
 static float giStrength, aoStrength;
+static int layerLastGi;      // ultima capa horneada (el orden cambia el pixel)
 
 // paredes que reciben luz: mismo charco que el suelo, en el plano del muro
 typedef struct {
@@ -348,6 +349,7 @@ void RL3D_Init(float ax, float az, float bx, float bz, int cells, Color amb)
     aoBaked = 0;
     giStrength = 0.0f;
     aoStrength = 0.0f;
+    layerLastGi = 0;
     lightsTicked = 0;
     nShadows = 0;
     nWalls = 0;
@@ -388,6 +390,7 @@ void RL3D_Shutdown(void)
     staticsBaked = 0;
     giBaked = 0;
     aoBaked = 0;
+    layerLastGi = 0;
     pool.id = 0;
     grad.id = 0;
 }
@@ -647,8 +650,15 @@ static void merge_statics(void)
 }
 
 // FASE 5.3: re-aplica las capas extra (AO, GI) tras un merge, si estaban.
+// En el MISMO orden en que el usuario las horneo (GI antes que AO en la
+// demo: el orden cambia el píxel — AO oscurece tambien el rebote).
 static void rebake_layers(void)
 {
+    if (giBaked && aoBaked) {
+        if (layerLastGi) { RL3D_BakeAO(aoStrength); RL3D_BakeGI(giStrength); }
+        else             { RL3D_BakeGI(giStrength); RL3D_BakeAO(aoStrength); }
+        return;
+    }
     if (aoBaked) RL3D_BakeAO(aoStrength);
     if (giBaked) RL3D_BakeGI(giStrength);
 }
@@ -684,6 +694,7 @@ void RL3D_BakeAO(float strength)
     if (strength > 1.0f) strength = 1.0f;
     aoBaked = 1; // FASE 5.3: re-aplicable tras un RebakeStatic
     aoStrength = strength;
+    layerLastGi = 0;
     float aoR = 1.5f; // radio de oclusion de contacto, en unidades de mundo
     int aoCells = (int)(aoR / cellSize);
     if (aoCells < 1) aoCells = 1;
@@ -773,6 +784,7 @@ void RL3D_BakeGI(float strength)
     if (strength > 1.0f) strength = 1.0f;
     giBaked = 1; // FASE 5.3: re-aplicable tras un RebakeStatic
     giStrength = strength;
+    layerLastGi = 1;
     int n = gw * gh;
     float rCells = 2.0f / cellSize; // alcance del rebote: 2 unidades
     if (rCells < 2.0f) rCells = 2.0f;

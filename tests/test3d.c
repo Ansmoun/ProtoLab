@@ -468,6 +468,16 @@ static void test_rebake_static(void)
     CHECK(aoCell2 == RL3D_DebugStaticCell(32, 47),
           "rebake incremental + AO = pipeline completo (pixel-identico)");
 
+    // orden de la demo (GI antes que AO): el rebake respeta el orden
+    RL3D_BakeStatics();
+    RL3D_BakeGI(0.35f);
+    RL3D_BakeAO(0.7f);
+    unsigned char ordCell = RL3D_DebugStaticCell(32, 47);
+    RL3D_Move(b, (Vector3){ 6.0f, 2.0f, 0.0f });
+    RL3D_RebakeStatic(b);
+    CHECK(RL3D_DebugStaticCell(32, 47) == ordCell,
+          "orden GI->AO respetado en el rebake (pixel-identico)");
+
     RL3D_ClearLights();
     RL3D_Shutdown();
 }

@@ -512,8 +512,10 @@ unsigned char RL3D_DebugStaticCell(int gx, int gz); // SOLO verificacion
   en el campo quedó medido en +0.12 ms/frame (MOTOR.md 5l).
 - **Re-bake incremental (FASE 5.3):** `RL3D_Move(id, pos)` +
   `RL3D_RebakeStatic(id)` re-hornea SOLO esa estática (sus planos propios +
-  merge; re-aplica AO/GI si estaban horneadas). Pixel-idéntico al bake
-  completo; el coste de edición es por luz tocada, no por mapa.
+  merge; re-aplica AO/GI si estaban horneadas, en su orden original).
+  Pixel-idéntico al bake completo; el coste de edición es por luz tocada,
+  no por mapa. Límite: con GI horneada la re-aplicación es O(rejilla) —
+  la demo lo enseña en vivo con **F10** (antorcha norte↔sur).
 
 ## 4. Recetas rápidas
 
