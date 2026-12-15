@@ -65,3 +65,15 @@ if (quieroGuardar) {
 }
 GC_Shutdown();
 ```
+
+## API pública completa
+
+El flujo principal (Init → Define → Set/Get → ReloadText/Dump → Shutdown)
+está en "En 10 líneas". Resto de la superficie (referencia canónica:
+`src/gconf.h`):
+
+| Símbolo | Papel |
+| --- | --- |
+| `GC_Type` | tipo declarado del ajuste (introspección del schema) |
+| `GC_SetFloat` / `GC_SetBool` / `GC_SetStr` | escritura de sesión con validación y mode (clamp/strict); `Str` copia hasta `GC_MAX_STR` |
+| `GC_GetFloat` / `GC_GetBool` | lectura O(1) del valor vigente con defecto por llamada |
