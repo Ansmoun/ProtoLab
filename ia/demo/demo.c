@@ -6,6 +6,7 @@
 //   WASD   mover el punto de caza del depredador
 //   ESPACIO activar/apagar la amenaza de las presas (el jugador ES la amenaza)
 //   E       activar/apagar la separacion local entre presas (no se amontonan)
+//   R       activar/apagar la alarma propagada (el panico se contagia)
 //   F2/F3/F4 escalones de calidad 0-3 (presupuesto visible)
 // El demo SE MIDE con Telemetria (14) por su API publica.
 
@@ -19,7 +20,7 @@
 #include <string.h>
 #include <math.h>
 
-#define DEMO_VERSION "ia v0.2.0"
+#define DEMO_VERSION "ia v0.3.0"
 
 static RLIA_AgentCfg preyCfg(float x, float y) {
     RLIA_AgentCfg c;
@@ -72,6 +73,7 @@ int main(int argc, char **argv)
     long frame = 0;
     bool threatOn = true;
     bool sepOn = false;
+    bool alarmOn = false;
     int preyIds[9];
     for (int i = 0; i < 9; i++) preyIds[i] = i;
     RLIA_DrawCfg dc = RLIA_DrawCfgDefault();
@@ -91,9 +93,14 @@ int main(int argc, char **argv)
         if (IsKeyPressed(KEY_F3)) RLIA_SetQuality(2);
         if (IsKeyPressed(KEY_F4)) RLIA_SetQuality(3);
         if (IsKeyPressed(KEY_E)) sepOn = !sepOn;
+        if (IsKeyPressed(KEY_R)) alarmOn = !alarmOn;
         if (sepOn)
             for (int i = 0; i < 9; i++)
                 RLIA_Separate(preyIds[i], preyIds, 9, 42.0f, 0.6f);
+        if (alarmOn && threatOn)
+            for (int i = 0; i < 9; i++)
+                if (RLIA_GetState(i) == RLIA_FLEE)
+                    RLIA_SetAlarm(i, preyIds, 9, 160.0f, 1.5f);
         RLIA_SetTarget(idHunter, hunt);
         for (int i = 0; i < RLIA_AgentCount() - 1; i++)
             RLIA_SetThreat(i, RLIA_GetPos(idHunter)),
@@ -114,11 +121,11 @@ int main(int argc, char **argv)
                             (Color){ 240, 240, 240, 160 });
             RLIA_DrawAll2D(&dc);
 
-        DrawText(TextFormat("agentes: %d   calidad: %d   amenaza: %s   separacion: %s",
+        DrawText(TextFormat("agentes: %d  calidad: %d  amenaza: %s  separacion: %s  alarma: %s",
                             RLIA_AgentCount(), 3, threatOn ? "ON" : "OFF",
-                            sepOn ? "ON" : "OFF"),
+                            sepOn ? "ON" : "OFF", alarmOn ? "ON" : "OFF"),
                  12, 12, 18, (Color){ 200, 220, 255, 255 });
-        DrawText("WASD caza   ESPACIO amenaza   E separacion   F2/F3/F4 calidad",
+        DrawText("WASD caza  ESPACIO amenaza  E separacion  R alarma  F2-F4 calidad",
                  12, 34, 16, (Color){ 150, 160, 190, 255 });
         RLTO_Draw();
         EndDrawing();

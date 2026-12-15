@@ -448,6 +448,149 @@ int main(void) {
         RLIA_Shutdown();
     }
 
+    /* ---------- 12c. alarma propagada ---------- */
+    {
+        /* escenario base: depredador en (0,0); origin A en panico real
+         * cerca del depredador; hearer B lejos del depredador (fuera de
+         * su panicRange) pero cerca de A y mirandolo */
+        float predator[3] = { 0.0f, 0.0f, 0.0f };
+        float pA[3] = { 40.0f, 0.0f, 0.0f };
+        float pB[3] = { 90.0f, 0.0f, 0.0f };
+
+        RLIA_AgentCfg mk = {0};
+        mk.maxSpeed = 60.0f; mk.turnRate = 8.0f;
+        mk.seeRange = 500.0f; mk.seeFovDeg = 180.0f;
+
+        RLIA_Init(7);
+        memcpy(mk.pos, pA, 3 * sizeof(float));
+        mk.panicRange = 100.0f; mk.fleeEnabled = true;
+        int A = RLIA_AddAgent(&mk);
+        memcpy(mk.pos, pB, 3 * sizeof(float));
+        mk.panicRange = 10.0f;
+        int B = RLIA_AddAgent(&mk);
+        CHECK(A >= 0 && B >= 0, "alarma: agentes creados", "%d,%d", A, B);
+
+        RLIA_SetThreat(A, predator); RLIA_SetThreatActive(A, true);
+        for (int i = 0; i < 5; i++) RLIA_Tick(1.0f / 60.0f);
+        CHECK(RLIA_GetState(A) == RLIA_FLEE, "alarma: origin A huye de verdad",
+              "estado=%s", RLIA_StateName(A));
+        CHECK(RLIA_GetState(B) != RLIA_FLEE, "alarma: B sin alarma NO huye",
+              "estado=%s", RLIA_StateName(B));
+
+        int hearers[1] = { B };
+        RLIA_SetAlarm(A, hearers, 1, 200.0f, 2.0f);
+        RLIA_Tick(1.0f / 60.0f);
+        CHECK(RLIA_GetState(B) == RLIA_FLEE,
+              "alarma: B contagiado HUYE aunque no ve al depredador",
+              "estado=%s", RLIA_StateName(B));
+
+        /* se aleja de la amenaza heredada (predator en el origen) */
+        const float *pb = RLIA_GetPos(B);
+        CHECK(sqrtf(pb[0]*pb[0] + pb[1]*pb[1]) > 90.0f,
+              "alarma: B huye de la amenaza del origin",
+              "dist=%.1f", sqrtf(pb[0]*pb[0] + pb[1]*pb[1]));
+
+        /* determinismo: misma coreografia bit a bit */
+        RLIA_Init(7);
+        memcpy(mk.pos, pA, 3 * sizeof(float));
+        mk.panicRange = 100.0f; mk.fleeEnabled = true;
+        int A2 = RLIA_AddAgent(&mk);
+        memcpy(mk.pos, pB, 3 * sizeof(float));
+        mk.panicRange = 10.0f;
+        int B2 = RLIA_AddAgent(&mk);
+        RLIA_SetThreat(A2, predator); RLIA_SetThreatActive(A2, true);
+        for (int i = 0; i < 5; i++) RLIA_Tick(1.0f / 60.0f);
+        int h2[1] = { B2 };
+        RLIA_SetAlarm(A2, h2, 1, 200.0f, 2.0f);
+        RLIA_Tick(1.0f / 60.0f);
+        const float *qb = RLIA_GetPos(B2);
+        const float *pa = RLIA_GetPos(B);
+        CHECK(fabsf(qb[0] - pa[0]) < 1e-4f && fabsf(qb[1] - pa[1]) < 1e-4f,
+              "alarma: coreografia repetida bit a bit", "");
+
+        /* expiracion: tras 2.0 s sin renovar, B deja de huir */
+        RLIA_SetAlarm(A2, h2, 1, 200.0f, 0.3f);
+        for (int i = 0; i < 40; i++) RLIA_Tick(1.0f / 60.0f);
+        CHECK(RLIA_GetState(B2) != RLIA_FLEE,
+              "alarma: expira y B vuelve a decision normal",
+              "estado=%s", RLIA_StateName(B2));
+
+        /* no ve al origin (de espaldas, FOV 60) = no contagio */
+        RLIA_Init(7);
+        memcpy(mk.pos, pA, 3 * sizeof(float));
+        mk.panicRange = 100.0f; mk.fleeEnabled = true;
+        int A3 = RLIA_AddAgent(&mk);
+        memcpy(mk.pos, pB, 3 * sizeof(float));
+        mk.panicRange = 10.0f; mk.seeFovDeg = 60.0f; mk.seeRange = 500.0f;
+        int B3 = RLIA_AddAgent(&mk);
+        RLIA_SetThreat(A3, predator); RLIA_SetThreatActive(A3, true);
+        for (int i = 0; i < 5; i++) RLIA_Tick(1.0f / 60.0f);
+        int h3[1] = { B3 };
+        RLIA_SetAlarm(A3, h3, 1, 200.0f, 2.0f);
+        RLIA_Tick(1.0f / 60.0f);
+        CHECK(RLIA_GetState(B3) != RLIA_FLEE,
+              "alarma: hearer que NO ve al origin no se contagia",
+              "estado=%s", RLIA_StateName(B3));
+
+        /* fuera de radius = no contagio */
+        RLIA_SetAlarm(A3, h3, 1, 5.0f, 2.0f);
+        RLIA_Tick(1.0f / 60.0f);
+        CHECK(RLIA_GetState(B3) != RLIA_FLEE,
+              "alarma: hearer fuera de radius no se contagia", "");
+
+        /* origin sin amenaza real = no grita (B mirando, cerca) */
+        RLIA_Init(7);
+        memcpy(mk.pos, pA, 3 * sizeof(float));
+        mk.panicRange = 100.0f; mk.fleeEnabled = true;
+        int A4 = RLIA_AddAgent(&mk);
+        memcpy(mk.pos, pB, 3 * sizeof(float));
+        mk.panicRange = 10.0f; mk.seeFovDeg = 180.0f;
+        int B4 = RLIA_AddAgent(&mk);
+        int h4[1] = { B4 };
+        RLIA_SetAlarm(A4, h4, 1, 200.0f, 2.0f);
+        RLIA_Tick(1.0f / 60.0f);
+        CHECK(RLIA_GetState(B4) != RLIA_FLEE,
+              "alarma: origin sin amenaza activa = no contagia", "");
+
+        /* honestidad: ids invalidos / NULL / params 0 sin crashear */
+        RLIA_SetAlarm(-1, h4, 1, 100.0f, 1.0f);
+        RLIA_SetAlarm(A4, 0, 0, 100.0f, 1.0f);
+        RLIA_SetAlarm(A4, h4, 1, 0.0f, 1.0f);
+        RLIA_SetAlarm(A4, h4, 1, 100.0f, 0.0f);
+        RLIA_SetAlarm(A4, h4, 1, 100.0f, 1.0f);
+        CHECK(1, "alarma: honestidad sin crashear", "");
+
+        /* presupuesto: origin + 31 hearers <= 0.02 ms */
+        RLIA_Init(7);
+        RLIA_AgentCfg many = {0};
+        many.maxSpeed = 60.0f; many.turnRate = 8.0f;
+        many.seeRange = 500.0f; many.seeFovDeg = 180.0f;
+        many.panicRange = 100.0f; many.fleeEnabled = true;
+        memcpy(many.pos, pA, 3 * sizeof(float));
+        int O = RLIA_AddAgent(&many);
+        many.panicRange = 5.0f;
+        int ids[31];
+        for (int i = 0; i < 31; i++) {
+            float pp[3] = { 40.0f + (i % 6) * 8.0f, 20.0f + (i / 6) * 8.0f, 0 };
+            memcpy(many.pos, pp, 3 * sizeof(float));
+            ids[i] = RLIA_AddAgent(&many);
+        }
+        RLIA_SetThreat(O, predator); RLIA_SetThreatActive(O, true);
+        struct timespec t0, t1;
+        double best = 1e9;
+        for (int r = 0; r < 10; r++) {
+            clock_gettime(CLOCK_MONOTONIC, &t0);
+            RLIA_SetAlarm(O, ids, 31, 300.0f, 1.0f);
+            clock_gettime(CLOCK_MONOTONIC, &t1);
+            double ms = ((t1.tv_sec-t0.tv_sec)*1e3 + (t1.tv_nsec-t0.tv_nsec)/1e6);
+            if (ms < best) best = ms;
+        }
+        CHECK(best <= 0.02, "presupuesto: alarma origin+31 hearers <= 0.02 ms",
+              "%.5f ms (min de 10)", best);
+
+        RLIA_Shutdown();
+    }
+
     /* ---------- 13. compile-out: RLIA_DISABLED ---------------------- */
     printf("  INFO compile-out RLIA_DISABLED verificado por make stub\n");
 

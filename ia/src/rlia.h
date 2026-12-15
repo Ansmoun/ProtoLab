@@ -104,6 +104,19 @@ int      RLIA_NearestVisible(int id, const float *positions, int n);
 void     RLIA_Separate(int id, const int *otherIds, int n,
                        float radius, float strength);
 
+/* Alarma propagada (v0.4): el agente origin (en panico REAL:
+ * threatActive) "grita" y contagia panico a los agentes de hearerIds que
+ * estan a distancia < radius de origin Y lo VEN (CanSee con el rango y el
+ * FOV del hearer, desde su rumbo). Un hearer contagiado HUYE de la
+ * amenaza del origin durante `seconds` (bypassa su propio panicRange: el
+ * panico se contagia aunque el depredador este fuera de su alcance
+ * personal); al expirar, su decision vuelve a la normal. Llamar ANTES de
+ * Tick (mismo patron que Separate). O(n) por llamada, sin malloc.
+ * origin sin amenaza activa, listas invalidas, radius<=0 o seconds<=0 =
+ * no-op. */
+void     RLIA_SetAlarm(int originId, const int *hearerIds, int n,
+                       float radius, float seconds);
+
 #ifdef RLIA_DISABLED
 /* ---- stubs vacios (compile-out) ------------------------------------ */
 #define RLIAStubFn(...) do {} while (0)

@@ -120,3 +120,30 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   entre las 9 presas (radius 42, strength 0.6); RLSW/Xvfb EXIT 0, captura
   verificada por píxeles (quirk BGR+flip): escena + HUD con el toggle.
 - **Sigue**: punto 3 del ROADMAP — alarma propagada (pánico contagioso).
+
+## UNIDAD — alarma propagada (2026-12-15 ~04:50 UTC)
+
+- **Qué**: `RLIA_SetAlarm(originId, hearerIds, n, radius, seconds)` — un
+  agente que huye de verdad "grita" y contagia pánico a los que lo ven:
+  hearers a < radius que CanSee al origin (rango/FOV propios) huyen de la
+  amenaza del origin durante `seconds`, bypassando su panicRange (el
+  pánico se contagia aunque el depredador quede fuera del alcance
+  personal). Timer por agente decrementado en Tick; al expirar, decisión
+  normal. O(n), sin malloc. El juego encadena (contagiado → origin del
+  siguiente frame) para propagación en onda.
+- **Dos mundos**: época = guardias de Commandos/Desperados y alarmas RTS
+  (percepción por vista + contagio local); moderno = grafo de percepción
+  explícito que el juego controla (lista de hearers), presupuesto
+  acotado, determinismo total (sin aleatorio).
+- **Doble pasada**: oráculo 39→51/51 (12 checks nuevos: origin huye de
+  verdad, B sin alarma no huye, contagiado huye sin ver al depredador y
+  se aleja de la amenaza heredada, coreografía bit a bit, expiración,
+  no-ve-no-contagia (FOV 60), fuera de radius, origin sin amenaza real,
+  honestidad, presupuesto origin+31 hearers = 0.00016 ms ≤ 0.02) +
+  puente 7/7 + ghost OK. Demo v0.3.0: tecla R — cada presa en FLEE grita
+  (radius 160, 1.5 s) y el pánico se propaga en onda; RLSW/Xvfb EXIT 0,
+  captura verificada por píxeles (quirk BGR+flip): escena + HUD con los
+  tres toggles (amenaza/separación/alarma).
+- **Sigue**: punto 5 del ROADMAP — roles de manada (demo). El punto 4
+  (hook pathfinding) queda bloqueado por dependencia: no existe módulo
+  de mundo/rejilla que consultar.

@@ -95,6 +95,22 @@ ANTES del Tick. `radius <= 0`, `strength <= 0`, lista NULL, `n <= 0` o id
 inválido = no-op (limpia cualquier empuje pendiente). O(n) por agente,
 sin malloc; 31 vecinos medidos: 0.006 ms.
 
+## Alarma propagada
+
+```c
+void RLIA_SetAlarm(int originId, const int *hearerIds, int n, float radius, float seconds);
+```
+El agente `origin` (en pánico REAL: `threatActive`) "grita": los agentes
+de `hearerIds` a distancia < `radius` que lo VEN (con su propio
+`seeRange`/`seeFovDeg` vía CanSee) se contagian — huyen de la amenaza del
+origin durante `seconds`, sin necesidad de ver al depredador (bypassa su
+`panicRange`). Al expirar, la decisión vuelve a la normal. Llamar ANTES
+del Tick, igual que `RLIA_Separate`. El juego decide la cadena (un
+contagiado puede ser origin del siguiente frame → propagación en onda).
+O(n) por llamada, sin malloc. origin sin amenaza activa, listas
+inválidas, `radius <= 0` o `seconds <= 0` = no-op.
+origin + 31 hearers medidos: 0.00016 ms.
+
 ## Capa de dibujo (`src/rlia_raylib.h`)
 
 ```c

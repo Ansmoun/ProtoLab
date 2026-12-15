@@ -47,6 +47,8 @@ typedef struct RLIA_Agent {
     bool     seekEnabled, fleeEnabled, wanderEnabled;
     float    sepPush[3];     /* separacion acumulada (v0.3) */
     float    sepStrength;
+    float    alarmTimer;     /* alarma propagada (v0.4): segs restantes */
+    float    alarmThreat[3]; /* amenaza heredada del origin del grito */
 } RLIA_Agent;
 
 static RLIA_Agent g_agents[RLIA_MAX_AGENTS];
@@ -207,6 +209,30 @@ void RLIA_Separate(int id, const int *otherIds, int n,
     }
 }
 
+void RLIA_SetAlarm(int originId, const int *hearerIds, int n,
+                   float radius, float seconds) {
+    if (originId < 0 || originId >= rlia_count) return;
+    const RLIA_Agent *o = &g_agents[originId];
+    if (!o->used || !o->threatActive) return;
+    if (!hearerIds || n <= 0 || radius <= 0.0f || seconds <= 0.0f) return;
+    for (int k = 0; k < n; k++) {
+        int h = hearerIds[k];
+        if (h < 0 || h >= rlia_count || h == originId) continue;
+        RLIA_Agent *a = &g_agents[h];
+        if (!a->used) continue;
+        float dx = o->pos[0] - a->pos[0];
+        float dy = o->pos[1] - a->pos[1];
+        float dz = o->pos[2] - a->pos[2];
+        float d = (a->plane == RLIA_PLANE_3D)
+                ? sqrtf(dx*dx + dy*dy + dz*dz)
+                : sqrtf(dx*dx + dy*dy);
+        if (d >= radius) continue;
+        if (!RLIA_CanSee(h, o->pos, a->seeRange, a->seeFovDeg)) continue;
+        a->alarmTimer = seconds;
+        memcpy(a->alarmThreat, o->threat, sizeof(a->alarmThreat));
+    }
+}
+
 int RLIA_NearestVisible(int id, const float *positions, int n) {
     if (id < 0 || id >= rlia_count || !positions || n <= 0) return -1;
     const RLIA_Agent *a = &g_agents[id];
@@ -271,6 +297,10 @@ void RLIA_Tick(float dt) {
     bool think = (rlia_tick_count % (1 << (3 - rlia_quality))) == 0;
     for (int i = 0; i < rlia_count; i++) {
         RLIA_Agent *a = &g_agents[i];
+        if (a->alarmTimer > 0.0f) {
+            a->alarmTimer -= dt;
+            if (a->alarmTimer < 0.0f) a->alarmTimer = 0.0f;
+        }
         if (think) {
             /* --- decision por prioridades: HUIR > PERSEGUIR > ERRAR --- */
             bool is3D = a->plane == RLIA_PLANE_3D;
@@ -287,7 +317,9 @@ void RLIA_Tick(float dt) {
                 dTarget = is3D ? sqrtf(dx*dx+dy*dy+dz*dz)
                                : sqrtf(dx*dx+dy*dy);
             }
-            if (dThreat >= 0 && dThreat <= a->panicRange)      a->state = RLIA_FLEE;
+            bool alarmed = a->alarmTimer > 0.0f && a->fleeEnabled;
+            if (alarmed)                                       a->state = RLIA_FLEE;
+            else if (dThreat >= 0 && dThreat <= a->panicRange) a->state = RLIA_FLEE;
             else if (dTarget >= 0 && dTarget <= a->seeRange &&
                      RLIA_CanSee(i, a->target, a->seeRange, a->seeFovDeg))
                                                                a->state = RLIA_SEEK;
@@ -296,18 +328,20 @@ void RLIA_Tick(float dt) {
         }
         switch (a->state) {
         case RLIA_FLEE: {
+            const float *tp = (a->alarmTimer > 0.0f) ? a->alarmThreat
+                                                     : a->threat;
             if (a->plane == RLIA_PLANE_3D) {
-                float dir = atan2f(a->pos[2]-a->threat[2],
-                                   a->pos[0]-a->threat[0]);
+                float dir = atan2f(a->pos[2]-tp[2],
+                                   a->pos[0]-tp[0]);
                 rlia_steer(a, dir, dt, 1.0f);
-                float vy = (a->pos[1]-a->threat[1]) * 3.0f;
+                float vy = (a->pos[1]-tp[1]) * 3.0f;
                 float vmax = a->maxSpeed * 0.6f;
                 if (vy >  vmax) vy =  vmax;
                 if (vy < -vmax) vy = -vmax;
                 a->vel[1] = vy;
             } else {
-                float dir = atan2f(a->pos[1]-a->threat[1],
-                                   a->pos[0]-a->threat[0]);
+                float dir = atan2f(a->pos[1]-tp[1],
+                                   a->pos[0]-tp[0]);
                 rlia_steer(a, dir, dt, 1.0f);
             }
             break;
@@ -377,6 +411,7 @@ void     RLIA_SetThreatActive(int id, bool active) { (void)id; (void)active; }
 void     RLIA_SetParams(int id, const RLIA_AgentCfg *cfg) { (void)id; (void)cfg; }
 void     RLIA_SetQuality(int q) { (void)q; }
 void     RLIA_Separate(int id, const int *o, int n, float r, float s) { (void)id;(void)o;(void)n;(void)r;(void)s; }
+void     RLIA_SetAlarm(int originId, const int *h, int n, float r, float s) { (void)originId;(void)h;(void)n;(void)r;(void)s; }
 void     RLIA_Tick(float dt) { (void)dt; }
 const float *RLIA_GetPos(int id) { (void)id; static const float z[3]={0,0,0}; return z; }
 const float *RLIA_GetVel(int id) { (void)id; static const float z[3]={0,0,0}; return z; }

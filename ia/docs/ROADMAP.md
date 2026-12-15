@@ -24,8 +24,11 @@
    dirección determinista) aplicado en el Tick como velocidad extra
    acotada a strength·maxSpeed. O(n) por agente, sin malloc; 31
    vecinos = 0.006 ms.
-3. **Alarma propagada**: un agente que huye "grita" y contagia pánico a
-   los que lo ven (grafo de percepción, presupuesto acotado).
+3. ~~**Alarma propagada**~~ — **HECHO (2026-12-15)**:
+   `RLIA_SetAlarm(originId, hearerIds, n, radius, seconds)` — el origin
+   (en pánico REAL) grita; los hearers dentro de radius que lo ven
+   (CanSee propio) huyen de SU amenaza durante seconds, bypassando su
+   panicRange. O(n), sin malloc; origin+31 hearers = 0.00016 ms.
 4. **Hook de pathfinding**: cuando exista un módulo de mundo/rejilla, el
    steering local se mantiene y se añade una consulta de camino por API
    (documentado en MOTOR.md §5, sin reimplementar A* aquí).
