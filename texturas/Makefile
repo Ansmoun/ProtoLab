@@ -11,9 +11,10 @@ all: test ghost
 build:
 	@mkdir -p build
 
-test: build build/test_core build/test_bridge
+test: build build/test_core build/test_bridge build/test_bridge_terrain
 	@./build/test_core
 	@./build/test_bridge
+	@./build/test_bridge_terrain
 
 build/test_core: src/rltx_core.c src/rltx.h tests/test_core.c | build
 	$(CC) $(CFLAGS) tests/test_core.c src/rltx_core.c -Isrc -lm -o $@
@@ -26,6 +27,14 @@ build/test_bridge: src/rltx_core.c src/rltx.h tests/test_bridge_noise.c \
                    ../procedural/src/rlpg_core.c ../procedural/src/rlpg.h | build
 	$(CC) $(CFLAGS) tests/test_bridge_noise.c src/rltx_core.c \
 	  ../procedural/src/rlpg_core.c -Isrc -I../procedural/src -lm -o $@
+
+# puente procedural+representa3d -> texturas: decals proyectados (hook)
+build/test_bridge_terrain: src/rltx_core.c src/rltx.h tests/test_bridge_terrain.c \
+                   ../procedural/src/rlpg_core.c ../procedural/src/rlpg.h \
+                   ../representa3d/src/rlr3_core.c ../representa3d/src/rlr3.h | build
+	$(CC) $(CFLAGS) tests/test_bridge_terrain.c src/rltx_core.c \
+	  ../procedural/src/rlpg_core.c ../representa3d/src/rlr3_core.c \
+	  -Isrc -I../procedural/src -I../representa3d/src -lm -o $@
 
 ghost: build build/ghost
 	@./build/ghost && echo "ghost OK: modulo compila fuera con -DRLTX_DISABLED"

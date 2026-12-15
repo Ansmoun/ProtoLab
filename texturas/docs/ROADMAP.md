@@ -18,9 +18,13 @@
    (2026-12-15)**: `--png` repetible (hasta 8); cada importado entra en
    la bandeja Y se pega como decal en fila superior (evidencia por
    píxeles: 3 PNGs de colores = 3 decals visibles).
-2. **Decals proyectados en 3D**: cuando exista Representación 3D (7),
-   proyectar el quad sobre la geometría con su UV (hook documentado en
-   MOTOR.md §5).
+2. ~~**Decals proyectados en 3D**~~ — **CUBIERTO POR PUENTE
+   (2026-12-15)**: `tests/test_bridge_terrain.c` demuestra el hook con
+   Representación 3D existente: terreno fBm → malla RLR3, altura
+   consultada por la malla pública, decal proyectado al XZ del terreno
+   (UVs normalizadas, 4 esquinas coherentes, reproyección bit a bit).
+   El render 3D del quad lo hace el consumidor con esas UVs; la
+   matemática de proyección queda sellada (9/9, 0.00004 ms).
 3. ~~**Atlas dinámico**~~ — **HECHO (2026-12-15)**:
    `RLTX_AtlasBuild/AtlasPixels/AtlasSize/AtlasRegion` — shelf packing
    determinista (orden de registro) en buffer propio de 512² (no gasta

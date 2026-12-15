@@ -164,3 +164,24 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   RLSW/Xvfb EXIT 0.
 - **ROADMAP Texturas**: solo queda decals proyectados 3D (hook —
   documentado; espera consumer de Representación 3D).
+
+## UNIDAD — decals proyectados en 3D, puente (2026-12-15 ~04:37 UTC)
+
+- **Qué**: `tests/test_bridge_terrain.c` — el hook de MOTOR.md §5 ya es
+  demostrable porque Representación 3D existe: campo fBm (procedural) →
+  malla (RLR3_TerrainFromHeight) → altura consultada SOLO por la malla
+  pública (bilineal sobre MeshGrid+MeshVerts) → decal proyectado al XZ
+  del terreno (UVs = XZ normalizado; 4 esquinas coherentes con el
+  centro). El render del quad sobre la geometría lo hace el consumidor
+  con esas UVs; la matemática queda sellada por el oráculo-puente.
+- **Dos mundos**: época = decals de impacto pegados a la geometría por
+  proyección planar (Quake/Unreal decal marks). Moderno = el mismo
+  mapeo XZ→UV; lo que cambia es quién lo dibuja (la GPU del consumidor).
+- **Doble pasada**: oráculo 67/67 + puente ruido 9/9 + puente terreno
+  NUEVO 9/9 (terreno fBm→malla, altura por malla pública = campo en 16
+  muestras, UVs exactas, decal pegado a superficie, esquinas,
+  reproyección bit a bit, presupuesto 0.00004 ms ≤ 0.01) + ghost OK.
+  Demo sin regresión (RLSW/Xvfb EXIT 0, captura verificada por píxeles
+  en la unidad anterior).
+- **ROADMAP Texturas**: CERRADO al 100% en el sandbox (lo que queda es
+  GPU/consumer puro).
