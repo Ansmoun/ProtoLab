@@ -218,16 +218,24 @@ static bool circle_box_rot(const GPBody* a, const GPBody* b, float* nx,
         return true;
     }
     /* centro del círculo DENTRO de la caja: sale por el eje local de
-     * menor solape, misma semántica que la caja sin girar */
+     * menor solape, misma semántica que la caja sin girar. En el empate
+     * cerca del eje central el signo por posición es ruido de flotantes
+     * (U76): decide la VELOCIDAD RELATIVA — salir contra el movimiento */
     float oxl = b->hx + r - (lx < 0 ? -lx : lx);
     float oyl = b->hy + r - (ly < 0 ? -ly : ly);
+    float wx = a->vx - b->vx, wy = a->vy - b->vy;
+    float relx = c * wx + s * wy, rely = -s * wx + c * wy;
     if (oxl < oyl) {
-        float sg = lx >= 0 ? -1.0f : 1.0f; /* del círculo hacia la caja */
+        float sg = fabsf(lx) > 1e-3f * (b->hx + r)
+                       ? (lx >= 0 ? -1.0f : 1.0f)
+                       : (relx >= 0 ? 1.0f : -1.0f);
         *nx = c * sg;
         *ny = s * sg;
         *pen = oxl;
     } else {
-        float sg = ly >= 0 ? -1.0f : 1.0f;
+        float sg = fabsf(ly) > 1e-3f * (b->hy + r)
+                       ? (ly >= 0 ? -1.0f : 1.0f)
+                       : (rely >= 0 ? 1.0f : -1.0f);
         *nx = -s * sg;
         *ny = c * sg;
         *pen = oyl;
@@ -330,14 +338,22 @@ static bool narrow(const GPBody* a, const GPBody* b, float* nx, float* ny,
             *pen = a->hx - d;
             return true;
         }
-        /* centro del círculo DENTRO de la caja: sale por el eje mínimo */
+        /* centro del círculo DENTRO de la caja: sale por el eje mínimo.
+         * En el empate cerca del eje central el signo por posición es
+         * ruido de flotantes (U76): decide la VELOCIDAD RELATIVA — salir
+         * contra el movimiento */
+        float relx = a->vx - b->vx, rely = a->vy - b->vy;
         if (ox < oy) {
-            *nx = cx >= 0 ? 1.0f : -1.0f;
+            *nx = fabsf(cx) > 1e-3f * (b->hx + a->hx)
+                      ? (cx >= 0 ? 1.0f : -1.0f)
+                      : (relx >= 0 ? 1.0f : -1.0f);
             *ny = 0;
             *pen = ox + a->hx;
         } else {
             *nx = 0;
-            *ny = cy >= 0 ? 1.0f : -1.0f;
+            *ny = fabsf(cy) > 1e-3f * (b->hy + a->hx)
+                      ? (cy >= 0 ? 1.0f : -1.0f)
+                      : (rely >= 0 ? 1.0f : -1.0f);
             *pen = oy + a->hx;
         }
         return true;

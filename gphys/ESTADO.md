@@ -101,3 +101,14 @@ a ~1 unid/s medida, límites respetados por ambos lados, link pasivo
 intacto). ASAN limpio. Demo **10/10** (fase 10: cabrestante 2.0→0.5,
 lineal con parada exacta). Fusión de mundos en docs/MOTOR.md §10. Límite
 declarado: motor de fuerza infinita (sin torque límite — capa futura).
+
+**U76 (2026-12-15 05:45 UTC) — túneles con números + fix del empate central**:
+`test_tunel` en el oráculo: bala 200 u/s vs muro fino (ventana ±0.75) — a
+1 subpaso de 1/60 CRUZA (inicios de subpaso fuera de la ventana), a
+4 substeps de 1/240 el muro aguanta (x<1, vx<=0). La verificación destapó
+un bug real: en el empate near-cero del eje central, la rama profunda
+elegía lado por signo de flotantes y el solver dejaba pasar la bala
+AUN con substeps. FIX en ambas ramas profundas (AABB + OBB local): lado
+por velocidad relativa en el empate. Oráculo **78/78** (+3), ASAN limpio,
+demo 10/10, rlcheck 2/2, ganchos∩gphys 26/26 sin regresión. Regla
+práctica docada en MOTOR.md §11.

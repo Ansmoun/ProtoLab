@@ -114,6 +114,8 @@ para rampas/muros/pinball — NO hay velocidad angular ni respuesta de
 torsión: el replay determinista de la era se paga así). Sin polígonos
 convexos genéricos ni OBB 3D. Sin fricción rodante ni physique de
 vehículos (curvas arcade: capa del proyecto sobre `GP_LinkAdd` y
-velocidades). Sin continuo (túneles a velocidades extremas: substeps y
-tamaños de cuerpo lo atenúan). Sin sleeping (128 cuerpos caben en el
+velocidades). Sin continuo/CCD (túneles a velocidades extremas: substeps y
+tamaños de cuerpo lo ATENÚAN, verificado con números en el oráculo —
+regla de la ventana en docs/MOTOR.md §11; el empate del centro exacto se
+resuelve por velocidad relativa, fix U76). Sin sleeping (128 cuerpos caben en el
 presupuesto). Detalles: docs/MOTOR.md §6-§7.

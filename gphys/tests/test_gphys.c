@@ -632,6 +632,50 @@ static void test_motor(void) {
     GP_WorldFree(w);
 }
 
+/* ---------------- túnel: el límite del continuo, con números ---------- */
+
+static void test_tunel(void) {
+    GPBodyDesc muro_d = {0};
+    muro_d.shape = GP_SHAPE_BOX;
+    muro_d.type = GP_STATIC;
+    muro_d.hx = 0.25f; /* muro FINO: media extensión 0.25 */
+    muro_d.hy = 10;
+    GPBodyDesc bala_d = {0};
+    bala_d.shape = GP_SHAPE_CIRCLE;
+    bala_d.hx = 0.5f; /* radio */
+    bala_d.type = GP_DYNAMIC;
+    bala_d.mass = 1;
+    bala_d.vx = 200;
+
+    /* A: 1 subpaso de 1/60 — avance 3.33 por paso, ventana de contacto
+     * [-0.75, +0.75]: los inicios de subpaso caen en -1.83 y +1.5, FUERA
+     * de la ventana: ningún solape se ve jamás → CRUZA (túnel, honesto) */
+    GPConfig cfg = {0};
+    cfg.fixedDt = 1.0f / 60.0f;
+    cfg.gravityY = 0;
+    GPWorld* w = GP_WorldNew(&cfg);
+    GP_AddBody(w, &muro_d);
+    bala_d.x = -28.5f; /* -28.5 + 3.333n: ningún inicio cae en la ventana */
+    GPBody* bala = GP_AddBody(w, &bala_d);
+    tick(w, 60); /* 1 s: 200 unidades recorridas si cruza */
+    CHECK(bala->x > 20.0f); /* el túnel EXISTE sin substeps suficientes */
+    GP_WorldFree(w);
+
+    /* B: 4 substeps de 1/240 — avance 0.83 por subpaso, dentro de la
+     * ventana de contacto (0.75 a cada lado del centro del muro): el
+     * overlap se detecta y el muro AGUANTA */
+    cfg.fixedDt = 1.0f / 240.0f;
+    cfg.maxSubsteps = 4;
+    w = GP_WorldNew(&cfg);
+    GP_AddBody(w, &muro_d);
+    bala_d.x = -30; /* avances de 0.83: -0.42 y +0.42 SÍ caen en la ventana */
+    bala = GP_AddBody(w, &bala_d);
+    tick(w, 60);
+    CHECK(bala->x < 1.0f);      /* no cruzó */
+    CHECK(bala->vx <= 0.0f);    /* el muro la frenó o rebotó */
+    GP_WorldFree(w);
+}
+
 int main(void) {
     printf("== %s — oráculo ==\n\n", GPHYS_VERSION);
     test_ciclo();
@@ -648,6 +692,7 @@ int main(void) {
     test_remove_vivo();
     test_links();
     test_motor();
+    test_tunel();
     test_orientadas();
     printf("\ngphys oráculo: %d pasan, %d fallan\n", g_total - g_fallan,
            g_fallan);

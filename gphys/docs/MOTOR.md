@@ -176,3 +176,30 @@ real y degradar.
 **Evidencia.** Oráculo 75/75 (+10): subida contra gravedad a ~1 unid/s
 medida, `limitMin`/`limitMax` respetados, link pasivo intacto. Demo 10/10:
 cabrestante 2.0→0.5 muestreado cada 0.5 s, lineal y con parada exacta.
+
+## 11. Túneles — el límite del continuo, con números (U76)
+
+**La regla práctica.** Sin CCD barrido, el solver solo ve SOLAPES al inicio
+de cada subpaso. Ventana de contacto de un círculo r contra muro de media
+extensión h: |x| < h + r. Un cuerpo que avanza más que la ventana entera
+por subpaso (2*(h+r)) puede cruzarla entre dos subpasos sin ser visto
+jamás. Verificado en el oráculo: bala a 200 u/s contra muro hx=0.25
+(ventana ±0.75): a 1 subpaso de 1/60 (avance 3.33) CRUZA siempre que
+ningún inicio de subpaso caiga en la ventana; a 4 substeps de 1/240
+(avance 0.83) los inicios caen dentro y el muro aguanta. Substeps y
+tamaños de cuerpo ATENÚAN, no eliminan: eso es lo que declara el README.
+
+**Bug cazado (y arreglado) — el empate del centro exacto.** Con el cuerpo
+clavado a ±1e-9 del eje central del muro, la rama de "centro dentro de la
+caja" elegía el lado de salida por el SIGNO del offset — que en el empate
+es puro ruido de flotantes. Con el signo malo el solver creía el par
+"separándose" (rvn > 0) y no aplicaba NI la corrección posicional: la bala
+atravesaba incluso con substeps suficientes. FIX: en el empate near-cero
+(|offset| < 1e-3 de la semi-suma de extensiones) el lado lo decide la
+VELOCIDAD RELATIVA — salir contra el movimiento —, en ambas ramas
+profundas (AABB y OBB local). Determinista igualmente (función pura del
+estado); el resto de trayectorias no cambia (mismo signo que por posición).
+
+**Lo que NO se hace (declarado).** CCD barrido (ray vs muro por subpaso
+grueso) — capa futura si un proyecto dispara balas de verdad; la receta
+hoy es: substeps proporcionales a la velocidad o cuerpos gordos.
