@@ -77,6 +77,35 @@ uint32_t GEV_Pending(void);
 - Un `GEV_Emit` DENTRO de un callback: entra en la cola y se resuelve en
   el siguiente tick (cadenas de Doom, un paso por frame). Determinista.
 
+## Triggers declarativos (v0.1.1)
+
+```c
+typedef struct GEVTriggerDef {
+    const char* entrada; /* evento observado */
+    const char* salida;  /* acción por defecto: emitir este evento (NULL = solo fn) */
+    uint32_t veces;      /* ocurrencias necesarias; 0 = 1 */
+    uint32_t ventanaMs;  /* 0 = sin ventana (cuentan siempre) */
+    int prioridad;       /* orden de evaluación (desc; a igualdad FIFO) */
+    GEVCallback fn;      /* opcional; corre inline al disparar */
+    void* userData;
+} GEVTriggerDef;
+
+int GEV_Trigger(const GEVTriggerDef* def); /* id o -1 */
+GEVResult GEV_TriggerOff(int id);
+uint32_t GEV_TriggerCount(void);
+```
+
+- Se evalúa en `GEV_Tick`, DESPUÉS de despachar cada mensaje a los
+  suscriptores: un mismo evento puede alimentar bus y triggers en el mismo
+  tick, en orden determinista.
+- Al llegar a `veces`: contador y ventana a cero, `fn` corre inline y
+  `salida` se EMITE (encolada): llega a los suscriptores en el tick
+  SIGUIENTE. Cadena X→Y→Z = un eslabón por frame.
+- `ventanaMs > 0`: la ventana se abre con la PRIMERA ocurrencia; si expira
+  con contador parcial, la cuenta vuelve a cero (combo perdido).
+- Sin acción (`salida == NULL && fn == NULL`): `-1`. Presupuesto:
+  `maxTriggers` en `GEVConfig` (0 = 32); agotado = `-1`.
+
 ## Diagnóstico
 
 ```c
