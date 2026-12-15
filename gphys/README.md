@@ -40,6 +40,10 @@ GP_WorldFree(w);
 Ragdoll barato: `GP_LinkAdd` une dos cuerpos con una restricción de
 distancia (corrección posicional ponderada por masa + proyección de
 velocidad, el patrón Verlet/PBD de la era) — cadenas, cuerdas y muñecos.
+Con motor: `motorVel` anima la longitud de reposo (cabrestante, grúa,
+elevador) a velocidad parametrizada, con límites unilaterales `limitMin`/
+`limitMax` (0 = abierto por ese lado); a velocidad fija sube la carga
+contra la gravedad y al llegar al límite aguanta (demo 10).
 
 Determinismo: `GP_WorldStateEquals(a, b)` verifica que dos mundos con la
 misma creación y la misma secuencia de `GP_Step` tienen el MISMO estado al
@@ -99,11 +103,11 @@ raycast transformado al local; el camino `angle = 0` es el mismo de
 siempre (bit a bit). Bola que cae sobre una rampa a 45° apoya y desliza
 cuesta abajo con `grounded` en verde. Links de distancia estilo
 Verlet/PBD: una cadena de 7 con latigazo sigue colgada sin estirarse
-(demo 9/9). Coste: `GP_Step` de 128 cuerpos = 0.0138 ms (contrato
+(demo 10/10). Coste: `GP_Step` de 128 cuerpos = 0.0138 ms (contrato
 <= 0.20; los extents envolventes se cachean en `AddBody`). ASAN+UBSAN
 limpio (U58).
 
-## Límites honestos (v0.2)
+## Límites honestos (v0.3)
 
 Solo 2D, círculos y cajas (la caja gira: `angle` es propiedad del cuerpo,
 para rampas/muros/pinball — NO hay velocidad angular ni respuesta de

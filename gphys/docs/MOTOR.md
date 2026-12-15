@@ -146,3 +146,33 @@ mismo camino matemático de siempre.
 cuerpos con rotación dinámica (rompe el contrato de determinismo barato que
 gnet consume); SAT de 6+ ejes con polígonos convexos genéricos (presupuesto:
 2D de plataformas y top-down, no escena de físicas general).
+
+## 10. Motor de link — el cabrestante (U74, v0.3)
+
+**Los dos mundos.** En los motores modernos (Box2D `b2PrismaticJoint` con
+`motorSpeed`, PhysX `D6Joint` drive, Bullet `btSliderConstraint`) el motor es
+una restricción de VELOCIDAD: el solver aplica impulso para mantener una
+velocidad objetivo en un grado de libertad, con fuerza máxima parametrizada.
+En la era de hardware limitado (Joints de verlet de las demos flash, el
+"constraint" de Hitman, juegos de grúa tipo Ishido/cabrestantes de psx) el
+truco era más barato: mover el OBJETIVO de la restricción y dejar que la
+corrección posicional arrastre los cuerpos — ni un impulso nuevo.
+
+**Lo que se toma.** De la época: la vía barata — animar `rest` (el objetivo)
+a velocidad fija por subpaso y reutilizar la corrección posicional +
+proyección de velocidad que ya existen; coste O(links) trivial, cero código
+de solver nuevo, determinista por construcción (subpasos fijos). De los
+modernos: la parametrización honesta — velocidad (`motorVel`, signo =
+dirección) y límites (`limitMin`/`limitMax` unilaterales, 0 = abierto), que
+es la mitad del valor de un joint motorizado real.
+
+**Lo que se descarta (por ahora).** Fuerza máxima del motor (torque límite:
+un cabrestante real cede si la carga pesa demasiado) — aquí el motor es
+infinitamente fuerte, como toda corrección posicional de este core. Motor
+angular (ruedas). Si algún proyecto exige ceder bajo carga, es una capa
+fina sobre este mismo punto: comparar `motorVel*dt` con el desplazamiento
+real y degradar.
+
+**Evidencia.** Oráculo 75/75 (+10): subida contra gravedad a ~1 unid/s
+medida, `limitMin`/`limitMax` respetados, link pasivo intacto. Demo 10/10:
+cabrestante 2.0→0.5 muestreado cada 0.5 s, lineal y con parada exacta.

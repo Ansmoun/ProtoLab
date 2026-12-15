@@ -17,7 +17,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define GPHYS_VERSION "gphys v0.2.0"
+#define GPHYS_VERSION "gphys v0.3.0"
 
 /* ---------------- presupuestos (0 = defecto) ------------------------------ */
 
@@ -95,6 +95,10 @@ typedef struct GPLinkDesc {
     GPBody* a;      /* extremos (ambos pueden ser estáticos: link rígido) */
     GPBody* b;
     float rest;     /* longitud de reposo; 0 = usar la distancia actual */
+    float motorVel; /* motor sobre rest (unid/s): >0 alarga, <0 acorta
+                     * (cabrestante), 0 = link pasivo */
+    float limitMin; /* límites unilaterales de rest con motor: 0 = abierto */
+    float limitMax;
 } GPLinkDesc;
 
 /* une dos cuerpos con una restricción de distancia (corrección posicional

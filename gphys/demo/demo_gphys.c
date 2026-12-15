@@ -294,6 +294,38 @@ int main(void) {
          ok);
     GP_WorldFree(w);
 
+    /* fase 10: cabrestante — motor de link sube la carga a velocidad fija */
+    w = mundo(-9.8f);
+    a.type = GP_STATIC;
+    a.hx = 0.2f;
+    a.x = 0;
+    a.y = 10;
+    ancla = GP_AddBody(w, &a);
+    a.type = GP_DYNAMIC;
+    a.mass = 1;
+    a.y = 8;
+    GPBody* carga = GP_AddBody(w, &a);
+    l.a = ancla;
+    l.b = carga;
+    l.rest = 2.0f;
+    l.motorVel = -1.0f; /* cabrestante: acorta a 1 unid/s */
+    l.limitMin = 0.5f;
+    GP_LinkAdd(w, &l);
+    ok = true;
+    for (int s = 0; s < 20; s++) { /* muestreo: subida lineal y parada */
+        tick(w, 30);
+        float dx = carga->x - ancla->x, dy = carga->y - ancla->y;
+        float dist = sqrtf(dx * dx + dy * dy);
+        float esperada = 2.0f - (s + 1) * 0.5f;
+        if (esperada < 0.5f) esperada = 0.5f;
+        if (fabsf(dist - esperada) > 0.12f) ok = false;
+        if (s >= 3 && carga->y <= 8.0f) ok = false; /* sube de verdad */
+    }
+    printf("     (cabrestante: 2.0→0.5 a 1 unid/s contra la gravedad)\n");
+    fase("10. cabrestante: el motor de link anima rest — grúas y elevadores",
+         ok);
+    GP_WorldFree(w);
+
     printf("\n%d/%d fases en verde%s\n", g_ok, g_total,
            g_ok == g_total ? "" : "  <<< HAY FALLOS");
     return g_ok == g_total ? 0 : 1;

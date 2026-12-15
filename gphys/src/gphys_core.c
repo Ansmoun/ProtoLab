@@ -19,6 +19,9 @@ typedef struct {
     GPBody* a;
     GPBody* b;
     float rest;
+    float motorVel;
+    float limitMin;
+    float limitMax;
 } Link;
 
 struct GPWorld {
@@ -136,6 +139,9 @@ GPBody* GP_LinkAdd(GPWorld* w, const GPLinkDesc* d) {
         float dx = d->b->x - d->a->x, dy = d->b->y - d->a->y;
         l->rest = sqrtf(dx * dx + dy * dy);
     }
+    l->motorVel = d->motorVel;
+    l->limitMin = d->limitMin;
+    l->limitMax = d->limitMax;
     return d->b;
 }
 
@@ -447,12 +453,25 @@ static void solve(GPWorld* w, float dt) {
     }
 }
 
+/* motor de link (cabrestante): anima rest a velocidad fija por subpaso, con
+ * límites unilaterales (0 = abierto); el corazón parametrizado del elevador */
+static void motor_step(GPWorld* w, float dt) {
+    for (uint32_t k = 0; k < w->linkCount; k++) {
+        Link* l = &w->links[k];
+        if (l->motorVel == 0) continue;
+        l->rest += l->motorVel * dt;
+        if (l->limitMin > 0 && l->rest < l->limitMin) l->rest = l->limitMin;
+        if (l->limitMax > 0 && l->rest > l->limitMax) l->rest = l->limitMax;
+    }
+}
+
 static void do_step(GPWorld* w, float dt) {
     for (uint32_t i = 0; i < w->count; i++) {
         GPBody* b = &w->bodies[i];
         b->grounded = false;
         if (b->invMass > 0) b->vy += w->cfg.gravityY * dt;
     }
+    motor_step(w, dt);
     collide(w);
     solve(w, dt);
     solve_links(w);

@@ -91,3 +91,13 @@ en la cara girada (distancia firmada a la cara = 15.99 ≈ 16 = hy + radio),
 grounded=1, desliza 29 unidades cuesta abajo y el PÍXEL de contacto es el
 color exacto de la rampa (BGRA con swap, como manda el quirk del renderer).
 rlcheck gphys: 2/2 escenas OK. No forma parte del oráculo headless.
+
+**U74 (2026-12-15 04:58 UTC) — motor de link (cabrestante), v0.3.0**: la
+otra v2 declarada junto a OBB. Campos `motorVel`/`limitMin`/`limitMax` en
+`GPLinkDesc`; el motor anima `rest` a velocidad fija por subpaso
+(`motor_step`, O(links), cero solver nuevo, determinista) con límites
+unilaterales (0 = abierto). Oráculo **75/75** (+10: subida contra gravedad
+a ~1 unid/s medida, límites respetados por ambos lados, link pasivo
+intacto). ASAN limpio. Demo **10/10** (fase 10: cabrestante 2.0→0.5,
+lineal con parada exacta). Fusión de mundos en docs/MOTOR.md §10. Límite
+declarado: motor de fuerza infinita (sin torque límite — capa futura).

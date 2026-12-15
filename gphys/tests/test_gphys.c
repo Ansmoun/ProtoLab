@@ -548,6 +548,90 @@ static void test_orientadas(void) {
     GP_WorldFree(wb);
 }
 
+/* ---------------- motor de link (cabrestante) ------------------------------ */
+
+static void test_motor(void) {
+    /* 1. cabrestante que SUBE una carga contra la gravedad a motorVel fijo */
+    GPConfig cfg = {0};
+    cfg.fixedDt = 1.0f / 60.0f;
+    cfg.gravityY = -9.8f;
+    GPWorld* w = GP_WorldNew(&cfg);
+    GPBodyDesc d = {0};
+    d.shape = GP_SHAPE_CIRCLE;
+    d.hx = 0.2f;
+    d.type = GP_STATIC;
+    d.x = 0;
+    d.y = 10;
+    GPBody* ancla = GP_AddBody(w, &d);
+    d.type = GP_DYNAMIC;
+    d.mass = 1;
+    d.y = 9;
+    GPBody* carga = GP_AddBody(w, &d);
+    GPLinkDesc l = {0};
+    l.a = ancla;
+    l.b = carga;
+    l.rest = 1.0f;
+    l.motorVel = -1.0f; /* acorta: cabrestante subiendo */
+    l.limitMin = 0.3f;
+    CHECK(GP_LinkAdd(w, &l) != NULL);
+    float dist0 = sqrtf((carga->x - ancla->x) * (carga->x - ancla->x) +
+                        (carga->y - ancla->y) * (carga->y - ancla->y));
+    tick(w, 15); /* 0.25 s */
+    float dist1 = sqrtf((carga->x - ancla->x) * (carga->x - ancla->x) +
+                        (carga->y - ancla->y) * (carga->y - ancla->y));
+    CHECK(dist0 - dist1 > 0.15f && dist0 - dist1 < 0.30f); /* ~1 unid/s */
+    CHECK(carga->y > 9.0f); /* ganó altura contra la gravedad */
+    tick(w, 300); /* el motor llega a limitMin y aguanta la carga */
+    float dist2 = sqrtf((carga->x - ancla->x) * (carga->x - ancla->x) +
+                        (carga->y - ancla->y) * (carga->y - ancla->y));
+    CHECK(fabsf(dist2 - 0.3f) < 0.05f);  /* limitMin respetado */
+    CHECK(carga->y > 9.4f);              /* sigue arriba, no cayó */
+    GP_WorldFree(w);
+
+    /* 2. dirección opuesta: motor que ALARGA hasta limitMax */
+    w = GP_WorldNew(&cfg);
+    d.type = GP_STATIC;
+    d.y = 10;
+    ancla = GP_AddBody(w, &d);
+    d.type = GP_DYNAMIC;
+    d.y = 9;
+    carga = GP_AddBody(w, &d);
+    l.a = ancla;
+    l.b = carga;
+    l.rest = 1.0f;
+    l.motorVel = 2.0f; /* alarga: bajando cuerda */
+    l.limitMin = 0;
+    l.limitMax = 3.0f;
+    CHECK(GP_LinkAdd(w, &l) != NULL);
+    tick(w, 120); /* 2 s: rest 1→3 en 1 s, luego fijo */
+    float dist3 = sqrtf((carga->x - ancla->x) * (carga->x - ancla->x) +
+                        (carga->y - ancla->y) * (carga->y - ancla->y));
+    CHECK(fabsf(dist3 - 3.0f) < 0.1f); /* limitMax respetado */
+    CHECK(carga->y < 7.5f);            /* colgó hasta abajo */
+    GP_WorldFree(w);
+
+    /* 3. link pasivo (motorVel=0): rest intacto — regresión */
+    w = GP_WorldNew(&cfg);
+    d.type = GP_STATIC;
+    d.y = 10;
+    ancla = GP_AddBody(w, &d);
+    d.type = GP_DYNAMIC;
+    d.y = 9;
+    carga = GP_AddBody(w, &d);
+    l.a = ancla;
+    l.b = carga;
+    l.rest = 1.0f;
+    l.motorVel = 0;
+    l.limitMin = 0;
+    l.limitMax = 0;
+    CHECK(GP_LinkAdd(w, &l) != NULL);
+    tick(w, 300);
+    float dist4 = sqrtf((carga->x - ancla->x) * (carga->x - ancla->x) +
+                        (carga->y - ancla->y) * (carga->y - ancla->y));
+    CHECK(fabsf(dist4 - 1.0f) < 0.05f); /* cuelga a rest sin motor */
+    GP_WorldFree(w);
+}
+
 int main(void) {
     printf("== %s — oráculo ==\n\n", GPHYS_VERSION);
     test_ciclo();
@@ -563,6 +647,7 @@ int main(void) {
     test_coste();
     test_remove_vivo();
     test_links();
+    test_motor();
     test_orientadas();
     printf("\ngphys oráculo: %d pasan, %d fallan\n", g_total - g_fallan,
            g_fallan);
