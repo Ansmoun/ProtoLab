@@ -1,0 +1,53 @@
+# ESTADO — Representación 3D (7)
+
+Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
+~03:46 UTC 2026-12-15.
+
+## Unidades cerradas
+
+### UNIDAD 1 — Núcleo datos → geometría (VERDE, commit 6328370)
+
+- `docs/MOTOR.md` escrito ANTES de programar (dos mundos: datos crudos →
+  malla parametrizada + LOD geomorfológico barato/Catmull-Rom de la
+  época; descartados splatting-GLSL, chunk streaming, parsing geográfico).
+- `src/rlr3.h` + `src/rlr3_core.c`: terreno desde floats o bytes
+  grayscale (una imagen SON datos) con heightScale/gridStep/LOD step
+  1-2-4 y regeneración en caliente, normales por diferencia finita,
+  rutas Catmull-Rom interpolantes remuestreadas, buffers estáticos,
+  compile-out `-DRLR3_DISABLED`, sin malloc.
+- **Oráculo: 25/25 PASS**, evidencia con números:
+  - alturas mapeadas exactas (1.0×10 = 10), XZ = índice×gridStep.
+  - normal en llano = (0,1,0); en la ladera de un pico y = 0.97 < 1.
+  - LOD 8→4→2 conservando el rasgo central (el pin y=10.000 permanece).
+  - bytes 255→1.0, 0→0.0.
+  - ruta: inicio/fin EXACTOS en waypoints (0,0) y (0,10); 64 puntos;
+    determinismo memcmp = 0.
+  - presupuesto: terreno 64×64 regenerado = **0.021 ms**; ruta 64 wp →
+    512 pts = **0.00536 ms** (límite 0.05 cada uno).
+  - límites: terreno 130×130 (16900 verts) rechazado, ruta extra
+    rechazada, consultas fuera de rango y post-shutdown seguras.
+- Ghost: compila fuera con `-DRLR3_DISABLED` (PASS).
+
+### UNIDAD 2 — Demo "el valle" + docs (VERDE)
+
+- `demo/demo.c`: heightmap procedural O PNG importado (--png, grayscale)
+  → terreno 3D wireframe con LOD F2/F3/F4, ruta Catmull-Rom apoyada sobre
+  la superficie (alturas por bilinear de los datos), waypoints visibles,
+  C recoloca la ruta, ESPACIO trauma de Cámara (3) por API; medido con
+  Telemetría (14) (scope `rlr3_terrain`, gauge `r3_verts`).
+- **Doble pasada**:
+  - Pasada 1 (headless, oráculo): 25/25 PASS, costes de arriba.
+  - Pasada 2 (raylib 6 real RLSW/Xvfb): `--shot` 240 frames procedural +
+    120 frames con PNG importado, **EXIT 0** en ambas, capturas
+    verificadas POR PÍXELES (quirk BGR+flip): terreno verde 3.1k/3.6k
+    muestras, ruta amarilla 197/168 — "una imagen → 3D" demostrado con
+    imagen real.
+
+## Sigue
+
+- ROADMAP.md: índices de triángulos, splatting (cuando haya GLSL),
+  chunks+LOD continuo, rutas con tiempo, columnas voxel.
+
+## Bloqueos
+
+- Ninguno.
