@@ -107,6 +107,25 @@ pausa o quita el canal. `decalId` inválido = canal dormido (no-op);
 Validación: NULL, `duration <= 0` o ease fuera de rango = -1.
 16 canales por AnimTick medidos: 0.00014 ms. Demo: tecla A / `--anim`.
 
+## Atlas dinámico (v0.7)
+
+```c
+int RLTX_AtlasBuild(void);                    /* 0 ok, -1 vacio/no cabe */
+const uint8_t *RLTX_AtlasPixels(void);        /* 512x512xRGBA o NULL */
+int RLTX_AtlasSize(void);                     /* RLTX_ATLAS_SIZE (512) */
+int RLTX_AtlasRegion(int texId, float *u0, float *v0, float *w, float *h);
+```
+Empaca TODAS las texturas registradas en UN atlas (shelf packing en
+orden de registro = determinista, sin malloc). Época: páginas de
+sprites de GBA/PSX. Moderno: atlas para reducir cambios de textura en
+GPU. El atlas vive en SU PROPIO buffer (no gasta la bandeja ni el
+límite RLTX_MAX_TEXSIZE): el consumidor lo sube a GPU una vez y
+re-mapea las UVs de sus quads con `RLTX_AtlasRegion` (esquina
+sup-izq + tamaño en UV 0..1). Registrar texturas nuevas exige
+re-construir (determinista, mismos bytes). `RLTX_ATLAS_SIZE`
+sobreescribible en compile-time. Regiones sin solape verificadas;
+píxeles de cada región = fuente. 8×128² medido: 0.031 ms.
+
 ## Contrato
 
 - 16 decals / lienzo 128×128 ≤ 0.05 ms (medido 0.04558 ms; q0 0.00489 ms).

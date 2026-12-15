@@ -143,3 +143,24 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   --png EXIT 0 (bandeja de fábrica intacta).
 - **ROADMAP Texturas**: quedan decals proyectados 3D (hook, espera
   consumer) y atlas dinámico (GPU).
+
+## UNIDAD — atlas dinámico (2026-12-15 ~04:35 UTC)
+
+- **Qué**: `RLTX_AtlasBuild/AtlasPixels/AtlasSize/AtlasRegion` —
+  empaca todas las texturas de la bandeja en UN atlas de 512²
+  (RLTX_ATLAS_SIZE sobreescribible) con shelf packing en orden de
+  registro (determinista, sin malloc). El atlas vive en su propio
+  buffer (no gasta la bandeja ni el límite de tamaño por textura): el
+  consumidor lo sube a GPU una vez y remapea UVs con las regiones.
+- **Dos mundos**: época = páginas de sprites de GBA/PSX (una página,
+  muchos sprites, un solo bind). Moderno = atlas de GPU para reducir
+  cambios de textura; aquí la parte CPU (empaque + regiones UV) que es
+  la que se puede validar sin GPU.
+- **Doble pasada**: oráculo 51→67/67 (16 checks nuevos: registro, build,
+  buffer/tamaño, regiones en límites, tamaños exactos, SIN solape
+  (intersección por pares), píxeles origen+centro = fuente en las 3,
+  rebuild bit a bit, id inválido, bandeja vacía = -1, presupuesto
+  8×128² = 0.031 ms ≤ 1) + puente 9/9 + ghost OK. Demo sin regresión:
+  RLSW/Xvfb EXIT 0.
+- **ROADMAP Texturas**: solo queda decals proyectados 3D (hook —
+  documentado; espera consumer de Representación 3D).

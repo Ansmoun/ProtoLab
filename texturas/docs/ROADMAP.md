@@ -21,8 +21,11 @@
 2. **Decals proyectados en 3D**: cuando exista Representación 3D (7),
    proyectar el quad sobre la geometría con su UV (hook documentado en
    MOTOR.md §5).
-3. **Atlas dinámico**: empacar texturas pequeñas en un atlas grande para
-   reducir cambios de textura en GPU.
+3. ~~**Atlas dinámico**~~ — **HECHO (2026-12-15)**:
+   `RLTX_AtlasBuild/AtlasPixels/AtlasSize/AtlasRegion` — shelf packing
+   determinista (orden de registro) en buffer propio de 512² (no gasta
+   la bandeja); regiones UV sin solape y píxeles verificados contra la
+   fuente; rebuild bit a bit. 8×128² = 0.031 ms.
 4. ~~**Modo "envolver" al borde**~~ — **HECHO (2026-12-15)**: campo
    `wrap` en `RLTX_Decal` — la parte que sobresale del lienzo sale por
    el lado opuesto (toroidal, como el repeat wrap del sampler). Con el

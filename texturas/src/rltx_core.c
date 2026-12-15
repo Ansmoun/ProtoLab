@@ -199,6 +199,56 @@ void RLTX_AnimTick(float dt) {
     }
 }
 
+/* ---------------- atlas dinamico (v0.7) ----------------------------- */
+static uint8_t g_atlas[RLTX_ATLAS_SIZE * RLTX_ATLAS_SIZE * 4];
+static int rltx_atlasReady = 0;
+static struct { int x, y, w, h; } rltx_atlasReg[RLTX_MAX_TEXTURES];
+
+int RLTX_AtlasBuild(void) {
+    if (rltx_texCount <= 0) { rltx_atlasReady = 0; return -1; }
+    memset(g_atlas, 0, sizeof(g_atlas));
+    memset(rltx_atlasReg, 0, sizeof(rltx_atlasReg));
+    int cx = 0, cy = 0, shelfH = 0;
+    for (int i = 0; i < rltx_texCount; i++) {
+        int tw = g_tex[i].w, th = g_tex[i].h;
+        if (cx + tw > RLTX_ATLAS_SIZE) {       /* shelf nueva */
+            cx = 0;
+            cy += shelfH;
+            shelfH = 0;
+        }
+        if (cy + th > RLTX_ATLAS_SIZE) { rltx_atlasReady = 0; return -1; }
+        for (int j = 0; j < th; j++)
+            memcpy(&g_atlas[(((size_t)(cy + j) * RLTX_ATLAS_SIZE) + cx) * 4],
+                   &g_tex[i].px[((size_t)j * tw) * 4],
+                   (size_t)tw * 4);
+        rltx_atlasReg[i].x = cx;
+        rltx_atlasReg[i].y = cy;
+        rltx_atlasReg[i].w = tw;
+        rltx_atlasReg[i].h = th;
+        cx += tw;
+        if (th > shelfH) shelfH = th;          /* altura de la shelf */
+    }
+    rltx_atlasReady = 1;
+    return 0;
+}
+
+const uint8_t *RLTX_AtlasPixels(void) {
+    return rltx_atlasReady ? g_atlas : 0;
+}
+
+int RLTX_AtlasSize(void) { return RLTX_ATLAS_SIZE; }
+
+int RLTX_AtlasRegion(int texId, float *u0, float *v0,
+                     float *w, float *h) {
+    if (!rltx_atlasReady || texId < 0 || texId >= rltx_texCount) return -1;
+    const float S = (float)RLTX_ATLAS_SIZE;
+    if (u0) *u0 = (float)rltx_atlasReg[texId].x / S;
+    if (v0) *v0 = (float)rltx_atlasReg[texId].y / S;
+    if (w)  *w  = (float)rltx_atlasReg[texId].w / S;
+    if (h)  *h  = (float)rltx_atlasReg[texId].h / S;
+    return 0;
+}
+
 /* ---------------- interaccion: picking ------------------------------ */
 /* punto UV -> espacio local del decal (rectangulo unitario rotado) */
 static bool rltx_hit(const RLTX_Decal *d, float u, float v) {
@@ -464,6 +514,10 @@ int      RLTX_Save(const char *path) { (void)path; return -1; }
 int      RLTX_Load(const char *path) { (void)path; return -1; }
 void     RLTX_Compose(uint8_t *canvas, int w, int h) { (void)canvas;(void)w;(void)h; }
 void     RLTX_SetQuality(int q) { (void)q; }
+int      RLTX_AtlasBuild(void) { return -1; }
+const uint8_t *RLTX_AtlasPixels(void) { return 0; }
+int      RLTX_AtlasSize(void) { return 0; }
+int      RLTX_AtlasRegion(int id, float *a, float *b, float *c, float *d) { (void)id;(void)a;(void)b;(void)c;(void)d; return -1; }
 int      RLTX_AddAnim(const RLTX_Anim *c) { (void)c; return -1; }
 void     RLTX_SetAnim(int id, const RLTX_Anim *c) { (void)id;(void)c; }
 void     RLTX_RemoveAnim(int id) { (void)id; }

@@ -83,6 +83,26 @@ void     RLTX_RemoveAnim(int id);              /* swap-with-last */
 int      RLTX_AnimCount(void);
 void     RLTX_AnimTick(float dt);              /* avanza canales y pinta decals */
 
+/* ---- atlas dinamico (v0.7) -------------------------------------------- */
+/* Empaca TODAS las texturas registradas en UN atlas (shelf packing en
+ * orden de registro = determinista, sin malloc). Epoca: los texture
+ * atlases de sprites de GBA/PSX (una pagina, muchos sprites). Moderno:
+ * texture array/atlas para reducir cambios de textura en GPU. El atlas
+ * vive en SU PROPIO buffer (no gasta la bandeja ni el limite
+ * RLTX_MAX_TEXSIZE): el consumidor lo sube a GPU una vez y re-mapea las
+ * UVs de sus quads con RLTX_AtlasRegion. Si se registran texturas nuevas
+ * hay que re-construir (Build de nuevo = determinista, mismos bytes). */
+#ifndef RLTX_ATLAS_SIZE
+#define RLTX_ATLAS_SIZE 512
+#endif
+int      RLTX_AtlasBuild(void);          /* 0 = ok, -1 vacio/interno */
+const uint8_t *RLTX_AtlasPixels(void);   /* ATLAS_SIZE x ATLAS_SIZE x RGBA */
+int      RLTX_AtlasSize(void);           /* RLTX_ATLAS_SIZE */
+/* Region UV de una textura dentro del atlas (esquina sup-izq + tamano
+ * en UV 0..1). -1 si no hay atlas construido o texId invalido. */
+int      RLTX_AtlasRegion(int texId, float *u0, float *v0,
+                          float *w, float *h);
+
 /* ---- ciclo de vida ------------------------------------------------ */
 int      RLTX_Init(uint32_t seed);                  /* 0 = ok */
 void     RLTX_Shutdown(void);

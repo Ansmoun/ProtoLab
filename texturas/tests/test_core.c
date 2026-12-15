@@ -417,6 +417,105 @@ int main(void) {
         RLTX_Shutdown();
     }
 
+    /* ---------- atlas dinamico (v0.7) ---------- */
+    {
+        RLTX_Init(1);
+        /* 3 texturas de distintos tamanos y colores planos */
+        enum { A = 64, B = 32, C = 48 };
+        static uint8_t tA[A * A * 4], tB[B * B * 4], tC[C * C * 4];
+        memset(tA, 200, sizeof(tA));   /* rojo-ish canal 0 */
+        memset(tB, 90, sizeof(tB));
+        memset(tC, 45, sizeof(tC));
+        for (int i = 0; i < A * A; i++) { tA[i*4+0] = 200; tA[i*4+3] = 255; }
+        for (int i = 0; i < B * B; i++) { tB[i*4+1] = 90;  tB[i*4+3] = 255; }
+        for (int i = 0; i < C * C; i++) { tC[i*4+2] = 45;  tC[i*4+3] = 255; }
+        int ia = RLTX_AddTexture(tA, A, A);
+        int ib = RLTX_AddTexture(tB, B, B);
+        int icc = RLTX_AddTexture(tC, C, C);
+        CHECK(ia == 0 && ib == 1 && icc == 2, "atlas: texturas registradas",
+              "%d,%d,%d", ia, ib, icc);
+
+        CHECK(RLTX_AtlasBuild() == 0, "atlas: build ok", "");
+        CHECK(RLTX_AtlasPixels() != 0 && RLTX_AtlasSize() == 512,
+              "atlas: buffer y tamano", "size=%d", RLTX_AtlasSize());
+
+        /* regiones: dentro de limites, sin solape, tamano exacto */
+        float u0, v0, w, h;
+        float ru[3][4];
+        for (int i = 0; i < 3; i++) {
+            CHECK(RLTX_AtlasRegion(i, &u0, &v0, &w, &h) == 0,
+                  "atlas: region ok", "i=%d", i);
+            ru[i][0] = u0; ru[i][1] = v0; ru[i][2] = w; ru[i][3] = h;
+            CHECK(u0 >= 0 && v0 >= 0 && u0 + w <= 1.0f && v0 + h <= 1.0f,
+                  "atlas: region dentro de limites", "i=%d", i);
+        }
+        CHECK(fabsf(ru[0][2] - 64.0f / 512.0f) < 1e-6f &&
+              fabsf(ru[1][2] - 32.0f / 512.0f) < 1e-6f &&
+              fabsf(ru[2][2] - 48.0f / 512.0f) < 1e-6f,
+              "atlas: tamano de region exacto", "");
+        int overlap = 0;
+        for (int i = 0; i < 3 && !overlap; i++)
+            for (int j = i + 1; j < 3; j++) {
+                float ax0 = ru[i][0], ay0 = ru[i][1], ax1 = ax0 + ru[i][2], ay1 = ay0 + ru[i][3];
+                float bx0 = ru[j][0], by0 = ru[j][1], bx1 = bx0 + ru[j][2], by1 = by0 + ru[j][3];
+                if (ax0 < bx1 && bx0 < ax1 && ay0 < by1 && by0 < ay1) { overlap = 1; break; }
+            }
+        CHECK(!overlap, "atlas: regiones SIN solape", "");
+
+        /* pixeles: origen y centro de cada region = textura fuente */
+        const uint8_t *at = RLTX_AtlasPixels();
+        int ok_px = 1;
+        int srcs[3] = { ia, ib, icc };
+        int dims[3][2] = { { A, A }, { B, B }, { C, C } };
+        for (int i = 0; i < 3 && ok_px; i++) {
+            int px0 = (int)(ru[i][0] * 512), py0 = (int)(ru[i][1] * 512);
+            const uint8_t *src = RLTX_TexturePixels(srcs[i]);
+            int tw = dims[i][0], th = dims[i][1];
+            for (int k = 0; k < 4; k++) {
+                if (at[((size_t)py0 * 512 + px0) * 4 + k] != src[k]) ok_px = 0;
+                int mx = tw / 2, my = th / 2;
+                if (at[((size_t)(py0 + my) * 512 + px0 + mx) * 4 + k]
+                    != src[((size_t)my * tw + mx) * 4 + k]) ok_px = 0;
+            }
+        }
+        CHECK(ok_px, "atlas: pixeles de cada region = fuente (origen y centro)", "");
+
+        /* determinismo: rebuild = mismos bytes */
+        static uint8_t snap[512 * 512 * 4];
+        memcpy(snap, at, sizeof(snap));
+        RLTX_AtlasBuild();
+        CHECK(memcmp(snap, RLTX_AtlasPixels(), sizeof(snap)) == 0,
+              "atlas: rebuild determinista bit a bit", "");
+
+        /* honestidad: sin texturas / id invalido / sin build */
+        CHECK(RLTX_AtlasRegion(-1, &u0, &v0, &w, &h) == -1 &&
+              RLTX_AtlasRegion(99, &u0, &v0, &w, &h) == -1,
+              "atlas: id invalido honesto", "");
+        RLTX_Shutdown();
+        CHECK(RLTX_AtlasBuild() == -1 && RLTX_AtlasPixels() == 0,
+              "atlas: bandeja vacia = -1", "");
+        RLTX_Init(1);
+
+        /* presupuesto: 8 texturas de 128x128 (2 shelves) <= 1 ms */
+        static uint8_t big[128 * 128 * 4];
+        memset(big, 7, sizeof(big));
+        for (int i = 0; i < 8; i++) RLTX_AddTexture(big, 128, 128);
+        RLTX_AtlasBuild();
+        struct timespec t0, t1;
+        double best = 1e9;
+        for (int r = 0; r < 10; r++) {
+            clock_gettime(CLOCK_MONOTONIC, &t0);
+            RLTX_AtlasBuild();
+            clock_gettime(CLOCK_MONOTONIC, &t1);
+            double ms = ((t1.tv_sec-t0.tv_sec)*1e3 + (t1.tv_nsec-t0.tv_nsec)/1e6);
+            if (ms < best) best = ms;
+        }
+        CHECK(best <= 1.0, "presupuesto: atlas 8x128x128 <= 1 ms",
+              "%.4f ms (min de 10)", best);
+
+        RLTX_Shutdown();
+    }
+
     printf("\n== %d PASS / %d FAIL ==\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }
