@@ -47,10 +47,23 @@
   cuantización PSG opcional, playlist — todo con test de números exactos).
 - Doc al día: **SÍ** (MOTOR dos-mundos antes del código, API con decisiones,
   ROADMAP, README con dependencia declarada).
-- Demo sólida: **validada contra stub (0 warnings, corre, captura)**; la
-  corrida con device real queda **BLOQUEADA POR ENTORNO** (sin audio device
-  ni raylib ni sudo en este sandbox). Acción para el COORD/admin: `make demo`
-  en el laboratorio con `assets/` (ping_a/b.wav, paso.wav, track0-2.wav
-  opcionales).
+- Demo sólida: **SÍ con raylib 6 real (RLSW software + Xvfb)** — ver
+  DOBLE PASADA abajo. La salida de AUDIO por device real (altavoces) sigue
+  como acción para el COORD/admin en el laboratorio con `assets/`.
+
+## DOBLE PASADA (orden COORD U56/U57) — con números
+
+- Setup U56 ejecutado (raylib 6.2 real RLSW + Xvfb; parche aplicado a mano,
+  FLAG_VSYNC_HINT fuera del camino software).
+- PRIMERA pasada (headless): oráculo completo re-corrido — **30/30
+  checks**, ghost ok, **coste 0.00010 ms/tick** con 32 voces (contrato
+  ≤ 0.02 ms).
+- SEGUNDA pasada (raylib real): demo `--shot --frames 240` corre limpia
+  (EXIT 0, sin device de audio el módulo degrada a silencio como está
+  diseñado) y la captura PNG verificada por análisis de píxeles (escena
+  del laberinto + overlay presentes). Ajustes: FLAG_VSYNC_HINT quitado
+  (mismo segfault software que en Cámara/Telemetría) y `<stdlib.h>`.
+- Re-lectura contra la doc: API usada = API docada; dependencia declarada
+  (Telemetría por API pública, solo en demo).
 
 

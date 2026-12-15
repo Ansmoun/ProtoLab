@@ -20,6 +20,7 @@
 #include "rlt_raylib.h"
 #include "raylib.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <math.h>
 
 #define DEMO_VERSION "audio v0.2.0"
@@ -42,7 +43,6 @@ int main(int argc, char **argv)
     RLT_Init(16.6);
     RLT_Budget("audio_mix", 1.0);
 
-    SetConfigFlags(FLAG_VSYNC_HINT);
     InitWindow(640, 480, "ProtoLab audio — " DEMO_VERSION " (el laberinto sonoro)");
     SetTargetFPS(60);
     InitAudioDevice();
