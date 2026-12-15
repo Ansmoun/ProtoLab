@@ -427,12 +427,29 @@ void RLC_Splat(RLGrid *g, const RLC_SplatInfo *si)
 void RLC_Quantize(RLGrid *g, int levels)
 {
     if (levels <= 0) return;
-    int n = g->w * g->h;
-    for (int i = 0; i < n; i++) {
-        float l = (float)g->level[i] / 255.0f;
-        l = ceilf(l * (float)levels) / (float)levels;
-        if (l > 1.0f) l = 1.0f;
-        g->level[i] = (unsigned char)(l * 255.0f);
+    RLC_QuantizeRect(g, levels, 0, 0, g->w - 1, g->h - 1);
+}
+
+// variante por rectangulo sucio (inclusivo): idempotente fuera del rectangulo
+// (una celda a nivel 0 cuantiza a 0), asi que restringirlo al bbox de lo que
+// cambio este frame NO cambia ni un byte del resultado.
+void RLC_QuantizeRect(RLGrid *g, int levels, int x0, int y0, int x1, int y1)
+{
+    if (levels <= 0) return;
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 > g->w - 1) x1 = g->w - 1;
+    if (y1 > g->h - 1) y1 = g->h - 1;
+    if (x0 > x1 || y0 > y1) return;
+    for (int y = y0; y <= y1; y++) {
+        int row = y * g->w;
+        for (int x = x0; x <= x1; x++) {
+            int i = row + x;
+            float l = (float)g->level[i] / 255.0f;
+            l = ceilf(l * (float)levels) / (float)levels;
+            if (l > 1.0f) l = 1.0f;
+            g->level[i] = (unsigned char)(l * 255.0f);
+        }
     }
 }
 
@@ -454,14 +471,32 @@ void RLC_PackVeil(RLGrid *g, Color ambient, unsigned char *rgba)
 
 void RLC_PackGlow(RLGrid *g, unsigned char *rgba, float gain)
 {
-    int n = g->w * g->h;
-    for (int i = 0; i < n; i++) {
-        unsigned char ch[3] = { g->cr[i], g->cg[i], g->cb[i] };
-        for (int k = 0; k < 3; k++) {
-            int v = (int)(ch[k] * gain);
-            rgba[i*4 + k] = (unsigned char)((v > 255) ? 255 : v);
+    RLC_PackGlowRect(g, rgba, gain, 0, 0, g->w - 1, g->h - 1);
+}
+
+// variante por rectangulo sucio: empaqueta SOLO el rectangulo pedido. Las
+// celdas fuera conservan lo que ya tenian (invariante: la rejilla solo cambia
+// dentro del rectangulo sucio del frame, asi que su rgba sigue valido).
+void RLC_PackGlowRect(RLGrid *g, unsigned char *rgba, float gain,
+                      int x0, int y0, int x1, int y1)
+{
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 > g->w - 1) x1 = g->w - 1;
+    if (y1 > g->h - 1) y1 = g->h - 1;
+    if (x0 > x1 || y0 > y1) return;
+    int w = g->w;
+    for (int y = y0; y <= y1; y++) {
+        int row = y * w;
+        for (int x = x0; x <= x1; x++) {
+            int i = row + x;
+            unsigned char ch[3] = { g->cr[i], g->cg[i], g->cb[i] };
+            for (int k = 0; k < 3; k++) {
+                int v = (int)(ch[k] * gain);
+                rgba[i*4 + k] = (unsigned char)((v > 255) ? 255 : v);
+            }
+            rgba[i*4 + 3] = g->level[i];
         }
-        rgba[i*4 + 3] = g->level[i];
     }
 }
 

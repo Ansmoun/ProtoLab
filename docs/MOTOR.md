@@ -428,6 +428,16 @@ base sola o con AO; con GI conviene re-hornear completo fuera del frame.
 La demo lo muestra en vivo: **F10** mueve la antorcha horneada norte↔sur
 (luz + cuerpo + re-bake, un 0.2 ms fuera del frame).
 
+## 5o. Pack por rectangulo sucio (FASE 6.5)
+
+Cuantizar + empaquetar + escaneo del bloom viven SOLO dentro del rectangulo
+sucio del frame (zona horneada + bbox de cada splat + margen de bloom);
+fuera de el la rejilla no cambia y el rgba anterior sigue valido. Pack
+completo solo 1 frame tras un re-bake o cambio de calidad, y siempre con
+estela. Las luces con eff=0 ni splattean (max +0 no escribe): en el apagon
+el pack baja al bbox de la horneada. Pixel-identico verificado (7 escenas
+A/B + goldens). Nuevas: `RLC_QuantizeRect` / `RLC_PackGlowRect`.
+
 ## 6. Presupuesto de coste (objetivo: muy muy ligero)
 
 | Operación | Coste |

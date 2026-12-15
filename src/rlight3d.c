@@ -263,6 +263,8 @@ static unsigned char *stOne[RL_MAX_LIGHTS][4];
 static int giBaked, aoBaked; // capas extra ya aplicadas sobre la horneada
 static float giStrength, aoStrength;
 static int layerLastGi;      // ultima capa horneada (el orden cambia el pixel)
+static int stBx0, stBy0, stBx1, stBy1; // bbox de celdas horneadas con luz
+static int packAll = 1;      // FASE 6.5: fuerza 1 frame de pack completo
 
 // paredes que reciben luz: mismo charco que el suelo, en el plano del muro
 typedef struct {
@@ -350,6 +352,8 @@ void RL3D_Init(float ax, float az, float bx, float bz, int cells, Color amb)
     giStrength = 0.0f;
     aoStrength = 0.0f;
     layerLastGi = 0;
+    packAll = 1;
+    stBx0 = stBy0 = stBx1 = stBy1 = -1;
     lightsTicked = 0;
     nShadows = 0;
     nWalls = 0;
@@ -391,6 +395,7 @@ void RL3D_Shutdown(void)
     giBaked = 0;
     aoBaked = 0;
     layerLastGi = 0;
+    packAll = 1;
     pool.id = 0;
     grad.id = 0;
 }
@@ -406,6 +411,7 @@ void RL3D_SetQuality(int levels)
 {
     if (levels == quality) return;
     quality = (levels > 0) ? levels : 0;
+    packAll = 1; // la cuantizacion cambio: 1 frame de pack completo
     UnloadTexture(grad);
     grad = RLC_GenGradient(quality);
 }
@@ -647,6 +653,25 @@ static void merge_statics(void)
         }
     }
     staticsBaked = 1;
+
+    // bbox de las celdas horneadas (una vez por bake, no por frame): la zona
+    // que la base horneada puede escribir cada frame
+    stBx0 = gw; stBy0 = gh; stBx1 = -1; stBy1 = -1;
+    for (int y = 0; y < gh; y++) {
+        const unsigned char *lv = stLevel + (size_t)y * gw;
+        int f = -1;
+        for (int x = 0; x < gw; x++)
+            if (lv[x]) { f = x; break; }
+        if (f < 0) continue;
+        int l = f;
+        for (int x = gw - 1; x > f; x--)
+            if (lv[x]) { l = x; break; }
+        if (f < stBx0) stBx0 = f;
+        if (l > stBx1) stBx1 = l;
+        if (y < stBy0) stBy0 = y;
+        if (y > stBy1) stBy1 = y;
+    }
+    packAll = 1; // la horneada cambio: 1 frame de pack completo re-sincroniza
 }
 
 // FASE 5.3: re-aplica las capas extra (AO, GI) tras un merge, si estaban.
@@ -849,7 +874,7 @@ void RL3D_ClearOccluders(void)
     RLC_ClearOcc(&grid);
 }
 
-static void apply_bloom(void);
+static void apply_bloom(int sx0, int sy0, int sx1, int sy1);
 
 // bbox en celdas del splat de una luz, recortado a la sala activa (FASE 2).
 // Devuelve 0 si el bbox cae entero fuera de la sala: coste cruzado cero.
@@ -892,6 +917,14 @@ void RL3D_ApplyFloor(void)
 
     budget_frame(); // tabla de LOD del frame (la recalcula 1 vez: lodStamp)
 
+    // FASE 6.5: rectangulo sucio del frame. Arranca con la zona horneada
+    // (la base puede escribir ahi cada frame) y crece con cada splat.
+    int pkFull = packAll || grid.decay > 0; // estela: toda la rejilla decae
+    int pkX0 = gw, pkY0 = gh, pkX1 = -1, pkY1 = -1;
+    if (staticsBaked && stBx1 >= 0) {
+        pkX0 = stBx0; pkY0 = stBy0; pkX1 = stBx1; pkY1 = stBy1;
+    }
+
     double tp = GetTime();
     RLC_Frame(&grid);
     if (staticsBaked) { // luces estaticas: base horneada, max con lo dinamico
@@ -916,6 +949,7 @@ void RL3D_ApplyFloor(void)
 
         apply_anchor(l);
         float eff = RLC_Effective(l, t);
+        if (eff <= 0.0f) continue; // apagada: el splat es todo max(+0), ni escribe
         float lr = lodRadius[i]; // full: radio completo; mid: recortado pow2
         float rc = lr * RLC_Flicker(l, t) / cellSize;
 
@@ -924,6 +958,12 @@ void RL3D_ApplyFloor(void)
             frameStats.skippedRoom++;
             continue; // su sala no es la activa: ni un splat fuera
         }
+        // FASE 6.5: este splat solo puede escribir dentro de su bbox (+1 de
+        // margen) — se acumula en el rectangulo sucio del frame
+        if (ax - 1 < pkX0) pkX0 = ax - 1;
+        if (ay - 1 < pkY0) pkY0 = ay - 1;
+        if (bx + 1 > pkX1) pkX1 = bx + 1;
+        if (by + 1 > pkY1) pkY1 = by + 1;
         frameStats.splatCells += (bx - ax) * (by - ay);
 
         RLC_SplatInfo si = {
@@ -969,9 +1009,27 @@ void RL3D_ApplyFloor(void)
     lightsTicked = 0;
 
     tp = GetTime();
-    RLC_Quantize(&grid, quality);
-    RLC_PackGlow(&grid, rgba, RL3D_POOL_GAIN);
-    apply_bloom(); // el bloom se SUMA dentro del rgba del pool (1 textura, 1 upload)
+    // FASE 6.5: pack por rectangulo sucio (tactica retro de lightmaps: solo
+    // se re-empaqueta lo que cambio). Fuera del rectangulo la rejilla no
+    // cambio: el rgba de frames anteriores sigue valido (invariante: toda
+    // escritura de grid cae dentro del rectangulo). El margen de BLOOM_RADIUS
+    // cubre el merge aditivo del bloom, que sangra R celdas fuera del umbral.
+    int bx0 = pkX0, by0 = pkY0, bx1 = pkX1, by1 = pkY1;
+    if (pkFull) {
+        bx0 = 0; by0 = 0; bx1 = gw - 1; by1 = gh - 1;
+    } else {
+        int R = RL3D_BLOOM_RADIUS + 1;
+        bx0 -= R; by0 -= R; bx1 += R; by1 += R;
+        if (bx0 < 0) bx0 = 0;
+        if (by0 < 0) by0 = 0;
+        if (bx1 > gw - 1) bx1 = gw - 1;
+        if (by1 > gh - 1) by1 = gh - 1;
+    }
+    if (bx0 <= bx1 && by0 <= by1) { // rect vacio: nada cambio, pack 0.0 ms
+        RLC_QuantizeRect(&grid, quality, bx0, by0, bx1, by1);
+        RLC_PackGlowRect(&grid, rgba, RL3D_POOL_GAIN, bx0, by0, bx1, by1);
+        apply_bloom(bx0, by0, bx1, by1);
+    }
     frameStats.packMs += (float)(GetTime() - tp) * 1000.0f;
 
     tp = GetTime();
@@ -1771,7 +1829,7 @@ void RL3D_ApplyWalls(void)
 
 // ---- bloom: umbral + box blur separable en la rejilla ----------------------
 
-static void apply_bloom(void)
+static void apply_bloom(int sx0, int sy0, int sx1, int sy1)
 {
     int thr = RL3D_BLOOM_THRESHOLD;
     int R = RL3D_BLOOM_RADIUS;
@@ -1779,15 +1837,17 @@ static void apply_bloom(void)
     // PASADA 1: bbox EXACTO de celdas sobre el umbral. Solo comparaciones de
     // enteros y sin writes: la mayor parte de la sala esta a nivel 0 y el
     // relleno de bloomA con float (3 mults + 3 stores por celda) es lo caro.
+    // FASE 6.5: el escaneo vive DENTRO del rectangulo sucio (toda celda sobre
+    // el umbral fue escrita este frame: no puede estar fuera de el).
     int tx0 = gw, tx1 = -1, ty0 = gh, ty1 = -1;
-    for (int y = 0; y < gh; y++) {
+    for (int y = sy0; y <= sy1; y++) {
         const unsigned char *lv = grid.level + (size_t)y * gw;
         int f = -1;
-        for (int x = 0; x < gw; x++)
+        for (int x = sx0; x <= sx1; x++)
             if (lv[x] > thr) { f = x; break; }
         if (f < 0) continue;
         int l = f;
-        for (int x = gw - 1; x > f; x--)
+        for (int x = sx1; x > f; x--)
             if (lv[x] > thr) { l = x; break; }
         if (f < tx0) tx0 = f;
         if (l > tx1) tx1 = l;

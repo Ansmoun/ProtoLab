@@ -176,6 +176,7 @@ void RLC_Splat(RLGrid *g, const RLC_SplatInfo *si);
 
 // Cuantiza los niveles en 'levels' escalones (0 = suave). Look retro.
 void RLC_Quantize(RLGrid *g, int levels);
+void RLC_QuantizeRect(RLGrid *g, int levels, int x0, int y0, int x1, int y1);
 
 // Empaquetados a buffer RGBA (w*h*4, lo reserva el componente):
 //   Veil: velo de oscuridad para blending alpha (rgb = ambiente,
@@ -184,6 +185,8 @@ void RLC_Quantize(RLGrid *g, int levels);
 //         a = nivel). gain > 1 para que el charco atraviese el velo.
 void RLC_PackVeil(RLGrid *g, Color ambient, unsigned char *rgba);
 void RLC_PackGlow(RLGrid *g, unsigned char *rgba, float gain);
+void RLC_PackGlowRect(RLGrid *g, unsigned char *rgba, float gain,
+                      int x0, int y0, int x1, int y1);
 
 // Degradado radial 256x256 para el brillo aditivo (generar UNA vez).
 Texture2D RLC_GenGradient(int quality);
