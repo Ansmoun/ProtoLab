@@ -56,6 +56,7 @@ Tipos (`FP_EventType`): `FP_EV_KILL` (actor→víctima; 0 = jugador,
 | bomba a <5 s (`bombTimer`) | `bomba_tick.wav` |
 | `FP_EV_ROUND_END` (explosión) | `explosion.wav` |
 | respawn (jugador vuelve a `playerAlive`) | `respawn.wav` |
+| pasos (jugador o bots corriendo; `stepTick` cambia) | `paso.wav` |
 
 ## Entrada
 
