@@ -12,7 +12,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define GMAT_VERSION "gmat v0.1.0"
+#define GMAT_VERSION "gmat v0.2.0"
 #define GMAT_MAX_NAME 31 /* tope del nombre (el host dimensiona storage) */
 
 #ifdef __cplusplus
@@ -58,11 +58,13 @@ typedef struct GMatStats {
     uint32_t sorted;          /* invocaciones a Sort */
     uint32_t state_changes;   /* transiciones reales de estado */
     uint32_t ooms;            /* cola llena */
+    uint32_t chain_draws;     /* v0.2: draws de next_pass (no ocupan cola) */
 } GMatStats;
 
 typedef struct GMatSystem {
     GMatDef*  mats;
     char*     names;    /* GMAT_MAX_NAME+1 por material */
+    int*      next;     /* v0.2: cadena next_pass por material (-1 = ninguna) */
     int       max_mats;
     int       count;
 
@@ -84,9 +86,10 @@ typedef enum GMatKeyMode {
 
 /* ---- registro (los defs se copian; el nombre se copia también) ---- */
 
-/* El host posee el sistema y los storages (cero malloc). */
+/* El host posee el sistema y los storages (cero malloc).
+ * next_storage: v0.2, un int por material (cadena next_pass). */
 GMatResult GMAT_Init(GMatSystem* s, GMatDef* mat_storage, int max_mats,
-                     char* name_storage, size_t name_cap);
+                     char* name_storage, size_t name_cap, int* next_storage);
 
 /* El id 0 es el material por defecto "default" (registrado en Init). */
 GMatResult GMAT_Register(GMatSystem* s, const GMatDef* def, int* out_id);
@@ -120,6 +123,15 @@ int GMAT_QueueMat(const GMatSystem* s, int i); /* id del material en i */
 /* hash del estado (cache de pipelines): dos materiales con igual
  * estado NO cuentan como cambio en los stats. */
 uint32_t GMAT_StateHash(const GMatState* st);
+
+/* ---- v0.2: next_pass encadenable (G2) -------------------------------- */
+
+/* Encadena: tras dibujar `id`, Walk dibuja `next_id` INMEDIATAMENTE con
+ * el mismo sort (no ocupa hueco de cola; herede clave y profundidad).
+ * next_id = -1 desencadena. Valida: ids existentes, no auto-ciclo, y
+ * que la cadena resultante no cierre ciclo (check O(prof)). */
+GMatResult GMAT_SetNextPass(GMatSystem* s, int id, int next_id);
+int GMAT_NextPass(const GMatSystem* s, int id); /* -1 si ninguna */
 
 /* ---- observables (telemetry) ----------------------------------------- */
 

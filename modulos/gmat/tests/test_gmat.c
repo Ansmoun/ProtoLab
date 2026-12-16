@@ -44,13 +44,14 @@ static void trace_add(const char* fmt, ...) {
 
 #define MAX_MATS 8
 static GMatDef mats[MAX_MATS];
+static int nexts[MAX_MATS];
 static char names[MAX_MATS * (GMAT_MAX_NAME + 1)];
 static uint64_t keys[256], tmp_keys[256];
 static uint16_t idxs[256], tmp_idxs[256];
 
 /* 3 materiales + decal: opaco, perforado (alpha-ref), translúcido. */
 static void setup(GMatSystem* s) {
-    CHECK(GMAT_Init(s, mats, MAX_MATS, names, sizeof names) == GMAT_OK);
+    CHECK(GMAT_Init(s, mats, MAX_MATS, names, sizeof names, nexts) == GMAT_OK);
     CHECK(strcmp(GMAT_Get(s, 0)->name, "default") == 0);
 
     GMatDef d;

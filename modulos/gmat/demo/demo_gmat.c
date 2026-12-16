@@ -13,13 +13,14 @@
 
 #define MAX_MATS 8
 static GMatDef mats[MAX_MATS];
+static int nexts[MAX_MATS];
 static char names[MAX_MATS * (GMAT_MAX_NAME + 1)];
 static uint64_t keys[256], tmp_keys[256];
 static uint16_t idxs[256], tmp_idxs[256];
 
 int main(void) {
     GMatSystem s;
-    GMAT_Init(&s, mats, MAX_MATS, names, sizeof names);
+    GMAT_Init(&s, mats, MAX_MATS, names, sizeof names, nexts);
 
     GMatDef d;
     memset(&d, 0, sizeof d);

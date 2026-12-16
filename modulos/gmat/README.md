@@ -34,3 +34,12 @@ Orden observado: opacos por secuencia → translúcidos back-to-front.
   orden de dibujo (`tests/golden/gmat_trace.golden`).
 - Pendiente v0.2: next_pass encadenable (G2), hot-reload vía gevent
   (P-03), tabla de pares (entidad,luz) de T5 en rlight.
+
+## Next pass (v0.2, Godot G2 como concepto)
+
+`GMAT_SetNextPass(s, id, next_id)` encadena un material tras otro (decal →
+lit → composite, G2). La cadena NO ocupa hueco de cola y hereda el sort del
+eslabón base; es por MATERIAL (todos los submits de un material encadenan).
+Almacén `next` del host: cero malloc tras Init. Oráculo:
+`tests/test_gmat_nextpass.c` (25 checks, `make test` lo corre; `make asan`
+lo corre con ASan/UBSan).

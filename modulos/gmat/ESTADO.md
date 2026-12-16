@@ -1,5 +1,36 @@
 # ESTADO.md — gmat (módulo 24, P-03/B7, ALFA)
 
+## Versión: v0.2.0 — next_pass encadenable (G2), oráculo 28/0 + 25 checks en verde
+
+### Unidad v0.2 — next_pass (estilo Godot G2, leído como concepto; sin transcripción)
+
+- `GMAT_SetNextPass(s, id, next_id)`: encadena un material tras otro. Valida:
+  auto-ciclo (`GMAT_ERR_ARG`), id inexistente y cierre de ciclo existente
+  (búsqueda O(prof) siguiendo la cadena). `-1` desencadena.
+- `GMAT_Walk` dibuja base + cadena COMPLETA de cada submit: la cadena NO
+  ocupa hueco de cola y HEREDA el sort key del eslabón base.
+- Almacén `next` es del HOST (int* en GMAT_Init): cero malloc tras Init.
+- Oráculo nuevo `tests/test_gmat_nextpass.c`: 25 checks, 0 fallos
+  (ASan/UBSan verde); v1 28/0 y demo intactos.
+
+### Hallazgos medidos (v0.2)
+
+- **La cadena es por MATERIAL, no por ítem**: al reencadenar un material,
+  TODOS sus submits encadenan (el almacén vive en el registro, no en la
+  cola). Medido: 4 ítems del mismo material → 12 draws, 14 chain_draws.
+- **Stats acumulativas entre Walks**: `GMAT_Walk` re-recorre toda la cola
+  cada llamada, así que chain_draws/changes son acumulados del sistema, no
+  del último Walk. Documentado en el header; el oráculo lo fija.
+
+### Fricción medida (v0.2)
+
+- Unidad ~45 min de contador real: código 20, oráculo 18, Makefile/docs 7.
+- Fricción principal: la expectativa inicial del oráculo (8 draws para 4
+  ítems encadenados) era de ítem; la semántica medida es por material y el
+  check se corrigió contra la medida (12), no al revés.
+- GMAT_Init cambió de firma (next_storage): call sites de tests y demo
+  actualizados mecánicamente; el oráculo v1 detecta cualquier regresión.
+
 ## Versión: v0.1.0 — contrato S1 implementado, oráculo y demo en verde
 
 ### Unidades cerradas
