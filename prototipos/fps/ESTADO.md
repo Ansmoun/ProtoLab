@@ -118,3 +118,6 @@ checks (los números por etapa de abajo son instantáneas históricas).
   (test_bots_solo); las personalidades producen trayectorias distintas
   con el mismo seed (test_personalidades_divergen).
 - Total del oráculo: `make oracle` (test + demo + asan) verde.
+- Verificación cruzada de compilación: salida byte a byte idéntica y
+  18997/0 con -O0 y con -O2 (sin UB sensible a optimización; solo cambia
+  la línea de coste del reloj real).
