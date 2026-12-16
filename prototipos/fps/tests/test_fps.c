@@ -864,6 +864,32 @@ static void test_reaccion_dano(void) {
           && fabsf(s.bots[0].lastSeen.y - s.playerPos.y) < 8.0f);
 }
 
+static void test_los_simetria(void) {
+    /* propiedad: LOS es simétrica en los 4 mapas (DDA sin sesgo de
+       dirección), sobre 200 pares deterministas por mapa */
+    for (int layout = 0; layout <= 3; layout++) {
+        FP_Sim s;
+        FP_SimSetup(&s, 2122u, FP_MODE_DM, 0);
+        FP_SimMap(&s, layout);
+        uint32_t rng = 2654435761u;
+        for (int k = 0; k < 200; k++) {
+            rng = rng * 1664525u + 1013904223u;
+            int ax = (int)(rng % 24);
+            rng = rng * 1664525u + 1013904223u;
+            int ay = (int)(rng % 24);
+            rng = rng * 1664525u + 1013904223u;
+            int bx = (int)(rng % 24);
+            rng = rng * 1664525u + 1013904223u;
+            int by = (int)(rng % 24);
+            FP_Vec2 a = FP_MapCellCenter(&s.map, ax, ay);
+            FP_Vec2 b = FP_MapCellCenter(&s.map, bx, by);
+            int ab = FP_MapLos(&s.map, a, b);
+            int ba = FP_MapLos(&s.map, b, a);
+            CHECK(ab == ba);
+        }
+    }
+}
+
 static void test_marcador(void) {
     /* el summary refleja exactamente el estado al terminar */
     FP_Sim s;
@@ -950,6 +976,7 @@ int main(void) {
     test_silencio();
     test_bots_solo();
     test_personalidades_divergen();
+    test_los_simetria();
     test_reaccion_dano();
     test_capacidad();
     test_conectividad();

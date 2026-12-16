@@ -87,16 +87,18 @@ bool FP_MapLos(const FP_Map* m, FP_Vec2 a, FP_Vec2 b) {
     float tDeltaY = dy != 0.0f ? 1.0f / fabsf(dy) : 1e30f;
     float tMaxLimit = 1.0f; /* paramétrico hasta b */
     while (!(cx == gx && cy == gy)) {
-        if (tMaxX < tMaxY) {
-            if (tMaxX > tMaxLimit) break;
-            cx += stepx;
-            tMaxX += tDeltaX;
-        } else {
-            if (tMaxY > tMaxLimit) break;
-            cy += stepy;
-            tMaxY += tDeltaY;
-        }
+        /* empate (o casi) en la esquina: paso diagonal con chequeo de las
+           dos celdas ortogonales — simétrico en ambas direcciones */
+        int stepX = tMaxX <= tMaxY + 1e-6f && tMaxX <= tMaxLimit;
+        int stepY = tMaxY <= tMaxX + 1e-6f && tMaxY <= tMaxLimit;
+        if (!stepX && !stepY) break;
+        if (stepX) { cx += stepx; tMaxX += tDeltaX; }
+        if (stepY) { cy += stepy; tMaxY += tDeltaY; }
         if (FP_MapSolid(m, cx, cy)) return false;
+        if (stepX && stepY
+            && (FP_MapSolid(m, cx - stepx, cy)
+                || FP_MapSolid(m, cx, cy - stepy)))
+            return false;
     }
     return true;
 }
