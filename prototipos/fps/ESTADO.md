@@ -292,3 +292,17 @@ del primer impacto varía entre ejecuciones: una captura de un único frame
 puede no coincidir con el DBG de otra. Y `strings`/grep sobre el binario
 no sirve para verificar comentarios o cadenas < 4 chars; las sondas de
 verificación deben quedar fuera del código antes del commit.
+
+## 2026-12-16 — B-F12+ auditoría HUD (workaround RLSW-2D aplicado a todo el texto)
+
+**Qué:** tras medir el hueco RLSW-2D quedó claro que el texto del HUD
+también se rasteriza con Y invertida (screen = wh − y_draw − size): la
+vida, la armadura y la munición aparecían ARRIBA y KILLS ABAJO. Se añade
+`hud_text()` en `demo_fps.c`, que recibe la Y de pantalla deseada y
+pre-flippea (`y_draw = wh − y − size`); aplicado a los 8 textos del HUD
+estilo CS 1.6 y al debug de posición, y `DrawFPS` reposicionado.
+
+**Oráculo:** 76 checks VERDE + golden intacto + ASan/UBSan limpio + 0
+warnings. Verificación visual por captura FPS_SHOT f120: vida/HP/ARMOR y
+munición/nombre de arma en las bandas y719-778 (abajo), KILLS en y18-31
+(arriba), y las bandas espejo superiores vacías.

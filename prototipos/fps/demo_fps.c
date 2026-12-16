@@ -391,6 +391,12 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     if (IsKeyPressed(KEY_ESCAPE)) GM_Quit(m, 0);
 }
 
+/* El backend RLSW rasteriza el texto con Y invertida (screen = wh - y_draw);
+ * este helper recibe la Y de pantalla deseada y pre-flippea. */
+static void hud_text(const char *t, int x, int y, int size, Color c) {
+    DrawText(t, x, GetScreenHeight() - y - size, size, c);
+}
+
 static void fps_render(GMotor *m, double alpha, void *ud) {
     (void)m; (void)ud;
     Juego *j = &g_j;
@@ -589,30 +595,30 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     }
 
     /* vida + armadura abajo-izquierda */
-    DrawText(TextFormat("%d", j->stats.vida), 24, wh - 52, 34,
+    hud_text(TextFormat("%d", j->stats.vida), 24, wh - 52, 34,
              j->stats.vida > 30 ? hud : (Color){ 230, 70, 60, 255 });
-    DrawText("HP", 24, wh - 84, 16, hud);
-    DrawText(TextFormat("%d", j->stats.armadura), 120, wh - 52, 34, hud);
-    DrawText("ARMOR", 120, wh - 84, 16, hud);
+    hud_text("HP", 24, wh - 84, 16, hud);
+    hud_text(TextFormat("%d", j->stats.armadura), 120, wh - 52, 34, hud);
+    hud_text("ARMOR", 120, wh - 84, 16, hud);
 
     /* munición abajo-derecha */
     const FpsWeapon *w = &j->combat.armas[j->combat.actual];
     if (wdef->melee) {
-        DrawText(d_nombre(j), ww - 150, wh - 52, 30, hud);
+        hud_text(d_nombre(j), ww - 150, wh - 52, 30, hud);
     } else {
-        DrawText(TextFormat("%d | %d", w->municion, w->reserva),
+        hud_text(TextFormat("%d | %d", w->municion, w->reserva),
                  ww - 180, wh - 52, 34, hud);
-        DrawText(TextFormat("%s%s", wdef->nombre,
+        hud_text(TextFormat("%s%s", wdef->nombre,
                  w->recargando > 0.0f ? " (RECARGA)" : ""),
                  ww - 180, wh - 84, 16, hud);
     }
 
     /* marcador arriba-derecha (kills) */
-    DrawText(TextFormat("KILLS %d", j->stats.kills), ww - 130, 14, 20, hud);
+    hud_text(TextFormat("KILLS %d", j->stats.kills), ww - 130, 14, 20, hud);
 
     /* debug mínimo (B-F1) */
-    DrawText(TextFormat("pos %.1f %.1f %.1f", ex, ey, ez), 10, 32, 14, LIME);
-    DrawFPS(ww - 70, 44);
+    hud_text(TextFormat("pos %.1f %.1f %.1f", ex, ey, ez), 10, 32, 14, LIME);
+    DrawFPS(ww - 70, wh - 64);
     EndDrawing();
 }
 
