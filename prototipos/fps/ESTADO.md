@@ -1,5 +1,18 @@
 # ESTADO — prototipos/fps (carril BETA)
 
+## 2026-12-16 — B-F116 v0.1.0 (polvo al aterrizar)
+
+**Qué:** en el hook de aterrizaje B-F32 (grounded con prev en el aire),
+nace una nube de polvo (efecto B-F104, ttl 0.9 s, más duradera que la
+del paso B-F115) en los pies del jugador. Andamio nuevo FPS_SALTA=1
+(fuerza salto continuo en modo shot).
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings + ASan/UBSan
+limpio. Verificación por DBG temporal (retirado antes del commit): con
+FPS_SALTA=1, 2 aterrizajes en 80 frames (cadencia de rebote ~39
+frames). A/B por píxeles descartado: el salto mueve cámara y arma
+(ruido de movimiento, lección B-F76).
+
 ## 2026-12-16 — B-F115 v0.1.0 (polvo en cada paso al esprintar)
 
 **Qué:** en el hook de pisadas B-F18 (cruce de fase PI del head-bob),
