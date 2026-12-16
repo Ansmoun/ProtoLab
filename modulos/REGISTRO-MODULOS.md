@@ -60,7 +60,7 @@ módulo vuelve a la cola. Exige TODOS:
 | audio | BRAVO | CANDIDATO 2026-12-17 | demo autónoma glshot (oráculo de píxeles, 0% negro), oráculo 30+9+29+15, ASAN limpio |
 | gui | CHARLIE (2026-12-17) | EN CURSO | - |
 | ginput | OMEGA (2026-12-17) | EN CURSO | - |
-| camera | (libre) | PENDIENTE | - |
+| camera | BRAVO (2026-12-17) | EN CURSO | - |
 | deform | (libre) | PENDIENTE | - |
 | procedural | (libre) | PENDIENTE | - |
 | representa3d | (libre) | PENDIENTE | - |
