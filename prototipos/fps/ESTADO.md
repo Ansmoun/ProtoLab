@@ -480,3 +480,14 @@ estilo CS que avisa de persecución activa.
 0 warnings. Verificación por captura con alerta inyectada por DBG temporal
 (quitado antes del commit): f45 oculto = 0 px rojos en el radar, f52
 visible = 32 px (un blip de radio 3).
+
+## 2026-12-16 — B-F27 v0.1.0 (sonido de disparo de los bots)
+
+**Qué:** el stub de bots expone `fps_bots_ultimo_disparo()` (id del bot que
+disparó en el último update, se consume al leer, -1 si nadie); el demo
+reproduce el synth de disparo con volumen 0.35 y pitch 0.7 → más grave y
+lejano que el disparo del jugador. Reset del flag en `fps_bots_reset`.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit): con
+alerta inyectada en f40, el bot id=4 dispara en el update siguiente.

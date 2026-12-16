@@ -44,6 +44,7 @@ typedef struct BotAI {
 
 static BotAI g_ai[FPS_MAX_BOTS];
 static int   g_n_bots = 0;
+static int   g_ultimo_disparo = -1;   /* B-F27: bot que disparo este paso */
 
 int fps_bots_spawn(FpsRango *r, int n) {
     for (int i = 0; i < n && r->count < FPS_MAX_TARGETS && g_n_bots < FPS_MAX_BOTS; i++) {
@@ -68,6 +69,12 @@ void fps_bots_alerta(const FpsRango *r, int blanco_id) {
     if (r->targets[blanco_id].vivo) g_ai[b].alerta = 5.0f;
 }
 
+int fps_bots_ultimo_disparo(void) {
+    int id = g_ultimo_disparo;
+    g_ultimo_disparo = -1;
+    return id;
+}
+
 bool fps_bots_alertado(const FpsRango *r, int blanco_id) {
     if (blanco_id < r->n_estaticos || blanco_id >= r->count) return false;
     int b = blanco_id - r->n_estaticos;
@@ -75,7 +82,7 @@ bool fps_bots_alertado(const FpsRango *r, int blanco_id) {
     return g_ai[b].alerta > 0.0f;
 }
 
-void fps_bots_reset(void) { g_n_bots = 0; }
+void fps_bots_reset(void) { g_n_bots = 0; g_ultimo_disparo = -1; }
 
 static bool aabb_libre(const FpsMap *map, float x, float z) {
     for (int i = 0; i < map->count; i++) {
@@ -124,6 +131,7 @@ float fps_bots_update(FpsRango *r, const FpsMap *map, const FpsPlayer *p,
             ai->cooldown -= dt;
             if (ai->cooldown <= 0.0f) {
                 ai->cooldown = FPS_BOT_CADENCIA;
+                g_ultimo_disparo = i + r->n_estaticos;   /* B-F27 */
                 /* disparo con jitter determinista: slab test contra el jugador */
                 float jx = (rng_uniform(&r->rng_bots) - 0.5f) * 2.0f * FPS_BOT_SPREAD * dist;
                 float jz = (rng_uniform(&r->rng_bots) - 0.5f) * 2.0f * FPS_BOT_SPREAD * dist;

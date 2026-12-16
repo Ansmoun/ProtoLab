@@ -376,6 +376,17 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     fps_granadas_update(&j->granaderas, &j->map, &j->rango, &j->stats,
                         &j->player, (float)dt);
     fps_bots_update(&j->rango, &j->map, &j->player, &j->stats, (float)dt);
+    /* B-F27: disparo de bot suena mas grave y lejano que el del jugador */
+    {
+        int dispara = fps_bots_ultimo_disparo();
+        if (dispara >= 0) {
+            SetSoundVolume(g_snd_disparo, 0.35f);
+            SetSoundPitch(g_snd_disparo, 0.7f);
+            snd_play(g_snd_disparo);
+            SetSoundVolume(g_snd_disparo, 1.0f);
+            SetSoundPitch(g_snd_disparo, 1.0f);
+        }
+    }
     if (j->granaderas.exploto) {
         efecto_push(j, (Vector3){ j->granaderas.boom[0], j->granaderas.boom[1],
                                   j->granaderas.boom[2] }, false);

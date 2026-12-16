@@ -29,6 +29,10 @@ void fps_bots_alerta(const FpsRango *r, int blanco_id);
 /* B-F26: true si el target id (bot) esta alertado (persigue al jugador) */
 bool fps_bots_alertado(const FpsRango *r, int blanco_id);
 
+/* B-F27: id del bot que disparo en el ULTIMO fps_bots_update (o -1);
+ * leer lo consume (vuelve a -1) */
+int fps_bots_ultimo_disparo(void);
+
 int  fps_bots_count(void);
 void fps_bots_reset(void);
 
