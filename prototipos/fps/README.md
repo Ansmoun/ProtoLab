@@ -57,6 +57,13 @@ determinismo (B-F81), marcador W/L (B-F82), sombras de contacto
 (B-F88/94), precisión de ronda (B-F90), salpicadura de sangre (B-F92),
 cono de radar (B-F95), racha de bajas (B-F96) y silencio con M (B-F97).
 
+### B-F100 … B-F106 (feedback de combate)
+
+Todo **hecha**: trazadoras del jugador y de los bots (B-F100/102),
+chispas de impacto en pared (B-F103), polvo del impacto (B-F104), onda
+expansiva de la granada (B-F105) y el feed etiqueta "(GRANADA)" las
+bajas por explosión (B-F106).
+
 ## Uso
 
 ```sh

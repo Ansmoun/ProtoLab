@@ -1354,3 +1354,11 @@ del commit) que fuerza una baja en el paso de la explosión → el feed
 registra "(GRANADA)"; las bajas por bala siguen etiquetadas con el arma
 ("(RIFLE)", "(PISTOLA)"). En el escenario determinista la granada no
 alcanza a ningún blanco, por eso se necesita el andamio.
+
+## 2026-12-16 — B-F107 v0.1.0 (README: feedback de combate)
+
+**Qué:** el README suma la sección B-F100…B-F106 (trazadoras, chispas,
+polvo, onda expansiva y feed de granada).
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. (Cambios solo en documentación.)
