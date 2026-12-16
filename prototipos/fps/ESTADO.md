@@ -68,7 +68,7 @@
   por episodio), flanqueo al perder vista (punto lateral al último
   avistamiento), registro de zona en BUSCAR (2 puntos cercanos) y
   personalidad por bot (agresivo/cauteloso/explorador/tirador,
-  determinista por variante).
+  determinista por variante; el cauteloso es sigiloso: no emite pasos).
 - Oráculo: cover, flanqueo y personalidad con tests propios.
 
 ## Respaldo — mapas por código y marcador final (HECHAS)

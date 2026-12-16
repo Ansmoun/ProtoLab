@@ -257,8 +257,9 @@ void FP_BotCfgPersonality(FP_BotCfg* c, FP_Diff d, int variant) {
     case 0: /* agresivo: cierra distancia y strafea más rápido */
         c->idealRange *= 0.7f; c->strafeSec *= 0.8f;
         c->seeFovDeg += 10.0f; c->maxSpeed *= 1.05f; break;
-    case 1: /* cauteloso: combate a más distancia, memoria larga */
-        c->idealRange *= 1.3f; c->memSec *= 1.3f; break;
+    case 1: /* cauteloso: combate a más distancia, memoria larga,
+               se mueve sin hacer ruido de pasos */
+        c->idealRange *= 1.3f; c->memSec *= 1.3f; c->stealthy = true; break;
     case 2: /* explorador: ve y oye más lejos */
         c->seeRange *= 1.1f; c->hearRange *= 1.2f; break;
     case 3: /* tirador: apunta mejor, dispara algo más lento */
@@ -604,7 +605,7 @@ static void fp_bot_move_along_path(FP_Sim* s, FP_Bot* b, float dt) {
     FP_Vec2 dir = fp_norm((FP_Vec2){wp.x - b->pos.x, wp.y - b->pos.y});
     fp_move(s, &b->pos, dir.x * b->cfg.maxSpeed * dt,
             dir.y * b->cfg.maxSpeed * dt, 0.4f);
-    if (s->tick % 30 == 0) {
+    if (s->tick % 30 == 0 && !b->cfg.stealthy) {
         /* pasos de bot: audibles como los del jugador */
         s->stepTick = s->tick;
         s->stepPos = b->pos;

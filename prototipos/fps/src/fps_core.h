@@ -113,6 +113,7 @@ typedef struct FP_BotCfg {
     float fireSec;        /* cadencia: segundos entre disparos */
     float dmg;            /* daño por bala */
     float hitProb;        /* prob. de acierto base a corta distancia */
+    bool stealthy;        /* no emite pasos (personalidad cautelosa) */
 } FP_BotCfg;
 
 /* Parámetros por dificultad (O-F6 será la calibración fina con tabla). */
