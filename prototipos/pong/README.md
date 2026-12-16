@@ -7,6 +7,12 @@ cero acceso interno). Si un módulo no encaja en un Pong, no se fuerza.
 
 ## Ejecutables
 
+Ambos binarios corren sobre la **fachada gmotor** (P-17, M1-3): el bucle
+es el loop por defecto de gmotor (reemplazable), con paso fijo de 60 Hz,
+quit con veto y reloj/sleep inyectados de raylib — los demos ya no tienen
+`while` propio. Verificado A/B (captura 420 frames): PNG y estado byte a
+byte idénticos antes/después del port, en 2D y 3D.
+
 | Binario | Qué ejercita |
 |---|---|
 | `build/pong2d` | ginput, gphys, gevent, gui, particles, camera, postfx, audio, gconf, gsave, telemetry, texturas, ganchos, ia, procedural (15) |
