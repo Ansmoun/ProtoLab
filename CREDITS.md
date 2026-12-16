@@ -31,3 +31,4 @@ Notas:
 | Asset | Autor | Licencia | uid | Ubicación | Fecha |
 |---|---|---|---|---|---|
 | [AK-103 Game-ready Assault Rifle](https://sketchfab.com/3d-models/ak-103-game-ready-assault-rifle-21b2e86d257246639ce187b904d124c8) | bogdanzloy20280 | CC Attribution | `21b2e86d257246639ce187b904d124c8` | `prototipos/fps/assets/ak103.glb` (no versionado; descargar con `assets/descargar.sh`) | 2026-12-16 |
+| [Tactical Soldier game-ready](https://sketchfab.com/3d-models/tactical-soldier-game-ready-low-poly-2bfce585144d4403a3ddf76a0e65767a) (bot con 10 anims de combate) | MissingTray1151 | CC Attribution | `2bfce585144d4403a3ddf76a0e65767a` | `prototipos/fps/assets/soldado_tactico.glb` (versionado ALIGERADO 4.5 MB: texturas 512 JPEG, sin TEXCOORD_1, geometría+skin+anims intactos; regenerable con `assets/aligerar_soldado.sh`) | 2026-12-16 |
