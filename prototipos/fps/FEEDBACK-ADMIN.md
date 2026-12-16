@@ -75,4 +75,4 @@ lo que juega el admin refleje los tests.
 - A-111 (cuartel): prioridades actualizadas — smoke test de integración
   de demo_fps como prerrequisito, viewmodel acoplado a cámara, IA por
   evolución como línea futura (no sustituye arreglar el movimiento),
-  audo de audio (limitador/normalización en sfx de granada y explosión).
+  auditoría de audio (limitador/normalización en sfx de granada y explosión).
