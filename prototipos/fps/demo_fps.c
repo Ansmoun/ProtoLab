@@ -50,7 +50,7 @@ static bool  g_audio_ok = false;
 static Sound g_snd_disparo, g_snd_recarga, g_snd_explosion, g_snd_paso,
              g_snd_hit, g_snd_cambio, g_snd_rebote, g_snd_salto,
              g_snd_melee, g_snd_dolor, g_snd_lanzar, g_snd_latido,
-             g_snd_clink, g_snd_win, g_snd_lose;
+             g_snd_clink, g_snd_win, g_snd_lose, g_snd_cancel;
 
 typedef struct {
     FpsMap   map;
@@ -256,6 +256,9 @@ static Wave snd_wave(int ms, int tipo) {
             float tt = fmodf(t, 0.14f);
             out = sinf(6.2831853f * f3 * t)
                   * expf(-tt * 10.0f) * 0.5f;
+        } else if (tipo == 15) {  /* B-F83: recarga interrumpida, blip descendente */
+            out = sinf(6.2831853f * (600.0f - 300.0f * t) * t)
+                  * expf(-t * 18.0f) * 0.5f;
         } else if (tipo == 14) {  /* derrota: tono grave descendente */
             out = sinf(6.2831853f * (200.0f - 120.0f * t) * t)
                   * expf(-t * 3.0f) * 0.5f;
@@ -317,6 +320,7 @@ static void snd_init(void) {
     Wave wlb = snd_wave(450, 11);
     Wave wcl = snd_wave(60, 12);
     Wave wwn = snd_wave(450, 13), wls2 = snd_wave(600, 14);
+    Wave wx = snd_wave(120, 15);
     g_snd_disparo = LoadSoundFromWave(wd);
     g_snd_recarga = LoadSoundFromWave(wr);
     g_snd_explosion = LoadSoundFromWave(we);
@@ -332,9 +336,10 @@ static void snd_init(void) {
     g_snd_clink = LoadSoundFromWave(wcl);
     g_snd_win = LoadSoundFromWave(wwn);
     g_snd_lose = LoadSoundFromWave(wls2);
+    g_snd_cancel = LoadSoundFromWave(wx);
     UnloadWave(wd); UnloadWave(wr); UnloadWave(we); UnloadWave(wp);
     UnloadWave(wh); UnloadWave(wl); UnloadWave(wlb); UnloadWave(wcl);
-    UnloadWave(wwn); UnloadWave(wls2);
+    UnloadWave(wwn); UnloadWave(wls2); UnloadWave(wx);
     g_audio_ok = true;
 }
 
@@ -726,6 +731,15 @@ static void fps_update(GMotor *m, double dt, void *ud) {
             SetSoundPitch(g_snd_cambio, 1.0f);
         }
         prev_rec = rec;
+    }
+    /* B-F83: cambiar de arma con la recarga a medias suena como blip de cancelacion */
+    {
+        static int prev_actual = -1;
+        int actual = (int)j->combat.actual;
+        if (prev_actual >= 0 && actual != prev_actual
+            && j->combat.armas[prev_actual].recargando > 0.0f)
+            snd_play(g_snd_cancel);
+        prev_actual = actual;
     }
     if (j->flash_ttl > 0.0f) {
         j->flash_ttl -= (float)dt;
@@ -1497,6 +1511,7 @@ int main(void) {
         UnloadSound(g_snd_latido); UnloadSound(g_snd_clink);
         UnloadSound(g_snd_win); UnloadSound(g_snd_lose);
     UnloadSound(g_snd_disparo); UnloadSound(g_snd_recarga);
+    UnloadSound(g_snd_cancel);
         UnloadSound(g_snd_explosion);
         CloseAudioDevice();
     }

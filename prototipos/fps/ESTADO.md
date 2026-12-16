@@ -1047,3 +1047,15 @@ fps_load() lo inicializa a 0.
 **Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
 ASan/UBSan limpio. Verificación por DBG temporal (quitado antes del
 commit): W=1 tras cerrar la ronda con FPS_RONDA y sigue W=1 en f200.
+
+## 2026-12-16 — B-F83 v0.1.0 (recarga interrumpida)
+
+**Qué:** cambiar de arma con la recarga a medias suena como blip
+descendente (snd_wave tipo 15, barrido 600→300 Hz, 120 ms). La
+detección es en la capa demo: si el arma que se deja tenía
+recargando > 0 en el momento del cambio, suena la cancelación.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por DBG temporal (quitado antes del
+commit): recarga del rifle en marcha (rec=2.35 s restante), cambio a
+pistola en f20 → cancelación detectada en f21.
