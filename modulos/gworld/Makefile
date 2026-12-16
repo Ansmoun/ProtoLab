@@ -71,3 +71,10 @@ asan_bridge:
 golden_bridge: $(BUILD)/test_bridge_bravo
 	$(BUILD)/test_bridge_bravo --volcar > $(BUILD)/captura_bridge.txt
 	diff tests/golden/captura_bridge_v1.txt $(BUILD)/captura_bridge.txt && echo "GOLDEN: captura = captura_bridge_v1 (byte a byte)"
+
+# Base adoptada (U69, regla de adopcion del admin): flecs v3.2.11 vendored.
+# La implementacion propia (src/) sigue siendo el modulo vivo; vendor/ y esta
+# demo son la evidencia y el banco de prueba de la adopcion.
+demo_flecs: $(BUILD)/demo_flecs
+$(BUILD)/demo_flecs: demo/demo_flecs.c vendor/flecs.c vendor/flecs.h | $(BUILD)
+	$(CC) $(CFLAGS) -D_GNU_SOURCE -Ivendor demo/demo_flecs.c vendor/flecs.c -o $@ $(LDLIBS)

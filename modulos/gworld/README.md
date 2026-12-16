@@ -74,3 +74,10 @@ tipos registrados en el mismo orden y tamaños.
 
 - `docs/MOTOR.md` — dos mundos (edict de Quake/GoldSrc ×
   Godot/Unity/DOTS), fusión, descartes y coste declarado.
+
+## Base adoptada (U69, 2026-12-15)
+
+Evaluación de adopción de **flecs v3.2.11** (MIT, `vendor/`) con demo de
+aceptación (`make demo_flecs`): entidades, query por tipo, ChildOf, tick,
+iteración estable, 2M iteraciones en 0.01 s. La implementación propia de
+`src/` sigue siendo el módulo vivo; `CREDITS.md` (raíz) indexa la atribución.

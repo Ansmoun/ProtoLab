@@ -71,3 +71,10 @@ v0.3.
 - `docs/MOTOR.md` — dos mundos (WAD/PK3/GRP con búsqueda por nombre
   ficha X20 × UIDs/manifiestos Godot-Unity-Unreal ficha G2), fusión,
   descartes y coste declarado.
+
+## Bases adoptadas (U69, 2026-12-15)
+
+Evaluación de adopción de **miniz** (zip = contenedor .pak) y **cgltf**
+(glTF = asset de autor), MIT, `vendor/`, con demo de aceptación
+(`make demo_adopt`, 11/11). La implementación propia de `src/` sigue siendo
+el módulo vivo; `CREDITS.md` (raíz) indexa la atribución.

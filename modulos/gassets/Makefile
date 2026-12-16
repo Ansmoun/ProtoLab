@@ -53,3 +53,9 @@ golden: $(BUILD)/demo_gassets $(BUILD)/demo_gpk_bridge
 
 clean:
 	rm -rf $(BUILD)
+
+# Bases adoptadas (U69): miniz (.pak zip) + cgltf (glTF) vendored.
+ADOPT_MINIZ = vendor/miniz.c vendor/miniz_tdef.c vendor/miniz_tinfl.c vendor/miniz_zip.c
+demo_adopt: $(BUILD)/demo_gassets_adopt
+$(BUILD)/demo_gassets_adopt: demo/demo_gassets_adopt.c $(ADOPT_MINIZ) | $(BUILD)
+	$(CC) $(CFLAGS) -D_GNU_SOURCE -D_POSIX_C_SOURCE=200809L -Ivendor demo/demo_gassets_adopt.c $(ADOPT_MINIZ) -o $@ $(LDLIBS)

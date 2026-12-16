@@ -36,3 +36,10 @@ clean:
 golden: $(BUILD)/demo_gjob
 	$(BUILD)/demo_gjob > $(BUILD)/captura.txt
 	diff tests/golden/captura_v1.txt $(BUILD)/captura.txt && echo "GOLDEN: captura = captura_v1 (byte a byte)"
+
+# Base adoptada (U69): enkiTS (zlib) vendored. Demo C++14 de la base.
+CXX      ?= g++
+CXXFLAGS ?= -O2 -std=c++14 -Wall
+demo_enkits: $(BUILD)/demo_enkits
+$(BUILD)/demo_enkits: demo/demo_enkits.cpp vendor/enkits/TaskScheduler.cpp vendor/enkits/TaskScheduler_c.cpp | $(BUILD)
+	$(CXX) $(CXXFLAGS) -Ivendor/enkits demo/demo_enkits.cpp vendor/enkits/TaskScheduler.cpp vendor/enkits/TaskScheduler_c.cpp -o $@ -lpthread

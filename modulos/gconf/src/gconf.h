@@ -84,6 +84,13 @@ void GC_ResetAll(void);
 int GC_OnChange(const char* nombre, GCChangeFn fn, void* userData);
 GCResult GC_OffChange(int id);
 
+/* TOML (capa de adopción, 2026-12-15): parser base tomlc99 (MIT, vendor/).
+ * Mapea claves de primer nivel y "[seccion]" -> "seccion.clave"; tipos
+ * bool/int/double/string detectados automáticamente; toda validación pasa
+ * por GC_Set* (la base ajena jamás toca estado). El INI de ReloadText queda
+ * intacto: TOML es una capa AÑADIDA, no un reemplazo destructivo. */
+GCResult GC_ReloadTomlFile(const char* ruta);
+
 /* INI plano de la era: parser de una pasada, tolerante, con conteo.
  * Líneas: "clave = valor". Comentarios '#' y ';'. Valor inválido o ajuste
  * no declarado se SALTA con conteo (nunca aborta el archivo entero). */

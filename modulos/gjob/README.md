@@ -65,3 +65,10 @@ resultado visible.
 
 - `docs/MOTOR.md` — dos mundos (fases de la era clásica × job systems
   modernos: Unity/Unreal/enkiTS), fusión, descartes y coste declarado.
+
+## Base adoptada (U69, 2026-12-15)
+
+Evaluación de adopción de **enkiTS** (zlib, `vendor/`) con demo de
+aceptación (`make demo_enkits`, 5/5: 4 task-threads, reducción determinista
+x3). La implementación propia de `src/` sigue siendo el módulo vivo;
+`CREDITS.md` (raíz) indexa la atribución.

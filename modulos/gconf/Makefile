@@ -10,7 +10,7 @@ GSAVE_DIR = ../gsave/src
 
 BUILD = build
 
-all: $(BUILD)/test_gconf $(BUILD)/demo_gconf
+all: $(BUILD)/test_gconf $(BUILD)/demo_gconf $(BUILD)/demo_toml
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -37,3 +37,6 @@ clean:
 	rm -rf $(BUILD)
 
 .PHONY: all test demo asan clean
+
+$(BUILD)/demo_toml: demo/demo_toml.c src/gconf_toml.c src/gconf_core.c src/vendor/toml.c src/gconf.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gconf_toml.c src/gconf_core.c src/vendor/toml.c -o $@ -lm
