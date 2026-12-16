@@ -931,3 +931,13 @@ centradas abajo se desvanecen linealmente (alpha 180−36·t).
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por captura FPS_SHOT doble: 3594 px de texto
 en f20; ausente en f400 (ronda_t > 5 s).
+
+## 2026-12-16 — B-F71 v0.1.0 (balanceo lateral del arma con strafe)
+
+**Qué:** el viewmodel se desplaza 0.03·move_x en contra del strafe
+(anulado progresivamente con ADS) — el arma "se queda atrás" al
+desplazarse lateralmente.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+strafe inyectado en f40 → lado 0.280→0.250.

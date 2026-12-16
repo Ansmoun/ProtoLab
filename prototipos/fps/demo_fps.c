@@ -1043,6 +1043,8 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         float fz = -cosf(yaw) * cosf(pitch);
         float rx = cosf(yaw), rz = -sinf(yaw);
         float lado = 0.28f * (1.0f - ads_p);
+        /* B-F71: el arma se queda atrás al hacer strafe */
+        lado -= j->input.move_x * 0.03f * (1.0f - ads_p);
         float abajo = 0.28f * (1.0f - ads_p);
         float adelante = (d->melee ? 0.45f : 0.55f) - 0.15f * ads_p
                        - 0.09f * j->vm_kick;
