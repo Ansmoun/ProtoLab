@@ -249,6 +249,45 @@ static void test_respawn(void) {
     CHECK(s.bots[0].hp == 100);
 }
 
+static void test_proteccion_spawn(void) {
+    /* protección de spawn: 1 s sin recibir daño; se cancela al disparar */
+    FP_Sim s;
+    FP_SimSetup(&s, 557u, FP_MODE_DM, 0);
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 12, 12), &cfg, 100, 1);
+    s.bots[0].hp = 10;
+    s.bots[0].yaw = 3.14159265f;
+    s.playerPos = FP_MapCellCenter(&s.map, 10, 12);
+    s.playerYaw = 0.0f;
+    s.gun.hitAngleDeg = 25.0f;
+    CHECK(s.bots[0].protLeft > 0.9f);
+    /* con disparo sostenido: mientras protege no baja hp; al expirar cae */
+    FP_Input in = {0};
+    in.fire = true;
+    float hp0 = s.playerHp;
+    for (int t = 0; t < 60 && s.bots[0].hp == 10; t++) {
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+        CHECK(s.bots[0].protLeft >= -0.001f);
+    }
+    CHECK(s.bots[0].protLeft <= 0.0f); /* expiró por tiempo */
+    CHECK(s.playerHp < hp0 || s.bots[0].hp < 10);
+    /* el jugador también protege tras reaparecer */
+    s.playerAlive = false;
+    s.playerRespawnLeft = 0.1f;
+    in.fire = false;
+    FP_SimTick(&s, 1.0f / 60.0f, &in);
+    for (int t = 0; t < 30 && !s.playerAlive; t++)
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+    CHECK(s.playerAlive);
+    CHECK(s.playerProt > 0.9f);
+    /* disparar cancela la protección del jugador (cuando sale el tiro) */
+    in.fire = true;
+    for (int t = 0; t < 20 && s.playerProt > 0.0f; t++)
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+    CHECK(s.playerProt <= 0.0f);
+}
+
 static void test_arms(void) {
     /* escalera: una baja sube un escalón */
     FP_Sim s;
@@ -1035,6 +1074,7 @@ int main(void) {
     test_dm();
     test_tdm();
     test_respawn();
+    test_proteccion_spawn();
     test_arms();
     test_arms_win();
     test_demo_bomba();
