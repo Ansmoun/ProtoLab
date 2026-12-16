@@ -8,7 +8,7 @@ CFLAGS   ?= -O2 -std=c99 -Wall -Wextra
 
 BUILD = build
 
-all: $(BUILD)/test_gmat $(BUILD)/demo_gmat
+all: $(BUILD)/test_gmat $(BUILD)/demo_gmat $(BUILD)/r2_sonda
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -18,6 +18,13 @@ $(BUILD)/test_gmat: tests/test_gmat.c src/gmat_core.c src/gmat.h | $(BUILD)
 
 $(BUILD)/demo_gmat: demo/demo_gmat.c src/gmat_core.c src/gmat.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gmat_core.c -o $@
+
+# sonda R2 (MANIFIESTO-PARIDAD): 3 materiales en 1 frame sin sorting manual
+$(BUILD)/r2_sonda: demo/r2_sonda.c src/gmat_core.c src/gmat.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc demo/r2_sonda.c src/gmat_core.c -o $@
+
+r2: $(BUILD)/r2_sonda
+	$(BUILD)/r2_sonda
 
 test: $(BUILD)/test_gmat
 	$(BUILD)/test_gmat
@@ -33,4 +40,4 @@ asan:
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all test demo asan clean
+.PHONY: all test demo r2 asan clean

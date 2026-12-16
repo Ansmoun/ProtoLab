@@ -49,3 +49,16 @@ decal con offset cruzado; orden observado conforme al contrato S1.
   pasada de luz (coherente con T5/S2).
 - Presupuesto de radix medido con cola grande (100k) cuando exista
   gjob (presupuesto por fase).
+
+## Sonda R2 (ALFA, j4, M2-5/M3 BACKLOG): 3 materiales en 1 frame
+
+`demo/r2_sonda.c` (make r2): criterio R2 del MANIFIESTO-PARIDAD headless
+— opaco (CL_OPAQUE, no blend), alfa (CL_ALPHA, blend) y aditivo (CL_FX,
+blend) sometidos DESORDENADOS en un frame; el sort key de 64 bits los
+emite: opacos front-to-back (depth directa ascendente), luego clase
+ALPHA back-to-front (depth INVERTIDA en la key, lejos primero), sin
+ningún sorting manual del host. Semánticas verificadas en el camino: los
+materiales con blend=true suben a clase ALPHA (class_of), y el empate de
+keys se resuelve estable (mismo input en un segundo sistema → cola
+idéntica índice a índice). Determinista ×2 (diff vacío), ASan+UBSan
+limpio, oráculo 28/28 intacto.
