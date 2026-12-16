@@ -677,6 +677,8 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         static int prev_vida = -1;
         if (prev_vida >= 0 && j->stats.vida < prev_vida) {
             j->dano_ttl = 0.5f;
+            /* B-F65: el golpe recibido empuja la cámara */
+            if (j->cam_kick < 0.6f) j->cam_kick = 0.6f;
             snd_play(g_snd_dolor);   /* B-F41 */
         }
         prev_vida = j->stats.vida;

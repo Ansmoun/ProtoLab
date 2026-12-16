@@ -874,3 +874,13 @@ verde a rojo cuando apunta a un blanco.
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 sobre_blanco=1 en f10 y f50 (el rayo cruza los blancos 0 y 1 de la
 galería).
+
+## 2026-12-16 — B-F65 v0.1.0 (punch de cámara al recibir daño)
+
+**Qué:** cada caída de vida levanta `cam_kick` a 0.6 (si no hay un punch
+mayor activo) — el golpe recibido empuja la cámara además de encender la
+viñeta y sonar el dolor.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+daño inyectado en f50 → cam_kick 0.6 decae a 0.267 en f52.
