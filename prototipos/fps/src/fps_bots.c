@@ -24,7 +24,7 @@
 #define FPS_BOT_SPREAD       0.05f
 
 static const float k_waypoints[4][2] = {
-    { -10.0f, -10.0f }, { 10.0f, -10.0f }, { 10.0f, 10.0f }, { -10.0f, 10.0f }
+    { -15.0f, -15.0f }, { 15.0f, -15.0f }, { 15.0f, 15.0f }, { -15.0f, 15.0f }
 };
 
 static uint32_t rng_next(uint32_t *s) {
