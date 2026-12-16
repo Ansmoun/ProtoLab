@@ -1253,3 +1253,21 @@ FPS_ARMA=e|l|s|c, FPS_WIN).
 
 **Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
 ASan/UBSan limpio. (Cambios solo en documentación; sin tocar código.)
+
+## 2026-12-16 — B-F100 v0.1.0 (trazadoras de bala)
+
+**Qué:** cada disparo (no melee) crea una trazadora: punteado de 8 cubos
+amarillo pálido (255,240,170) opaco desde el cañón hasta el punto de
+impacto, ttl 0.22 s. Opaco porque el alfa en RLSW se mezcla errático
+(lección B-F86). Cubos y no cilindro fino porque un cilindro de radio
+0.008-0.02 no se rasteriza a distancia (triángulos degenerados).
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por captura (andamiaje DBG temporal,
+quitado antes del commit): trazadora forzada con punto de impacto real
+(origen desplazado 2 m para que la línea no sea paralela a la vista) →
+13.790 px en f40 y 14.024 en f48, 0 px en la baseline f25. Los
+disparos reales van casi paralelos a la cámara y su línea se proyecta
+en un punto: correcto geométricamente. Nota: los colores 3D llegan al
+PNG con R/B intercambiados (la trazadora dibujada aparece como
+(60,200,230) en el PNG).

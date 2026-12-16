@@ -37,6 +37,8 @@ typedef struct {
     bool    marca; /* B-F55: agujero de bala en pared */
     bool    sangre; /* B-F59: charco donde cae un blanco */
     bool    quema;  /* B-F80: quemadura de la explosión */
+    bool    traza;  /* B-F100: trazadora del disparo */
+    Vector3 fin;    /* B-F100: destino de la trazadora */
 } Efecto;
 
 #define MAX_EFECTOS 64
@@ -170,7 +172,7 @@ static void efecto_push_ttl(Juego *j, Vector3 pos, bool blanco, float ttl,
                             bool humo) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
-    j->efectos[idx] = (Efecto){ pos, ttl, blanco, (Vector3){ 0, 0, 0 }, humo, false, false, false };
+    j->efectos[idx] = (Efecto){ pos, ttl, blanco, (Vector3){ 0, 0, 0 }, humo, false, false, false, false, (Vector3){ 0, 0, 0 } };
     j->n_efectos++;
 }
 
@@ -179,7 +181,7 @@ static void efecto_quemadura(Juego *j, Vector3 pos) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
     Efecto e = { pos, 10.0f, false, (Vector3){ 0, 0, 0 },
-                 false, false, false, true };
+                 false, false, false, true, false, (Vector3){ 0, 0, 0 } };
     j->efectos[idx] = e;
     j->n_efectos++;
 }
@@ -188,7 +190,7 @@ static void efecto_quemadura(Juego *j, Vector3 pos) {
 static void efecto_sangre(Juego *j, Vector3 pos) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
-    Efecto e = { pos, 8.0f, false, (Vector3){ 0, 0, 0 }, false, false, true, false };
+    Efecto e = { pos, 8.0f, false, (Vector3){ 0, 0, 0 }, false, false, true, false, false, (Vector3){ 0, 0, 0 } };
     j->efectos[idx] = e;
     j->n_efectos++;
 }
@@ -197,7 +199,17 @@ static void efecto_sangre(Juego *j, Vector3 pos) {
 static void efecto_marca(Juego *j, Vector3 pos) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
-    Efecto e = { pos, 6.0f, false, (Vector3){ 0, 0, 0 }, false, true, false, false };
+    Efecto e = { pos, 6.0f, false, (Vector3){ 0, 0, 0 }, false, true, false, false, false, (Vector3){ 0, 0, 0 } };
+    j->efectos[idx] = e;
+    j->n_efectos++;
+}
+
+/* B-F100: trazadora — punteado del cañón al punto de impacto, 0.22 s */
+static void efecto_traza(Juego *j, Vector3 pos, Vector3 fin) {
+    int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
+                                         : (j->n_efectos % MAX_EFECTOS);
+    Efecto e = { pos, 0.22f, false, (Vector3){ 0, 0, 0 }, false, false,
+                 false, false, true, fin };
     j->efectos[idx] = e;
     j->n_efectos++;
 }
@@ -722,6 +734,11 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         Efecto *e = &j->efectos[(j->n_efectos - 1) % MAX_EFECTOS];
         e->vel = (Vector3){ rx2 * 1.8f, 2.2f, rz2 * 1.8f };
         e->ttl = 1.2f;   /* B-F67: vive hasta caer y rebotar */
+        /* B-F100: trazadora del cañón al punto de impacto */
+        if (ev.punto[0] != 0.0f || ev.punto[1] != 0.0f ||
+            ev.punto[2] != 0.0f)
+            efecto_traza(j, e->pos, (Vector3){ ev.punto[0], ev.punto[1],
+                                               ev.punto[2] });
     }
     /* B-F90: contador de precision de la ronda (sin cuchillo) */
     if (ev.golpe && !fps_weapon_def(j->combat.actual)->melee) {
@@ -1163,6 +1180,21 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
                          (unsigned char)(150.0f * (j->efectos[i].ttl / 1.4f)) };
             float sh = 0.25f + (1.4f - j->efectos[i].ttl) * 0.5f;
             DrawCube(j->efectos[i].pos, sh, sh, sh, gh);
+        } else if (j->efectos[i].traza) {
+            /* B-F100: trazadora punteada — 8 cubos del cañón al impacto
+             * (opaco: el alfa en RLSW se mezcla errático, B-F86) */
+            Color ct = { 255, 240, 170, 255 };
+            for (int k = 0; k < 8; k++) {
+                float t = (k + 0.5f) / 8.0f;
+                DrawCube((Vector3){
+                             j->efectos[i].pos.x
+                                 + (j->efectos[i].fin.x - j->efectos[i].pos.x) * t,
+                             j->efectos[i].pos.y
+                                 + (j->efectos[i].fin.y - j->efectos[i].pos.y) * t,
+                             j->efectos[i].pos.z
+                                 + (j->efectos[i].fin.z - j->efectos[i].pos.z) * t },
+                         0.035f, 0.035f, 0.035f, ct);
+            }
         } else if (!j->efectos[i].blanco && j->efectos[i].vel.x != 0.0f) {
             /* B-F67: el casquillo se desvanece al agotarse */
             float fc = j->efectos[i].ttl < 0.3f ? j->efectos[i].ttl / 0.3f
