@@ -17,33 +17,33 @@
 static const FpsWeaponDef k_defs[FPS_W_COUNT] = {
     [FPS_W_PISTOLA] = {
         "PISTOLA", 34.0f, 5.0f, 0.006f, 0.030f, 0.050f, 2.2f, 12, 100,
-        100.0f, false, false,
+        100.0f, false, false, 60.0f, 0.6f, 8.0f,
         3, { { 0.010f, 0.000f }, { 0.012f, 0.004f }, { 0.014f, -0.004f } },
         0.9f
     },
     [FPS_W_RIFLE] = {
         "RIFLE", 36.0f, 10.0f, 0.008f, 0.060f, 0.090f, 2.5f, 30, 90,
-        100.0f, true, false,
+        100.0f, true, false, 55.0f, 0.5f, 7.0f,
         6, { { 0.014f, 0.000f }, { 0.016f, 0.006f }, { 0.018f, -0.006f },
              { 0.016f, 0.010f }, { 0.014f, -0.012f }, { 0.020f, 0.014f } },
         1.1f
     },
     [FPS_W_SMG] = {
         "SMG", 26.0f, 12.5f, 0.010f, 0.040f, 0.070f, 2.6f, 30, 120,
-        80.0f, true, false,
+        80.0f, true, false, 60.0f, 0.7f, 9.0f,
         4, { { 0.008f, 0.000f }, { 0.009f, 0.005f }, { 0.010f, -0.005f },
              { 0.011f, 0.008f } },
         1.3f
     },
     [FPS_W_SNIPER] = {
         "SNIPER", 115.0f, 0.8f, 0.002f, 0.150f, 0.200f, 3.6f, 10, 30,
-        150.0f, false, false,
+        150.0f, false, false, 18.0f, 0.05f, 4.0f,
         1, { { 0.030f, 0.000f } },
         0.6f
     },
     [FPS_W_CUCHILLO] = {
         "CUCHILLO", 55.0f, 2.2f, 0.0f, 0.0f, 0.0f, 0.0f, 0, 0,
-        2.2f, false, true,
+        2.2f, false, true, 75.0f, 1.0f, 0.0f,
         1, { { 0.004f, 0.000f } },
         1.0f
     },
@@ -88,7 +88,9 @@ float fps_spread_total(const FpsCombat *c, const FpsPlayer *p) {
     float v = sqrtf(p->vx * p->vx + p->vz * p->vz);
     float sp = d->spread_base + d->spread_move * (v / FPS_SPRINT_SPEED);
     if (!p->grounded) sp += d->spread_air;
-    return sp;
+    /* ADS (B-F3): el cono se cierra con la transición */
+    float mult = 1.0f + (d->ads_spread - 1.0f) * c->ads_progress;
+    return sp * mult;
 }
 
 static void forward_vector(const FpsPlayer *p, float *fx, float *fy, float *fz) {
@@ -99,7 +101,7 @@ static void forward_vector(const FpsPlayer *p, float *fx, float *fy, float *fz) 
 }
 
 static FpsHitEvent disparar(FpsCombat *c, FpsPlayer *p, const FpsMap *map,
-                            FpsRango *rango) {
+                            FpsRango *rango, FpsStats *st) {
     const FpsWeaponDef *d = fps_weapon_def(c->actual);
     FpsWeapon *w = &c->armas[c->actual];
     FpsHitEvent ev = { false, false, { 0, 0, 0 }, { 0, 0, 0 }, -1, 0.0f };
@@ -127,7 +129,7 @@ static FpsHitEvent disparar(FpsCombat *c, FpsPlayer *p, const FpsMap *map,
         if (mejor_id >= 0) {
             FpsTarget *tg = &rango->targets[mejor_id];
             tg->hp -= (int)d->dano;
-            if (tg->hp <= 0) tg->vivo = false;
+            if (tg->hp <= 0 && tg->vivo) { tg->vivo = false; if (st) st->kills++; }
             ev.blanco = true;
             ev.blanco_id = mejor_id;
             ev.dano = d->dano;
@@ -191,7 +193,7 @@ static FpsHitEvent disparar(FpsCombat *c, FpsPlayer *p, const FpsMap *map,
         if (mejor_id >= 0) {
             FpsTarget *tg = &rango->targets[mejor_id];
             tg->hp -= (int)d->dano;
-            if (tg->hp <= 0) tg->vivo = false;
+            if (tg->hp <= 0 && tg->vivo) { tg->vivo = false; if (st) st->kills++; }
             ev.blanco = true;
             ev.blanco_id = mejor_id;
             ev.dano = d->dano;
@@ -220,7 +222,8 @@ static FpsHitEvent disparar(FpsCombat *c, FpsPlayer *p, const FpsMap *map,
 }
 
 FpsHitEvent fps_combat_update(FpsCombat *c, FpsPlayer *p, const FpsMap *map,
-                              FpsRango *rango, const FpsInput *in, float dt) {
+                              FpsRango *rango, FpsStats *st,
+                              const FpsInput *in, float dt) {
     FpsHitEvent ev = { false, false, { 0, 0, 0 }, { 0, 0, 0 }, -1, 0.0f };
     const FpsWeaponDef *d = fps_weapon_def(c->actual);
     FpsWeapon *w = &c->armas[c->actual];
@@ -245,6 +248,12 @@ FpsHitEvent fps_combat_update(FpsCombat *c, FpsPlayer *p, const FpsMap *map,
         else if (w->rec_yaw < -rp) { p->yaw += rp; w->rec_yaw += rp; }
         else { p->yaw -= w->rec_yaw; w->rec_yaw = 0.0f; }
     }
+
+    /* ADS (B-F3): transición 0..1 a velocidad del arma */
+    if (in->ads) c->ads_progress += d->ads_vel * dt;
+    else c->ads_progress -= d->ads_vel * dt;
+    if (c->ads_progress > 1.0f) c->ads_progress = 1.0f;
+    if (c->ads_progress < 0.0f) c->ads_progress = 0.0f;
 
     /* cooldown y recarga */
     if (w->cooldown > 0.0f) w->cooldown -= dt;
@@ -271,7 +280,7 @@ FpsHitEvent fps_combat_update(FpsCombat *c, FpsPlayer *p, const FpsMap *map,
     if (in->fire && puede && (d->automatica || edge)) {
         if (d->melee || w->municion > 0) {
             if (!d->melee) w->municion--;
-            ev = disparar(c, p, map, rango);
+            ev = disparar(c, p, map, rango, st);
         }
     }
     if (w->cooldown <= 0.0f && !in->fire) w->paso_patron = 0;

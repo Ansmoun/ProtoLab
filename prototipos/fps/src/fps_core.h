@@ -65,6 +65,7 @@ typedef struct FpsInput {
     float mdx, mdy;        /* delta de ratón en píxeles */
     /* B-F2: combate */
     bool  fire;            /* disparo mantenido (edge lo decide el núcleo) */
+    bool  ads;             /* apuntar (botón derecho mantenido) */
     bool  reload;          /* pedir recarga (edge) */
     bool  cambiar_arma;    /* true = aplicar quiero_arma este paso */
     int   quiero_arma;     /* FpsWeaponId cuando cambiar_arma */
@@ -90,6 +91,9 @@ typedef struct FpsWeaponDef {
     int   cargador, reserva_max;
     float alcance;                   /* m */
     bool  automatica, melee;
+    float ads_fov;         /* FOV en ADS (grados verticales) */
+    float ads_spread;      /* multiplicador de spread en ADS pleno */
+    float ads_vel;         /* transición 0..1 por segundo */
     int   patron_n;                  /* pasos del patrón de retroceso */
     float patron[FPS_MAX_PATRON][2]; /* (pitch, yaw) en rad por bala */
     float rec_recup;                 /* rad/s de recuperación de vista */
@@ -127,7 +131,15 @@ typedef struct FpsCombat {
     int       actual;
     bool      fire_prev, reload_prev;
     uint32_t  rng;                   /* LCG determinista del spread */
+    float     ads_progress;          /* 0..1 transición ADS (B-F3) */
 } FpsCombat;
+
+/* B-F4: vida/armadura/marcador (HUD) */
+typedef struct FpsStats {
+    int  vida, armadura;             /* 0..100 */
+    int  kills;
+    bool viva;
+} FpsStats;
 
 const FpsWeaponDef *fps_weapon_def(int id);
 void fps_weapons_init(FpsCombat *c);
@@ -136,7 +148,8 @@ void fps_rango_init(FpsRango *r);    /* blancos de la galería de tiro */
  * recuperación y Spread total = base + move·v + air. Devuelve hit del
  * disparo de ESTE paso (golpe=false si no disparó). */
 FpsHitEvent fps_combat_update(FpsCombat *c, FpsPlayer *p, const FpsMap *map,
-                              FpsRango *rango, const FpsInput *in, float dt);
+                              FpsRango *rango, FpsStats *st,
+                              const FpsInput *in, float dt);
 /* spread total actual del arma (rad) — consultable para HUD/tests */
 float fps_spread_total(const FpsCombat *c, const FpsPlayer *p);
 
@@ -145,9 +158,13 @@ int  fps_map_add(FpsMap *m, float x, float y, float z,
                  float hx, float hy, float hz);
 
 void fps_player_init(FpsPlayer *p, float x, float z);
-/* un paso fijo de dt (60 Hz); gira, acelera, fricciona, integra y resuelve */
-void fps_player_update(FpsPlayer *p, const FpsMap *map, const FpsInput *in,
-                       float dt);
+
+void fps_stats_init(FpsStats *st);
+
+/* un paso fijo de dt (60 Hz); gira, acelera, fricciona, integra y resuelve.
+ * Devuelve el daño de caída de ESTE paso (0.0 si no hubo); st puede ser NULL. */
+float fps_player_update(FpsPlayer *p, const FpsMap *map, const FpsInput *in,
+                        FpsStats *st, float dt);
 
 /* ojos interpolados para el render (alpha 0..1) */
 void fps_player_render_pose(const FpsPlayer *p, float alpha,

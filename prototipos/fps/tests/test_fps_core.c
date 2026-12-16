@@ -20,7 +20,7 @@ static void input_zero(FpsInput *in) { memset(in, 0, sizeof *in); }
 
 /* corre n pasos con la misma entrada */
 static void correr(FpsPlayer *p, const FpsMap *m, const FpsInput *in, int n) {
-    for (int i = 0; i < n; i++) fps_player_update(p, m, in, 1.0f / 60.0f);
+    for (int i = 0; i < n; i++) fps_player_update(p, m, in, NULL, 1.0f / 60.0f);
 }
 
 static void mapa_basico(FpsMap *m) {
@@ -61,7 +61,7 @@ int main(int argc, char **argv) {
     /* 4. salto: sale del suelo y aterriza */
     fps_player_init(&p, 0, 0);
     input_zero(&in); in.jump = true;
-    fps_player_update(&p, &m, &in, 1.0f / 60.0f);
+    fps_player_update(&p, &m, &in, NULL, 1.0f / 60.0f);
     CHECK(!p.grounded && p.vy > 0.0f, "salto despega");
     input_zero(&in);
     correr(&p, &m, &in, 120);
@@ -99,16 +99,16 @@ int main(int argc, char **argv) {
     /* 9. pitch se acota en +-89 grados */
     fps_player_init(&p, 0, 0);
     input_zero(&in); in.mdy = -100000.0f;
-    fps_player_update(&p, &m, &in, 1.0f / 60.0f);
+    fps_player_update(&p, &m, &in, NULL, 1.0f / 60.0f);
     CHECK(p.pitch <= 1.5533f, "pitch acotado arriba");
     input_zero(&in); in.mdy = 100000.0f;
-    fps_player_update(&p, &m, &in, 1.0f / 60.0f);
+    fps_player_update(&p, &m, &in, NULL, 1.0f / 60.0f);
     CHECK(p.pitch >= -1.5533f, "pitch acotado abajo");
 
     /* 10. render pose interpola entre prev y actual */
     fps_player_init(&p, 0, 0);
     input_zero(&in); in.move_z = 1.0f;
-    fps_player_update(&p, &m, &in, 1.0f / 60.0f);
+    fps_player_update(&p, &m, &in, NULL, 1.0f / 60.0f);
     float ex, ey, ez, yaw, pitch;
     fps_player_render_pose(&p, 0.0f, &ex, &ey, &ez, &yaw, &pitch);
     CHECK(fabsf(ex - p.px) < 1e-6f, "alpha 0 = estado previo");
@@ -119,9 +119,9 @@ int main(int argc, char **argv) {
     fps_map_add(&m2, 0, 1.7f, 0, 2, 0.5f, 2);   /* tapa a 1.2 m del suelo */
     fps_player_init(&p, 0, 0);
     input_zero(&in); in.crouch = true;
-    fps_player_update(&p, &m2, &in, 1.0f / 60.0f);
+    fps_player_update(&p, &m2, &in, NULL, 1.0f / 60.0f);
     input_zero(&in);
-    fps_player_update(&p, &m2, &in, 1.0f / 60.0f);
+    fps_player_update(&p, &m2, &in, NULL, 1.0f / 60.0f);
     CHECK(p.crouching && p.height == FPS_CROUCH_HEIGHT, "levantarse bloqueado bajo tapa");
 
     /* 12. determinismo: dos carreras idénticas → bytes idénticos */
@@ -136,8 +136,8 @@ int main(int argc, char **argv) {
         in.jump = (i % 180 == 0);
         in.mdx = (float)(i % 7) - 3.0f;
         in.mdy = (float)(i % 5) - 2.0f;
-        fps_player_update(&a, &m, &in, 1.0f / 60.0f);
-        fps_player_update(&b, &m, &in, 1.0f / 60.0f);
+        fps_player_update(&a, &m, &in, NULL, 1.0f / 60.0f);
+        fps_player_update(&b, &m, &in, NULL, 1.0f / 60.0f);
     }
     CHECK(memcmp(&a, &b, sizeof a) == 0, "determinismo x2 runs idénticos");
 
@@ -149,10 +149,10 @@ int main(int argc, char **argv) {
     /* helper: cambia de arma y espera el cooldown de "sacar el arma" */
     #define CAMBIAR(arma) do { \
         input_zero(&ci); ci.cambiar_arma = true; ci.quiero_arma = (arma); \
-        fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f); \
+        fps_combat_update(&cb, &p, &mc, &rango, NULL, &ci, 1.0f / 60.0f); \
         input_zero(&ci); \
         for (int _w = 0; _w < 25; _w++) \
-            fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f); \
+            fps_combat_update(&cb, &p, &mc, &rango, NULL, &ci, 1.0f / 60.0f); \
     } while (0)
 
     /* 13. rifle automático: 1 s mantenido = 10 disparos (cadencia 10/s) */
@@ -161,7 +161,7 @@ int main(int argc, char **argv) {
     CAMBIAR(FPS_W_RIFLE);
     input_zero(&ci); ci.fire = true;
     int balas_antes = cb.armas[FPS_W_RIFLE].municion;
-    for (int i = 0; i < 60; i++) fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f);
+    for (int i = 0; i < 60; i++) fps_combat_update(&cb, &p, &mc, &rango, NULL, &ci, 1.0f / 60.0f);
     /* 9 en 60 frames: el cooldown de 0.1 s cuantiza a 7 frames por disparo
      * (acumulación float determinista); la cadencia real es ~9.5/s */
     CHECK(cb.armas[FPS_W_RIFLE].municion == balas_antes - 9,
@@ -173,12 +173,12 @@ int main(int argc, char **argv) {
     CAMBIAR(FPS_W_PISTOLA);
     input_zero(&ci); ci.fire = true;
     int b0 = cb.armas[FPS_W_PISTOLA].municion;
-    for (int i = 0; i < 60; i++) fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f);
+    for (int i = 0; i < 60; i++) fps_combat_update(&cb, &p, &mc, &rango, NULL, &ci, 1.0f / 60.0f);
     CHECK(cb.armas[FPS_W_PISTOLA].municion == b0 - 1, "pistola semi: 1 disparo sostenido");
     ci.fire = false;
-    fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f);
+    fps_combat_update(&cb, &p, &mc, &rango, NULL, &ci, 1.0f / 60.0f);
     ci.fire = true;
-    fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f);
+    fps_combat_update(&cb, &p, &mc, &rango, NULL, &ci, 1.0f / 60.0f);
     CHECK(cb.armas[FPS_W_PISTOLA].municion == b0 - 2, "pistola semi: 2º click dispara");
 
     /* 15. recarga: llenará el cargador y descuenta reserva, tarda >= recarga */
@@ -187,10 +187,10 @@ int main(int argc, char **argv) {
     CAMBIAR(FPS_W_PISTOLA);
     cb.armas[FPS_W_PISTOLA].municion = 0;
     input_zero(&ci); ci.reload = true;
-    fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f);
+    fps_combat_update(&cb, &p, &mc, &rango, NULL, &ci, 1.0f / 60.0f);
     ci.reload = false;
     for (int i = 0; i < (int)(fps_weapon_def(FPS_W_PISTOLA)->recarga * 60) + 2; i++)
-        fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f);
+        fps_combat_update(&cb, &p, &mc, &rango, NULL, &ci, 1.0f / 60.0f);
     CHECK(cb.armas[FPS_W_PISTOLA].municion == 12 &&
           cb.armas[FPS_W_PISTOLA].reserva == 88,
           "recarga llena cargador y descuenta reserva");
@@ -201,7 +201,7 @@ int main(int argc, char **argv) {
     fps_weapons_init(&cb);
     CAMBIAR(FPS_W_RIFLE);
     input_zero(&ci); ci.fire = true;
-    FpsHitEvent ev = fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f);
+    FpsHitEvent ev = fps_combat_update(&cb, &p, &mc, &rango, NULL, &ci, 1.0f / 60.0f);
     CHECK(ev.golpe && !ev.blanco && fabsf(ev.punto[0] - 4.0f) < 0.01f &&
           fabsf(ev.normal[0] + 1.0f) < 0.01f,
           "hitscan pega en la cara x=4 con normal -X");
@@ -214,7 +214,7 @@ int main(int argc, char **argv) {
     int vivos = 0;
     for (int i = 0; i < 40; i++) {
         input_zero(&ci); ci.fire = true;
-        FpsHitEvent e2 = fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f);
+        FpsHitEvent e2 = fps_combat_update(&cb, &p, &mc, &rango, NULL, &ci, 1.0f / 60.0f);
         (void)e2;
     }
     for (int i = 0; i < rango.count; i++) if (rango.targets[i].vivo) vivos++;
@@ -225,7 +225,7 @@ int main(int argc, char **argv) {
     fps_weapons_init(&cb);
     CAMBIAR(FPS_W_CUCHILLO);
     input_zero(&ci); ci.fire = true;
-    ev = fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f);
+    ev = fps_combat_update(&cb, &p, &mc, &rango, NULL, &ci, 1.0f / 60.0f);
     CHECK(ev.golpe && !ev.blanco, "cuchillo a 10 m no alcanza blanco");
 
     /* 20. retroceso: patrón sube el pitch y luego recupera */
@@ -234,10 +234,10 @@ int main(int argc, char **argv) {
     CAMBIAR(FPS_W_RIFLE);
     float pitch0 = p.pitch;
     input_zero(&ci); ci.fire = true;
-    fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f);
+    fps_combat_update(&cb, &p, &mc, &rango, NULL, &ci, 1.0f / 60.0f);
     CHECK(p.pitch > pitch0, "retroceso sube el pitch");
     input_zero(&ci);
-    for (int i = 0; i < 120; i++) fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f);
+    for (int i = 0; i < 120; i++) fps_combat_update(&cb, &p, &mc, &rango, NULL, &ci, 1.0f / 60.0f);
     CHECK(cb.armas[FPS_W_RIFLE].rec_pitch < 0.01f, "la vista recupera el retroceso");
 
     /* 21. spread: mover agranda el cono */
@@ -264,13 +264,91 @@ int main(int argc, char **argv) {
         ci.move_x = ((i % 30) < 15) ? 0.8f : -0.6f;
         in.mdx = (float)(i % 5) - 2.0f;
         FpsInput ci2 = ci;
-        fps_player_update(&p1, &mc, &ci, 1.0f / 60.0f);
-        fps_player_update(&p2, &mc, &ci2, 1.0f / 60.0f);
-        fps_combat_update(&c1, &p1, &mc, &r1, &ci, 1.0f / 60.0f);
-        fps_combat_update(&c2, &p2, &mc, &r2, &ci2, 1.0f / 60.0f);
+        fps_player_update(&p1, &mc, &ci, NULL, 1.0f / 60.0f);
+        fps_player_update(&p2, &mc, &ci2, NULL, 1.0f / 60.0f);
+        fps_combat_update(&c1, &p1, &mc, &r1, NULL, &ci, 1.0f / 60.0f);
+        fps_combat_update(&c2, &p2, &mc, &r2, NULL, &ci2, 1.0f / 60.0f);
     }
     CHECK(memcmp(&c1, &c2, sizeof c1) == 0 && memcmp(&r1, &r2, sizeof r1) == 0,
           "determinismo del combate x2 runs idénticos");
+
+    /* ---- B-F3: ADS ---- */
+
+    /* 23. transición: sube a 1 con ads, baja a 0 al soltar, acotada */
+    fps_player_init(&p, 0, 0);
+    fps_weapons_init(&cb);
+    CAMBIAR(FPS_W_RIFLE);
+    input_zero(&ci); ci.ads = true;
+    for (int i = 0; i < 60; i++) fps_combat_update(&cb, &p, &mc, &rango, NULL, &ci, 1.0f / 60.0f);
+    CHECK(cb.ads_progress == 1.0f, "ADS llega a 1.0");
+    input_zero(&ci);
+    for (int i = 0; i < 60; i++) fps_combat_update(&cb, &p, &mc, &rango, NULL, &ci, 1.0f / 60.0f);
+    CHECK(cb.ads_progress == 0.0f, "ADS vuelve a 0.0 al soltar");
+
+    /* 24. ADS pleno cierra el spread (rifle: multiplicador 0.5) */
+    fps_player_init(&p, 0, 0);
+    fps_weapons_init(&cb);
+    CAMBIAR(FPS_W_RIFLE);
+    float hip = 0.0f, aim = 0.0f;
+    input_zero(&ci);
+    hip = fps_spread_total(&cb, &p);
+    input_zero(&ci); ci.ads = true;
+    for (int i = 0; i < 60; i++) fps_combat_update(&cb, &p, &mc, &rango, NULL, &ci, 1.0f / 60.0f);
+    aim = fps_spread_total(&cb, &p);
+    CHECK(aim < hip * 0.51f, "ADS reduce el spread a la mitad");
+
+    /* 25. velocidad de transición por arma: sniper (4/s) más lenta que
+     *     pistola (8/s) tras 10 frames */
+    fps_player_init(&p, 0, 0);
+    fps_weapons_init(&cb);
+    CAMBIAR(FPS_W_PISTOLA);
+    input_zero(&ci); ci.ads = true;
+    for (int i = 0; i < 10; i++) fps_combat_update(&cb, &p, &mc, &rango, NULL, &ci, 1.0f / 60.0f);
+    float prog_pistola = cb.ads_progress;
+    fps_weapons_init(&cb);
+    CAMBIAR(FPS_W_SNIPER);
+    input_zero(&ci); ci.ads = true;
+    for (int i = 0; i < 10; i++) fps_combat_update(&cb, &p, &mc, &rango, NULL, &ci, 1.0f / 60.0f);
+    CHECK(prog_pistola >= 1.0f && cb.ads_progress < 0.9f,
+          "transición ADS por arma (pistola plena, sniper aún en transición)");
+
+    /* ---- B-F4: HUD (vida/armadura/marcador en el núcleo) ---- */
+
+    /* 26. daño de caída: caída alta resta vida, la armadura absorbe 50% */
+    FpsMap mc2; fps_map_clear(&mc2);
+    fps_map_add(&mc2, 0, -0.5f, 0, 20, 0.5f, 20);
+    FpsStats st; fps_stats_init(&st);
+    fps_player_init(&p, 0, 0);
+    p.y = 8.0f; p.grounded = false; p.vy = 0.0f;
+    input_zero(&in);
+    for (int i = 0; i < 120; i++) fps_player_update(&p, &mc2, &in, &st, 1.0f / 60.0f);
+    CHECK(p.grounded && st.vida < 100 && st.vida > 0,
+          "caída alta hace daño sin matar");
+    CHECK(st.armadura < 100, "la armadura absorbe parte del daño de caída");
+
+    /* 27. caída corta no hace daño */
+    FpsStats st2; fps_stats_init(&st2);
+    fps_player_init(&p, 0, 0);
+    p.y = 1.0f; p.grounded = false; p.vy = 0.0f;
+    input_zero(&in);
+    for (int i = 0; i < 120; i++) fps_player_update(&p, &mc2, &in, &st2, 1.0f / 60.0f);
+    CHECK(st2.vida == 100 && st2.armadura == 100, "caída corta es inocua");
+
+    /* 28. marcador: matar un blanco suma 1 kill */
+    FpsStats st3; fps_stats_init(&st3);
+    FpsRango r3; fps_rango_init(&r3);
+    fps_player_init(&p, 0, 0);
+    p.yaw = 0.0f;  /* blanco 0 en (0,1.2,-10) */
+    fps_weapons_init(&cb);
+    input_zero(&ci); ci.cambiar_arma = true; ci.quiero_arma = FPS_W_SNIPER;
+    fps_combat_update(&cb, &p, &mc2, &r3, &st3, &ci, 1.0f / 60.0f);
+    input_zero(&ci); ci.fire = true;
+    for (int i = 0; i < 90; i++) {
+        fps_combat_update(&cb, &p, &mc2, &r3, &st3, &ci, 1.0f / 60.0f);
+        input_zero(&ci); ci.fire = (i % 2 == 0);
+    }
+    CHECK(st3.kills >= 1 && !r3.targets[0].vivo,
+          "matar un blanco suma al marcador");
 
     /* golden espejo: traza de la carrera 12 con la posición cada 60 pasos,
      * comparada byte a byte contra tests/golden/fps_trace.golden */
@@ -287,7 +365,7 @@ int main(int argc, char **argv) {
         in.jump = (i % 180 == 0);
         in.mdx = (float)(i % 7) - 3.0f;
         in.mdy = (float)(i % 5) - 2.0f;
-        fps_player_update(&g, &m, &in, 1.0f / 60.0f);
+        fps_player_update(&g, &m, &in, NULL, 1.0f / 60.0f);
         if ((i + 1) % 60 == 0)
             n += (size_t)snprintf(traza + n, sizeof traza - n,
                                   "TRACE %d %.6f %.6f %.6f %.6f\n",

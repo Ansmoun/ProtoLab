@@ -19,6 +19,10 @@ int fps_map_add(FpsMap *m, float x, float y, float z,
     return m->count++;
 }
 
+void fps_stats_init(FpsStats *st) {
+    st->vida = 100; st->armadura = 100; st->kills = 0; st->viva = true;
+}
+
 void fps_player_init(FpsPlayer *p, float x, float z) {
     p->x = x; p->y = 0.0f; p->z = z;
     p->vx = p->vy = p->vz = 0.0f;
@@ -29,8 +33,9 @@ void fps_player_init(FpsPlayer *p, float x, float z) {
     p->px = p->x; p->py = p->y; p->pz = p->z; p->peye = p->eye;
 }
 
-void fps_player_update(FpsPlayer *p, const FpsMap *map, const FpsInput *in,
-                       float dt) {
+float fps_player_update(FpsPlayer *p, const FpsMap *map, const FpsInput *in,
+                        FpsStats *st, float dt) {
+    float dano = 0.0f;
     /* interpolación: guarda el estado previo */
     p->px = p->x; p->py = p->y; p->pz = p->z; p->peye = p->eye;
 
@@ -115,11 +120,24 @@ void fps_player_update(FpsPlayer *p, const FpsMap *map, const FpsInput *in,
     if (p->vy < -40.0f) p->vy = -40.0f;
 
     /* colisión + integración (stub gphys-3D) */
+    float vy_impacto = p->vy;
+    bool  estaba_aire = !p->grounded;
     p->grounded = fps_stub_resolve(p, map, dt);
+
+    /* daño de caída (B-F4): impacto sobre 12 m/s, la armadura absorbe 50% */
+    if (p->grounded && estaba_aire && vy_impacto < -12.0f && st && st->viva) {
+        dano = (-vy_impacto - 12.0f) * 6.0f;
+        int absorbe = (int)(dano * 0.5f);
+        if (absorbe > st->armadura) absorbe = st->armadura;
+        st->armadura -= absorbe;
+        st->vida -= (int)(dano - absorbe);
+        if (st->vida <= 0) { st->vida = 0; st->viva = false; }
+    }
 
     /* altura de ojos suavizada */
     float eye_target = p->crouching ? FPS_CROUCH_EYE : FPS_STAND_EYE;
     p->eye += (eye_target - p->eye) * (FPS_EYE_LERP * dt);
+    return dano;
 }
 
 void fps_player_render_pose(const FpsPlayer *p, float alpha,

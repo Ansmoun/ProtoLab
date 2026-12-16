@@ -1,5 +1,28 @@
 # ESTADO — prototipos/fps (carril BETA)
 
+## 2026-12-16 — B-F3 + B-F4 (ADS y HUD estilo CS)
+
+**B-F3:** ADS con transición 0..1 por arma (pistola 8/s, rifle 7/s, SMG 9/s,
+sniper 4/s), FOV objetivo por arma (sniper 18°, rifle 55°, resto 60°),
+spread multiplicado (sniper ×0.05 en ADS pleno), viewmodel que centra al
+apuntar. Checks 23-25.
+
+**B-F4:** HUD estilo CS 1.6: crosshair dinámico (hueco = spread real del
+núcleo ×2600 px/rad), vida+armadura con daño de caída (>12 m/s de impacto,
+armadura absorbe 50%), munición/reserva, marcador de kills, nombre de arma y
+estado de recarga. Checks 26-28 (daño de caída, caída inocua, kills).
+
+**Oráculo:** 28 checks VERDE + golden byte a byte + ASan/UBSan limpio +
+0 warnings. Captura FPS_SHOT con HUD completo verificada por muestreo
+(HP/ARMOR 383, AMMO 288, KILLS 91, crosshair 56 muestras).
+
+**Fricción de entorno (errores-vividos candidato):** TakeScreenshot de
+raylib+RLSW exporta el framebuffer volteado verticalmente; la verificación
+visual por muestreo debe invertir Y (probado con programa aislado).
+
+**Hueco de motor (pedido menor en vuelo):** ginput no tiene fuente "ratón"
+(ejes dx/dy); el delta se lee directo en la demo mientras llega.
+
 ## 2026-12-16 — B-F2 v0.2.0 (armas hitscan)
 
 **Qué:** 5 armas (pistola semi 34 dmg/5 Hz, rifle auto 36/10 Hz, SMG auto

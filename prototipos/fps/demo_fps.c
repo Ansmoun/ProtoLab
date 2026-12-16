@@ -42,6 +42,7 @@ typedef struct {
     FpsInput  input;
     FpsCombat combat;
     FpsRango  rango;
+    FpsStats  stats;
     FpsHitEvent ultimo_hit;
     Efecto    efectos[MAX_EFECTOS];
     int       n_efectos;
@@ -119,6 +120,7 @@ static void fps_load(GMotor *m, void *ud) {
     memset(&g_j.input, 0, sizeof g_j.input);
     fps_weapons_init(&g_j.combat);
     fps_rango_init(&g_j.rango);
+    fps_stats_init(&g_j.stats);
     g_j.n_efectos = 0;
     g_j.flash = 0.0f;
     enlazar_input(&g_j);
@@ -146,6 +148,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     } else {
         j->input.fire = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
     }
+    j->input.ads = IsMouseButtonDown(MOUSE_BUTTON_RIGHT);
     j->input.reload = IsKeyPressed(KEY_R);
     j->input.cambiar_arma = false;
     if (IsKeyPressed(KEY_ONE))   { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_PISTOLA; }
@@ -154,9 +157,9 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     if (IsKeyPressed(KEY_FOUR))  { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_SNIPER; }
     if (IsKeyPressed(KEY_FIVE))  { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_CUCHILLO; }
 
-    fps_player_update(&j->player, &j->map, &j->input, (float)dt);
+    fps_player_update(&j->player, &j->map, &j->input, &j->stats, (float)dt);
     FpsHitEvent ev = fps_combat_update(&j->combat, &j->player, &j->map,
-                                       &j->rango, &j->input, (float)dt);
+                                       &j->rango, &j->stats, &j->input, (float)dt);
     if (ev.golpe && (ev.punto[0] != 0.0f || ev.punto[1] != 0.0f ||
                      ev.punto[2] != 0.0f)) {
         efecto_push(j, (Vector3){ ev.punto[0], ev.punto[1], ev.punto[2] },
@@ -186,7 +189,9 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         ez - cosf(yaw) * cosf(pitch)
     };
     cam.up = (Vector3){ 0, 1, 0 };
-    cam.fovy = 75.0f;
+    float ads_p = j->combat.ads_progress;
+    const FpsWeaponDef *wdef = fps_weapon_def(j->combat.actual);
+    cam.fovy = 75.0f + (wdef->ads_fov - 75.0f) * ads_p;
     cam.projection = CAMERA_PERSPECTIVE;
 
     BeginDrawing();
@@ -228,11 +233,13 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         float fy2 = sinf(pitch);
         float fz = -cosf(yaw) * cosf(pitch);
         float rx = cosf(yaw), rz = -sinf(yaw);
-        float adelante = d->melee ? 0.45f : 0.55f;
+        float lado = 0.28f * (1.0f - ads_p);
+        float abajo = 0.28f * (1.0f - ads_p);
+        float adelante = (d->melee ? 0.45f : 0.55f) - 0.15f * ads_p;
         Vector3 base = {
-            ex + fx * adelante + rx * 0.28f,
-            ey + fy2 * adelante - 0.28f,
-            ez + fz * adelante + rz * 0.28f
+            ex + fx * adelante + rx * lado,
+            ey + fy2 * adelante - abajo,
+            ez + fz * adelante + rz * lado
         };
         Color cArma = (Color){ 70, 70, 75, 255 };
         float lx = 0.1f, ly = 0.1f, lz = 0.5f;
@@ -247,15 +254,45 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         DrawCube(base, lx, ly, lz, cArma);
     }
 
-    /* HUD mínimo B-F1/B-F2 (el HUD completo es B-F4) */
-    DrawText(TextFormat("%s  %d/%d%s",
-                        d_nombre(j), j->combat.armas[j->combat.actual].municion,
-                        j->combat.armas[j->combat.actual].reserva,
-                        j->combat.armas[j->combat.actual].recargando > 0.0f
-                            ? " RECARGANDO" : ""),
-             10, 10, 18, LIME);
-    DrawText(TextFormat("pos %.1f %.1f %.1f", ex, ey, ez), 10, 32, 16, LIME);
-    DrawFPS(GetScreenWidth() - 70, 10);
+    /* ---- HUD estilo CS 1.6 (B-F4) ---- */
+    Color hud = (Color){ 200, 220, 210, 255 };
+    int ww = GetScreenWidth(), wh = GetScreenHeight();
+
+    /* crosshair dinámico: el hueco crece con el spread real (moverse/disparar) */
+    float gap = 4.0f + fps_spread_total(&j->combat, &j->player) * 2600.0f;
+    float len = 7.0f;
+    Vector2 c = { ww / 2.0f, wh / 2.0f };
+    Color ch = (Color){ 60, 230, 90, 255 };
+    DrawLineEx((Vector2){ c.x - gap - len, c.y }, (Vector2){ c.x - gap, c.y }, 2, ch);
+    DrawLineEx((Vector2){ c.x + gap, c.y }, (Vector2){ c.x + gap + len, c.y }, 2, ch);
+    DrawLineEx((Vector2){ c.x, c.y - gap - len }, (Vector2){ c.x, c.y - gap }, 2, ch);
+    DrawLineEx((Vector2){ c.x, c.y + gap }, (Vector2){ c.x, c.y + gap + len }, 2, ch);
+
+    /* vida + armadura abajo-izquierda */
+    DrawText(TextFormat("%d", j->stats.vida), 24, wh - 52, 34,
+             j->stats.vida > 30 ? hud : (Color){ 230, 70, 60, 255 });
+    DrawText("HP", 24, wh - 84, 16, hud);
+    DrawText(TextFormat("%d", j->stats.armadura), 120, wh - 52, 34, hud);
+    DrawText("ARMOR", 120, wh - 84, 16, hud);
+
+    /* munición abajo-derecha */
+    const FpsWeapon *w = &j->combat.armas[j->combat.actual];
+    if (wdef->melee) {
+        DrawText(d_nombre(j), ww - 150, wh - 52, 30, hud);
+    } else {
+        DrawText(TextFormat("%d | %d", w->municion, w->reserva),
+                 ww - 180, wh - 52, 34, hud);
+        DrawText(TextFormat("%s%s", wdef->nombre,
+                 w->recargando > 0.0f ? " (RECARGA)" : ""),
+                 ww - 180, wh - 84, 16, hud);
+    }
+
+    /* marcador arriba-derecha (kills) */
+    DrawText(TextFormat("KILLS %d", j->stats.kills), ww - 130, 14, 20, hud);
+
+    /* debug mínimo (B-F1) */
+    DrawText(TextFormat("pos %.1f %.1f %.1f", ex, ey, ez), 10, 32, 14, LIME);
+    DrawFPS(ww - 70, 44);
     EndDrawing();
 }
 
