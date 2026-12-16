@@ -1,6 +1,7 @@
 /* gassets — HOST de ficheros (implementación): vigía por mtime con reloj
  * y lectura inyectables. Sin malloc tras Init; sin reloj del sistema
  * (el reloj entra por GA_HOST_StatFn). */
+#define _POSIX_C_SOURCE 200809L /* st_mtim: mtime con nanosegundos */
 #include "gassets_host.h"
 
 #include <stdio.h>
@@ -8,7 +9,6 @@
 #include <string.h>
 
 #if !defined(GA_HOST_NO_POSIX) && (defined(__unix__) || defined(__APPLE__))
-#define _POSIX_C_SOURCE 200809L
 #include <sys/stat.h>
 #define GA_HOST_HAVE_POSIX 1
 #endif
@@ -38,7 +38,10 @@ static int ga_host_real_stat(const char *path, uint64_t *mtimeOut)
 {
     struct stat st;
     if (stat(path, &st) != 0) return -1;
-    *mtimeOut = (uint64_t)st.st_mtime;
+    /* nanosegundos (_POSIX_C_SOURCE 200809L): dos escrituras en el mismo
+     * SEGUNDO se detectan igual (el visor regenera el fixture en vivo) */
+    *mtimeOut = (uint64_t)st.st_mtim.tv_sec * 1000000000ull +
+                (uint64_t)st.st_mtim.tv_nsec;
     return 0;
 }
 
