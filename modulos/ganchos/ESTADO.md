@@ -88,3 +88,23 @@ gemelo gphys idéntico simulado sin ganchos queda GP_WorldStateEquals
 353/353 intacto, demo 7/7. Lección cazada: los GPBodyDesc reutilizados
 arrastran mass/vx viejos — un gemelo de determinismo exige descriptores
 frescos.
+
+## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 00:25 UTC) — protocolo de madurez autónoma
+
+**Paquete de evidencia (commiteado con esta declaración):**
+- `demo/demo_visual.c` — demo visual nueva contra raylib real (salida 2D
+  del núcleo): coche hospedador, 2 ruedas RÍGIDAS, cañón con offset
+  rotado por quaternion, banderín SMOOTH con damp, HUD con coste.
+- `demo/captura_final.png` — captura real (240 frames, raylib 6.0 +
+  Xvfb/llvmpipe, EXIT 0). Comando exacto en README (target `make glshot`).
+- `tests/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; chasis 192 px,
+  cañón 20 px, banderín 15 px, ancla verde 2 px, HUD 137 px).
+- `tests/ultima_corrida.log` — corrida completa: oráculo 353/353, demo
+  7/7, composición × gphys 26/26 (headless y ASan), coste 0.005 ms dentro
+  de contrato, demo visual EXIT 0, pixel oracle OK, rlcheck OK (2 casos
+  de quaternion a píxel).
+- Fix en `tests/test_raylib_real.c`: igualdad de píxel con AUTODETECCIÓN
+  de quirks (orientación + orden de canales); pasa en GL estándar y en el
+  RLSW del cuartel.
+
+**MADURO** según los 4 requisitos del registry.

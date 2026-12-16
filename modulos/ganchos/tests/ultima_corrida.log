@@ -1,0 +1,26 @@
+# ultima_corrida.log — ganchos (CHARLIE, 2026-12-16 23:59 UTC)
+
+## Oráculo headless (make test)
+ganchos oráculo: 353 pasan, 0 fallan
+
+## Demo headless de 7 fases (make demo)
+7/7 fases en verde
+
+## Composición × gphys (make fisica)
+fisica (ganchos∩gphys): 26 pasan, 0 fallan
+
+## ASan+UBSan (make asan + fisica-asan)
+ganchos oráculo: 353 pasan, 0 fallan
+fisica (ganchos∩gphys): 26 pasan, 0 fallan
+
+## Coste
+coste Resolve (128 anclas en cadena + 128 acoplamientos) = 0.0050 ms
+
+## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
+captura: demo/captura_final.png
+PIXEL_ORACLE_OK: coche con anclas + acoplamientos visible
+
+## rlcheck (píxeles del frame real, quirks autodetectados)
+rlcheck: host(100,100) canon(160,130) fallos=0
+rlcheck: host(100,100) canon(70,160) fallos=0
+ganchos rlcheck (raylib real): OK

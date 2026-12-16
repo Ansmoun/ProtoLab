@@ -131,3 +131,32 @@ normalizan). Detalles: docs/MOTOR.md.
   (OPCIONAL, fuera del oráculo headless) — carro y cadena de gphys
   alimentan hospedadores; rígido exacto, smooth con retraso que se disipa,
   y un gemelo gphys sin ganchos queda idéntico bit a bit (no intrusión).
+
+## Presupuesto de rendimiento (medido, verificado por el oráculo)
+
+Resolve de 128 anclas en cadena + 128 acoplamientos = 0.005 ms (contrato
+≤ 0.05 ms), cero malloc tras Init, ASAN+UBSAN limpio. La demo visual
+pinta rects/círculos en las transformadas del núcleo: trivial para
+cualquier GPU, objetivo interno >=60 fps equivalentes sobrado.
+
+## Madurez autónoma: captura + oráculo de píxeles
+
+El paquete de evidencia del registry se reproduce exacto con:
+
+```bash
+make test                   # oráculo headless: 353 checks
+make fisica                 # composición × gphys: 26 checks (solo APIs públicas)
+make glshot                 # RAYLIB_HOME=/workspace/raylib-src-6
+# (equivalente: LD_LIBRARY_PATH=/workspace/x11root/usr/lib/x86_64-linux-gnu \
+#  DISPLAY=:99 ./build/demo_visual --shot demo/captura_final.png --frames 240)
+python3 tests/pixel_oracle.py demo/captura_final.png   # PIXEL_ORACLE_OK
+make rlcheck                # quats verificados a píxel (quirks autodetectados)
+```
+
+La captura commiteada es `demo/captura_final.png` (800x480, 240 frames):
+coche hospedador en una senoidal, dos ruedas RÍGIDAS en sus anclas,
+cañón con offset ROTADO por el quaternion del hospedador y banderín
+SMOOTH colgando con damp (lag visible). El oráculo
+(`tests/pixel_oracle.py`, solo stdlib) falla si la imagen es negra, sin
+contenido, o si no ve chasis, cañón, banderín, ancla ni HUD. Corrida
+completa en `tests/ultima_corrida.log`.

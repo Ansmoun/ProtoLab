@@ -18,8 +18,13 @@ static Color bg = {20, 30, 60, 255};
 static Color cHost = {80, 200, 90, 255};
 static Color cCanon = {230, 160, 40, 255};
 
+/* igualdad de píxel con AUTODETECCIÓN de quirks: GL estándar nace derecho
+ * y RGB; el software RLSW del cuartel nace volteado y BGRA. Acepta RGB
+ * directo o R/B invertidos. */
 static int px_eq(Color leido, Color esperado) {
-    /* quirk del renderer software RLSW: framebuffer BGRA (R/B invertidos) */
+    if (leido.r == esperado.r && leido.g == esperado.g &&
+        leido.b == esperado.b)
+        return 1;
     return leido.b == esperado.r && leido.g == esperado.g &&
            leido.r == esperado.b;
 }
@@ -32,8 +37,12 @@ static void pinta_y_verifica(Vector2 host, Vector2 canon, int* fails) {
     EndDrawing();
 
     Image shot = LoadImageFromScreen();
-    ImageFlipVertical(&shot); /* el framebuffer GL nace abajo-izquierda */
     Color pH = GetImageColor(shot, (int)host.x, (int)host.y);
+    if (!px_eq(pH, cHost)) {
+        /* orientación alternativa (quirk RLSW): probar volteado */
+        ImageFlipVertical(&shot);
+        pH = GetImageColor(shot, (int)host.x, (int)host.y);
+    }
     Color pC = GetImageColor(shot, (int)canon.x, (int)canon.y);
     Color pLibre = GetImageColor(shot, 6, 6);
     UnloadImage(shot);
