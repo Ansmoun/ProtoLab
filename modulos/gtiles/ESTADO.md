@@ -36,3 +36,15 @@ regiones sucias de 32×32 (bitmask por capa).
 
 **Pendiente**: poligonales de física por tile (cuando gphys las pida),
 orientaciones isométrica/hex (estrategias de Phaser), loader de Tiled JSON.
+
+- v0.2.0 — B21 (BRAVO, jornada 1): movimiento de caja por ejes.
+  - `GTL_MoveBox(w, layer, rect, dx, dy, outX, outY)`: resolución POR EJES
+    determinista (primero X, luego Y), ejes bloqueados en el retorno
+    (GTL_BLOCK_X/Y), posición final sin penetrar; no recorta al mapa;
+    one-way NO bloquea (el aterrizaje filtrado es decisión del host).
+  - `GTL_OneWayRect`: solapamiento de tiles one-way con un rect.
+  - Oráculo 105/105 (antes 93), ASAN+UBSAN limpio, demo fase 9 (cajón que
+    se desliza hasta el muro y cae al suelo).
+  - Nota de diseño descubierta: GTL_SetSolid exige solid=true para oneWay
+    (una plataforma one-way siempre es sólida); MoveBox bloquea contra
+    ella y el host filtra por dirección.

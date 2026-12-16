@@ -191,6 +191,35 @@ int main(void)
         OK(ok);
     }
 
+    /* F8: MoveBox — un cajón se desliza hasta el muro y cae al suelo */
+    {
+        INICIO(9);
+        GTLWorld* w2 = GTL_New(&(GTLConfig){ .mapW = 20, .mapH = 20,
+            .layerCount = 1, .texId = 1, .tileW = 8, .tileH = 8,
+            .margin = 0, .spacing = 0, .atlasW = 32, .atlasH = 32 });
+        uint16_t tS = GTL_AddTile(w2, 0, 0);
+        uint16_t tM = GTL_AddTile(w2, 1, 0);
+        GTL_SetSolid(w2, tS, true, false);
+        GTL_SetSolid(w2, tM, true, false);
+        GTL_Fill(w2, 0, 0, 12, 19, 12, tS, 0);   /* suelo fila 12 (py 96) */
+        GTL_Fill(w2, 0, 15, 4, 15, 11, tM, 0);   /* muro col 15 (px 120) */
+        GTLRect cajon = { 40.0f, 88.0f, 8.0f, 8.0f };
+        float cx = cajon.x, cy = cajon.y, fx, fy;
+        uint8_t bx = 0, colx = 0, coly = 0;
+        for (int i = 0; i < 40; i++) {
+            bx = GTL_MoveBox(w2, 0, &(GTLRect){ cx, cy, 8.0f, 8.0f },
+                             4.0f, 2.0f, &fx, &fy);
+            if (bx & GTL_BLOCK_X) colx++;
+            if (bx & GTL_BLOCK_Y) coly++;
+            cx = fx; cy = fy;
+        }
+        /* cae al suelo (py 96-8=88), se detiene contra el muro (120-8=112) */
+        bool ok = colx > 0 && coly > 0 && cx == 112.0f && cy == 88.0f;
+        printf("(cajon en %.1f,%.1f; choques x=%u y=%u) ", cx, cy, colx, coly);
+        OK(ok);
+        GTL_Free(w2);
+    }
+
     GTL_Free(w);
     printf("\ngtiles demo: %d/%d fases OK\n", fases_ok, fases_tot);
     return (fases_ok == fases_tot) ? 0 : 1;

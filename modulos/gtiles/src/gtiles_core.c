@@ -332,6 +332,51 @@ bool GTL_SolidRect(GTLWorld* w, uint8_t layer, const GTLRect* r)
     return false;
 }
 
+bool GTL_OneWayRect(GTLWorld* w, uint8_t layer, const GTLRect* r)
+{
+    if (!w || !r || layer >= w->layerCount || r->w <= 0.0f || r->h <= 0.0f)
+        return false;
+    int16_t x0 = (int16_t)(r->x / w->tileW);
+    int16_t y0 = (int16_t)(r->y / w->tileH);
+    int16_t x1 = (int16_t)((r->x + r->w - 0.001f) / w->tileW);
+    int16_t y1 = (int16_t)((r->y + r->h - 0.001f) / w->tileH);
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 >= (int16_t)w->mapW) x1 = (int16_t)(w->mapW - 1);
+    if (y1 >= (int16_t)w->mapH) y1 = (int16_t)(w->mapH - 1);
+    for (int16_t y = y0; y <= y1; y++)
+        for (int16_t x = x0; x <= x1; x++)
+            if (GTL_OneWayAt(w, layer, (uint16_t)x, (uint16_t)y))
+                return true;
+    return false;
+}
+
+uint8_t GTL_MoveBox(GTLWorld* w, uint8_t layer, const GTLRect* r,
+                    float dx, float dy, float* outX, float* outY)
+{
+    if (!w || !r || layer >= w->layerCount) {
+        if (outX) *outX = r ? r->x : 0.0f;
+        if (outY) *outY = r ? r->y : 0.0f;
+        return 0;
+    }
+    uint8_t blocked = 0;
+    float x = r->x, y = r->y;
+    GTLRect box = *r;
+    if (dx != 0.0f) {
+        box.x = x + dx;
+        if (GTL_SolidRect(w, layer, &box)) blocked |= GTL_BLOCK_X;
+        else x = box.x;
+    }
+    if (dy != 0.0f) {
+        box.x = x; box.y = y + dy;
+        if (GTL_SolidRect(w, layer, &box)) blocked |= GTL_BLOCK_Y;
+        else y = box.y;
+    }
+    if (outX) *outX = x;
+    if (outY) *outY = y;
+    return blocked;
+}
+
 int GTL_QuerySolids(GTLWorld* w, uint8_t layer, const GTLRect* r,
                     GTLRect* out, int max)
 {

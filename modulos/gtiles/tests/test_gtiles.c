@@ -303,6 +303,64 @@ static void test_determinismo(void)
     GTL_Free(b);
 }
 
+static void test_movebox(void)
+{
+    GTLWorld* w = mundo_peq();
+    uint16_t suelo = GTL_AddTile(w, 0, 0);
+    uint16_t plataforma = GTL_AddTile(w, 3, 0);
+    GTL_SetSolid(w, suelo, true, false);
+    GTL_SetSolid(w, plataforma, true, true);
+    /* muro vertical en col 10 (px 160..), filas 0..9 */
+    GTL_Fill(w, 0, 10, 0, 10, 9, suelo, 0);
+    /* suelo en fila 10 (px 160..) */
+    GTL_Fill(w, 0, 0, 10, 39, 10, suelo, 0);
+    /* plataforma sólida+one-way en (5..8, 5) */
+    GTL_Fill(w, 0, 5, 5, 8, 5, plataforma, 0);
+
+    uint8_t blk = 0;
+    /* movimiento libre */
+    GTLRect b = { 4.0f, 4.0f, 8.0f, 8.0f };
+    float nx = 0, ny = 0;
+    CHECK(GTL_MoveBox(w, 0, &b, 2.0f, 1.0f, &nx, &ny) == 0);
+    CHECK(nx == 6.0f && ny == 5.0f);
+    /* la plataforma sólida+one-way SÍ bloquea en MoveBox (el aterrizaje
+       filtrado por dirección es decisión del host) */
+    b.x = 80.0f; b.y = 72.0f;
+    blk = GTL_MoveBox(w, 0, &b, 0.0f, 2.0f, &nx, &ny);
+    CHECK(blk == GTL_BLOCK_Y && ny == 72.0f);
+    /* bloqueo en X contra el muro (col 10 = px 160) */
+    b.x = 152.0f; b.y = 0.0f;
+    blk = GTL_MoveBox(w, 0, &b, 8.0f, 0.0f, &nx, &ny);
+    CHECK(blk == GTL_BLOCK_X && nx == 152.0f);
+    /* avance hasta tocar y parar: pasos de 1 px desde x=145 */
+    float x = 145.0f;
+    for (int i = 0; i < 20; i++) {
+        GTLRect paso = { x, 0.0f, 8.0f, 8.0f };
+        blk = GTL_MoveBox(w, 0, &paso, 1.0f, 0.0f, &nx, NULL);
+        if (blk & GTL_BLOCK_X) break;
+        x = nx;
+    }
+    CHECK(x == 152.0f);                  /* caja 8 px toca el muro en x=160 */
+    CHECK(blk == GTL_BLOCK_X);
+    /* bloqueo en Y contra el suelo (fila 10 = py 160), X libre */
+    b.x = 148.0f; b.y = 152.0f;
+    blk = GTL_MoveBox(w, 0, &b, 1.0f, 8.0f, &nx, &ny);
+    CHECK(blk == GTL_BLOCK_Y && nx == 149.0f && ny == 152.0f);
+    /* diagonal contra esquina: ambos ejes bloqueados */
+    b.x = 152.0f; b.y = 152.0f;
+    blk = GTL_MoveBox(w, 0, &b, 8.0f, 8.0f, &nx, &ny);
+    CHECK(blk == (GTL_BLOCK_X | GTL_BLOCK_Y) && nx == 152.0f && ny == 152.0f);
+    /* OneWayRect detecta la plataforma; aire, no */
+    GTLRect pl = { 80.0f, 80.0f, 16.0f, 8.0f };
+    CHECK(GTL_OneWayRect(w, 0, &pl));
+    GTLRect no = { 0.0f, 0.0f, 8.0f, 8.0f };
+    CHECK(!GTL_OneWayRect(w, 0, &no));
+    /* defensiva */
+    CHECK(GTL_MoveBox(NULL, 0, &b, 1.0f, 0.0f, &nx, &ny) == 0);
+    CHECK(GTL_MoveBox(w, 9, &b, 1.0f, 0.0f, &nx, &ny) == 0);
+    GTL_Free(w);
+}
+
 static void test_stats_defensiva(void)
 {
     CHECK(GTL_New(NULL) == NULL);
@@ -336,6 +394,7 @@ int main(void)
     test_autotile();
     test_regiones_sucias();
     test_determinismo();
+    test_movebox();
     test_stats_defensiva();
 
     printf("gtiles oráculo: %d checks, %d fallos\n", checks, fails);

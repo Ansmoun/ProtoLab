@@ -95,6 +95,20 @@ bool GTL_SolidRect(GTLWorld* w, uint8_t layer, const GTLRect* r);
 int  GTL_QuerySolids(GTLWorld* w, uint8_t layer, const GTLRect* r,
                      GTLRect* out, int max);
 
+/* ¿algún tile ONE-WAY solapa este rect del MUNDO (píxeles)?              */
+bool GTL_OneWayRect(GTLWorld* w, uint8_t layer, const GTLRect* r);
+
+/* Movimiento de caja con resolución POR EJES (v0.2), determinista:
+ * primero X y luego Y (orden fijo); un eje bloqueado conserva su
+ * posición y se marca en el retorno (GTL_BLOCK_X / GTL_BLOCK_Y). NO
+ * recorta al mapa: fuera de mapa no hay sólidos (lo decide el host).
+ * one-way NO bloquea aquí (es aterrizaje, lo decide el host).
+ * Posición final sin penetrar en *outX/*outY (si no son NULL).           */
+#define GTL_BLOCK_X 1
+#define GTL_BLOCK_Y 2
+uint8_t GTL_MoveBox(GTLWorld* w, uint8_t layer, const GTLRect* r,
+                    float dx, float dy, float* outX, float* outY);
+
 /* ------------------------------------------------------------- render */
 
 typedef struct GTLQuad {
