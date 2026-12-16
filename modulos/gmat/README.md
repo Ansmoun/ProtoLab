@@ -28,12 +28,28 @@ es DATO del material.
 decal con offset +2 que CRUZA clases (semántica de escala de DOOM-3).
 Orden observado: opacos por secuencia → translúcidos back-to-front.
 
+## Demo visual (protocolo de madurez autónoma)
+
+`make glshot` — pinta con raylib los draws EN EL ORDEN que emite la cola:
+opacos front-to-back (la caja naranja pinta sobre el muro), translúcidos
+lejos→cerca (el centro donde se solapan rojo/verde/azul SOLO sale azul-
+encima si el sort es correcto; el oráculo de píxeles tiene la trampa del
+orden invertido) y el next_pass (marco blanco) inmediatamente tras su
+base. Captura verificada con `tests/pixel_oracle.py` (4/4, stdlib pura).
+
+## Presupuesto de rendimiento (medido, reproducible)
+
+`make bench` — radix sort de 4096 ítems ×200 iter: **mediana ~115 µs**
+(min 111, max ~500 con ruido del sandbox), cero malloc en el lazo. El
+sort completo cabe ~140× en el presupuesto de frame de 60 fps (16.6 ms).
+
 ## Estado
 
 - Oráculo 28/0 en verde (también bajo ASan/UBSan) + golden espejo del
   orden de dibujo (`tests/golden/gmat_trace.golden`).
-- Pendiente v0.2: next_pass encadenable (G2), hot-reload vía gevent
-  (P-03), tabla de pares (entidad,luz) de T5 en rlight.
+- Demo visual autónoma: `make glshot` (oráculo de píxeles 4/4).
+- Pendiente: hot-reload vía gevent (P-03), tabla de pares
+  (entidad,luz) de T5 en rlight.
 
 ## Next pass (v0.2, Godot G2 como concepto)
 

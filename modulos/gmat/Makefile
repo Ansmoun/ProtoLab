@@ -28,6 +28,32 @@ $(BUILD)/demo_gmat_r2: demo/demo_gmat_r2.c src/gmat_core.c src/gmat.h | $(BUILD)
 r2: $(BUILD)/demo_gmat_r2
 	$(BUILD)/demo_gmat_r2
 
+$(BUILD)/bench_sort: tests/bench_sort.c src/gmat_core.c src/gmat.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gmat_core.c -o $@
+
+bench: $(BUILD)/bench_sort
+	$(BUILD)/bench_sort
+
+# demo visual autónoma con oráculo de píxeles (protocolo de madurez)
+RAYLIB_HOME ?= /workspace/raylib-src-6
+ifeq ($(strip $(X11ROOT)),)
+RL_LIBS ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread
+else ifeq ($(wildcard $(X11ROOT)/usr/lib/x86_64-linux-gnu),)
+RL_LIBS ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread
+else
+RL_LIBS ?= -L$(X11ROOT)/usr/lib/x86_64-linux-gnu \
+           -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread
+endif
+
+$(BUILD)/demo_gmat_visual: demo/demo_gmat_visual.c src/gmat_core.c src/gmat.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -I$(RAYLIB_HOME)/src $< src/gmat_core.c -o $@ \
+		-L$(RAYLIB_HOME)/src -lraylib $(RL_LIBS)
+
+glshot: $(BUILD)/demo_gmat_visual
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
+		$(BUILD)/demo_gmat_visual --shot glshot.png
+	python3 tests/pixel_oracle.py glshot.png
+
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gmat.c src/gmat_core.c -o $(BUILD)/test_gmat_asan
@@ -42,4 +68,4 @@ asan: | $(BUILD)
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all test demo r2 asan clean
+.PHONY: all test demo r2 bench glshot asan clean

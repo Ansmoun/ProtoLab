@@ -107,3 +107,27 @@ limpio, oráculo 28/28 intacto.
   y nextpass 25/0 intactas.
 - Base: gmat v0.2.0 de BRAVO (c59fe18, vibe/m2-5-a2-remap); rama de ALFA
   vibe/m3-2-gmat-r2-6cfb1a, mergeable por COORD.
+
+## Demo visual autónoma + presupuesto (BRAVO, 2026-12-17)
+
+Protocolo de madurez autónoma aplicado a gmat:
+
+- `demo/demo_gmat_visual.c` + `make glshot`: la escena se pinta recorriendo
+  la COLA ordenada (el orden de las llamadas de dibujo ES el orden que
+  gmat emitió). La captura se verifica con `tests/pixel_oracle.py`: 4/4 —
+  (1) opacos front-to-back (muro d=0.1, caja d=0.5: la caja pinta encima),
+  (2) translúcidos lejos→cerca con trampa anti-inverso (el centro de los
+  tres solapados sale azul-encima; con el orden invertido saldría rojizo y
+  el oráculo lo marca), (3) next_pass: el marco blanco se dibuja
+  inmediatamente tras su base sin ocupar cola. El demo además afirma el
+  orden emitido id a id y sale != 0 si el sort se rompe.
+- Hallazgo del propio demo (doc corregida): los OPACOS salen
+  front-to-back por PROFUNDIDAD (depth directa ascendente, seq como
+  desempate), no por secuencia de envío — coherente con la sonda R2; el
+  README no lo decía así.
+- `make bench` (`tests/bench_sort.c`): radix 4096 ítems ×200 → mediana
+  ~115 µs, cero malloc (bajo ASan ~800 µs, sobrecoste esperado del
+  sanitizador). Documentado en README.
+- Suite intacta: 28/0 + 25/0 + r2 17/0, ASan/UBSan limpio.
+
+Estado: CANDIDATO (a la espera del COORD) con demo autónoma verificable.

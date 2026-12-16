@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+# pixel_oracle.py — oráculo de píxeles para la demo visual de gmat
+# (protocolo de madurez autónoma). La captura debe probar el sort key:
+# opacos por secuencia, translúcidos lejos→cerca, next_pass inmediato.
+#
+# Uso: python3 tests/pixel_oracle.py <captura.png>
+import sys
+import zlib
+import struct
+
+
+def decode(path):
+    data = open(path, 'rb').read()
+    if data[:8] != b'\x89PNG\r\n\x1a\n':
+        raise SystemExit('FALLO: %s no es un PNG' % path)
+    pos, idat, w, h, ctype = 8, b'', None, None, None
+    while pos < len(data):
+        ln = struct.unpack('>I', data[pos:pos+4])[0]
+        typ = data[pos+4:pos+8]
+        chunk = data[pos+8:pos+8+ln]
+        pos += 12 + ln
+        if typ == b'IHDR':
+            w, h, _, ctype = struct.unpack('>IIBB', chunk[:10])
+        elif typ == b'IDAT':
+            idat += chunk
+        elif typ == b'IEND':
+            break
+    raw = zlib.decompress(idat)
+    ch = 4 if ctype == 6 else 3
+    stride = w * ch
+    out = bytearray()
+    prev = bytearray(stride)
+    p = 0
+    for y in range(h):
+        f = raw[p]; p += 1
+        line = bytearray(raw[p:p+stride]); p += stride
+        if f == 1:
+            for i in range(ch, stride):
+                line[i] = (line[i] + line[i-ch]) & 255
+        elif f == 2:
+            for i in range(stride):
+                line[i] = (line[i] + prev[i]) & 255
+        elif f == 3:
+            for i in range(stride):
+                a = line[i-ch] if i >= ch else 0
+                line[i] = (line[i] + ((a + prev[i]) >> 1)) & 255
+        elif f == 4:
+            for i in range(stride):
+                a = line[i-ch] if i >= ch else 0
+                b = prev[i]
+                c = prev[i-ch] if i >= ch else 0
+                pp = a + b - c
+                pa, pb, pc = abs(pp-a), abs(pp-b), abs(pp-c)
+                pr = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
+                line[i] = (line[i] + pr) & 255
+        out += line
+        prev = line
+    return w, h, ch, out
+
+
+def px_at(w, h, ch, px, x, y):
+    o = (y * w + x) * ch
+    return px[o], px[o+1], px[o+2]
+
+
+def near(c, ref, tol=3):
+    return all(abs(a - b) <= tol for a, b in zip(c, ref))
+
+
+def blend(under, over, a):
+    return tuple(round(u * (1 - a) + o * a) for u, o in zip(under, over))
+
+
+def main():
+    if len(sys.argv) < 2:
+        raise SystemExit('uso: pixel_oracle.py <captura.png>')
+    w, h, ch, px = decode(sys.argv[1])
+
+    # colores de demo/demo_gmat_visual.c
+    cMuro = (60, 60, 70)
+    cCaja = (230, 120, 30)
+    # blend esperado en el centro, lejos→cerca con alpha 0.5:
+    # muro → +rojo → +verde → +azul
+    centro = blend(blend(blend(cMuro, (200, 40, 40), 0.5), (40, 200, 40), 0.5),
+                   (40, 40, 200), 0.5)
+    # si el orden fuera cercano→lejano (bug del sort), saldría rojizo
+    centro_mal = blend(blend(blend(cMuro, (40, 40, 200), 0.5), (40, 200, 40), 0.5),
+                       (200, 40, 40), 0.5)
+
+    checks = [
+        ('muro de fondo (esquina)', px_at(w, h, ch, px, 460, 20), cMuro, 3),
+        ('caja opaca sobre muro', px_at(w, h, ch, px, 80, 130), cCaja, 3),
+        ('centro: translúcidos lejos→cerca', px_at(w, h, ch, px, 240, 135), centro, 3),
+        ('next_pass: marco blanco', px_at(w, h, ch, px, 240, 63), (255, 255, 255), 6),
+    ]
+    fails = 0
+    for name, got, ref, tol in checks:
+        ok = near(got, ref, tol)
+        print('%-32s px=%s esperado=%s %s' % (name, got, ref, 'PASS' if ok else 'FALLO'))
+        fails += 0 if ok else 1
+
+    cen = px_at(w, h, ch, px, 240, 135)
+    if near(cen, centro_mal, 3):
+        print('FALLO: el centro coincide con el orden INVERTIDO (cerca→lejos)')
+        fails += 1
+
+    if fails:
+        print('gmat pixel oracle: %d FALLOS' % fails)
+        raise SystemExit(1)
+    print('PIXEL_ORACLE_OK: la captura muestra el orden de la cola de gmat')
+
+
+if __name__ == '__main__':
+    main()
