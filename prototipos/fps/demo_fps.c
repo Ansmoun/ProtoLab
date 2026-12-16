@@ -66,6 +66,7 @@ typedef struct {
     float     flash_ttl;           /* B-F37: destello de pantalla por explosión */
     float     bot_paso_t[4];       /* B-F44: cadencia de pisadas de bots */
     float     bot_prev_x[4], bot_prev_z[4];
+    bool      pausa;               /* B-F51: pausa con P */
     float     hitmark;             /* ttl del hitmarker (B-F12) */
     bool      hitkill;             /* el golpe mato */
     float     dmg_dir;             /* angulo relativo del ultimo dano (B-F12) */
@@ -367,6 +368,12 @@ static void fps_load(GMotor *m, void *ud) {
 static void fps_update(GMotor *m, double dt, void *ud) {
     (void)m; (void)ud;
     Juego *j = &g_j;
+    /* B-F51: pausa con P — congela la simulación */
+    if (IsKeyPressed(KEY_P)) j->pausa = !j->pausa;
+    if (j->pausa) {
+        memset(&j->input, 0, sizeof j->input);
+        return;
+    }
     j->input.move_x = (GI_Down("derecha") ? 1.0f : 0.0f) -
                       (GI_Down("izquierda") ? 1.0f : 0.0f);
     j->input.move_z = (GI_Down("adelante") ? 1.0f : 0.0f) -
@@ -921,6 +928,8 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     Color hud = (Color){ 200, 220, 210, 255 };
     int ww = GetScreenWidth(), wh = GetScreenHeight();
 
+    if (j->pausa)
+        hud_text("PAUSA", ww / 2 - 50, wh / 2 - 120, 24, hud);
     /* B-F37: destello blanco de la explosión */
     if (j->flash_ttl > 0.0f) {
         Color fl = { 255, 245, 220,

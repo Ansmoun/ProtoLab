@@ -730,3 +730,14 @@ balística no cambia.
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 sway activo con FPS_ARMA=s + FPS_ADS (yaw_sway=−0.00064 en f30, función
 del tiempo).
+
+## 2026-12-16 — B-F51 v0.1.0 (pausa con P)
+
+**Qué:** `IsKeyPressed(KEY_P)` alterna `juego.pausa`; pausado, `fps_update`
+pone input a cero y retorna antes de simular (ronda, bots y efectos
+congelados) y el render muestra banner "PAUSA" centrado.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+con pausa inyectada en f30, `ronda_t` clavado en 0.500 y sin avance de
+simulación en frames siguientes.
