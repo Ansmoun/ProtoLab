@@ -1,0 +1,52 @@
+# ESTADO.md — gscript (módulo 30, P-04, M3-6, ALFA)
+
+## Versión: v0.1.0 — capa fina sandbox + criterio S3 (bug corregido sin recompilar) en verde
+
+### Base (heredada, NO re-trabajada)
+LuaJIT 2.1 vendored (MIT, P-04, U69): demo de adopción `demo_lua` 7/7
+intacta (único fix: warning preexistente -Wbool-compare en la línea 96,
+semántica idéntica verificada con el mismo 7/7).
+
+### Unidad cerrada
+
+**U1 — capa fina de scripting (M3-6, S3).** `src/gscript.h` +
+`src/gscript_core.c`:
+- Sandbox por estado (`GSCR_New`): solo base/string/table/math; io/os/
+  package/jit/debug ausentes; dofile/loadfile/require/load = nil;
+  math.random nil (RNG inyectado por el motor, determinismo); print con
+  hook al host.
+- `GSCR_RegisterFn`/`GSCR_Table`: API C del motor expuesta a Lua.
+- `GSCR_DoString`/`GSCR_DoFile`/`GSCR_Call`: todo con pcall +
+  `luaL_traceback` (funciona sin abrir la librería debug); error
+  capturado con mensaje y estado RECUPERABLE (verificado tras cada
+  error del oráculo).
+- `GSCR_GetNumber`, `GSCR_Lua` (escape hatch documentado).
+- Cero malloc por frame de juego: el host decide la política; el módulo
+  solo usa calloc en el New del estado (uno por escena).
+
+**U2 — oráculo 36/0.** `tests/test_gscript.c`: sandbox (6 checks de
+superficies prohibidas), librerías seguras presentes, API C, print,
+errores de sintaxis/ejecución con traceback, GSCR_Call (args, múltiples
+rets, función ausente, error recuperable), DoFile + hot-reload en vivo
+(v1→v2 sobre el mismo estado), fichero inexistente/roto, determinismo ×2
+(hash de tabla idéntico). ASan+UBSan limpio.
+
+**U3 — criterio S3: BUG CORREGIDO SIN RECOMPILAR.**
+`demo/demo_gscript_hotfix.c`: torreta vs objetivo determinista (círculo
+r=5). behavior.lua v1 con eje Y invertido → **0 aciertos** (síntoma
+medible). A mitad de partida el HOST edita el fichero EN VIVO (escribe
+v2 con el signo corregido) y re-ejecuta `GSCR_DoFile` sobre el MISMO
+estado y el MISMO binario → **15/15 aciertos**. A/B sin hotfix = 0
+aciertos (el hotfix es la causa); traza completa de 240 ticks ×2
+**IDÉNTICA byte a byte** (memcmp). HOTFIX_SIN_RECOMPILAR: OK.
+
+### Horas (contador real)
+- Cierre de la unidad en el acuse de ESTADO-LAB del cuartel (minutos
+  desde epoch de /tmp/jornada_inicio).
+
+### Pendiente (v0.2)
+- Bindings reales de gworld/gassets/ginput/gsave (hoy la demo usa una
+  API mínima propia `torreta.set_aim`).
+- Save/load del estado de scripts vía gsave (serialización controlada).
+- Time-slice por frame (presupuesto de instrucciones) si el COORD lo
+  pide (JIT medido: 10M iteraciones en 0.036 s, margen sobrado).

@@ -33,3 +33,27 @@ con su Makefile y el resultado queda SOLO en `build/` — el vendor queda limpio
    regla de estilo: sin os.clock/ni random global del script — RNG inyectado
    por el motor (el RNG determinista de ProtoLab).
 3. Save/load del estado de scripts vía gsave (serialización controlada).
+
+## Capa fina v0.1.0 (M3-6, S3)
+
+`src/gscript.h` + `src/gscript_core.c`: cada estado `GSCR_New` es un
+SANDBOX — solo base/string/table/math; io/os/package/jit/debug ausentes;
+dofile/loadfile/require/load = nil (el script no carga código por su
+cuenta); math.random nil (el RNG lo inyecta el motor, determinismo);
+print redirigido al host vía hook. Toda ejecución (DoString/DoFile/Call)
+va con pcall + traceback: error capturado con mensaje y estado
+RECUPERABLE. `GSCR_Table` expone la API C del motor (patrón luaL_Reg).
+
+### Criterio S3 verificado: BUG CORREGIDO SIN RECOMPILAR
+`make demo` (demo_gscript_hotfix): torreta headless; behavior.lua v1
+tiene el eje Y invertido → 0 aciertos (síntoma medible); el host edita
+el fichero EN VIVO y re-ejecuta GSCR_DoFile sobre el MISMO estado y el
+MISMO binario → 15/15 aciertos. A/B sin hotfix = 0 (el hotfix es la
+causa); traza completa ×2 IDÉNTICA (memcmp).
+
+### Oráculo
+`make test` — 36 checks: sandbox, API C, print, errores (sintaxis,
+ejecución, traceback), GSCR_Call (args/rets/ausente), DoFile +
+hot-reload en vivo (v1→v2), fichero inexistente/roto, determinismo ×2.
+`make asan` — test y demo limpios (ASan+UBSan). 0 warnings (-Wall
+-Wextra; limpio también el preexistente de demo_lua.c).
