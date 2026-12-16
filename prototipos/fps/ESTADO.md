@@ -137,3 +137,5 @@ checks (los números por etapa de abajo son instantáneas históricas).
   la línea de coste del reloj real).
 - Soak ASan+UBSan: DM a 40 bajas con 8 bots HARD, 900 s simulados
   (241.7 s reales de partida, termina) — sin leaks ni errores.
+- Tests de propiedad: simetría de LOS (200 pares × 4 mapas — halló y
+  corrigió un bug del DDA) y rutas A* con longitud >= Manhattan.
