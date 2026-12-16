@@ -101,3 +101,17 @@
 - O-F4: Arms Race / Gun Game y Demolición (bomba plantar/desactivar).
 - O-F6: tabla de balance TTK por arma y calibración de dificultades.
 - Capa visual 3D sobre gmotor/representa3d cuando haya stack gráfico.
+
+## Respaldo 3 — robustez y verificación cruzada (HECHAS)
+
+- Invariantes por tick en una partida completa: nadie dentro de muros
+  (jugador ni bots), hp en rango [0,100] (test_invariantes).
+- Determinismo ×2 sobre lote: 3 semillas × 3 modos (test_determinismo_lote)
+  y capacidad máxima: 8 bots (FP_BOTS_MAX), partida a 12 termina,
+  determinista, el 9.º bot se rechaza (test_capacidad).
+- Conectividad de los 4 mapas: BFS 4-dir desde una celda libre; toda
+  celda libre alcanzable (test_conectividad) — ningún spawn/bolsa muerta.
+- IA vs IA: 2 bots solos resuelven la partida sin jugador activo
+  (test_bots_solo); las personalidades producen trayectorias distintas
+  con el mismo seed (test_personalidades_divergen).
+- Total del oráculo: `make oracle` (test + demo + asan) verde.
