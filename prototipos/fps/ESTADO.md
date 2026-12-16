@@ -1027,3 +1027,12 @@ placa oscura 1.4×1.4 en el suelo (TTL 10 s, se apaga en los últimos
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 quemadura creada en f114 en (−1.2,−13.6), el punto de la explosión.
+
+## 2026-12-16 — B-F81 v0.1.0 (determinismo re-verificado)
+
+**Qué:** tres carreras consecutivas del oráculo producen salida
+byte-idéntica (md5 51bbac40… ×3) — el núcleo sigue siendo determinista
+tras 30 unidades de demo.
+
+**Oráculo:** 84 checks VERDE + golden intacto × 3 carreras idénticas +
+0 warnings + ASan/UBSan limpio.
