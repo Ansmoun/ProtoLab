@@ -42,7 +42,8 @@ static Model g_model_rifle;
 static Model g_ak_w;          /* mallas de trabajo: vértices en espacio-mundo */
 static bool  g_model_ok = false;
 static bool  g_audio_ok = false;
-static Sound g_snd_disparo, g_snd_recarga, g_snd_explosion, g_snd_paso;
+static Sound g_snd_disparo, g_snd_recarga, g_snd_explosion, g_snd_paso,
+             g_snd_hit;
 
 typedef struct {
     FpsMap   map;
@@ -160,6 +161,8 @@ static Wave snd_wave(int ms, int tipo) {
             float e1 = expf(-fmaxf(t - 0.030f, 0.0f) * 90.0f) * (t >= 0.030f ? 1.0f : 0.0f);
             float e2 = expf(-fmaxf(t - 0.100f, 0.0f) * 90.0f) * (t >= 0.100f ? 1.0f : 0.0f);
             out = (e1 + e2) * v * 0.4f;
+        } else if (tipo == 4) {   /* tick de hit: seno agudo muy corto */
+            out = sinf(6.2831853f * 1150.0f * t) * expf(-t * 140.0f) * 0.5f;
         } else if (tipo == 3) {   /* paso: golpecito grave corto */
             float g = 0.0f;
             for (int k = (i > 8 ? -8 : -i); k <= 0; k++) g += (float)ruido[i + k];
@@ -191,11 +194,14 @@ static void snd_init(void) {
     if (!IsAudioDeviceReady()) return;
     Wave wd = snd_wave(120, 0), wr = snd_wave(180, 1), we = snd_wave(600, 2);
     Wave wp = snd_wave(60, 3);
+    Wave wh = snd_wave(30, 4);
     g_snd_disparo = LoadSoundFromWave(wd);
     g_snd_recarga = LoadSoundFromWave(wr);
     g_snd_explosion = LoadSoundFromWave(we);
     g_snd_paso = LoadSoundFromWave(wp);
+    g_snd_hit = LoadSoundFromWave(wh);
     UnloadWave(wd); UnloadWave(wr); UnloadWave(we); UnloadWave(wp);
+    UnloadWave(wh);
     g_audio_ok = true;
 }
 
@@ -370,6 +376,8 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     if (ev.blanco) {
         j->hitmark = 0.15f;
         j->hitkill = ev.blanco_id >= 0 && !j->rango.targets[ev.blanco_id].vivo;
+        SetSoundVolume(g_snd_hit, j->hitkill ? 1.0f : 0.6f);
+        snd_play(g_snd_hit);
     }
     {
         static int prev_vida_bots = -1;
@@ -776,7 +784,7 @@ int main(void) {
     if (shotFrames && frame == shotFrames) TakeScreenshot(shotPath);
 
     if (g_audio_ok) {
-        UnloadSound(g_snd_paso);
+        UnloadSound(g_snd_paso); UnloadSound(g_snd_hit);
     UnloadSound(g_snd_disparo); UnloadSound(g_snd_recarga);
         UnloadSound(g_snd_explosion);
         CloseAudioDevice();

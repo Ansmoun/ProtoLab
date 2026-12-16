@@ -391,3 +391,14 @@ los campos del kill feed en el load.
 **Oráculo:** 81 checks VERDE (capa demo) + golden intacto + ASan/UBSan
 limpio + 0 warnings. Smoke: captura FPS_SHOT OK y demo normal 8 s sin
 crash sin dispositivo de audio.
+
+## 2026-12-16 — B-F19 v0.1.0 (tick de confirmación de impacto)
+
+**Qué:** quinto sonido sintetizado (tipo 4: seno de 1150 Hz con decaimiento
+exp(−140t), 30 ms) que suena al acertar cualquier blanco, con volumen 1.0
+si el golpe fue kill y 0.6 si solo hirió. Refuerza el hitmarker de B-F12
+con feedback auditivo. Misma política de degradación que B-F10/B-F18.
+
+**Oráculo:** 81 checks VERDE (capa demo) + golden intacto + ASan/UBSan
+limpio + 0 warnings. Smoke: captura FPS_SHOT OK y demo normal 8 s sin
+crash sin dispositivo de audio.
