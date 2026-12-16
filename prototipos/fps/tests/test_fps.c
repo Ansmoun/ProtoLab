@@ -661,6 +661,46 @@ static void test_eventos_demo(void) {
     CHECK(roundEnds >= 1);
 }
 
+static void test_bots_solo(void) {
+    /* IA vs IA: dos bots solos resuelven la partida sin disparos del
+       jugador (el jugador no dispara ni se mueve) */
+    FP_Sim s;
+    FP_SimSetup(&s, 1415u, FP_MODE_DM, 3);
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 16, 12), &cfg, 100, 1);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 20, 12), &cfg, 100, 2);
+    s.bots[0].yaw = 3.14159265f;
+    s.bots[1].yaw = 3.14159265f;
+    s.playerPos = FP_MapCellCenter(&s.map, 2, 2);
+    FP_Input in = {0}; /* jugador pasivo */
+    for (int t = 0; t < 60 * 300 && !s.matchDone; t++)
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+    CHECK(s.matchDone);
+    CHECK(s.playerScore == 0);
+    CHECK(s.bots[0].score + s.bots[1].score >= 3);
+}
+
+static void test_personalidades_divergen(void) {
+    /* dos bots con distinta personalidad, mismo seed: las trayectorias
+       difieren (la personalidad cambia el comportamiento, no es cosmética) */
+    uint32_t h[2];
+    for (int v = 0; v < 2; v++) {
+        FP_Sim s;
+        FP_SimSetup(&s, 1516u, FP_MODE_DM, 0);
+        FP_BotCfg cfg;
+        FP_BotCfgPersonality(&cfg, FP_DIFF_NORMAL, v);
+        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 16, 12), &cfg, 100, 1);
+        s.bots[0].yaw = 3.14159265f;
+        s.playerPos = FP_MapCellCenter(&s.map, 2, 2);
+        FP_Input in = {0};
+        for (int t = 0; t < 60 * 20; t++)
+            FP_SimTick(&s, 1.0f / 60.0f, &in);
+        h[v] = FP_SimHash(&s);
+    }
+    CHECK(h[0] != h[1]);
+}
+
 static void test_marcador(void) {
     /* el summary refleja exactamente el estado al terminar */
     FP_Sim s;
@@ -745,6 +785,8 @@ int main(void) {
     test_matriz_modos_mapas();
     test_pasos();
     test_silencio();
+    test_bots_solo();
+    test_personalidades_divergen();
     test_eventos();
     test_eventos_demo();
     test_deathcam_spawn();
