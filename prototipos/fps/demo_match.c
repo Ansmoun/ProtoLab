@@ -4,8 +4,10 @@
  * TDM: jugador + 1 aliado vs 2 rivales, límite 10 bajas por equipo.
  * Ambas partidas deben terminar (matchDone) con marcador coherente y
  * determinismo ×2 (hash del estado final idéntico). */
+#define _POSIX_C_SOURCE 199309L
 #include <math.h>
 #include <string.h>
+#include <time.h>
 #include <stdio.h>
 
 #include "fps_core.h"
@@ -87,8 +89,36 @@ static MatchOut run_match(FP_Mode mode, int limit, uint32_t seed, int trace) {
     return o;
 }
 
+/* sonda de rendimiento (lado host): ms de host por segundo simulado */
+static double perf_probe(void) {
+    struct timespec t0, t1;
+    clock_gettime(CLOCK_MONOTONIC, &t0);
+    FP_Sim s;
+    FP_SimSetup(&s, 1u, FP_MODE_DM, 0);
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    for (int i = 0; i < 6; i++)
+        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 4 + i * 3, 4 + i * 3), &cfg,
+                     100, 1 + i);
+    s.playerPos = FP_MapCellCenter(&s.map, 4, 4);
+    FP_Input in = {0};
+    in.fire = true;
+    for (int t = 0; t < 60 * 60; t++) {
+        in.turn = 0.01f;
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+    }
+    clock_gettime(CLOCK_MONOTONIC, &t1);
+    double ms = (double)(t1.tv_sec - t0.tv_sec) * 1000.0
+        + (double)(t1.tv_nsec - t0.tv_nsec) / 1e6;
+    return ms / 1000.0;
+}
+
 int main(void) {
     int fail = 0;
+    printf("=== Rendimiento (1 jugador + 6 bots) ===\n");
+    double cost = perf_probe();
+    printf("coste: %.3f ms de host por segundo simulado (x%.0f de margen)\n",
+           cost, 16.7 / cost);
     printf("=== DM (límite 10) ===\n");
     MatchOut a = run_match(FP_MODE_DM, 10, 20261216u, 1);
     MatchOut b = run_match(FP_MODE_DM, 10, 20261216u, 0);
