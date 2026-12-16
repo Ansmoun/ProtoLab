@@ -4,6 +4,18 @@
 
 ### Unidades cerradas
 
+**U4 — M1-4 (G3): modo NOGAME — el motor arranca sin assets
+(v0.1.0, contrato intacto).** `demo/demo_gmotor --nogame`: sin load
+(callback opcional según contrato), sin .pak, demo interna de atract
+determinista (órbita por función del tick, hash FNV-1a acumulado).
+Cero aperturas de fichero MEDIDAS con `--wrap=fopen` en el enlace
+(ficheros=0). Salida final contra golden
+`tests/golden/gmotor_nogame.golden` (600 ticks, 599 updates por
+primer-dt-anulado, 600 draws, hash 066fb41d, determinista entre
+corridas). `make test` lo verifica; `make golden` lo regenera. Arreglo
+de paso: warning preexistente de `reloj` sin usar (dt ahora medido
+contra el reloj falsificado) — build con 0 warnings.
+
 **U1 — docs (dos mundos).** `docs/MOTOR.md`: fusión documentada ANTES
 de programar. Moderno: el bucle como especificación reemplazable
 (love.run es un closure; fichas L1/L8), paso fijo con acumulador e
