@@ -1,0 +1,14 @@
+FASE 1: fundar la colonia — 8 entidades con pos + 4 con IA
+live=8  spawned=8
+FASE 2: 3 frames de tick (fase think sobre la query de IA, fase move sobre pos)
+frame 1: piensan=4  pos[0]=(1,0) hp=100
+frame 2: piensan=4  pos[0]=(2,0) hp=100
+frame 3: piensan=4  pos[0]=(1,0) hp=100
+FASE 3: una plaga — mueren los tier 0; el handle viejo no resucita
+muere idx=0  viejo vivo=0
+muere idx=3  viejo vivo=0
+recién nacido reusa ranura 3 con gen 3 (padre muerto tenía gen 1)
+live=7  destroyed=2
+FASE 4: determinismo — dos mundos gemelos, memcmp
+mundos gemelos: IDÉNTICOS (memcmp)
+DEMO_OK

@@ -1,0 +1,222 @@
+/* gworld — núcleo (C99 puro, sin malloc tras Init, sin reloj del sistema) */
+#include "gworld.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define GW_GEN_SHIFT 16
+#define GW_GEN_MASK  0xFFFF0000u
+#define GW_IDX_MASK  0x0000FFFFu
+
+typedef struct {
+    uint16_t gen;        /* generación: sube en cada lápida */
+    uint16_t flags;      /* bit 0 = viva */
+} GWCell;
+
+typedef struct {
+    GWCompType def;
+    uint8_t   *slots;    /* slotSize * maxSlots (NULL si slotSize=0) */
+    uint8_t   *used;     /* 1 byte por slot */
+} GWType;
+
+static GWCell  *g_cells = NULL;
+static GWType  *g_types = NULL;
+static uint32_t g_maxEntities = 0;
+static uint32_t g_nTypes = 0;
+static uint32_t g_maxTypes = 0;
+static uint32_t g_nextFree = 0;      /* primer índice nunca asignado */
+static uint32_t *g_freeList = NULL;  /* pila de ranuras muertas (LIFO) */
+static uint32_t  g_freeN = 0;
+static GWStats  g_stats;
+static char     g_err[96];
+static bool     g_inited = false;
+
+static void set_err(const char *m) { snprintf(g_err, sizeof g_err, "%s", m); }
+
+static uint32_t idx_of(GWEntity e) { return e & GW_IDX_MASK; }
+static uint32_t gen_of(GWEntity e) { return (e & GW_GEN_MASK) >> GW_GEN_SHIFT; }
+
+static GWEntity mk_handle(uint32_t idx, uint32_t gen)
+{
+    return (GWEntity)((gen << GW_GEN_SHIFT) | idx);
+}
+
+int GW_Init(const GWConfig *cfg)
+{
+    if (g_inited || !cfg) return -1;
+    g_maxEntities = cfg->maxEntities ? cfg->maxEntities : 4096;
+    g_maxTypes = cfg->maxTypes ? cfg->maxTypes : 16;
+    g_cells = (GWCell *)calloc(g_maxEntities, sizeof(GWCell));
+    g_types = (GWType *)calloc(g_maxTypes, sizeof(GWType));
+    g_freeList = (uint32_t *)calloc(g_maxEntities, sizeof(uint32_t));
+    if (!g_cells || !g_types || !g_freeList) {
+        free(g_cells); free(g_types); free(g_freeList);
+        g_cells = NULL; g_types = NULL; g_freeList = NULL; return -1;
+    }
+    g_nTypes = 0; g_nextFree = 0; g_freeN = 0; g_err[0] = '\0';
+    memset(&g_stats, 0, sizeof g_stats);
+    g_inited = true;
+    return 0;
+}
+
+void GW_Shutdown(void)
+{
+    if (!g_inited) return;
+    for (uint32_t i = 0; i < g_nTypes; i++) { free(g_types[i].slots);
+                                              free(g_types[i].used); }
+    free(g_cells); free(g_types); free(g_freeList);
+    g_cells = NULL; g_types = NULL; g_freeList = NULL;
+    g_maxEntities = g_nTypes = g_maxTypes = g_freeN = 0;
+    g_inited = false;
+}
+
+int GW_RegisterType(const GWCompType *t)
+{
+    if (!g_inited) { set_err("no iniciado"); return GW_ERR_ARG; }
+    if (!t) { set_err("tipo nulo"); return GW_ERR_ARG; }
+    if (g_nTypes >= g_maxTypes) { set_err("techo de tipos agotado");
+                                  return GW_ERR_FULL; }
+    uint32_t maxSlots = t->maxSlots ? t->maxSlots : g_maxEntities;
+    GWType *ty = &g_types[g_nTypes];
+    memset(ty, 0, sizeof *ty);
+    ty->def = *t;
+    ty->def.maxSlots = maxSlots;
+    if (t->slotSize) {
+        ty->slots = (uint8_t *)calloc((size_t)maxSlots * t->slotSize, 1);
+        ty->used = (uint8_t *)calloc(maxSlots, 1);
+        if (!ty->slots || !ty->used) { free(ty->slots); free(ty->used);
+                                       ty->slots = NULL; ty->used = NULL;
+                                       set_err("sin memoria para slots");
+                                       return GW_ERR_FULL; }
+    } else {
+        ty->used = (uint8_t *)calloc(maxSlots, 1);
+        if (!ty->used) { set_err("sin memoria para flags");
+                         return GW_ERR_FULL; }
+    }
+    return (int)g_nTypes++;
+}
+
+GWEntity GW_Spawn(void)
+{
+    if (!g_inited) { set_err("no iniciado"); return 0; }
+    uint32_t idx;
+    if (g_freeN) idx = g_freeList[--g_freeN];      /* reuso LIFO determinista */
+    else if (g_nextFree < g_maxEntities) idx = g_nextFree++;
+    else { set_err("mundo lleno"); return 0; }
+    GWCell *c = &g_cells[idx];
+    c->gen++;               /* nueva generación en el reuso de la ranura */
+    c->flags = 1;
+    if (c->gen > g_stats.genMax) g_stats.genMax = c->gen;
+    g_stats.live++;
+    g_stats.spawnedTotal++;
+    return mk_handle(idx, c->gen);
+}
+
+int GW_Destroy(GWEntity e)
+{
+    if (!g_inited || e == 0) return GW_ERR_NOT_FOUND;
+    uint32_t idx = idx_of(e);
+    if (idx >= g_nextFree) return GW_ERR_NOT_FOUND;
+    GWCell *c = &g_cells[idx];
+    if (!c->flags || gen_of(e) != c->gen) return GW_ERR_NOT_FOUND;
+    /* lápida: gen sube AHORA — el handle viejo queda huérfano;
+       los componentes se consideran desmontados (used[idx] a 0) */
+    for (uint32_t t = 0; t < g_nTypes; t++) g_types[t].used[idx] = 0;
+    if (g_freeN < g_maxEntities) g_freeList[g_freeN++] = idx;
+    c->flags = 0;
+    c->gen = (uint16_t)((c->gen + 1) & 0xFFFF);
+    g_stats.live--;
+    g_stats.destroyedTotal++;
+    return GW_OK;
+}
+
+int GW_Alive(GWEntity e)
+{
+    if (!g_inited || e == 0) return 0;
+    uint32_t idx = idx_of(e);
+    if (idx >= g_nextFree) return 0;
+    const GWCell *c = &g_cells[idx];
+    return (c->flags && gen_of(e) == c->gen) ? 1 : 0;
+}
+
+uint32_t GW_Generation(GWEntity e) { return g_inited ? gen_of(e) : 0; }
+
+int GW_Attach(GWEntity e, int typeId, const void *data)
+{
+    if (!g_inited || e == 0) { set_err("handle malo"); return GW_ERR_NOT_FOUND; }
+    if (typeId < 0 || (uint32_t)typeId >= g_nTypes) { set_err("tipo no registrado");
+                                                      return GW_ERR_ARG; }
+    if (!GW_Alive(e)) { set_err("entidad muerta"); return GW_ERR_NOT_FOUND; }
+    GWType *ty = &g_types[typeId];
+    uint32_t idx = idx_of(e);
+    if (idx >= ty->def.maxSlots) { set_err("slot fuera de techo");
+                                   return GW_ERR_FULL; }
+    if (ty->used[idx]) { set_err("ya adjunto"); return GW_ERR_ARG; }
+    ty->used[idx] = 1;
+    if (ty->def.slotSize && data)
+        memcpy(ty->slots + (size_t)idx * ty->def.slotSize, data, ty->def.slotSize);
+    return GW_OK;
+}
+
+int GW_Detach(GWEntity e, int typeId)
+{
+    if (!g_inited || e == 0) return GW_ERR_NOT_FOUND;
+    if (typeId < 0 || (uint32_t)typeId >= g_nTypes) return GW_ERR_ARG;
+    GWType *ty = &g_types[typeId];
+    uint32_t idx = idx_of(e);
+    if (idx >= ty->def.maxSlots || !ty->used[idx] || !GW_Alive(e))
+        return GW_ERR_NOT_FOUND;
+    ty->used[idx] = 0;
+    return GW_OK;
+}
+
+void *GW_Get(GWEntity e, int typeId)
+{
+    if (!g_inited || e == 0) return NULL;
+    if (typeId < 0 || (uint32_t)typeId >= g_nTypes) return NULL;
+    GWType *ty = &g_types[typeId];
+    uint32_t idx = idx_of(e);
+    if (idx >= ty->def.maxSlots || !ty->used[idx] || !GW_Alive(e)) return NULL;
+    return ty->def.slotSize ? ty->slots + (size_t)idx * ty->def.slotSize : (void *)ty;
+}
+
+int GW_Has(GWEntity e, int typeId)
+{
+    if (!g_inited || e == 0) return GW_ERR_NOT_FOUND;
+    if (typeId < 0 || (uint32_t)typeId >= g_nTypes) return GW_ERR_ARG;
+    if (!GW_Alive(e)) return GW_ERR_NOT_FOUND;
+    GWType *ty = &g_types[typeId];
+    uint32_t idx = idx_of(e);
+    if (idx >= ty->def.maxSlots) return 0;
+    return ty->used[idx] ? 1 : 0;
+}
+
+GWEntity GW_QueryFirst(int typeId)
+{
+    if (!g_inited || typeId < 0 || (uint32_t)typeId >= g_nTypes) return 0;
+    const GWType *ty = &g_types[typeId];
+    for (uint32_t i = 0; i < g_nextFree; i++)
+        if (ty->used[i] && g_cells[i].flags) return mk_handle(i, g_cells[i].gen);
+    return 0;
+}
+
+GWEntity GW_QueryNext(int typeId, GWEntity prev)
+{
+    if (!g_inited || typeId < 0 || (uint32_t)typeId >= g_nTypes) return 0;
+    const GWType *ty = &g_types[typeId];
+    if (!prev) return 0;
+    for (uint32_t i = idx_of(prev) + 1; i < g_nextFree; i++)
+        if (ty->used[i] && g_cells[i].flags) return mk_handle(i, g_cells[i].gen);
+    return 0;
+}
+
+GWEntity GW_EntityAt(uint32_t index)
+{
+    if (!g_inited || index >= g_nextFree || !g_cells[index].flags) return 0;
+    return mk_handle(index, g_cells[index].gen);
+}
+
+const GWStats *GW_Stats(void) { return g_inited ? &g_stats : NULL; }
+
+const char *GW_GetError(void) { return g_err; }

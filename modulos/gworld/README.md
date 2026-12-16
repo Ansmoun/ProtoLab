@@ -1,0 +1,65 @@
+# gworld — módulo 27: Entidades, escena y ciclo de vida (P-01 v0.1)
+
+El dueño del mundo: tabla plana de entidades con ids generacionales
+(estilo edict de Quake/GoldSrc), composición por componentes en tablas
+planas por tipo, queries por tipo en orden de índice (determinista) y
+ciclo de vida con lápidas. C99 puro, cero malloc tras `Init`, cero
+reloj del sistema.
+
+## Uso mínimo
+
+```c
+#include "gworld.h"
+
+GWConfig cfg = { 0, 0 };        /* maxEntities (0=4096), maxTypes (0=16) */
+GW_Init(&cfg);
+int tPos = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos), .name = "pos" });
+
+GWEntity e = GW_Spawn();                       /* handle gen<<16|index */
+GW_Attach(e, tPos, &(Pos){ 10, 20, 100 });
+Pos *p = GW_Get(e, tPos);                      /* O(1), mutación in situ */
+
+GW_Destroy(e);                                 /* lápida: gen+1 */
+GW_Alive(handle_viejo) == GW_ALIVE_NO;         /* el viejo no resucita */
+
+for (GWEntity it = GW_QueryFirst(tPos); it; it = GW_QueryNext(tPos, it))
+    ...;                                       /* orden de índice, determinista */
+```
+
+## Contrato del motor
+
+- **Ids generacionales**: handle = (gen<<16)|index. Spawn reusa ranuras
+  muertas (pila LIFO determinista) subiendo la generación; un handle
+  viejo devuelve `GW_ALIVE_NO` / `GW_ERR_NOT_FOUND` para siempre.
+- **Componentes**: tipos registrados con tamaño y techo de slots;
+  attach/detach/get O(1); la lápida limpia los componentes de la
+  ranura. Tipos sin datos (slotSize=0) = flag puro.
+- **Queries por tipo**: iteración en orden de índice — determinista sin
+  schedule. Las espaciales las hacen gstream/gtiles (el mundo no
+  duplica culling).
+- **Tick por fases con orden fijo**: el consumidor llama en su orden
+  (input → think → física → render); el mundo garantiza iteración
+  determinista y que los muertos de la frame no piensan.
+
+## Verificación
+
+- Oráculo: `make test` — 49 checks (lápida generacional, no-resurrección,
+  componentes con datos/flags, limpieza en lápida, queries con muertos,
+  mundos gemelos memcmp, FULL/ARG/NOT_FOUND, defectos 4096/16).
+  ASAN+UBSAN limpio.
+- Golden: `make golden` — captura de la demo byte a byte.
+- Demo: `make demo` — 4 fases (colonia, tick por fases, plaga con
+  lápidas y reuso, gemelos memcmp).
+- Coste medido: tick completo (query+get+mutar 4096 entidades) =
+  0.0174 ms (contrato ≤ 0.05 ms).
+
+## Dependencias
+
+NINGUNA en el núcleo. Consumidores naturales: todos los módulos
+interactivos (se alimentan por API pública). Sin jerarquía de padres
+(eso es ganchos, 20), sin eventos (gevent) y sin física (gphys 8).
+
+## Documentación
+
+- `docs/MOTOR.md` — dos mundos (edict de Quake/GoldSrc ×
+  Godot/Unity/DOTS), fusión, descartes y coste declarado.

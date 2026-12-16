@@ -1,0 +1,168 @@
+/* gworld — oráculo: lápidas generacionales, componentes, queries, límites */
+#include "gworld.h"
+
+#include <stdio.h>
+#include <string.h>
+
+static int g_fail = 0, g_checks = 0;
+#define CHECK(cond, msg) do { g_checks++; \
+    if (!(cond)) { printf("  FAIL %s (línea %d)\n", msg, __LINE__); g_fail++; } \
+} while (0)
+
+typedef struct { int x, y, hp; } Pos;
+typedef struct { int tier; } IA;
+
+int main(void)
+{
+    printf("== gworld oráculo ==\n");
+
+    /* 1. spawn/destroy/alive + generaciones (lápida: el viejo no resucita) */
+    {
+        GWConfig cfg = { 0, 0 };
+        CHECK(GW_Init(&cfg) == 0, "init");
+        int tPos = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos),
+                                                  .name = "pos" });
+        CHECK(tPos == 0, "tipo pos = 0");
+        GWEntity e = GW_Spawn();
+        CHECK(e != 0, "spawn");
+        CHECK(GW_Alive(e) == 1, "vivo");
+        CHECK(GW_Generation(e) == 1, "primera generación = 1");
+        uint32_t idx = e & 0xFFFF;
+        CHECK(GW_Destroy(e) == GW_OK, "destroy");
+        CHECK(GW_Alive(e) == GW_ALIVE_NO, "viejo muerto");
+        GWEntity e2 = GW_Spawn();
+        CHECK((e2 & 0xFFFF) == idx, "reuso la ranura");
+        CHECK(GW_Generation(e2) == 3, "gen subió dos veces (spawn+lápida)");
+        CHECK(GW_Alive(e) == 0, "el handle viejo NO resucita");
+        CHECK(GW_Destroy(e) == GW_ERR_NOT_FOUND, "destroy de muerto");
+        CHECK(GW_Stats()->live == 1 && GW_Stats()->spawnedTotal == 2
+              && GW_Stats()->destroyedTotal == 1, "stats");
+        GW_Shutdown();
+    }
+
+    /* 2. componentes: attach/get/detach con datos; detach de muerto */
+    {
+        GWConfig cfg = { 0, 0 };
+        GW_Init(&cfg);
+        int tPos = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos), .name = "pos" });
+        int tIA  = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(IA),  .name = "ia" });
+        GWEntity e = GW_Spawn();
+        Pos p = { 3, 4, 100 };
+        CHECK(GW_Attach(e, tPos, &p) == GW_OK, "attach");
+        CHECK(GW_Attach(e, tPos, &p) == GW_ERR_ARG, "doble attach = ARG");
+        Pos *q = (Pos *)GW_Get(e, tPos);
+        CHECK(q && q->x == 3 && q->hp == 100, "get con datos");
+        q->hp = 42;
+        CHECK(((Pos *)GW_Get(e, tPos))->hp == 42, "mutación in situ");
+        CHECK(GW_Has(e, tIA) == 0, "sin IA");
+        CHECK(GW_Attach(e, tIA, &(IA){ 2 }) == GW_OK, "attach IA");
+        CHECK(GW_Detach(e, tIA) == GW_OK, "detach IA");
+        CHECK(GW_Get(e, tIA) == NULL, "get tras detach = NULL");
+        GW_Destroy(e);
+        CHECK(GW_Get(e, tPos) == NULL, "get de muerto = NULL");
+        GWEntity e2 = GW_Spawn();      /* misma ranura, nueva gen */
+        CHECK(GW_Has(e2, tPos) == 0, "componentes limpiados en la lápida");
+        GW_Shutdown();
+    }
+
+    /* 3. queries por tipo en orden de índice (determinista) */
+    {
+        GWConfig cfg = { 0, 0 };
+        GW_Init(&cfg);
+        int tPos = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos), .name = "pos" });
+        int tIA  = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(IA),  .name = "ia" });
+        GWEntity a = GW_Spawn(), b = GW_Spawn(), c = GW_Spawn();
+        GW_Attach(a, tPos, &(Pos){ 1, 0, 0 });
+        GW_Attach(c, tPos, &(Pos){ 2, 0, 0 });
+        GW_Attach(b, tIA,  &(IA){ 1 });
+        GWEntity it = GW_QueryFirst(tPos);
+        CHECK(it == a, "query primero = a");
+        it = GW_QueryNext(tPos, it);
+        CHECK(it == c, "query salta a b (sin pos)");
+        it = GW_QueryNext(tPos, it);
+        CHECK(it == 0, "fin de query");
+        GW_Destroy(b);               /* matar durante la vida no rompe la query de pos */
+        it = GW_QueryFirst(tIA);
+        CHECK(it == 0, "query tipo de muerto = vacía");
+        CHECK(GW_EntityAt(0) == a && GW_EntityAt(1) == 0, "entityAt filtra muertos");
+        (void)c;
+        GW_Shutdown();
+    }
+
+    /* 4. determinismo: dos mundos gemelos memcmp */
+    {
+        static char ca[2048], cb[2048];
+        memset(ca, 0, sizeof ca); memset(cb, 0, sizeof cb);
+        for (int w = 0; w < 2; w++) {
+            char *dst = w ? cb : ca;
+            size_t off = 0;
+            GWConfig cfg = { 64, 0 };
+            GW_Init(&cfg);
+            int tPos = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos), .name = "pos" });
+            for (int i = 0; i < 10; i++) {
+                GWEntity e = GW_Spawn();
+                GW_Attach(e, tPos, &(Pos){ i, i * 2, 100 - i });
+            }
+            GW_Destroy(GW_EntityAt(3));   /* lápida en medio */
+            GW_Destroy(GW_EntityAt(7));
+            GWEntity m = GW_Spawn();      /* reuso de ranura 3 */
+            GW_Attach(m, tPos, &(Pos){ 99, 0, 1 });
+            for (GWEntity e = GW_QueryFirst(tPos); e; e = GW_QueryNext(tPos, e)) {
+                Pos *p = (Pos *)GW_Get(e, tPos);
+                off += (size_t)snprintf(dst + off, 64, "%u %d %d %d\n",
+                                        GW_Generation(e), p->x, p->y, p->hp);
+            }
+            GW_Shutdown();
+        }
+        CHECK(memcmp(ca, cb, sizeof ca) == 0, "mundos gemelos idénticos (memcmp)");
+    }
+
+    /* 5. límites y errores */
+    {
+        GWConfig cfg = { 4, 2 };
+        GW_Init(&cfg);
+        CHECK(GW_RegisterType(NULL) == GW_ERR_ARG, "tipo nulo");
+        int tA = GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "flag" });
+        int tB = GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "flag2" });
+        CHECK(tA == 0 && tB == 1, "dos tipos");
+        CHECK(GW_RegisterType(&(GWCompType){ .slotSize = 0 }) == GW_ERR_FULL,
+              "tercer tipo = FULL (maxTypes=2)");
+        GWEntity e[5];
+        int i = 0;
+        for (; i < 4; i++) { e[i] = GW_Spawn(); CHECK(e[i] != 0, "spawn i"); }
+        CHECK(GW_Spawn() == 0, "quinto = mundo lleno");
+        CHECK(GW_Attach(e[0], tA, NULL) == GW_OK, "flag sin datos: attach NULL ok");
+        CHECK(GW_Get(e[0], tA) != NULL, "flag: get no NULL");
+        CHECK(GW_Attach(0, tA, NULL) == GW_ERR_NOT_FOUND, "attach handle 0");
+        CHECK(GW_Attach(e[0], 7, NULL) == GW_ERR_ARG, "attach tipo malo");
+        CHECK(GW_Has(e[0], 7) == GW_ERR_ARG, "has tipo malo");
+        CHECK(GW_EntityAt(999) == 0, "entityAt fuera de rango");
+        CHECK(GW_QueryFirst(5) == 0, "query tipo malo = 0");
+        GW_Shutdown();
+        CHECK(GW_Spawn() == 0, "spawn tras shutdown = 0");
+        CHECK(GW_Stats() == NULL, "stats tras shutdown = NULL");
+    }
+
+    /* 6. defectos: 4096 entidades, 16 tipos */
+    {
+        GWConfig cfg = { 0, 0 };
+        GW_Init(&cfg);
+        int last = -1;
+        for (int i = 0; i < 16; i++)
+            last = GW_RegisterType(&(GWCompType){ .slotSize = 0 });
+        CHECK(last == 15, "16 tipos por defecto");
+        CHECK(GW_RegisterType(&(GWCompType){ .slotSize = 0 }) == GW_ERR_FULL,
+              "17º tipo = FULL");
+        int n = 0;
+        GWEntity e = 0;
+        for (;;) { GWEntity x = GW_Spawn(); if (!x) break; e = x; n++; }
+        CHECK(n == 4096, "4096 entidades por defecto");
+        CHECK(GW_Stats()->live == 4096, "live=4096");
+        (void)e;
+        GW_Shutdown();
+    }
+
+    printf("== %d/%d checks %s ==\n", g_checks - g_fail, g_checks,
+           g_fail ? "FALLOS" : "ok");
+    return g_fail ? 1 : 0;
+}
