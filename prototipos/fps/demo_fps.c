@@ -61,6 +61,7 @@ typedef struct {
     float     vm_kick;             /* B-F24: retroceso visual del arma */
     float     dano_ttl;            /* B-F28: viñeta de daño recibido */
     float     cam_kick;            /* B-F30: punch de pitch al disparar */
+    float     flash_ttl;           /* B-F37: destello de pantalla por explosión */
     float     hitmark;             /* ttl del hitmarker (B-F12) */
     bool      hitkill;             /* el golpe mato */
     float     dmg_dir;             /* angulo relativo del ultimo dano (B-F12) */
@@ -260,6 +261,7 @@ static void fps_load(GMotor *m, void *ud) {
     g_j.vm_kick = 0.0f;
     g_j.dano_ttl = 0.0f;
     g_j.cam_kick = 0.0f;
+    g_j.flash_ttl = 0.0f;
     g_j.dmg_dir = 0.0f; g_j.dmg_ttl = 0.0f;
     g_j.bob_prev = 0.0f;
     g_j.ronda_t = 0.0f; g_j.ronda_ok = false; g_j.ronda_perdida = false;
@@ -445,6 +447,15 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         efecto_push(j, (Vector3){ j->granaderas.boom[0], j->granaderas.boom[1],
                                   j->granaderas.boom[2] }, false);
         snd_play(g_snd_explosion);
+        /* B-F37: explosión cerca destella la pantalla */
+        {
+            float dx = j->granaderas.boom[0] - j->player.x;
+            float dy = j->granaderas.boom[1] - (j->player.y + 1.6f);
+            float dz = j->granaderas.boom[2] - j->player.z;
+            if (dx * dx + dy * dy + dz * dz < 225.0f) {
+                j->flash_ttl = 0.25f;
+            }
+        }
         /* B-F21: la explosión alerta a los bots en el doble de radio de daño */
         for (int i = j->rango.n_estaticos; i < j->rango.count; i++) {
             const FpsTarget *t = &j->rango.targets[i];
@@ -478,6 +489,10 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         float rec = j->combat.armas[j->combat.actual].recargando;
         if (rec > 0.0f && prev_rec <= 0.0f) snd_play(g_snd_recarga);
         prev_rec = rec;
+    }
+    if (j->flash_ttl > 0.0f) {
+        j->flash_ttl -= (float)dt;
+        if (j->flash_ttl < 0.0f) j->flash_ttl = 0.0f;
     }
     /* B-F32: salto y aterrizaje suenan */
     {
@@ -785,6 +800,12 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     Color hud = (Color){ 200, 220, 210, 255 };
     int ww = GetScreenWidth(), wh = GetScreenHeight();
 
+    /* B-F37: destello blanco de la explosión */
+    if (j->flash_ttl > 0.0f) {
+        Color fl = { 255, 245, 220,
+                     (unsigned char)(200.0f * (j->flash_ttl / 0.25f)) };
+        hud_rect(0, 0, ww, wh, fl);
+    }
     /* B-F28: viñeta de daño (borde rojo al recibir) y vida baja (pulso) */
     {
         float a = j->dano_ttl > 0.0f ? 0.65f * (j->dano_ttl / 0.5f) : 0.0f;

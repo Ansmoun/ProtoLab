@@ -585,3 +585,14 @@ con el scope del sniper): estilo CS, el cuchillo apunta sin cruz.
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por captura FPS_SHOT f40: rifle = 56 px verdes de
 cruz en el centro; FPS_ARMA=cuchillo = 0 px.
+
+## 2026-12-16 — B-F37 v0.1.0 (destello de pantalla por explosión)
+
+**Qué:** si la granada explota a < 15 m del jugador, la pantalla destella
+blanco (alpha 200→0 en 0.25 s, `hud_rect` a pantalla completa).
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit): la
+granada del modo shot explota en f114 a dist²=849 (>225 → sin destello,
+umbral correcto); con ttl forzado por DBG, el brillo medio del centro pasa
+de 114.6 (f100) a 211.8 (f116).
