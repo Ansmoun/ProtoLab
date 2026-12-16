@@ -43,7 +43,7 @@ static Model g_ak_w;          /* mallas de trabajo: vértices en espacio-mundo *
 static bool  g_model_ok = false;
 static bool  g_audio_ok = false;
 static Sound g_snd_disparo, g_snd_recarga, g_snd_explosion, g_snd_paso,
-             g_snd_hit;
+             g_snd_hit, g_snd_cambio;
 
 typedef struct {
     FpsMap   map;
@@ -167,6 +167,11 @@ static Wave snd_wave(int ms, int tipo) {
             out = (e1 + e2) * v * 0.4f;
         } else if (tipo == 4) {   /* tick de hit: seno agudo muy corto */
             out = sinf(6.2831853f * 1150.0f * t) * expf(-t * 140.0f) * 0.5f;
+        } else if (tipo == 5) {   /* cambio de arma: clac metalico doble */
+            float e1 = expf(-fmaxf(t - 0.012f, 0.0f) * 160.0f) * (t >= 0.012f ? 1.0f : 0.0f);
+            float e2 = expf(-fmaxf(t - 0.055f, 0.0f) * 130.0f) * (t >= 0.055f ? 1.0f : 0.0f);
+            out = sinf(6.2831853f * 780.0f * t) * e1 * 0.35f
+                + sinf(6.2831853f * 520.0f * t) * e2 * 0.30f;
         } else if (tipo == 3) {   /* paso: golpecito grave corto */
             float g = 0.0f;
             for (int k = (i > 8 ? -8 : -i); k <= 0; k++) g += (float)ruido[i + k];
@@ -199,11 +204,13 @@ static void snd_init(void) {
     Wave wd = snd_wave(120, 0), wr = snd_wave(180, 1), we = snd_wave(600, 2);
     Wave wp = snd_wave(60, 3);
     Wave wh = snd_wave(30, 4);
+    Wave wc = snd_wave(110, 5);
     g_snd_disparo = LoadSoundFromWave(wd);
     g_snd_recarga = LoadSoundFromWave(wr);
     g_snd_explosion = LoadSoundFromWave(we);
     g_snd_paso = LoadSoundFromWave(wp);
     g_snd_hit = LoadSoundFromWave(wh);
+    g_snd_cambio = LoadSoundFromWave(wc);
     UnloadWave(wd); UnloadWave(wr); UnloadWave(we); UnloadWave(wp);
     UnloadWave(wh);
     g_audio_ok = true;
@@ -392,6 +399,13 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         float rec = j->combat.armas[j->combat.actual].recargando;
         if (rec > 0.0f && prev_rec <= 0.0f) snd_play(g_snd_recarga);
         prev_rec = rec;
+    }
+    /* B-F25: clac al cambiar de arma */
+    {
+        static int prev_arma = -1;
+        int actual = (int)j->combat.actual;
+        if (prev_arma >= 0 && actual != prev_arma) snd_play(g_snd_cambio);
+        prev_arma = actual;
     }
     /* B-F12: feedback de impacto y de dano recibido */
     if (ev.blanco) {
@@ -827,7 +841,7 @@ int main(void) {
     if (shotFrames && frame == shotFrames) TakeScreenshot(shotPath);
 
     if (g_audio_ok) {
-        UnloadSound(g_snd_paso); UnloadSound(g_snd_hit);
+        UnloadSound(g_snd_paso); UnloadSound(g_snd_hit); UnloadSound(g_snd_cambio);
     UnloadSound(g_snd_disparo); UnloadSound(g_snd_recarga);
         UnloadSound(g_snd_explosion);
         CloseAudioDevice();

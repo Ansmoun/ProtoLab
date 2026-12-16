@@ -459,3 +459,12 @@ un instante y vuelve.
 ASan/UBSan limpio + 0 warnings. Verificación por DBG temporal (quitado antes
 del commit): f31 kick=0.000/adelante=0.550 (reposo) → f32 kick=0.867/
 adelante=0.472 (disparo) → f34 decayendo (0.600/0.496).
+
+## 2026-12-16 — B-F25 v0.1.0 (sonido de cambio de arma)
+
+**Qué:** clac metálico doble (synth tipo 5: senos 780/520 Hz con envolventes
+en t=12ms y t=55ms, 110 ms) que suena cuando `combat.actual` cambia; patrón
+`prev_arma` como el de recarga.
+
+**Oráculo:** 84 checks VERDE (capa demo, núcleo intacto) + golden intacto +
+ASan/UBSan limpio + 0 warnings.
