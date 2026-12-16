@@ -62,6 +62,9 @@ typedef struct {
     float     dmg_dir;             /* angulo relativo del ultimo dano (B-F12) */
     float     dmg_ttl;             /* ttl del indicador de dano */
     float     bob_prev;            /* pisada: cruce de fase del bob (B-F18) */
+    float     ronda_t;             /* B-F22: temporizador de ronda */
+    bool      ronda_ok;            /* todos los targets caidos */
+    bool      ronda_perdida;       /* el jugador cayo */
     char      feed[4][28];         /* kill feed (B-F15) */
     float     feed_ttl[4];
     int       feed_head;
@@ -225,11 +228,15 @@ static void fps_load(GMotor *m, void *ud) {
     g_j.hitmark = 0.0f; g_j.hitkill = false;
     g_j.dmg_dir = 0.0f; g_j.dmg_ttl = 0.0f;
     g_j.bob_prev = 0.0f;
+    g_j.ronda_t = 0.0f; g_j.ronda_ok = false; g_j.ronda_perdida = false;
     memset(g_j.feed, 0, sizeof g_j.feed);
     memset(g_j.feed_ttl, 0, sizeof g_j.feed_ttl);
     g_j.feed_head = 0;
     memset(g_j.vivo_prev, 0, sizeof g_j.vivo_prev);
     enlazar_input(&g_j);
+    if (getenv("FPS_RONDA") != NULL) {
+        for (int i = 0; i < g_j.rango.count; i++) g_j.rango.targets[i].vivo = false;
+    }
     snd_init();
 
     /* B-F5: viewmodel Sketchfab vía stub gassets-GLB. La normalización
@@ -448,6 +455,17 @@ static void fps_update(GMotor *m, double dt, void *ud) {
             snd_play(g_snd_paso);
         }
         j->bob_prev = fase;
+    }
+    /* ronda (B-F22): cronometro y estado */
+    if (!j->ronda_ok && !j->ronda_perdida) {
+        j->ronda_t += (float)dt;
+        if (!j->stats.viva) j->ronda_perdida = true;
+        else if (j->rango.count > 0) {
+            bool vivos = false;
+            for (int i = 0; i < j->rango.count && !vivos; i++)
+                vivos = j->rango.targets[i].vivo;
+            if (!vivos) j->ronda_ok = true;
+        }
     }
     for (int i = 0; i < MAX_EFECTOS; i++) {
         if (j->efectos[i].ttl > 0.0f) j->efectos[i].ttl -= (float)dt;
@@ -709,6 +727,15 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
 
     /* marcador arriba-derecha (kills) */
     hud_text(TextFormat("KILLS %d", j->stats.kills), ww - 130, 14, 20, hud);
+    /* ronda (B-F22): cronometro arriba-centro y banner de estado */
+    hud_text(TextFormat("%d:%02d", (int)j->ronda_t / 60, (int)j->ronda_t % 60),
+             ww / 2 - 20, 14, 20, hud);
+    if (j->ronda_ok)
+        hud_text("RONDA SUPERADA", ww / 2 - 110, wh / 2 - 90, 34, hud);
+    if (j->ronda_perdida)
+        hud_text("HAS CAIDO", ww / 2 - 80, wh / 2 - 90, 34,
+                 (Color){ 230, 70, 60, 255 });
+
     /* radar estilo CS 1.6 (B-F16): arriba-izquierda, blips de targets vivos */
     {
         int rcx = 100, rcy = 100, rr = 80;

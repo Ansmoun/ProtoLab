@@ -427,3 +427,16 @@ B-F20 sin tocar el núcleo ni el stub.
 **Oráculo:** 84 checks VERDE (capa demo; el comportamiento de la alerta ya
 cubierto por los 3 checks de B-F20) + golden intacto + ASan/UBSan limpio +
 0 warnings. Smoke: captura FPS_SHOT OK y demo normal sin crash.
+
+## 2026-12-16 — B-F22 v0.1.0 (ronda: cronómetro y estado)
+
+**Qué:** capa demo: cronómetro arriba-centro (mientras la ronda está viva),
+banner "RONDA SUPERADA" al caer todos los targets (estáticos + bots) y
+"HAS CAIDO" en rojo si muere el jugador; el reloj se congela al terminar.
+Captura determinista del banner vía env `FPS_RONDA` (pre-mata los targets
+al cargar, como FPS_ARMA/FPS_ADS).
+
+**Oráculo:** 84 checks VERDE (capa demo, núcleo intacto) + golden intacto +
+ASan/UBSan limpio + 0 warnings. Verificación visual por captura FPS_SHOT
+f120: cronómetro en ambas capturas, banner solo con FPS_RONDA (24 filas de
+texto en y317-340, ausente en la captura normal).
