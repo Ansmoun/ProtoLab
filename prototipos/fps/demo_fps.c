@@ -551,6 +551,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         if (ae && ae[0] == 'c') arma = FPS_W_CUCHILLO;
         if (g_frame == 5) { j->input.cambiar_arma = true; j->input.quiero_arma = arma; }
         if (getenv("FPS_MOVE")) j->input.move_z = 1.0f;
+        if (getenv("FPS_CORRE")) j->input.sprint = true;
         j->input.fire = (g_frame > 30);
         g_frame++;
     } else {
@@ -1036,6 +1037,19 @@ static void fps_update(GMotor *m, double dt, void *ud) {
             SetSoundVolume(g_snd_paso, j->player.crouching ? 0.25f
                                  : (j->player.sprinting ? 0.9f : 0.5f));
             snd_play(g_snd_paso);
+            /* B-F115: polvo en cada paso al esprintar */
+            if (j->player.sprinting && j->player.grounded) {
+                int idx = j->n_efectos < MAX_EFECTOS
+                              ? j->n_efectos
+                              : (j->n_efectos % MAX_EFECTOS);
+                Efecto e = { (Vector3){ j->player.x, j->player.y + 0.05f,
+                                        j->player.z },
+                             0.7f, false, (Vector3){ 0, 0, 0 }, false,
+                             false, false, false, false,
+                             (Vector3){ 0, 0, 0 }, false, true, false, 0 };
+                j->efectos[idx] = e;
+                j->n_efectos++;
+            }
         }
         j->bob_prev = fase;
     }

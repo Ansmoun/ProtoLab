@@ -1,5 +1,20 @@
 # ESTADO — prototipos/fps (carril BETA)
 
+## 2026-12-16 — B-F115 v0.1.0 (polvo en cada paso al esprintar)
+
+**Qué:** en el hook de pisadas B-F18 (cruce de fase PI del head-bob),
+si el jugador esprinta y está en el suelo, nace una nube de polvo
+(reutiliza el efecto B-F104, beige que crece, 0.7 s) en sus pies.
+Andar normal y sigilo no generan polvo. Andamio nuevo FPS_CORRE=1 para
+verificación (fuerza sprint en modo shot).
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings + ASan/UBSan
+limpio. Verificación por DBG temporal (retirado antes del commit): con
+FPS_MOVE=1 FPS_CORRE=1, 9 polvos en 60 frames (cadencia ~6 frames,
+un paso por cruce de fase). El A/B por píxeles es inconcluso aquí: el
+sprint mueve la cámara y el arma (lección B-F76, ruido ~500-2000 px),
+así que la señal visual queda bajo el ruido de movimiento.
+
 ## 2026-12-16 — B-F114 v0.1.0 (latón propio para SMG, sniper y LMG)
 
 **Qué:** completa el tinte de casquillo por arma de B-F112: SMG latón
