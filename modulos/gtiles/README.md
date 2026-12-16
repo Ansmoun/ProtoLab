@@ -12,7 +12,8 @@ src/gtiles.h           API pública (config, tileset, mapa, autotile, colisión,
 src/gtiles_core.c      núcleo: celdas índice+máscara, atlas con margin/spacing,
                        patrones de terreno, regiones sucias
 demo/demo_gtiles.c     demo de 8 fases: mapa de plataformas "jugado" headless
-tests/test_gtiles.c    ORÁCULO: 93 checks (determinismo de cull incluido)
+tests/test_gtiles.c    ORÁCULO: 128 checks (determinismo de cull incluido)
+tests/test_gtiles_tiled.c ORÁCULO: +47 checks (cargador JSON Tiled real)
 docs/MOTOR.md          fusión Godot/Defold/Phaser + hallazgos
 ESTADO.md              log por versión
 ```
