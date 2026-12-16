@@ -863,3 +863,14 @@ con 5 balas inyectadas, rojo=1 en f16/f24 y rojo=0 en f32 (fase).
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por captura FPS_SHOT doble (con/sin FPS_RONDA):
 959 px de diferencia en la zona del hint.
+
+## 2026-12-16 — B-F64 v0.1.0 (crosshair rojo sobre blanco vivo)
+
+**Qué:** prueba rayo-caja propia en la capa demo (`mira_sobre_blanco`,
+rayo central vs AABB de cada blanco vivo, alcance 60 m): la cruz pasa de
+verde a rojo cuando apunta a un blanco.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+sobre_blanco=1 en f10 y f50 (el rayo cruza los blancos 0 y 1 de la
+galería).

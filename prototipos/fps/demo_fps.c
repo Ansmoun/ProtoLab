@@ -854,6 +854,24 @@ static void hud_rect(int x, int y, int w, int h, Color c) {
     DrawRectangle(x, GetScreenHeight() - y - h, w, h, c);
 }
 
+/* B-F64: ¿el rayo central pasa por la caja de un blanco vivo? */
+static bool mira_sobre_blanco(const Juego *j, float ex, float ey, float ez,
+                              float yaw, float pitch) {
+    float cp = cosf(pitch);
+    float fx = -sinf(yaw) * cp, fy = sinf(pitch), fz = -cosf(yaw) * cp;
+    for (int i = 0; i < j->rango.count; i++) {
+        const FpsTarget *t = &j->rango.targets[i];
+        if (!t->vivo) continue;
+        float ox = t->x - ex, oy = t->y - ey, oz = t->z - ez;
+        float proj = ox * fx + oy * fy + oz * fz;
+        if (proj < 0.0f || proj > 60.0f) continue;
+        float qx = ox - fx * proj, qy = oy - fy * proj, qz = oz - fz * proj;
+        float r2 = t->hx * t->hx + t->hy * t->hy + t->hz * t->hz;
+        if (qx * qx + qy * qy + qz * qz <= r2) return true;
+    }
+    return false;
+}
+
 static void fps_render(GMotor *m, double alpha, void *ud) {
     (void)m; (void)ud;
     Juego *j = &g_j;
@@ -1085,6 +1103,9 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     float len = 7.0f;
     Vector2 c = { ww / 2.0f, wh / 2.0f };
     Color ch = (Color){ 60, 230, 90, 255 };
+    /* B-F64: la cruz se enciende roja sobre un blanco vivo */
+    if (mira_sobre_blanco(j, ex, ey, ez, yaw, pitch))
+        ch = (Color){ 230, 60, 50, 255 };
     /* B-F36: con el cuchillo tampoco hay crosshair (estilo CS) */
     if (!scoped && !fps_weapon_def(j->combat.actual)->melee) {
         DrawLineEx((Vector2){ c.x - gap - len, c.y }, (Vector2){ c.x - gap, c.y }, 2, ch);
