@@ -30,7 +30,7 @@ static uint64_t fnv(uint64_t h, const void* d, size_t n) {
 }
 
 /* una "frame" del juego: tick de fases con orden fijo del mundo */
-static uint64_t frame(GWEntity* ents, int paso) {
+static uint64_t frame(int paso) {
     uint64_t h = fnv(0xcbf29ce484222325ull, &paso, sizeof(paso));
     /* query por tipo en orden de índice (determinista) */
     for (GWEntity e = GW_QueryFirst(0); e; e = GW_QueryNext(0, e)) {
@@ -59,15 +59,14 @@ static void guion(uint64_t* traza, int nPasos) {
     GWCompType t1 = {.slotSize = sizeof(Salud), .maxSlots = N / 2, .name = "salud"};
     GW_RegisterType(&t0);
     GW_RegisterType(&t1);
-    GWEntity ents[N];
     int conSalud = 0;
     for (int i = 0; i < N; i++) {
-        ents[i] = GW_Spawn();
+        GWEntity ents_i = GW_Spawn();
         Pos p = {.x = (float)(i % 100), .y = (float)(i / 100), .hp = i % 100};
-        GW_Attach(ents[i], 0, &p);
+        GW_Attach(ents_i, 0, &p);
         if (i % 2 == 0) {
             Salud s = {.vida = 10 + (i % 7)};
-            GW_Attach(ents[i], 1, &s);
+            GW_Attach(ents_i, 1, &s);
             conSalud++;
         }
     }
@@ -80,7 +79,7 @@ static void guion(uint64_t* traza, int nPasos) {
         b = fnv(b, &e, sizeof(e));
     if (a != b) printf("G1: FAIL recorrido no estable\n");
     for (int paso = 0; paso < nPasos; paso++)
-        traza[paso] = frame(ents, paso);
+        traza[paso] = frame(paso);
     const GWStats* st = GW_Stats();
     printf("G1: %u vivas (%d con salud), 2 tipos, %d pasos, hash final %016llx\n",
            st->live, conSalud, nPasos, (unsigned long long)traza[nPasos - 1]);
