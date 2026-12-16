@@ -33,6 +33,11 @@ presupuesto exacto de tamaño (GPKB_TotalSize), y herramienta pack_tool
 **Pendiente**: cifrado por archivo (sobre G46), compresión por archivo
 (sobre G47), remap de directorios virtuales, one-file (pegar al binario).
 
+- B27 (BRAVO, jornada 1): pack_tool list.
+  - `pack_tool list <p.gpk>`: cabecera (versión, nº entradas) + una línea
+    por entrada (índice, tamaño, nombre) + total de bytes. rc 1 si el
+    paquete no se puede leer/montar.
+
 - B26 (BRAVO, jornada 1): pack_tool extract.
   - `pack_tool extract <paquete.gpk> <dir>`: verifica integridad primero
     (GPK2 corrupto NO se extrae, rc 1) y vuelca cada entrada a

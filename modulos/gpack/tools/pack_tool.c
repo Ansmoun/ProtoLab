@@ -3,6 +3,7 @@
  *   pack_tool <directorio> <salida.gpk>      empaqueta (GPK2, FNV-1a)
  *   pack_tool verify <paquete.gpk>           verifica integridad íntegra
  *   pack_tool extract <paquete.gpk> <dir>    vuelca las entradas a disco
+ *   pack_tool list <paquete.gpk>             lista entradas (índice/tamaño)
  * Aplana rutas: assets/img/x.png -> assets_img_x.png (como el remap de
  * Godot, pero plano). Recursivo. Orden determinista (el builder ordena). */
 #include "gpack.h"
@@ -81,6 +82,37 @@ static int verify_pack(const char* path)
     return 0;
 }
 
+static int list_pack(const char* path)
+{
+    FILE* f = fopen(path, "rb");
+    if (!f) {
+        fprintf(stderr, "no puedo leer %s\n", path);
+        return 1;
+    }
+    static uint8_t buf[64 * 1024 * 1024];
+    size_t n = fread(buf, 1, sizeof(buf), f);
+    fclose(f);
+    GPKPack* p = GPK_Mount(buf, (uint32_t)n);
+    if (!p) {
+        fprintf(stderr, "%s: cabecera inválida o truncado\n", path);
+        return 1;
+    }
+    uint32_t count = GPK_Count(p);
+    uint64_t total = 0;
+    printf("%s: GPK%u, %u entradas\n", path, (unsigned)GPK_Version(p),
+           (unsigned)count);
+    for (uint32_t i = 0; i < count; i++) {
+        uint32_t sz = GPK_Size(p, i);
+        total += sz;
+        printf("[%u] %8u  %.*s\n", (unsigned)i, (unsigned)sz,
+               (int)GPK_NameLen(p, i), GPK_Name(p, i));
+    }
+    printf("total: %llu bytes en %u entradas\n",
+           (unsigned long long)total, (unsigned)count);
+    GPK_Unmount(p);
+    return 0;
+}
+
 static int extract_pack(const char* path, const char* destdir)
 {
     FILE* f = fopen(path, "rb");
@@ -138,13 +170,15 @@ static int extract_pack(const char* path, const char* destdir)
 
 int main(int argc, char** argv)
 {
+    if (argc == 3 && strcmp(argv[1], "list") == 0)
+        return list_pack(argv[2]);
     if (argc == 4 && strcmp(argv[1], "extract") == 0)
         return extract_pack(argv[2], argv[3]);
     if (argc == 3 && strcmp(argv[1], "verify") == 0)
         return verify_pack(argv[2]);
     if (argc != 3) {
-        fprintf(stderr, "uso: %s <dir> <salida.gpk> | %s verify <p.gpk> | %s extract <p.gpk> <dir>\n",
-                argv[0], argv[0], argv[0]);
+        fprintf(stderr, "uso: %s <dir> <salida.gpk> | %s verify <p.gpk> | %s extract <p.gpk> <dir> | %s list <p.gpk>\n",
+                argv[0], argv[0], argv[0], argv[0]);
         return 1;
     }
     GPKBuilder* b = GPKB_New();
