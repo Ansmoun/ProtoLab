@@ -23,6 +23,9 @@ float fps_bots_update(FpsRango *r, const FpsMap *map, const FpsPlayer *p,
                       FpsStats *st, float dt);
 
 /* nº de bots activos y reset del contador (para recargas de mapa) */
+/* B-F20: el bot herido persigue al jugador sin linea de vista durante 5 s */
+void fps_bots_alerta(const FpsRango *r, int blanco_id);
+
 int  fps_bots_count(void);
 void fps_bots_reset(void);
 

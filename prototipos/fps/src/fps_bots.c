@@ -39,6 +39,7 @@ static float rng_uniform(uint32_t *s) {
 typedef struct BotAI {
     float cooldown;
     int   wp;              /* waypoint actual de patrulla */
+    float alerta;          /* B-F20: persigue sin LOS durante N s tras un dano */
 } BotAI;
 
 static BotAI g_ai[FPS_MAX_BOTS];
@@ -59,6 +60,13 @@ int fps_bots_spawn(FpsRango *r, int n) {
 }
 
 int fps_bots_count(void) { return g_n_bots; }
+
+void fps_bots_alerta(const FpsRango *r, int blanco_id) {
+    if (blanco_id < r->n_estaticos || blanco_id >= r->count) return;
+    int b = blanco_id - r->n_estaticos;
+    if (b < 0 || b >= g_n_bots) return;
+    if (r->targets[blanco_id].vivo) g_ai[b].alerta = 5.0f;
+}
 
 void fps_bots_reset(void) { g_n_bots = 0; }
 
@@ -96,8 +104,9 @@ float fps_bots_update(FpsRango *r, const FpsMap *map, const FpsPlayer *p,
         float ojo_b[3] = { t->x, t->y + 0.7f, t->z };
         float dx = p->x - t->x, dz = p->z - t->z;
         float dist = sqrtf(dx * dx + dz * dz);
-        bool ve = dist < FPS_BOT_VIEW_DIST &&
-                  linea_vista(map, ojo_b, ojo_j);
+        if (ai->alerta > 0.0f) ai->alerta -= dt;
+        bool ve = (dist < FPS_BOT_VIEW_DIST && linea_vista(map, ojo_b, ojo_j))
+                  || ai->alerta > 0.0f;
 
         float mvx = 0.0f, mvz = 0.0f;
         if (ve) {

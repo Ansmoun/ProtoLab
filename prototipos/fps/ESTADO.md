@@ -402,3 +402,17 @@ con feedback auditivo. Misma política de degradación que B-F10/B-F18.
 **Oráculo:** 81 checks VERDE (capa demo) + golden intacto + ASan/UBSan
 limpio + 0 warnings. Smoke: captura FPS_SHOT OK y demo normal 8 s sin
 crash sin dispositivo de audio.
+
+## 2026-12-16 — B-F20 v0.1.0 (reacción de bots al daño)
+
+**Qué:** en el stub de bots: nueva API `fps_bots_alerta(r, blanco_id)` — el
+bot herido por hitscan entra en persecución durante 5 s aunque pierda la
+línea de vista (acumula `alerta` en su IA y la persigue con colisión y
+raycast de disparo intactos); expirada la alerta vuelve a patrullar. El
+demo la invoca al herir a un bot. El daño de granada no dispara alerta
+(la granada no reporta blanco_id) — pendiente del módulo ia.
+
+**Oráculo:** 84 checks VERDE (3 nuevos: con muro entre bot y jugador, el
+bot alertado cierra distancia más que el patrullero de control, cierra al
+menos ~1.3 m en 2 s, y en 10 s nunca se pega al jugador — la alerta
+expira) + golden espejo intacto + ASan/UBSan limpio + 0 warnings.

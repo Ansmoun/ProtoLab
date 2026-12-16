@@ -553,6 +553,42 @@ int main(int argc, char **argv) {
     CHECK(dano_bots > 0.0f, "los bots infligen dano acumulado");
     CHECK(sc.vida > 0 && sc.viva, "un solo bot no mata en 10 s a plena vida");
 
+    /* B-F20: bot herido persigue sin linea de vista y la alerta expira */
+    FpsMap m20;
+    fps_map_clear(&m20);
+    fps_map_add(&m20, 0, -0.5f, 0, 20, 0.5f, 20);    /* suelo */
+    fps_map_add(&m20, 0, 1.5f, -10, 10, 1.5f, 0.5f); /* muro entre ambos */
+    FpsStats s20;
+    FpsPlayer p20;
+    fps_player_init(&p20, 0, 0);
+    fps_stats_init(&s20);
+    float d2_a = 0.0f, d2_b = 0.0f, d2_fin = 0.0f;
+    for (int caso = 0; caso < 2; caso++) {
+        FpsRango r20;
+        memset(&r20, 0, sizeof r20);
+        r20.n_estaticos = 0;
+        r20.rng_bots = 0x1234567u;
+        fps_player_init(&p20, 0, 0);
+        fps_bots_reset();
+        fps_bots_spawn(&r20, 1);
+        r20.targets[0].x = 0.0f; r20.targets[0].z = -30.0f; /* tras el muro */
+        if (caso == 0) fps_bots_alerta(&r20, 0);
+        float d2_2s = 0.0f, d2_10s = 0.0f;
+        for (int i = 0; i < 600; i++) {
+            fps_bots_update(&r20, &m20, &p20, &s20, 1.0f / 60.0f);
+            float ddx = r20.targets[0].x - p20.x, ddz = r20.targets[0].z - p20.z;
+            float d2 = ddx * ddx + ddz * ddz;
+            if (i == 119) d2_2s = d2;
+            if (i == 599) d2_10s = d2;
+        }
+        if (caso == 0) { d2_a = d2_2s; d2_fin = d2_10s; }
+        else d2_b = d2_2s;
+    }
+    CHECK(d2_a < d2_b, "el bot herido persigue sin linea de vista");
+    CHECK(d2_a < 850.0f, "la persecucion por alerta cierra distancia");
+    CHECK(d2_fin > 36.0f,
+          "la alerta expira: sin vista nunca se pega al jugador");
+
     /* determinismo: dos carreras idénticas, misma vida final */
     FpsRango rd;
     FpsStats sd;

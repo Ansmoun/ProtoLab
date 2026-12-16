@@ -376,6 +376,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     if (ev.blanco) {
         j->hitmark = 0.15f;
         j->hitkill = ev.blanco_id >= 0 && !j->rango.targets[ev.blanco_id].vivo;
+        fps_bots_alerta(&j->rango, ev.blanco_id);
         SetSoundVolume(g_snd_hit, j->hitkill ? 1.0f : 0.6f);
         snd_play(g_snd_hit);
     }
