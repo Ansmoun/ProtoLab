@@ -1019,6 +1019,13 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
 
     /* B-F31: granadas restantes junto a la municion */
     hud_text(TextFormat("G %d", j->granaderas.reserva), ww - 180, wh - 112, 16, hud);
+    /* B-F49: cooldown de granada como barra que se vacía */
+    if (j->granaderas.cd > 0.0f) {
+        float p = j->granaderas.cd / FPS_GRANADA_CD;
+        if (p > 1.0f) p = 1.0f;
+        hud_rect(ww - 150, wh - 108, (int)(40 * p), 4,
+                 (Color){ 220, 180, 70, 255 });
+    }
     /* marcador arriba-derecha (kills) */
     hud_text(TextFormat("KILLS %d", j->stats.kills), ww - 130, 14, 20, hud);
     /* ronda (B-F22): cronometro arriba-centro y banner de estado */

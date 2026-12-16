@@ -710,3 +710,12 @@ cambio (volumen 0.7, pitch 0.9) — el "chasquido del cargador puesto".
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings (borde complementario al inicio de recarga, verificado por DBG
 en B-F33; el synth es el de B-F25).
+
+## 2026-12-16 — B-F49 v0.1.0 (cooldown de granada en el HUD)
+
+**Qué:** barra ámbar 40×4 px junto al contador "G n" que se vacía con
+`granaderas.cd / FPS_GRANADA_CD` mientras el lanzamiento está en cooldown.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por captura FPS_SHOT: f8 (granada lanzada en f6)
+= 152 px ámbar; f60 (cooldown agotado) = 0.
