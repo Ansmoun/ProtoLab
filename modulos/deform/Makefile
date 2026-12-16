@@ -53,7 +53,7 @@ demo: build $(RLT_OBJ) $(RLC_OBJ) build/demo
 shot: demo
 	./build/demo --shot /tmp/deform_shot.png --frames 240
 
-$(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h
+$(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h | build
 	$(CC) $(CFLAGS) -c ../telemetry/src/rlt_core.c -I$(RLT_INC) -o $@
 
 build/demo: src/rldf_core.c src/rldf.h demo/demo.c $(RLT_OBJ) $(RLC_OBJ)
@@ -63,5 +63,5 @@ build/demo: src/rldf_core.c src/rldf.h demo/demo.c $(RLT_OBJ) $(RLC_OBJ)
 clean:
 	rm -rf build
 
-$(RLC_OBJ): ../camera/src/rlc_core.c ../camera/src/rlc.h
+$(RLC_OBJ): ../camera/src/rlc_core.c ../camera/src/rlc.h | build
 	$(CC) $(CFLAGS) -c ../camera/src/rlc_core.c -I../camera/src -o $@
