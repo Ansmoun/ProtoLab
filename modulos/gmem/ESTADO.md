@@ -4,6 +4,19 @@
 
 ### Unidades cerradas
 
+**U5 — M1-2 (G5): oráculo de presupuesto, CERO mallocs por frame
+(v0.1.1, contrato intacto).** `tests/test_gmem_nomalloc.c` + target
+`make test`. El gancho de malloc vive en el ENLACE
+(`-Wl,--wrap=malloc/calloc/realloc/free`): toda llamada del proceso
+pasa por el gancho — UNA llamada durante la fase de frames = FAIL.
+Escenario: 120 frames de trabajo fijo (48 partículas en arena de frame
+con reset por frame + 16 proyectiles por paso en el pool con free al
+fin del paso). Medido: 0 mallocs/callocs/reallocs/free fuera de setup,
+0 OOMs de presupuesto, suite íntegra 19/0, ASan/UBSan limpio, golden
+sin cambios. El harness reporta sin malloc (buffer fijo + write).
+Contrato `gmem.h` SIN cambios: sha256 idéntico al congelado en
+`contracts/` (M1-1).
+
 **U1 — docs (dos mundos).** `docs/MOTOR.md`: fusión documentada ANTES
 de programar. Moderno: arena de frame con highwater (T7 DOOM-3),
 pools por páginas (G22 Godot PagedAllocator), presupuesto por chunks
