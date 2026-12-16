@@ -960,3 +960,12 @@ mecha restante en rojo con un decimal; desaparece al explotar.
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por captura FPS_SHOT doble: 177 px saturados
 en la zona en f20 (granada en vuelo); 0 en f130 (explotó en f114).
+
+## 2026-12-16 — B-F74 v0.1.0 (ping de radar al disparar un bot)
+
+**Qué:** cada disparo de bot deja 0.6 s un punto rojo en el borde del
+radar, en la dirección relativa al tirador (se desvanece linealmente).
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+pings en f224 y f291 hacia el bot 4 (mx=0.60, my=−0.80).

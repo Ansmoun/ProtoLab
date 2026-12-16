@@ -70,6 +70,8 @@ typedef struct {
     float     bot_paso_t[4];       /* B-F44: cadencia de pisadas de bots */
     float     bot_prev_x[4], bot_prev_z[4];
     bool      pausa;               /* B-F51: pausa con P */
+    float     ping_mx, ping_my;    /* B-F74: dirección del último disparo de bot */
+    float     ping_ttl;            /* B-F74: vida del ping en el radar */
     float     hitmark;             /* ttl del hitmarker (B-F12) */
     bool      hitkill;             /* el golpe mato */
     float     dmg_dir;             /* angulo relativo del ultimo dano (B-F12) */
@@ -345,6 +347,7 @@ static void ronda_reset(void) {
     g_j.n_efectos = 0;
     g_j.flash = 0.0f;
     g_j.hitmark = 0.0f; g_j.hitkill = false;
+    g_j.ping_ttl = 0.0f;
     g_j.vm_kick = 0.0f;
     g_j.dano_ttl = 0.0f;
     g_j.cam_kick = 0.0f;
@@ -595,6 +598,15 @@ static void fps_update(GMotor *m, double dt, void *ud) {
                 snd_play(g_snd_disparo);
                 SetSoundVolume(g_snd_disparo, 1.0f);
                 SetSoundPitch(g_snd_disparo, 1.0f);
+            }
+            /* B-F74: ping de radar hacia el tirador (muera lejos o cerca) */
+            {
+                float py2 = j->player.yaw;
+                float fx2 = -sinf(py2), fz2 = -cosf(py2);
+                float rx2 = cosf(py2), rz2 = -sinf(py2);
+                j->ping_mx = (bx * rx2 + bz * rz2) / (dist > 0.1f ? dist : 1.0f);
+                j->ping_my = -(bx * fx2 + bz * fz2) / (dist > 0.1f ? dist : 1.0f);
+                j->ping_ttl = 0.6f;
             }
         }
     }
@@ -889,6 +901,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         }
     }
     if (j->flash > 0.0f) j->flash -= (float)dt;
+    if (j->ping_ttl > 0.0f) j->ping_ttl -= (float)dt;
 
     /* B-F56: ESPACIO reinicia la ronda terminada (estilo CS) */
     if ((j->ronda_ok || j->ronda_perdida) && IsKeyPressed(KEY_SPACE))
@@ -1322,6 +1335,13 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         }
         /* blip del jugador (centro) */
         DrawCircle(rcx, rcy_draw, 2.0f, (Color){ 230, 220, 200, 255 });
+        /* B-F74: ping rojo en el borde hacia el bot que dispara */
+        if (j->ping_ttl > 0.0f) {
+            Color cp = { 240, 70, 55,
+                         (unsigned char)(255.0f * (j->ping_ttl / 0.6f)) };
+            DrawCircle(rcx + (int)(j->ping_mx * (rr - 6)),
+                       rcy_draw - (int)(j->ping_my * (rr - 6)), 3.0f, cp);
+        }
     }
 
     /* kill feed (B-F15) bajo el marcador */
