@@ -1,6 +1,9 @@
 /* ged_core — núcleo C99 del inspector de geditor. Ver ged.h y docs/INSPECTOR.md. */
 #include "ged.h"
 
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #ifndef GED_DISABLED
@@ -26,7 +29,7 @@ typedef struct {
     GED_Value v[GED_MAX_PROPS];
 } GED_CompVals;
 
-static struct {
+typedef struct {
     GED_Entity e[GED_MAX_ENTITIES];
     int entity_count;
 
@@ -42,7 +45,9 @@ static struct {
     int redo_n;
 
     int selected;
-} S;
+} GED_State;
+
+static GED_State S;
 
 static const GED_Value V0;
 
@@ -502,6 +507,318 @@ bool GED_Redo(void)
     }
     S.undo[S.undo_n++] = op;
     return true;
+}
+
+/* --- guardado redondo epairs versionado (T4) -------------------------------- */
+
+static const char* type_name(unsigned char t)
+{
+    switch (t) {
+    case GED_T_INT: return "int";
+    case GED_T_FLOAT: return "float";
+    case GED_T_BOOL: return "bool";
+    case GED_T_ENUM: return "enum";
+    case GED_T_STR: return "str";
+    }
+    return "?";
+}
+
+static bool append(char* out, int cap, int* n, const char* s)
+{
+    int len = (int)strlen(s);
+    if (*n + len >= cap) return false;
+    memcpy(out + *n, s, (size_t)len);
+    *n += len;
+    return true;
+}
+
+static bool appendf(char* out, int cap, int* n, const char* fmt, ...)
+{
+    char tmp[128];
+    va_list args;
+    va_start(args, fmt);
+    int len = vsnprintf(tmp, sizeof tmp, fmt, args);
+    va_end(args);
+    if (len < 0 || *n + len >= cap) return false;
+    memcpy(out + *n, tmp, (size_t)len);
+    *n += len;
+    return true;
+}
+
+int GED_SaveText(char* out, int cap)
+{
+    if (!out || cap <= 0) return -1;
+    int n = 0;
+    if (!appendf(out, cap, &n, "GEDSCENE 1\n")) return -1;
+
+    for (int s = 0; s < S.schema_count; s++) {
+        const GED_Schema* sc = &S.schemas[s];
+        if (!appendf(out, cap, &n, "schema %s\n", sc->name)) return -1;
+        for (int p = 0; p < sc->prop_count; p++) {
+            const GED_Prop* pr = &sc->props[p];
+            if (!appendf(out, cap, &n, "sprop %s %s", pr->name, type_name(pr->type)))
+                return -1;
+            if (pr->type == GED_T_ENUM) {
+                for (int e = 0; e < pr->enum_count; e++)
+                    if (!appendf(out, cap, &n, " %s", pr->enum_names[e])) return -1;
+            }
+            if (!append(out, cap, &n, "\n")) return -1;
+        }
+    }
+
+    for (int i = 0; i < GED_MAX_ENTITIES; i++) {
+        if (S.e[i].ent < 0) continue;
+        if (!appendf(out, cap, &n, "entity %d \"%s\"\n", i, S.e[i].name)) return -1;
+        if (!appendf(out, cap, &n, "parent %d %d\n", i, S.e[i].parent)) return -1;
+        for (int c = 0; c < S.e[i].comp_count; c++) {
+            int sid = S.e[i].comps[c];
+            const GED_Schema* sc = &S.schemas[sid];
+            if (!appendf(out, cap, &n, "comp %d %s\n", i, sc->name)) return -1;
+            for (int p = 0; p < sc->prop_count; p++) {
+                const GED_Prop* pr = &sc->props[p];
+                GED_Value v = S.vals[i][c].v[p];
+                if (!appendf(out, cap, &n, "sval %d %s %s ", i, sc->name, pr->name))
+                    return -1;
+                switch (pr->type) {
+                case GED_T_INT:
+                case GED_T_BOOL:
+                case GED_T_ENUM:
+                    if (!appendf(out, cap, &n, "%d\n", v.i)) return -1;
+                    break;
+                case GED_T_FLOAT:
+                    if (!appendf(out, cap, &n, "%.9g\n", (double)v.f)) return -1;
+                    break;
+                case GED_T_STR:
+                    if (!appendf(out, cap, &n, "\"%s\"\n", v.s)) return -1;
+                    break;
+                }
+            }
+        }
+    }
+    if (n >= cap) return -1;
+    out[n] = 0;
+    return n;
+}
+
+/* --- parser ------------------------------------------------------------------ */
+
+static const char* skip_ws(const char* p)
+{
+    while (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r') p++;
+    return p;
+}
+
+static const char* read_token(const char* p, char* tok, int cap)
+{
+    p = skip_ws(p);
+    int n = 0;
+    while (*p && *p != ' ' && *p != '\t' && *p != '\n' && *p != '\r') {
+        if (n + 1 >= cap) return 0;
+        tok[n++] = *p++;
+    }
+    tok[n] = 0;
+    return n > 0 ? p : 0;
+}
+
+/* cadena entre comillas (sin comillas internas); avanza tras cerrar */
+static const char* read_quoted(const char* p, char* out, int cap)
+{
+    p = skip_ws(p);
+    if (*p != '"') return 0;
+    p++;
+    int n = 0;
+    while (*p && *p != '"') {
+        if (n + 1 >= cap) return 0;
+        out[n++] = *p++;
+    }
+    if (*p != '"') return 0;
+    out[n] = 0;
+    return p + 1;
+}
+
+static int type_from_name(const char* s)
+{
+    if (!strcmp(s, "int")) return GED_T_INT;
+    if (!strcmp(s, "float")) return GED_T_FLOAT;
+    if (!strcmp(s, "bool")) return GED_T_BOOL;
+    if (!strcmp(s, "enum")) return GED_T_ENUM;
+    if (!strcmp(s, "str")) return GED_T_STR;
+    return -1;
+}
+
+bool GED_LoadText(const char* text)
+{
+    if (!text) return false;
+    const char* p = skip_ws(text);
+    char tok[64];
+
+    p = read_token(p, tok, sizeof tok);
+    if (!p || strcmp(tok, "GEDSCENE") != 0) return false;
+    p = read_token(p, tok, sizeof tok);
+    if (!p || strcmp(tok, "1") != 0) return false;
+
+    /* ATÓMICO: copia de respaldo en la pila; error → restaurar */
+    GED_State backup = S;
+    GED_Init();
+
+    char line[512];
+    GED_Schema pend;
+    int pend_active = 0;
+    memset(&pend, 0, sizeof pend);
+
+    while (*(p = skip_ws(p))) {
+        /* UNA línea física por registro: el parser no cruza saltos */
+        int ln = 0;
+        while (*p && *p != '\n' && *p != '\r') {
+            if (ln + 1 >= (int)sizeof line) goto fail;
+            line[ln++] = *p++;
+        }
+        line[ln] = 0;
+        while (*p == '\r') p++;
+        if (*p == '\n') p++;
+
+        const char* q = line;
+        if (!(q = read_token(q, tok, sizeof tok))) goto fail;
+
+        /* un schema pendiente se cierra al llegar la primera línea que
+           no sea sprop (los sprops van en sus propias líneas) */
+        if (pend_active && strcmp(tok, "sprop") != 0) {
+            if (GED_RegisterSchema(&pend) < 0) goto fail;
+            pend_active = 0;
+        }
+
+        if (!strcmp(tok, "schema")) {
+            char sname[GED_MAX_NAME];
+            if (!(q = read_token(q, sname, sizeof sname))) goto fail;
+            if (*skip_ws(q) || pend_active) goto fail;
+            memset(&pend, 0, sizeof pend);
+            memcpy(pend.name, sname, strlen(sname) + 1);
+            pend_active = 1;
+        } else if (!strcmp(tok, "sprop")) {
+            char pname[GED_MAX_NAME], ptype[16];
+            if (!pend_active) goto fail;
+            if (!(q = read_token(q, pname, sizeof pname))) goto fail;
+            if (!(q = read_token(q, ptype, sizeof ptype))) goto fail;
+            int t = type_from_name(ptype);
+            if (t < 0 || pend.prop_count >= GED_MAX_PROPS) goto fail;
+            GED_Prop* pr = &pend.props[pend.prop_count];
+            memset(pr, 0, sizeof *pr);
+            memcpy(pr->name, pname, strlen(pname) + 1);
+            pr->type = (unsigned char)t;
+            if (t == GED_T_ENUM) {
+                while (*(q = skip_ws(q))) {
+                    char ename[GED_MAX_NAME];
+                    if (!(q = read_token(q, ename, sizeof ename))) goto fail;
+                    if (pr->enum_count >= 8) goto fail;
+                    memcpy(pr->enum_names[pr->enum_count], ename, strlen(ename) + 1);
+                    pr->enum_count++;
+                }
+            }
+            pend.prop_count++;
+        } else if (!strcmp(tok, "entity")) {
+            char idtok[16], name[GED_MAX_NAME];
+            if (!(q = read_token(q, idtok, sizeof idtok))) goto fail;
+            if (!(q = read_quoted(q, name, sizeof name))) goto fail;
+            if (*skip_ws(q)) goto fail; /* resto de la línea vacío */
+            int e = (int)strtol(idtok, 0, 10);
+            if (e < 0 || e >= GED_MAX_ENTITIES) goto fail;
+            if (S.e[e].ent >= 0) goto fail; /* id duplicado */
+            S.e[e].ent = e;
+            S.e[e].parent = -1;
+            S.e[e].comp_count = 0;
+            S.e[e].dirty = false;
+            memcpy(S.e[e].name, name, strlen(name) + 1);
+            S.entity_count++;
+        } else if (!strcmp(tok, "parent")) {
+            char a[16], b[16];
+            if (!(q = read_token(q, a, sizeof a))) goto fail;
+            if (!(q = read_token(q, b, sizeof b))) goto fail;
+            if (*skip_ws(q)) goto fail;
+            int e = (int)strtol(a, 0, 10), par = (int)strtol(b, 0, 10);
+            if (!GED_EntityAlive(e)) goto fail;
+            if (par == -1) S.e[e].parent = -1;
+            else if (GED_EntityAlive(par)) S.e[e].parent = par;
+            else goto fail;
+        } else if (!strcmp(tok, "comp")) {
+            char a[16], sname[GED_MAX_NAME];
+            if (!(q = read_token(q, a, sizeof a))) goto fail;
+            if (!(q = read_token(q, sname, sizeof sname))) goto fail;
+            if (*skip_ws(q)) goto fail;
+            int e = (int)strtol(a, 0, 10);
+            int sid = -1;
+            for (int s = 0; s < S.schema_count; s++)
+                if (!strncmp(S.schemas[s].name, sname, GED_MAX_NAME)) { sid = s; break; }
+            if (sid < 0 || GED_AddComp(e, sid) != 1) goto fail;
+        } else if (!strcmp(tok, "sval")) {
+            char a[16], sname[GED_MAX_NAME], pname[GED_MAX_NAME];
+            if (!(q = read_token(q, a, sizeof a))) goto fail;
+            if (!(q = read_token(q, sname, sizeof sname))) goto fail;
+            if (!(q = read_token(q, pname, sizeof pname))) goto fail;
+            int e = (int)strtol(a, 0, 10);
+            int sid = -1;
+            for (int s = 0; s < S.schema_count; s++)
+                if (!strncmp(S.schemas[s].name, sname, GED_MAX_NAME)) { sid = s; break; }
+            if (sid < 0) goto fail;
+            int ci = find_comp(e, sid);
+            if (ci < 0) goto fail;
+            const GED_Schema* sc = &S.schemas[sid];
+            int pi = find_prop(sc, pname);
+            if (pi < 0) goto fail;
+            const GED_Prop* pr = &sc->props[pi];
+            GED_Value v;
+            memset(&v, 0, sizeof v);
+            switch (pr->type) {
+            case GED_T_INT:
+            case GED_T_BOOL:
+            case GED_T_ENUM: {
+                char vtok[32];
+                if (!(q = read_token(q, vtok, sizeof vtok))) goto fail;
+                if (*skip_ws(q)) goto fail;
+                v.i = (int)strtol(vtok, 0, 10);
+                if (!value_ok(pr, &v)) goto fail;
+                break;
+            }
+            case GED_T_FLOAT: {
+                char vtok[32];
+                if (!(q = read_token(q, vtok, sizeof vtok))) goto fail;
+                if (*skip_ws(q)) goto fail;
+                v.f = strtof(vtok, 0);
+                break;
+            }
+            case GED_T_STR: {
+                char sv[GED_MAX_NAME];
+                if (!(q = read_quoted(q, sv, sizeof sv))) goto fail;
+                if (*skip_ws(q)) goto fail;
+                memcpy(v.s, sv, strlen(sv) + 1);
+                break;
+            }
+            default:
+                goto fail;
+            }
+            S.vals[e][ci].v[pi] = v;
+        } else {
+            goto fail; /* registro desconocido: el schema manda (T4) */
+        }
+    }
+
+    if (pend_active && GED_RegisterSchema(&pend) < 0) goto fail;
+
+    /* validación final: sin ciclos de parent (defensa en profundidad) */
+    for (int i = 0; i < GED_MAX_ENTITIES; i++) {
+        if (S.e[i].ent < 0) continue;
+        int sube = S.e[i].parent, pasos = 0;
+        while (sube >= 0 && pasos++ <= GED_MAX_ENTITIES) {
+            if (sube == i) goto fail;
+            sube = S.e[sube].parent;
+        }
+    }
+    /* una carga exitosa deja el documento limpio (igual al archivo) */
+    for (int i = 0; i < GED_MAX_ENTITIES; i++) S.e[i].dirty = false;
+    return true;
+
+fail:
+    S = backup;
+    return false;
 }
 
 #endif /* GED_DISABLED */

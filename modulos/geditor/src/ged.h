@@ -104,6 +104,16 @@ int  GED_ChildAt(int parent, int index);      /* -1 si fuera de rango */
 int  GED_Depth(int ent);                      /* raíz = 0; -1 si muerta */
 int  GED_TreeAt(int root, int index);         /* preorden DFS del subárbol */
 
+/* --- guardado redondo epairs versionado (S5 §2, T4) ------------------------ */
+/* Formato texto "GEDSCENE 1": schemas + entidades + parent + comp + sval,
+ * Write/Parse SIMÉTRICOS (toda línea que Write emite, Parse la lee).
+ * Save devuelve bytes escritos (sin \0) o -1 si NO CABE (doc intacto).
+ * Load es ATÓMICO: ante cualquier error el documento queda como estaba;
+ * una carga exitosa REEMPLAZA todo (schemas incluidos) y limpia undo/redo.
+ * Cadenas entre comillas (nombres y STR); sin comillas internas. */
+int  GED_SaveText(char* out, int cap);
+bool GED_LoadText(const char* text);
+
 /* --- edición validada (S5: widgets por tipo) ------------------------------ */
 /* Set valida: entidad viva, componente presente, propiedad existente y
  * tipo coincidente (enum en rango, str copiado con truncamiento seguro).

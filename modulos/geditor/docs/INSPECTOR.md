@@ -82,3 +82,21 @@ abuelo (sin huérfanos colgantes); la BAJA no es undoable en v0.2
 (documentado). El reparent SÍ es op de undo (sin merge: cada reparent es
 una operación; el merge sigue siendo solo de props). Reparent sin cambio
 = válido sin op ni dirty. Depth con tope defensivo de GED_MAX_ENTITIES.
+
+## 11. Guardado redondo epairs versionado (v0.3.0, S5 §orden 4, T4)
+
+Formato texto `GEDSCENE 1`, Write/Parse SIMÉTRICOS (toda línea que Write
+emite, Parse la lee): schema/sprop (con nombres de enum), entity "nombre",
+parent, comp, sval (float con %.9g → roundtrip EXACTO de float; str entre
+comillas; enum por índice). Reglas T4 heredadas:
+- **El schema manda**: registro desconocido, schema sin props, tipo
+  desconocido → carga rechazada.
+- **Load ATÓMICO**: backup del documento en pila; CUALQUIER error ( versión,
+  id duplicado, padre muerto, ciclo de parent, truncamiento) deja el doc
+  EXACTO como estaba. Carga exitosa = reemplazo total + doc limpio
+  (dirty 0, undo/redo vacíos) + colocación en la ranura EXACTA del id
+  guardado (los huecos de ids borrados se respetan).
+- **Save no destructivo**: sin espacio devuelve -1 y el doc queda intacto
+  (semántica del dump binario de gconf).
+- Validación final de ciclos de parent tras la carga (defensa en
+  profundidad; SetParent ya los impide en edición).

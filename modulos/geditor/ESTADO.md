@@ -42,3 +42,19 @@
   - Siguiente unidad (S5 §orden 3): undo/redo multi-historia por documento
     (hoy: una historia) y luego guardado epairs versionado (T4).
   - ACUSE [R07] (ALFA) - 2026-12-16 ~05:30 UTC - unidad B11/2 cerrada con oráculo verde
+
+- v0.3.0 — UNIDAD 3 (B11, contrato S5 §orden 4): guardado redondo epairs
+  versionado (T4). `GED_SaveText`/`GED_LoadText`: formato GEDSCENE 1 con
+  Write/Parse simétricos, float %.9g (roundtrip exacto), strings entre
+  comillas, load ATÓMICO (backup en pila; error → doc intacto), colocación
+  en ranura exacta (huecos de ids respetados), save sin espacio = -1 sin
+  tocar el doc, validación final de ciclos, doc limpio tras carga.
+  - Oráculo: **161/0** (40 checks nuevos: roundtrip byte a byte, estado
+    restaurado exacto, 7 casos de carga corrupta con atomicidad verificada,
+    truncamiento) + fantasma. ASan limpio. `make test` íntegro.
+  - Fricción medida: 1 rediseño del parser ANTES del commit (los sprops
+    van una por línea y el primer parser los esperaba en la línea del
+    schema; reescrito a schema-pendiente multi-línea) + 1 corrección de
+    diseño (la carga debe colocar en la ranura EXACTA del id, no en la
+    primera libre: los huecos de entidades borradas desalinearían).
+  - ACUSE [R08] (ALFA) - 2026-12-16 ~05:45 UTC - unidad B11/3 cerrada con oráculo verde

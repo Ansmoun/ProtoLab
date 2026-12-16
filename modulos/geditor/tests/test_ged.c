@@ -352,6 +352,79 @@ static void escenario_golden(void)
     trace_add("dirty=%d sel=%d", GED_DirtyCount(), GED_Selected());
 }
 
+static void test_save_load(void)
+{
+    char buf[8192];
+    GED_Init();
+    int t, l;
+    registrar_schemas(&t, &l);
+    int hero = GED_AddEntity("heroe");
+    GED_AddComp(hero, t);
+    CHECK(GED_SetFloat(hero, t, "x", 1.25f));
+    CHECK(GED_SetInt(hero, t, "rot", 90));
+    int lamp = GED_AddEntity("lampara");
+    GED_AddComp(lamp, t);
+    GED_AddComp(lamp, l);
+    CHECK(GED_SetParent(lamp, hero));
+    CHECK(GED_SetEnum(lamp, l, "kind", 2));
+    CHECK(GED_SetStr(lamp, l, "mesh", "antorcha"));
+
+    int bytes = GED_SaveText(buf, sizeof buf);
+    CHECK(bytes > 0);
+    CHECK(buf[bytes] == 0);
+
+    /* roundtrip byte a byte: save → load → save = idéntico */
+    char buf2[8192];
+    GED_LoadText(buf);
+    int bytes2 = GED_SaveText(buf2, sizeof buf2);
+    CHECK(bytes2 == bytes && memcmp(buf, buf2, (size_t)bytes) == 0);
+
+    /* estado restaurado exacto */
+    CHECK(GED_SchemaCount() == 2);
+    CHECK(GED_EntityCount() == 2);
+    CHECK(strcmp(GED_EntityName(0), "heroe") == 0);
+    CHECK(strcmp(GED_EntityName(1), "lampara") == 0);
+    CHECK(GED_Parent(lamp) == hero);
+    float f;
+    CHECK(GED_GetFloat(hero, t, "x", &f) && f == 1.25f);
+    int i;
+    CHECK(GED_GetInt(hero, t, "rot", &i) && i == 90);
+    CHECK(GED_GetEnum(lamp, l, "kind", &i) && i == 2);
+    char mesh[GED_MAX_NAME];
+    CHECK(GED_GetStr(lamp, l, "mesh", mesh, sizeof mesh));
+    CHECK(strcmp(mesh, "antorcha") == 0);
+    CHECK(GED_DirtyCount() == 0);          /* cargado = limpio */
+    CHECK(!GED_CanUndo() && !GED_CanRedo()); /* historia nueva */
+    CHECK(GED_Selected() == -1);
+
+    /* truncamiento: -1 y doc intacto */
+    char small[64];
+    CHECK(GED_SaveText(small, sizeof small) == -1);
+    CHECK(GED_EntityCount() == 2);
+
+    /* load ATÓMICO: error deja el documento como estaba */
+    CHECK(!GED_LoadText("GEDSCENE 2\n"));              /* versión */
+    CHECK(!GED_LoadText("CUALQUIER COSA"));            /* cabecera */
+    CHECK(!GED_LoadText("GEDSCENE 1\nschema solo\n")); /* schema sin sprops */
+    CHECK(!GED_LoadText("GEDSCENE 1\nentity 0 \"x\"\nparent 0 5\n")); /* padre muerto */
+    CHECK(!GED_LoadText("GEDSCENE 1\nentity 0 \"a\"\nentity 0 \"b\"\n")); /* id dup */
+    CHECK(!GED_LoadText("GEDSCENE 1\nregistro_desconocido x\n")); /* T4: schema manda */
+    /* ciclo de parent */
+    CHECK(!GED_LoadText("GEDSCENE 1\nentity 0 \"a\"\nentity 1 \"b\"\n"
+                        "parent 0 1\nparent 1 0\n"));
+    /* tras todos los errores, el doc sigue EXACTO */
+    CHECK(GED_EntityCount() == 2);
+    CHECK(strcmp(GED_EntityName(1), "lampara") == 0);
+    CHECK(GED_GetFloat(hero, t, "x", &f) && f == 1.25f);
+    CHECK(GED_Parent(lamp) == hero);
+
+    /* formato simétrico: la cabecera y las claves son las esperadas */
+    CHECK(strncmp(buf, "GEDSCENE 1\nschema transform\n", 28) == 0);
+    CHECK(strstr(buf, "sprop kind enum POINT SPOT DIRECTIONAL\n") != 0);
+    CHECK(strstr(buf, "parent 1 0\n") != 0);
+    CHECK(strstr(buf, "sval 1 light mesh \"antorcha\"\n") != 0);
+}
+
 #ifdef GED_GEN_GOLDEN
 #include <stdlib.h>
 int main(void)
@@ -371,6 +444,7 @@ int main(void)
     test_componentes_y_edicion();
     test_undo_redo_merge();
     test_jerarquia();
+    test_save_load();
     test_seleccion();
     escenario_golden();
 
