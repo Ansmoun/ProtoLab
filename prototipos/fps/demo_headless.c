@@ -102,6 +102,32 @@ static RunResult run(uint32_t seed, int trace) {
     return r;
 }
 
+/* A/B pasos: bot ciego (solo oído). El jugador corre o camina hacia él.
+ * Evidencia: correr alerta al bot (sale de PATRULLA); caminar, no. */
+static int run_pasos(bool corre, int* estadoFinal) {
+    FP_Sim s;
+    FP_SimInit(&s, 2718u);
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    cfg.seeRange = 0.0f; /* ciego: solo el oído */
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 19, 12), &cfg, 100, 1);
+    s.bots[0].yaw = 0.0f; /* mira away del jugador */
+    s.playerPos = FP_MapCellCenter(&s.map, 4, 4);
+    FP_Vec2 goal = FP_MapCellCenter(&s.map, 19, 12);
+    FP_Vec2 d = {goal.x - s.playerPos.x, goal.y - s.playerPos.y};
+    s.playerYaw = atan2f(d.y, d.x);
+    FP_Input in = {0};
+    in.moveFwd = 1.0f;
+    in.walk = !corre;
+    int alertado = 0;
+    for (int t = 0; t < 20 * 60; t++) {
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+        if (FP_SimBotState(&s, 0) != FP_PATRULLA) alertado = 1;
+    }
+    *estadoFinal = (int)FP_SimBotState(&s, 0);
+    return alertado;
+}
+
 int main(void) {
     RunResult a = run(20261216u, 1);
     RunResult b = run(20261216u, 0);
@@ -114,6 +140,17 @@ int main(void) {
            (double)off.distMin, off.shots, off.sawCombat, off.playerDeaths);
     if (!(on.distMin < off.distMin && on.shots > off.shots)) {
         printf("FALLO: la percepción no marca diferencia A/B\n");
+        return 1;
+    }
+
+    printf("\n--- A/B sigilo (correr vs caminar, bot ciego) ---\n");
+    int estA, estB;
+    int pasosA = run_pasos(true, &estA);
+    int pasosB = run_pasos(false, &estB);
+    printf("CORRER : alerta=%d estadoFinal=%d\n", pasosA, estA);
+    printf("CAMINAR: alerta=%d estadoFinal=%d\n", pasosB, estB);
+    if (!(pasosA == 1 && pasosB == 0)) {
+        printf("FALLO: el sigilo no marca diferencia A/B\n");
         return 1;
     }
 
