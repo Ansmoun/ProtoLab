@@ -52,6 +52,7 @@ typedef struct GTMLayer {
     double scale;
     double time;
     bool   used;
+    bool   paused;      /* v0.2: capa congelada (master y otras siguen)  */
 } GTMLayer;
 
 struct GTMWorld {
@@ -200,6 +201,21 @@ double GTM_Alpha(GTMWorld* w)
 
 double GTM_FixedDt(GTMWorld* w) { return w ? w->fixedDt : 0.0; }
 
+bool GTM_SetLayerPaused(GTMWorld* w, int layer, bool paused)
+{
+    if (!w || layer <= 0 || layer >= (int)w->layerCount)
+        return false;      /* la capa 0 es el reloj maestro: no se pausa */
+    w->layers[layer].paused = paused;
+    return true;
+}
+
+bool GTM_LayerPaused(GTMWorld* w, int layer)
+{
+    if (!w || layer < 0 || layer >= (int)w->layerCount)
+        return false;
+    return w->layers[layer].paused;
+}
+
 void GTM_SetTimeScale(GTMWorld* w, double scale)
 {
     GTM_SetLayerScale(w, 0, scale);
@@ -215,6 +231,8 @@ double GTM_TimeScale(GTMWorld* w)
 static double layer_dt(GTMWorld* w, int32_t layer, double realDt)
 {
     if (layer < 0 || layer >= (int)w->layerCount)
+        return 0.0;
+    if (w->layers[layer].paused)
         return 0.0;
     return realDt * w->layers[layer].scale;
 }

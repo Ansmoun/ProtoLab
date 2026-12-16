@@ -187,6 +187,28 @@ int main(void)
         GTM_Free(w);
     }
 
+    /* F9: pausa por capa — el mundo sigue, el menú se congela */
+    {
+        INICIO(9);
+        GTMWorld* w = GTM_New(NULL);
+        int menu = GTM_AddLayer(w, "menu", 1.0);
+        GTM_SetLayerPaused(w, menu, true);
+        uint32_t tm = GTM_TimerStart(w, menu, 0.05, 0);
+        (void)tm;
+        uint32_t tma = GTM_TimerStart(w, 0, 0.05, 0);
+        bool menuFired = false;
+        for (int f = 0; f < 10; f++) {
+            GTM_Tick(w, 1.0 / 120.0);
+            for (uint32_t k = 0; k < GTM_TimersFiredCount(w); k++)
+                if (GTM_TimersFiredAt(w, k) == tm)
+                    menuFired = true;
+        }
+        bool masterFired = GTM_TimerRemaining(w, tma) <= 0.0;
+        OK(!menuFired && masterFired &&
+           GTM_LayerTime(w, menu) == 0.0 && GTM_TickCount(w) > 0);
+        GTM_Free(w);
+    }
+
     printf("\ngtime demo: %d/%d fases OK\n", fases_ok, fases_tot);
     return (fases_ok == fases_tot) ? 0 : 1;
 }

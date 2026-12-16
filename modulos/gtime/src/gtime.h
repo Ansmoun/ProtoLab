@@ -61,6 +61,13 @@ int    GTM_AddLayer(GTMWorld* w, const char* name, double scale);
 int    GTM_LayerByName(GTMWorld* w, const char* name); /* -1 si no existe */
 void   GTM_SetLayerScale(GTMWorld* w, int layer, double scale);
 double GTM_LayerScale(GTMWorld* w, int layer);
+
+/* Pausa POR CAPA (v0.2): una capa pausada no avanza su tiempo continuo
+ * ni sus timers, alarms ni tweens; el reloj maestro y el resto de capas
+ * siguen. La capa 0 (maestra) no se puede pausar (es el paso fijo).
+ * Determinista; false si args malos.                                     */
+bool   GTM_SetLayerPaused(GTMWorld* w, int layer, bool paused);
+bool   GTM_LayerPaused(GTMWorld* w, int layer);
 double GTM_LayerTime(GTMWorld* w, int layer); /* tiempo continuo de capa  */
 const char* GTM_LayerName(GTMWorld* w, int layer);
 

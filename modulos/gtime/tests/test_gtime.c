@@ -412,6 +412,41 @@ static void test_determinismo(void)
 
 /* ----------------------------------------------------------- 8. stats */
 
+static void test_pausa_capa(void)
+{
+    GTMWorld* w = GTM_New(NULL);
+    int sim = GTM_AddLayer(w, "sim", 1.0);
+    int anim = GTM_AddLayer(w, "anim", 2.0);
+    CHECK(sim == 1 && anim == 2);        /* capa 0 = maestra */
+
+    /* timer en la capa pausada no avanza; en la activa sí */
+    uint32_t tp = GTM_TimerStart(w, sim, 0.1, 0);
+    uint32_t ta = GTM_TimerStart(w, anim, 0.1, 0);
+    CHECK(GTM_SetLayerPaused(w, sim, true));
+    CHECK(GTM_LayerPaused(w, sim) && !GTM_LayerPaused(w, anim));
+    CHECK(near(GTM_LayerTime(w, sim), 0.0, 1e-12));
+    double tAnim0 = GTM_LayerTime(w, anim);
+    for (int f = 0; f < 12; f++)
+        GTM_Tick(w, 1.0 / 60.0);
+    CHECK(GTM_LayerTime(w, sim) == 0.0);              /* congelada        */
+    CHECK(GTM_LayerTime(w, anim) > tAnim0);           /* sigue            */
+    CHECK(GTM_TimerRemaining(w, tp) == 0.1);          /* sin descontar    */
+    CHECK(GTM_TimerRemaining(w, ta) < 0.1);           /* descontó         */
+    CHECK(GTM_TickCount(w) == 12);                    /* maestro sigue    */
+    /* la capa maestra no se pausa */
+    CHECK(!GTM_SetLayerPaused(w, 0, true));
+    CHECK(!GTM_LayerPaused(w, 0));
+    /* reanudar: el tiempo vuelve a correr desde donde quedó */
+    CHECK(GTM_SetLayerPaused(w, sim, false));
+    GTM_Tick(w, 1.0 / 60.0);
+    CHECK(near(GTM_LayerTime(w, sim), 1.0 / 60.0, 1e-9));
+    /* defensiva */
+    CHECK(!GTM_SetLayerPaused(NULL, 1, true));
+    CHECK(!GTM_LayerPaused(NULL, 1));
+    CHECK(!GTM_LayerPaused(w, 99));
+    GTM_Free(w);
+}
+
 static void test_stats(void)
 {
     GTMWorld* w = GTM_New(NULL);
@@ -453,6 +488,7 @@ int main(void)
     test_alarms();
     test_tweens();
     test_determinismo();
+    test_pausa_capa();
     test_stats();
 
     printf("gtime oráculo: %d checks, %d fallos\n", checks, fails);
