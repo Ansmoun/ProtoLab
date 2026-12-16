@@ -383,6 +383,14 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     }
     j->input.lean = lean_in;
 
+    /* B-F33: con el cargador vacio y fire, recarga sola (estilo CS) */
+    {
+        const FpsWeapon *w = &j->combat.armas[j->combat.actual];
+        if (!fps_weapon_def(j->combat.actual)->melee
+            && w->municion == 0 && w->reserva > 0 && w->recargando <= 0.0f
+            && j->input.fire)
+            j->input.reload = true;
+    }
     fps_player_update(&j->player, &j->map, &j->input, &j->stats, (float)dt);
     FpsHitEvent ev = fps_combat_update(&j->combat, &j->player, &j->map,
                                        &j->rango, &j->stats, &j->input, (float)dt);

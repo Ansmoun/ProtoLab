@@ -545,3 +545,14 @@ y volumen 0.8. Disparado por el borde de `player.grounded` (patrón prev).
 0 warnings. Verificación por DBG temporal (quitado antes del commit): con
 salto inyectado en f30, despegue en f31 y aterrizaje en f69 (ambos bordes
 detectados).
+
+## 2026-12-16 — B-F33 v0.1.0 (recarga automática con cargador vacío)
+
+**Qué:** si se mantiene fire con `municion == 0`, `reserva > 0`, sin recarga
+en curso y arma no melee, el demo fuerza `input.reload` (estilo CS).
+Respeta el edge-detector de recarga del núcleo.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit): con
+el fuego continuo del modo shot, la recarga arranca sola en f236 con
+municion=0 (sin pulsar R).
