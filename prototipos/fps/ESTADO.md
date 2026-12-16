@@ -1313,3 +1313,19 @@ rasteriza) — por eso las chispas vuelan hacia el jugador y solo se ven
 al acercarse; un cubo forzado a 5 m sí se rasteriza (52k px en el
 andamiaje DBG, quitado antes del commit). Los impactos del escenario
 determinista caen siempre en el muro del fondo a 19.5 m.
+
+## 2026-12-16 — B-F104 v0.1.0 (polvo de impacto en pared)
+
+**Qué:** cada bala que golpea pared levanta una nube de polvo beige
+(188,178,158) opaca sobre el punto de impacto: crece de 0.25 a 0.95 m
+en 0.7 s y desaparece. Junto a las chispas B-F103 completa el feedback
+del impacto en superficie.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por captura: andamiaje DBG temporal
+(quitado antes del commit) que acerca la nube a 4 m de la cámara →
+2.009 px del polvo en la banda y=300-400 de la captura; a 19.5 m el
+cull de RLSW para quads pequeños lo oculta (mismo límite que B-F103).
+El A/B directo a 19.5 m queda confundido: crear el efecto desplaza los
+slots del ring buffer de efectos y cambia el orden de dibujado del
+resto (difusión de borde cielo/muro en la comparación).
