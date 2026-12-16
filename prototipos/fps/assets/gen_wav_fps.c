@@ -2,7 +2,7 @@
  * Igual que el gen_wav del pong: C99 puro, escribe WAV PCM 16-bit mono
  * 22050 Hz en assets/. Determinista, sin random: solo osciladores.
  * Sonidos: disparo (rifle), disparo escopeta, impacto, muerte, plantar
- * bomba, tick de bomba, explosión, respawn. */
+ * bomba, tick de bomba, explosión, respawn, paso (correr). */
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -127,6 +127,10 @@ int main(void) {
     made[madeN].name = "respawn.wav";
     made[madeN++].n = gen_sweep(buf, SR * 3, 0.25f, 330.0f, 660.0f, 8.0f);
     wav_write("assets/respawn.wav", buf, made[madeN - 1].n);
+
+    made[madeN].name = "paso.wav";
+    made[madeN++].n = gen_thud(buf, SR * 3, 0.06f, 160.0f);
+    wav_write("assets/paso.wav", buf, made[madeN - 1].n);
 
     for (int i = 0; i < madeN; i++)
         printf("%s (%d muestras)\n", made[i].name, made[i].n);
