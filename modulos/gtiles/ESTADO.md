@@ -77,3 +77,24 @@ orientaciones isométrica/hex (estrategias de Phaser), loader de Tiled JSON.
   - Nota de diseño descubierta: GTL_SetSolid exige solid=true para oneWay
     (una plataforma one-way siempre es sólida); MoveBox bloquea contra
     ella y el host filtra por dirección.
+- v0.4.0 — M2-2 (BRAVO, jornada 2): cargador JSON Tiled real.
+  - `src/gtiles_tiled.c` + `GTL_FromTiledJson(texto, len, err, errcap)`:
+    parseador JSON mínimo C99 (sin dependencias) para el subconjunto que
+    emite Tiled al exportar (map/tilelayer/tileset + properties). Gids con
+    bits de flip mapeados a GTL_FLIP_H/V/ROT90; tiles locales creados
+    perezosamente con coords de atlas calculadas (margin/spacing/columns);
+    propiedades "solid"/"oneway" → GTL_SetSolid. Solo el PRIMER tileset
+    (contrato: una textura por mundo); objectgroup/imagelayer descartados.
+    Sin I/O: el host pasa el texto (estilo gassets/gsave). Errores por
+    cadena, jamás exit. Hallos: Tiled escribe claves ordenadas
+    alfabéticamente ("layers" ANTES que "width") → las capas se difieren
+    con sus gids y se validan al final; las properties llegan antes de que
+    existan los tiles → se difieren y se aplican tras el volcado.
+  - Fixture real de Tiled: tests/fixtures/tiled_plataformas.json (20x10,
+    2 capas: suelo sólido en fila 9, bloque con FLIP H en (6..8,4),
+    sólidos sueltos en (2,7)/(12,7), one-way en (4..6,3)).
+  - Oráculo +47: test_gtiles_tiled (47/47) — carga, atlas coords, props,
+    flip preservado, one-way, SolidRect, MoveBox con barrido del host
+    (aterrizaje y=128 exacto), determinismo (dos cargas → GTLD1 byte a
+    byte), errores (NULL/truncado/no-objeto/sin tileset). Total 175 checks.
+    ASAN+UBSAN limpio. Demo 10/10 y golden GTLD1 intactos.
