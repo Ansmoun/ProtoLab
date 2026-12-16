@@ -207,3 +207,21 @@ fase exige esperar a que la fricción mate el deslizamiento residual) +
 golden espejo byte a byte intacto (491 bytes) + ASan/UBSan limpio + 0
 warnings. Capturas con FPS_MOVE=1: la vista caminando difiere de la quieta
 (36644 px muestreados) y oscila entre fotogramas 30 y 33 (46723 px).
+
+## 2026-12-16 — B-F10 v0.1.0 (sonidos procedurales sin assets)
+
+**Qué:** tres sonidos sintetizados en el propio demo (LCG determinista,
+22050 Hz mono 16-bit, sin ficheros): disparo (ruido con decaimiento
+exp(−60t) + golpe grave de 70 Hz), recarga (dos clics a 30 y 100 ms) y
+explosión (ruido promediado en ventana de 48 muestras, retumbo
+exp(−5t)). Se generan en `snd_init()` solo si hay dispositivo de audio; en
+modo captura FPS_SHOT no se toca audio, y sin dispositivo la demo degrada
+en silencio (probado: sin /dev/audio corre y sale limpio). Disparo suena
+con el evento del hitscan, recarga con la transición 0→recargando y
+explosión con el flag de la granada.
+
+**Oráculo:** 66 checks VERDE + golden espejo byte a byte intacto (491
+bytes) + ASan/UBSan limpio + 0 warnings. Smoke test interactivo y de
+captura tras el cambio: demo corre y sale 0, captura FPS_SHOT íntegra. El
+audio no entra al núcleo headless: no hay estado de sonido en el oráculo
+por diseño.

@@ -40,6 +40,8 @@ static int  g_frame = 0;
 static Model g_model_rifle;
 static Model g_ak_w;          /* mallas de trabajo: vértices en espacio-mundo */
 static bool  g_model_ok = false;
+static bool  g_audio_ok = false;
+static Sound g_snd_disparo, g_snd_recarga, g_snd_explosion;
 
 typedef struct {
     FpsMap   map;
@@ -122,6 +124,67 @@ static void efecto_push(Juego *j, Vector3 pos, bool blanco) {
     j->n_efectos++;
 }
 
+/* ---- sonidos procedurales (B-F10): sintetizados, sin assets ---- */
+static short *snd_burst(int frames, int semilla) {
+    short *m = malloc(sizeof(short) * (size_t)frames);
+    uint32_t st = (uint32_t)semilla;
+    for (int i = 0; i < frames; i++) {
+        st = st * 1664525u + 1013904223u;
+        m[i] = (short)((int)(st >> 16) - 32768);
+    }
+    return m;
+}
+
+static Wave snd_wave(int ms, int tipo) {
+    int sr = 22050, n = sr * ms / 1000;
+    short *ruido = snd_burst(n, 1234 + tipo * 77);
+    short *datos = malloc(sizeof(short) * (size_t)n);
+    for (int i = 0; i < n; i++) {
+        float t = (float)i / (float)sr;
+        float v = (float)ruido[i] / 32768.0f;
+        float out = 0.0f;
+        if (tipo == 0) {          /* disparo: chasquido + golpe grave */
+            out = v * expf(-t * 60.0f) * 0.7f
+                + sinf(6.2831853f * 70.0f * t) * expf(-t * 40.0f) * 0.5f;
+        } else if (tipo == 1) {   /* recarga: dos clics */
+            float e1 = expf(-fmaxf(t - 0.030f, 0.0f) * 90.0f) * (t >= 0.030f ? 1.0f : 0.0f);
+            float e2 = expf(-fmaxf(t - 0.100f, 0.0f) * 90.0f) * (t >= 0.100f ? 1.0f : 0.0f);
+            out = (e1 + e2) * v * 0.4f;
+        } else {                  /* explosion: retumbo largo y grave */
+            float g = 0.0f;
+            int w = 48;
+            for (int k = (i > w ? -w : -i); k <= 0; k++) g += (float)ruido[i + k];
+            g /= (float)(2 * w + 1);
+            out = g * expf(-t * 5.0f) * 2.2f;
+        }
+        if (out > 1.0f) out = 1.0f;
+        if (out < -1.0f) out = -1.0f;
+        datos[i] = (short)(out * 30000.0f);
+    }
+    free(ruido);
+    Wave w = { 0 };
+    w.data = datos;
+    w.frameCount = n;
+    w.sampleRate = sr;
+    w.sampleSize = 16;
+    w.channels = 1;
+    return w;
+}
+
+static void snd_init(void) {
+    if (g_shot_mode) return;   /* capturas headless: sin dispositivo de audio */
+    InitAudioDevice();
+    if (!IsAudioDeviceReady()) return;
+    Wave wd = snd_wave(120, 0), wr = snd_wave(180, 1), we = snd_wave(600, 2);
+    g_snd_disparo = LoadSoundFromWave(wd);
+    g_snd_recarga = LoadSoundFromWave(wr);
+    g_snd_explosion = LoadSoundFromWave(we);
+    UnloadWave(wd); UnloadWave(wr); UnloadWave(we);
+    g_audio_ok = true;
+}
+
+static void snd_play(Sound s) { if (g_audio_ok) PlaySound(s); }
+
 /* ---- callbacks de la fachada gmotor ---- */
 static void fps_load(GMotor *m, void *ud) {
     (void)m; (void)ud;
@@ -136,6 +199,7 @@ static void fps_load(GMotor *m, void *ud) {
     g_j.n_efectos = 0;
     g_j.flash = 0.0f;
     enlazar_input(&g_j);
+    snd_init();
 
     /* B-F5: viewmodel Sketchfab vía stub gassets-GLB. La normalización
      * (centrar + escalar a 0.75 m) se hornea en los vértices: el backend
@@ -259,9 +323,18 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         fps_granada_lanzar(&j->granaderas, &j->player);
     fps_granadas_update(&j->granaderas, &j->map, &j->rango, &j->stats,
                         &j->player, (float)dt);
-    if (j->granaderas.exploto)
+    if (j->granaderas.exploto) {
         efecto_push(j, (Vector3){ j->granaderas.boom[0], j->granaderas.boom[1],
                                   j->granaderas.boom[2] }, false);
+        snd_play(g_snd_explosion);
+    }
+    if (ev.golpe) snd_play(g_snd_disparo);
+    {
+        static float prev_rec = 0.0f;
+        float rec = j->combat.armas[j->combat.actual].recargando;
+        if (rec > 0.0f && prev_rec <= 0.0f) snd_play(g_snd_recarga);
+        prev_rec = rec;
+    }
     if (ev.golpe && (ev.punto[0] != 0.0f || ev.punto[1] != 0.0f ||
                      ev.punto[2] != 0.0f)) {
         efecto_push(j, (Vector3){ ev.punto[0], ev.punto[1], ev.punto[2] },
@@ -508,6 +581,11 @@ int main(void) {
     }
     if (shotFrames && frame == shotFrames) TakeScreenshot(shotPath);
 
+    if (g_audio_ok) {
+        UnloadSound(g_snd_disparo); UnloadSound(g_snd_recarga);
+        UnloadSound(g_snd_explosion);
+        CloseAudioDevice();
+    }
     GI_Shutdown();
     CloseWindow();
     return 0;

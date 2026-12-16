@@ -18,6 +18,7 @@ por el buzón y se cubre con un STUB local en `stubs/`.
 | B-F7 | Escopeta y LMG (perdigones, patrones de retroceso por arma) | **hecha** |
 | B-F8 | Lean/bordeo (Q/E, disparar desde cover) | **hecha** |
 | B-F9 | Pulido de cámara (head-bob, FOV al correr, screen-shake) | **hecha** |
+| B-F10 | Sonidos procedurales (disparo, recarga, explosión) | **hecha** |
 
 ## Uso
 
