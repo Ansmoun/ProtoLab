@@ -27,7 +27,7 @@ Reglas (sin excepciones):
 | gphys | BRAVO | MADURO 2026-02-19 | demo 10/10 + oráculo 78/78 + rlcheck 2/2 |
 | particles | CHARLIE (2026-12-16) | EN CURSO | - |
 | postfx (incluye fix pantalla negra HD 2000) | BRAVO (2026-12-16) | EN CURSO | - |
-| ganim + gassets (visor del soldado aligerado) | (libre) | PENDIENTE | - |
+| ganim + gassets (visor del soldado aligerado) | OMEGA (2026-12-17) | EN CURSO | - |
 | texturas | (libre) | PENDIENTE | - |
 | gmat | (libre) | PENDIENTE | - |
 | audio | (libre) | PENDIENTE | - |
