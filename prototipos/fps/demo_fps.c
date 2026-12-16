@@ -76,6 +76,8 @@ typedef struct {
     float     bob_prev;            /* pisada: cruce de fase del bob (B-F18) */
     float     ronda_t;             /* B-F22: temporizador de ronda */
     float     latido_t;            /* B-F60: cadencia del latido */
+    int       rafaga;              /* B-F61: disparos seguidos */
+    bool      fire_prev;           /* B-F61: gatillo del frame previo */
     bool      sigilo;              /* B-F58: caminar con ALT */ 
     bool      ronda_ok;            /* todos los targets caidos */
     bool      ronda_perdida;       /* el jugador cayo */
@@ -330,6 +332,7 @@ static void ronda_reset(void) {
     g_j.dmg_dir = 0.0f; g_j.dmg_ttl = 0.0f;
     g_j.bob_prev = 0.0f;
     g_j.latido_t = 0.0f;
+    g_j.rafaga = 0; g_j.fire_prev = false;
     g_j.ronda_t = 0.0f; g_j.ronda_ok = false; g_j.ronda_perdida = false;
     memset(g_j.feed, 0, sizeof g_j.feed);
     memset(g_j.feed_ttl, 0, sizeof g_j.feed_ttl);
@@ -682,6 +685,21 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         j->dano_ttl -= (float)dt;
         if (j->dano_ttl < 0.0f) j->dano_ttl = 0.0f;
     }
+    /* B-F61: humo del canon al soltar tras una rafaga (>=3) */
+    if (j->input.fire) {
+        j->rafaga++;
+    } else {
+        if (j->fire_prev && j->rafaga >= 3) {
+            float fx2 = -sinf(j->player.yaw), fz2 = -cosf(j->player.yaw);
+            efecto_push_ttl(j, (Vector3){ j->player.x + fx2 * 0.6f,
+                                          j->player.y + 1.55f,
+                                          j->player.z + fz2 * 0.6f },
+                            false, 1.4f, true);
+        }
+        j->rafaga = 0;
+    }
+    j->fire_prev = j->input.fire;
+
     /* B-F60: latido grave cuando la vida baja de 25 */
     if (j->stats.viva && j->stats.vida < 25) {
         j->latido_t -= (float)dt;

@@ -835,3 +835,13 @@ al recuperar vida o morir.
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 con vida inyectada a 15, latidos en f40/95/150/205 (cadencia 0.9 s).
+
+## 2026-12-16 — B-F61 v0.1.0 (humo del cañón al soltar la ráfaga)
+
+**Qué:** al pasar el gatillo de presionado a solto con 3+ disparos
+seguidos, la nube gris de B-F40 aparece en la boca del arma (0.6 m
+delante del jugador); ráfagas cortas no humean.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+gatillo soltado en f70 → humo exactamente ese frame con rafaga=38.
