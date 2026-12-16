@@ -62,3 +62,14 @@ del frame. Validación: `tests/test_rld_layer.c` contra stub grabador
 (23 checks: número de llamadas, coords y colores exactos, alpha aplicado,
 2D/3D se ignoran mutuamente). La corrida con raylib REAL (rlcheck, como
 ginput) queda para el setup del cuartel.
+
+## Demo headless (sin raylib)
+
+`make demo-rld` (o el binario `build/demo_rld`) recorre un frame de caza
+de bugs en 4 fases deterministas: escena (grid, waypoint, selección,
+raycast + línea temporizada persist 3), persistencia (purga de efímeras,
+decaimiento 255 → 170 → 85, re-emisión por frame), presupuesto (llenado
+de 1024 con 16 desbordes contables y orden de emisión estable) y resumen
+(paleta 16 colores + checksum). La salida se archiva como captura dorada
+`tests/golden/rld_demo_v1.txt` y debe reproducirse byte a byte
+(`make golden-rld` la regenera solo ante cambio de contrato).

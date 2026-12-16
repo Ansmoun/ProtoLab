@@ -1,0 +1,14 @@
+== fase 1: escena ==
+   vivas=9 added=9 dropped=0
+   por tipo: line2=5 circle2=1 box2=1 line3=1 box3=1
+== fase 2: persistencia ==
+   frame 1: roja life=2 alpha=170 (purga deja 1, re-emitidas: 8)
+   frame 2: roja life=1 alpha=85 (purga deja 1, re-emitidas: 8)
+   frame 3: roja purgada (purga deja 0, re-emitidas: 8)
+== fase 3: presupuesto ==
+   vivas=1024 added=1049 dropped=16
+   primero: type=0 color=9 · ultimo: type=1 color=14
+== fase 4: resumen ==
+   por tipo: line2=4 circle2=1017 box2=1 line3=1 box3=1
+   paleta: FFFFFF E23B3B 3BE25F 3B6BE2 E2D53B C13BE2 3BC9E2 E28C3B 000000 808080 C0C0C0 404040 FF8080 80FF9F 80A8FF FF8CC6
+   checksum=32133

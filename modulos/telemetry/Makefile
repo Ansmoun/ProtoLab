@@ -96,4 +96,15 @@ golden-update: $(BUILD)/oracle
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: test demo shot golden-update clean
+.PHONY: test demo-rld golden-rld demo shot golden-update clean
+
+# Demo headless de rld (sin raylib): make demo-rld; golden: make golden-rld
+$(BUILD)/demo_rld: demo/demo_rld.c $(BUILD)/rld_core.o
+	$(CC) $(CFLAGS) -Isrc demo/demo_rld.c $(BUILD)/rld_core.o -o $@
+
+demo-rld: $(BUILD)/demo_rld
+	$(BUILD)/demo_rld
+
+golden-rld: $(BUILD)/demo_rld
+	$(BUILD)/demo_rld > tests/golden/rld_demo_v1.txt
+	@echo "golden actualizado: tests/golden/rld_demo_v1.txt"

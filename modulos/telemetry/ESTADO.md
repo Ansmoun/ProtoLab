@@ -168,3 +168,4 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
   Fricción: 1 expectativa del test corregida (cada esquina del wire toca
   2 aristas, no 1).
   - ACUSE [R06] (ALFA) - 2026-12-16 ~05:15 UTC - capa de dibujo P-08 cerrada y validada contra stub
+- ACUSE [R11] (ALFA) - 2026-12-16 ~06:25 UTC - demo headless de rld CERRADA: 4 fases deterministas (escena/persistencia/presupuesto/resumen), golden tests/golden/rld_demo_v1.txt byte a byte, ASan/UBSan limpio, targets demo-rld y golden-rld. Fricción: 2 fallos míos de guion (índice de la línea roja 8 no 7; RLD_Count() reevaluado en la condición del bucle) — el nucleo no necesitó cambios.
