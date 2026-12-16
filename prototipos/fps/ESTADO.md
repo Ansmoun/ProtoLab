@@ -440,3 +440,10 @@ al cargar, como FPS_ARMA/FPS_ADS).
 ASan/UBSan limpio + 0 warnings. Verificación visual por captura FPS_SHOT
 f120: cronómetro en ambas capturas, banner solo con FPS_RONDA (24 filas de
 texto en y317-340, ausente en la captura normal).
+
+## 2026-12-16 — B-F23 v0.1.0 (documentación al día)
+
+**Qué:** README actualizado: tabla de unidades B-F7..B-F22, controles
+completos (ADS/scope, agachado y spread, granada y alerta) y los seis envs
+de captura determinista; hueco RLSW-2D añadido a la lista de huecos del
+motor con referencia al workaround.

@@ -21,6 +21,17 @@ por el buzón y se cubre con un STUB local en `stubs/`.
 | B-F10 | Sonidos procedurales (disparo, recarga, explosión) | **hecha** |
 | B-F11 | Bots enemigos (patrulla, persecución, disparo) — STUB | **hecha** |
 | B-F12 | Hitmarker + indicador de dirección de daño | **hecha** |
+| B-F12+ | HUD auditado y espejado corregido (hueco RLSW-2D) | **hecha** |
+| B-F13 | Patrones de retroceso estilo CS (rifle 12 pasos) | **hecha** |
+| B-F14 | Mira telescópica del sniper | **hecha** |
+| B-F15 | Kill feed | **hecha** |
+| B-F16 | Radar estilo CS 1.6 | **hecha** |
+| B-F17 | Precisión al agacharse (spread ×0.6) | **hecha** |
+| B-F18 | Pisadas procedurales ligadas al head-bob | **hecha** |
+| B-F19 | Tick de confirmación de impacto | **hecha** |
+| B-F20 | Bots reaccionan al daño (alerta 5 s sin LOS) | **hecha** |
+| B-F21 | La explosión de granada alerta a los bots en 10 m | **hecha** |
+| B-F22 | Ronda: cronómetro y banners de estado | **hecha** |
 
 ## Uso
 
@@ -31,9 +42,15 @@ make asan       # oráculo bajo ASan/UBSan
 FPS_SHOT=/tmp/fps.png:120 ./build/fps_demo   # captura determinista a los 2 s
 ```
 
-Controles: G lanza granada (B-F6). B-F1: WASD mover, SHIFT correr, CTRL/C agachar, ESPACIO saltar,
-ratón mirar, ESC salir. 6 saca la escopeta, 7 el LMG (B-F7). Q/E bordean
-(lean, B-F8).
+Controles: WASD mover, SHIFT correr, CTRL/C agachar (mejora el spread,
+B-F17), ESPACIO saltar, ratón mirar, ESC salir. 1-5 armas, 6 escopeta, 7
+LMG. Botón derecho: ADS (el sniper saca mira telescópica con sensibilidad
+reducida, B-F14). G lanza granada (B-F6; la explosión alerta a los bots,
+B-F21). Q/E bordean (lean, B-F8).
+
+Envs de captura determinista: `FPS_SHOT=ruta:frames`, `FPS_ARMA=esc|lmg|sniper`
+(cambia el arma en el fotograma 5), `FPS_MOVE=1` (avanza), `FPS_LEAN=d|i`,
+`FPS_ADS=1` (apunta), `FPS_RONDA` (pre-mata los targets: banner de ronda).
 
 ## Arquitectura
 
@@ -55,3 +72,8 @@ ratón mirar, ESC salir. 6 saca la escopeta, 7 el LMG (B-F7). Q/E bordean
    `RLC_AddShot3D` fija el target para siempre y `RLC_MoveShot` solo mueve la
    posición. La demo copia la pose del núcleo al Camera3D directamente
    (mismo patrón que RLC_Apply3D).
+3. **RLSW-2D**: los primitivos 2D se rasterizan con Y invertida
+   (screen = wh − y_draw; los triángulos exigen además shoelace negativo en
+   coords de dibujo) y el PNG de captura guarda R/B intercambiados. La demo
+   lo workaroundea con `hud_text()`/`hud_rect()` y el orden del wedge
+   (medido y documentado en ESTADO.md, B-F12/B-F12+).
