@@ -4,7 +4,7 @@ CFLAGS  ?= -O2 -std=c99 -Wall -Wextra -D_GNU_SOURCE
 LDLIBS  ?= -ldl -lm
 INC      = -Isrc -Ivendor/luajit/src
 
-all: build/demo_lua build/test_gscript build/demo_gscript_hotfix
+all: build/demo_lua build/test_gscript build/demo_gscript_hotfix build/test_gscript_world build/demo_gscript_world
 
 build:
 	@mkdir -p build
@@ -24,6 +24,19 @@ build/test_gscript: tests/test_gscript.c src/gscript_core.c src/gscript.h build/
 
 build/demo_gscript_hotfix: demo/demo_gscript_hotfix.c src/gscript_core.c src/gscript.h build/libluajit.a | build
 	$(CC) $(CFLAGS) $(INC) demo/demo_gscript_hotfix.c src/gscript_core.c build/libluajit.a -o $@ $(LDLIBS)
+
+GW = ../gworld
+build/test_gscript_world: tests/test_gscript_world.c src/gscript_core.c src/gscript.h src/gscript_world.h $(GW)/src/gworld.h $(GW)/src/gworld_core.c build/libluajit.a | build
+	$(CC) $(CFLAGS) $(INC) -I$(GW)/src tests/test_gscript_world.c src/gscript_core.c $(GW)/src/gworld_core.c build/libluajit.a -o $@ $(LDLIBS)
+
+build/demo_gscript_world: demo/demo_gscript_world.c src/gscript_core.c src/gscript.h src/gscript_world.h $(GW)/src/gworld.h $(GW)/src/gworld_core.c build/libluajit.a | build
+	$(CC) $(CFLAGS) $(INC) -I$(GW)/src demo/demo_gscript_world.c src/gscript_core.c $(GW)/src/gworld_core.c build/libluajit.a -o $@ $(LDLIBS)
+
+testworld: build/test_gscript_world
+	build/test_gscript_world
+
+demoworld: build/demo_gscript_world
+	build/demo_gscript_world
 
 test: build/test_gscript
 	build/test_gscript
@@ -45,4 +58,4 @@ asan: build/libluajit.a
 clean:
 	rm -rf build
 
-.PHONY: all test demo run asan clean
+.PHONY: all test demo run asan testworld demoworld clean

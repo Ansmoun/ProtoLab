@@ -1,6 +1,6 @@
 # ESTADO.md — gscript (módulo 30, P-04, M3-6, ALFA)
 
-## Versión: v0.1.0 — capa fina sandbox + criterio S3 (bug corregido sin recompilar) en verde
+## Versión: v0.2.0 — capa fina + binding gworld (comportamiento en script sobre ECS)
 
 ### Base (heredada, NO re-trabajada)
 LuaJIT 2.1 vendored (MIT, P-04, U69): demo de adopción `demo_lua` 7/7
@@ -39,6 +39,15 @@ v2 con el signo corregido) y re-ejecuta `GSCR_DoFile` sobre el MISMO
 estado y el MISMO binario → **15/15 aciertos**. A/B sin hotfix = 0
 aciertos (el hotfix es la causa); traza completa de 240 ticks ×2
 **IDÉNTICA byte a byte** (memcmp). HOTFIX_SIN_RECOMPILAR: OK.
+
+**U4 — v0.2: binding gworld×gscript.** `src/gscript_world.h`
+(header-only, regla 3 de contracts): tabla Lua `gw` con spawn
+(auto-adjunta slot), destroy/alive/count/each (iterador determinista),
+get/set de slot de 6 i32. Oráculo 11/0 (`make testworld`) + demo de
+comportamiento en script sobre 5 entidades (`make demoworld`, capturas
+5/5, A/B, traza ×2 memcmp). 0 warnings, ASan limpio. Pendiente v0.3:
+save/load del mundo via GW_Save/GW_Load desde el host (gworld ya lo
+tiene; el binding no lo duplica).
 
 ### Horas (contador real)
 - Cierre de la unidad en el acuse de ESTADO-LAB del cuartel (minutos

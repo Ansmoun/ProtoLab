@@ -57,3 +57,19 @@ ejecución, traceback), GSCR_Call (args/rets/ausente), DoFile +
 hot-reload en vivo (v1→v2), fichero inexistente/roto, determinismo ×2.
 `make asan` — test y demo limpios (ASan+UBSan). 0 warnings (-Wall
 -Wextra; limpio también el preexistente de demo_lua.c).
+
+## Binding gworld (v0.2)
+
+`src/gscript_world.h` (header-only, patrón gmotor_time.h): expone el
+mundo ECS a Lua como tabla `gw` — spawn (auto-adjunta el slot script),
+destroy/alive/count/each (iterador determinista en orden de índice) y
+get/set de un slot de 6 i32 (x,y,vx,vy,hp,flags). El mundo sigue
+siendo del host: el binding no expone malloc, globals ni superficies
+del sandbox.
+
+- `make testworld` — oráculo 11/0: CRUD desde Lua, lápida (handle
+  muerto nunca resucita ni se itera), iterador, determinismo ×2 del
+  hash de mundo, sandbox intacto.
+- `make demoworld` — 5 enemigos piensan EN SCRIPT cada tick (caminan
+  hacia el jugador y se autodestruyen al llegar): capturas 5/5,
+  mundo sin script 0 (A/B), traza ×2 IDÉNTICA.
