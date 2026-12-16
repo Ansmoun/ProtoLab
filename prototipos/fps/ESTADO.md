@@ -367,3 +367,13 @@ ASan/UBSan limpio + 0 warnings. Verificación visual por captura FPS_SHOT
 f35: fondo oscuro solo dentro del disco (fuera, cielo), blip del jugador en
 el centro y blips verdes de la galería en la mitad superior (frente=arriba)
 a escala correcta.
+
+## 2026-12-16 — B-F17 v0.1.0 (precisión al agacharse, estilo CS)
+
+**Qué:** en `fps_spread_total` (núcleo): agachado y en el suelo el cono de
+spread se multiplica por 0.6 (en el aire no aplica). Complementa el ADS y
+da valor táctico al agachado ya existente del movimiento.
+
+**Oráculo:** 81 checks VERDE (1 nuevo: agachado en suelo cierra el cono
+respecto al parado, dentro del factor 0.6) + golden espejo intacto +
+ASan/UBSan limpio + 0 warnings.

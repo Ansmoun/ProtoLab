@@ -109,6 +109,8 @@ float fps_spread_total(const FpsCombat *c, const FpsPlayer *p) {
     float v = sqrtf(p->vx * p->vx + p->vz * p->vz);
     float sp = d->spread_base + d->spread_move * (v / FPS_SPRINT_SPEED);
     if (!p->grounded) sp += d->spread_air;
+    /* B-F17: agachado dispara más fino (estilo CS), solo en el suelo */
+    if (p->crouching && p->grounded) sp *= 0.6f;
     /* ADS (B-F3): el cono se cierra con la transición */
     float mult = 1.0f + (d->ads_spread - 1.0f) * c->ads_progress;
     return sp * mult;

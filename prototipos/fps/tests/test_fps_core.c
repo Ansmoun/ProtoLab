@@ -256,6 +256,17 @@ int main(int argc, char **argv) {
     CHECK(dl->patron_n == 10 && dl->patron[9][0] > dl->patron[0][0],
           "el LMG tiene patrón largo y sube más al final");
 
+    /* 21b. spread: agachado en el suelo cierra el cono (B-F17) */
+    fps_player_init(&p, 0, 0);
+    fps_weapons_init(&cb);
+    CAMBIAR(FPS_W_RIFLE);
+    float sp_parado = fps_spread_total(&cb, &p);
+    input_zero(&ci); ci.crouch = true;
+    fps_player_update(&p, &mc, &ci, NULL, 1.0f / 60.0f);
+    float sp_agachado = fps_spread_total(&cb, &p);
+    CHECK(sp_agachado < sp_parado * 0.9f && sp_agachado > sp_parado * 0.3f,
+          "agachado cierra el cono de spread");
+
     /* 21. spread: mover agranda el cono */
     fps_player_init(&p, 0, 0);
     fps_weapons_init(&cb);
