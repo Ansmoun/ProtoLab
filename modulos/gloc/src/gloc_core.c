@@ -400,13 +400,9 @@ void GLC_GetStats(GLCWorld* w, GLCStats* out)
 
 /* ------------------------------------------------------- formato (v0.2) */
 
-int GLC_Format(GLCWorld* w, const char* key, char* out, uint32_t cap,
-               const char* const* args, int nargs)
+static int format_text(const char* s, char* out, uint32_t cap,
+                       const char* const* args, int nargs)
 {
-    if (!out || cap == 0 || nargs < 0 || (nargs > 0 && !args))
-        return -1;
-    const char* s = GLC_Text(w, key);
-    if (!s) return -1;
     uint32_t n = 0;
     out[0] = '\0';
     for (; *s; s++) {
@@ -437,4 +433,24 @@ int GLC_Format(GLCWorld* w, const char* key, char* out, uint32_t cap,
     }
     out[n] = '\0';
     return (int)n;
+}
+
+int GLC_Format(GLCWorld* w, const char* key, char* out, uint32_t cap,
+               const char* const* args, int nargs)
+{
+    if (!out || cap == 0 || nargs < 0 || (nargs > 0 && !args))
+        return -1;
+    const char* s = GLC_Text(w, key);
+    if (!s) return -1;
+    return format_text(s, out, cap, args, nargs);
+}
+
+int GLC_FormatById(GLCWorld* w, uint32_t id, char* out, uint32_t cap,
+                   const char* const* args, int nargs)
+{
+    if (!out || cap == 0 || nargs < 0 || (nargs > 0 && !args))
+        return -1;
+    const char* s = GLC_TextById(w, id);
+    if (!s) return -1;
+    return format_text(s, out, cap, args, nargs);
 }

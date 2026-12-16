@@ -267,6 +267,39 @@ static void test_formato(void)
     GLC_Free(w);
 }
 
+static void test_formato_por_id(void)
+{
+    GLCWorld* w = GLC_New(NULL);
+    CHECK(w != NULL);
+    CHECK(GLC_LoadLanguage(w, "es", "fmt.vida = Vida: {0} de {1}\n") == 1);
+    CHECK(GLC_SetLanguage(w, "es"));
+
+    char out[128];
+    const char* a1[] = { "80", "100" };
+    uint32_t id = GLC_Intern(w, "fmt.vida");
+    CHECK(GLC_FormatById(w, id, out, sizeof out, a1, 2) == 15);
+    CHECK(strcmp(out, "Vida: 80 de 100") == 0);
+
+    /* equivalencia exacta con GLC_Format por clave                        */
+    char out2[128];
+    GLC_Format(w, "fmt.vida", out2, sizeof out2, a1, 2);
+    CHECK(strcmp(out, out2) == 0);
+
+    /* recarga en caliente: el id sigue válido y formatea el texto NUEVO   */
+    CHECK(GLC_LoadLanguage(w, "es", "fmt.vida = HP {0}/{1}\n") == 1);
+    CHECK(GLC_FormatById(w, id, out, sizeof out, a1, 2) == 9);
+    CHECK(strcmp(out, "HP 80/100") == 0);
+
+    /* id inexistente y defensiva                                          */
+    CHECK(GLC_FormatById(w, 99999, out, sizeof out, a1, 2) == -1);
+    CHECK(GLC_FormatById(w, id, NULL, sizeof out, a1, 2) == -1);
+    CHECK(GLC_FormatById(w, id, out, 0, a1, 2) == -1);
+    CHECK(GLC_FormatById(w, id, out, sizeof out, a1, -1) == -1);
+    CHECK(GLC_FormatById(NULL, id, out, sizeof out, a1, 2) == -1);
+
+    GLC_Free(w);
+}
+
 int main(void)
 {
     test_carga_y_consulta();
@@ -275,6 +308,7 @@ int main(void)
     test_limites_y_defensiva();
     test_determinismo();
     test_formato();
+    test_formato_por_id();
 
     printf("gloc oráculo: %d checks, %d fallos\n", checks, fails);
     return (fails == 0) ? 0 : 1;

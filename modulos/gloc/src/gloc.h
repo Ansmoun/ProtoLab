@@ -65,6 +65,12 @@ uint32_t    GLC_Intern(GLCWorld* w, const char* key);
 const char* GLC_TextById(GLCWorld* w, uint32_t id); /* NULL si no existe */
 const char* GLC_KeyById(GLCWorld* w, uint32_t id);
 
+/* Formato por ID (v0.3): igual que GLC_Format pero resolviendo el texto
+ * por id internado (salta la búsqueda de clave en hot loops). Mismas
+ * reglas de formato, retorno y truncado. -1 si id inexistente.          */
+int GLC_FormatById(GLCWorld* w, uint32_t id, char* out, uint32_t cap,
+                   const char* const* args, int nargs);
+
 /* -------------------------------------------------------------- stats */
 
 typedef struct GLCStats {
