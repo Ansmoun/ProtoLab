@@ -247,12 +247,77 @@ static void test_determinismo_memcmp(void)
     remove("/tmp/gpk_d.gpk");
 }
 
+static void test_integridad_v2(void)
+{
+    /* GPK2 guarda FNV-1a por entrada y Verify recalcula */
+    GPKBuilder* b = builder_muestra();
+    FILE* f = fopen("/tmp/gpk_v2.gpk", "wb");
+    CHECK(f != NULL);
+    CHECK(GPKB_Write(b, f) == 0);
+    fclose(f);
+    FILE* g = fopen("/tmp/gpk_v2.gpk", "rb");
+    CHECK(g != NULL);
+    size_t n = fread(big, 1, sizeof(big), g);
+    fclose(g);
+
+    GPKPack* p = GPK_Mount(big, (uint32_t)n);
+    CHECK(p != NULL);
+    CHECK(GPK_Version(p) == 2);
+    CHECK(GPK_Verify(p) == 0);           /* íntegro recién escrito        */
+
+    int32_t i = GPK_Find(p, "datos.txt");
+    const void* d = GPK_Data(p, (uint32_t)i);
+    CHECK(GPK_Checksum(p, (uint32_t)i) == GPK_Fnv1a(d, GPK_Size(p, (uint32_t)i)));
+
+    /* corrupción de un byte de datos: Verify señala la entrada */
+    int32_t j = GPK_Find(p, "binario.dat");
+    const uint8_t* dj = (const uint8_t*)GPK_Data(p, (uint32_t)j);
+    CHECK(dj != NULL && dj >= big && dj < big + sizeof big);
+    big[dj - big + 2] ^= 0xFF;
+    int v = GPK_Verify(p);
+    CHECK(v == (int32_t)(j + 1));
+    big[dj - big + 2] ^= 0xFF;               /* restaura datos            */
+    CHECK(GPK_Verify(p) == 0);
+
+    /* FNV-1a de referencia: "a" = 0xE40C292C, vacío = basis 2166136261 */
+    CHECK(GPK_Fnv1a("a", 1) == 0xE40C292Cu);
+    CHECK(GPK_Fnv1a("", 0) == 2166136261u);
+    CHECK(GPK_Fnv1a(NULL, 0) == 2166136261u);
+
+    /* GPK1 retrocompatible: entrada v1 sin campo fnv se sigue montando */
+    static const uint8_t v1hdr[16] = { 0x47, 0x50, 0x4B, 0x31,  /* "GPK1" */
+        0x01, 0x00, 0x00, 0x00,  /* version 1 */
+        0x00, 0x00, 0x00, 0x00,  /* count 0   */
+        0x10, 0x00, 0x00, 0x00 } /* dataOff 16 */;
+    GPKPack* p1 = GPK_Mount(v1hdr, sizeof v1hdr);
+    CHECK(p1 != NULL);
+    CHECK(GPK_Version(p1) == 1);
+    CHECK(GPK_Count(p1) == 0);
+    CHECK(GPK_Verify(p1) == 0);
+    CHECK(GPK_Checksum(p1, 0) == 0);
+    GPK_Unmount(p1);
+
+    /* versión desconocida: rechazada */
+    uint8_t v9[16];
+    memcpy(v9, v1hdr, 16);
+    v9[4] = 9;
+    CHECK(GPK_Mount(v9, sizeof v9) == NULL);
+
+    CHECK(GPK_Verify(NULL) == -1);
+    CHECK(GPK_Version(NULL) == 0);
+
+    GPK_Unmount(p);
+    GPKB_Free(b);
+    remove("/tmp/gpk_v2.gpk");
+}
+
 int main(void)
 {
     test_builder_y_lectura();
     test_determinismo_y_alineacion();
     test_defensiva();
     test_determinismo_memcmp();
+    test_integridad_v2();
 
     printf("gpack oráculo: %d checks, %d fallos\n", checks, fails);
     return (fails == 0) ? 0 : 1;

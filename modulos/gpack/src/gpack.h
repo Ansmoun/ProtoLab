@@ -51,6 +51,26 @@ const void* GPK_Data(const GPKPack* p, uint32_t i); /* dentro del buffer  */
 /* Búsqueda binaria por nombre (la tabla está ordenada). -1 si no está.   */
 int32_t GPK_Find(const GPKPack* p, const char* name);
 
+/* ------------------------------------------------- integridad (v0.2) */
+
+/* Versión del formato montado: 1 = GPK1 sin checksums, 2 = GPK2 con
+ * FNV-1a de 32 bits por entrada. 0 si args malos.                        */
+uint32_t GPK_Version(const GPKPack* p);
+
+/* FNV-1a de 32 bits (offset basis 2166136261, primo 16777619): la misma
+ * función que el constructor guarda por entrada; disponible al host para
+ * verificar blobs sueltos.                                               */
+uint32_t GPK_Fnv1a(const void* data, uint32_t size);
+
+/* Checksum ALMACENADO de la entrada i (0 si GPK1 o args malos).          */
+uint32_t GPK_Checksum(const GPKPack* p, uint32_t i);
+
+/* Verificación íntegra del paquete montado: recalcula el FNV-1a de cada
+ * entrada y la compara con la almacenada. 0 = íntegro; n>0 = primera
+ * entrada corrupta (índice+1); -1 = args malos; 0 si GPK1 (sin checksums
+ * que verificar: el host decide con GPK_Version).                        */
+int GPK_Verify(const GPKPack* p);
+
 /* -------------------------------------------------------------- errores */
 
 const char* GPK_StrError(int code); /* códigos negativos de las APIs      */

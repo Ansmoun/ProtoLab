@@ -32,3 +32,18 @@ presupuesto exacto de tamaño (GPKB_TotalSize), y herramienta pack_tool
 
 **Pendiente**: cifrado por archivo (sobre G46), compresión por archivo
 (sobre G47), remap de directorios virtuales, one-file (pegar al binario).
+
+- v0.2.0 — B22 (BRAVO, jornada 1): integridad por entrada (GPK2).
+  - El constructor escribe AHORA GPK2 (misma familia "GPK1", version 2):
+    cada entrada añade su FNV-1a de 32 bits (offset 2166136261, primo
+    16777619) tras el offset.
+  - `GPK_Mount` acepta GPK1 (entrada de 10 bytes, sin checksums) y GPK2
+    (14 bytes); versiones desconocidas se rechazan.
+  - API nueva: `GPK_Version`, `GPK_Fnv1a` (al host), `GPK_Checksum`
+    (almacenado), `GPK_Verify` (recalcula y compara; 0 íntegro, n>0 =
+    primera corrupta índice+1; GPK1 = 0 por definición).
+  - Oráculo 71/71 (antes 50), ASAN+UBSAN limpio, demo 6/6.
+  - Bug del propio desarrollo: Verify trataba entradas VACÍAS (size 0)
+    como corruptas; el FNV-1a del vacío es el basis y es válido.
+  - Retrocompatibilidad verificada: gassets_gpk 25/25 y puente BRAVO
+    169/169 con packs v2 sin cambios de API.

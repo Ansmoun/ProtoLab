@@ -5,11 +5,12 @@
 #include <string.h>
 
 #define GPK_MAGIC     0x314B5047u /* "GPK1" little-endian                   */
-#define GPK_VERSION   1u
+#define GPK_VERSION   2u   /* v2: + checksum FNV-1a por entrada          */
+#define GPK_ENTRY_HDR 14u /* nameLen u16 + size u32 + offset u32 + fnv u32 */
+#define GPK_ENTRY_HDR_V1 10u
 #define GPK_ALIGN     16u
 #define GPK_MAX_NAME  255u
 #define GPK_HDR_SIZE  16u
-#define GPK_ENTRY_HDR 10u /* nameLen u16 + size u32 + offset u32              */
 
 typedef struct GPKEntryB {
     char     name[GPK_MAX_NAME + 1];
@@ -30,6 +31,8 @@ struct GPKPack {
     uint32_t       count;
     uint32_t       tableOff; /* inicio de la tabla                          */
     uint32_t       dataOff;  /* inicio del blob                             */
+    uint32_t       version;  /* 1 o 2                                       */
+    uint32_t       entryHdr; /* 10 (v1) o 14 (v2)                           */
 };
 
 /* -------------------------------------------------------------- errores */
@@ -123,6 +126,8 @@ static void wr_u32(FILE* f, uint32_t v)
     fputc((v >> 24) & 0xFF, f);
 }
 
+static uint32_t gpk_fnv1a(const void* data, uint32_t size);
+
 static uint32_t table_size(uint32_t count)
 {
     return GPK_HDR_SIZE + count * GPK_ENTRY_HDR;
@@ -165,6 +170,7 @@ int GPKB_Write(GPKBuilder* b, FILE* out)
         fwrite(e->name, 1, nlen, out);
         wr_u32(out, e->size);
         wr_u32(out, off);
+        wr_u32(out, gpk_fnv1a(e->data, e->size));
         e->offset = off;
         off += (e->size + GPK_ALIGN - 1) & ~(GPK_ALIGN - 1);
     }
@@ -198,8 +204,10 @@ GPKPack* GPK_Mount(const void* buf, uint32_t size)
     const uint8_t* b = (const uint8_t*)buf;
     if (rd_u32(b) != GPK_MAGIC)
         return NULL;
-    if (rd_u32(b + 4) != GPK_VERSION)
-        return NULL;
+    uint32_t version = rd_u32(b + 4);
+    if (version != 1u && version != GPK_VERSION)
+        return NULL; /* solo GPK1 y GPK2 */
+    uint32_t entryHdr = (version == 1u) ? GPK_ENTRY_HDR_V1 : GPK_ENTRY_HDR;
 
     uint32_t count = rd_u32(b + 8);
     uint32_t dataOff = rd_u32(b + 12);
@@ -208,10 +216,10 @@ GPKPack* GPK_Mount(const void* buf, uint32_t size)
 
     uint32_t tbl = GPK_HDR_SIZE;
     for (uint32_t i = 0; i < count; i++) {
-        if (tbl + GPK_ENTRY_HDR > dataOff)
+        if (tbl + entryHdr > dataOff)
             return NULL; /* truncado                                         */
         uint16_t nlen = (uint16_t)(b[tbl] | (b[tbl + 1] << 8));
-        tbl += GPK_ENTRY_HDR + nlen;
+        tbl += entryHdr + nlen;
     }
 
     GPKPack* p = (GPKPack*)calloc(1, sizeof(GPKPack));
@@ -222,6 +230,8 @@ GPKPack* GPK_Mount(const void* buf, uint32_t size)
     p->count = count;
     p->tableOff = GPK_HDR_SIZE;
     p->dataOff = dataOff;
+    p->version = version;
+    p->entryHdr = entryHdr;
     return p;
 }
 
@@ -242,10 +252,10 @@ static const uint8_t* entry_at(const GPKPack* p, uint32_t i, uint16_t* nlen,
     const uint8_t* e = p->buf + p->tableOff;
     for (uint32_t k = 0; k < i; k++) {
         uint16_t nl = (uint16_t)(e[0] | (e[1] << 8));
-        e += GPK_ENTRY_HDR + nl;
+        e += p->entryHdr + nl;
     }
     *nlen = (uint16_t)(e[0] | (e[1] << 8));
-    /* tras el nombre (sin NUL) vienen size u32 y offset u32                */
+    /* tras el nombre (sin NUL) vienen size u32 y offset u32 (y fnv en v2)  */
     *size = rd_u32(e + 2 + *nlen);
     *off = rd_u32(e + 2 + *nlen + 4);
     return e + 2;
@@ -326,4 +336,61 @@ int32_t GPK_Find(const GPKPack* p, const char* name)
             hi = mid;
     }
     return -1;
+}
+
+/* --------------------------------------------------- integridad (v0.2) */
+
+static uint32_t gpk_fnv1a(const void* data, uint32_t size)
+{
+    const uint8_t* d = (const uint8_t*)data;
+    uint32_t h = 2166136261u;
+    for (uint32_t i = 0; i < size; i++) {
+        h ^= d[i];
+        h *= 16777619u;
+    }
+    return h;
+}
+
+uint32_t GPK_Fnv1a(const void* data, uint32_t size)
+{
+    return (data || size == 0) ? gpk_fnv1a(data, size) : 0;
+}
+
+uint32_t GPK_Version(const GPKPack* p)
+{
+    return p ? p->version : 0;
+}
+
+uint32_t GPK_Checksum(const GPKPack* p, uint32_t i)
+{
+    if (!p || p->version < 2u || i >= p->count)
+        return 0;
+    uint16_t nlen;
+    uint32_t size, off;
+    entry_at(p, i, &nlen, &size, &off);
+    const uint8_t* e = p->buf + p->tableOff;
+    for (uint32_t k = 0; k < i; k++) {
+        uint16_t nl = (uint16_t)(e[0] | (e[1] << 8));
+        e += p->entryHdr + nl;
+    }
+    return rd_u32(e + 2 + nlen + 8);
+}
+
+int GPK_Verify(const GPKPack* p)
+{
+    if (!p)
+        return -1;
+    if (p->version < 2u)
+        return 0; /* GPK1: sin checksums que verificar */
+    for (uint32_t i = 0; i < p->count; i++) {
+        uint16_t nlen;
+        uint32_t size, off;
+        entry_at(p, i, &nlen, &size, &off);
+        const void* d = GPK_Data(p, i);
+        if (!d)
+            return (int)(i + 1);
+        if (gpk_fnv1a(d, size) != GPK_Checksum(p, i))
+            return (int)(i + 1);
+    }
+    return 0;
 }
