@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <math.h>
 #include <string.h>
+#include <stdlib.h>
 
 #include "fps_core.h"
 
@@ -767,6 +768,46 @@ static void test_determinismo_lote(void) {
     }
 }
 
+static void test_conectividad(void) {
+    /* cada mapa: desde la celda libre más baja, BFS 4-dir sobre celdas
+       libres; TODAS las celdas libres deben ser alcanzables (si no, un
+       bot podría nacer o querer ir a una bolsa inaccesible) */
+    for (int layout = 0; layout <= 3; layout++) {
+        FP_Sim s;
+        FP_SimSetup(&s, 1718u, FP_MODE_DM, 0);
+        FP_SimMap(&s, layout);
+        const FP_Map* m = &s.map;
+        int total = m->w * m->h;
+        char* seen = calloc((size_t)total, 1);
+        int start = -1;
+        for (int i = 0; i < total && start < 0; i++)
+            if (!FP_MapSolid(m, i % m->w, i / m->w)) start = i;
+        CHECK(start >= 0);
+        int* queue = malloc(sizeof(int) * total);
+        int qh = 0, qt = 0;
+        queue[qt++] = start;
+        seen[start] = 1;
+        while (qh < qt) {
+            int cur = queue[qh++];
+            int cx = cur % m->w, cy = cur / m->w;
+            static const int dx[4] = {1, -1, 0, 0};
+            static const int dy[4] = {0, 0, 1, -1};
+            for (int d = 0; d < 4; d++) {
+                int nx = cx + dx[d], ny = cy + dy[d];
+                if (nx < 0 || ny < 0 || nx >= m->w || ny >= m->h) continue;
+                int ni = ny * m->w + nx;
+                if (seen[ni] || FP_MapSolid(m, nx, ny)) continue;
+                seen[ni] = 1;
+                queue[qt++] = ni;
+            }
+        }
+        for (int i = 0; i < total; i++)
+            if (!FP_MapSolid(m, i % m->w, i / m->w)) CHECK(seen[i]);
+        free(seen);
+        free(queue);
+    }
+}
+
 static void test_marcador(void) {
     /* el summary refleja exactamente el estado al terminar */
     FP_Sim s;
@@ -853,6 +894,7 @@ int main(void) {
     test_silencio();
     test_bots_solo();
     test_personalidades_divergen();
+    test_conectividad();
     test_invariantes();
     test_determinismo_lote();
     test_eventos();
