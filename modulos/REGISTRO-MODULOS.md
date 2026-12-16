@@ -57,7 +57,7 @@ módulo vuelve a la cola. Exige TODOS:
 | ganim + gassets (visor del soldado aligerado) | OMEGA (2026-12-17) | CANDIDATO (COORD: por validar) | evidencia: commits 4a4daf7+0fef971 (demo/captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: visor 7/7 EXIT 0 a 79 fps software, oráculo 175+26+52, gassets 42+25+43, ASan limpio) |
 | texturas | BETA (2026-12-16) | EN CURSO | - |
 | gmat | BRAVO | CANDIDATO 2026-12-17 | demo visual autónoma (oráculo de píxeles 4/4 + trampa anti-inverso), bench radix 4096 ≈115 µs, oráculo 28+25+17 |
-| audio | BRAVO (2026-12-17) | EN CURSO | - |
+| audio | BRAVO | CANDIDATO 2026-12-17 | demo autónoma glshot (oráculo de píxeles, 0% negro), oráculo 30+9+29+15, ASAN limpio |
 | gui | CHARLIE (2026-12-17) | EN CURSO | - |
 | ginput | OMEGA (2026-12-17) | EN CURSO | - |
 | camera | (libre) | PENDIENTE | - |

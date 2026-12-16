@@ -7,11 +7,21 @@ RAYLIB_HOME ?= /workspace/raylib-src-6
 X11ROOT     ?= /workspace/x11root
 DISPLAY     ?= :0
 
+# libs: arbol x11root del laboratorio si existe, si no las del sistema
+ifeq ($(strip $(X11ROOT)),)
+RL_LIBS ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread
+else ifeq ($(wildcard $(X11ROOT)/usr/lib/x86_64-linux-gnu),)
+RL_LIBS ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread
+else
+RL_LIBS ?= -L$(X11ROOT)/usr/lib/x86_64-linux-gnu -lX11 -lXrandr -lXext \
+           -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp -lm -ldl -lpthread
+endif
+INCLUDES  = -Isrc -I../telemetry/src -I$(RAYLIB_HOME)/src $(if $(X11ROOT),-I$(X11ROOT)/usr/include)
+LIBDIRS   = -L$(RAYLIB_HOME)/src $(if $(X11ROOT),-L$(X11ROOT)/usr/lib/x86_64-linux-gnu)
+LDLIBS    = -lraylib $(RL_LIBS)
+
 CC       ?= cc
 CFLAGS   ?= -O2 -std=c99 -Wall -Wextra
-INCLUDES  = -Isrc -I../telemetry/src -I$(RAYLIB_HOME)/src -I$(X11ROOT)/usr/include
-LIBDIRS   = -L$(RAYLIB_HOME)/src -L$(X11ROOT)/usr/lib/x86_64-linux-gnu
-LDLIBS    = -lraylib -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp -lm -ldl -lpthread
 
 BUILD = build
 
@@ -68,7 +78,15 @@ $(BUILD)/demo: $(BUILD)/demo.o $(BUILD)/rla_core.o $(BUILD)/rlt_core_audio.o
 	$(CC) $^ -o $@ $(LIBDIRS) $(LDLIBS)
 
 demo: $(BUILD)/demo
-	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) $(BUILD)/demo
+	$(if $(X11ROOT),LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu,) DISPLAY=$(DISPLAY) $(BUILD)/demo
+
+# demo autónoma con oráculo de píxeles (protocolo de madurez): sin device
+# de audio el módulo degrada a silencio por diseño; la captura verifica
+# escena + NPC + overlay
+glshot: $(BUILD)/demo
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
+		$(BUILD)/demo --shot glshot.png --frames 240
+	python3 tests/pixel_oracle.py glshot.png
 
 demo_bus: $(BUILD)/demo_bus_gmotor $(BUILD)/test_bus_route
 	$(BUILD)/demo_bus_gmotor
@@ -89,4 +107,4 @@ $(BUILD)/demo_bus_gmotor_asan: demo/demo_bus_gmotor.c src/rla_core.c src/rla.h \
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: test demo demo_bus a1 asan clean
+.PHONY: test demo demo_bus glshot a1 asan clean

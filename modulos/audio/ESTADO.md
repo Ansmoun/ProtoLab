@@ -115,3 +115,22 @@ limpio, oráculo 9/9 del puente intacto.
     **0.00012 ms/tick con 32 voces** (contrato ≤ 0.02 ms, ~170× de
     margen). Modo fantasma actualizado a la API nueva (compile-out ok).
   - docs/API.md: sección "Rutas de bus" + decisión de diseño ampliada.
+
+## Demo visual autónoma + verificación de madurez (BRAVO, 2026-12-17)
+
+Protocolo de madurez autónoma aplicado a audio:
+
+- `make glshot`: "el laberinto sonoro" con raylib 6 real (GL 3.3 core,
+  llvmpipe/Xvfb) y captura verificada por `tests/pixel_oracle.py` (stdlib
+  pura): fondo (18,20,28) dominante, muros (40,44,58), NPC orbital verde
+  en su posición determinista del frame 240 y overlay de Telemetría —
+  0.0000 negro. Sin device de audio el módulo degrada a silencio por
+  diseño (límite honesto ya docado).
+- Oráculo completo re-corrido: core 30/30 + puente 9/9 + rutas 29/29 +
+  a1 15/0; ASan+UBSan limpio en core, puente y rutas.
+- Makefile: libs X11/GL con fallback al sistema si no existe el árbol
+  x11root (patrón fps/postfx/gphys); coste del núcleo docado en README.
+- La salida real por altavoces sigue como validación opcional del admin
+  con `assets/` (el flujo de madurez no depende de ella).
+
+Estado: CANDIDATO (a la espera del COORD) con demo autónoma verificable.

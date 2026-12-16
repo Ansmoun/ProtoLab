@@ -52,9 +52,22 @@ RLAB_Bind(v, s); RLAB_Play(v);             // arranca y aplica el efectivo
 ## Build
 
 ```bash
-make test                  # 30 checks + modo fantasma (headless, sin device)
-make demo                  # requiere raylib + assets/ (entorno del laboratorio)
+make test                  # 30 core + 9 puente + 29 rutas + fantasma (headless)
+make glshot                # demo autónoma: --shot bajo Xvfb/GL 3.3 + oráculo
+                           # de píxeles (sin device, degrada a silencio)
+make demo                  # raylib + assets/ (entorno del laboratorio)
+make bench                 # (núcleo) coste medido en el oráculo: ver abajo
 ```
+
+**Coste medido (núcleo, -O2)**: 0.00010 ms/tick con 32 voces (contrato
+≤ 0.02 ms; ~200× de margen), cero malloc por tick. Reproducido por el
+propio oráculo (`make test`, línea "coste medido").
+
+**Demo visual autónoma**: `make glshot` corre "el laberinto sonoro" con
+raylib 6 real bajo GL 3.3 (llvmpipe/Xvfb) y verifica la captura con
+`tests/pixel_oracle.py`: fondo y muros del laberinto, NPC orbital verde en
+su posición determinista y overlay de Telemetría (0% negro). Sin device de
+audio el módulo degrada a silencio por diseño.
 
 Estado: [ESTADO.md](ESTADO.md) · API: [docs/API.md](docs/API.md) · Fases: [docs/ROADMAP.md](docs/ROADMAP.md)
 
