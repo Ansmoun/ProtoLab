@@ -84,8 +84,16 @@ box2d-asan: $(B2OBJ) | $(BUILD)
 # Verificación OPCIONAL contra raylib REAL (setup del cuartel). Requiere
 # ventana (Xvfb :99). NO forma parte del oráculo headless:
 #   make rlcheck RAYLIB_HOME=/workspace/raylib-src-6 X11ROOT=/workspace/x11root
-RL_LDFLAGS ?= -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
+# libs X11/GL: del arbol x11root del laboratorio si existe, si no del sistema
+ifeq ($(strip $(X11ROOT)),)
+RL_LDFLAGS ?= -lX11 -lXrandr -lXext -lGL -lm
+else ifeq ($(wildcard $(X11ROOT)/usr/lib/x86_64-linux-gnu),)
+RL_LDFLAGS ?= -lX11 -lXrandr -lXext -lGL -lm
+else
+RL_LDFLAGS ?= -L$(X11ROOT)/usr/lib/x86_64-linux-gnu \
+              -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
               -lxcb -lXau -lXdmcp
+endif
 rlcheck: | $(BUILD)
 	@test -n "$(RAYLIB_HOME)" || { echo "rlcheck: define RAYLIB_HOME (p. ej. /workspace/raylib-src-6)"; exit 1; }
 	$(CC) -O1 -g -std=c99 -Isrc -I$(RAYLIB_HOME)/src tests/test_raylib_real.c \
@@ -94,6 +102,19 @@ rlcheck: | $(BUILD)
 		$(if $(X11ROOT),-L$(X11ROOT)/usr/lib/x86_64-linux-gnu,) $(RL_LDFLAGS) -lm
 	@if [ -n "$(X11ROOT)" ]; then LD_LIBRARY_PATH="$(X11ROOT)/usr/lib/x86_64-linux-gnu:$${LD_LIBRARY_PATH}" DISPLAY=$(if $(DISPLAY),$(DISPLAY),:99) $(BUILD)/test_raylib_real; else DISPLAY=$(if $(DISPLAY),$(DISPLAY),:99) $(BUILD)/test_raylib_real; fi
 
+# demo visual autonoma con oraculo de pixeles (protocolo de madurez):
+# corre la demo bajo Xvfb + GL 3.3 (llvmpipe si no hay GPU), deja captura
+# y verifica que la imagen muestra el estado de la fisica
+glshot: | $(BUILD)
+	@test -n "$(RAYLIB_HOME)" || { echo "glshot: define RAYLIB_HOME"; exit 1; }
+	$(CC) -O2 -std=c99 -Isrc -I$(RAYLIB_HOME)/src demo/demo_gphys_visual.c \
+		src/gphys_core.c -o $(BUILD)/demo_gphys_visual -lm \
+		-L$(RAYLIB_HOME)/src -lraylib \
+		$(if $(X11ROOT),-L$(X11ROOT)/usr/lib/x86_64-linux-gnu,) $(RL_LDFLAGS)
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
+		$(BUILD)/demo_gphys_visual --shot glshot.png --frames 480 | tee glshot.log
+	python3 tests/pixel_oracle.py glshot.png glshot.log
+
 clean:
 	rm -rf $(BUILD)
-.PHONY: all test demo box2d nomalloc f2 asan box2d-asan rlcheck clean
+.PHONY: all test demo box2d nomalloc f2 asan box2d-asan rlcheck glshot clean

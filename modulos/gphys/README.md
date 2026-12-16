@@ -52,9 +52,11 @@ float — el contrato que el replay de gnet (15) exige.
 ## Compilar y verificar
 
 ```sh
-make test      # oráculo: 51 checks (debe estar verde)
-make demo      # demo de 8 fases; sale 0 solo si TODO pasó
+make test      # oráculo: 78 checks (debe estar verde)
+make demo      # demo de 10 fases; sale 0 solo si TODO pasó
 make asan      # oráculo bajo ASAN+UBSAN, fugas incluidas
+make glshot    # demo VISUAL autónoma: --shot bajo Xvfb/GL 3.3 + oráculo de
+               # píxeles (la captura debe mostrar el estado de la física)
 ```
 
 Diseño y fusión de los dos mundos: [docs/MOTOR.md](docs/MOTOR.md).

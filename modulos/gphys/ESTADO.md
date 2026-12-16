@@ -156,3 +156,25 @@ por frame del vendor queda PENDIENTE (gancho --wrap sobre GPB_Step).
   vacío no acierta. Traza de 8 disparos ×2 mundos memcmp idéntica.
 - Oráculo 12/0, ASan+UBSan limpio, 0 warnings; oráculo del núcleo 78/0
   intacto. Criterio F2 del MANIFIESTO CUMPLIDO.
+
+## Demo visual autónoma + oráculo de píxeles (BRAVO, 2026-12-16)
+
+Bajo el protocolo de madurez autónoma (orden COORD 2026-12-16), el módulo
+añade su demo visual verificable en sandbox:
+
+- `demo/demo_gphys_visual.c`: ventana 480x270 con raylib 6 real; la física
+  corre por frame con `GP_Step` (1/60). Escena determinista: bola que cae y
+  REPOSA en y = -30.00 exacto sobre el suelo (top -40 + radio 10) y bola2
+  que cae sobre una rampa OBB a -45°, DESLIZA cuesta abajo y reposa al pie.
+  Invariantes en el propio demo (salida != 0 si fallan): reposo exacto,
+  `grounded=1` en ambas, deslizamiento +x.
+- `make glshot`: corre la demo con `--shot` bajo Xvfb + GL 3.3 (llvmpipe si
+  no hay GPU) y verifica la captura con `tests/pixel_oracle.py` (stdlib
+  pura): 6/6 — fondo, suelo, cara de la rampa, y las DOS bolas pintadas
+  EXACTAMENTE donde la física dice (posición leída del log del demo).
+- Resultado: oráculo de píxeles 6/6 PASS, invariantes OK, oráculo headless
+  78/78 intacto, ASan limpio (sin cambios en el núcleo).
+- Makefile: libs X11/GL con fallback al sistema si no existe el árbol
+  x11root del laboratorio (mismo patrón que fps/postfx).
+
+Estado: CANDIDATO (a la espera del COORD) con demo autónoma verificable.
