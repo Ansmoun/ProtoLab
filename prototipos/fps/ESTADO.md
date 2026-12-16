@@ -691,3 +691,13 @@ igual (más grave que el jugador).
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings (misma fórmula lineal de atenuación verificada en pisadas
 B-F44; el disparo del bot se dispara, verificado por DBG en B-F27).
+
+## 2026-12-16 — B-F47 v0.1.0 (barra de progreso de recarga)
+
+**Qué:** bajo el nombre del arma, barra de 110×6 px que se llena con
+`1 - recargando/recarga` (verde sobre pista blanca tenue) mientras dura la
+recarga.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por captura FPS_SHOT: f250 (auto-recarga en f236)
+= 736 px de barra verde en su zona; f200 (pre-recarga) = 47 px de fondo.

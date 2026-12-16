@@ -997,6 +997,16 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         hud_text(TextFormat("%s%s", wdef->nombre,
                  w->recargando > 0.0f ? " (RECARGA)" : ""),
                  ww - 180, wh - 84, 16, hud);
+        /* B-F47: barra de progreso de la recarga */
+        if (w->recargando > 0.0f && wdef->recarga > 0.0f) {
+            float p = 1.0f - w->recargando / wdef->recarga;
+            if (p < 0.0f) p = 0.0f;
+            if (p > 1.0f) p = 1.0f;
+            hud_rect(ww - 180, wh - 66, (int)(110 * p), 6,
+                     (Color){ 90, 200, 110, 255 });
+            hud_rect(ww - 180, wh - 66, 110, 6,
+                     (Color){ 255, 255, 255, 40 });
+        }
     }
 
     /* B-F31: granadas restantes junto a la municion */
