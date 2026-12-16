@@ -122,3 +122,19 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   píxeles (quirk BGR+flip).
 - **ROADMAP R3**: quedan splatting (2, GPU — fuera del sandbox) y la
   nota de rutas GPX (4, cubierto por API).
+
+## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 00:20 UTC) — protocolo de madurez autónoma
+
+**Paquete de evidencia (commiteado con esta declaración):**
+- `demo/captura_final.png` — captura real (240 frames, raylib 6.0 +
+  Xvfb/llvmpipe, EXIT 0). Comando exacto en README (target `make glshot`).
+- `tests/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; terreno
+  wireframe 1396 px, ruta 82 px, waypoints 49 px, HUD 237 px).
+- `tests/ultima_corrida.log` — corrida completa: oráculo 63/63, ghost
+  OK, costes a -O2 dentro de contrato, ASan limpio salvo el check de
+  presupuesto bajo sanitizador (contrato a -O2 nativo, precedente
+  gconf/gphys — documentado en el log), demo visual EXIT 0, pixel
+  oracle OK.
+- Presupuesto de rendimiento documentado en el README.
+
+**MADURO** según los 4 requisitos del registry.

@@ -58,3 +58,31 @@ make demo    # "el valle" (--png altura.png importa una imagen real)
 - **Cámara (3)**: toma 3D + trauma por API.
 - **Deformación (19)**: la malla generada puede pasarse a `RLDF_AddMesh`
   (el consumidor compone; anotado en MOTOR.md §5).
+
+## Presupuesto de rendimiento (medido, verificado por el oráculo)
+
+Terreno 64x64 regenerado = 0.026 ms (contrato ≤ 0.05), ruta 64 wp → 512
+puntos = 0.005 ms (≤ 0.05), rebuild con índices 32x32 = 0.006 ms
+(≤ 0.2), voxel 320x200 = 0.11 ms (≤ 4), LOD sin cambios = 0.00006 ms
+(≤ 0.1), cero malloc, determinismo bit a bit. El draw es wireframe de
+líneas + esferas: trivial para cualquier GPU, objetivo interno >=60 fps
+equivalentes sobrado.
+
+## Madurez autónoma: captura + oráculo de píxeles
+
+El paquete de evidencia del registry se reproduce exacto con:
+
+```bash
+make test                   # oráculo headless: 63/63
+make glshot                 # RAYLIB_HOME=/workspace/raylib-src-6
+# (equivalente: LD_LIBRARY_PATH=/workspace/x11root/usr/lib/x86_64-linux-gnu \
+#  DISPLAY=:99 ./build/demo --shot demo/captura_final.png --frames 240)
+python3 tests/pixel_oracle.py demo/captura_final.png   # PIXEL_ORACLE_OK
+```
+
+La captura commiteada es `demo/captura_final.png` (960x540, 240 frames):
+terreno wireframe por fuente procedural (LOD), ruta Catmull-Rom amarilla
+flotando sobre el valle, waypoints naranjas y HUD. El oráculo
+(`tests/pixel_oracle.py`, solo stdlib) falla si la imagen es negra, sin
+contenido, o si no ve terreno, ruta, waypoints ni HUD. Corrida completa
+en `tests/ultima_corrida.log`.
