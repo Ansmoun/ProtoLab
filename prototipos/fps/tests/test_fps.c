@@ -744,7 +744,7 @@ static void test_invariantes(void) {
 
 static void test_determinismo_lote(void) {
     /* determinismo ×2 sobre un lote de semillas y modos */
-    for (int seed = 0; seed < 3; seed++) {
+    for (int seed = 0; seed < 6; seed++) {
         for (int mode = 0; mode <= 2; mode++) {
             uint32_t h[2];
             for (int r = 0; r < 2; r++) {
