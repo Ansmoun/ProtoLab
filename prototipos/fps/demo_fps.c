@@ -1496,8 +1496,16 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
             DrawCircle(rcx + (int)(gmx * escala), rcy_draw - (int)(gmy * escala),
                        2.0f, (Color){ 230, 200, 60, 255 });
         }
-        /* blip del jugador (centro) */
+        /* blip del jugador (centro) + B-F95: cono de direccion */
         DrawCircle(rcx, rcy_draw, 2.0f, (Color){ 230, 220, 200, 255 });
+        {
+            float dfx = -sinf(yaw), dfz = -cosf(yaw);
+            float fmx = dfx * rx + dfz * rz;
+            float fmy = -(dfx * fx + dfz * fz);
+            DrawLine(rcx, rcy_draw,
+                     rcx + (int)(fmx * 16.0f), rcy_draw - (int)(fmy * 16.0f),
+                     (Color){ 230, 220, 200, 255 });
+        }
         /* B-F74: ping rojo en el borde hacia el bot que dispara */
         if (j->ping_ttl > 0.0f) {
             Color cp = { 240, 70, 55,

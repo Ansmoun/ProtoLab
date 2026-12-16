@@ -1195,3 +1195,14 @@ el cooldown de cambio (0.35 s del motor): offset vertical de hasta
 ASan/UBSan limpio. Verificación por DBG temporal (quitado antes del
 commit): offset 0.127 en f7 → 0.080 en f14 → 0.000 en f30 tras el
 cambio de f5.
+
+## 2026-12-16 — B-F95 v0.1.0 (indicador de dirección en el radar)
+
+**Qué:** línea corta (16 px) del color del blip del jugador que sale
+del centro del radar hacia el rumbo actual — gira con el yaw como
+los blips.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por captura: 61 píxeles cambian en
+la zona del radar (0-200 × 0-200) frente a la captura previa sin
+cono, sin otros cambios en esa zona.
