@@ -1,0 +1,48 @@
+# ProtoLab FPS — prototipo BETA (prototipos/fps/)
+
+Demo FPS estilo **Combat Master con estética CS 1.6** (low-poly, colores planos,
+sin postproceso) sobre SOLO el motor (fachada gmotor + módulos). Es el
+**ÁRBITRO** del motor: cada hueco que la demo necesite se pide a ALFA/BRAVO
+por el buzón y se cubre con un STUB local en `stubs/`.
+
+## Estado
+
+| Unidad | Qué | Estado |
+|---|---|---|
+| B-F1 | Jugador FPS: cámara 1ª persona, caminar/correr/agachar/saltar, colisión contra el mapa | **en vuelo** |
+| B-F2 | Armas hitscan (pistola, rifle, SMG, sniper, cuchillo) | pendiente |
+| B-F3 | ADS | pendiente |
+| B-F4 | HUD estilo CS | pendiente |
+| B-F5 | Mapa por código + assets Sketchfab | pendiente |
+| B-F6 | Granadas | pendiente |
+
+## Uso
+
+```sh
+make            # build/demo: build/fps_demo
+make test       # oráculo headless determinista
+make asan       # oráculo bajo ASan/UBSan
+FPS_SHOT=/tmp/fps.png:120 ./build/fps_demo   # captura determinista a los 2 s
+```
+
+Controles B-F1: WASD mover, SHIFT correr, CTRL/C agachar, ESPACIO saltar,
+ratón mirar, ESC salir.
+
+## Arquitectura
+
+- `src/fps_core.c/.h` — núcleo headless determinista (jugador, movimiento,
+  colisión vía stub). Sin raylib, sin malloc, dt fijo 1/60 inyectado.
+- `stubs/` — `fps_collide3d_stub` (**STUB: espera gphys-3D**, colisión AABB 3D
+  + raycast 3D pedidas por buzón). Se sustituye cuando el módulo llegue.
+- `demo_fps.c` — capa raylib: dibuja el mapa, aplica la pose interpolada por
+  alpha al Camera3D, bombea ginput y manda el loop reemplazable de gmotor
+  (WindowShouldClose + GM_Tick/GM_Draw a mano, demo de G2).
+- `tests/` — oráculo: 12 checks deterministas + golden espejo.
+
+## Huecos del motor detectados (pedidos enviados por buzón)
+
+1. **gphys-3D**: colisión AABB 3D + raycast 3D (B-F1, B-F2) — stub local activo.
+2. **camera**: ajuste de target dinámico por toma 3D (free-look FPS); hoy
+   `RLC_AddShot3D` fija el target para siempre y `RLC_MoveShot` solo mueve la
+   posición. La demo copia la pose del núcleo al Camera3D directamente
+   (mismo patrón que RLC_Apply3D).
