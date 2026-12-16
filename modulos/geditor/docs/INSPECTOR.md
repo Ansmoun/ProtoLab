@@ -1,0 +1,72 @@
+# INSPECTOR — contrato S5 del núcleo de geditor (P-06)
+
+Documento de contrato de la unidad v0.1.0 (ficha alfa-S5, cuartel Central-).
+Lee `src/ged.h` (API completa). Este núcleo es lo que la capa Nuklear
+(siguiente unidad) leerá y escribirá.
+
+## 1. Qué decide este núcleo
+
+El INSPECTOR de escena en vivo (época Cube/Sauerbraten: editar el juego
+corriendo). Tres piezas: schema de componentes, entidades con valores, y
+edición validada con undo/redo. C99 puro, cero malloc, cero relojes.
+
+## 2. Inspector por SCHEMA, no property-list dinámica (S5 §2, Godot G3)
+
+El widget genérico de Godot se dirige por la lista de propiedades del
+objeto; aquí lo dirige el SCHEMA del componente, registrado antes de
+editar: `GED_RegisterSchema` con props tipadas (INT/FLOAT/BOOL/ENUM/STR —
+el STR es el id de recurso para gassets). El schema es un DATO inmutable:
+la capa Nuklear dibuja un widget por tipo sin conocer componentes.
+ENUM lleva tabla de nombres (índice validado 0..enum_count-1).
+
+## 3. Entidades y componentes
+
+- Ids estables por ranura: quitar libera la ranura y el siguiente alta la
+  reutiliza (el id NO es un contador de generación en v0.1: documentado).
+- Componentes por entidad: orden de alta, sin duplicados, presupuesto
+  fijo (128 entidades, 8 componentes/entidad, 8 props/componente).
+- Defaults = 0. Añadir componente marca dirty (cambia el documento).
+
+## 4. Edición validada
+
+`GED_SetX` valida: entidad viva, componente presente, propiedad
+existente, tipo coincidente, enum en rango, str con truncamiento seguro.
+- Valor INVÁLIDO → false, sin cambio de estado.
+- Valor VÁLIDO e IGUAL → true, sin op ni dirty (Godot: no-op no ensucia).
+- Valor VÁLIDO y DISTINTO → op de undo + dirty.
+
+## 5. Undo/redo con merge determinista (S5 §2, Godot G3)
+
+Una historia por documento (multi-historia por documento abierto llega
+con el multi-documento). MERGE: si el TOPE de la pila es la MISMA
+(entidad, componente, propiedad), la op existente toma el nuevo valor en
+lugar de apilar — el arrastre continuo de un slider es UNA operación que
+deshace al valor previo al arrastre. Sin timestamps: merge por objetivo
+contiguo, reproducible byte a byte. Editar tras undo invalida el redo
+(semántica estándar). Presupuesto: 256 ops (cae la más vieja).
+
+## 6. Dirty y guardado redondo (T4)
+
+`GED_Dirty(ent)` / `GED_DirtyCount` / `GED_ClearDirty`: el guardado por
+epairs versionados (T4, gworld) llegará como unidad propia; el núcleo ya
+deja el flag por entidad listo para el save selectivo.
+
+## 7. Coste y verificación
+
+- Coste medido: **106 ns/set** (1M sets sobre 32 entidades; op de editor,
+  no de frame). Cero malloc por operación.
+- Oráculo `tests/test_ged.c` (**84 checks**): schemas inválidos, ids de
+  ranura, duplicados, defaults, validación completa (prop/tipo/rango),
+  no-op sin op, merge de arrastre (3 ediciones = 1 op, undo al valor
+  previo al arrastre), no-merge entre props distintas, invalidación de
+  redo, selección, dirty, y ESPEJO GOLDEN de una sesión completa
+  (`tests/golden/geditor_inspector_trace.golden`; regenerar con
+  `-DGED_GEN_GOLDEN` solo ante cambio de contrato).
+- Fantasma `tests/ghost.c` con `-DGED_DISABLED`. `make test` = ambos.
+
+## 8. Qué NO entra en v0.1.0 (S5 §3 y orden de construcción)
+
+- Capa Nuklear + demo de ventana (siguiente unidad del contrato S5).
+- Árbol de entidades con padres (la entidad de v0.1 es plana; el campo
+  de jerarquía llega con gworld P-01), dock de assets, brush por planos.
+- Multi-documento, layout persistente, editor de scripts/shaders.

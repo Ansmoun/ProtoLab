@@ -1,0 +1,8 @@
+sel=1
+ents=2
+ops=2 dirty=2
+ops=5
+undo2 kind=0 mesh= undon=2
+redo kind=1 undon=1
+tras_editar undon=0 ops=5
+dirty=1 sel=1
