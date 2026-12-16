@@ -694,15 +694,23 @@ static void fp_bot_tick(FP_Sim* s, FP_Bot* b, float dt) {
     bool heard = s->noiseTick == s->tick
         && fp_dist(b->pos, s->noisePos) <= b->cfg.hearRange
         && fp_are_enemies(s, b->team, s->noiseTeam);
+    FP_Vec2 heardPos = s->noisePos;
+    /* pasos del jugador: se oyen a la mitad del radio de oído */
+    if (!heard && s->stepTick == s->tick && s->playerAlive
+        && fp_dist(b->pos, s->stepPos) <= b->cfg.hearRange * 0.5f
+        && fp_are_enemies(s, b->team, 0)) {
+        heard = true;
+        heardPos = s->stepPos;
+    }
     if (heard) {
         if (b->state == FP_PATRULLA || b->state == FP_REPOS) {
-            fp_enter_buscar(s, b, s->noisePos, false);
+            fp_enter_buscar(s, b, heardPos, false);
         }
-        b->lastSeen = s->noisePos;
+        b->lastSeen = heardPos;
         if (b->memLeft <= 0.0f) b->memLeft = b->cfg.memSec * 0.5f;
         if (tgt < 0) {
-            fp_turn_toward(b, atan2f(s->noisePos.y - b->pos.y,
-                                     s->noisePos.x - b->pos.x), dt);
+            fp_turn_toward(b, atan2f(heardPos.y - b->pos.y,
+                                     heardPos.x - b->pos.x), dt);
         }
     }
 
@@ -864,6 +872,8 @@ void FP_SimInit(FP_Sim* s, uint32_t seed) {
     s->gun.range = 40.0f;
     s->gun.hitAngleDeg = 4.0f;
     s->noiseTeam = -1;
+    s->stepTick = 0;
+    s->stepPos = (FP_Vec2){0.0f, 0.0f};
     s->bombRadius = 6.0f;
     s->bombTimer = 20.0f;
     fp_collect_spawns(s);
@@ -991,6 +1001,11 @@ void FP_SimTick(FP_Sim* s, float dt, const FP_Input* in) {
         float vlen = sqrtf(vx * vx + vy * vy);
         if (vlen > 1.0f) { vx /= vlen; vy /= vlen; }
         fp_move(s, &s->playerPos, vx * spd * dt, vy * spd * dt, s->playerRadius);
+        if (vlen > 0.1f && s->tick % 30 == 0) {
+            /* pasos: correr se oye a la mitad del radio de oído */
+            s->stepTick = s->tick;
+            s->stepPos = s->playerPos;
+        }
         s->playerYaw += in->turn;
         s->playerGunCd -= dt;
         if (in->fire && s->playerGunCd <= 0.0f) {
