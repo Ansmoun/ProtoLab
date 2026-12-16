@@ -618,6 +618,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
                     false);
         Efecto *e = &j->efectos[(j->n_efectos - 1) % MAX_EFECTOS];
         e->vel = (Vector3){ rx2 * 1.8f, 2.2f, rz2 * 1.8f };
+        e->ttl = 1.2f;   /* B-F67: vive hasta caer y rebotar */
     }
     if (ev.golpe) {
         /* B-F35: el cuchillo suena distinto que las armas de fuego */
@@ -833,6 +834,13 @@ static void fps_update(GMotor *m, double dt, void *ud) {
                 j->efectos[i].pos.x += j->efectos[i].vel.x * (float)dt;
                 j->efectos[i].pos.y += j->efectos[i].vel.y * (float)dt;
                 j->efectos[i].pos.z += j->efectos[i].vel.z * (float)dt;
+                /* B-F67: el casquillo rebota en el suelo y se frena */
+                if (j->efectos[i].pos.y < 0.02f && j->efectos[i].vel.y < 0.0f) {
+                    j->efectos[i].pos.y = 0.02f;
+                    j->efectos[i].vel.y *= -0.4f;
+                    j->efectos[i].vel.x *= 0.7f;
+                    j->efectos[i].vel.z *= 0.7f;
+                }
             }
         }
     }
@@ -980,8 +988,13 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
                          (unsigned char)(150.0f * (j->efectos[i].ttl / 1.4f)) };
             float sh = 0.25f + (1.4f - j->efectos[i].ttl) * 0.5f;
             DrawCube(j->efectos[i].pos, sh, sh, sh, gh);
-        } else if (!j->efectos[i].blanco && j->efectos[i].vel.x != 0.0f)
+        } else if (!j->efectos[i].blanco && j->efectos[i].vel.x != 0.0f) {
+            /* B-F67: el casquillo se desvanece al agotarse */
+            float fc = j->efectos[i].ttl < 0.3f ? j->efectos[i].ttl / 0.3f
+                                                : 1.0f;
+            c.a = (unsigned char)(255.0f * fc);
             DrawCube(j->efectos[i].pos, 0.03f, 0.03f, 0.08f, c);
+        }
         else
             DrawCube(j->efectos[i].pos, s, s, s, c);
     }

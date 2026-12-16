@@ -893,3 +893,13 @@ bajo su FPS_ARMA — sin regresiones de render por arma.
 
 **Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
 4/4 capturas rc=0 + ASan limpio × 4 armas.
+
+## 2026-12-16 — B-F67 v0.1.0 (casquillos rebotan en el suelo)
+
+**Qué:** el casquillo vive 1.2 s (antes 0.08, moría en el aire), rebota
+en y=0.02 con restitución 0.4 y frenado 0.7 horizontal, y se desvanece
+en sus últimos 0.3 s.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+rebotes en f80/87/94 (un casquillo por disparo, caída ~0.8 s).
