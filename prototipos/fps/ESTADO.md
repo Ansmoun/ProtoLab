@@ -854,3 +854,12 @@ parpadea en rojo a 2 Hz (fase de GetTime); armas sin cargador no aplican.
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 con 5 balas inyectadas, rojo=1 en f16/f24 y rojo=0 en f32 (fase).
+
+## 2026-12-16 — B-F63 v0.1.0 (pista de reinicio de ronda)
+
+**Qué:** con la ronda cerrada, bajo "RONDA SUPERADA"/"HAS CAIDO" aparece
+"ESPACIO: nueva ronda" — guía el reinicio añadido en B-F56.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por captura FPS_SHOT doble (con/sin FPS_RONDA):
+959 px de diferencia en la zona del hint.

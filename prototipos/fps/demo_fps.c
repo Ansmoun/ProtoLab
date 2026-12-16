@@ -1188,6 +1188,10 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     if (j->ronda_perdida)
         hud_text("HAS CAIDO", ww / 2 - 80, wh / 2 - 90, 34,
                  (Color){ 230, 70, 60, 255 });
+    /* B-F63: pista de reinicio cuando la ronda cerró */
+    if (j->ronda_ok || j->ronda_perdida)
+        hud_text("ESPACIO: nueva ronda", ww / 2 - 95, wh / 2 - 44, 16,
+                 (Color){ 200, 200, 210, 220 });
 
     /* radar estilo CS 1.6 (B-F16): arriba-izquierda, blips de targets vivos */
     {
