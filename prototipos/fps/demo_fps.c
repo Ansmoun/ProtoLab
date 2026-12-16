@@ -1608,7 +1608,7 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
                  ww / 2 - 230, wh - 130, 14, ch2);
         hud_text("P pausa  TAB marcador  ESPACIO reiniciar  M silencio",
                  ww / 2 - 230, wh - 110, 14, ch2);
-        hud_text("ALT sigiloso  CTRL/C agacharse  SHIFT correr  1-6 armas",
+        hud_text("Q/E bordear  1-7 armas (6 escopeta, 7 LMG)",
                  ww / 2 - 230, wh - 90, 14, ch2);
     }
 

@@ -1271,3 +1271,13 @@ disparos reales van casi paralelos a la cámara y su línea se proyecta
 en un punto: correcto geométricamente. Nota: los colores 3D llegan al
 PNG con R/B intercambiados (la trazadora dibujada aparece como
 (60,200,230) en el PNG).
+
+## 2026-12-16 — B-F101 v0.1.0 (ayuda: Q/E y armas 1-7)
+
+**Qué:** la cuarta línea de la ayuda ya no repite ALT/CTRL/SHIFT (están
+en la primera) y ahora lista lo que faltaba: Q/E bordear y el arma 7
+(LMG) — decía "1-6 armas" cuando son 7 teclas de arma.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por captura: píxeles claros de la línea
+4 en f30: 2114 (texto viejo) → 2030 (texto nuevo, más corto).
