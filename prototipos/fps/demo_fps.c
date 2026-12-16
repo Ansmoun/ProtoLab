@@ -530,6 +530,17 @@ static void fps_update(GMotor *m, double dt, void *ud) {
             && j->input.fire)
             j->input.reload = true;
     }
+    /* B-F79: arma seca del todo cambia sola a la pistola (estilo CS) */
+    {
+        const FpsWeapon *w = &j->combat.armas[j->combat.actual];
+        if (!fps_weapon_def(j->combat.actual)->melee
+            && j->combat.actual != FPS_W_PISTOLA
+            && w->municion == 0 && w->reserva == 0
+            && w->recargando <= 0.0f) {
+            j->input.cambiar_arma = true;
+            j->input.quiero_arma = FPS_W_PISTOLA;
+        }
+    }
     /* B-F42: el peso del arma modula la velocidad (estilo CS) */
     {
         float mult = 1.0f;

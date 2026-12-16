@@ -1008,3 +1008,12 @@ encima del spread dinámico de B-F13.
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 vm_kick 0.733→gap +3.7 px tras el disparo.
+
+## 2026-12-16 — B-F79 v0.1.0 (auto-cambio a pistola con arma seca)
+
+**Qué:** arma de fuego con cargador y reserva a 0 (y sin recarga en
+curso) dispara el cambio automático a la pistola, como CS.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+rifle secado en f30 → arma actual 0 (pistola) en f32.
