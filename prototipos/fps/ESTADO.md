@@ -649,3 +649,14 @@ saturaba la velocidad y lo anulaba.
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 desplazamiento f15→f25 con FPS_MOVE: rifle Δz=0.727, LMG Δz=0.618
 (≈ 0.85 ×, exacto al multiplicador).
+
+## 2026-12-16 — B-F43 v0.1.0 (apuntar frena)
+
+**Qué:** el multiplicador de velocidad de B-F42 se escala con
+`1 - 0.4 * ads_progress`: en ADS pleno se camina un 40% más lento,
+transicional en entremedio.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+desplazamiento f15→f25 con FPS_MOVE: sin ADS Δz=0.727; con FPS_ADS
+(ads=1.00) Δz=0.437 = 0.6 × exacto.

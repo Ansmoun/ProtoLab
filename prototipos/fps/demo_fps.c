@@ -443,6 +443,8 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         if (fps_weapon_def(j->combat.actual)->melee) mult = 1.1f;
         else if (j->combat.actual == FPS_W_LMG) mult = 0.85f;
         else if (j->combat.actual == FPS_W_SNIPER) mult = 0.92f;
+        /* B-F43: apuntar frena (hasta 40% más lento en ADS pleno) */
+        mult *= 1.0f - 0.4f * j->combat.ads_progress;
         j->input.move_x *= mult;
         j->input.move_z *= mult;
         j->input.vel_mult = mult;
