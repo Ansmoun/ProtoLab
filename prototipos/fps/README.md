@@ -14,7 +14,8 @@ ALFA/BRAVO (buzón del cuartel) y se pisa con STUB local en `stubs/`.
   al ser herido, flanqueo y personalidad por bot, persecución+strafe,
   disparo con reacción y error humano por dificultad, colisión
   círculo-grid. 4 modos: DM, TDM, Arms Race (escalera de 5 armas) y
-  Demolición (rondas con bomba). Marcador final (`FP_SimSummaryGet`) y
+  Demolición (rondas con bomba). Protección de spawn (1 s, se cancela
+  al disparar). Marcador final (`FP_SimSummaryGet`) y
   registro de eventos para la capa visual (kill feed: `FP_SimEvents`).
 - `demo_headless.c` — demo O-F1 sin ventana: bot persigue y dispara,
   oráculo de determinismo ×2, A/B de percepción (ON: mata; OFF: 0
