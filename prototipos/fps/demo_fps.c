@@ -804,7 +804,8 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     float len = 7.0f;
     Vector2 c = { ww / 2.0f, wh / 2.0f };
     Color ch = (Color){ 60, 230, 90, 255 };
-    if (!scoped) {
+    /* B-F36: con el cuchillo tampoco hay crosshair (estilo CS) */
+    if (!scoped && !fps_weapon_def(j->combat.actual)->melee) {
         DrawLineEx((Vector2){ c.x - gap - len, c.y }, (Vector2){ c.x - gap, c.y }, 2, ch);
         DrawLineEx((Vector2){ c.x + gap, c.y }, (Vector2){ c.x + gap + len, c.y }, 2, ch);
         DrawLineEx((Vector2){ c.x, c.y - gap - len }, (Vector2){ c.x, c.y - gap }, 2, ch);

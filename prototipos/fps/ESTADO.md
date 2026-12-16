@@ -576,3 +576,12 @@ vez del disparo. FPS_ARMA gana `c` (cuchillo) para capturas deterministas.
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por DBG temporal (quitado antes del commit): con
 FPS_ARMA=cuchillo, f32 → melee=1 y rama del cuchillo disparada.
+
+## 2026-12-16 — B-F36 v0.1.0 (crosshair oculto con el cuchillo)
+
+**Qué:** el crosshair dinámico no se dibuja con el arma melee (ya se ocultaba
+con el scope del sniper): estilo CS, el cuchillo apunta sin cruz.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por captura FPS_SHOT f40: rifle = 56 px verdes de
+cruz en el centro; FPS_ARMA=cuchillo = 0 px.
