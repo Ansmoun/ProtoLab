@@ -222,8 +222,13 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     /* B-F2: combate */
     j->input.cambiar_arma = false;
     if (g_shot_mode) {
-        /* script determinista de captura: rifle, granada y fuego a la galería */
-        if (g_frame == 5) { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_RIFLE; }
+        /* script determinista de captura: rifle, granada y fuego a la galería;
+         * FPS_ARMA=esc|lmg cambia el arma del fotograma 5 (B-F7) */
+        int arma = FPS_W_RIFLE;
+        const char *ae = getenv("FPS_ARMA");
+        if (ae && ae[0] == 'e') arma = FPS_W_ESCOPETA;
+        if (ae && ae[0] == 'l') arma = FPS_W_LMG;
+        if (g_frame == 5) { j->input.cambiar_arma = true; j->input.quiero_arma = arma; }
         j->input.fire = (g_frame > 30);
         g_frame++;
     } else {
@@ -237,6 +242,8 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     if (IsKeyPressed(KEY_THREE)) { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_SMG; }
     if (IsKeyPressed(KEY_FOUR))  { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_SNIPER; }
     if (IsKeyPressed(KEY_FIVE))  { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_CUCHILLO; }
+    if (IsKeyPressed(KEY_SIX))   { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_ESCOPETA; }
+    if (IsKeyPressed(KEY_SEVEN)) { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_LMG; }
 
     fps_player_update(&j->player, &j->map, &j->input, &j->stats, (float)dt);
     FpsHitEvent ev = fps_combat_update(&j->combat, &j->player, &j->map,
@@ -346,6 +353,8 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         if (j->combat.actual == FPS_W_RIFLE) lz = 0.7f;
         if (j->combat.actual == FPS_W_SNIPER) { lz = 0.9f; cArma = (Color){ 60, 65, 60, 255 }; }
         if (j->combat.actual == FPS_W_SMG) lz = 0.45f;
+        if (j->combat.actual == FPS_W_ESCOPETA) { lz = 0.8f; cArma = (Color){ 80, 62, 45, 255 }; }
+        if (j->combat.actual == FPS_W_LMG) { lz = 0.85f; cArma = (Color){ 58, 60, 55, 255 }; }
         if (d->melee) { lx = 0.04f; ly = 0.04f; lz = 0.35f; cArma = (Color){ 180, 180, 190, 255 }; }
         if (j->flash > 0.0f && !d->melee)
             DrawCube((Vector3){ base.x + fx * lz, base.y + fy2 * lz,

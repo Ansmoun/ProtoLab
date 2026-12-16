@@ -136,3 +136,33 @@ esas caras. Fix: eje en contacto (≤0) + otros dos ejes estrictamente dentro.
 
 **Siguiente:** pulido y respaldo (lean, bots con `modulos/ia`) o más armas;
 pedido gphys-3D sigue abierto (ahora también para proyectiles balísticos).
+
+## 2026-12-16 — B-F7 v0.1.0 (escopeta y LMG: perdigones y patrones por arma)
+
+**Qué:** dos armas nuevas. ESCOPETA (tecla 6): 8 perdigones de 12 de daño con
+cono determinista (cada perdigón con su muestra LCG propia, daño acumulado en
+un solo evento), cadencia 1.1/s, cargador 8 + reserva 32, alcance 30 m,
+recarga 3.5 s. LMG (tecla 7): automática 12.5 balas/s, 30 de daño, cargador
+100 + reserva 200, patrón de retroceso de 6 pasos con sway lateral y
+recuperación 1.4 rad/s. El campo `perdigones` de `FpsWeaponDef` es aditivo
+(0 = 1 bala), así que las armas previas no cambian. Hitscan de `disparar()`
+reescrito como bucle de perdigones: raycast + slab test por perdigón, el
+evento lleva el punto más cercano, el primer blanco y el daño total.
+
+**Oráculo:** 57 checks VERDE (nuevos: bocajarro ≥60 a 3 m, sacar arma no
+dispara, gasta cartuchos, a 25 m dispersa y hace menos daño, LMG sale con
+100, dispara en automático, el patrón empuja el pitch) + golden espejo byte
+a byte intacto (491 bytes) + ASan/UBSan limpio + 0 warnings. Capturas
+FPS_SHOT con FPS_ARMA=esc|lmg: el viewmodel muestra el tinte por arma
+(escopeta marrón 80,62,45; LMG gris-verde 58,60,55; 9628 píxeles
+diferencian ambas capturas).
+
+**Dos lecciones del oráculo:** (1) al reescribir el bucle de perdigones se
+perdió la normal de pared del evento (el raycast de un perdigón que no toca
+blanco deja normal {0,0,0} si no se copia `rh.normal`); un check preexistente
+de B-F2 lo cazó al instante — el oráculo vale su precio. (2) el edge-detect
+de disparo + cooldown de sacar arma (0.35 s) exige pulsar a impulsos en los
+tests: con `fire` mantenido el arma no automática nunca dispara.
+
+**Siguiente:** pulido/lean o bots con `modulos/ia` si COORD lo ordena; el
+pedido gphys-3D sigue abierto.

@@ -350,6 +350,69 @@ int main(int argc, char **argv) {
     CHECK(st3.kills >= 1 && !r3.targets[0].vivo,
           "matar un blanco suma al marcador");
 
+    /* ---- B-F7: escopeta y LMG ---- */
+    FpsCombat ce;
+    FpsPlayer pe;
+    FpsRango re;
+    FpsStats se;
+    FpsMap me;
+    mapa_basico(&me);
+    FpsInput ein;
+    fps_player_init(&pe, 0, 0);
+    fps_weapons_init(&ce);
+    fps_rango_init(&re);
+    fps_stats_init(&se);
+    /* blanco de prueba a 3 m del jugador */
+    re.count = 1;
+    re.targets[0] = (FpsTarget){ 0, 1.4f, -3, 0.5f, 1.4f, 0.5f, 100, true };
+    input_zero(&ein); ein.cambiar_arma = true; ein.quiero_arma = FPS_W_ESCOPETA;
+    fps_combat_update(&ce, &pe, &me, &re, &se, &ein, 1.0f / 60.0f);
+    int hp0 = re.targets[0].hp;
+    input_zero(&ein);
+    for (int i = 0; i < 60; i++) {
+        ein.fire = (i % 10 == 5);
+        fps_combat_update(&ce, &pe, &me, &re, &se, &ein, 1.0f / 60.0f);
+    }
+    int dano_esc = 100 - re.targets[0].hp;
+    CHECK(dano_esc >= 60, "la escopeta a bocajarro clava la majority de perdigones");
+    CHECK(hp0 == 100, "sacar la escopeta no dispara sola");
+    CHECK(ce.armas[FPS_W_ESCOPETA].municion < 8, "la escopeta gasta cartuchos");
+
+    /* a 25 m el cono dispersa: menos perdigones que a 3 m */
+    FpsCombat ce2;
+    FpsRango re2;
+    fps_player_init(&pe, 0, 0);
+    fps_weapons_init(&ce2);
+    fps_rango_init(&re2);
+    re2.count = 1;
+    re2.targets[0] = (FpsTarget){ 0, 1.4f, -25, 0.5f, 1.4f, 0.5f, 10000, true };
+    input_zero(&ein); ein.cambiar_arma = true; ein.quiero_arma = FPS_W_ESCOPETA;
+    fps_combat_update(&ce2, &pe, &me, &re2, &se, &ein, 1.0f / 60.0f);
+    input_zero(&ein);
+    for (int i = 0; i < 60; i++) {
+        ein.fire = (i % 10 == 5);
+        fps_combat_update(&ce2, &pe, &me, &re2, &se, &ein, 1.0f / 60.0f);
+    }
+    int dano_25m = 10000 - re2.targets[0].hp;
+    CHECK(dano_25m < dano_esc, "a 25 m el perdigón disperso hace menos daño");
+
+    /* LMG: automática con cargador de 100 y patrón de retroceso */
+    FpsCombat cl;
+    FpsRango rl;
+    fps_player_init(&pe, 0, 0);
+    fps_weapons_init(&cl);
+    fps_rango_init(&rl);
+    rl.count = 1;
+    rl.targets[0] = (FpsTarget){ 0, 1.4f, -30, 0.5f, 1.4f, 0.5f, 10000, true };
+    input_zero(&ein); ein.cambiar_arma = true; ein.quiero_arma = FPS_W_LMG;
+    fps_combat_update(&cl, &pe, &me, &rl, &se, &ein, 1.0f / 60.0f);
+    CHECK(cl.armas[FPS_W_LMG].municion == 100, "el LMG sale con 100 balas");
+    input_zero(&ein); ein.fire = true;
+    for (int i = 0; i < 120; i++) fps_combat_update(&cl, &pe, &me, &rl, &se, &ein, 1.0f / 60.0f);
+    CHECK(cl.armas[FPS_W_LMG].municion <= 100 - 20,
+          "el LMG dispara en automático (cadencia 12.5/s)");
+    CHECK(pe.pitch > 0.01f, "el patrón del LMG empuja la vista hacia arriba");
+
     /* ---- B-F6: granadas ---- */
     FpsGranadas gs;
     FpsPlayer gp;

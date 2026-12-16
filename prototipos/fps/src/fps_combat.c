@@ -41,6 +41,20 @@ static const FpsWeaponDef k_defs[FPS_W_COUNT] = {
         1, { { 0.030f, 0.000f } },
         0.6f
     },
+    [FPS_W_ESCOPETA] = {
+        "ESCOPETA", 12.0f, 1.1f, 0.045f, 0.020f, 0.040f, 3.5f, 8, 32,
+        30.0f, false, false, 70.0f, 0.85f, 6.0f,
+        2, { { 0.045f, 0.004f }, { 0.050f, -0.006f } },
+        0.8f,
+        8 /* perdigones */
+    },
+    [FPS_W_LMG] = {
+        "LMG", 30.0f, 12.5f, 0.012f, 0.070f, 0.100f, 5.0f, 100, 200,
+        100.0f, true, false, 60.0f, 0.75f, 5.0f,
+        6, { { 0.012f, 0.002f }, { 0.014f, -0.004f }, { 0.016f, 0.008f },
+             { 0.018f, -0.010f }, { 0.016f, 0.012f }, { 0.020f, -0.012f } },
+        1.4f
+    },
     [FPS_W_CUCHILLO] = {
         "CUCHILLO", 55.0f, 2.2f, 0.0f, 0.0f, 0.0f, 0.0f, 0, 0,
         2.2f, false, true, 75.0f, 1.0f, 0.0f,
@@ -145,17 +159,19 @@ static FpsHitEvent disparar(FpsCombat *c, FpsPlayer *p, const FpsMap *map,
             }
         }
     } else {
-        /* hitscan con spread cónico determinista */
-        float spread = fps_spread_total(c, p);
-        float r = spread * sqrtf(rng_uniform(&c->rng));
-        float th = 2.0f * PI * rng_uniform(&c->rng);
-        /* base ortonormal del plano perpendicular al forward */
+        /* hitscan con spread cónico determinista; B-F7: la escopeta dispara
+         * varios perdigones, cada uno con su muestra del LCG */
+        int n_pellets = d->perdigones > 0 ? d->perdigones : 1;
+        float dano_total = 0.0f;
+        bool blanco_alguno = false;
+        float punto_cercano[3] = { 0, 0, 0 };
+        float mejor_t_ev = 1e9f;
+        bool punto_valido = false;
+        int blanco_id = -1;
+        /* base ortonormal del plano perpendicular al forward (constante) */
         float ux, uy, uz, vx2, vy2, vz2;
         if (fabsf(fy) < 0.99f) {
-            ux = fy * 0.0f - fz * 1.0f;  /* f × up(0,1,0) */
-            uy = fz * 0.0f - fx * 0.0f;
-            uz = fx * 1.0f - fy * 0.0f;
-            ux = -fz; uy = 0.0f; uz = fx;   /* normalizar */
+            ux = -fz; uy = 0.0f; uz = fx;   /* f × up(0,1,0), normalizado */
             float l = sqrtf(ux * ux + uz * uz);
             ux /= l; uz /= l;
             vx2 = uy * fz - uz * fy;         /* u × f */
@@ -165,48 +181,60 @@ static FpsHitEvent disparar(FpsCombat *c, FpsPlayer *p, const FpsMap *map,
             ux = 1.0f; uy = 0.0f; uz = 0.0f;
             vx2 = 0.0f; vy2 = 0.0f; vz2 = 1.0f;
         }
-        float dir[3] = {
-            fx + ux * (r * cosf(th)) + vx2 * (r * sinf(th)),
-            fy + uy * (r * cosf(th)) + vy2 * (r * sinf(th)),
-            fz + uz * (r * cosf(th)) + vz2 * (r * sinf(th))
-        };
-        float l = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
-        dir[0] /= l; dir[1] /= l; dir[2] /= l;
+        for (int pel = 0; pel < n_pellets; pel++) {
+            float spread = fps_spread_total(c, p);
+            float r = spread * sqrtf(rng_uniform(&c->rng));
+            float th = 2.0f * PI * rng_uniform(&c->rng);
+            float dir[3] = {
+                fx + ux * (r * cosf(th)) + vx2 * (r * sinf(th)),
+                fy + uy * (r * cosf(th)) + vy2 * (r * sinf(th)),
+                fz + uz * (r * cosf(th)) + vz2 * (r * sinf(th))
+            };
+            float l = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+            dir[0] /= l; dir[1] /= l; dir[2] /= l;
 
-        FpsRayHit rh = fps_stub_raycast(map, o, dir, d->alcance);
+            FpsRayHit rh = fps_stub_raycast(map, o, dir, d->alcance);
 
-        /* blancos: slab test propio sobre su AABB */
-        float mejor_t = rh.golpe ? rh.t : d->alcance;
-        int mejor_id = -1;
-        float mejor_n[3] = { 0, 0, 0 };
-        for (int i = 0; i < rango->count; i++) {
-            const FpsTarget *tg = &rango->targets[i];
-            if (!tg->vivo) continue;
-            FpsBox b = { tg->x, tg->y, tg->z, tg->hx, tg->hy, tg->hz };
-            float t, n[3];
-            if (fps_stub_ray_aabb(o, dir, &b, mejor_t, &t, n) && t < mejor_t) {
-                mejor_t = t; mejor_id = i;
-                memcpy(mejor_n, n, sizeof n);
+            /* blancos: slab test propio sobre su AABB */
+            float mejor_t = rh.golpe ? rh.t : d->alcance;
+            int mejor_id = -1;
+            float mejor_n[3] = { 0, 0, 0 };
+            if (rh.golpe) memcpy(mejor_n, rh.normal, sizeof mejor_n);
+            for (int i = 0; i < rango->count; i++) {
+                const FpsTarget *tg = &rango->targets[i];
+                if (!tg->vivo) continue;
+                FpsBox b = { tg->x, tg->y, tg->z, tg->hx, tg->hy, tg->hz };
+                float t, n[3];
+                if (fps_stub_ray_aabb(o, dir, &b, mejor_t, &t, n) && t < mejor_t) {
+                    mejor_t = t; mejor_id = i;
+                    memcpy(mejor_n, n, sizeof n);
+                }
+            }
+            if (mejor_id >= 0) {
+                FpsTarget *tg = &rango->targets[mejor_id];
+                tg->hp -= (int)d->dano;
+                dano_total += d->dano;
+                if (tg->hp <= 0 && tg->vivo) { tg->vivo = false; if (st) st->kills++; }
+                blanco_alguno = true;
+                if (blanco_id < 0) blanco_id = mejor_id;
+            }
+            float t_ev = (mejor_id >= 0 || rh.golpe) ? mejor_t : -1.0f;
+            if (t_ev >= 0.0f && t_ev < mejor_t_ev) {
+                mejor_t_ev = t_ev;
+                float pto[3] = { o[0] + dir[0] * mejor_t,
+                                 o[1] + dir[1] * mejor_t,
+                                 o[2] + dir[2] * mejor_t };
+                memcpy(punto_cercano, pto, sizeof pto);
+                memcpy(ev.normal, mejor_n, sizeof ev.normal);
+                punto_valido = true;
             }
         }
         ev.golpe = true;
-        if (mejor_id >= 0) {
-            FpsTarget *tg = &rango->targets[mejor_id];
-            tg->hp -= (int)d->dano;
-            if (tg->hp <= 0 && tg->vivo) { tg->vivo = false; if (st) st->kills++; }
-            ev.blanco = true;
-            ev.blanco_id = mejor_id;
-            ev.dano = d->dano;
-            for (int a = 0; a < 3; a++) {
-                ev.punto[a] = o[a] + dir[a] * mejor_t;
-                ev.normal[a] = mejor_n[a];
-            }
-        } else if (rh.golpe) {
-            for (int a = 0; a < 3; a++) {
-                ev.punto[a] = rh.punto[a];
-                ev.normal[a] = rh.normal[a];
-            }
-        }
+        ev.blanco = blanco_alguno;
+        ev.blanco_id = blanco_id;
+        ev.dano = dano_total;
+        if (punto_valido)
+            memcpy(ev.punto, punto_cercano, sizeof ev.punto);
     }
 
     /* retroceso: patrón por bala con recuperación */

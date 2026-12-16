@@ -77,7 +77,7 @@ typedef struct FpsInput {
 
 typedef enum {
     FPS_W_PISTOLA = 0, FPS_W_RIFLE, FPS_W_SMG, FPS_W_SNIPER,
-    FPS_W_CUCHILLO, FPS_W_COUNT
+    FPS_W_ESCOPETA, FPS_W_LMG, FPS_W_CUCHILLO, FPS_W_COUNT
 } FpsWeaponId;
 
 #define FPS_MAX_PATRON 8
@@ -99,6 +99,7 @@ typedef struct FpsWeaponDef {
     int   patron_n;                  /* pasos del patrón de retroceso */
     float patron[FPS_MAX_PATRON][2]; /* (pitch, yaw) en rad por bala */
     float rec_recup;                 /* rad/s de recuperación de vista */
+    int   perdigones;                /* B-F7: balas por disparo (0 = 1) */
 } FpsWeaponDef;
 
 typedef struct FpsWeapon {
