@@ -590,6 +590,15 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     }
     fps_granadas_update(&j->granaderas, &j->map, &j->rango, &j->stats,
                         &j->player, (float)dt);
+    /* B-F93: la granada en vuelo deja una estela de humo */
+    if (g_frame % 8 == 0) {
+        for (int gi = 0; gi < FPS_MAX_GRANADAS; gi++) {
+            const FpsGranada *gtr = &j->granaderas.g[gi];
+            if (gtr->activa)
+                efecto_push_ttl(j, (Vector3){ gtr->x, gtr->y, gtr->z },
+                                false, 1.4f, true);
+        }
+    }
     /* B-F29: cada rebote fuerte de granada suena */
     if (j->granaderas.rebotes_pend > 0) {
         snd_play(g_snd_rebote);

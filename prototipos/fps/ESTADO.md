@@ -1171,3 +1171,16 @@ retraso escalonado de 80 ms) resbalan 55 px/s y se desvanecen en
 ASan/UBSan limpio. Verificación por captura (golpe forzado por DBG
 temporal, quitado antes del commit): f16 con golpe vs f16 control
 sin golpe — 4973 píxeles cambian, 2521 oscurecidos (gotas + viñeta).
+
+## 2026-12-16 — B-F93 v0.1.0 (estela de humo de la granada)
+
+**Qué:** la granada en vuelo deja una estela: cada 8 frames suelta
+una nube de humo (mismo efecto B-F40, TTL 1.4 s) en su posición —
+trayectoria visible de principio a fin.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por captura: f70 con estela vs f70
+del build anterior (sin estela) — 3651 píxeles cambian y la mayor
+concentración (≈2100 px) forma una columna vertical en x≈700-800,
+la trayectoria de vuelo; el resto es el borde del arma (respira con
+GetTime, ruido conocido).
