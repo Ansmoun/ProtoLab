@@ -43,6 +43,13 @@ presupuesto exacto de tamaño (GPKB_TotalSize), y herramienta pack_tool
   - Oráculo 83/83 (antes 71): rango de prefijo (3 y 4 entradas), vacío,
     sin match, exacto, defensiva NULL. ASAN+UBSAN limpio, demo 6/6.
 
+- B30 (BRAVO, jornada 1): pack_tool up2 (migración).
+  - `pack_tool up2 <p.gpk> <salida.gpk>`: lee un GPK1 (sin checksums) y lo
+    reescribe como GPK2 recalculando FNV-1a por entrada. Rechaza paquetes
+    ya GPK2+. Probado de punta a punta: GPK1 fabricado con el formato
+    exacto (entradas de 10 bytes, alineación 16) -> up2 -> verify íntegro
+    -> extract -> cmp byte a byte de las 3 entradas.
+
 - B27 (BRAVO, jornada 1): pack_tool list.
   - `pack_tool list <p.gpk>`: cabecera (versión, nº entradas) + una línea
     por entrada (índice, tamaño, nombre) + total de bytes. rc 1 si el

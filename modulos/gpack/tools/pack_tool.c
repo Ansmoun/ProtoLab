@@ -4,6 +4,7 @@
  *   pack_tool verify <paquete.gpk>           verifica integridad íntegra
  *   pack_tool extract <paquete.gpk> <dir>    vuelca las entradas a disco
  *   pack_tool list <paquete.gpk>             lista entradas (índice/tamaño)
+ *   pack_tool up2 <p.gpk> <salida.gpk>       reescribe GPK1 como GPK2
  * Aplana rutas: assets/img/x.png -> assets_img_x.png (como el remap de
  * Godot, pero plano). Recursivo. Orden determinista (el builder ordena). */
 #include "gpack.h"
@@ -80,6 +81,64 @@ static int verify_pack(const char* path)
                     : "íntegro (GPK1 sin checksums que verificar)");
     GPK_Unmount(p);
     return 0;
+}
+
+static int up2_pack(const char* path, const char* outpath)
+{
+    FILE* f = fopen(path, "rb");
+    if (!f) {
+        fprintf(stderr, "no puedo leer %s\n", path);
+        return 1;
+    }
+    static uint8_t buf[64 * 1024 * 1024];
+    size_t n = fread(buf, 1, sizeof(buf), f);
+    fclose(f);
+    GPKPack* p = GPK_Mount(buf, (uint32_t)n);
+    if (!p) {
+        fprintf(stderr, "%s: cabecera inválida o truncado\n", path);
+        return 1;
+    }
+    uint32_t ver = GPK_Version(p);
+    if (ver >= 2) {
+        fprintf(stderr, "%s: ya es GPK%u (nada que hacer)\n", path,
+                (unsigned)ver);
+        GPK_Unmount(p);
+        return 1;
+    }
+    GPKBuilder* b = GPKB_New();
+    uint32_t count = GPK_Count(p);
+    for (uint32_t i = 0; i < count; i++) {
+        char nm[1024];
+        uint32_t nl = GPK_NameLen(p, i);
+        if (nl >= sizeof(nm)) {
+            fprintf(stderr, "nombre demasiado largo: #%u\n", i);
+            GPKB_Free(b);
+            GPK_Unmount(p);
+            return 1;
+        }
+        memcpy(nm, GPK_Name(p, i), nl);
+        nm[nl] = '\0';
+        if (GPKB_Add(b, nm, GPK_Data(p, i), GPK_Size(p, i)) != 0) {
+            fprintf(stderr, "no puedo añadir %s\n", nm);
+            GPKB_Free(b);
+            GPK_Unmount(p);
+            return 1;
+        }
+    }
+    FILE* o = fopen(outpath, "wb");
+    if (!o) {
+        fprintf(stderr, "no puedo escribir %s\n", outpath);
+        GPKB_Free(b);
+        GPK_Unmount(p);
+        return 1;
+    }
+    int rc = GPKB_Write(b, o);
+    fclose(o);
+    printf("%s -> %s: %s (%u entradas, ahora GPK2 con FNV-1a)\n", path,
+           outpath, GPK_StrError(rc), (unsigned)count);
+    GPKB_Free(b);
+    GPK_Unmount(p);
+    return (rc == 0) ? 0 : 1;
 }
 
 static int list_pack(const char* path)
@@ -172,6 +231,8 @@ int main(int argc, char** argv)
 {
     if (argc == 3 && strcmp(argv[1], "list") == 0)
         return list_pack(argv[2]);
+    if (argc == 4 && strcmp(argv[1], "up2") == 0)
+        return up2_pack(argv[2], argv[3]);
     if (argc == 4 && strcmp(argv[1], "extract") == 0)
         return extract_pack(argv[2], argv[3]);
     if (argc == 3 && strcmp(argv[1], "verify") == 0)
