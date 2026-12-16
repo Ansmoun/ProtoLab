@@ -1160,6 +1160,13 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
                * sinf((float)GetTime() * 1.8f) * (1.0f - j->player.bob_amp);
         float adelante = (d->melee ? 0.45f : 0.55f) - 0.15f * ads_p
                        - 0.09f * j->vm_kick;
+        /* B-F88: pose de carrera — el arma baja y se recoge al esprintar */
+        static float sprint_p = 0.0f;
+        float sp_obj = (j->player.sprinting && j->player.grounded
+                        && ads_p < 0.1f) ? 1.0f : 0.0f;
+        sprint_p += (sp_obj - sprint_p) * 8.0f * (1.0f / 60.0f);
+        abajo += 0.10f * sprint_p;
+        adelante += 0.08f * sprint_p;
         Vector3 base = {
             ex + fx * adelante + rx * lado,
             ey + fy2 * adelante - abajo,

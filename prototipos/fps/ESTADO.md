@@ -1112,3 +1112,15 @@ color exacto del texto (180,200,190) en y≈43 centro, 0 en la captura
 previa sin el contador. Nota: la captura FPS_SHOT=n corta en el
 frame n sin ejecutar su update — los hooks DBG deben ir en frames
 previos al de la captura.
+
+## 2026-12-16 — B-F88 v0.1.0 (pose de carrera del arma)
+
+**Qué:** al esprintar (en suelo, sin ADS) el arma baja 0.10 y se
+recoge 0.08 con transición suavizada (factor 8/s, mismo patrón que
+el kick de FOV de B-F9) — pose de carrera clásica.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por DBG temporal (quitado antes del
+commit): f20 sprint_in=1 player_sprinting=1 grounded=1. Verificación
+por captura (par caminar vs esprintar, ambas con movimiento): 5252
+píxeles cambian en la zona del viewmodel.
