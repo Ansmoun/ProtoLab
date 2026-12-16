@@ -23,6 +23,8 @@
 #include "ginput_raylib.h"
 #pragma GCC diagnostic pop
 #include <math.h>
+#include "raymath.h"
+#include "stubs/fps_glb_stub.h"
 #include "src/fps_core.h"
 
 typedef struct {
@@ -35,6 +37,9 @@ typedef struct {
 
 static bool g_shot_mode = false;
 static int  g_frame = 0;
+static Model g_model_rifle;
+static Model g_ak_w;          /* mallas de trabajo: vértices en espacio-mundo */
+static bool  g_model_ok = false;
 
 typedef struct {
     FpsMap   map;
@@ -60,8 +65,13 @@ static Juego g_j;
 /* ---- mapa: geometría por código (bloques estilo de_dust simplificado) --- */
 static void mapa_construir(FpsMap *m) {
     fps_map_clear(m);
-    /* suelo 40x40 */
-    fps_map_add(m, 0, -0.5f, 0, 20, 0.5f, 20);
+    /* suelo 40x40 en baldosas de 5x5: un quad gigante cruza el plano de
+     * cámara y el clipper del backend software corrompe el z-buffer de
+     * media pantalla, bloqueando lo dibujado después (viewmodel) */
+    for (int tx = 0; tx < 8; tx++)
+        for (int tz = 0; tz < 8; tz++)
+            fps_map_add(m, -17.5f + tx * 5.0f, -0.5f, -17.5f + tz * 5.0f,
+                        2.5f, 0.5f, 2.5f);
     /* muros perimetrales */
     fps_map_add(m, 0, 2.0f, -20, 20, 2, 0.5f);
     fps_map_add(m, 0, 2.0f,  20, 20, 2, 0.5f);
@@ -124,6 +134,74 @@ static void fps_load(GMotor *m, void *ud) {
     g_j.n_efectos = 0;
     g_j.flash = 0.0f;
     enlazar_input(&g_j);
+
+    /* B-F5: viewmodel Sketchfab vía stub gassets-GLB. La normalización
+     * (centrar + escalar a 0.75 m) se hornea en los vértices: el backend
+     * RLSW no rasteriza mallas con matrices de escala pequeña. */
+    g_model_rifle = fps_stub_cargar_glb("assets/ak103.glb");
+    g_model_ok = g_model_rifle.meshCount > 0;
+    if (g_model_ok) {
+        BoundingBox bb = GetModelBoundingBox(g_model_rifle);
+        float largo = bb.max.z - bb.min.z;
+        if (largo > 0.001f) {
+            float s = 0.75f / largo;
+            Vector3 c = { (bb.min.x + bb.max.x) * 0.5f,
+                          (bb.min.y + bb.max.y) * 0.5f,
+                          (bb.min.z + bb.max.z) * 0.5f };
+            /* Normalizar (centrar + escalar) reconstruyendo mallas frescas:
+             * los buffers ya subidos por el backend software no aceptan
+             * reescritura in-situ ni vía UpdateMeshBuffer. */
+            Mesh *frescas = calloc((size_t)g_model_rifle.meshCount, sizeof(Mesh));
+            for (int i = 0; i < g_model_rifle.meshCount; i++) {
+                Mesh *ms = &g_model_rifle.meshes[i];
+                Mesh *fr = &frescas[i];
+                fr->vertexCount = ms->vertexCount;
+                fr->triangleCount = ms->triangleCount;
+                fr->vertices = malloc(sizeof(float) * ms->vertexCount * 3);
+                for (int v = 0; v < ms->vertexCount; v++) {
+                    fr->vertices[v * 3 + 0] = (ms->vertices[v * 3 + 0] - c.x) * s;
+                    fr->vertices[v * 3 + 1] = (ms->vertices[v * 3 + 1] - c.y) * s;
+                    fr->vertices[v * 3 + 2] = (ms->vertices[v * 3 + 2] - c.z) * s;
+                }
+                fr->normals = ms->normals;
+                fr->texcoords = ms->texcoords;
+                fr->indices = ms->indices;
+                fr->colors = ms->colors;
+            }
+            g_model_rifle.meshes = frescas;
+            /* RLSW ignora la matriz por-draw de DrawMesh: el arma se hornea
+             * por fotograma en espacio-mundo sobre mallas de trabajo propias
+             * y se dibuja con matriz identidad. */
+            g_ak_w = g_model_rifle;
+            g_ak_w.meshes = calloc((size_t)g_model_rifle.meshCount, sizeof(Mesh));
+            for (int i = 0; i < g_model_rifle.meshCount; i++) {
+                const Mesh *fr = &frescas[i];
+                Mesh *wk = &g_ak_w.meshes[i];
+                wk->vertexCount = fr->vertexCount;
+                wk->triangleCount = fr->triangleCount;
+                wk->vertices = malloc(sizeof(float) * fr->vertexCount * 3);
+                wk->normals = fr->normals;
+                wk->texcoords = fr->texcoords;
+                wk->indices = fr->indices;
+                wk->colors = fr->colors;
+            }
+            /* RLSW no decodifica las imágenes embebidas del GLB: sin textura
+             * el color vivía en los mapas, así que se aplica una paleta
+             * determinista por material (metal, madera, pieza oscura). */
+            {
+                Color paleta[] = {
+                    (Color){ 70, 70, 75, 255 },    /* metal del arma */
+                    (Color){ 92, 64, 42, 255 },    /* madera */
+                    (Color){ 55, 58, 62, 255 },    /* pieza oscura */
+                };
+                for (int i = 0; i < g_model_rifle.materialCount; i++) {
+                    g_model_rifle.materials[i].maps[MATERIAL_MAP_DIFFUSE].texture.id = 0;
+                    g_model_rifle.materials[i].maps[MATERIAL_MAP_DIFFUSE].color =
+                        paleta[i % 3];
+                }
+            }
+        }
+    }
 }
 
 static void fps_update(GMotor *m, double dt, void *ud) {
@@ -140,6 +218,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     j->input.mdx = GetMouseDelta().x;
     j->input.mdy = GetMouseDelta().y;
     /* B-F2: combate */
+    j->input.cambiar_arma = false;
     if (g_shot_mode) {
         /* script determinista de captura: rifle y fuego a la galería */
         if (g_frame == 5) { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_RIFLE; }
@@ -150,7 +229,6 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     }
     j->input.ads = IsMouseButtonDown(MOUSE_BUTTON_RIGHT);
     j->input.reload = IsKeyPressed(KEY_R);
-    j->input.cambiar_arma = false;
     if (IsKeyPressed(KEY_ONE))   { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_PISTOLA; }
     if (IsKeyPressed(KEY_TWO))   { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_RIFLE; }
     if (IsKeyPressed(KEY_THREE)) { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_SMG; }
@@ -200,9 +278,13 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     BeginMode3D(cam);
     for (int i = 0; i < j->map.count; i++) {
         const FpsBox *b = &j->map.boxes[i];
-        Color c = (i == 0) ? (Color){ 157, 140, 110, 255 }   /* suelo arena */
-                           : (Color){ 130, 125, 115, 255 };  /* bloques gris */
-        if (i >= 5 && i <= 11) c = (Color){ 140, 100, 70, 255 }; /* cajas madera */
+        Color c = (Color){ 130, 125, 115, 255 };                /* bloques gris */
+        if (b->hy == 0.5f && b->y == -0.5f)
+            c = (Color){ 157, 140, 110, 255 };                  /* suelo arena */
+        else if (b->hy == 1.0f && b->y == 1.0f)
+            c = (Color){ 140, 100, 70, 255 };                   /* cajas madera */
+        else if (b->hy == 1.0f && b->y == 3.0f && b->x == -6.0f)
+            c = (Color){ 140, 100, 70, 255 };                   /* apilada */
         DrawCube((Vector3){ b->x, b->y, b->z },
                  b->hx * 2.0f, b->hy * 2.0f, b->hz * 2.0f, c);
         DrawCubeWires((Vector3){ b->x, b->y, b->z },
@@ -226,7 +308,8 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     }
     EndMode3D();
 
-    /* viewmodel low-poly por arma (caja anclada a la cámara) */
+    /* viewmodel low-poly por arma (anclado a la cámara, pase 3D propio) */
+    BeginMode3D(cam);
     {
         const FpsWeaponDef *d = fps_weapon_def(j->combat.actual);
         float fx = -sinf(yaw) * cosf(pitch);
@@ -251,8 +334,36 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
             DrawCube((Vector3){ base.x + fx * lz, base.y + fy2 * lz,
                                 base.z + fz * lz },
                      0.14f, 0.14f, 0.14f, (Color){ 255, 240, 160, 255 });
-        DrawCube(base, lx, ly, lz, cArma);
+        if (j->combat.actual == FPS_W_RIFLE && g_model_ok) {
+            /* el AK apunta -Z: rotY(yaw)·rotX(pitch) alinea con la vista;
+             * el giro extra muestra el costado (el modelo es fino en X) */
+            Matrix rot = MatrixMultiply(MatrixMultiply(MatrixRotateY(yaw),
+                                                       MatrixRotateX(pitch)),
+                                        MatrixRotateY(0.55f));
+            for (int i = 0; i < g_ak_w.meshCount; i++) {
+                const Mesh *fr = &g_model_rifle.meshes[i];
+                Mesh *wk = &g_ak_w.meshes[i];
+                for (int v = 0; v < fr->vertexCount; v++) {
+                    Vector3 p = { fr->vertices[v * 3 + 0],
+                                  fr->vertices[v * 3 + 1],
+                                  fr->vertices[v * 3 + 2] };
+                    Vector3 wv = Vector3Add(Vector3Transform(p, rot), base);
+                    wk->vertices[v * 3 + 0] = wv.x;
+                    wk->vertices[v * 3 + 1] = wv.y;
+                    wk->vertices[v * 3 + 2] = wv.z;
+                }
+            }
+            for (int i = 0; i < g_ak_w.meshCount; i++)
+                DrawMesh(g_ak_w.meshes[i],
+                         g_model_rifle.materials[g_model_rifle.meshMaterial
+                                                     ? g_model_rifle.meshMaterial[i]
+                                                     : 0],
+                         MatrixIdentity());
+        } else {
+            DrawCube(base, lx, ly, lz, cArma);
+        }
     }
+    EndMode3D();
 
     /* ---- HUD estilo CS 1.6 (B-F4) ---- */
     Color hud = (Color){ 200, 220, 210, 255 };

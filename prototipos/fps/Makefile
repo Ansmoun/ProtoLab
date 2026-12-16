@@ -17,6 +17,7 @@ endif
 # núcleos de los módulos consumidos SOLO por API pública
 CORE_SRC = src/fps_core.c src/fps_combat.c stubs/fps_collide3d_stub.c \
   ../../modulos/gmotor/src/gmotor_core.c ../../modulos/ginput/src/ginput_core.c
+DEMO_SRC  = stubs/fps_glb_stub.c
 CORE_INC = -Isrc -Istubs -I../../modulos/gmotor/src -I../../modulos/ginput/src
 
 .PHONY: all test asan golden clean
@@ -26,8 +27,8 @@ all: build/fps_demo test
 build:
 	@mkdir -p build
 
-build/fps_demo: $(CORE_SRC) demo_fps.c | build
-	$(CC) $(CFLAGS) demo_fps.c $(CORE_SRC) $(RLDIR)/libraylib.a \
+build/fps_demo: $(CORE_SRC) $(DEMO_SRC) demo_fps.c | build
+	$(CC) $(CFLAGS) demo_fps.c $(CORE_SRC) $(DEMO_SRC) $(RLDIR)/libraylib.a \
 	  $(CORE_INC) -I$(RLDIR) $(RAYLIB_LIBS) -o $@
 
 test: build/test_fps | build

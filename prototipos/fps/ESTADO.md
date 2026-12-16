@@ -75,3 +75,35 @@ HUD lime verificados por muestreo de píxeles.
 
 **Siguiente:** B-F2 armas hitscan (pistola, rifle, SMG, sniper, cuchillo)
 sobre raycast del stub; ADS (B-F3) y HUD (B-F4) después.
+
+## 2026-12-16 — B-F5 v0.1.0 (viewmodel AK-103, asset Sketchfab)
+
+**Qué:** el rifle del viewmodel deja de ser una caja low-poly y pasa a ser el
+modelo AK-103 "game-ready" de Sketchfab (61 mallas, ~12.5k tris), cargado vía
+el stub gassets-GLB (`stubs/fps_glb_stub.c`), normalizado (centrado + 0.75 m
+de largo) hornéando los vértices, y anclado a la cámara con giro de muñeca
+(0.55 rad) para mostrar el costado. El resto de armas conserva la caja
+low-poly. Fogonazo en la boca al disparar.
+
+**Oráculo:** tests/test_fps_core.c 28 checks VERDE + golden espejo byte a byte
+(491 bytes) + ASan/UBSan limpio + 0 warnings. Captura determinista
+FPS_SHOT=/tmp/fps_b5.png:40: el AK visible abajo-derecha (paleta metal
+70,70,75 / madera 92,64,42 / pieza oscura 55,58,62; RLSW no decodifica las
+texturas embebidas del GLB).
+
+**Fricción RLSW documentada (costó la jornada):**
+1. RLSW ignora la matriz por-draw de `DrawMesh`: el arma se hornea por
+   fotograma en espacio-mundo sobre mallas de trabajo propias y se dibuja con
+   matriz identidad (`DrawModel` con transform también es sabloso).
+2. RLSW no decodifica las imágenes embebidas del GLB ("IMAGE: Data format not
+   supported"): texturas vacías; se anula el mapa (`texture.id = 0`) y se
+   aplica paleta determinista por material.
+3. Polígonos gigantes que cruzan el plano de la cámara corrompen el z-buffer
+   del software renderer: el suelo va troceado en baldosas 5x5.
+
+**Asset:** `assets/ak103.glb` (NO versionado, ~10 MB). Descarga reproducible:
+`assets/descargar.sh` (token del cuartel, nunca impreso). Atribución en
+`CREDITS.md` raíz (uid 21b2e86d257246639ce187b904d124c8, CC Attribution).
+
+**Siguiente:** B-F6 granadas (arco físico + daño por área; extender el pedido
+gphys-3D con proyectiles balísticos o stub local).
