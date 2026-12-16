@@ -507,6 +507,47 @@ static void test_mapa_cruce(void) {
     CHECK(s.matchDone);
 }
 
+static void test_matriz_modos_mapas(void) {
+    /* oráculo combinatorio: los 4 modos terminan en los 4 mapas */
+    for (int mode = 0; mode <= 3; mode++) {
+        for (int layout = 0; layout <= 3; layout++) {
+            FP_Sim s;
+            FP_SimSetup(&s, (uint32_t)(1000 + mode * 10 + layout),
+                        (FP_Mode)mode, 3);
+            if (layout != 0) FP_SimMap(&s, layout);
+            FP_BotCfg cfg;
+            FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+            /* spawns válidos del mapa (deterministas) en vez de celdas fijas */
+            int nsp = s.nSpawns;
+            FP_Vec2 p0 = FP_MapCellCenter(&s.map, s.spawns[0] % s.map.w,
+                                          s.spawns[0] / s.map.w);
+            FP_Vec2 p1 = FP_MapCellCenter(&s.map, s.spawns[nsp / 3] % s.map.w,
+                                          s.spawns[nsp / 3] / s.map.w);
+            s.playerPos = FP_MapCellCenter(&s.map, s.spawns[nsp - 1] % s.map.w,
+                                           s.spawns[nsp - 1] / s.map.w);
+            if (mode == FP_MODE_TDM) {
+                FP_SimAddBot(&s, p0, &cfg, 100, 0);
+            }
+            FP_SimAddBot(&s, p0, &cfg, 100, mode == FP_MODE_DEMO ? 0 : 1);
+            if (mode == FP_MODE_TDM || mode == FP_MODE_DEMO)
+                FP_SimAddBot(&s, p1, &cfg, 100, 1);
+            else
+                FP_SimAddBot(&s, p1, &cfg, 100, 2);
+            s.bots[0].yaw = 3.14159265f;
+            if (s.nBots > 1) s.bots[1].yaw = 3.14159265f;
+            FP_Input in = {0};
+            for (int t = 0; t < 60 * 300 && !s.matchDone; t++) {
+                in.turn = 0.7f / 60.0f;
+                in.fire = t % 7 != 0;
+                FP_SimTick(&s, 1.0f / 60.0f, &in);
+                if (mode == FP_MODE_DEMO && !s.roundEnd)
+                    s.bombPlanted = true; /* script de plantado */
+            }
+            CHECK(s.matchDone);
+        }
+    }
+}
+
 static void test_marcador(void) {
     /* el summary refleja exactamente el estado al terminar */
     FP_Sim s;
@@ -588,6 +629,7 @@ int main(void) {
     test_mapa_oficina();
     test_mapa_cruce();
     test_marcador();
+    test_matriz_modos_mapas();
     test_deathcam_spawn();
     printf("fps O-F1/O-F3/O-F4/O-F6: %d pass, %d fail\n", g_pass, g_fail);
     return g_fail != 0;
