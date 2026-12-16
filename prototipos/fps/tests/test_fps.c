@@ -620,6 +620,7 @@ static void test_eventos(void) {
     CHECK(n > 0);
     int kills = 0, killsJ = 0, matchEnds = 0;
     for (int i = 0; i < n; i++) {
+        if (i > 0) CHECK(ev[i - 1].tick <= ev[i].tick); /* orden temporal */
         if (ev[i].type == FP_EV_KILL) {
             kills++;
             if (ev[i].actor == 0) killsJ++;

@@ -1,5 +1,8 @@
 # ESTADO — prototipos/fps (carril OMEGA)
 
+Oráculo actual (`make oracle` = test + demo + asan): verde, ~19.000
+checks (los números por etapa de abajo son instantáneas históricas).
+
 ## O-F1 — IA base de bot (HECHA, oráculo verde)
 
 - `src/fps_core.[ch]`: núcleo determinista (C99 puro, sin raylib, sin
