@@ -1281,3 +1281,17 @@ en la primera) y ahora lista lo que faltaba: Q/E bordear y el arma 7
 **Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
 ASan/UBSan limpio. Verificación por captura: píxeles claros de la línea
 4 en f30: 2114 (texto viejo) → 2030 (texto nuevo, más corto).
+
+## 2026-12-16 — B-F102 v0.1.0 (trazadora del disparo del bot)
+
+**Qué:** cuando un bot dispara, una trazadora (punteado de 8 cubos, ttl
+0.22 s) va de su posición al ojo del jugador: telegrafía de dónde tiran
+estilo CS, además del ping de radar B-F74.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por captura A/B (cambio en stash y
+rebuild): tras la alerta por explosión, f300 con trazadora de bot =
+638 px de color trazadora, sin = 0. Antes de la alerta (f40-f250) 0 px
+en ambas: los bots no disparan aún. Nota: la trazadora del jugador sí
+se ve como estela radial desde el viewmodel (13.7k px en f40) — no es
+un punto proyectado como se anotó en B-F100.

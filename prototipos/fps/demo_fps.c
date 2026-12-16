@@ -674,6 +674,14 @@ static void fps_update(GMotor *m, double dt, void *ud) {
                 j->ping_my = -(bx * fx2 + bz * fz2) / (dist > 0.1f ? dist : 1.0f);
                 j->ping_ttl = 0.6f;
             }
+            /* B-F102: trazadora del bot — del tirador al jugador */
+            {
+                const FpsTarget *tb = &j->rango.targets[dispara];
+                efecto_traza(j, (Vector3){ tb->x, tb->y, tb->z },
+                                (Vector3){ j->player.x,
+                                           j->player.y + j->player.eye,
+                                           j->player.z });
+            }
         }
     }
     if (j->granaderas.exploto) {
