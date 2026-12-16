@@ -99,3 +99,13 @@ docado (el eje negativo NO llega a la acción); perfil serializado
 **Bug cazado y arreglado**: `GI_LoadBindings` NO limpiaba los bindings
 previos (mezclaba), contradiciendo su doc "limpia y aplica" — U71 no lo
 vio porque cargaba sobre init fresco. FIX: reemplaza tras leer count.
+**U-A2 (2026-12-16, M2-5/A2 del BACKLOG, BRAVO): demo de aceptación del
+MANIFIESTO-PARIDAD "remap en vivo persiste"** —
+`demo/demo_ginput_remap.c` (composición SOLO por APIs públicas de ginput
++ gsave): sesión 1 juega con tecla 3, REMAPEA a tecla 7 dentro del bucle
+(frame 20, UnbindAll+Bind sin reiniciar), la 7 salta, la 3 queda muerta y
+el perfil remapeado se serializa a gsave (SetBytes + Commit); sesión 2 en
+un mundo nuevo SOLO carga el perfil del save: la tecla 7 salta (el remap
+SOBREVIVIÓ) y la 3 sigue muerta. Más gemelos: guion ×2 sin save, trazas
+byte a byte (memcmp). 20/20 checks, ASAN+UBSAN limpio, 0 warnings;
+targets `remap` / `remap-asan`. Oráculo 80/80 y capa raylib 10/10 intactos.

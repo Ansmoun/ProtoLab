@@ -25,6 +25,19 @@ $(BUILD)/test_raylib_layer: tests/test_raylib_layer.c src/ginput_core.c | $(BUIL
 $(BUILD)/demo_input: demo/demo_input.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(GSAVE_DIR) $< src/ginput_core.c $(GSAVE_DIR)/gsave_core.c -o $@
 
+# MANIFIESTO-PARIDAD A2: "remap en vivo persiste" — demo de aceptación.
+$(BUILD)/demo_ginput_remap: demo/demo_ginput_remap.c src/ginput_core.c src/ginput.h \
+		$(GSAVE_DIR)/gsave_core.c $(GSAVE_DIR)/gsave.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -I$(GSAVE_DIR) $< src/ginput_core.c \
+		$(GSAVE_DIR)/gsave_core.c -o $@
+remap: $(BUILD)/demo_ginput_remap
+	$(BUILD)/demo_ginput_remap
+remap-asan:
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I$(GSAVE_DIR) \
+		demo/demo_ginput_remap.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c \
+		-o $(BUILD)/demo_ginput_remap_asan
+	$(BUILD)/demo_ginput_remap_asan
+
 # Persistencia de perfiles (receta "bindings como datos"): consume gsave
 # por API pública. OPCIONAL, fuera del oráculo headless (que es puro).
 $(BUILD)/test_persistencia: tests/test_persistencia.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c | $(BUILD)
