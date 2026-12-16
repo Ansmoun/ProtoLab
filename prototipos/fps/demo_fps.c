@@ -284,9 +284,8 @@ static void snd_init(void) {
 
 static void snd_play(Sound s) { if (g_audio_ok) PlaySound(s); }
 
-/* ---- callbacks de la fachada gmotor ---- */
-static void fps_load(GMotor *m, void *ud) {
-    (void)m; (void)ud;
+/* B-F56: estado de ronda a cero (carga inicial y reinicio con ESPACIO) */
+static void ronda_reset(void) {
     mapa_construir(&g_j.map);
     fps_player_init(&g_j.player, 8.0f, 14.0f);
     g_j.player.yaw = 0.3217f; /* mirando a la galería de blancos (esquina) */
@@ -315,6 +314,12 @@ static void fps_load(GMotor *m, void *ud) {
     memset(g_j.feed_ttl, 0, sizeof g_j.feed_ttl);
     g_j.feed_head = 0;
     memset(g_j.vivo_prev, 0, sizeof g_j.vivo_prev);
+}
+
+/* ---- callbacks de la fachada gmotor ---- */
+static void fps_load(GMotor *m, void *ud) {
+    (void)m; (void)ud;
+    ronda_reset();
     enlazar_input(&g_j);
     if (getenv("FPS_RONDA") != NULL) {
         for (int i = 0; i < g_j.rango.count; i++) g_j.rango.targets[i].vivo = false;
@@ -769,6 +774,10 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         }
     }
     if (j->flash > 0.0f) j->flash -= (float)dt;
+
+    /* B-F56: ESPACIO reinicia la ronda terminada (estilo CS) */
+    if ((j->ronda_ok || j->ronda_perdida) && IsKeyPressed(KEY_SPACE))
+        ronda_reset();
 
     if (IsKeyPressed(KEY_ESCAPE)) GM_Quit(m, 0);
 }

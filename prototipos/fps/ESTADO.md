@@ -783,3 +783,14 @@ gris 0.05 con TTL 6 s en el punto de impacto, que se desvanece en sus
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 4 marcas creadas en z=−19.5, una por disparo desde f31; los impactos en
 blanco no generan marca.
+
+## 2026-12-16 — B-F56 v0.1.0 (reinicio de ronda con ESPACIO)
+
+**Qué:** con la ronda cerrada (superada o perdida), ESPACIO llama a
+`ronda_reset()` (extraída de `fps_load`): jugador, blancos, bots, armas,
+granadas, efectos y cronómetro vuelven a cero.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+pre f30 ok=1/vivos0=0 → tras `ronda_reset` f31 ok=0 con blancos y bots
+revivos; el disparo de f32 mató al blanco 0 revivido (punto z=−9.6).
