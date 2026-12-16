@@ -174,8 +174,16 @@ int main(void) {
     if (g.hash != h.hash) { printf("FALLO: DEMO no determinista\n"); fail = 1; }
 
     printf("=== TDM (límite 10 por equipo) ===\n");
-    MatchOut c = run_match(FP_MODE_TDM, 10, 777u, 1);
-    MatchOut d = run_match(FP_MODE_TDM, 10, 777u, 0);
+    MatchOut c = run_match_map(FP_MODE_TDM, 10, 777u, 0, 1);
+    MatchOut d = run_match_map(FP_MODE_TDM, 10, 777u, 0, 0);
+    printf("=== TDM en \"cruce\" (escolta del aliado, límite 10) ===\n");
+    MatchOut k = run_match_map(FP_MODE_TDM, 10, 778u, 3, 1);
+    MatchOut l = run_match_map(FP_MODE_TDM, 10, 778u, 3, 0);
+    printf("hash1=%08x hash2=%08x done=%d winner=equipo%d T[%d|%d] fin=%.1fs\n",
+           k.hash, l.hash, k.done, k.winner, k.teamScore[0], k.teamScore[1],
+           k.tEnd);
+    if (!k.done) { printf("FALLO: TDM cruce no termina\n"); fail = 1; }
+    if (k.hash != l.hash) { printf("FALLO: TDM cruce no determinista\n"); fail = 1; }
     printf("hash1=%08x hash2=%08x done=%d winner=equipo%d "
            "T[%d|%d] fin=%.1fs\n",
            c.hash, d.hash, c.done, c.winner, c.teamScore[0], c.teamScore[1],
