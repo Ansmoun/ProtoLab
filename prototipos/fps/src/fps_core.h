@@ -212,9 +212,22 @@ typedef struct FP_Sim {
 #define FP_PLAYER_HP 100.0f
 
 void FP_SimInit(FP_Sim* s, uint32_t seed);
-/* mapa por código: 0 = plaza (default), 1 = "dust" (mid + cajas).
+/* mapa por código: 0 = plaza (default), 1 = "dust" (mid + cajas),
+ * 2 = "oficina" (dos salas + pasillo central).
  * Llamar ANTES de FP_SimAddBot (recoloca spawns y nav). */
 void FP_SimMap(FP_Sim* s, int layout);
+
+/* marcador final (al llegar a matchDone). */
+typedef struct FP_Summary {
+    FP_Mode mode;
+    int done, winner;
+    int playerScore, playerDeaths;
+    int teamScore[FP_TEAM_SCORE_MAX];
+    int botScore[FP_BOTS_MAX];
+    int botAlive[FP_BOTS_MAX];
+    double tEnd;
+} FP_Summary;
+void FP_SimSummaryGet(const FP_Sim* s, FP_Summary* out);
 /* partida completa: modo + límite de puntos (O-F3). 0 = sandbox sin fin. */
 void FP_SimSetup(FP_Sim* s, uint32_t seed, FP_Mode mode, int scoreLimit);
 /* team: DM → índice único (todos rivales); TDM → 0 (jugador) o 1 (rival). */

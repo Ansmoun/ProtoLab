@@ -69,11 +69,19 @@
   determinista por variante).
 - Oráculo: cover, flanqueo y personalidad con tests propios.
 
-## Respaldo — segundo mapa por código ("dust", HECHA)
+## Respaldo — mapas por código y marcador final (HECHAS)
 
-- `FP_SimMap(s, 1)`: muro central con pasillo por mid + cajas en
-  esquinas; spawns y nav recollectados. Oráculo: LOS por mid, ruta larga
-  por mid (>20 nodos) y una partida DM completa sobre el mapa.
+- `FP_SimMap(s, 0|1|2)`: plaza (default), "dust" (mid + cajas) y
+  "oficina" (dos salas + pasillo). Oráculo: LOS/rutas por cada mapa y
+  una partida DM completa sobre dust y oficina.
+- Marcador final: `FP_SimSummaryGet` (modo, winner, scores, muertes,
+  vivos, tEnd) — impreso al final de cada demo-partida.
+- Sonidos: 8 WAV deterministas generados por código (`make sonidos`,
+  `assets/gen_wav_fps.c`; los .wav no se versionan, regla *.wav del
+  repo). Mapeo evento→sonido para el carril de audio:
+  disparo→disparo_rifle/escopeta, impacto→impacto, baja→muerte,
+  plantada→plantar, tick→bomba_tick (1 Hz), explosión→explosion,
+  reaparición→respawn.
 
 ## Próximo (cola OMEGA)
 

@@ -441,6 +441,65 @@ static void test_flanqueo(void) {
           || s.bots[0].goal.y != s.bots[0].lastSeen.y); /* flanquea */
 }
 
+static void test_mapa_oficina(void) {
+    /* tercer mapa: A* entre salas por las puertas y DM completo */
+    FP_Sim s;
+    FP_SimSetup(&s, 707u, FP_MODE_DM, 3);
+    FP_SimMap(&s, 2);
+    FP_Nav n;
+    FP_NavInit(&n, &s.map);
+    FP_Vec2 path[FP_PATH_MAX];
+    int len = FP_NavPath(&n, FP_MapCellCenter(&s.map, 4, 4),
+                         FP_MapCellCenter(&s.map, 19, 19), path);
+    CHECK(len > 0); /* hay ruta entre salas */
+    for (int i = 0; i < len; i++) {
+        int cx, cy;
+        FP_MapWorldToCell(&s.map, path[i].x, path[i].y, &cx, &cy);
+        CHECK(!FP_MapSolid(&s.map, cx, cy));
+    }
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 16, 14), &cfg, 100, 1);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 16, 16), &cfg, 100, 2);
+    s.bots[0].yaw = 3.14159265f;
+    s.bots[1].yaw = 3.14159265f;
+    s.playerPos = FP_MapCellCenter(&s.map, 4, 4);
+    FP_Input in = {0};
+    for (int t = 0; t < 60 * 300 && !s.matchDone; t++)
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+    CHECK(s.matchDone);
+}
+
+static void test_marcador(void) {
+    /* el summary refleja exactamente el estado al terminar */
+    FP_Sim s;
+    FP_SimSetup(&s, 808u, FP_MODE_TDM, 3);
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 16, 12), &cfg, 100, 0);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 20, 12), &cfg, 100, 1);
+    s.bots[0].yaw = 3.14159265f;
+    s.bots[1].yaw = 0.0f;
+    s.playerPos = FP_MapCellCenter(&s.map, 4, 4);
+    FP_Input in = {0};
+    for (int t = 0; t < 60 * 300 && !s.matchDone; t++)
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+    CHECK(s.matchDone);
+    FP_Summary sum;
+    FP_SimSummaryGet(&s, &sum);
+    CHECK(sum.done);
+    CHECK(sum.mode == FP_MODE_TDM);
+    CHECK(sum.teamScore[0] + sum.teamScore[1] >= 3);
+    CHECK(sum.playerScore == s.playerScore);
+    CHECK(sum.playerDeaths == s.playerDeaths);
+    CHECK(sum.botScore[0] == s.bots[0].score);
+    CHECK(sum.tEnd == s.tSec);
+    int bajasT1 = 0;
+    for (int b = 0; b < s.nBots; b++)
+        if (s.bots[b].team == 1) bajasT1 += s.bots[b].score;
+    CHECK(sum.teamScore[1] == bajasT1);
+}
+
 int main(void) {
     test_mapa();
     test_astar();
@@ -459,6 +518,8 @@ int main(void) {
     test_personalidad();
     test_cover_dan();
     test_flanqueo();
+    test_mapa_oficina();
+    test_marcador();
     printf("fps O-F1/O-F3/O-F4/O-F6: %d pass, %d fail\n", g_pass, g_fail);
     return g_fail != 0;
 }

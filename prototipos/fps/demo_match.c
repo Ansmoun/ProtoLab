@@ -59,6 +59,12 @@ static MatchOut run_match(FP_Mode mode, int limit, uint32_t seed, int trace) {
                    s.matchDone);
         }
     }
+    FP_Summary sum;
+    FP_SimSummaryGet(&s, &sum);
+    printf("  MARCADOR FINAL: winner=%d | J %d/%d | bots[%d %d %d] | T[%d|%d]\n",
+           sum.winner, sum.playerScore, sum.playerDeaths, sum.botScore[0],
+           sum.botScore[1], sum.botScore[2], sum.teamScore[0],
+           sum.teamScore[1]);
     o.hash = FP_SimHash(&s);
     o.done = s.matchDone;
     o.winner = s.winner;

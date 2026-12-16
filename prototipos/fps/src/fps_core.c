@@ -865,6 +865,17 @@ void FP_SimMap(FP_Sim* s, int layout) {
         FP_MapWallBox(&s->map, 17, 5, 18, 6);
         FP_MapWallBox(&s->map, 5, 17, 6, 18);
         FP_MapWallBox(&s->map, 17, 17, 18, 18);
+    } else if (layout == 2) {
+        /* "oficina": dos salas con puerta y pasillo central */
+        FP_MapWallBox(&s->map, 10, 2, 10, 5);
+        FP_MapWallBox(&s->map, 10, 8, 10, 13);
+        FP_MapWallBox(&s->map, 10, 15, 10, 21);
+        FP_MapWallBox(&s->map, 13, 2, 13, 5);
+        FP_MapWallBox(&s->map, 13, 8, 13, 13);
+        FP_MapWallBox(&s->map, 13, 15, 13, 21);
+        FP_MapWallBox(&s->map, 16, 4, 20, 5);
+        FP_MapWallBox(&s->map, 16, 10, 20, 11);
+        FP_MapWallBox(&s->map, 3, 18, 7, 19);
     }
     FP_NavInit(&s->nav, &s->map);
     fp_collect_spawns(s);
@@ -1003,6 +1014,22 @@ void FP_SimTick(FP_Sim* s, float dt, const FP_Input* in) {
     }
 
     s->tSec += dt;
+}
+
+void FP_SimSummaryGet(const FP_Sim* s, FP_Summary* out) {
+    memset(out, 0, sizeof *out);
+    out->mode = s->mode;
+    out->done = s->matchDone;
+    out->winner = s->winner;
+    out->playerScore = s->playerScore;
+    out->playerDeaths = s->playerDeaths;
+    out->teamScore[0] = s->teamScore[0];
+    out->teamScore[1] = s->teamScore[1];
+    for (int i = 0; i < s->nBots; i++) {
+        out->botScore[i] = s->bots[i].score;
+        out->botAlive[i] = s->bots[i].alive ? 1 : 0;
+    }
+    out->tEnd = s->tSec;
 }
 
 uint32_t FP_SimHash(const FP_Sim* s) {
