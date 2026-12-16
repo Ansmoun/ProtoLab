@@ -63,8 +63,33 @@ GA_GPK_Import(atlas);        /* busca el nombre en fuentes, publica */
 ```
 
 Composición SOLO por APIs públicas de ambos módulos; el núcleo de
-gassets sigue sin dependencias. Ficheros por mtime y aviso por gevent:
-v0.3.
+gassets sigue sin dependencias.
+
+## HOST de ficheros por mtime (v0.3) — hot-reload en vivo
+
+`src/gassets_host.h`: el vigía del hot-reload. Vigila ficheros; en cada
+`GA_HOST_Tick` consulta su mtime y, si cambió, lee y publica SOLO si el
+contenido difiere del vigente (un touch sin cambios no genera churn).
+
+```c
+GA_HOST_Init(&hc);
+GA_HOST_Watch("assets/tex/hero.png");   /* nombre de asset = path, id estable */
+GA_HOST_Tick(&pub);                     /* un frame del vigía */
+GA_DrainReloads(fn, user);              /* el juego consume los recargados */
+```
+
+- El reloj y la lectura son INYECTABLES (`GA_HOST_SetStatFn`,
+  `GA_HOST_SetReadFn`): determinismo total en tests/oráculo (disco en
+  memoria) y demos (reloj por "frame" del editor); por defecto
+  stat()/fread() POSIX.
+- Carga inicial: el primer tick que ve el fichero publica v1; la primera
+  observación publica siempre (consumidores ven v1).
+- Lectura fallida NO avanza el mtime visto → reintento en el siguiente
+  tick; fichero borrado cuenta error y no corrompe el estado.
+- Oráculo hot-reload 43/43 (edición en vivo, cero churn, dos ediciones
+  en el mismo tick en orden de id, borrado/reintento, gemelos memcmp),
+  ASAN+UBSAN limpio, demo S2 con golden propio (captura_hot_v1).
+- Aviso por gevent: pendiente (v0.4).
 
 ## Documentación
 

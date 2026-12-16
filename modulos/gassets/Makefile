@@ -6,7 +6,8 @@ LDLIBS    =
 
 BUILD = build
 
-all: $(BUILD)/test_gassets $(BUILD)/demo_gassets $(BUILD)/test_gpk_bridge $(BUILD)/demo_gpk_bridge
+all: $(BUILD)/test_gassets $(BUILD)/demo_gassets $(BUILD)/test_gpk_bridge $(BUILD)/demo_gpk_bridge \
+	$(BUILD)/test_gassets_hotreload $(BUILD)/demo_gassets_hotreload
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -16,6 +17,14 @@ $(BUILD)/test_gassets: tests/test_gassets.c src/gassets_core.c src/gassets.h | $
 
 $(BUILD)/demo_gassets: demo/demo_gassets.c src/gassets_core.c src/gassets.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gassets_core.c -o $@ $(LDLIBS)
+
+# HOST de ficheros por mtime (v0.3): hot-reload en vivo.
+HOST_SRC = src/gassets_host.c src/gassets_host.h src/gassets_core.c src/gassets.h
+$(BUILD)/test_gassets_hotreload: tests/test_gassets_hotreload.c $(HOST_SRC) | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gassets_host.c src/gassets_core.c -o $@ $(LDLIBS)
+$(BUILD)/demo_gassets_hotreload: demo/demo_gassets_hotreload.c $(HOST_SRC) | $(BUILD)
+	$(CC) $(CFLAGS) -D_POSIX_C_SOURCE=200809L -Isrc $< src/gassets_host.c \
+		src/gassets_core.c -o $@ $(LDLIBS)
 
 # Puente con gpack (25): composición SOLO por APIs públicas.
 GPK_SRC = ../gpack/src
@@ -28,13 +37,15 @@ $(BUILD)/test_gpk_bridge: tests/test_gpk_bridge.c src/gassets_gpk.c src/gassets_
 	$(CC) $(CFLAGS) -Isrc -I$(GPK_SRC) $< src/gassets_gpk.c src/gassets_core.c \
 		$(GPK_SRC)/gpack_core.c -o $@ $(LDLIBS)
 
-test: $(BUILD)/test_gassets $(BUILD)/test_gpk_bridge
+test: $(BUILD)/test_gassets $(BUILD)/test_gpk_bridge $(BUILD)/test_gassets_hotreload
 	$(BUILD)/test_gassets
 	$(BUILD)/test_gpk_bridge
+	$(BUILD)/test_gassets_hotreload
 
-demo: $(BUILD)/demo_gassets $(BUILD)/demo_gpk_bridge
+demo: $(BUILD)/demo_gassets $(BUILD)/demo_gpk_bridge $(BUILD)/demo_gassets_hotreload
 	$(BUILD)/demo_gassets
 	$(BUILD)/demo_gpk_bridge
+	$(BUILD)/demo_gassets_hotreload
 
 asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
@@ -44,12 +55,18 @@ asan:
 		tests/test_gpk_bridge.c src/gassets_gpk.c src/gassets_core.c \
 		../gpack/src/gpack_core.c -o $(BUILD)/test_gpk_bridge_asan $(LDLIBS)
 	$(BUILD)/test_gpk_bridge_asan
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+		tests/test_gassets_hotreload.c src/gassets_host.c src/gassets_core.c \
+		-o $(BUILD)/test_gassets_hotreload_asan $(LDLIBS)
+	$(BUILD)/test_gassets_hotreload_asan
 
-golden: $(BUILD)/demo_gassets $(BUILD)/demo_gpk_bridge
+golden: $(BUILD)/demo_gassets $(BUILD)/demo_gpk_bridge $(BUILD)/demo_gassets_hotreload
 	$(BUILD)/demo_gassets > $(BUILD)/captura.txt
 	diff tests/golden/captura_v1.txt $(BUILD)/captura.txt && echo "GOLDEN: captura = captura_v1 (byte a byte)"
 	$(BUILD)/demo_gpk_bridge > $(BUILD)/captura_gpk.txt
 	diff tests/golden/captura_gpk_v1.txt $(BUILD)/captura_gpk.txt && echo "GOLDEN: captura_gpk = captura_gpk_v1 (byte a byte)"
+	$(BUILD)/demo_gassets_hotreload > $(BUILD)/captura_hot.txt
+	diff tests/golden/captura_hot_v1.txt $(BUILD)/captura_hot.txt && echo "GOLDEN: captura_hot = captura_hot_v1 (byte a byte)"
 
 clean:
 	rm -rf $(BUILD)
