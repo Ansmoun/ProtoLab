@@ -227,7 +227,7 @@ static void escena(Camera2D* cam, float t)
     EndMode2D();
 }
 
-static void hud(void)
+static void hud(float t)
 {
     char marcador[64];
     snprintf(marcador, sizeof marcador, "%d   -   %d", P.puntosI, P.puntosD);
@@ -251,7 +251,7 @@ static void hud(void)
              (int)ay.x, (int)ay.y, 16, neon(0.55f, 0.65f, 0.8f, 0.85f));
 
     if (P.estado == PONG_MENU) {
-        float t = (float)GetTime();
+        /* reloj del motor (dt fijo en captura): captura determinista */
         const char* titulo = "PONG NEON";
         int tam = 74;
         Vector2 m = MeasureTextEx(GetFontDefault(), titulo, (float)tam, 2.0f);
@@ -407,7 +407,7 @@ int main(int argc, char** argv)
         else BeginDrawing();
 
         escena(&cam, reloj);
-        if (!(skip & 64)) hud();
+        if (!(skip & 64)) hud(reloj);
         RLTO_Draw();
 
         if (fx) RLPP_EndScene();
