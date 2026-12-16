@@ -1081,6 +1081,11 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         Color c = t->vivo ? (Color){ 190, 60, 50, 255 }
                           : (Color){ 90, 85, 80, 255 };
         DrawCube((Vector3){ t->x, t->y, t->z }, t->hx * 2, t->hy * 2, t->hz * 2, c);
+        /* B-F86: sombra de contacto bajo cada blanco o bot vivo */
+        if (t->vivo)
+            DrawCube((Vector3){ t->x, 0.02f, t->z },
+                     t->hx * 2.6f, 0.02f, t->hz * 2.6f,
+                     (Color){ 26, 23, 20, 255 });
     }
     /* efectos de impacto + fogonazo */
     for (int i = 0; i < MAX_EFECTOS; i++) {

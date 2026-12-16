@@ -1085,3 +1085,17 @@ ASan/UBSan limpio. Verificación por DBG temporal (quitado antes del
 commit): periodo pf 17→12 frames entre f20 y f55. Verificación por
 captura: f20 (fase ON) 1163 píxeles con saturación > 190 vs f25
 (fase OFF) 336 (solo crosshair de fondo) — la mecha añade ~830 px.
+
+## 2026-12-16 — B-F86 v0.1.0 (sombras de contacto)
+
+**Qué:** placa oscura plana (2.6× el ancho del blanco, opaca,
+tono 26/23/20) bajo cada blanco o bot vivo, en y=0.02 — asienta las
+figuras en el suelo, estilo blob-shadow de la época.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por captura: f25 sin fuego comparada
+con la captura previa sin sombras — 25 píxeles nuevos de gris oscuro
+neutro sobre suelo cálido en zona sin viewmodel (el arma respira con
+GetTime y su borde contamina el diff directo; la zona limpia da
+25/0, señal asimétrica). Nota RLSW: la placa con alfa se mezcla
+errático (oscurece y aclara a la vez), por eso va opaca.
