@@ -1390,3 +1390,14 @@ f300 = 638 (original 638): sin deriva. Nota: una pasada del smoke
 salió rc=0 inmediato (evento de cierre espurio de Xvfb); repetida
 inmediatamente, corrió los 25 s normal (rc=124 por timeout). No
 reproducible, sin cambios de código.
+
+## 2026-12-16 — B-F110 v0.1.0 (destello de reaparición)
+
+**Qué:** un blanco de la galería que reaparece (B-F54) destella en
+blanco 0.4 s: se distingue al instante de los muertos (grises
+hundidos, B-F108) y de los vivos (rojos).
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por captura A/B (stash y rebuild):
+f274 concentra ~1.870 px y f278 ~3.410 px en las posiciones de los
+blancos reaparecidos (x=700-1000) frente a la baseline sin destello.

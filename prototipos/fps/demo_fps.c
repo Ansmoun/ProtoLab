@@ -99,6 +99,7 @@ typedef struct {
     FpsTarget respawn_def[FPS_MAX_TARGETS];  /* B-F54: copia de la galeria */
     float     respawn_t[FPS_MAX_TARGETS];  /* B-F54: cuenta atras por blanco */
     float     muerto_t[FPS_MAX_TARGETS]; /* B-F108: tiempo desde la baja */
+    float     spawn_flash[FPS_MAX_TARGETS]; /* B-F110: destello al reaparecer */
     char      feed[4][40];         /* kill feed (B-F15) */
     float     feed_ttl[4];
     int       feed_head;
@@ -406,7 +407,10 @@ static void ronda_reset(void) {
     g_j.n_efectos = 0;
     g_j.flash = 0.0f;
     g_j.hitmark = 0.0f; g_j.hitkill = false;
-    for (int q = 0; q < FPS_MAX_TARGETS; q++) g_j.muerto_t[q] = 0.0f;
+    for (int q = 0; q < FPS_MAX_TARGETS; q++) {
+        g_j.muerto_t[q] = 0.0f;
+        g_j.spawn_flash[q] = 0.0f;
+    }
     g_j.ping_ttl = 0.0f;
     g_j.vm_kick = 0.0f;
     g_j.dano_ttl = 0.0f;
@@ -1059,8 +1063,11 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         if (j->respawn_t[i] >= 4.0f) {
             j->rango.targets[i] = j->respawn_def[i];
             j->respawn_t[i] = 0.0f;
+            j->spawn_flash[i] = 0.4f;  /* B-F110: destello de reaparición */
         }
     }
+    for (int i = 0; i < FPS_MAX_TARGETS; i++)
+        if (j->spawn_flash[i] > 0.0f) j->spawn_flash[i] -= (float)dt;
     for (int i = 0; i < MAX_EFECTOS; i++) {
         if (j->efectos[i].ttl > 0.0f) {
             j->efectos[i].ttl -= (float)dt;
@@ -1217,6 +1224,9 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         float yh = t->vivo ? 0.0f
                            : -(j->muerto_t[i] < 0.5f ? j->muerto_t[i] * 0.9f
                                                      : 0.45f);
+        /* B-F110: el recién reaparecido destella en blanco 0.4 s */
+        if (t->vivo && j->spawn_flash[i] > 0.0f)
+            c = (Color){ 250, 250, 250, 255 };
         DrawCube((Vector3){ t->x, t->y + yh, t->z },
                  t->hx * 2, t->hy * 2, t->hz * 2, c);
         /* B-F86: sombra de contacto bajo cada blanco o bot vivo */
