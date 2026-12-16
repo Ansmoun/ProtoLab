@@ -624,6 +624,8 @@ static void test_eventos(void) {
             kills++;
             if (ev[i].actor == 0) killsJ++;
             CHECK(ev[i].victim >= 0);
+            CHECK(ev[i].victim <= s.nBots); /* 0=jugador, 1..n=bot */
+            CHECK(ev[i].victim != ev[i].actor); /* nadie se mata a sí mismo */
         }
         if (ev[i].type == FP_EV_MATCH_END) {
             matchEnds++;

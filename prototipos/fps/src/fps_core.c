@@ -838,8 +838,10 @@ static void fp_bot_tick(FP_Sim* s, FP_Bot* b, float dt) {
                 s->noisePos = b->pos;
                 s->noiseTeam = b->team;
                 if (fp_bot_shoot(s, b, b->target, dist)) {
+                    /* víctima: target 0 = jugador; 1..n = bot target-1,
+                       que en el registro se numera 1..n = índice+1 */
                     fp_credit_kill(s, (int)(b - s->bots) + 1,
-                                   b->target + 1);
+                                   b->target == 0 ? 0 : b->target);
                 }
             }
         }
