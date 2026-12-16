@@ -1099,3 +1099,16 @@ neutro sobre suelo cálido en zona sin viewmodel (el arma respira con
 GetTime y su borde contamina el diff directo; la zona limpia da
 25/0, señal asimétrica). Nota RLSW: la placa con alfa se mezcla
 errático (oscurece y aclara a la vez), por eso va opaca.
+
+## 2026-12-16 — B-F87 v0.1.0 (contador de enemigos vivos)
+
+**Qué:** bajo el cronómetro, "ENEMIGOS <n>" con los blancos y bots
+vivos del rango (mismo tono que el marcador W/L).
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por DBG temporal (quitado antes del
+commit): f25 vivos=6 de 6. Verificación por captura: 450 píxeles del
+color exacto del texto (180,200,190) en y≈43 centro, 0 en la captura
+previa sin el contador. Nota: la captura FPS_SHOT=n corta en el
+frame n sin ejecutar su update — los hooks DBG deben ir en frames
+previos al de la captura.

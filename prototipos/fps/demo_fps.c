@@ -1376,6 +1376,14 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
              ww - 130, 40, 16, (Color){ 180, 200, 190, 220 });
     hud_text(TextFormat("%d:%02d", (int)j->ronda_t / 60, (int)j->ronda_t % 60),
              ww / 2 - 20, 14, 20, hud);
+    /* B-F87: enemigos vivos bajo el cronometro */
+    {
+        int vivos = 0;
+        for (int i = 0; i < j->rango.count; i++)
+            if (j->rango.targets[i].vivo) vivos++;
+        hud_text(TextFormat("ENEMIGOS %d", vivos), ww / 2 - 52, 40, 16,
+                 (Color){ 180, 200, 190, 220 });
+    }
     if (j->ronda_ok)
         hud_text("RONDA SUPERADA", ww / 2 - 110, wh / 2 - 90, 34, hud);
     if (j->ronda_perdida)
