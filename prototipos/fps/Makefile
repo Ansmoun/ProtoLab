@@ -2,7 +2,7 @@ CC      ?= cc
 CFLAGS  ?= -std=c99 -Wall -Wextra -Werror -O2
 INC      = -Isrc
 
-.PHONY: all demo test asan clean
+.PHONY: all demo test asan oracle clean
 
 all: demo test sonidos
 
@@ -34,6 +34,8 @@ demo: build/fps_headless build/fps_match build/fps_balance
 
 test: build/test_fps
 	./build/test_fps
+
+oracle: test demo asan
 
 asan: build
 	$(CC) -std=c99 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined \
