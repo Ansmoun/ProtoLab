@@ -69,6 +69,8 @@ typedef struct FpsInput {
     bool  reload;          /* pedir recarga (edge) */
     bool  cambiar_arma;    /* true = aplicar quiero_arma este paso */
     int   quiero_arma;     /* FpsWeaponId cuando cambiar_arma */
+    /* B-F6: granada */
+    bool  granada;         /* pedir lanzamiento (edge) */
 } FpsInput;
 
 /* ---- B-F2: armas hitscan --------------------------------------------- */
@@ -140,6 +142,44 @@ typedef struct FpsStats {
     int  kills;
     bool viva;
 } FpsStats;
+
+/* ---- B-F6: granadas (STUB: espera gphys-3D, proyectiles balísticos) ---- */
+
+#define FPS_MAX_GRANADAS 8
+#define FPS_GRANADA_DANO 90.0f    /* a bocajarro */
+#define FPS_GRANADA_RADIO 5.0f    /* radio de daño (m) */
+#define FPS_GRANADA_MECHA 1.8f    /* s desde el lanzamiento */
+#define FPS_GRANADA_REBOTE 0.45f  /* restitución al rebotar */
+#define FPS_GRANADA_RADIO_FISICO 0.09f
+#define FPS_GRANADA_RESERVA 3
+#define FPS_GRANADA_CD 0.8f       /* s entre lanzamientos */
+
+typedef struct FpsGranada {
+    bool  activa;
+    float x, y, z;
+    float vx, vy, vz;
+    float mecha;                  /* s restantes */
+} FpsGranada;
+
+typedef struct FpsGranadas {
+    FpsGranada g[FPS_MAX_GRANADAS];
+    int   count;                  /* granadas activas */
+    int   reserva;                /* granadas del jugador */
+    float cd;                     /* cooldown de lanzamiento (s) */
+    float boom[3];                /* centro de la última explosión de ESTE paso */
+    bool  exploto;                /* hubo explosión en ESTE paso */
+} FpsGranadas;
+
+void fps_granadas_init(FpsGranadas *gs);
+/* lanza desde los ojos del jugador en la dirección de la vista.
+ * false si no hay reserva, cooldown o hueco. */
+bool fps_granada_lanzar(FpsGranadas *gs, const FpsPlayer *p);
+/* un paso fijo: integra el arco, rebota contra el mapa, quema la mecha y
+ * al explotar aplica daño por área (blancos y jugador). Devuelve el daño
+ * recibido por el JUGADOR en este paso (0 si no). */
+float fps_granadas_update(FpsGranadas *gs, const FpsMap *map,
+                          FpsRango *rango, FpsStats *st, const FpsPlayer *p,
+                          float dt);
 
 const FpsWeaponDef *fps_weapon_def(int id);
 void fps_weapons_init(FpsCombat *c);

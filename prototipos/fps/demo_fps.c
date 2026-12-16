@@ -48,6 +48,7 @@ typedef struct {
     FpsCombat combat;
     FpsRango  rango;
     FpsStats  stats;
+    FpsGranadas granaderas;
     FpsHitEvent ultimo_hit;
     Efecto    efectos[MAX_EFECTOS];
     int       n_efectos;
@@ -131,6 +132,7 @@ static void fps_load(GMotor *m, void *ud) {
     fps_weapons_init(&g_j.combat);
     fps_rango_init(&g_j.rango);
     fps_stats_init(&g_j.stats);
+    fps_granadas_init(&g_j.granaderas);
     g_j.n_efectos = 0;
     g_j.flash = 0.0f;
     enlazar_input(&g_j);
@@ -220,7 +222,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     /* B-F2: combate */
     j->input.cambiar_arma = false;
     if (g_shot_mode) {
-        /* script determinista de captura: rifle y fuego a la galería */
+        /* script determinista de captura: rifle, granada y fuego a la galería */
         if (g_frame == 5) { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_RIFLE; }
         j->input.fire = (g_frame > 30);
         g_frame++;
@@ -229,6 +231,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     }
     j->input.ads = IsMouseButtonDown(MOUSE_BUTTON_RIGHT);
     j->input.reload = IsKeyPressed(KEY_R);
+    j->input.granada = g_shot_mode ? (g_frame == 6) : IsKeyPressed(KEY_G);
     if (IsKeyPressed(KEY_ONE))   { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_PISTOLA; }
     if (IsKeyPressed(KEY_TWO))   { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_RIFLE; }
     if (IsKeyPressed(KEY_THREE)) { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_SMG; }
@@ -238,6 +241,13 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     fps_player_update(&j->player, &j->map, &j->input, &j->stats, (float)dt);
     FpsHitEvent ev = fps_combat_update(&j->combat, &j->player, &j->map,
                                        &j->rango, &j->stats, &j->input, (float)dt);
+    if (j->input.granada)
+        fps_granada_lanzar(&j->granaderas, &j->player);
+    fps_granadas_update(&j->granaderas, &j->map, &j->rango, &j->stats,
+                        &j->player, (float)dt);
+    if (j->granaderas.exploto)
+        efecto_push(j, (Vector3){ j->granaderas.boom[0], j->granaderas.boom[1],
+                                  j->granaderas.boom[2] }, false);
     if (ev.golpe && (ev.punto[0] != 0.0f || ev.punto[1] != 0.0f ||
                      ev.punto[2] != 0.0f)) {
         efecto_push(j, (Vector3){ ev.punto[0], ev.punto[1], ev.punto[2] },
@@ -290,6 +300,13 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         DrawCubeWires((Vector3){ b->x, b->y, b->z },
                       b->hx * 2.0f, b->hy * 2.0f, b->hz * 2.0f,
                       (Color){ 60, 55, 50, 255 });
+    }
+    /* granadas en vuelo (cube oliva, B-F6) */
+    for (int i = 0; i < FPS_MAX_GRANADAS; i++) {
+        const FpsGranada *g = &j->granaderas.g[i];
+        if (!g->activa) continue;
+        DrawCube((Vector3){ g->x, g->y, g->z }, 0.18f, 0.18f, 0.18f,
+                 (Color){ 60, 70, 40, 255 });
     }
     /* blancos de la galería (rojo vivo, gris muerto) */
     for (int i = 0; i < j->rango.count; i++) {

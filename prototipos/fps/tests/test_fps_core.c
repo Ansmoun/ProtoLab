@@ -350,6 +350,121 @@ int main(int argc, char **argv) {
     CHECK(st3.kills >= 1 && !r3.targets[0].vivo,
           "matar un blanco suma al marcador");
 
+    /* ---- B-F6: granadas ---- */
+    FpsGranadas gs;
+    FpsPlayer gp;
+    FpsRango gr;
+    FpsStats gst;
+    FpsInput gin;
+    FpsMap gm3;
+    mapa_basico(&gm3);
+    fps_player_init(&gp, 0, 0);
+    fps_rango_init(&gr);
+    fps_stats_init(&gst);
+
+    /* arco: con pitch 0.5 avanza ~v·cos(pitch)·dt por paso y sube */
+    fps_granadas_init(&gs);
+    gp.pitch = 0.5f;
+    CHECK(fps_granada_lanzar(&gs, &gp), "lanzar granada con reserva");
+    CHECK(gs.reserva == FPS_GRANADA_RESERVA - 1 && gs.count == 1,
+          "lanzar consume reserva y activa la granada");
+    input_zero(&gin);
+    float z0 = gs.g[0].z, y0 = gs.g[0].y;
+    fps_granadas_update(&gs, &gm3, &gr, &gst, &gp, 1.0f / 60.0f);
+    float avance = z0 - gs.g[0].z;   /* yaw 0 → adelante es -Z */
+    float caida = gs.g[0].y - y0;
+    CHECK(avance > 0.15f && avance < 0.25f,
+          "la granada avanza según la velocidad de lanzamiento");
+    CHECK(caida > 0.0f && caida < 0.2f,
+          "el impulso vertical domina sobre la gravedad al inicio");
+
+    /* reserva agotada (el cooldown exige esperar entre lanzamientos) */
+    fps_granadas_init(&gs);
+    for (int i = 0; i < FPS_GRANADA_RESERVA; i++) {
+        fps_granada_lanzar(&gs, &gp);
+        for (int k = 0; k < 60; k++)
+            fps_granadas_update(&gs, &gm3, &gr, &gst, &gp, 1.0f / 60.0f);
+    }
+    CHECK(!fps_granada_lanzar(&gs, &gp) && gs.reserva == 0,
+          "sin reserva no se lanza");
+
+    /* rebote: lanzada al suelo (pitch muy bajo) nunca penetra el suelo */
+    fps_granadas_init(&gs);
+    gp.pitch = -1.2f;
+    fps_granada_lanzar(&gs, &gp);
+    bool penetro = false, reboto = false;
+    for (int i = 0; i < 120; i++) {
+        fps_granadas_update(&gs, &gm3, &gr, &gst, &gp, 1.0f / 60.0f);
+        if (gs.count > 0 && gs.g[0].y < 0.0f) penetro = true;
+        if (gs.count > 0 && gs.g[0].vy > 1.0f && gs.g[0].y < 0.5f) reboto = true;
+    }
+    CHECK(!penetro, "la granada no penetra el suelo");
+    CHECK(reboto, "la granada rebota contra el suelo");
+
+    /* mecha: explota a FPS_GRANADA_MECHA y el evento queda en el paso */
+    fps_granadas_init(&gs);
+    gp.pitch = 0.0f;
+    fps_granada_lanzar(&gs, &gp);
+    int pasos = (int)(FPS_GRANADA_MECHA * 60.0f) + 1;
+    bool boom = false;
+    for (int i = 0; i < pasos + 5; i++) {
+        fps_granadas_update(&gs, &gm3, &gr, &gst, &gp, 1.0f / 60.0f);
+        if (gs.exploto) boom = true;
+    }
+    CHECK(boom && gs.count == 0,
+          "la mecha explota y la granada desaparece");
+
+    /* daño por área: más cerca → más daño; fuera del radio → 0 */
+    FpsRango gr2;
+    fps_rango_init(&gr2);
+    gr2.count = 2;
+    gr2.targets[0] = (FpsTarget){ 0, 1.2f, -2, 0.4f, 1.2f, 0.4f, 100, true };
+    gr2.targets[1] = (FpsTarget){ 0, 1.2f, -4.5f, 0.4f, 1.2f, 0.4f, 100, true };
+    FpsGranadas gs2;
+    fps_granadas_init(&gs2);
+    gs2.g[0] = (FpsGranada){ true, 0, 1.2f, -2.5f, 0, 0, 0, 0.001f };
+    fps_granadas_update(&gs2, &gm3, &gr2, &gst, &gp, 1.0f / 60.0f);
+    int dano_cerca = 100 - gr2.targets[0].hp;
+    int dano_lejos = 100 - gr2.targets[1].hp;
+    CHECK(dano_cerca > dano_lejos && dano_cerca > 0,
+          "el daño por área cae con la distancia");
+    CHECK(gr2.targets[0].vivo && gr2.targets[1].vivo,
+          "una explosión no mata a blancos de lleno");
+    gr2.targets[0] = (FpsTarget){ 0, 1.2f, -40, 0.4f, 1.2f, 0.4f, 100, true };
+    fps_granadas_init(&gs2);
+    gs2.g[0] = (FpsGranada){ true, 0, 1.2f, -2.5f, 0, 0, 0, 0.001f };
+    fps_granadas_update(&gs2, &gm3, &gr2, &gst, &gp, 1.0f / 60.0f);
+    CHECK(gr2.targets[0].hp == 100, "fuera del radio no hay daño");
+
+    /* autodaño: explotar a los pies hace daño (la armadura absorbe 50%) */
+    FpsStats gst2;
+    fps_stats_init(&gst2);
+    FpsGranadas gs3;
+    fps_granadas_init(&gs3);
+    gs3.g[0] = (FpsGranada){ true, 0, 0.2f, 0, 0, 0, 0, 0.001f };
+    float recibido = fps_granadas_update(&gs3, &gm3, &gr, &gst2, &gp,
+                                         1.0f / 60.0f);
+    CHECK(recibido > 0.0f && gst2.armadura < 100,
+          "explotar a los pies daña al jugador y gasta armadura");
+    CHECK(gst2.viva, "una granada a los pies no mata con vida/armadura llenas");
+
+    /* determinismo: dos carreras idénticas → estado byte a byte */
+    FpsGranadas ga, gb;
+    FpsStats sa, sb;
+    fps_granadas_init(&ga);
+    fps_granadas_init(&gb);
+    fps_stats_init(&sa);
+    fps_stats_init(&sb);
+    for (int i = 0; i < 200; i++) {
+        FpsPlayer pa = gp, pb = gp;
+        if (i == 10) { fps_granada_lanzar(&ga, &pa); fps_granada_lanzar(&gb, &pb); }
+        fps_granadas_update(&ga, &gm3, &gr, &sa, &pa, 1.0f / 60.0f);
+        fps_granadas_update(&gb, &gm3, &gr, &sb, &pb, 1.0f / 60.0f);
+        if (i == 80) { fps_granada_lanzar(&ga, &pa); fps_granada_lanzar(&gb, &pb); }
+    }
+    CHECK(memcmp(&ga, &gb, sizeof ga) == 0 && memcmp(&sa, &sb, sizeof sa) == 0,
+          "granadas deterministas (memcmp de dos carreras)");
+
     /* golden espejo: traza de la carrera 12 con la posición cada 60 pasos,
      * comparada byte a byte contra tests/golden/fps_trace.golden */
     char traza[4096];

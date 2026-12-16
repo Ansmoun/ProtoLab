@@ -107,3 +107,32 @@ texturas embebidas del GLB).
 
 **Siguiente:** B-F6 granadas (arco físico + daño por área; extender el pedido
 gphys-3D con proyectiles balísticos o stub local).
+
+## 2026-12-16 — B-F6 v0.1.0 (granadas: arco, rebote y daño por área)
+
+**Qué:** G lanza una granada (reserva 3, cooldown 0.8 s) desde los ojos en la
+dirección de la vista (16 m/s + impulso vertical 4 + 50% de la velocidad del
+jugador). Núcleo headless determinista en `src/fps_grenade.c`: gravedad
+19.6, rebote AABB eje por eje con restitución 0.45 (los otros dos ejes deben
+estar estrictamente dentro del AABB expandido, para no "resolverse" contra
+las caras laterales al apoyarse), mecha 1.8 s y explosión con daño lineal
+hasta 5 m (90 a bocajarro) sobre blancos y jugador; la armadura absorbe 50%,
+como el daño de caída. Matar por explosión suma al marcador. Render: cube
+oliva en vuelo + destello de explosión vía el sistema de efectos.
+STUB: espera gphys-3D (proyectiles balísticos) — la integración vive en el
+núcleo mientras el módulo no aterrice.
+
+**Oráculo:** 39 checks VERDE (nuevos: avance del arco, reserva/cooldown,
+no penetración del suelo, rebote, mecha, caída de daño con la distancia,
+fuera de radio sin daño, autodaño con armadura, determinismo memcmp de dos
+carreras) + golden espejo byte a byte intacto (491 bytes) + ASan/UBSan
+limpio + 0 warnings. Captura FPS_SHOT=/tmp/fps_g20.png:20: granada oliva
+(60,70,40) en vuelo en el centro de la pantalla.
+
+**Bug cazado en el oráculo:** la primera versión del rebote teletransportaba
+la granada a la cara lateral del suelo (20.09 m) al descansar sobre él: el
+punto queda dentro del AABB expandido y los pases X/Z lo resolvían contra
+esas caras. Fix: eje en contacto (≤0) + otros dos ejes estrictamente dentro.
+
+**Siguiente:** pulido y respaldo (lean, bots con `modulos/ia`) o más armas;
+pedido gphys-3D sigue abierto (ahora también para proyectiles balísticos).

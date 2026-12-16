@@ -14,7 +14,7 @@ por el buzón y se cubre con un STUB local en `stubs/`.
 | B-F3 | ADS | **hecha** |
 | B-F4 | HUD estilo CS | **hecha** |
 | B-F5 | Viewmodel AK-103 (asset Sketchfab) | **hecha** |
-| B-F6 | Granadas | pendiente |
+| B-F6 | Granadas (arco, rebote, daño por área) | **hecha** |
 
 ## Uso
 
@@ -25,7 +25,7 @@ make asan       # oráculo bajo ASan/UBSan
 FPS_SHOT=/tmp/fps.png:120 ./build/fps_demo   # captura determinista a los 2 s
 ```
 
-Controles B-F1: WASD mover, SHIFT correr, CTRL/C agachar, ESPACIO saltar,
+Controles: G lanza granada (B-F6). B-F1: WASD mover, SHIFT correr, CTRL/C agachar, ESPACIO saltar,
 ratón mirar, ESC salir.
 
 ## Arquitectura
