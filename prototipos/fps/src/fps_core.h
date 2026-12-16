@@ -207,6 +207,11 @@ typedef struct FP_Sim {
     float defuseProg;          /* 0..1 */
     bool roundEnd;
     float roundEndLeft;
+    /* espectador de muerte */
+    FP_Vec2 deathPos;
+    float deathYaw;
+    int deathKiller;           /* 0 sin dato, 1..n = bot asesino */
+    uint64_t deathTick;
 } FP_Sim;
 
 #define FP_PLAYER_HP 100.0f
@@ -216,6 +221,10 @@ void FP_SimInit(FP_Sim* s, uint32_t seed);
  * 2 = "oficina" (dos salas + pasillo central).
  * Llamar ANTES de FP_SimAddBot (recoloca spawns y nav). */
 void FP_SimMap(FP_Sim* s, int layout);
+
+/* espectador de muerte (headless): posición y asesino de la última
+ * muerte del jugador; killer = 0 sin dato, 1..n = bot. */
+void FP_SimDeathCam(const FP_Sim* s, FP_Vec2* pos, float* yaw, int* killer);
 
 /* marcador final (al llegar a matchDone). */
 typedef struct FP_Summary {

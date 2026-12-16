@@ -500,6 +500,36 @@ static void test_marcador(void) {
     CHECK(sum.teamScore[1] == bajasT1);
 }
 
+static void test_deathcam_spawn(void) {
+    /* espectador de muerte: registra posición y asesino de la muerte */
+    FP_Sim s;
+    FP_SimSetup(&s, 909u, FP_MODE_DM, 0);
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 10, 12), &cfg, 100, 1);
+    s.bots[0].yaw = 3.14159265f; /* mira al jugador */
+    s.playerPos = FP_MapCellCenter(&s.map, 16, 12);
+    FP_Vec2 dpos;
+    float dyaw;
+    int killer;
+    FP_SimDeathCam(&s, &dpos, &dyaw, &killer);
+    CHECK(killer == 0); /* sin muertes aún */
+    FP_Input in = {0};
+    for (int t = 0; t < 60 * 300 && s.playerAlive; t++)
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+    CHECK(!s.playerAlive);
+    FP_SimDeathCam(&s, &dpos, &dyaw, &killer);
+    CHECK(killer == 1); /* el bot 1 lo mató */
+    CHECK(dpos.x >= 0.0f && dpos.y >= 0.0f);
+    /* el respawn aparece lejos del asesino (bonus de spawn sin LOS) */
+    for (int t = 0; t < 60 * 5 && !s.playerAlive; t++)
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+    CHECK(s.playerAlive);
+    float dx = s.playerPos.x - s.bots[0].pos.x;
+    float dy = s.playerPos.y - s.bots[0].pos.y;
+    CHECK(sqrtf(dx * dx + dy * dy) > 20.0f);
+}
+
 int main(void) {
     test_mapa();
     test_astar();
@@ -520,6 +550,7 @@ int main(void) {
     test_flanqueo();
     test_mapa_oficina();
     test_marcador();
+    test_deathcam_spawn();
     printf("fps O-F1/O-F3/O-F4/O-F6: %d pass, %d fail\n", g_pass, g_fail);
     return g_fail != 0;
 }

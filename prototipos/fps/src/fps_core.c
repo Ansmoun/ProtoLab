@@ -339,25 +339,32 @@ static void fp_collect_spawns(FP_Sim* s) {
                 s->spawns[s->nSpawns++] = y * m->w + x;
 }
 
-/* spawn más lejano a los enemigos vivos (determinista: gana el menor
-   índice en empate). */
+/* spawn más lejano a los enemigos vivos y, a igualdad, sin línea de
+   visión enemiga (bonus fijo: aparecer a la vista es peor que 10 u más
+   de distancia). Determinista: gana el menor índice en empate. */
+#define FP_SPAWN_LOS_BONUS 10.0f
 static FP_Vec2 fp_pick_spawn(FP_Sim* s, int team) {
     const FP_Map* m = &s->map;
     int best = -1;
-    float bestD = -1.0f;
+    float bestScore = -1e30f;
     for (int i = 0; i < s->nSpawns; i++) {
         FP_Vec2 c = FP_MapCellCenter(m, s->spawns[i] % m->w, s->spawns[i] / m->w);
         float minD = 1e30f;
-        if (s->playerAlive && fp_are_enemies(s, team, 0))
+        bool seen = false;
+        if (s->playerAlive && fp_are_enemies(s, team, 0)) {
             minD = fp_dist(c, s->playerPos);
+            seen = FP_MapLos(m, c, s->playerPos);
+        }
         for (int b = 0; b < s->nBots; b++) {
             if (!s->bots[b].alive) continue;
             if (!fp_are_enemies(s, team, s->bots[b].team)) continue;
             float d = fp_dist(c, s->bots[b].pos);
             if (d < minD) minD = d;
+            if (!seen && FP_MapLos(m, c, s->bots[b].pos)) seen = true;
         }
-        if (minD > bestD) {
-            bestD = minD;
+        float score = minD + (seen ? 0.0f : FP_SPAWN_LOS_BONUS);
+        if (score > bestScore) {
+            bestScore = score;
             best = i;
         }
     }
@@ -636,6 +643,10 @@ static bool fp_bot_shoot(FP_Sim* s, FP_Bot* b, int tgt, float dist) {
             s->playerAlive = false;
             s->playerDeaths++;
             s->playerRespawnLeft = 2.5f;
+            s->deathPos = s->playerPos;
+            s->deathYaw = s->playerYaw;
+            s->deathKiller = (int)(b - s->bots) + 1;
+            s->deathTick = s->tick;
             return true;
         }
         return false;
@@ -1014,6 +1025,19 @@ void FP_SimTick(FP_Sim* s, float dt, const FP_Input* in) {
     }
 
     s->tSec += dt;
+}
+
+void FP_SimDeathCam(const FP_Sim* s, FP_Vec2* pos, float* yaw, int* killer) {
+    if (s->deathTick == 0) {
+        pos->x = -1.0f;
+        pos->y = -1.0f;
+        *yaw = 0.0f;
+        *killer = 0;
+        return;
+    }
+    *pos = s->deathPos;
+    *yaw = s->deathYaw;
+    *killer = s->deathKiller;
 }
 
 void FP_SimSummaryGet(const FP_Sim* s, FP_Summary* out) {

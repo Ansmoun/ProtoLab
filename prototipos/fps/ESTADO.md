@@ -83,7 +83,14 @@
   plantada→plantar, tick→bomba_tick (1 Hz), explosión→explosion,
   reaparición→respawn.
 
-## Próximo (cola OMEGA)
+## Respaldo 2 — spawn con LOS y espectador de muerte (HECHAS)
+
+- Selección de spawn: máximo de distancia mínima a enemigos vivos con
+  bonus fijo si no hay línea de visión enemiga (aparecer a la vista
+  empata peor).
+- Espectador de muerte (headless): `FP_SimDeathCam` registra posición,
+  yaw y asesino de la última muerte del jugador (la capa visual lo
+  consume al reconectar).
 
 - O-F4: Arms Race / Gun Game y Demolición (bomba plantar/desactivar).
 - O-F6: tabla de balance TTK por arma y calibración de dificultades.
