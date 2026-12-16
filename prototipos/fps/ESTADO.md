@@ -772,3 +772,14 @@ ronda cerró (ronda_ok/perdida) — la ronda ganada sigue siendo ganada.
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 blanco 0 cae en f~55, `respawn_t` sube 0→4.00 s en 240 frames y revive
 en f~295 con la ronda aún viva.
+
+## 2026-12-16 — B-F55 v0.1.0 (agujeros de bala en paredes)
+
+**Qué:** cada impacto de bala en pared (ev.blanco == false) añade un cubo
+gris 0.05 con TTL 6 s en el punto de impacto, que se desvanece en sus
+últimos 2 s; comparte la pila circular de MAX_EFECTOS.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+4 marcas creadas en z=−19.5, una por disparo desde f31; los impactos en
+blanco no generan marca.

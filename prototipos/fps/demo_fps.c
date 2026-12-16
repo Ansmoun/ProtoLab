@@ -34,6 +34,7 @@ typedef struct {
     bool    blanco;
     Vector3 vel;   /* B-F38: velocidad (solo casquillos) */
     bool    humo;  /* B-F40: nube gris que crece */
+    bool    marca; /* B-F55: agujero de bala en pared */
 } Efecto;
 
 #define MAX_EFECTOS 64
@@ -154,7 +155,16 @@ static void efecto_push_ttl(Juego *j, Vector3 pos, bool blanco, float ttl,
                             bool humo) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
-    j->efectos[idx] = (Efecto){ pos, ttl, blanco, (Vector3){ 0, 0, 0 }, humo };
+    j->efectos[idx] = (Efecto){ pos, ttl, blanco, (Vector3){ 0, 0, 0 }, humo, false };
+    j->n_efectos++;
+}
+
+/* B-F55: agujero de bala persistente en el punto de impacto */
+static void efecto_marca(Juego *j, Vector3 pos) {
+    int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
+                                         : (j->n_efectos % MAX_EFECTOS);
+    Efecto e = { pos, 6.0f, false, (Vector3){ 0, 0, 0 }, false, true };
+    j->efectos[idx] = e;
     j->n_efectos++;
 }
 
@@ -703,6 +713,10 @@ static void fps_update(GMotor *m, double dt, void *ud) {
                     ev.blanco);
         j->ultimo_hit = ev;
         j->flash = 0.05f;
+        /* B-F55: la bala en pared deja agujero */
+        if (!ev.blanco)
+            efecto_marca(j, (Vector3){ ev.punto[0], ev.punto[1],
+                                       ev.punto[2] });
     }
     /* pisadas (B-F18): cada cruce de fase PI del head-bob es un paso */
     {
@@ -855,8 +869,15 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         Color c = j->efectos[i].blanco ? (Color){ 255, 80, 60, 255 }
                                        : (Color){ 255, 220, 120, 255 };
         float s = j->efectos[i].blanco ? 0.12f : 0.06f;
+        /* B-F55: agujero de bala gris que se desvanece */
+        if (j->efectos[i].marca) {
+            float fa = j->efectos[i].ttl < 2.0f ? j->efectos[i].ttl / 2.0f
+                                                : 1.0f;
+            Color cm = { 40, 40, 40, (unsigned char)(220.0f * fa) };
+            DrawCube(j->efectos[i].pos, 0.05f, 0.05f, 0.05f, cm);
+        }
         /* B-F38: casquillo = cubo alargado dorado */
-        if (j->efectos[i].humo) {
+        else if (j->efectos[i].humo) {
             /* B-F40: nube gris que crece y se apaga */
             Color gh = { 130, 130, 130,
                          (unsigned char)(150.0f * (j->efectos[i].ttl / 1.4f)) };
