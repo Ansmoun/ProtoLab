@@ -1,0 +1,6 @@
+frame 0 center=32000,18000 origin=0,0
+frame 1 center=37500,18000 origin=5500,0
+frame 2 center=52750,19000 origin=20750,1000
+frame 3 center=72875,22500 origin=56875,4500
+frame 4 center=95438,27250 origin=79438,9250
+frame 5 center=103500,37000 origin=87500,19000

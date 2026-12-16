@@ -82,3 +82,25 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
   monotónico hasta 0.
 - **Dependencias declaradas**: `procedural`, `representa3d` (solo este
   oráculo; la demo de cámara sigue dependiendo solo de Telemetría).
+
+- v0.4.0 — UNIDAD 4 verde (B9, contrato S3 §2D): capa de seguimiento 2D.
+  - `src/rlc2.h` + `src/rlc2_core.c`: anchor modes (drag-center vs
+    fixed-top-left), límites por lado con clamp por modo (centro u origen),
+    suavizado por VELOCIDAD exponencial exacto para dt variable
+    (p += (d-p)(1-e^(-k·dt)); dos medios pasos = un paso, verificado),
+    drag margins por lado con offset acumulado (solo el exceso arrastra),
+    zoom por eje (inválido se ignora) y teleport con reset del suavizado.
+  - Oráculo `test_cam2d.c`: **26/0** con números exactos (k=ln2 → factor
+    1/2) + ESPEJO GOLDEN de 6 frames verificado a mano
+    (`tests/golden/camera_cam2d_trace.golden`) + fantasma `ghost_cam2d.c`
+    ok. `make test` íntegro: 38/38 + puente 7/0 + rlc2 26/0. ASan limpio.
+  - **Coste medido: 14.7 ns/update** (márgenes + límites + exponencial
+    activos; contrato ≤ 0.01 ms, ~680× de margen). Cero malloc, cero relojes.
+  - Contrato: `docs/CAM2D.md` (2D). Fuera de alcance anotado: frustum-offset
+    3D (unidad propia sobre rlc/Get3D), Doppler (audio), multihilo.
+  - Fricción medida: 2 bugs del núcleo detectados por el oráculo ANTES del
+    commit (clamp de límites trataba el ancla como origen también en
+    drag-center, y restaba media vista en vez de la vista completa en
+    fixed-top-left) + 2 expectativas del propio oráculo corregidas (exceso
+    tras margen asimétrico; SetZoom inválido no cambia el zoom actual).
+  - ACUSE [R03] (ALFA) - 2026-12-16 ~04:20 UTC - unidad B9 cerrada con oráculo verde y contrato docado

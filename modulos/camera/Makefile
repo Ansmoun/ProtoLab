@@ -15,9 +15,20 @@ all: test ghost
 build:
 	@mkdir -p build
 
-test: build build/test_core build/test_bridge
+test: build build/test_core build/test_bridge build/test_cam2d build/ghost_cam2d
 	@./build/test_core
 	@./build/test_bridge
+	@./build/ghost_cam2d
+	@./build/test_cam2d
+
+build/rlc2_core.o: src/rlc2_core.c src/rlc2.h | build
+	$(CC) $(CFLAGS) -c $< -o $@
+
+build/test_cam2d: tests/test_cam2d.c build/rlc2_core.o
+	$(CC) $(CFLAGS) -Isrc tests/test_cam2d.c build/rlc2_core.o -lm -o $@
+
+build/ghost_cam2d: tests/ghost_cam2d.c
+	$(CC) $(CFLAGS) -DRLC2_DISABLED -Isrc tests/ghost_cam2d.c -o $@
 
 build/test_core: src/rlc_core.c src/rlc.h tests/test_core.c | build
 	$(CC) $(CFLAGS) tests/test_core.c src/rlc_core.c -Isrc -lm -o $@
