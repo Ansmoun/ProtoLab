@@ -969,3 +969,13 @@ radar, en la dirección relativa al tirador (se desvanece linealmente).
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 pings en f224 y f291 hacia el bot 4 (mx=0.60, my=−0.80).
+
+## 2026-12-16 — B-F75 v0.1.0 (estrés prolongado bajo ASan/UBSan)
+
+**Qué:** binario del demo compilado con -fsanitize=address,undefined:
+20 s de render libre (timeout, sin salida prematura) y 600 frames de
+modo captura — 0 errores de ASan/UBSan en ambos.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Estrés: render libre 20 s rc=124 (timeout esperado) sin
+ERROR; captura de 600 frames rc=0 sin ERROR, PNG generado.
