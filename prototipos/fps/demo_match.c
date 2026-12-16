@@ -86,6 +86,20 @@ static MatchOut run_match_map(FP_Mode mode, int limit, uint32_t seed,
            sum.winner, sum.playerScore, sum.playerDeaths, sum.botScore[0],
            sum.botScore[1], sum.botScore[2], sum.teamScore[0],
            sum.teamScore[1]);
+    FP_Event ev[FP_EVENTS_MAX];
+    int nEv = FP_SimEvents(&s, ev, FP_EVENTS_MAX);
+    int from = nEv > 5 ? nEv - 5 : 0;
+    printf("  últimos eventos:");
+    for (int i = from; i < nEv; i++) {
+        const char* names[] = {"KILL", "PLANT", "DEFUSE", "ROUND_END",
+                               "MATCH_END"};
+        if (ev[i].type == FP_EV_KILL)
+            printf(" [t=%u %s %d->%d]", ev[i].tick, names[ev[i].type],
+                   ev[i].actor, ev[i].victim);
+        else
+            printf(" [t=%u %s]", ev[i].tick, names[ev[i].type]);
+    }
+    printf("\n");
     o.hash = FP_SimHash(&s);
     o.done = s.matchDone;
     o.winner = s.winner;
