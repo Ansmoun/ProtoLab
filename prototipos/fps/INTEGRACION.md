@@ -25,6 +25,8 @@ Reglas:
 - El núcleo no dibuja, no carga ficheros y no reserva memoria: todo el
   render y los recursos viven en la capa visual.
 
+Inventario de modelos, mapeo de nodos/anims y licencias: ver `ASSETS.md`.
+
 ## Qué pintar (estado de `FP_Sim`)
 
 | Elemento | Campo | Asset sugerido |
