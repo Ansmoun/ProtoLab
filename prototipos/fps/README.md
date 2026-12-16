@@ -33,6 +33,30 @@ por el buzón y se cubre con un STUB local en `stubs/`.
 | B-F21 | La explosión de granada alerta a los bots en 10 m | **hecha** |
 | B-F22 | Ronda: cronómetro y banners de estado | **hecha** |
 
+### B-F23 … B-F98 (polish y cierre de la fase 1)
+
+Todo **hecha** y con oráculo VERDE (detalle por unidad en `ESTADO.md`):
+documentación (B-F23), kick de viewmodel y sonido de cambio (B-F24/25),
+blips de radar alertados y de granadas (B-F26/45/74), viñeta de daño y
+vida baja ligada al latido (B-F28/60/84), rebotes y sonidos de granada
+(B-F29/52/69), salto/aterrizaje (B-F32), arma vacía y recargas
+(B-F33/34/47/48/83), cuchillo (B-F35/36), destello y humo de explosión,
+quemadura y estela (B-F37/40/80/93), casquillos con clink (B-F38/67/68),
+peso del arma, freno de ADS y sigilo (B-F42/43/58/91), pisadas de bots
+(B-F44/46), progreso de recarga (B-F47), cooldown de granada (B-F49),
+respiración del arma (B-F50/76), pausa (B-F51/53), respawn de blancos
+(B-F54), agujeros de bala (B-F55), reinicio de ronda (B-F56/63),
+marcador TAB (B-F57), charco y golpe sordo (B-F59/77), humo de cañón
+(B-F61), munición parpadeante (B-F62), crosshair rojo y bloom
+(B-F64/78), punch de cámara (B-F65), barrido por arma (B-F66), feed con
+arma (B-F15/89), ayuda de controles (B-F70/98), sway lateral (B-F71),
+jingles de ronda (B-F72), mecha en HUD y granada (B-F73/85), ping de
+radar (B-F74), estrés ASan (B-F75), auto-cambio arma seca (B-F79),
+determinismo (B-F81), marcador W/L (B-F82), sombras de contacto
+(B-F86), contador de enemigos (B-F87), pose de carrera y sacar arma
+(B-F88/94), precisión de ronda (B-F90), salpicadura de sangre (B-F92),
+cono de radar (B-F95), racha de bajas (B-F96) y silencio con M (B-F97).
+
 ## Uso
 
 ```sh
@@ -42,15 +66,19 @@ make asan       # oráculo bajo ASan/UBSan
 FPS_SHOT=/tmp/fps.png:120 ./build/fps_demo   # captura determinista a los 2 s
 ```
 
-Controles: WASD mover, SHIFT correr, CTRL/C agachar (mejora el spread,
-B-F17), ESPACIO saltar, ratón mirar, ESC salir. 1-5 armas, 6 escopeta, 7
-LMG. Botón derecho: ADS (el sniper saca mira telescópica con sensibilidad
-reducida, B-F14). G lanza granada (B-F6; la explosión alerta a los bots,
-B-F21). Q/E bordean (lean, B-F8).
+Controles: WASD mover, SHIFT correr (pose de carrera, B-F88), CTRL/C
+agachar (mejora el spread, B-F17), ESPACIO saltar y reiniciar la ronda
+cerrada (B-F56), ratón mirar, ESC salir. 1-5 armas, 6 escopeta, 7 LMG
+(B-F79: arma seca del todo cambia sola a la pistola). Botón derecho: ADS
+— cancela el sprint (B-F91); el sniper saca mira telescópica (B-F14).
+G lanza granada (B-F6). Q/E bordean (lean, B-F8). ALT caminar sigiloso
+(B-F58). TAB marcador (B-F57). P pausa (B-F51). M silencio (B-F97).
 
-Envs de captura determinista: `FPS_SHOT=ruta:frames`, `FPS_ARMA=esc|lmg|sniper`
+Envs de captura determinista: `FPS_SHOT=ruta:frames` (captura UN frame;
+la ejecución corta en ese frame sin correr su update), `FPS_ARMA=e|l|s|c`
 (cambia el arma en el fotograma 5), `FPS_MOVE=1` (avanza), `FPS_LEAN=d|i`,
-`FPS_ADS=1` (apunta), `FPS_RONDA` (pre-mata los targets: banner de ronda).
+`FPS_ADS=1` (apunta), `FPS_RONDA` (pre-mata los targets: banner de ronda),
+`FPS_WIN=ANCHOxALTO`.
 
 ## Arquitectura
 

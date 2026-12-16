@@ -1242,3 +1242,14 @@ tercera línea con ALT sigiloso, CTRL/C agacharse, SHIFT correr y
 ASan/UBSan limpio. Verificación por captura: la tercera línea pasa
 de 0 a 1095 píxeles claros; la segunda crece 984 → 1033 (texto con
 "M silencio" añadido).
+
+## 2026-12-16 — B-F99 v0.1.0 (README al día)
+
+**Qué:** README actualizado a B-F98: resumen de las unidades B-F23…B-F98
+en una sección compacta, controles completos (SHIFT, ALT, CTRL/C, TAB, P,
+M, ESPACIO reinicio de ronda, auto-cambio B-F79, ADS cancela sprint) y
+envs de captura al día (FPS_SHOT corta en el frame sin correr su update,
+FPS_ARMA=e|l|s|c, FPS_WIN).
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. (Cambios solo en documentación; sin tocar código.)
