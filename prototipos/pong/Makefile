@@ -38,7 +38,7 @@ MOD_INC = -Isrc -I../../modulos/gmotor/src -I../../modulos/ginput/src -I../../mo
   -I../../modulos/gsave/src -I../../modulos/telemetry/src -I../../modulos/texturas/src -I../../modulos/ganchos/src -I../../modulos/ia/src \
   -I../../modulos/procedural/src -I../../modulos/representa3d/src -I../../modulos/rlight/src -I$(RLDIR)
 
-.PHONY: all assets shot2d shot3d clean
+.PHONY: all assets shot2d shot3d export export-test clean
 
 all: assets build/pong2d build/pong3d
 
@@ -69,3 +69,20 @@ shot3d: build/pong3d
 
 clean:
 	rm -rf build
+
+# --- M2-3 (S5): gexport — empaquetado final + test de carga --------------
+GPACK = ../../modulos/gpack
+
+build/pack_tool: $(GPACK)/tools/pack_tool.c $(GPACK)/src/gpack_core.c | build
+	$(CC) $(CFLAGS) -I$(GPACK)/src $< $(GPACK)/src/gpack_core.c -lm -o $@
+
+export: build/pack_tool
+	@rm -rf build/pkg && mkdir -p build/pkg
+	@cp assets/*.wav build/pkg/
+	./build/pack_tool build/pkg build/juego.gpk
+
+build/test_carga: tools/test_carga.c $(GPACK)/src/gpack_core.c $(GPACK)/src/gpack.h | build
+	$(CC) $(CFLAGS) -I$(GPACK)/src tools/test_carga.c $(GPACK)/src/gpack_core.c -o $@
+
+export-test: export build/test_carga
+	./build/test_carga build/juego.gpk build/pkg
