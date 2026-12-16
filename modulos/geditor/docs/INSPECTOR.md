@@ -127,3 +127,27 @@ undo/redo, selección y dirty son POR documento.
 
 Verificación: oráculo multi-doc (148 checks) + oráculo histórico (161)
 + modo fantasma, todos verdes con ASan/UBSan limpio.
+
+## 13. Dock de assets (v0.4.1 + ged-dock v0.1.0, S5 §orden 5)
+
+Capa fina `ged_dock.h` / `ged_dock_core.c` que enlaza las propiedades STR
+del inspector con gassets (P-02). Dependencia DIRIGIDA: geditor → gassets
+(el dock llama a GA_*; gassets no sabe que geditor existe).
+
+- `GED_DockBind(ent, schema, prop, asset_name)`: valida entidad viva,
+  componente presente, propiedad STR y asset registrado; guarda
+  (objetivo → asset, versión vista). Re-bind del mismo objetivo ACTUALIZA
+  en su sitio (mismo id, sin duplicado). Pool estático `GED_DOCK_MAX`
+  (64 por defecto), id = ranura (estable), sin malloc.
+- `GED_DockSync()`: recorre los bindings en orden de id; si la versión
+  de gassets cambió (recarga del HOST), actualiza la versión, marca la
+  entidad dirty vía `GED_MarkDirty` (nuevo en el núcleo v0.4.1: para
+  capas externas que detectan cambios fuera de un Set) y cuenta.
+  Bindings de entidades muertas o assets fuera se IGNORAN (sin crash).
+- El binding apunta al documento ACTIVO: cambiar de doc aísla el sync.
+- `GED_DockUnbind` libera la ranura (reuso por la más baja);
+  `GED_DockCount` / `GED_DockAt` para la futura capa Nuklear.
+- Compile-out: `-DGED_DOCK_DISABLED` (fantasma propio).
+
+Verificación: oráculo dock 340/0 + oráculo histórico 161/0 + multi-doc
+148/0 + fantasmas (ged y dock), ASan/UBSan limpio.

@@ -12,19 +12,33 @@ all: test ghost
 build:
 	@mkdir -p build
 
-test: build build/ghost build/test_ged build/test_ged_docs
+test: build build/ghost build/test_ged build/test_ged_docs build/test_dock build/ghost_dock
 	@./build/ghost
 	@./build/test_ged
 	@./build/test_ged_docs
+	@./build/test_dock
+	@./build/ghost_dock
 
 build/ged_core.o: src/ged_core.c src/ged.h | build
 	$(CC) $(CFLAGS) -c $< -o $@
+
+build/gassets_core.o: ../gassets/src/gassets_core.c ../gassets/src/gassets.h | build
+	$(CC) $(CFLAGS) -I../gassets/src -c $< -o $@
+
+build/ged_dock_core.o: src/ged_dock_core.c src/ged_dock.h src/ged.h ../gassets/src/gassets.h | build
+	$(CC) $(CFLAGS) -Isrc -I../gassets/src -c $< -o $@
 
 build/test_ged: tests/test_ged.c build/ged_core.o
 	$(CC) $(CFLAGS) -Isrc tests/test_ged.c build/ged_core.o -o $@
 
 build/test_ged_docs: tests/test_ged_docs.c build/ged_core.o
 	$(CC) $(CFLAGS) -Isrc tests/test_ged_docs.c build/ged_core.o -o $@
+
+build/test_dock: tests/test_dock.c build/ged_core.o build/ged_dock_core.o build/gassets_core.o
+	$(CC) $(CFLAGS) -Isrc -I../gassets/src tests/test_dock.c build/ged_core.o build/ged_dock_core.o build/gassets_core.o -o $@
+
+build/ghost_dock: tests/ghost_dock.c
+	$(CC) $(CFLAGS) -DGED_DISABLED -DGED_DOCK_DISABLED -Isrc -I../gassets/src tests/ghost_dock.c -o $@
 
 build/ghost: tests/ghost.c
 	$(CC) $(CFLAGS) -DGED_DISABLED -Isrc tests/ghost.c -o $@

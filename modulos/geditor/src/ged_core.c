@@ -505,6 +505,10 @@ void GED_ClearDirty(int ent)
 {
     if (ent >= 0 && ent < GED_MAX_ENTITIES) S.e[ent].dirty = false;
 }
+void GED_MarkDirty(int ent)
+{
+    if (GED_EntityAlive(ent)) S.e[ent].dirty = true;
+}
 int GED_DirtyCount(void)
 {
     int n = 0;

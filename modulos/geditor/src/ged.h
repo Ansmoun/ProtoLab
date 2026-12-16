@@ -13,7 +13,7 @@
 #ifndef GED_H
 #define GED_H
 
-#define GED_VERSION "ged v0.4.0 (S5-inspector+multi-doc)"
+#define GED_VERSION "ged v0.4.1 (S5-inspector+multi-doc)"
 
 #include <stdbool.h>
 
@@ -153,8 +153,11 @@ void GED_Select(int ent);   /* -1 = nada */
 int  GED_Selected(void);
 
 /* --- dirty (guardado redondo: el save limpia) ------------------------------ */
+/* GED_MarkDirty: para capas externas (dock de assets) que detectan cambios
+ * fuera de un Set (p. ej. recarga de un recurso); entidad muerta = no-op. */
 bool GED_Dirty(int ent);
 void GED_ClearDirty(int ent);
+void GED_MarkDirty(int ent);
 int  GED_DirtyCount(void);
 
 /* --- undo/redo (una historia por documento, S5 §2) ------------------------- */
@@ -206,6 +209,7 @@ static inline void GED_Select(int e) { (void)e; }
 static inline int GED_Selected(void) { return -1; }
 static inline bool GED_Dirty(int e) { (void)e; return false; }
 static inline void GED_ClearDirty(int e) { (void)e; }
+static inline void GED_MarkDirty(int e) { (void)e; }
 static inline int GED_DirtyCount(void) { return 0; }
 static inline bool GED_CanUndo(void) { return false; }
 static inline bool GED_CanRedo(void) { return false; }
