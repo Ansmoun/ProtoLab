@@ -890,6 +890,39 @@ static void test_los_simetria(void) {
     }
 }
 
+static void test_ast_sano(void) {
+    /* propiedad: toda ruta A* tiene longitud >= distancia Manhattan de
+       sus extremos (4-dir: cada paso reduce Manhattan como mucho 1) */
+    for (int layout = 0; layout <= 3; layout++) {
+        FP_Sim s;
+        FP_SimSetup(&s, 2323u, FP_MODE_DM, 0);
+        FP_SimMap(&s, layout);
+        FP_Nav n;
+        FP_NavInit(&n, &s.map);
+        FP_Vec2 pairs[3][2] = {
+            {{5.0f, 5.0f}, {42.0f, 42.0f}},
+            {{5.0f, 42.0f}, {42.0f, 5.0f}},
+            {{5.0f, 24.0f}, {42.0f, 24.0f}},
+        };
+        for (int k = 0; k < 3; k++) {
+            FP_Vec2 path[FP_PATH_MAX];
+            int len = FP_NavPath(&n, pairs[k][0], pairs[k][1], path);
+            if (len <= 0) continue; /* par bloqueado: lo cubre conectividad */
+            int ax, ay, bx, by;
+            FP_MapWorldToCell(&s.map, pairs[k][0].x, pairs[k][0].y, &ax, &ay);
+            FP_MapWorldToCell(&s.map, pairs[k][1].x, pairs[k][1].y, &bx, &by);
+            int manhattan = (bx > ax ? bx - ax : ax - bx)
+                + (by > ay ? by - ay : ay - by);
+            CHECK(len >= manhattan);
+            for (int i = 0; i < len; i++) {
+                int cx, cy;
+                FP_MapWorldToCell(&s.map, path[i].x, path[i].y, &cx, &cy);
+                CHECK(!FP_MapSolid(&s.map, cx, cy));
+            }
+        }
+    }
+}
+
 static void test_marcador(void) {
     /* el summary refleja exactamente el estado al terminar */
     FP_Sim s;
@@ -976,6 +1009,7 @@ int main(void) {
     test_silencio();
     test_bots_solo();
     test_personalidades_divergen();
+    test_ast_sano();
     test_los_simetria();
     test_reaccion_dano();
     test_capacidad();
