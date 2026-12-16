@@ -534,3 +534,14 @@ abajo-derecha, mismo estilo HUD (16 px).
 0 warnings. Verificación por DBG temporal (quitado antes del commit): la
 reserva leída por el HUD pasa de 3 a 2 tras el lanzamiento automático del
 modo shot (f6).
+
+## 2026-12-16 — B-F32 v0.1.0 (sonido de salto y aterrizaje)
+
+**Qué:** synth tipo 7 (golpe sordo doble: 110 Hz + 85 Hz a t=40 ms, 80 ms);
+al despegar suena con pitch 1.5 y volumen 0.35, al aterrizar con pitch 0.9
+y volumen 0.8. Disparado por el borde de `player.grounded` (patrón prev).
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit): con
+salto inyectado en f30, despegue en f31 y aterrizaje en f69 (ambos bordes
+detectados).

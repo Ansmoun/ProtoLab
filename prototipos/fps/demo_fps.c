@@ -43,7 +43,7 @@ static Model g_ak_w;          /* mallas de trabajo: vértices en espacio-mundo *
 static bool  g_model_ok = false;
 static bool  g_audio_ok = false;
 static Sound g_snd_disparo, g_snd_recarga, g_snd_explosion, g_snd_paso,
-             g_snd_hit, g_snd_cambio, g_snd_rebote;
+             g_snd_hit, g_snd_cambio, g_snd_rebote, g_snd_salto;
 
 typedef struct {
     FpsMap   map;
@@ -169,6 +169,10 @@ static Wave snd_wave(int ms, int tipo) {
             out = (e1 + e2) * v * 0.4f;
         } else if (tipo == 4) {   /* tick de hit: seno agudo muy corto */
             out = sinf(6.2831853f * 1150.0f * t) * expf(-t * 140.0f) * 0.5f;
+        } else if (tipo == 7) {   /* aterrizaje: golpe sordo doble */
+            out = sinf(6.2831853f * 110.0f * t) * expf(-t * 45.0f) * 1.1f
+                + sinf(6.2831853f * 85.0f * t) * expf(-fmaxf(t - 0.04f, 0.0f) * 60.0f)
+                  * (t >= 0.04f ? 0.7f : 0.0f);
         } else if (tipo == 6) {   /* rebote de granada: golpe seco grave */
             out = sinf(6.2831853f * 170.0f * t) * expf(-t * 70.0f) * 0.9f
                 + v * expf(-t * 200.0f) * 0.15f;
@@ -211,6 +215,7 @@ static void snd_init(void) {
     Wave wh = snd_wave(30, 4);
     Wave wc = snd_wave(110, 5);
     Wave wb = snd_wave(60, 6);
+    Wave ws = snd_wave(80, 7);
     g_snd_disparo = LoadSoundFromWave(wd);
     g_snd_recarga = LoadSoundFromWave(wr);
     g_snd_explosion = LoadSoundFromWave(we);
@@ -218,6 +223,7 @@ static void snd_init(void) {
     g_snd_hit = LoadSoundFromWave(wh);
     g_snd_cambio = LoadSoundFromWave(wc);
     g_snd_rebote = LoadSoundFromWave(wb);
+    g_snd_salto = LoadSoundFromWave(ws);
     UnloadWave(wd); UnloadWave(wr); UnloadWave(we); UnloadWave(wp);
     UnloadWave(wh);
     g_audio_ok = true;
@@ -428,6 +434,22 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         float rec = j->combat.armas[j->combat.actual].recargando;
         if (rec > 0.0f && prev_rec <= 0.0f) snd_play(g_snd_recarga);
         prev_rec = rec;
+    }
+    /* B-F32: salto y aterrizaje suenan */
+    {
+        static bool prev_grounded = true;
+        if (j->player.grounded && !prev_grounded) {
+            SetSoundVolume(g_snd_salto, 0.8f);
+            SetSoundPitch(g_snd_salto, 0.9f);
+            snd_play(g_snd_salto);
+        } else if (!j->player.grounded && prev_grounded && j->input.jump) {
+            SetSoundVolume(g_snd_salto, 0.35f);
+            SetSoundPitch(g_snd_salto, 1.5f);
+            snd_play(g_snd_salto);
+        }
+        SetSoundVolume(g_snd_salto, 1.0f);
+        SetSoundPitch(g_snd_salto, 1.0f);
+        prev_grounded = j->player.grounded;
     }
     /* B-F28: la vida que cae enciende la viñeta de daño */
     {
@@ -902,7 +924,7 @@ int main(void) {
 
     if (g_audio_ok) {
         UnloadSound(g_snd_paso); UnloadSound(g_snd_hit); UnloadSound(g_snd_cambio);
-        UnloadSound(g_snd_rebote);
+        UnloadSound(g_snd_rebote); UnloadSound(g_snd_salto);
     UnloadSound(g_snd_disparo); UnloadSound(g_snd_recarga);
         UnloadSound(g_snd_explosion);
         CloseAudioDevice();
