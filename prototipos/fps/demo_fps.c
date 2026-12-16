@@ -49,7 +49,7 @@ static bool  g_audio_ok = false;
 static Sound g_snd_disparo, g_snd_recarga, g_snd_explosion, g_snd_paso,
              g_snd_hit, g_snd_cambio, g_snd_rebote, g_snd_salto,
              g_snd_melee, g_snd_dolor, g_snd_lanzar, g_snd_latido,
-             g_snd_clink;
+             g_snd_clink, g_snd_win, g_snd_lose;
 
 typedef struct {
     FpsMap   map;
@@ -79,6 +79,7 @@ typedef struct {
     float     latido_t;            /* B-F60: cadencia del latido */
     int       rafaga;              /* B-F61: disparos seguidos */
     bool      fire_prev;           /* B-F61: gatillo del frame previo */
+    bool      jingle_hecho;        /* B-F72: jingle de fin de ronda */
     bool      sigilo;              /* B-F58: caminar con ALT */ 
     bool      ronda_ok;            /* todos los targets caidos */
     bool      ronda_perdida;       /* el jugador cayo */
@@ -236,6 +237,14 @@ static Wave snd_wave(int ms, int tipo) {
             float e2 = expf(-fmaxf(t - 0.055f, 0.0f) * 130.0f) * (t >= 0.055f ? 1.0f : 0.0f);
             out = sinf(6.2831853f * 780.0f * t) * e1 * 0.35f
                 + sinf(6.2831853f * 520.0f * t) * e2 * 0.30f;
+        } else if (tipo == 13) {  /* victoria: tres notas ascendentes */
+            float f3 = t < 0.14f ? 523.0f : (t < 0.28f ? 659.0f : 784.0f);
+            float tt = fmodf(t, 0.14f);
+            out = sinf(6.2831853f * f3 * t)
+                  * expf(-tt * 10.0f) * 0.5f;
+        } else if (tipo == 14) {  /* derrota: tono grave descendente */
+            out = sinf(6.2831853f * (200.0f - 120.0f * t) * t)
+                  * expf(-t * 3.0f) * 0.5f;
         } else if (tipo == 12) {  /* clink: casquillo bota en el suelo */
             float e12 = expf(-t * 120.0f);
             out = (sinf(6.2831853f * 2400.0f * t) * 0.5f
@@ -293,6 +302,7 @@ static void snd_init(void) {
     Wave wl = snd_wave(240, 10);
     Wave wlb = snd_wave(450, 11);
     Wave wcl = snd_wave(60, 12);
+    Wave wwn = snd_wave(450, 13), wls2 = snd_wave(600, 14);
     g_snd_disparo = LoadSoundFromWave(wd);
     g_snd_recarga = LoadSoundFromWave(wr);
     g_snd_explosion = LoadSoundFromWave(we);
@@ -306,8 +316,11 @@ static void snd_init(void) {
     g_snd_lanzar = LoadSoundFromWave(wl);
     g_snd_latido = LoadSoundFromWave(wlb);
     g_snd_clink = LoadSoundFromWave(wcl);
+    g_snd_win = LoadSoundFromWave(wwn);
+    g_snd_lose = LoadSoundFromWave(wls2);
     UnloadWave(wd); UnloadWave(wr); UnloadWave(we); UnloadWave(wp);
     UnloadWave(wh); UnloadWave(wl); UnloadWave(wlb); UnloadWave(wcl);
+    UnloadWave(wwn); UnloadWave(wls2);
     g_audio_ok = true;
 }
 
@@ -340,6 +353,7 @@ static void ronda_reset(void) {
     g_j.bob_prev = 0.0f;
     g_j.latido_t = 0.0f;
     g_j.rafaga = 0; g_j.fire_prev = false;
+    g_j.jingle_hecho = false;
     g_j.ronda_t = 0.0f; g_j.ronda_ok = false; g_j.ronda_perdida = false;
     memset(g_j.feed, 0, sizeof g_j.feed);
     memset(g_j.feed_ttl, 0, sizeof g_j.feed_ttl);
@@ -707,6 +721,12 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         j->dano_ttl -= (float)dt;
         if (j->dano_ttl < 0.0f) j->dano_ttl = 0.0f;
     }
+    /* B-F72: jingle al cerrar la ronda (victoria o derrota) */
+    if ((j->ronda_ok || j->ronda_perdida) && !j->jingle_hecho) {
+        snd_play(j->ronda_ok ? g_snd_win : g_snd_lose);
+        j->jingle_hecho = true;
+    }
+
     /* B-F61: humo del canon al soltar tras una rafaga (>=3) */
     if (j->input.fire) {
         j->rafaga++;
@@ -1391,6 +1411,7 @@ int main(void) {
         UnloadSound(g_snd_rebote); UnloadSound(g_snd_salto); UnloadSound(g_snd_melee);
         UnloadSound(g_snd_dolor); UnloadSound(g_snd_lanzar);
         UnloadSound(g_snd_latido); UnloadSound(g_snd_clink);
+        UnloadSound(g_snd_win); UnloadSound(g_snd_lose);
     UnloadSound(g_snd_disparo); UnloadSound(g_snd_recarga);
         UnloadSound(g_snd_explosion);
         CloseAudioDevice();

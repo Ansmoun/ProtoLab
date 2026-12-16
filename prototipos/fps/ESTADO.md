@@ -941,3 +941,13 @@ desplazarse lateralmente.
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 strafe inyectado en f40 → lado 0.280→0.250.
+
+## 2026-12-16 — B-F72 v0.1.0 (jingle de victoria/derrota)
+
+**Qué:** al cerrarse la ronda suena una vez un jingle: tres notas
+ascendentes (523/659/784 Hz) al ganar, tono descendente (200→80 Hz)
+al perder; el borde se detecta con `jingle_hecho` (reset en ronda_reset).
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+victoria f2 (FPS_RONDA) y derrota f11 (jugador caído), una sola vez.
