@@ -43,13 +43,14 @@ for (GWEntity it = GW_QueryFirst(tPos); it; it = GW_QueryNext(tPos, it))
 
 ## Verificación
 
-- Oráculo: `make test` — 49 checks (lápida generacional, no-resurrección,
+- Oráculo: `make test` — 62 checks (lápida generacional, no-resurrección,
   componentes con datos/flags, limpieza en lápida, queries con muertos,
   mundos gemelos memcmp, FULL/ARG/NOT_FOUND, defectos 4096/16).
   ASAN+UBSAN limpio.
 - Golden: `make golden` — captura de la demo byte a byte.
-- Demo: `make demo` — 4 fases (colonia, tick por fases, plaga con
-  lápidas y reuso, gemelos memcmp).
+- Demo: `make demo` — 5 fases (colonia, tick por fases, plaga con
+  lápidas y reuso, gemelos memcmp, salvar/cargar GWLD1 con lápida
+  preservada).
 - Coste medido: tick completo (query+get+mutar 4096 entidades) =
   0.0174 ms (contrato ≤ 0.05 ms).
 
@@ -58,6 +59,14 @@ for (GWEntity it = GW_QueryFirst(tPos); it; it = GW_QueryNext(tPos, it))
 NINGUNA en el núcleo. Consumidores naturales: todos los módulos
 interactivos (se alimentan por API pública). Sin jerarquía de padres
 (eso es ganchos, 20), sin eventos (gevent) y sin física (gphys 8).
+
+## Serialización (v0.2)
+
+`GW_Save(buf, cap, &size)` / `GW_Load(buf, size)` — formato GWLD1
+determinista (little-endian, sin padding): preserva handles generacionales,
+componentes y lápidas; los savegames que retienen handles siguen válidos
+tras cargar. Exige mundo recién iniciado con los mismos parámetros y
+tipos registrados en el mismo orden y tamaños.
 
 ## Documentación
 

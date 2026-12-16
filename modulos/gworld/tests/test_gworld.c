@@ -162,6 +162,69 @@ int main(void)
         GW_Shutdown();
     }
 
+    /* 7. serialización GWLD1: salva/carga roundtrip + handles intactos */
+    {
+        static uint8_t blob[1 << 20];
+        uint32_t sz = 0;
+        GWConfig cfg = { 16, 0 };
+        GW_Init(&cfg);
+        int tPos = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos), .name = "pos" });
+        int tIA  = GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "ia" });
+        GWEntity a = GW_Spawn(), b = GW_Spawn(), c = GW_Spawn();
+        GW_Attach(a, tPos, &(Pos){ 1, 2, 30 });
+        GW_Attach(c, tPos, &(Pos){ 5, 6, 70 });
+        GW_Attach(a, tIA, NULL);
+        GW_Destroy(b);                       /* lápida en ranura 1 */
+        GW_Destroy(c);                       /* lápida en ranura 2 */
+        GWEntity d = GW_Spawn();            /* reuso LIFO: ranura 2 */
+        GW_Attach(d, tPos, &(Pos){ 9, 9, 90 });
+        (void)c;
+        CHECK(GW_Save(blob, sizeof blob, &sz) == GW_OK, "save");
+        GWEntity vivo_a = a, vivo_c = c, vivo_d = d;
+        GW_Shutdown();
+        /* mundo recién iniciado con los mismos parámetros */
+        GW_Init(&cfg);
+        GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos), .name = "pos" });
+        GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "ia" });
+        CHECK(GW_Load(blob, sz) == GW_OK, "load");
+        CHECK(GW_Stats()->live == 2, "load: 2 vivas");
+        CHECK(GW_Alive(vivo_a) == 1 && GW_Alive(vivo_d) == 1,
+              "handles intactos tras roundtrip");
+        CHECK(GW_Alive(b) == 0, "el muerto sigue muerto tras load");
+        Pos *pa = (Pos *)GW_Get(vivo_a, tPos);
+        CHECK(pa && pa->x == 1 && pa->hp == 30, "datos del componente intactos");
+        CHECK(GW_Has(vivo_a, tIA) == 1, "flag sin datos intacto");
+        CHECK(GW_Has(vivo_d, tIA) == 0, "sin flag donde no había");
+        GWEntity nuevo = GW_Spawn();
+        CHECK((nuevo & 0xFFFF) == (b & 0xFFFF) && GW_Generation(nuevo) > GW_Generation(b),
+              "lista libre reconstruida: la lápida de la ranura 1 sigue ahí");
+        GW_Shutdown();
+        GW_Init(&cfg);
+        GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos), .name = "pos" });
+        GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "ia" });
+        CHECK(GW_Load(blob, sz - 1) == GW_ERR_ARG, "load truncado");
+        CHECK(GW_Load("no", 2) == GW_ERR_ARG, "load no-GWLD1");
+        GW_Shutdown();
+        CHECK(GW_Save(blob, sizeof blob, NULL) == GW_ERR_ARG, "save tras shutdown");
+        /* 8. determinismo: dos saves de mundos gemelos = bytes idénticos */
+        static uint8_t b1[4096], b2[4096];
+        uint32_t s1 = 0, s2 = 0;
+        for (int w = 0; w < 2; w++) {
+            GW_Init(&cfg);
+            GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos), .name = "pos" });
+            GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "ia" });
+            GWEntity x = GW_Spawn(), y = GW_Spawn();
+            GW_Attach(x, tPos, &(Pos){ 1, 1, 1 });
+            GW_Attach(y, tPos, &(Pos){ 2, 2, 2 });
+            GW_Destroy(x); GWEntity z = GW_Spawn();
+            GW_Attach(z, tPos, &(Pos){ 3, 3, 3 });
+            if (w == 0) GW_Save(b1, sizeof b1, &s1);
+            else GW_Save(b2, sizeof b2, &s2);
+            GW_Shutdown();
+        }
+        CHECK(s1 == s2 && memcmp(b1, b2, s1) == 0, "dos saves gemelos byte a byte");
+    }
+
     printf("== %d/%d checks %s ==\n", g_checks - g_fail, g_checks,
            g_fail ? "FALLOS" : "ok");
     return g_fail ? 1 : 0;

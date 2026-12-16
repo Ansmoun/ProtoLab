@@ -54,7 +54,15 @@ alocación dinámica y orden de iteración que hay que domesticar.
    ya hay un mundo vivo y el que ignora el retorno compara mundos
    distintos creyendo que son gemelos. Regla de la casa: Shutdown antes
    de cada gemelo Y check del retorno de Init.
-4. **Tick completo de 4096 entidades = 0.0174 ms**: la iteración es un
+4. **Serializar TODO el mundo es el formato más simple que funciona**:
+   volcar celdas y slots completos (no solo vivos) preserva lápidas y
+   generaciones — un handle guardado en un savegame sigue siendo válido
+   tras cargar. El reuso de la lista libre se reconstruye con el mismo
+   LIFO del arranque.
+5. **El techo de slots es tamaño de escena**: un tipo con maxSlots por
+   defecto (4096) serializa 49 KB aunque tenga 3 entidades; declarado
+   a 64, la misma escena son 868 bytes.
+6. **Tick completo de 4096 entidades = 0.0174 ms**: la iteración es un
    barrido de índices con un filtro de 2 bytes por entidad; la query
    por tipo no construye nada. Sin archetypes el margen sobra para la
    casa.

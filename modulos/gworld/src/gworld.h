@@ -15,7 +15,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define GWORLD_VERSION "gworld v0.1.0"
+#define GWORLD_VERSION "gworld v0.2.0"
 
 #ifdef __cplusplus
 extern "C" {
@@ -74,6 +74,14 @@ GWEntity GW_QueryNext(int typeId, GWEntity prev);
 
 /* Consulta directa por índice (para iterar TODO el mundo en orden) */
 GWEntity GW_EntityAt(uint32_t index);    /* 0 si fuera de rango o muerta */
+
+/* Serialización de escena (v0.2): formato GWLD1 determinista.
+ * GW_Save vuelca TODAS las ranuras (celdas gen/flags + componentes usados
+ * y sus datos). GW_Load exige un mundo RECÉN iniciado con maxEntities y
+ * los tipos registrados en el MISMO orden y con los MISMOS tamaños. */
+#define GWLD1_MAGIC 0x31444C57u   /* "GWLD1" little-endian */
+int  GW_Save(void *buf, uint32_t cap, uint32_t *sizeOut);  /* OK o FULL */
+int  GW_Load(const void *buf, uint32_t size);              /* OK o ARG */
 
 const GWStats *GW_Stats(void);
 const char *GW_GetError(void);

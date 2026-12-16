@@ -217,6 +217,109 @@ GWEntity GW_EntityAt(uint32_t index)
     return mk_handle(index, g_cells[index].gen);
 }
 
+/* --- Serialización GWLD1 (v0.2): little-endian, sin padding --- */
+
+static void put32(uint8_t *p, uint32_t v)
+{
+    p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8);
+    p[2] = (uint8_t)(v >> 16); p[3] = (uint8_t)(v >> 24);
+}
+
+static uint32_t get32(const uint8_t *p)
+{
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
+           ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+
+static uint32_t gwld1_size(void)
+{
+    uint32_t n = 16;                       /* magic + maxEntities + nTypes + nextFree */
+    n += g_nextFree * 4;                   /* celdas: gen16|flags16 */
+    for (uint32_t t = 0; t < g_nTypes; t++) {
+        n += 8;                            /* slotSize + maxSlots del tipo */
+        n += g_types[t].def.maxSlots;      /* used flags */
+        if (g_types[t].def.slotSize)
+            n += (uint32_t)g_types[t].def.maxSlots * g_types[t].def.slotSize;
+    }
+    return n;
+}
+
+int GW_Save(void *buf, uint32_t cap, uint32_t *sizeOut)
+{
+    if (!g_inited) { set_err("no iniciado"); return GW_ERR_ARG; }
+    uint32_t need = gwld1_size();
+    if (sizeOut) *sizeOut = need;
+    if (!buf || cap < need) { set_err("buffer pequeño"); return GW_ERR_FULL; }
+    uint8_t *p = (uint8_t *)buf;
+    put32(p, GWLD1_MAGIC); p += 4;
+    put32(p, g_maxEntities); p += 4;
+    put32(p, g_nTypes); p += 4;
+    put32(p, g_nextFree); p += 4;
+    for (uint32_t i = 0; i < g_nextFree; i++) {
+        uint32_t cell = (uint32_t)g_cells[i].gen << 16 | g_cells[i].flags;
+        put32(p, cell); p += 4;
+    }
+    for (uint32_t t = 0; t < g_nTypes; t++) {
+        put32(p, g_types[t].def.slotSize); p += 4;
+        put32(p, g_types[t].def.maxSlots); p += 4;
+        memcpy(p, g_types[t].used, g_types[t].def.maxSlots); p += g_types[t].def.maxSlots;
+        if (g_types[t].def.slotSize) {
+            memcpy(p, g_types[t].slots,
+                   (size_t)g_types[t].def.maxSlots * g_types[t].def.slotSize);
+            p += (uint32_t)g_types[t].def.maxSlots * g_types[t].def.slotSize;
+        }
+    }
+    return GW_OK;
+}
+
+int GW_Load(const void *buf, uint32_t size)
+{
+    if (!g_inited) { set_err("no iniciado"); return GW_ERR_ARG; }
+    const uint8_t *p = (const uint8_t *)buf;
+    if (size < 16 || get32(p) != GWLD1_MAGIC) { set_err("no es GWLD1");
+                                                return GW_ERR_ARG; }
+    uint32_t maxE = get32(p + 4), nT = get32(p + 8), nextF = get32(p + 12);
+    if (maxE != g_maxEntities) { set_err("maxEntities distinto");
+                                 return GW_ERR_ARG; }
+    if (nT != g_nTypes) { set_err("tipos registrados distintos");
+                          return GW_ERR_ARG; }
+    if (nextF > g_maxEntities) { set_err("nextFree fuera de rango");
+                                 return GW_ERR_ARG; }
+    const uint8_t *end = p + size;
+    p += 16;
+    if (p + (size_t)nextF * 4 > end) { set_err("celdas truncadas");
+                                       return GW_ERR_ARG; }
+    g_nextFree = 0; g_freeN = 0;
+    uint32_t live = 0;
+    for (uint32_t i = 0; i < nextF; i++) {
+        uint32_t cell = get32(p + (size_t)i * 4);
+        g_cells[i].gen = (uint16_t)(cell >> 16);
+        g_cells[i].flags = (uint16_t)(cell & 1);
+        if (g_cells[i].flags) live++;
+        if (!g_cells[i].flags && g_freeN < g_maxEntities)
+            g_freeList[g_freeN++] = i;          /* lista libre reconstruida */
+        if (g_cells[i].gen > g_stats.genMax) g_stats.genMax = g_cells[i].gen;
+    }
+    p += (size_t)nextF * 4;
+    g_nextFree = nextF;
+    for (uint32_t t = 0; t < nT; t++) {
+        if (p + 8 > end) { set_err("tipos truncados"); return GW_ERR_ARG; }
+        uint32_t slotSize = get32(p), maxSlots = get32(p + 4); p += 8;
+        if (slotSize != g_types[t].def.slotSize || maxSlots != g_types[t].def.maxSlots)
+            { set_err("tipo con tamaño distinto"); return GW_ERR_ARG; }
+        if (p + maxSlots > end) { set_err("flags truncadas"); return GW_ERR_ARG; }
+        memcpy(g_types[t].used, p, maxSlots); p += maxSlots;
+        if (slotSize) {
+            if (p + (size_t)maxSlots * slotSize > end) { set_err("slots truncados");
+                                                         return GW_ERR_ARG; }
+            memcpy(g_types[t].slots, p, (size_t)maxSlots * slotSize);
+            p += (size_t)maxSlots * slotSize;
+        }
+    }
+    g_stats.live = live;
+    return GW_OK;
+}
+
 const GWStats *GW_Stats(void) { return g_inited ? &g_stats : NULL; }
 
 const char *GW_GetError(void) { return g_err; }

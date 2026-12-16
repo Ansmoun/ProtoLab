@@ -18,5 +18,17 @@
     Shutdown hereda el setup anterior y produce divergencias FALSAS de
     memcmp — el mundo A corrió con el setup de la fase previa. Regla
     para las demos de la casa: Shutdown + check del retorno de Init.
-- Pendiente (v0.2): serialización de escena (salvar/cargar estado de
-  mundo), query por múltiple tipos (intersección), puente con gevent.
+- v0.2.0 — UNIDAD 2 verde (BRAVO, B15, jornada 1): serialización GWLD1.
+  - `GW_Save/GW_Load`: formato little-endian sin padding (magic GWLD1,
+    maxEntities, nTypes, nextFree, celdas gen|flags, used+slots por
+    tipo). Exige mundo recién iniciado con mismos parámetros y tipos en
+    el mismo orden.
+  - Preserva handles (gen incluido), componentes, lista libre (lápidas)
+    y stats de vivos. Oráculo 62/62 (+13 checks: roundtrip con lápida
+    y reuso, truncados, no-GWLD1, saves gemelos byte a byte), ASAN
+    limpio, demo fase 5, golden regenerado.
+  - Bug de la demo: tipo con maxSlots por defecto (4096) → 53 KB de
+    escena para 3 entidades; con maxSlots declarado, 868 bytes. Regla:
+    en save/load el techo de slots es parte del tamaño — declararlo.
+- Pendiente (v0.3): query por múltiples tipos (intersección), puente
+  con gevent.

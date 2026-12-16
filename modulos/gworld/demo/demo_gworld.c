@@ -98,6 +98,37 @@ int main(void)
         if (!ig) { printf("A=|%s|\nB=|%s|\n", ca, cb); return 1; }
     }
 
+    printf("FASE 5: salvar y cargar la colonia (GWLD1)\n");
+    {
+        static unsigned char blob[8192];
+        uint32_t sz = 0;
+        GWConfig c5 = { 0, 0 };
+        if (GW_Init(&c5) != 0) return 1;
+        int tp = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos),
+                                                .maxSlots = 64, .name = "pos" });
+        GWEntity x = GW_Spawn(), y = GW_Spawn(), z = GW_Spawn();
+        GW_Attach(x, tp, &(Pos){ 11, 22, 100 });
+        GW_Attach(y, tp, &(Pos){ 33, 44, 80 });
+        GW_Attach(z, tp, &(Pos){ 55, 66, 60 });
+        GW_Destroy(y);                          /* lápida preservada */
+        if (GW_Save(blob, sizeof blob, &sz) != GW_OK) { printf("DEMO_ERROR save\n"); return 1; }
+        printf("escena salvada: %u bytes (GWLD1)\n", sz);
+        printf("handle x antes: idx=%u gen=%u vivo=%d\n",
+               x & 0xFFFF, GW_Generation(x), GW_Alive(x));
+        GW_Shutdown();
+        GWConfig c6 = { 0, 0 };
+        if (GW_Init(&c6) != 0) return 1;
+        GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos),
+                                       .maxSlots = 64, .name = "pos" });
+        if (GW_Load(blob, sz) != GW_OK) { printf("DEMO_ERROR load\n"); return 1; }
+        printf("handle x después: vivo=%d  live=%u\n", GW_Alive(x), GW_Stats()->live);
+        Pos *px = (Pos *)GW_Get(x, tp);
+        printf("pos de x tras load: (%d,%d) hp=%d\n", px->x, px->y, px->hp);
+        GWEntity n = GW_Spawn();
+        printf("spawn tras load: ranura %u (lápida de y preservada, gen %u)\n",
+               n & 0xFFFF, GW_Generation(n));
+    }
+
     printf("DEMO_OK\n");
     GW_Shutdown();
     return 0;
