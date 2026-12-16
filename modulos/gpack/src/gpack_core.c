@@ -338,6 +338,45 @@ int32_t GPK_Find(const GPKPack* p, const char* name)
     return -1;
 }
 
+int32_t GPK_FindPrefix(const GPKPack* p, const char* prefix, uint32_t len)
+{
+    if (!p || !prefix || p->count == 0)
+        return -1;
+    uint32_t lo = 0, hi = p->count;
+    while (lo < hi) {
+        uint32_t mid = (lo + hi) / 2;
+        uint16_t nlen;
+        uint32_t size, off;
+        const char* n = (const char*)entry_at(p, mid, &nlen, &size, &off);
+        uint32_t m = (nlen < len) ? nlen : len;
+        int c = 0;
+        for (uint32_t i = 0; i < m; i++) {
+            if ((uint8_t)n[i] != (uint8_t)prefix[i]) {
+                c = ((uint8_t)n[i] < (uint8_t)prefix[i]) ? -1 : 1;
+                break;
+            }
+        }
+        if (c == 0)
+            c = (nlen < len) ? -1 : (nlen > len) ? 1 : 0;
+        if (c < 0)
+            lo = mid + 1;
+        else
+            hi = mid;
+    }
+    if (lo >= p->count)
+        return -1;
+    uint16_t nlen;
+    uint32_t size, off;
+    const char* n = (const char*)entry_at(p, lo, &nlen, &size, &off);
+    if (nlen < len)
+        return -1;
+    for (uint32_t i = 0; i < len; i++) {
+        if ((uint8_t)n[i] != (uint8_t)prefix[i])
+            return -1;
+    }
+    return (int32_t)lo;
+}
+
 /* --------------------------------------------------- integridad (v0.2) */
 
 static uint32_t gpk_fnv1a(const void* data, uint32_t size)

@@ -311,6 +311,68 @@ static void test_integridad_v2(void)
     remove("/tmp/gpk_v2.gpk");
 }
 
+/* --------------------------------------- búsqueda por prefijo (v0.3) --- */
+
+static void test_find_prefix(void)
+{
+    GPKBuilder* b = GPKB_New();
+    GPKB_Add(b, "assets_img_a.png", "a", 1);
+    GPKB_Add(b, "assets_img_b.png", "b", 1);
+    GPKB_Add(b, "assets_sfx_x.wav", "x", 1);
+    GPKB_Add(b, "assets.png", "z", 1);
+    GPKB_Add(b, "docs_readme.md", "r", 1);
+    GPKB_Add(b, "img_sola.png", "i", 1);
+
+    static uint8_t buf[8192];
+    FILE* f = fopen("/tmp/gpk_prefijo.gpk", "wb");
+    CHECK(f != NULL);
+    CHECK(GPKB_Write(b, f) == 0);
+    fclose(f);
+    GPKB_Free(b);
+    f = fopen("/tmp/gpk_prefijo.gpk", "rb");
+    size_t n = fread(buf, 1, sizeof(buf), f);
+    fclose(f);
+    GPKPack* p = GPK_Mount(buf, (uint32_t)n);
+    CHECK(p != NULL);
+
+    /* prefijo "assets_": primera es assets_img_a.png, rango de 3         */
+    int32_t i0 = GPK_FindPrefix(p, "assets_", 7);
+    CHECK(i0 == 1); /* assets.png (punto < raya) va antes                   */
+    char nm[64];
+    name_of(p, (uint32_t)i0, nm, sizeof(nm));
+    CHECK(strcmp(nm, "assets_img_a.png") == 0);
+    int32_t rango = 0;
+    for (uint32_t i = (uint32_t)i0; i < GPK_Count(p); i++) {
+        name_of(p, i, nm, sizeof(nm));
+        if (strncmp(nm, "assets_", 7) != 0)
+            break;
+        rango++;
+    }
+    CHECK(rango == 3); /* img_a, img_b, sfx_x (assets.png NO: no lleva _) */
+
+    /* prefijo "assets" (sin raya): rango de 4                            */
+    int32_t j0 = GPK_FindPrefix(p, "assets", 6);
+    name_of(p, (uint32_t)j0, nm, sizeof(nm));
+    CHECK(strcmp(nm, "assets.png") == 0);
+    rango = 0;
+    for (uint32_t i = (uint32_t)j0; i < GPK_Count(p); i++) {
+        name_of(p, i, nm, sizeof(nm));
+        if (strncmp(nm, "assets", 6) != 0)
+            break;
+        rango++;
+    }
+    CHECK(rango == 4);
+
+    /* prefijo vacío = primera entrada; prefijo sin match = -1            */
+    CHECK(GPK_FindPrefix(p, "", 0) == 0);
+    CHECK(GPK_FindPrefix(p, "zzz", 3) == -1);
+    CHECK(GPK_FindPrefix(p, "img_sola.pngX", 13) == -1);
+    CHECK(GPK_FindPrefix(NULL, "a", 1) == -1);
+
+    GPK_Unmount(p);
+    remove("/tmp/gpk_prefijo.gpk");
+}
+
 int main(void)
 {
     test_builder_y_lectura();
@@ -318,6 +380,7 @@ int main(void)
     test_defensiva();
     test_determinismo_memcmp();
     test_integridad_v2();
+    test_find_prefix();
 
     printf("gpack oráculo: %d checks, %d fallos\n", checks, fails);
     return (fails == 0) ? 0 : 1;

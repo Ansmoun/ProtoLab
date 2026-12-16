@@ -51,6 +51,13 @@ const void* GPK_Data(const GPKPack* p, uint32_t i); /* dentro del buffer  */
 /* Búsqueda binaria por nombre (la tabla está ordenada). -1 si no está.   */
 int32_t GPK_Find(const GPKPack* p, const char* name);
 
+/* Búsqueda por PREFIJO (v0.3): índice de la PRIMERA entrada cuyo nombre
+ * empieza por prefix[0..len) (la tabla está ordenada), -1 si no hay
+ * ninguna. El prefijo vacío (len 0) devuelve 0 si hay entradas. Con la
+ * tabla ordenada, el rango completo se enumera desde el índice retornado
+ * mientras GPK_Name(i) siga empezando por el prefijo.                  */
+int32_t GPK_FindPrefix(const GPKPack* p, const char* prefix, uint32_t len);
+
 /* ------------------------------------------------- integridad (v0.2) */
 
 /* Versión del formato montado: 1 = GPK1 sin checksums, 2 = GPK2 con

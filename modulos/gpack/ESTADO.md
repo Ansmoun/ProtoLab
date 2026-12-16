@@ -33,6 +33,16 @@ presupuesto exacto de tamaño (GPKB_TotalSize), y herramienta pack_tool
 **Pendiente**: cifrado por archivo (sobre G46), compresión por archivo
 (sobre G47), remap de directorios virtuales, one-file (pegar al binario).
 
+- v0.3.0 — B29 (BRAVO, jornada 1): búsqueda por prefijo.
+  - `GPK_FindPrefix(p, prefix, len)`: lower bound binario sobre la tabla
+    ordenada — índice de la PRIMERA entrada cuyo nombre empieza por el
+    prefijo, -1 si no hay. El rango completo se enumera desde ese índice
+    mientras el nombre siga empezando por el prefijo. Prefijo vacío =
+    entrada 0. Nota de orden: bytes crudos ('.' 0x2E < '_' 0x5F), o sea
+    assets.png va ANTES que assets_img_a.png.
+  - Oráculo 83/83 (antes 71): rango de prefijo (3 y 4 entradas), vacío,
+    sin match, exacto, defensiva NULL. ASAN+UBSAN limpio, demo 6/6.
+
 - B27 (BRAVO, jornada 1): pack_tool list.
   - `pack_tool list <p.gpk>`: cabecera (versión, nº entradas) + una línea
     por entrada (índice, tamaño, nombre) + total de bytes. rc 1 si el
