@@ -100,3 +100,12 @@ presupuesto exacto de tamaño (GPKB_TotalSize), y herramienta pack_tool
   - Oráculo: 62/62 + 83/83; ASan+UBSan limpio ×2; 0 warnings
     (-Wall -Wextra); golden: paquete 4944 bytes, datos 4741, FNV por
     entrada (2f1165dd/1f3d461c/ff7f0b1e/af9927d5/235e2437).
+
+## Sonda S1 (ALFA, j4, M2-5 BACKLOG): pak + lectura por id + corrupción detectable
+
+`tests/s1_sonda.c` (make s1): criterio S1 del MANIFIESTO-PARIDAD — build
+empaqueta 3 assets (GPK2), runtime lee POR ID (GPK_Find binaria,
+inexistente = -1), y un paquete corrupto es DETECTABLE: 1 byte volteado
+en el blob → GPK_Verify señala la entrada corrupta (1) mientras la
+entrada sana sigue leyéndose byte a byte. Determinista ×2 (diff vacío),
+ASan+UBSan limpio, oráculo 83/83 + 62/62 intacto.

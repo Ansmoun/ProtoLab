@@ -6,7 +6,7 @@ LDLIBS    =
 
 BUILD = build
 
-all: $(BUILD)/test_gpack $(BUILD)/test_export $(BUILD)/demo_gpack $(BUILD)/pack_tool
+all: $(BUILD)/test_gpack $(BUILD)/test_export $(BUILD)/s1_sonda $(BUILD)/demo_gpack $(BUILD)/pack_tool
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -27,6 +27,13 @@ $(BUILD)/test_export: tests/test_export.c src/gpack_core.c src/gpack.h \
 
 export-demo: $(BUILD)/test_export
 	$(BUILD)/test_export $(BUILD)/pack_tool /tmp/gexport_demo
+
+# sonda S1 (MANIFIESTO-PARIDAD): pak + lectura por id + corrupción detectable
+$(BUILD)/s1_sonda: tests/s1_sonda.c src/gpack_core.c src/gpack.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc tests/s1_sonda.c src/gpack_core.c -o $@
+
+s1: $(BUILD)/s1_sonda
+	$(BUILD)/s1_sonda
 
 # Oráculo: nada entra a main sin esta suite en verde.
 test: $(BUILD)/test_gpack $(BUILD)/test_export
