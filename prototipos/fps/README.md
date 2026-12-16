@@ -9,8 +9,8 @@ por el buzón y se cubre con un STUB local en `stubs/`.
 
 | Unidad | Qué | Estado |
 |---|---|---|
-| B-F1 | Jugador FPS: cámara 1ª persona, caminar/correr/agachar/saltar, colisión contra el mapa | **en vuelo** |
-| B-F2 | Armas hitscan (pistola, rifle, SMG, sniper, cuchillo) | pendiente |
+| B-F1 | Jugador FPS: cámara 1ª persona, caminar/correr/agachar/saltar, colisión contra el mapa | **hecha** |
+| B-F2 | Armas hitscan (pistola, rifle, SMG, sniper, cuchillo) | **hecha** |
 | B-F3 | ADS | pendiente |
 | B-F4 | HUD estilo CS | pendiente |
 | B-F5 | Mapa por código + assets Sketchfab | pendiente |

@@ -22,15 +22,37 @@
 #pragma GCC diagnostic ignored "-Wunused-function"
 #include "ginput_raylib.h"
 #pragma GCC diagnostic pop
+#include <math.h>
 #include "src/fps_core.h"
+
+typedef struct {
+    Vector3 pos;
+    float   ttl;
+    bool    blanco;
+} Efecto;
+
+#define MAX_EFECTOS 64
+
+static bool g_shot_mode = false;
+static int  g_frame = 0;
 
 typedef struct {
     FpsMap   map;
     FpsPlayer player;
     FpsInput  input;
+    FpsCombat combat;
+    FpsRango  rango;
+    FpsHitEvent ultimo_hit;
+    Efecto    efectos[MAX_EFECTOS];
+    int       n_efectos;
+    float     flash;               /* fogonazo del viewmodel */
     int  acc_fwd, acc_back, acc_left, acc_right, acc_jump, acc_sprint, acc_crouch;
     bool salir;
 } Juego;
+
+static const char *d_nombre(const Juego *j) {
+    return fps_weapon_def(j->combat.actual)->nombre;
+}
 
 static Juego g_j;
 
@@ -81,13 +103,24 @@ static void enlazar_input(Juego *j) {
     GI_Bind(j->acc_crouch, kb, KEY_C, false);
 }
 
+static void efecto_push(Juego *j, Vector3 pos, bool blanco) {
+    int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
+                                         : (j->n_efectos % MAX_EFECTOS);
+    j->efectos[idx] = (Efecto){ pos, blanco ? 0.25f : 0.08f, blanco };
+    j->n_efectos++;
+}
+
 /* ---- callbacks de la fachada gmotor ---- */
 static void fps_load(GMotor *m, void *ud) {
     (void)m; (void)ud;
     mapa_construir(&g_j.map);
-    fps_player_init(&g_j.player, 0.0f, 14.0f);
-    g_j.player.yaw = 3.14159265f; /* mirando hacia el centro (-Z tras el giro) */
+    fps_player_init(&g_j.player, 8.0f, 14.0f);
+    g_j.player.yaw = 0.3217f; /* mirando a la galería de blancos (esquina) */
     memset(&g_j.input, 0, sizeof g_j.input);
+    fps_weapons_init(&g_j.combat);
+    fps_rango_init(&g_j.rango);
+    g_j.n_efectos = 0;
+    g_j.flash = 0.0f;
     enlazar_input(&g_j);
 }
 
@@ -101,11 +134,41 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     j->input.jump   = GI_Down("saltar");
     j->input.sprint = GI_Down("correr");
     j->input.crouch = GI_Down("agachar");
-    /* ratón: delta crudo del frame (la fuente "raton" no existe aún en ginput:
-     * se alimenta como ejes para el futuro remap; hoy se lee directo) */
+    /* ratón: delta crudo del frame (fuente "raton" pendiente en ginput) */
     j->input.mdx = GetMouseDelta().x;
     j->input.mdy = GetMouseDelta().y;
+    /* B-F2: combate */
+    if (g_shot_mode) {
+        /* script determinista de captura: rifle y fuego a la galería */
+        if (g_frame == 5) { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_RIFLE; }
+        j->input.fire = (g_frame > 30);
+        g_frame++;
+    } else {
+        j->input.fire = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
+    }
+    j->input.reload = IsKeyPressed(KEY_R);
+    j->input.cambiar_arma = false;
+    if (IsKeyPressed(KEY_ONE))   { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_PISTOLA; }
+    if (IsKeyPressed(KEY_TWO))   { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_RIFLE; }
+    if (IsKeyPressed(KEY_THREE)) { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_SMG; }
+    if (IsKeyPressed(KEY_FOUR))  { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_SNIPER; }
+    if (IsKeyPressed(KEY_FIVE))  { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_CUCHILLO; }
+
     fps_player_update(&j->player, &j->map, &j->input, (float)dt);
+    FpsHitEvent ev = fps_combat_update(&j->combat, &j->player, &j->map,
+                                       &j->rango, &j->input, (float)dt);
+    if (ev.golpe && (ev.punto[0] != 0.0f || ev.punto[1] != 0.0f ||
+                     ev.punto[2] != 0.0f)) {
+        efecto_push(j, (Vector3){ ev.punto[0], ev.punto[1], ev.punto[2] },
+                    ev.blanco);
+        j->ultimo_hit = ev;
+        j->flash = 0.05f;
+    }
+    for (int i = 0; i < MAX_EFECTOS; i++) {
+        if (j->efectos[i].ttl > 0.0f) j->efectos[i].ttl -= (float)dt;
+    }
+    if (j->flash > 0.0f) j->flash -= (float)dt;
+
     if (IsKeyPressed(KEY_ESCAPE)) GM_Quit(m, 0);
 }
 
@@ -141,12 +204,57 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
                       b->hx * 2.0f, b->hy * 2.0f, b->hz * 2.0f,
                       (Color){ 60, 55, 50, 255 });
     }
+    /* blancos de la galería (rojo vivo, gris muerto) */
+    for (int i = 0; i < j->rango.count; i++) {
+        const FpsTarget *t = &j->rango.targets[i];
+        Color c = t->vivo ? (Color){ 190, 60, 50, 255 }
+                          : (Color){ 90, 85, 80, 255 };
+        DrawCube((Vector3){ t->x, t->y, t->z }, t->hx * 2, t->hy * 2, t->hz * 2, c);
+    }
+    /* efectos de impacto + fogonazo */
+    for (int i = 0; i < MAX_EFECTOS; i++) {
+        if (j->efectos[i].ttl <= 0.0f) continue;
+        Color c = j->efectos[i].blanco ? (Color){ 255, 80, 60, 255 }
+                                       : (Color){ 255, 220, 120, 255 };
+        float s = j->efectos[i].blanco ? 0.12f : 0.06f;
+        DrawCube(j->efectos[i].pos, s, s, s, c);
+    }
     EndMode3D();
 
-    /* HUD mínimo B-F1: posición + estado (el HUD completo es B-F4) */
-    DrawText(TextFormat("pos %.1f %.1f %.1f  yaw %.2f", ex, ey, ez, yaw),
-             10, 10, 16, LIME);
-    DrawText(j->player.grounded ? "suelo" : "aire", 10, 28, 16, LIME);
+    /* viewmodel low-poly por arma (caja anclada a la cámara) */
+    {
+        const FpsWeaponDef *d = fps_weapon_def(j->combat.actual);
+        float fx = -sinf(yaw) * cosf(pitch);
+        float fy2 = sinf(pitch);
+        float fz = -cosf(yaw) * cosf(pitch);
+        float rx = cosf(yaw), rz = -sinf(yaw);
+        float adelante = d->melee ? 0.45f : 0.55f;
+        Vector3 base = {
+            ex + fx * adelante + rx * 0.28f,
+            ey + fy2 * adelante - 0.28f,
+            ez + fz * adelante + rz * 0.28f
+        };
+        Color cArma = (Color){ 70, 70, 75, 255 };
+        float lx = 0.1f, ly = 0.1f, lz = 0.5f;
+        if (j->combat.actual == FPS_W_RIFLE) lz = 0.7f;
+        if (j->combat.actual == FPS_W_SNIPER) { lz = 0.9f; cArma = (Color){ 60, 65, 60, 255 }; }
+        if (j->combat.actual == FPS_W_SMG) lz = 0.45f;
+        if (d->melee) { lx = 0.04f; ly = 0.04f; lz = 0.35f; cArma = (Color){ 180, 180, 190, 255 }; }
+        if (j->flash > 0.0f && !d->melee)
+            DrawCube((Vector3){ base.x + fx * lz, base.y + fy2 * lz,
+                                base.z + fz * lz },
+                     0.14f, 0.14f, 0.14f, (Color){ 255, 240, 160, 255 });
+        DrawCube(base, lx, ly, lz, cArma);
+    }
+
+    /* HUD mínimo B-F1/B-F2 (el HUD completo es B-F4) */
+    DrawText(TextFormat("%s  %d/%d%s",
+                        d_nombre(j), j->combat.armas[j->combat.actual].municion,
+                        j->combat.armas[j->combat.actual].reserva,
+                        j->combat.armas[j->combat.actual].recargando > 0.0f
+                            ? " RECARGANDO" : ""),
+             10, 10, 18, LIME);
+    DrawText(TextFormat("pos %.1f %.1f %.1f", ex, ey, ez), 10, 32, 16, LIME);
     DrawFPS(GetScreenWidth() - 70, 10);
     EndDrawing();
 }
@@ -159,7 +267,7 @@ int main(void) {
     char shotPath[512] = { 0 };
     int shotFrames = 0;
     const char *shotEnv = getenv("FPS_SHOT");
-    if (shotEnv && sscanf(shotEnv, "%511[^:]:%d", shotPath, &shotFrames) == 2) { /* ok */ }
+    if (shotEnv && sscanf(shotEnv, "%511[^:]:%d", shotPath, &shotFrames) == 2) { g_shot_mode = true; }
 
     SetTraceLogLevel(LOG_WARNING);
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);

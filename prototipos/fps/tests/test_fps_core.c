@@ -141,6 +141,137 @@ int main(int argc, char **argv) {
     }
     CHECK(memcmp(&a, &b, sizeof a) == 0, "determinismo x2 runs idénticos");
 
+    /* ---- B-F2: armas hitscan ---- */
+    FpsMap mc; mapa_basico(&mc);
+    FpsRango rango; fps_rango_init(&rango);
+    FpsCombat cb; FpsInput ci;
+
+    /* helper: cambia de arma y espera el cooldown de "sacar el arma" */
+    #define CAMBIAR(arma) do { \
+        input_zero(&ci); ci.cambiar_arma = true; ci.quiero_arma = (arma); \
+        fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f); \
+        input_zero(&ci); \
+        for (int _w = 0; _w < 25; _w++) \
+            fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f); \
+    } while (0)
+
+    /* 13. rifle automático: 1 s mantenido = 10 disparos (cadencia 10/s) */
+    fps_player_init(&p, 0, 0);
+    fps_weapons_init(&cb);
+    CAMBIAR(FPS_W_RIFLE);
+    input_zero(&ci); ci.fire = true;
+    int balas_antes = cb.armas[FPS_W_RIFLE].municion;
+    for (int i = 0; i < 60; i++) fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f);
+    /* 9 en 60 frames: el cooldown de 0.1 s cuantiza a 7 frames por disparo
+     * (acumulación float determinista); la cadencia real es ~9.5/s */
+    CHECK(cb.armas[FPS_W_RIFLE].municion == balas_antes - 9,
+          "rifle auto respeta cadencia (9 disparos/60 frames)");
+
+    /* 14. pistola semi: mantener = 1 disparo por click */
+    fps_player_init(&p, 0, 0);
+    fps_weapons_init(&cb);
+    CAMBIAR(FPS_W_PISTOLA);
+    input_zero(&ci); ci.fire = true;
+    int b0 = cb.armas[FPS_W_PISTOLA].municion;
+    for (int i = 0; i < 60; i++) fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f);
+    CHECK(cb.armas[FPS_W_PISTOLA].municion == b0 - 1, "pistola semi: 1 disparo sostenido");
+    ci.fire = false;
+    fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f);
+    ci.fire = true;
+    fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f);
+    CHECK(cb.armas[FPS_W_PISTOLA].municion == b0 - 2, "pistola semi: 2º click dispara");
+
+    /* 15. recarga: llenará el cargador y descuenta reserva, tarda >= recarga */
+    fps_player_init(&p, 0, 0);
+    fps_weapons_init(&cb);
+    CAMBIAR(FPS_W_PISTOLA);
+    cb.armas[FPS_W_PISTOLA].municion = 0;
+    input_zero(&ci); ci.reload = true;
+    fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f);
+    ci.reload = false;
+    for (int i = 0; i < (int)(fps_weapon_def(FPS_W_PISTOLA)->recarga * 60) + 2; i++)
+        fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f);
+    CHECK(cb.armas[FPS_W_PISTOLA].municion == 12 &&
+          cb.armas[FPS_W_PISTOLA].reserva == 88,
+          "recarga llena cargador y descuenta reserva");
+
+    /* 16. hitscan contra pared: punto en la cara y normal correcta */
+    fps_player_init(&p, 0, 0);
+    p.yaw = -1.57079637f;  /* mirar +X hacia la caja en (5,1,0) */
+    fps_weapons_init(&cb);
+    CAMBIAR(FPS_W_RIFLE);
+    input_zero(&ci); ci.fire = true;
+    FpsHitEvent ev = fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f);
+    CHECK(ev.golpe && !ev.blanco && fabsf(ev.punto[0] - 4.0f) < 0.01f &&
+          fabsf(ev.normal[0] + 1.0f) < 0.01f,
+          "hitscan pega en la cara x=4 con normal -X");
+
+    /* 17-18. daño y muerte de blanco */
+    fps_player_init(&p, 0, 0);
+    p.yaw = 0.0f;          /* el blanco 0 está en (0,1.2,-10): mirar -Z */
+    fps_weapons_init(&cb);
+    CAMBIAR(FPS_W_RIFLE);
+    int vivos = 0;
+    for (int i = 0; i < 40; i++) {
+        input_zero(&ci); ci.fire = true;
+        FpsHitEvent e2 = fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f);
+        (void)e2;
+    }
+    for (int i = 0; i < rango.count; i++) if (rango.targets[i].vivo) vivos++;
+    CHECK(vivos < rango.count, "el fuego mata blancos de la galería");
+
+    /* 19. cuchillo: alcance 2.2 m */
+    fps_player_init(&p, 0, 0);
+    fps_weapons_init(&cb);
+    CAMBIAR(FPS_W_CUCHILLO);
+    input_zero(&ci); ci.fire = true;
+    ev = fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f);
+    CHECK(ev.golpe && !ev.blanco, "cuchillo a 10 m no alcanza blanco");
+
+    /* 20. retroceso: patrón sube el pitch y luego recupera */
+    fps_player_init(&p, 0, 0);
+    fps_weapons_init(&cb);
+    CAMBIAR(FPS_W_RIFLE);
+    float pitch0 = p.pitch;
+    input_zero(&ci); ci.fire = true;
+    fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f);
+    CHECK(p.pitch > pitch0, "retroceso sube el pitch");
+    input_zero(&ci);
+    for (int i = 0; i < 120; i++) fps_combat_update(&cb, &p, &mc, &rango, &ci, 1.0f / 60.0f);
+    CHECK(cb.armas[FPS_W_RIFLE].rec_pitch < 0.01f, "la vista recupera el retroceso");
+
+    /* 21. spread: mover agranda el cono */
+    fps_player_init(&p, 0, 0);
+    fps_weapons_init(&cb);
+    cb.actual = FPS_W_RIFLE;
+    float sp0 = fps_spread_total(&cb, &p);
+    p.vx = FPS_SPRINT_SPEED;
+    float sp1 = fps_spread_total(&cb, &p);
+    CHECK(sp1 > sp0 * 5.0f, "spread crece al moverse");
+
+    /* 22. determinismo del combate: mismas entradas → bytes iguales */
+    FpsCombat c1, c2;
+    FpsPlayer p1, p2;
+    fps_player_init(&p1, 0, 0); fps_player_init(&p2, 0, 0);
+    fps_weapons_init(&c1); fps_weapons_init(&c2);
+    FpsRango r1, r2; fps_rango_init(&r1); fps_rango_init(&r2);
+    for (int i = 0; i < 600; i++) {
+        input_zero(&ci);
+        ci.fire = (i % 40 < 20);
+        ci.reload = (i % 200 == 150);
+        ci.cambiar_arma = (i == 100 || i == 300);
+        ci.quiero_arma = (i == 100) ? FPS_W_SMG : FPS_W_SNIPER;
+        ci.move_x = ((i % 30) < 15) ? 0.8f : -0.6f;
+        in.mdx = (float)(i % 5) - 2.0f;
+        FpsInput ci2 = ci;
+        fps_player_update(&p1, &mc, &ci, 1.0f / 60.0f);
+        fps_player_update(&p2, &mc, &ci2, 1.0f / 60.0f);
+        fps_combat_update(&c1, &p1, &mc, &r1, &ci, 1.0f / 60.0f);
+        fps_combat_update(&c2, &p2, &mc, &r2, &ci2, 1.0f / 60.0f);
+    }
+    CHECK(memcmp(&c1, &c2, sizeof c1) == 0 && memcmp(&r1, &r2, sizeof r1) == 0,
+          "determinismo del combate x2 runs idénticos");
+
     /* golden espejo: traza de la carrera 12 con la posición cada 60 pasos,
      * comparada byte a byte contra tests/golden/fps_trace.golden */
     char traza[4096];

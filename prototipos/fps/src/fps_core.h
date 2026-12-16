@@ -11,6 +11,7 @@
 #define FPS_CORE_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #define FPS_VERSION "fps B-F1 v0.1.0"
 
@@ -62,7 +63,82 @@ typedef struct FpsInput {
     float move_x, move_z;  /* -1..1 en ejes locales (strafe, forward) */
     bool  jump, sprint, crouch;
     float mdx, mdy;        /* delta de ratón en píxeles */
+    /* B-F2: combate */
+    bool  fire;            /* disparo mantenido (edge lo decide el núcleo) */
+    bool  reload;          /* pedir recarga (edge) */
+    bool  cambiar_arma;    /* true = aplicar quiero_arma este paso */
+    int   quiero_arma;     /* FpsWeaponId cuando cambiar_arma */
 } FpsInput;
+
+/* ---- B-F2: armas hitscan --------------------------------------------- */
+
+typedef enum {
+    FPS_W_PISTOLA = 0, FPS_W_RIFLE, FPS_W_SMG, FPS_W_SNIPER,
+    FPS_W_CUCHILLO, FPS_W_COUNT
+} FpsWeaponId;
+
+#define FPS_MAX_PATRON 8
+
+typedef struct FpsWeaponDef {
+    const char *nombre;
+    float dano;                      /* por bala */
+    float cadencia;                  /* disparos por segundo */
+    float spread_base;               /* rad, quieto */
+    float spread_move;               /* rad añadidos a velocidad plena */
+    float spread_air;                /* rad añadidos en el aire */
+    float recarga;                   /* s */
+    int   cargador, reserva_max;
+    float alcance;                   /* m */
+    bool  automatica, melee;
+    int   patron_n;                  /* pasos del patrón de retroceso */
+    float patron[FPS_MAX_PATRON][2]; /* (pitch, yaw) en rad por bala */
+    float rec_recup;                 /* rad/s de recuperación de vista */
+} FpsWeaponDef;
+
+typedef struct FpsWeapon {
+    int   municion, reserva;
+    float cooldown, recargando;      /* s restantes; 0 = inactivo */
+    int   paso_patron;
+    float rec_pitch, rec_yaw;        /* retroceso pendiente de recuperar */
+} FpsWeapon;
+
+typedef struct FpsTarget {
+    float x, y, z, hx, hy, hz;       /* AABB */
+    int   hp;
+    bool  vivo;
+} FpsTarget;
+
+#define FPS_MAX_TARGETS 16
+
+typedef struct FpsRango {
+    FpsTarget targets[FPS_MAX_TARGETS];
+    int       count;
+} FpsRango;
+
+typedef struct FpsHitEvent {
+    bool  golpe, blanco;
+    float punto[3], normal[3];
+    int   blanco_id;                 /* -1 si pared */
+    float dano;
+} FpsHitEvent;
+
+typedef struct FpsCombat {
+    FpsWeapon armas[FPS_W_COUNT];
+    int       actual;
+    bool      fire_prev, reload_prev;
+    uint32_t  rng;                   /* LCG determinista del spread */
+} FpsCombat;
+
+const FpsWeaponDef *fps_weapon_def(int id);
+void fps_weapons_init(FpsCombat *c);
+void fps_rango_init(FpsRango *r);    /* blancos de la galería de tiro */
+/* un paso fijo: cambia arma, recarga, dispara (semi/auto), retroceso,
+ * recuperación y Spread total = base + move·v + air. Devuelve hit del
+ * disparo de ESTE paso (golpe=false si no disparó). */
+FpsHitEvent fps_combat_update(FpsCombat *c, FpsPlayer *p, const FpsMap *map,
+                              FpsRango *rango, const FpsInput *in, float dt);
+/* spread total actual del arma (rad) — consultable para HUD/tests */
+float fps_spread_total(const FpsCombat *c, const FpsPlayer *p);
 
 void fps_map_clear(FpsMap *m);
 int  fps_map_add(FpsMap *m, float x, float y, float z,

@@ -15,7 +15,7 @@ RAYLIB_LIBS ?= -L$(X11ROOT)/usr/lib/x86_64-linux-gnu \
 endif
 
 # núcleos de los módulos consumidos SOLO por API pública
-CORE_SRC = src/fps_core.c stubs/fps_collide3d_stub.c \
+CORE_SRC = src/fps_core.c src/fps_combat.c stubs/fps_collide3d_stub.c \
   ../../modulos/gmotor/src/gmotor_core.c ../../modulos/ginput/src/ginput_core.c
 CORE_INC = -Isrc -Istubs -I../../modulos/gmotor/src -I../../modulos/ginput/src
 

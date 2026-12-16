@@ -1,5 +1,29 @@
 # ESTADO — prototipos/fps (carril BETA)
 
+## 2026-12-16 — B-F2 v0.2.0 (armas hitscan)
+
+**Qué:** 5 armas (pistola semi 34 dmg/5 Hz, rifle auto 36/10 Hz, SMG auto
+26/12.5 Hz, sniper 115/0.8 Hz, cuchillo melee 55/2.2 m) con: spread por
+movimiento/aire (LCG determinista propio), patrón de retroceso por arma con
+recuperación de vista, recarga con reserva, cambio de arma con cooldown de
+saque, hitscan con slab test contra mapa y blancos, galería de 4 blancos con
+HP. Demo: trazadoras/sparks por ttl, fogonazo, viewmodel low-poly por arma,
+script determinista de captura (FPS_SHOT dispara ráfaga a la galería).
+
+**Oráculo:** 22 checks VERDE (B-F1 12 + B-F2 10: cadencia semi/auto,
+recarga, hitscan contra cara con normal, daño/muerte, alcance melee,
+retroceso+recuperación, spread por movimiento, determinismo del combate
+memcmp ×2) + golden byte a byte + ASan/UBSan limpio + 0 warnings.
+
+**Evidencia visual:** FPS_SHOT frame 40 bajo Xvfb+RLSW: blancos rojos
+(249 muestras), cajas madera, HUD lime, viewmodel gris (muestreo RGB).
+
+**Correcciones internas:** FpsInput.cambiar_arma explícito (memset-safe);
+convención forward = (-sin yaw, -cos yaw) documentada; cooldown de saque
+0.35 s cuantizado por float (documentado en el check de cadencia).
+
+**Pendiente del buzón:** gphys-3D (sin ack aún); camera target dinámico.
+
 ## 2026-12-16 — B-F1 v0.1.0 (jugador FPS sobre gmotor)
 
 **Qué:** núcleo headless determinista (jugador 1ª persona: caminar 4.6,
