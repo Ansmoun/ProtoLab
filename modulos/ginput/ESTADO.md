@@ -109,3 +109,30 @@ un mundo nuevo SOLO carga el perfil del save: la tecla 7 salta (el remap
 SOBREVIVIÓ) y la 3 sigue muerta. Más gemelos: guion ×2 sin save, trazas
 byte a byte (memcmp). 20/20 checks, ASAN+UBSAN limpio, 0 warnings;
 targets `remap` / `remap-asan`. Oráculo 80/80 y capa raylib 10/10 intactos.
+
+---
+
+## v0.2.0 — DEMO VISUAL + paquete de madurez autónoma (OMEGA, 2026-12-17)
+
+**Qué**: el input en pantalla (requisito del registry: demo visible).
+`demo/demo_ginput_visual.c` — barras de acciones con el valor procesado,
+pad virtual (botones + sticks con dead zone dibujada), traza de 240
+frames de mover_x, bordes del frame. Entrada INYECTADA (determinista) en
+`--auto`; teclado/pad reales por GI2 en interactivo. Núcleo intacto (ni
+una línea): la demo solo consume la API pública.
+
+**Evidencia**:
+- **Demo visual corre sola en el sandbox** (Xvfb + raylib 6.2 RLSW
+  software): `--auto` = **8/8 fases, EXIT 0** (borde Pressed exacto,
+  dz+EXPO con el número exacto 0.5→0.4318→0.1865, remap en vivo, fps,
+  captura + oráculo de píxeles en C).
+- **Paquete committeado**: `demo/captura_final.png` (frame vivo:
+  disparar encendido, mover_x a 0.19, apuntar_y invertido a 0.77),
+  `tests/pixel_oracle.py` → PIXEL_ORACLE_OK, `tests/ultima_corrida.log`
+  (oráculo 80/80 + stub 10/10 + ASan limpio + corrida visual completa).
+- **Presupuesto en README**: GI_Update 0.000114 ms (≤0.01 declarado);
+  demo 2D plana sin shaders.
+- **Hallazgo honesto**: el "EXPO 0.5 → 0.25" del ESTADO v0.1 era el
+  número con dz=0; con la dz por defecto (0.12, escalada) el contrato
+  exacto es 0.5 → 0.4318 → 0.1865. La demo visual lo fija por número.
+- **Estado**: CANDIDATO en el registry (el COORD valida contra commits).

@@ -1,0 +1,35 @@
+# ultima_corrida.log — ginput (OMEGA, 2026-12-16 23:53 UTC)
+# comandos: make test demo asan · visor: make visual RAYLIB_HOME=/workspace/raylib-src-6 (Xvfb :99 + RLSW) · pixel_oracle.py
+
+## make test (oráculo headless: núcleo + capa raylib-stub)
+      Update medio (16 acciones + 32 bindings): 0.000114 ms (restriccion <= 0.01)
+ginput oráculo: 80/80 checks ok
+ginput capa raylib (stub): 10/10 checks ok
+
+## make demo (headless 7 fases)
+
+7/7 fases ok — EL MANDO SE REMAPEA SOLO
+
+## make asan
+ginput oráculo: 80/80 checks ok
+ginput capa raylib (stub): 10/10 checks ok
+(sin ERROR/SUMMARY = limpio)
+
+## demo visual (--auto)
+Can't open /dev/input/
+INFO: RLSW: Software renderer initialized successfully
+PASS  borde Pressed exacto en el frame del cruce  (f10 Pressed=1 Down=1)
+PASS  sin repetición del borde (f11 Down pero no Pressed)  (f11 Pressed=0 Down=1)
+PASS  dead zone: 0.06 dentro de la zona = 0  (raw 0.06 -> procesado 0.0000 (dz 0.12))
+PASS  dead zone escalada + EXPO: 0.5 -> 0.1865 exacto  (0.5 crudo -> 0.4318 escal -> 0.1865 EXPO)
+PASS  captura + oraculo de pixeles  (muestras=102480 fondo=92362 verde=2006 negro=0)
+PASS  remap en vivo: la tecla vieja queda muerta  (btn1 (viejo) Down=0)
+PASS  remap en vivo: la nueva tecla dispara  ()
+PASS  rendimiento >= 60 fps  (2889230 fps en 301 frames)
+
+ginput visual: 8/8 fases  EXIT 0
+EXIT=0
+
+## pixel_oracle sobre la captura commiteada
+pixeles: 1280x720 muestreo=102480 negro=0.0000 colores=6 fondo=92360 verde=2006 claro=849
+PIXEL_ORACLE_OK: el input en pantalla (barras, pad, traza) visible

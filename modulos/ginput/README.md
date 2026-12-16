@@ -96,3 +96,32 @@ docs/MOTOR.md §6.
 - Multijugador: `make multi` / `make multi-asan` (OPCIONAL, fuera del
   oráculo) — 2 jugadores con espacios de acción P1_/P2_, fuente física
   compartida sin veto, y perfil serializado que reemplaza (no mezcla).
+
+## Demo visual (protocolo de madurez autónoma, v0.2 — OMEGA)
+
+`demo/demo_ginput_visual.c` (raylib 6): el input EN PANTALLA — barras de
+acciones con el valor PROCESADO (dead zone + EXPO visibles), pad virtual
+con botones que se encienden y sticks con su zona muerta dibujada, traza
+de los últimos 240 frames de `mover_x` y bordes Pressed/Released del
+frame. El núcleo no depende de raylib: en `--auto` las señales se
+INYECTAN a mano (GI_SetButton/GI_SetAxis, guion determinista) y en
+interactivo entra por la capa fina `ginput_raylib.h`.
+
+    make visual RAYLIB_HOME=/workspace/raylib-src-6   # compila + corre --auto
+    ./build/demo_ginput_visual                        # interactivo
+    ./build/demo_ginput_visual --auto                 # 8 fases + captura
+
+- **Corre solo en el sandbox** (Xvfb + raylib software RLSW): **8/8
+  fases EXIT 0** — borde Pressed exacto y sin repetición, dead zone
+  (0.06 → 0), dz ESCALADA + EXPO por número exacto (0.5 crudo → 0.4318
+  escalado → 0.1865 procesado), remap EN VIVO (tecla vieja muerta, nueva
+  dispara), fps (millones en software 2D), captura en frame vivo +
+  oráculo de píxeles en C.
+- **Paquete de evidencia committeado**: `demo/captura_final.png` +
+  `tests/pixel_oracle.py` (stdlib, PIXEL_ORACLE_OK) +
+  `tests/ultima_corrida.log`.
+- **Presupuesto de rendimiento (medido en sandbox, RLSW software
+  1280x720)**: `GI_Update` = **0.000114 ms** con 16 acciones + 32
+  bindings (restricción declarada ≤ 0.01 ms: ~90× de margen); la demo
+  visual es 2D puro (rectángulos + círculos, cero shaders) — el objetivo
+  interno ≥60 fps se cumple de sobra; GL 3.3 con GPU ni lo nota.

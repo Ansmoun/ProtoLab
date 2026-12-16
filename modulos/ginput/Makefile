@@ -99,3 +99,19 @@ clean:
 	rm -rf $(BUILD)
 
 .PHONY: all test persist persist-asan multi multi-asan demo asan rlcheck clean
+
+# ---- DEMO VISUAL (protocolo de madurez autónoma, raylib 6) --------------
+# Requiere raylib real y ventana (Xvfb :99 en el sandbox del cuartel).
+#   make visual RAYLIB_HOME=/workspace/raylib-src-6
+#   ./build/demo_ginput_visual          (interactivo: teclado/pad reales)
+#   ./build/demo_ginput_visual --auto   (fases + captura + EXIT)
+$(BUILD)/demo_ginput_visual: demo/demo_ginput_visual.c src/ginput_core.c \
+                             src/ginput.h src/ginput_raylib.h | $(BUILD)
+	@test -n "$(RAYLIB_HOME)" || { echo "visual: define RAYLIB_HOME (p. ej. /workspace/raylib-src-6)"; exit 1; }
+	$(CC) $(CFLAGS) -Isrc -I$(RAYLIB_HOME)/src \
+		demo/demo_ginput_visual.c src/ginput_core.c \
+		-o $@ $(LDLIBS) -L$(RAYLIB_HOME)/src -lraylib \
+		$(if $(X11ROOT),-L$(X11ROOT)/usr/lib/x86_64-linux-gnu,) $(RL_LDFLAGS) -lm
+
+visual: $(BUILD)/demo_ginput_visual
+	@if [ -n "$(X11ROOT)" ]; then LD_LIBRARY_PATH="$(X11ROOT)/usr/lib/x86_64-linux-gnu:$${LD_LIBRARY_PATH}" DISPLAY=$(if $(DISPLAY),$(DISPLAY),:99) $(BUILD)/demo_ginput_visual --auto; else DISPLAY=$(if $(DISPLAY),$(DISPLAY),:99) $(BUILD)/demo_ginput_visual --auto; fi
