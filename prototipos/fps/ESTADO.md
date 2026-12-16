@@ -1217,3 +1217,17 @@ La racha vive en la capa demo (ult_baja_t/ronda_t).
 ASan/UBSan limpio. Verificación por captura (racha forzada por DBG
 temporal, quitado antes del commit): 1194 píxeles dorados del aviso
 (240,200,80) en y≈125 con racha=2 activa.
+
+## 2026-12-16 — B-F97 v0.1.0 (silencio con M)
+
+**Qué:** M alterna el audio completo (snd_play pasa a no-op con el
+flag) y el HUD muestra "SILENCIO (M)" arriba a la izquierda mientras
+dura.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación (andamiaje temporal quitado antes
+del commit): con el flag forzado, DBG f20 mute=1 y 438 píxeles de
+gris claro (0xbbbfc2) aparecen en la esquina superior izquierda solo
+en la captura silenciada (f310, ayuda de controles ya expirada).
+Nota: el HUD 2D dibuja en Y directa de imagen (sin flip), a diferencia
+del resto de quads 2D.

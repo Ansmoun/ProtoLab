@@ -347,7 +347,8 @@ static void snd_init(void) {
     g_audio_ok = true;
 }
 
-static void snd_play(Sound s) { if (g_audio_ok) PlaySound(s); }
+static bool g_mute = false;   /* B-F97: silencio con M */
+static void snd_play(Sound s) { if (g_audio_ok && !g_mute) PlaySound(s); }
 
 /* B-F56: estado de ronda a cero (carga inicial y reinicio con ESPACIO) */
 static void ronda_reset(void) {
@@ -481,6 +482,8 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         memset(&j->input, 0, sizeof j->input);
         return;
     }
+    /* B-F97: M alterna el silencio */
+    if (IsKeyPressed(KEY_M)) g_mute = !g_mute;
     j->input.move_x = (GI_Down("derecha") ? 1.0f : 0.0f) -
                       (GI_Down("izquierda") ? 1.0f : 0.0f);
     j->input.move_z = (GI_Down("adelante") ? 1.0f : 0.0f) -
@@ -1458,6 +1461,9 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     if (j->ronda_perdida)
         hud_text("HAS CAIDO", ww / 2 - 80, wh / 2 - 90, 34,
                  (Color){ 230, 70, 60, 255 });
+    /* B-F97: indicador de silencio */
+    if (g_mute)
+        hud_text("SILENCIO (M)", 16, 16, 16, (Color){ 200, 200, 200, 220 });
     /* B-F96: aviso de racha de bajas */
     if (j->racha >= 2 && j->ronda_t - j->ult_baja_t < 1.5f) {
         const char *msg = j->racha == 2 ? "DOBLE BAJA"
