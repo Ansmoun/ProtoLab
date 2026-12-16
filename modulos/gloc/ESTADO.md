@@ -56,3 +56,15 @@ desde archivo por parte del host/hotloader.
   - Lección: la recarga en caliente de un idioma borra TODAS sus claves
     (values fuera, ids intactos) — un test que recarga con un set parcial
     pierde las claves anteriores (fallback se come la diferencia).
+- S6 (M2-4, BRAVO, jornada 3): gloc × gmotor — cambio de idioma EN VIVO.
+  - `demo/demo_gloc_gmotor.c`: composición SOLO por APIs públicas; bucle
+    gmotor determinista (dt 1/60 del host, 120 frames), HUD por frame con
+    GLC_FormatById; frame 60 SetLanguage dentro del update (el f060 ya
+    renderiza inglés), frame 90 recarga de la tabla "en" (el f090 ya
+    sirve texto editado por el MISMO id).
+  - Demo-oráculo 18/18 (spanish→inglés→editado, stats 120/119/120 por el
+    primer dt anulado, ids estables, tabla íntegra tras recarga, gemelos
+    memcmp), ASAN+UBSAN limpio; Makefile con target demo_gloc_gmotor+asan.
+  - Hallazgo: el primer dt anulado de gmotor resta un update → el último
+    frame renderizado es f119; un check que apuntaba a f120 leía un hueco
+    vacío (bug del guion, no del módulo ni del motor).

@@ -43,3 +43,23 @@ make test      # oráculo: 73 checks
 make demo      # 7 fases; sale 0 solo si TODO pasó
 make asan      # oráculo bajo ASAN+UBSAN
 ```
+
+## gloc × gmotor (S6) — cambio de idioma en vivo
+
+`demo/demo_gloc_gmotor.c`: un bucle gmotor determinista (dt del host,
+120 frames) cuyo HUD se compone CADA frame con `GLC_FormatById` (ids
+internados antes del vuelo). A mitad de partida:
+
+- frame 60: `GLC_SetLanguage(loc, "en")` DENTRO del update — el frame
+  siguiente ya renderiza en inglés, sin re-internar ni invalidar nada;
+- frame 90: `GLC_LoadLanguage(loc, "en", tabla_editada)` — recarga en
+  caliente y el mismo id sirve el texto editado.
+
+Expectativas del demo (18 checks): español hasta f059, inglés desde
+f060, tabla editada desde f090, stats del motor (120 ticks, 119 updates
+por el primer dt anulado, 120 draws), manifiesto completo servible tras
+la recarga y mundos gemelos byte a byte (memcmp). ASAN+UBSAN limpio.
+
+```sh
+make demo_gloc_gmotor
+```

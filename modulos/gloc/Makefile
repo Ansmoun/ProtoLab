@@ -6,7 +6,7 @@ LDLIBS    =
 
 BUILD = build
 
-all: $(BUILD)/test_gloc $(BUILD)/demo_gloc
+all: $(BUILD)/test_gloc $(BUILD)/demo_gloc $(BUILD)/demo_gloc_gmotor
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -17,17 +17,29 @@ $(BUILD)/test_gloc: tests/test_gloc.c src/gloc_core.c src/gloc.h | $(BUILD)
 $(BUILD)/demo_gloc: demo/demo_gloc.c src/gloc_core.c src/gloc.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gloc_core.c -o $@ $(LDLIBS)
 
+# S6: gloc × gmotor — cambio de idioma en vivo dentro del bucle.
+GM_SRC = ../gmotor/src
+$(BUILD)/demo_gloc_gmotor: demo/demo_gloc_gmotor.c src/gloc_core.c src/gloc.h \
+		$(GM_SRC)/gmotor_core.c $(GM_SRC)/gmotor.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -I$(GM_SRC) $< src/gloc_core.c \
+		$(GM_SRC)/gmotor_core.c -o $@ $(LDLIBS)
+
 # Oráculo: nada entra a main sin esta suite en verde.
 test: $(BUILD)/test_gloc
 	$(BUILD)/test_gloc
 
-demo: $(BUILD)/demo_gloc
+demo: $(BUILD)/demo_gloc $(BUILD)/demo_gloc_gmotor
 	$(BUILD)/demo_gloc
+	$(BUILD)/demo_gloc_gmotor
 
 asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gloc.c src/gloc_core.c -o $(BUILD)/test_gloc_asan $(LDLIBS)
 	$(BUILD)/test_gloc_asan
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gmotor/src \
+		demo/demo_gloc_gmotor.c src/gloc_core.c $(GM_SRC)/gmotor_core.c \
+		-o $(BUILD)/demo_gloc_gmotor_asan $(LDLIBS)
+	$(BUILD)/demo_gloc_gmotor_asan
 
 clean:
 	rm -rf $(BUILD)
