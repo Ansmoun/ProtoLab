@@ -306,3 +306,19 @@ estilo CS 1.6 y al debug de posición, y `DrawFPS` reposicionado.
 warnings. Verificación visual por captura FPS_SHOT f120: vida/HP/ARMOR y
 munición/nombre de arma en las bandas y719-778 (abajo), KILLS en y18-31
 (arriba), y las bandas espejo superiores vacías.
+
+## 2026-12-16 — B-F13 v0.1.0 (patrones de retroceso estilo CS)
+
+**Qué:** patrones de spray por arma ampliados a estilo CS 1.6: el rifle
+pasa de 6 a 12 pasos (subida sostenida los 6 primeros con pitch
+0.010→0.020 rad, luego sway horizontal en 7 invertida con yaw
+±0.014..0.018), la SMG de 4 a 8 (misma forma, magnitud menor) y el LMG de
+6 a 10 (subida creciente hasta 0.024 rad con sway ±0.014..0.016). Se
+amplía `FPS_MAX_PATRON` de 8 a 16. El comportamiento de recuperación y
+reset de paso (al soltar el disparo o cambiar de arma) no cambia.
+
+**Oráculo:** 80 checks VERDE (4 nuevos: patrón del rifle de 12 pasos con
+subida sostenida, sway con cambios de signo tras la subida, y patrón largo
+y creciente del LMG) + golden espejo byte a byte intacto (491 bytes: la
+traza mide posición del jugador, no afectada por el patrón) + ASan/UBSan
+limpio + 0 warnings. Smoke de captura FPS_SHOT OK.

@@ -241,6 +241,21 @@ int main(int argc, char **argv) {
     for (int i = 0; i < 120; i++) fps_combat_update(&cb, &p, &mc, &rango, NULL, &ci, 1.0f / 60.0f);
     CHECK(cb.armas[FPS_W_RIFLE].rec_pitch < 0.01f, "la vista recupera el retroceso");
 
+    /* 20b. patrón del rifle estilo CS: subida sostenida y luego sway */
+    const FpsWeaponDef *dr = fps_weapon_def(FPS_W_RIFLE);
+    CHECK(dr->patron_n == 12, "el rifle tiene patrón largo (12 pasos)");
+    int subida = 1;
+    for (int i = 1; i < 6; i++)
+        if (dr->patron[i][0] <= dr->patron[i - 1][0]) subida = 0;
+    CHECK(subida, "el rifle asciende sostenido los 6 primeros pasos");
+    int cambios_signo = 0;
+    for (int i = 7; i < 12; i++)
+        if ((dr->patron[i][1] > 0) != (dr->patron[i - 1][1] > 0)) cambios_signo++;
+    CHECK(cambios_signo >= 2, "el rifle swayea a izquierda/derecha tras la subida");
+    const FpsWeaponDef *dl = fps_weapon_def(FPS_W_LMG);
+    CHECK(dl->patron_n == 10 && dl->patron[9][0] > dl->patron[0][0],
+          "el LMG tiene patrón largo y sube más al final");
+
     /* 21. spread: mover agranda el cono */
     fps_player_init(&p, 0, 0);
     fps_weapons_init(&cb);

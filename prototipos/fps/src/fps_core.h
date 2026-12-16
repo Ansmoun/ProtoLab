@@ -97,7 +97,7 @@ typedef enum {
     FPS_W_ESCOPETA, FPS_W_LMG, FPS_W_CUCHILLO, FPS_W_COUNT
 } FpsWeaponId;
 
-#define FPS_MAX_PATRON 8
+#define FPS_MAX_PATRON 16
 
 typedef struct FpsWeaponDef {
     const char *nombre;

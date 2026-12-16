@@ -46,7 +46,7 @@ ratón mirar, ESC salir. 6 saca la escopeta, 7 el LMG (B-F7). Q/E bordean
 - `demo_fps.c` — capa raylib: dibuja el mapa, aplica la pose interpolada por
   alpha al Camera3D, bombea ginput y manda el loop reemplazable de gmotor
   (WindowShouldClose + GM_Tick/GM_Draw a mano, demo de G2).
-- `tests/` — oráculo: 76 checks deterministas + golden espejo.
+- `tests/` — oráculo: 80 checks deterministas + golden espejo.
 
 ## Huecos del motor detectados (pedidos enviados por buzón)
 
