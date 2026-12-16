@@ -685,6 +685,10 @@ static bool fp_bot_shoot(FP_Sim* s, FP_Bot* b, int tgt, float dist) {
     FP_Bot* victim = &s->bots[tgt - 1];
     victim->hp -= (int)dmg;
     victim->hurtLeft = 2.0f; /* recién herido: puede buscar cover */
+    if (victim->state == FP_PATRULLA || victim->state == FP_REPOS) {
+        fp_enter_buscar(s, victim, b->pos, false);
+    }
+    victim->lastSeen = b->pos;
     if (victim->hp <= 0) {
         victim->alive = false;
         victim->respawnLeft = 3.0f;
@@ -1012,6 +1016,11 @@ static void fp_player_shoot(FP_Sim* s) {
     FP_Bot* b = &s->bots[best];
     b->hp -= (int)g->dmg;
     b->hurtLeft = 2.0f; /* recién herido: puede buscar cover */
+    if (b->state == FP_PATRULLA || b->state == FP_REPOS) {
+        /* traza del impacto: registra de dónde vino el daño */
+        fp_enter_buscar(s, b, s->playerPos, false);
+    }
+    b->lastSeen = s->playerPos;
     if (b->hp <= 0) {
         b->alive = false;
         b->respawnLeft = 3.0f;

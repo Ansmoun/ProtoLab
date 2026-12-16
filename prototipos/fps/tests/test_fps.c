@@ -839,6 +839,29 @@ static void test_capacidad(void) {
     CHECK(h[0] == h[1]);
 }
 
+static void test_reaccion_dano(void) {
+    /* traza del impacto: bot ciego herido por detrás registra de dónde
+       vino el daño (lastSeen = posición del tirador) y va a investigar */
+    FP_Sim s;
+    FP_SimSetup(&s, 1920u, FP_MODE_DM, 0);
+    FP_SimMap(&s, 1);
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    cfg.seeRange = 0.0f; /* ciego: solo oye */
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 19, 12), &cfg, 100, 1);
+    s.bots[0].yaw = 0.0f; /* mira away */
+    s.playerPos = FP_MapCellCenter(&s.map, 4, 12);
+    s.playerYaw = 0.0f;   /* mira al bot por el corredor mid */
+    FP_Input in = {0};
+    in.fire = true;
+    for (int t = 0; t < 60 * 2; t++)
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+    CHECK(s.bots[0].hp < 100); /* recibió daño */
+    CHECK(FP_SimBotState(&s, 0) != FP_PATRULLA); /* investiga */
+    CHECK(fabsf(s.bots[0].lastSeen.x - s.playerPos.x) < 8.0f
+          && fabsf(s.bots[0].lastSeen.y - s.playerPos.y) < 8.0f);
+}
+
 static void test_marcador(void) {
     /* el summary refleja exactamente el estado al terminar */
     FP_Sim s;
@@ -925,6 +948,7 @@ int main(void) {
     test_silencio();
     test_bots_solo();
     test_personalidades_divergen();
+    test_reaccion_dano();
     test_capacidad();
     test_conectividad();
     test_invariantes();
