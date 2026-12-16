@@ -301,6 +301,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         const char *ae = getenv("FPS_ARMA");
         if (ae && ae[0] == 'e') arma = FPS_W_ESCOPETA;
         if (ae && ae[0] == 'l') arma = FPS_W_LMG;
+        if (ae && ae[0] == 's') arma = FPS_W_SNIPER;
         if (g_frame == 5) { j->input.cambiar_arma = true; j->input.quiero_arma = arma; }
         if (getenv("FPS_MOVE")) j->input.move_z = 1.0f;
         j->input.fire = (g_frame > 30);
@@ -308,7 +309,11 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     } else {
         j->input.fire = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
     }
-    j->input.ads = IsMouseButtonDown(MOUSE_BUTTON_RIGHT);
+    j->input.ads = IsMouseButtonDown(MOUSE_BUTTON_RIGHT) || getenv("FPS_ADS") != NULL;
+    if (j->combat.actual == FPS_W_SNIPER && j->combat.ads_progress > 0.5f) {
+        j->input.mdx = (int)(j->input.mdx * 0.25f);
+        j->input.mdy = (int)(j->input.mdy * 0.25f);
+    }
     j->input.reload = IsKeyPressed(KEY_R);
     j->input.granada = g_shot_mode ? (g_frame == 6) : IsKeyPressed(KEY_G);
     if (IsKeyPressed(KEY_ONE))   { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_PISTOLA; }
@@ -395,6 +400,11 @@ static void fps_update(GMotor *m, double dt, void *ud) {
  * este helper recibe la Y de pantalla deseada y pre-flippea. */
 static void hud_text(const char *t, int x, int y, int size, Color c) {
     DrawText(t, x, GetScreenHeight() - y - size, size, c);
+}
+
+/* Igual que hud_text: recibe Y de pantalla y pre-flippea el quad. */
+static void hud_rect(int x, int y, int w, int h, Color c) {
+    DrawRectangle(x, GetScreenHeight() - y - h, w, h, c);
 }
 
 static void fps_render(GMotor *m, double alpha, void *ud) {
@@ -485,7 +495,11 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     }
     EndMode3D();
 
+    /* mira telescópica (B-F14): en sniper con ADS pleno el arma se oculta */
+    bool scoped = j->combat.actual == FPS_W_SNIPER && ads_p > 0.95f;
+
     /* viewmodel low-poly por arma (anclado a la cámara, pase 3D propio) */
+    if (!scoped) {
     BeginMode3D(cam);
     {
         const FpsWeaponDef *d = fps_weapon_def(j->combat.actual);
@@ -543,6 +557,23 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         }
     }
     EndMode3D();
+    }
+
+    /* mira telescópica (B-F14): overlay negro con aro y retícula en cruz */
+    if (scoped) {
+        int sw = GetScreenWidth(), sh = GetScreenHeight();
+        int cx = sw / 2, cy = sh / 2;
+        int r = (int)(sh * 0.32f);
+        Color negro = { 8, 10, 8, 255 };
+        hud_rect(0, 0, sw, cy - r, negro);
+        hud_rect(0, cy + r, sw, sh - (cy + r), negro);
+        hud_rect(0, cy - r, cx - r, 2 * r, negro);
+        hud_rect(cx + r, cy - r, sw - (cx + r), 2 * r, negro);
+        DrawLineEx((Vector2){ (float)(cx - r), (float)cy },
+                   (Vector2){ (float)(cx + r), (float)cy }, 1, negro);
+        DrawLineEx((Vector2){ (float)cx, (float)(cy - r) },
+                   (Vector2){ (float)cx, (float)(cy + r) }, 1, negro);
+    }
 
     /* ---- HUD estilo CS 1.6 (B-F4) ---- */
     Color hud = (Color){ 200, 220, 210, 255 };
@@ -553,10 +584,12 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     float len = 7.0f;
     Vector2 c = { ww / 2.0f, wh / 2.0f };
     Color ch = (Color){ 60, 230, 90, 255 };
-    DrawLineEx((Vector2){ c.x - gap - len, c.y }, (Vector2){ c.x - gap, c.y }, 2, ch);
-    DrawLineEx((Vector2){ c.x + gap, c.y }, (Vector2){ c.x + gap + len, c.y }, 2, ch);
-    DrawLineEx((Vector2){ c.x, c.y - gap - len }, (Vector2){ c.x, c.y - gap }, 2, ch);
-    DrawLineEx((Vector2){ c.x, c.y + gap }, (Vector2){ c.x, c.y + gap + len }, 2, ch);
+    if (!scoped) {
+        DrawLineEx((Vector2){ c.x - gap - len, c.y }, (Vector2){ c.x - gap, c.y }, 2, ch);
+        DrawLineEx((Vector2){ c.x + gap, c.y }, (Vector2){ c.x + gap + len, c.y }, 2, ch);
+        DrawLineEx((Vector2){ c.x, c.y - gap - len }, (Vector2){ c.x, c.y - gap }, 2, ch);
+        DrawLineEx((Vector2){ c.x, c.y + gap }, (Vector2){ c.x, c.y + gap + len }, 2, ch);
+    }
     /* hitmarker (B-F12): X sobre la cruz, roja si el golpe mato */
     /* OJO RLSW: los quads 2D de esta zona se rasterizan con Y invertida
      * (y' = wh - y, hueco del backend software ya pedido por buzon), por eso

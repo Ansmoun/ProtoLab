@@ -322,3 +322,20 @@ subida sostenida, sway con cambios de signo tras la subida, y patrón largo
 y creciente del LMG) + golden espejo byte a byte intacto (491 bytes: la
 traza mide posición del jugador, no afectada por el patrón) + ASan/UBSan
 limpio + 0 warnings. Smoke de captura FPS_SHOT OK.
+
+## 2026-12-16 — B-F14 v0.1.0 (mira telescópica del sniper)
+
+**Qué:** capa demo: con el sniper en ADS pleno (ads_progress > 0.95) se
+oculta el viewmodel y la cruz, y se dibuja un overlay negro con aro
+circular abierto (r = 0.32·h) y retícula de líneas finas en cruz, usando
+`hud_rect()` (pre-flip RLSW). Sensibilidad del ratón reducida a 25% con
+el sniper apuntado > 50% de transición. El script de captura gana
+`FPS_ARMA=sniper` y `FPS_ADS=1`.
+
+**Oráculo:** 80 checks VERDE (capa demo, núcleo intacto) + golden
+intacto + ASan/UBSan limpio + 0 warnings. Verificación visual por
+captura FPS_SHOT f200: con ADS los bordes y bandas superiores/inferiores
+negros (8,10,8), interior del aro con mundo visible y retícula negra en
+cruz; sin ADS la pantalla íntegra sin overlay. Durante el desarrollo el
+EndMode3D quedó fuera del if del viewmodel y RLSW segfaulteó (Begin sin
+End al apuntar) — corregido y documentado como trampa.
