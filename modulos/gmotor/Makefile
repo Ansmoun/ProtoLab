@@ -51,7 +51,7 @@ golden: $(BUILD)/test_gmotor $(BUILD)/demo_gmotor
 	@$(BUILD)/demo_gmotor --nogame | tail -1 > tests/golden/gmotor_nogame.golden
 	@echo "golden nogame regenerado"
 
-asan:
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gmotor.c src/gmotor_core.c -o $(BUILD)/test_gmotor_asan
 	$(BUILD)/test_gmotor_asan

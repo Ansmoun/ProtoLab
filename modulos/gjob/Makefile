@@ -24,7 +24,7 @@ test: $(BUILD)/test_gjob
 demo: $(BUILD)/demo_gjob
 	$(BUILD)/demo_gjob
 
-asan:
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gjob.c src/gjob_core.c -o $(BUILD)/test_gjob_asan $(LDLIBS)
 	$(BUILD)/test_gjob_asan

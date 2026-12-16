@@ -34,7 +34,7 @@ golden: $(BUILD)/gen_golden_gtld
 	cmp tests/golden/gtld1_v1.bin $(BUILD)/gtld1.bin
 	@echo "GOLDEN: gtld1 = gtld1_v1 (byte a byte)"
 
-asan:
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gtiles.c src/gtiles_core.c -o $(BUILD)/test_gtiles_asan $(LDLIBS)
 	$(BUILD)/test_gtiles_asan

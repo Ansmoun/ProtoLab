@@ -41,7 +41,7 @@ golden: $(BUILD)/test_gmem
 		src/gmem_core.c -o $(BUILD)/test_gen
 	$(BUILD)/test_gen
 
-asan:
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gmem.c src/gmem_core.c -o $(BUILD)/test_gmem_asan
 	$(BUILD)/test_gmem_asan

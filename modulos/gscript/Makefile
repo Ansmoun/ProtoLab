@@ -47,7 +47,7 @@ demo: build/demo_gscript_hotfix
 run: all
 	./build/demo_lua
 
-asan: build/libluajit.a
+asan: build/libluajit.a | build
 	$(CC) -O1 -g -std=c99 -Wall -Wextra -fsanitize=address,undefined $(INC) \
 		tests/test_gscript.c src/gscript_core.c build/libluajit.a -o build/test_gscript_asan $(LDLIBS)
 	build/test_gscript_asan

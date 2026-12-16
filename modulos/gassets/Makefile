@@ -36,7 +36,7 @@ demo: $(BUILD)/demo_gassets $(BUILD)/demo_gpk_bridge
 	$(BUILD)/demo_gassets
 	$(BUILD)/demo_gpk_bridge
 
-asan:
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gassets.c src/gassets_core.c -o $(BUILD)/test_gassets_asan $(LDLIBS)
 	$(BUILD)/test_gassets_asan

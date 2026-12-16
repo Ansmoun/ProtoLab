@@ -79,7 +79,7 @@ demo: build $(RLT_OBJ) build/demo
 shot: demo
 	./build/demo --shot /tmp/texturas_shot.png --frames 240
 
-$(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h
+$(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h | build
 	$(CC) $(CFLAGS) -c ../telemetry/src/rlt_core.c -I$(RLT_INC) -o $@
 
 build/demo: src/rltx_core.c src/rltx.h src/rltx_raylib.h demo/demo.c $(RLT_OBJ)

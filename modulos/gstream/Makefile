@@ -26,7 +26,7 @@ test: $(BUILD)/test_gstream
 demo: $(BUILD)/demo_gstream
 	$(BUILD)/demo_gstream
 
-asan:
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gstream.c src/gstream_core.c -o $(BUILD)/test_gstream_asan $(LDLIBS)
 	$(BUILD)/test_gstream_asan

@@ -61,7 +61,7 @@ RLT_OBJ = build/rlt_core_cam.o
 demo: build $(RLT_OBJ) build/demo
 	@echo "demo construida: ./build/demo (requiere display)"
 
-$(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h
+$(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h | build
 	$(CC) $(CFLAGS) -c ../telemetry/src/rlt_core.c -I$(RLT_INC) -o $@
 
 build/demo: src/rlc_core.c src/rlc.h src/rlc_raylib.h demo/demo.c $(RLT_OBJ)

@@ -69,7 +69,7 @@ $(BUILD)/test_gpb_nomalloc: tests/test_gpb_nomalloc.c src/gphys_box2d.c \
 		tests/test_gpb_nomalloc.c src/gphys_box2d.c ../gworld/src/gworld_core.c \
 		$(B2LIB) -o $@ $(LDLIBS) -Wl,--wrap=malloc,--wrap=free
 
-asan:
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gphys.c src/gphys_core.c -o $(BUILD)/test_gphys_asan $(LDLIBS)
 	$(BUILD)/test_gphys_asan
