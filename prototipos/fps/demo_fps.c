@@ -43,7 +43,8 @@ static Model g_ak_w;          /* mallas de trabajo: vértices en espacio-mundo *
 static bool  g_model_ok = false;
 static bool  g_audio_ok = false;
 static Sound g_snd_disparo, g_snd_recarga, g_snd_explosion, g_snd_paso,
-             g_snd_hit, g_snd_cambio, g_snd_rebote, g_snd_salto;
+             g_snd_hit, g_snd_cambio, g_snd_rebote, g_snd_salto,
+             g_snd_melee;
 
 typedef struct {
     FpsMap   map;
@@ -169,6 +170,13 @@ static Wave snd_wave(int ms, int tipo) {
             out = (e1 + e2) * v * 0.4f;
         } else if (tipo == 4) {   /* tick de hit: seno agudo muy corto */
             out = sinf(6.2831853f * 1150.0f * t) * expf(-t * 140.0f) * 0.5f;
+        } else if (tipo == 8) {   /* cuchillo: silbido + impacto corto */
+            float silbido = v * sinf(6.2831853f * (900.0f + 2500.0f * t) * t)
+                            * expf(-t * 35.0f) * 0.25f;
+            float thock = sinf(6.2831853f * 140.0f * t)
+                          * expf(-fmaxf(t - 0.045f, 0.0f) * 80.0f)
+                          * (t >= 0.045f ? 0.9f : 0.0f);
+            out = silbido + thock;
         } else if (tipo == 7) {   /* aterrizaje: golpe sordo doble */
             out = sinf(6.2831853f * 110.0f * t) * expf(-t * 45.0f) * 1.1f
                 + sinf(6.2831853f * 85.0f * t) * expf(-fmaxf(t - 0.04f, 0.0f) * 60.0f)
@@ -216,6 +224,7 @@ static void snd_init(void) {
     Wave wc = snd_wave(110, 5);
     Wave wb = snd_wave(60, 6);
     Wave ws = snd_wave(80, 7);
+    Wave wm = snd_wave(90, 8);
     g_snd_disparo = LoadSoundFromWave(wd);
     g_snd_recarga = LoadSoundFromWave(wr);
     g_snd_explosion = LoadSoundFromWave(we);
@@ -224,6 +233,7 @@ static void snd_init(void) {
     g_snd_cambio = LoadSoundFromWave(wc);
     g_snd_rebote = LoadSoundFromWave(wb);
     g_snd_salto = LoadSoundFromWave(ws);
+    g_snd_melee = LoadSoundFromWave(wm);
     UnloadWave(wd); UnloadWave(wr); UnloadWave(we); UnloadWave(wp);
     UnloadWave(wh);
     g_audio_ok = true;
@@ -355,6 +365,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         if (ae && ae[0] == 'e') arma = FPS_W_ESCOPETA;
         if (ae && ae[0] == 'l') arma = FPS_W_LMG;
         if (ae && ae[0] == 's') arma = FPS_W_SNIPER;
+        if (ae && ae[0] == 'c') arma = FPS_W_CUCHILLO;
         if (g_frame == 5) { j->input.cambiar_arma = true; j->input.quiero_arma = arma; }
         if (getenv("FPS_MOVE")) j->input.move_z = 1.0f;
         j->input.fire = (g_frame > 30);
@@ -443,7 +454,17 @@ static void fps_update(GMotor *m, double dt, void *ud) {
                 fps_bots_alerta(&j->rango, i);
         }
     }
-    if (ev.golpe) { snd_play(g_snd_disparo); j->vm_kick = 1.0f; j->cam_kick = 1.0f; }
+    if (ev.golpe) {
+        /* B-F35: el cuchillo suena distinto que las armas de fuego */
+        if (fps_weapon_def(j->combat.actual)->melee) {
+            SetSoundVolume(g_snd_melee, 0.9f);
+            snd_play(g_snd_melee);
+            SetSoundVolume(g_snd_melee, 1.0f);
+        } else {
+            snd_play(g_snd_disparo);
+        }
+        j->vm_kick = 1.0f; j->cam_kick = 1.0f;
+    }
     if (j->vm_kick > 0.0f) {
         j->vm_kick -= (float)dt * 8.0f;
         if (j->vm_kick < 0.0f) j->vm_kick = 0.0f;
@@ -947,7 +968,7 @@ int main(void) {
 
     if (g_audio_ok) {
         UnloadSound(g_snd_paso); UnloadSound(g_snd_hit); UnloadSound(g_snd_cambio);
-        UnloadSound(g_snd_rebote); UnloadSound(g_snd_salto);
+        UnloadSound(g_snd_rebote); UnloadSound(g_snd_salto); UnloadSound(g_snd_melee);
     UnloadSound(g_snd_disparo); UnloadSound(g_snd_recarga);
         UnloadSound(g_snd_explosion);
         CloseAudioDevice();

@@ -566,3 +566,13 @@ recarga en curso) reproduce el clac de cambio con pitch 1.4 y volumen 0.5.
 0 warnings. Verificación por DBG temporal (quitado antes del commit): con
 `municion` forzada a 0 en el edge de fire del modo shot, el click dispara
 en f32.
+
+## 2026-12-16 — B-F35 v0.1.0 (sonido propio del cuchillo)
+
+**Qué:** synth tipo 8 (silbido de swing con barrido 900→3400 Hz + thock
+grave a t=45 ms, 90 ms); `ev.golpe` con arma melee reproduce el cuchillo en
+vez del disparo. FPS_ARMA gana `c` (cuchillo) para capturas deterministas.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit): con
+FPS_ARMA=cuchillo, f32 → melee=1 y rama del cuchillo disparada.
