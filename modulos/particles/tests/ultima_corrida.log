@@ -1,0 +1,28 @@
+# ultima_corrida.log — particles (CHARLIE, 2026-12-16 23:47 UTC)
+# comando: make test ghost r6 asan_manual demo_glshot
+
+## Oráculo headless (make test)
+== 7 PASS / 0 FAIL ==
+== rlpt afectores (v0.3): atractor como dato ==
+checks=15 fallos=0
+ORACULO_OK
+
+## Ghost compile-out (make ghost)
+ghost OK: modulo compila fuera con -DRLPT_DISABLED
+
+## Demo 10k determinista (make r6)
+vivas=10219 coste/Tick: min=0.1519 ms  mediana=1.0226 ms  p99=1.9426 ms  max=3.8529 ms
+p99/mediana = 1.90  (max/mediana = 3.77, ruido del sandbox compartido)
+vivas deterministas ×2: 10219 == 10219 (memcmp)
+DEMO_OK
+
+## ASan+UBSan
+92/92 checks en verde
+checks=15 fallos=0
+ORACULO_OK
+
+## Demo visual raylib 6 real + oráculo de píxeles
+captura: demo/captura_final.png
+exit_demo=0
+pixeles: 960x540 muestreo=57600 negro=0.0000 colores=190 fondo=48948 suelo=4151 yunque=562 brillantes=1293
+PIXEL_ORACLE_OK: escena de la fragua visible, particulas vivas

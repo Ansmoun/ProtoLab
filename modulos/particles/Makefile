@@ -5,7 +5,7 @@
 CC      ?= cc
 CFLAGS  ?= -std=c99 -Wall -Wextra -O2
 
-.PHONY: all test ghost demo shot clean
+.PHONY: all test ghost demo shot glshot clean
 
 all: test ghost
 
@@ -62,6 +62,13 @@ demo: build $(RLT_OBJ) build/demo
 
 shot: demo
 	./build/demo --shot /tmp/particles_shot.png --frames 240
+
+# captura commiteada + oráculo de pixeles (protocolo de madurez autónoma)
+X11ROOT ?= /workspace/x11root
+glshot: demo
+	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu:$${LD_LIBRARY_PATH} \
+	  ./build/demo --shot demo/captura_final.png --frames 300
+	python3 tests/pixel_oracle.py demo/captura_final.png
 
 $(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h | build
 	$(CC) $(CFLAGS) -c ../telemetry/src/rlt_core.c -I$(RLT_INC) -o $@

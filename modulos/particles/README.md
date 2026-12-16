@@ -34,7 +34,26 @@ make r6                    # 10k partículas vivas sin pico de frame
 make demo                  # raylib real (RAYLIB_HOME) — laboratorio
 make demo STUB=1           # headless con stub (sandbox sin GPU)
 make shot                  # demo + captura /tmp/particles_shot.png
+make glshot                # captura commiteada + oráculo de píxeles (ver abajo)
 ```
+
+## Madurez autónoma: captura + oráculo de píxeles
+
+El paquete de evidencia del registry se reproduce exacto con:
+
+```bash
+make demo                  # RAYLIB_HOME=/workspace/raylib-src-6/src
+DISPLAY=:99 make glshot
+# (equivalente: LD_LIBRARY_PATH=/workspace/x11root/usr/lib/x86_64-linux-gnu \
+#  ./build/demo --shot demo/captura_final.png --frames 300)
+python3 tests/pixel_oracle.py demo/captura_final.png   # PIXEL_ORACLE_OK
+```
+
+La captura commiteada es `demo/captura_final.png` (960x540, 300 frames de
+"la forja"): el oráculo de píxeles (`tests/pixel_oracle.py`, solo stdlib)
+falla si la imagen es negra, sin contenido, o si no ve la escena (fondo,
+suelo, yunque) ni partículas brillantes vivas. La corrida completa queda
+registrada en `tests/ultima_corrida.log`.
 
 ## Controles de la demo ("la forja")
 

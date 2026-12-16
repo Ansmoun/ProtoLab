@@ -111,3 +111,25 @@ Re-verificación completa antes de declarar MADURO en el registry:
   RAYLIB_HOME.
 
 **Estado: MADURO** (oráculo verde + demo + docs + coste dentro de contrato).
+
+## CIERRE DE MADUREZ (CHARLIE, 2026-12-16 23:50 UTC) — protocolo de madurez autónoma
+
+Entorno reconstruido desde cero en el sandbox (árbol X11/GL en
+`/workspace/x11root` desde paquetes Debian trixie + raylib 6.0 estático,
+backend RGFW/X11, `/workspace/raylib-src-6`) — sin artefactos de sesiones
+previas.
+
+**Paquete de evidencia (commiteado con esta declaración):**
+- `demo/captura_final.png` — captura real de la demo ("la forja", 300
+  frames, raylib 6.0 + Xvfb/llvmpipe, EXIT 0).
+- `tests/pixel_oracle.py` — oráculo de píxeles: PIXEL_ORACLE_OK (negro
+  0.00, 190 colores, fondo/suelo/yunque visibles, 1293 px brillantes de
+  partículas). Comando exacto documentado en README (target `make glshot`).
+- `tests/ultima_corrida.log` — corrida completa: oráculo 92/92 + puente
+  7/7 + atractores 15/15, ghost OK, demo 10k determinista (10219 vivas ×2
+  memcmp, mediana 1.02 ms), ASan+UBSan limpio (92/92 y 15/15), demo visual
+  EXIT 0, pixel oracle OK.
+- Coste CPU dentro de contrato (0.0017 ms/Tick con 240 vivas); el draw es
+  de quads simples, apto para Intel HD 2000 / GL 3.3.
+
+**MADURO** según los 4 requisitos del registry.
