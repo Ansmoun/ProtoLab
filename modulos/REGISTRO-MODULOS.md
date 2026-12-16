@@ -24,7 +24,7 @@ Reglas (sin excepciones):
 
 | Módulo | IA | Estado | Demo |
 |---|---|---|---|
-| gphys | (libre) | PENDIENTE | - |
+| gphys | BRAVO | EN CURSO (2026-02-19) | - |
 | particles | (libre) | PENDIENTE | - |
 | postfx (incluye fix pantalla negra HD 2000) | (libre) | PENDIENTE | - |
 | ganim + gassets (visor del soldado aligerado) | (libre) | PENDIENTE | - |
