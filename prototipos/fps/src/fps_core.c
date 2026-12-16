@@ -30,14 +30,15 @@ void fps_player_init(FpsPlayer *p, float x, float z) {
     p->height = FPS_STAND_HEIGHT;
     p->eye = FPS_STAND_EYE;
     p->grounded = true; p->crouching = false; p->sprinting = false;
-    p->px = p->x; p->py = p->y; p->pz = p->z; p->peye = p->eye;
+    p->lean = 0.0f;
+    p->px = p->x; p->py = p->y; p->pz = p->z; p->peye = p->eye; p->plean = 0.0f;
 }
 
 float fps_player_update(FpsPlayer *p, const FpsMap *map, const FpsInput *in,
                         FpsStats *st, float dt) {
     float dano = 0.0f;
     /* interpolación: guarda el estado previo */
-    p->px = p->x; p->py = p->y; p->pz = p->z; p->peye = p->eye;
+    p->px = p->x; p->py = p->y; p->pz = p->z; p->peye = p->eye; p->plean = p->lean;
 
     /* mirada: ratón (acumulado del frame) */
     p->yaw   -= in->mdx * FPS_MOUSE_SENS;
@@ -137,6 +138,12 @@ float fps_player_update(FpsPlayer *p, const FpsMap *map, const FpsInput *in,
     /* altura de ojos suavizada */
     float eye_target = p->crouching ? FPS_CROUCH_EYE : FPS_STAND_EYE;
     p->eye += (eye_target - p->eye) * (FPS_EYE_LERP * dt);
+
+    /* lean/bordeo (B-F8): inclinarse hacia -1/0/+1 a velocidad fija */
+    float lean_obj = in->lean > 0 ? 1.0f : (in->lean < 0 ? -1.0f : 0.0f);
+    float lean_paso = FPS_LEAN_VEL * dt;
+    if (p->lean < lean_obj) p->lean += (lean_obj - p->lean < lean_paso) ? lean_obj - p->lean : lean_paso;
+    else if (p->lean > lean_obj) p->lean -= (p->lean - lean_obj < lean_paso) ? p->lean - lean_obj : lean_paso;
     return dano;
 }
 
@@ -148,4 +155,8 @@ void fps_player_render_pose(const FpsPlayer *p, float alpha,
     *ez = p->pz + (p->z - p->pz) * alpha;
     *yaw = p->yaw;
     *pitch = p->pitch;
+}
+
+float fps_player_render_lean(const FpsPlayer *p, float alpha) {
+    return p->plean + (p->lean - p->plean) * alpha;
 }

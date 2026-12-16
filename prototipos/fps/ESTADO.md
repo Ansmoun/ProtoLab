@@ -166,3 +166,26 @@ tests: con `fire` mantenido el arma no automática nunca dispara.
 
 **Siguiente:** pulido/lean o bots con `modulos/ia` si COORD lo ordena; el
 pedido gphys-3D sigue abierto.
+
+## 2026-12-16 — B-F8 v0.1.0 (lean/bordeo: asomarse sin exponer el cuerpo)
+
+**Qué:** Q/E inclinan la cabeza sin mover el cuerpo (estilo CS). Núcleo:
+`FpsInput.lean` (-1/0/+1 mantenido) y `FpsPlayer.lean` (-1..1) que avanza a
+FPS_LEAN_VEL (5/s) hacia el objetivo y vuelve a 0 al soltar; interpolado para
+el render (`fps_player_render_lean`). El disparo nace de los ojos
+desplazados: origen = ojos + right(yaw) · FPS_LEAN_DIST (0.40 m) · lean, así
+que se puede disparar desde cover sin cruzar la línea central. Render: la
+cámara se coloca en los ojos desplazados y rueda FPS_LEAN_TILT (tan 10°) ·
+lean alrededor del eje de vista (up = right·tilt + up).
+
+**Oráculo:** 62 checks VERDE (nuevos: lean llega a plena inclinación, vuelve
+a cero al soltar, el interpolado sigue al núcleo, y el borde real — un muro
+fino tapa el blanco de frente, hp 100; inclinado a la derecha y pulsando,
+el disparo entra y baja hp) + golden espejo byte a byte intacto (491 bytes)
++ ASan/UBSan limpio + 0 warnings. Capturas FPS_SHOT con FPS_LEAN=d/i:
+86005 de 256000 píxeles muestreados cambian entre recto e inclinado (ojos +
+roll).
+
+**Nota:** el lean no colisiona la cabeza contra el mapa (solo mueve el
+origen de disparo); el caso "asomarse dentro de una pared" queda para el
+pulido o para gphys-3D.

@@ -33,6 +33,11 @@
 #define FPS_PLAYER_RADIUS 0.35f
 #define FPS_EYE_LERP      12.0f  /* suavizado de altura de ojos al agacharse */
 
+/* lean/bordeo (B-F8): desplazar la cabeza sin mover el cuerpo */
+#define FPS_LEAN_DIST     0.40f  /* desplazamiento lateral de los ojos */
+#define FPS_LEAN_VEL      5.0f   /* velocidad de inclinacion (0..1 por segundo) */
+#define FPS_LEAN_TILT     0.176f /* inclinacion de camara (tan 10 grados) */
+
 #define FPS_MAX_BOXES 256
 
 typedef struct FpsBox {
@@ -52,10 +57,12 @@ typedef struct FpsPlayer {
     float height;
     float eye;            /* altura de ojos suavizada */
     bool  grounded, crouching, sprinting;
+    float lean;           /* -1 (izquierda) .. 1 (derecha), B-F8 */
 
     /* estado del frame anterior para interpolación de render (alpha) */
     float px, py, pz;
     float peye;
+    float plean;
 } FpsPlayer;
 
 /* entrada del frame (la capa raylib la arma desde ginput) */
@@ -71,6 +78,8 @@ typedef struct FpsInput {
     int   quiero_arma;     /* FpsWeaponId cuando cambiar_arma */
     /* B-F6: granada */
     bool  granada;         /* pedir lanzamiento (edge) */
+    /* B-F8: lean/bordeo */
+    int   lean;            /* -1 izquierda, 0 nada, 1 derecha (mantenido) */
 } FpsInput;
 
 /* ---- B-F2: armas hitscan --------------------------------------------- */
@@ -211,6 +220,9 @@ float fps_player_update(FpsPlayer *p, const FpsMap *map, const FpsInput *in,
 void fps_player_render_pose(const FpsPlayer *p, float alpha,
                             float *ex, float *ey, float *ez,
                             float *yaw, float *pitch);
+
+/* lean interpolado para el render (alpha 0..1), -1..1 (B-F8) */
+float fps_player_render_lean(const FpsPlayer *p, float alpha);
 
 /* sensibilidad de ratón (rad por píxel) */
 #define FPS_MOUSE_SENS 0.0022f

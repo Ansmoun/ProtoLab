@@ -413,6 +413,48 @@ int main(int argc, char **argv) {
           "el LMG dispara en automático (cadencia 12.5/s)");
     CHECK(pe.pitch > 0.01f, "el patrón del LMG empuja la vista hacia arriba");
 
+    /* ---- B-F8: lean/bordeo ---- */
+    FpsPlayer pl;
+    FpsMap ml;
+    mapa_basico(&ml);
+    FpsInput il;
+    fps_player_init(&pl, 0, 0);
+    input_zero(&il); il.lean = 1;
+    for (int i = 0; i < 30; i++) fps_player_update(&pl, &ml, &il, NULL, 1.0f / 60.0f);
+    CHECK(pl.lean > 0.9f, "el lean llega a inclinacion plena a la derecha");
+    input_zero(&il);
+    for (int i = 0; i < 40; i++) fps_player_update(&pl, &ml, &il, NULL, 1.0f / 60.0f);
+    CHECK(pl.lean == 0.0f, "soltar la tecla devuelve el lean a cero");
+    float le = fps_player_render_lean(&pl, 1.0f);
+    CHECK(le == 0.0f, "el lean interpolado sigue al lean del nucleo");
+
+    /* bordear: un muro tapa el blanco de frente; inclinado, el disparo entra */
+    FpsCombat cm;
+    FpsRango rm;
+    FpsStats sm;
+    FpsPlayer pm;
+    fps_player_init(&pm, 0, 0);
+    fps_weapons_init(&cm);
+    fps_rango_init(&rm);
+    fps_stats_init(&sm);
+    rm.count = 1;
+    rm.targets[0] = (FpsTarget){ 0, 1.4f, -3, 0.5f, 1.4f, 0.5f, 100, true };
+    /* muro fino que cubre la linea de tiro central */
+    ml.boxes[ml.count++] = (FpsBox){ 0, 1.5f, -1.5f, 0.15f, 1.5f, 0.1f };
+    input_zero(&il); il.cambiar_arma = true; il.quiero_arma = FPS_W_PISTOLA;
+    fps_combat_update(&cm, &pm, &ml, &rm, &sm, &il, 1.0f / 60.0f);
+    input_zero(&il); il.fire = true;
+    for (int i = 0; i < 30; i++) fps_combat_update(&cm, &pm, &ml, &rm, &sm, &il, 1.0f / 60.0f);
+    CHECK(rm.targets[0].hp == 100, "sin lean el muro bloquea el disparo");
+    input_zero(&il); il.lean = 1;
+    for (int i = 0; i < 40; i++) {
+        il.fire = (i % 10 == 6);
+        fps_player_update(&pm, &ml, &il, NULL, 1.0f / 60.0f);
+        fps_combat_update(&cm, &pm, &ml, &rm, &sm, &il, 1.0f / 60.0f);
+    }
+    CHECK(rm.targets[0].hp < 100, "bordeando por la derecha el disparo entra");
+    ml.count--;
+
     /* ---- B-F6: granadas ---- */
     FpsGranadas gs;
     FpsPlayer gp;

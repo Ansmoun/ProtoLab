@@ -244,6 +244,12 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     if (IsKeyPressed(KEY_FIVE))  { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_CUCHILLO; }
     if (IsKeyPressed(KEY_SIX))   { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_ESCOPETA; }
     if (IsKeyPressed(KEY_SEVEN)) { j->input.cambiar_arma = true; j->input.quiero_arma = FPS_W_LMG; }
+    int lean_in = IsKeyDown(KEY_Q) ? -1 : (IsKeyDown(KEY_E) ? 1 : 0);
+    if (g_shot_mode) {
+        const char *le = getenv("FPS_LEAN");
+        if (le) lean_in = le[0] == 'i' ? -1 : 1;
+    }
+    j->input.lean = lean_in;
 
     fps_player_update(&j->player, &j->map, &j->input, &j->stats, (float)dt);
     FpsHitEvent ev = fps_combat_update(&j->combat, &j->player, &j->map,
@@ -276,6 +282,12 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     float ex, ey, ez, yaw, pitch;
     fps_player_render_pose(&j->player, (float)alpha, &ex, &ey, &ez, &yaw, &pitch);
 
+    /* lean/bordeo (B-F8): ojos desplazados y roll de camara */
+    float lean = fps_player_render_lean(&j->player, (float)alpha);
+    float rx = cosf(yaw), rz = -sinf(yaw);
+    ex += rx * FPS_LEAN_DIST * lean;
+    ez += rz * FPS_LEAN_DIST * lean;
+
     Camera3D cam = { 0 };
     cam.position = (Vector3){ ex, ey, ez };
     cam.target   = (Vector3){
@@ -283,7 +295,7 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         ey + sinf(pitch),
         ez - cosf(yaw) * cosf(pitch)
     };
-    cam.up = (Vector3){ 0, 1, 0 };
+    cam.up = (Vector3){ rx * FPS_LEAN_TILT * lean, 1.0f, rz * FPS_LEAN_TILT * lean };
     float ads_p = j->combat.ads_progress;
     const FpsWeaponDef *wdef = fps_weapon_def(j->combat.actual);
     cam.fovy = 75.0f + (wdef->ads_fov - 75.0f) * ads_p;

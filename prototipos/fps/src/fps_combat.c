@@ -120,8 +120,10 @@ static FpsHitEvent disparar(FpsCombat *c, FpsPlayer *p, const FpsMap *map,
     FpsWeapon *w = &c->armas[c->actual];
     FpsHitEvent ev = { false, false, { 0, 0, 0 }, { 0, 0, 0 }, -1, 0.0f };
 
-    /* origen: ojos */
-    float o[3] = { p->x, p->y + p->eye, p->z };
+    /* origen: ojos desplazados por lean (B-F8: disparar desde cover) */
+    float lean_x = cosf(p->yaw) * FPS_LEAN_DIST * p->lean;
+    float lean_z = -sinf(p->yaw) * FPS_LEAN_DIST * p->lean;
+    float o[3] = { p->x + lean_x, p->y + p->eye, p->z + lean_z };
     float fx, fy, fz;
     forward_vector(p, &fx, &fy, &fz);
 
