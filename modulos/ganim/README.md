@@ -138,8 +138,16 @@ triángulos. Cross-fade con 1/2/3, LOD de esqueleto con Q.
     ./build/demo_ganim_solidado --auto   # 7 fases + captura + EXIT
 
 - **Corre solo en el sandbox** (Xvfb + raylib software RLSW): 7/7 fases
-  EXIT 0; la captura `build/visor_soldado.png` queda verificada por
-  oráculo de píxeles (no pantalla negra, huesos visibles).
+  EXIT 0 (79 fps sin cap, renderer 100% software). Paquete de evidencia
+  committeado (protocolo de madurez): `demo/captura_final.png` +
+  `tests/pixel_oracle.py` (stdlib pura, lee la captura y falla si es
+  negra o no muestra el esqueleto) + `tests/ultima_corrida.log`
+  (oráculos + ASan + corrida del visor + PIXEL_ORACLE_OK).
+
+    # reproducir la captura committeada:
+    make visor RAYLIB_HOME=<raylib-src>     # corre --auto, deja build/visor_soldado.png
+    cp build/visor_soldado.png demo/captura_final.png
+    python3 tests/pixel_oracle.py demo/captura_final.png   # PIXEL_ORACLE_OK
 - **Presupuesto medido**: 76 fps sin cap en renderer 100% software
   (1280x720, ~2k tris); Tick de ganim 0.0002 ms; GL 3.3 con GPU sobra.
 - **Oráculo headless propio** (52 checks, en `make test`): generador del
