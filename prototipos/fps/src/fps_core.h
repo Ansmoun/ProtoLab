@@ -88,7 +88,9 @@ typedef enum FP_Diff {
 
 typedef enum FP_Mode {
     FP_MODE_DM = 0,   /* Deathmatch: todos contra todos */
-    FP_MODE_TDM = 1   /* Team Deathmatch: equipos A (jugador) vs B */
+    FP_MODE_TDM = 1,  /* Team Deathmatch: equipos A (jugador) vs B */
+    FP_MODE_ARMS = 2, /* Arms Race / Gun Game: arma nueva por baja */
+    FP_MODE_DEMO = 3  /* Demolición: bomba, plantar/desactivar por rondas */
 } FP_Mode;
 
 typedef enum FP_BotState {
@@ -139,6 +141,7 @@ typedef struct FP_Bot {
     int patrolCell;            /* celda de patrulla actual (índice) */
     bool shooting;             /* disparó este tick (para trazas) */
     int target;                /* -1 nada, 0 jugador, >0 índice del bot objetivo */
+    int tier;                  /* Arms Race: escalón de arma actual */
 } FP_Bot;
 
 typedef struct FP_Input {
@@ -158,12 +161,13 @@ typedef struct FP_Gun {
 
 #define FP_SPAWNS_MAX 512
 #define FP_TEAM_SCORE_MAX 2
+#define FP_LADDER_MAX 8
 
 typedef struct FP_Sim {
     FP_Map map;
     FP_Nav nav;
     FP_Mode mode;
-    int scoreLimit;            /* 0 = sin límite (sandbox) */
+    int scoreLimit;            /* DM/TDM/ARMS: puntos; DEMO: rondas; 0 = sin fin */
     FP_Vec2 playerPos;
     float playerYaw;
     float playerHp;
@@ -171,8 +175,11 @@ typedef struct FP_Sim {
     bool playerAlive;
     float playerRespawnLeft;
     int playerScore, playerDeaths;
+    int playerTier;            /* Arms Race: escalón del jugador */
     int teamScore[FP_TEAM_SCORE_MAX];
     FP_Gun gun;
+    FP_Gun ladder[FP_LADDER_MAX]; /* Arms Race: escalera de armas */
+    int ladderN;
     FP_Bot bots[FP_BOTS_MAX];
     int nBots;
     FP_Rng rng;
@@ -183,9 +190,18 @@ typedef struct FP_Sim {
     int noiseTeam;             /* equipo del tirador (-1 = nadie aún) */
     float playerGunCd;         /* cadencia del arma del jugador */
     int matchDone;
-    int winner;                /* 0=jugador, 1..n=bot; TDM: equipo ganador */
+    int winner;                /* 0=jugador, 1..n=bot; por equipos: 0/1 */
     int spawns[FP_SPAWNS_MAX]; /* celdas libres (índice y*w+x) */
     int nSpawns;
+    /* Demolición: equipo 0 ataca (planta), 1 defiende */
+    FP_Vec2 bombPos;
+    float bombRadius;
+    bool bombPlanted;
+    float bombTimer;           /* segundos para explotar tras plantar */
+    float plantProg;           /* 0..1 */
+    float defuseProg;          /* 0..1 */
+    bool roundEnd;
+    float roundEndLeft;
 } FP_Sim;
 
 #define FP_PLAYER_HP 100.0f

@@ -374,8 +374,113 @@ static void fp_check_win(FP_Sim* s) {
     }
 }
 
+/* ---------------- Demolición (rondas, bomba) -------------------------- */
+
+static void fp_round_win(FP_Sim* s, int team) {
+    if (s->roundEnd) return;
+    s->teamScore[team]++;
+    s->roundEnd = true;
+    s->roundEndLeft = 2.0f;
+    if (s->scoreLimit > 0 && s->teamScore[team] >= s->scoreLimit) {
+        s->matchDone = 1;
+        s->winner = team;
+    }
+}
+
+/* equipo aniquilado: cierra la ronda (si la bomba no está plantada) */
+static void fp_demo_check_wipe(FP_Sim* s) {
+    if (s->mode != FP_MODE_DEMO || s->roundEnd) return;
+    int atk = s->playerAlive ? 1 : 0, def = 0;
+    for (int i = 0; i < s->nBots; i++) {
+        if (!s->bots[i].alive) continue;
+        if (s->bots[i].team == 0) atk++;
+        else def++;
+    }
+    if (def == 0) { fp_round_win(s, 0); return; }
+    if (atk == 0 && !s->bombPlanted) fp_round_win(s, 1);
+}
+
+static void fp_round_reset(FP_Sim* s) {
+    s->roundEnd = false;
+    s->bombPlanted = false;
+    s->plantProg = 0.0f;
+    s->defuseProg = 0.0f;
+    s->bombTimer = 20.0f;
+    if (!s->playerAlive || true) {
+        s->playerAlive = true;
+        s->playerHp = FP_PLAYER_HP;
+        s->playerPos = fp_pick_spawn(s, 0);
+    }
+    for (int i = 0; i < s->nBots; i++) {
+        FP_Bot* b = &s->bots[i];
+        b->alive = true;
+        b->hp = 100;
+        b->pos = fp_pick_spawn(s, b->team);
+        b->state = FP_PATRULLA;
+        b->stateSec = 0.0f;
+        b->pathLen = 0;
+        b->target = -1;
+        b->memLeft = 0.0f;
+    }
+}
+
+static void fp_demo_tick(FP_Sim* s, float dt) {
+    if (s->mode != FP_MODE_DEMO || s->roundEnd) return;
+    bool atkIn = false, defIn = false;
+    if (s->playerAlive
+        && fp_dist(s->playerPos, s->bombPos) <= s->bombRadius) atkIn = true;
+    for (int i = 0; i < s->nBots; i++) {
+        if (!s->bots[i].alive) continue;
+        if (fp_dist(s->bots[i].pos, s->bombPos) > s->bombRadius) continue;
+        if (s->bots[i].team == 0) atkIn = true;
+        else defIn = true;
+    }
+    if (!s->bombPlanted) {
+        if (atkIn && !defIn) {
+            s->plantProg += dt / 3.0f;
+            if (s->plantProg >= 1.0f) {
+                s->bombPlanted = true;
+                s->bombTimer = 20.0f;
+                s->plantProg = 0.0f;
+            }
+        } else if (s->plantProg > 0.0f) {
+            s->plantProg -= dt / 3.0f;
+        }
+    } else {
+        s->bombTimer -= dt;
+        if (s->bombTimer <= 0.0f) { fp_round_win(s, 0); return; }
+        if (defIn && !atkIn) {
+            s->defuseProg += dt / 5.0f;
+            if (s->defuseProg >= 1.0f) { fp_round_win(s, 1); return; }
+        } else if (s->defuseProg > 0.0f) {
+            s->defuseProg -= dt / 5.0f;
+        }
+    }
+}
+
 /* crédito de baja: killerTeam 0=jugador, 1..n = bot killer-1 */
 static void fp_credit_kill(FP_Sim* s, int killer) {
+    if (s->mode == FP_MODE_DEMO) { fp_demo_check_wipe(s); return; }
+    if (s->mode == FP_MODE_ARMS) {
+        /* ganar: baja con el arma del último escalón */
+        if (killer == 0) {
+            if (s->playerTier >= s->ladderN - 1) {
+                s->matchDone = 1;
+                s->winner = 0;
+                return;
+            }
+            s->playerTier++;
+        } else {
+            FP_Bot* b = &s->bots[killer - 1];
+            if (b->tier >= s->ladderN - 1) {
+                s->matchDone = 1;
+                s->winner = killer;
+                return;
+            }
+            b->tier++;
+        }
+        return;
+    }
     if (killer == 0) {
         s->playerScore++;
         if (s->mode == FP_MODE_TDM) s->teamScore[0]++;
@@ -409,6 +514,10 @@ static void fp_patrol_pick(FP_Sim* s, FP_Bot* b) {
         int cx = (int)(FP_RngNext(&s->rng) % (uint32_t)m->w);
         int cy = (int)(FP_RngNext(&s->rng) % (uint32_t)m->h);
         if (FP_MapSolid(m, cx, cy)) continue;
+        /* Demolición: todos gravitan alrededor del sitio de la bomba */
+        if (s->mode == FP_MODE_DEMO
+            && fp_dist(FP_MapCellCenter(m, cx, cy), s->bombPos) > 10.0f)
+            continue;
         fp_set_goal_path(s, b, FP_MapCellCenter(m, cx, cy));
         if (b->pathLen > 0) return;
     }
@@ -480,12 +589,13 @@ static bool fp_find_cover(FP_Sim* s, FP_Bot* b, FP_Vec2 threat, FP_Vec2* out) {
 
 /* aplica el daño de una bala del bot a su objetivo; devuelve true si mató */
 static bool fp_bot_shoot(FP_Sim* s, FP_Bot* b, int tgt, float dist) {
+    float dmg = s->mode == FP_MODE_ARMS ? s->ladder[b->tier].dmg : b->cfg.dmg;
     float falloff = fp_clampf(1.0f - dist / (2.0f * b->cfg.seeRange), 0.0f, 1.0f);
     float hitChance = b->cfg.hitProb * (0.5f + 0.5f * falloff);
     if (FP_RngNext(&s->rng) % 1000u >= (uint32_t)(hitChance * 1000.0f))
         return false;
     if (tgt == 0) {
-        s->playerHp -= b->cfg.dmg;
+        s->playerHp -= dmg;
         if (s->playerHp <= 0.0f) {
             s->playerAlive = false;
             s->playerDeaths++;
@@ -495,7 +605,7 @@ static bool fp_bot_shoot(FP_Sim* s, FP_Bot* b, int tgt, float dist) {
         return false;
     }
     FP_Bot* victim = &s->bots[tgt - 1];
-    victim->hp -= (int)b->cfg.dmg;
+    victim->hp -= (int)dmg;
     if (victim->hp <= 0) {
         victim->alive = false;
         victim->respawnLeft = 3.0f;
@@ -617,7 +727,8 @@ static void fp_bot_tick(FP_Sim* s, FP_Bot* b, float dt) {
         if (los && b->reactLeft <= 0.0f) {
             b->fireLeft -= dt;
             if (b->fireLeft <= 0.0f) {
-                b->fireLeft = b->cfg.fireSec;
+                b->fireLeft = s->mode == FP_MODE_ARMS
+                    ? s->ladder[b->tier].fireSec : b->cfg.fireSec;
                 b->shooting = true;
                 s->noiseTick = s->tick;
                 s->noisePos = b->pos;
@@ -671,6 +782,8 @@ void FP_SimInit(FP_Sim* s, uint32_t seed) {
     s->gun.range = 40.0f;
     s->gun.hitAngleDeg = 4.0f;
     s->noiseTeam = -1;
+    s->bombRadius = 6.0f;
+    s->bombTimer = 20.0f;
     fp_collect_spawns(s);
 }
 
@@ -678,6 +791,22 @@ void FP_SimSetup(FP_Sim* s, uint32_t seed, FP_Mode mode, int scoreLimit) {
     FP_SimInit(s, seed);
     s->mode = mode;
     s->scoreLimit = scoreLimit;
+    if (mode == FP_MODE_ARMS) {
+        /* escalera: rifle → smg → escopeta → ligera → cañón final */
+        s->ladderN = 5;
+        FP_Gun l[5] = {
+            {25.0f, 0.15f, 40.0f, 4.0f},
+            {18.0f, 0.10f, 34.0f, 5.0f},
+            {60.0f, 0.90f, 22.0f, 9.0f},
+            {34.0f, 0.30f, 50.0f, 3.5f},
+            {90.0f, 1.20f, 60.0f, 3.0f},
+        };
+        memcpy(s->ladder, l, sizeof l);
+        s->playerTier = 0;
+    } else if (mode == FP_MODE_DEMO) {
+        s->bombPos = FP_MapCellCenter(&s->map, s->map.w / 2, s->map.h / 2);
+        s->bombRadius = 3.0f * s->map.cell;
+    }
 }
 
 int FP_SimAddBot(FP_Sim* s, FP_Vec2 pos, const FP_BotCfg* cfg, int hp, int team) {
@@ -696,25 +825,31 @@ int FP_SimAddBot(FP_Sim* s, FP_Vec2 pos, const FP_BotCfg* cfg, int hp, int team)
     return s->nBots++;
 }
 
+/* arma vigente del jugador (ARMS usa la escalera) */
+static const FP_Gun* fp_player_gun(const FP_Sim* s) {
+    return s->mode == FP_MODE_ARMS ? &s->ladder[s->playerTier] : &s->gun;
+}
+
 /* disparo del jugador: hitscan con cono, al enemigo vivo más cercano. */
 static void fp_player_shoot(FP_Sim* s) {
+    const FP_Gun* g = fp_player_gun(s);
     int best = -1;
     float bestD = 1e30f;
     for (int i = 0; i < s->nBots; i++) {
         FP_Bot* b = &s->bots[i];
         if (!b->alive || !fp_are_enemies(s, 0, b->team)) continue;
         float d = fp_dist(s->playerPos, b->pos);
-        if (d > s->gun.range || d >= bestD) continue;
+        if (d > g->range || d >= bestD) continue;
         if (!FP_MapLos(&s->map, s->playerPos, b->pos)) continue;
         float ang = fabsf(fp_angle_diff(s->playerYaw,
             fp_norm((FP_Vec2){b->pos.x - s->playerPos.x, b->pos.y - s->playerPos.y})));
-        if (ang > s->gun.hitAngleDeg * (float)M_PI / 180.0f) continue;
+        if (ang > g->hitAngleDeg * (float)M_PI / 180.0f) continue;
         bestD = d;
         best = i;
     }
     if (best < 0) return;
     FP_Bot* b = &s->bots[best];
-    b->hp -= (int)s->gun.dmg;
+    b->hp -= (int)g->dmg;
     if (b->hp <= 0) {
         b->alive = false;
         b->respawnLeft = 3.0f;
@@ -738,7 +873,7 @@ void FP_SimTick(FP_Sim* s, float dt, const FP_Input* in) {
         s->playerYaw += in->turn;
         s->playerGunCd -= dt;
         if (in->fire && s->playerGunCd <= 0.0f) {
-            s->playerGunCd = s->gun.fireSec;
+            s->playerGunCd = fp_player_gun(s)->fireSec;
             s->noiseTick = s->tick;
             s->noisePos = s->playerPos;
             s->noiseTeam = 0;
@@ -752,6 +887,15 @@ void FP_SimTick(FP_Sim* s, float dt, const FP_Input* in) {
             s->playerHp = FP_PLAYER_HP;
             s->playerAlive = true;
         }
+    }
+
+    /* Demolición: bomba y rondas */
+    fp_demo_tick(s, dt);
+    if (s->roundEnd) {
+        s->roundEndLeft -= dt;
+        if (s->roundEndLeft <= 0.0f && !s->matchDone) fp_round_reset(s);
+        s->tSec += dt;
+        return;
     }
 
     /* bots: respawn y pensamiento (orden fijo por índice: determinista) */

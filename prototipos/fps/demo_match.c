@@ -24,14 +24,18 @@ static MatchOut run_match(FP_Mode mode, int limit, uint32_t seed, int trace) {
     FP_SimSetup(&s, seed, mode, limit);
     FP_BotCfg cfg;
     FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
-    if (mode == FP_MODE_DM) {
+    if (mode == FP_MODE_DM || mode == FP_MODE_ARMS) {
         FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 18, 6), &cfg, 100, 1);
         FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 6, 18), &cfg, 100, 2);
         FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 18, 18), &cfg, 100, 3);
-    } else {
+    } else if (mode == FP_MODE_TDM) {
         FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 12, 6), &cfg, 100, 0);
         FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 18, 6), &cfg, 100, 1);
         FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 6, 18), &cfg, 100, 1);
+    } else { /* DEMO: 2 atacantes (jugador+bot) vs 2 defensores */
+        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 6, 6), &cfg, 100, 0);
+        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 6, 18), &cfg, 100, 1);
+        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 18, 6), &cfg, 100, 1);
     }
     s.playerPos = FP_MapCellCenter(&s.map, 4, 4);
 
@@ -42,6 +46,10 @@ static MatchOut run_match(FP_Mode mode, int limit, uint32_t seed, int trace) {
         in.turn = 0.7f / 60.0f; /* spinbot: gira y dispara */
         in.fire = t % 7 != 0;   /* cadencia pseudo-humana */
         FP_SimTick(&s, 1.0f / 60.0f, &in);
+        if (mode == FP_MODE_DEMO && !s.roundEnd && s.bombPlanted) {
+            /* el atacante-jugador vigila el sitio tras plantar */
+            in.moveFwd = 0.0f;
+        }
         if (trace && t % (60 * 10) == 0) {
             printf("  t=%4.0fs hp=%5.1f scoreJ=%d muertesJ=%d "
                    "T[%d|%d] bots[%d %d %d] done=%d\n",
@@ -68,12 +76,30 @@ int main(void) {
     printf("=== DM (límite 10) ===\n");
     MatchOut a = run_match(FP_MODE_DM, 10, 20261216u, 1);
     MatchOut b = run_match(FP_MODE_DM, 10, 20261216u, 0);
+    MatchOut e, f, g, h;
     printf("hash1=%08x hash2=%08x done=%d winner=%d (J %d/%d) "
            "bots[%d %d %d] fin=%.1fs\n",
            a.hash, b.hash, a.done, a.winner, a.playerScore, a.playerDeaths,
            a.botScore[0], a.botScore[1], a.botScore[2], a.tEnd);
     if (!a.done) { printf("FALLO: DM no termina\n"); fail = 1; }
     if (a.hash != b.hash) { printf("FALLO: DM no determinista\n"); fail = 1; }
+
+    printf("=== Arms Race (escalera de 5) ===\n");
+    e = run_match(FP_MODE_ARMS, 0, 31337u, 1);
+    f = run_match(FP_MODE_ARMS, 0, 31337u, 0);
+    printf("hash1=%08x hash2=%08x done=%d winner=%d fin=%.1fs\n",
+           e.hash, f.hash, e.done, e.winner, e.tEnd);
+    if (!e.done) { printf("FALLO: ARMS no termina\n"); fail = 1; }
+    if (e.hash != f.hash) { printf("FALLO: ARMS no determinista\n"); fail = 1; }
+
+    printf("=== Demolición (a 2 rondas) ===\n");
+    g = run_match(FP_MODE_DEMO, 2, 90210u, 1);
+    h = run_match(FP_MODE_DEMO, 2, 90210u, 0);
+    printf("hash1=%08x hash2=%08x done=%d winner=rondas[%d|%d] equipo%d fin=%.1fs\n",
+           g.hash, h.hash, g.done, g.teamScore[0], g.teamScore[1], g.winner,
+           g.tEnd);
+    if (!g.done) { printf("FALLO: DEMO no termina\n"); fail = 1; }
+    if (g.hash != h.hash) { printf("FALLO: DEMO no determinista\n"); fail = 1; }
 
     printf("=== TDM (límite 10 por equipo) ===\n");
     MatchOut c = run_match(FP_MODE_TDM, 10, 777u, 1);

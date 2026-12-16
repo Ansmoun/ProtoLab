@@ -35,6 +35,19 @@
 - gnav (F3, A* sobre grid) y raycast masivo (F2): ver `stubs/README.md`
   con contrato propuesto. Pedido enviado por el buzón broadcast.
 
+## O-F4 — Modos 2: Arms Race y Demolición (HECHA, oráculo verde)
+
+- Arms Race/Gun Game: escalera de 5 armas (rifle→smg→escopeta→ligera→
+  cañón), arma nueva por baja (jugador y bots, tier conservado al
+  reaparecer), victoria con baja del último escalón.
+- Demolición: bomba con plantar (3 s) / desactivar (5 s) por presencia
+  en el sitio, explota a 20 s, rondas con wipe y reset, victoria a N
+  rondas; bots de ambos equipos gravitan al sitio.
+- Oráculo: 1190 pass, 0 fail; 0 warnings; ASan/UBSan limpio.
+- Demo: `make demo` → DM 119.5 s, ARMS 47.8 s (winner bot 1), DEMO 85.4 s
+  (rondas 2-0), TDM 116.6 s — las 4 partidas terminan y son
+  deterministas ×2 (hash final idéntico por modo).
+
 ## O-F2 — IA competente (BASE HECHA en O-F1/O-F3; pulido pendiente)
 
 - Percepción vista (LOS+FOV)+oído de disparos, memoria de última

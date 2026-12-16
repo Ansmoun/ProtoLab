@@ -248,6 +248,107 @@ static void test_respawn(void) {
     CHECK(s.bots[0].hp == 100);
 }
 
+static void test_arms(void) {
+    /* escalera: una baja sube un escalón */
+    FP_Sim s;
+    FP_SimSetup(&s, 555u, FP_MODE_ARMS, 0);
+    CHECK(s.ladderN == 5);
+    CHECK(s.playerTier == 0);
+    FP_Input in = {0};
+    /* cono ancho para que el test no dependa del strafe del bot */
+    s.ladder[0].hitAngleDeg = 25.0f;
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 12, 12), &cfg, 100, 1);
+    /* baja 1: bot delante del jugador, con 10 hp */
+    s.playerPos = FP_MapCellCenter(&s.map, 10, 12);
+    s.playerYaw = 0.0f;
+    s.bots[0].hp = 10;
+    s.bots[0].yaw = 3.14159265f; /* mira al jugador, dispara también */
+    for (int t = 0; t < 60 * 8 && s.playerTier == 0; t++) {
+        in.fire = true;
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+    }
+    CHECK(s.playerTier == 1);
+    /* arma del jugador ahora es la escalera 1 (smg) */
+    CHECK(s.ladder[s.playerTier].fireSec < 0.2f);
+}
+
+static void test_arms_win(void) {
+    /* jugador en el último escalón: su siguiente baja gana la partida */
+    FP_Sim s;
+    FP_SimSetup(&s, 556u, FP_MODE_ARMS, 0);
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 12, 12), &cfg, 100, 1);
+    s.playerTier = s.ladderN - 1;
+    s.ladder[s.ladderN - 1].hitAngleDeg = 25.0f;
+    s.playerPos = FP_MapCellCenter(&s.map, 10, 12);
+    s.playerYaw = 0.0f;
+    s.bots[0].hp = 10;
+    s.bots[0].yaw = 3.14159265f;
+    FP_Input in = {0};
+    for (int t = 0; t < 60 * 8 && !s.matchDone; t++) {
+        in.fire = true;
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+    }
+    CHECK(s.matchDone);
+    CHECK(s.winner == 0);
+}
+
+static void test_demo_bomba(void) {
+    /* plantar → explota → ronda para el atacante; a rondas, el match */
+    FP_Sim s;
+    FP_SimSetup(&s, 888u, FP_MODE_DEMO, 2);
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 6, 6), &cfg, 100, 1);
+    s.playerPos = s.bombPos; /* atacante en el sitio */
+    s.playerYaw = 3.14159265f;
+    s.bots[0].alive = 0;     /* sin defensores vivos: nada contesta */
+    s.bots[0].respawnLeft = 1e9f;
+    FP_Input in = {0};
+    for (int t = 0; t < 60 * 400 && !s.matchDone; t++) {
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+        if (!s.roundEnd) {
+            /* scripted: el atacante vuelve al sitio y el defensor no
+               reaparece → cada ronda termina con la bomba explotando */
+            s.playerPos = s.bombPos;
+            s.bots[0].alive = 0;
+            s.bots[0].respawnLeft = 1e9f;
+        }
+    }
+    /* ronda 1: bomba plantada y explotada (equipo 0) */
+    CHECK(s.teamScore[0] >= 1);
+    CHECK(s.matchDone);
+    CHECK(s.winner == 0);
+}
+
+static void test_demo_defuse(void) {
+    /* plantada + defensor en el sitio → desactiva → ronda del defensor */
+    FP_Sim s;
+    FP_SimSetup(&s, 889u, FP_MODE_DEMO, 2);
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    int def = FP_SimAddBot(&s, s.bombPos, &cfg, 100, 1);
+    (void)def;
+    s.bombPlanted = true; /* estado de partida: ya plantada */
+    s.bombTimer = 10.0f;
+    s.playerAlive = false;
+    s.playerRespawnLeft = 1e9f; /* sin atacantes vivos salvo la bomba */
+    FP_Input in = {0};
+    for (int t = 0; t < 60 * 400 && !s.matchDone; t++) {
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+        if (!s.roundEnd) {
+            /* scripted: la bomba está siempre plantada; el defensor en
+               el sitio desactiva antes de que explote */
+            s.bombPlanted = true;
+        }
+    }
+    CHECK(s.teamScore[1] >= 1);
+    CHECK(s.winner == 1);
+}
+
 int main(void) {
     test_mapa();
     test_astar();
@@ -258,6 +359,10 @@ int main(void) {
     test_dm();
     test_tdm();
     test_respawn();
-    printf("fps O-F1/O-F3: %d pass, %d fail\n", g_pass, g_fail);
+    test_arms();
+    test_arms_win();
+    test_demo_bomba();
+    test_demo_defuse();
+    printf("fps O-F1/O-F3/O-F4: %d pass, %d fail\n", g_pass, g_fail);
     return g_fail != 0;
 }
