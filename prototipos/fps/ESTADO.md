@@ -1160,3 +1160,14 @@ línea con la pose de carrera de B-F88 y el freno de ADS de B-F43.
 ASan/UBSan limpio. Verificación por DBG temporal (quitado antes del
 commit): con sprint y ADS forzados, f20 player_sprinting=0; sin ADS,
 player_sprinting=1.
+
+## 2026-12-16 — B-F92 v0.1.0 (salpicadura de sangre en pantalla)
+
+**Qué:** al recibir daño, 6 gotas rojas oscuras (posiciones fijas,
+retraso escalonado de 80 ms) resbalan 55 px/s y se desvanecen en
+1.2 s, junto a la viñeta de daño de B-F28.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por captura (golpe forzado por DBG
+temporal, quitado antes del commit): f16 con golpe vs f16 control
+sin golpe — 4973 píxeles cambian, 2521 oscurecidos (gotas + viñeta).

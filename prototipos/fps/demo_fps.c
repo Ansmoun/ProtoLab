@@ -88,6 +88,7 @@ typedef struct {
     bool      ronda_ok;            /* todos los targets caidos */
     bool      ronda_perdida;       /* el jugador cayo */
     int       disparos, impactos;  /* B-F90: precision de la ronda */
+    float     sangre_ttl;          /* B-F92: salpicadura en pantalla */
     FpsTarget respawn_def[FPS_MAX_TARGETS];  /* B-F54: copia de la galeria */
     float     respawn_t[FPS_MAX_TARGETS];  /* B-F54: cuenta atras por blanco */
     char      feed[4][40];         /* kill feed (B-F15) */
@@ -377,11 +378,13 @@ static void ronda_reset(void) {
     g_j.jingle_hecho = false;
     g_j.ronda_t = 0.0f; g_j.ronda_ok = false; g_j.ronda_perdida = false;
     g_j.disparos = 0; g_j.impactos = 0;
+    g_j.sangre_ttl = 0.0f;
     memset(g_j.feed, 0, sizeof g_j.feed);
     memset(g_j.feed_ttl, 0, sizeof g_j.feed_ttl);
     g_j.feed_head = 0;
     memset(g_j.vivo_prev, 0, sizeof g_j.vivo_prev);
     g_j.disparos = 0; g_j.impactos = 0;
+    g_j.sangre_ttl = 0.0f;
 }
 
 /* ---- callbacks de la fachada gmotor ---- */
@@ -776,6 +779,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         static int prev_vida = -1;
         if (prev_vida >= 0 && j->stats.vida < prev_vida) {
             j->dano_ttl = 0.5f;
+            j->sangre_ttl = 1.2f;   /* B-F92: salpicadura de sangre */
             /* B-F65: el golpe recibido empuja la cámara */
             if (j->cam_kick < 0.6f) j->cam_kick = 0.6f;
             snd_play(g_snd_dolor);   /* B-F41 */
@@ -785,6 +789,10 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     if (j->dano_ttl > 0.0f) {
         j->dano_ttl -= (float)dt;
         if (j->dano_ttl < 0.0f) j->dano_ttl = 0.0f;
+    }
+    if (j->sangre_ttl > 0.0f) {
+        j->sangre_ttl -= (float)dt;
+        if (j->sangre_ttl < 0.0f) j->sangre_ttl = 0.0f;
     }
     /* B-F72: jingle al cerrar la ronda (victoria o derrota) */
     if ((j->ronda_ok || j->ronda_perdida) && !j->jingle_hecho) {
@@ -1276,6 +1284,23 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
             hud_rect(0, wh - g, ww, g, vz);
             hud_rect(0, g, g, wh - 2 * g, vz);
             hud_rect(ww - g, g, g, wh - 2 * g, vz);
+        }
+    }
+    /* B-F92: salpicadura de sangre — gotas que resbalan y se desvanecen */
+    if (j->sangre_ttl > 0.0f) {
+        static const float gx[6] = { 0.30f, 0.55f, 0.68f, 0.42f, 0.62f, 0.35f };
+        static const float gy[6] = { 0.30f, 0.22f, 0.45f, 0.55f, 0.65f, 0.75f };
+        float edad = 1.2f - j->sangre_ttl;
+        for (int i = 0; i < 6; i++) {
+            float retardo = i * 0.08f;
+            if (edad < retardo) continue;
+            float t = edad - retardo;
+            int x = (int)(ww * gx[i]);
+            int y = (int)(wh * gy[i] + t * 55.0f);
+            unsigned char alfa =
+                (unsigned char)(180.0f * (j->sangre_ttl / 1.2f));
+            hud_rect(x, y, 4 + (i & 1) * 2, 10 + i * 2,
+                     (Color){ 150, 20, 15, alfa });
         }
     }
     /* crosshair dinámico: el hueco crece con el spread real (moverse/disparar) */
