@@ -1184,6 +1184,8 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     }
     /* crosshair dinámico: el hueco crece con el spread real (moverse/disparar) */
     float gap = 4.0f + fps_spread_total(&j->combat, &j->player) * 2600.0f;
+    /* B-F78: el retroceso del disparo abre la cruz un instante */
+    gap += j->vm_kick * 5.0f;
     float len = 7.0f;
     Vector2 c = { ww / 2.0f, wh / 2.0f };
     Color ch = (Color){ 60, 230, 90, 255 };

@@ -998,3 +998,13 @@ cuerpo al caer; volumen y pitch se restauran al salir.
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 caída disparada en f46 al matar al blanco 0.
+
+## 2026-12-16 — B-F78 v0.1.0 (bloom de la cruz con el retroceso)
+
+**Qué:** el hueco del crosshair se abre además 5 px por unidad de
+`vm_kick` — el retroceso del disparo ensancha la cruz un instante,
+encima del spread dinámico de B-F13.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+vm_kick 0.733→gap +3.7 px tras el disparo.
