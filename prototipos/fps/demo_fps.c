@@ -35,6 +35,7 @@ typedef struct {
     Vector3 vel;   /* B-F38: velocidad (solo casquillos) */
     bool    humo;  /* B-F40: nube gris que crece */
     bool    marca; /* B-F55: agujero de bala en pared */
+    bool    sangre; /* B-F59: charco donde cae un blanco */
 } Efecto;
 
 #define MAX_EFECTOS 64
@@ -156,7 +157,16 @@ static void efecto_push_ttl(Juego *j, Vector3 pos, bool blanco, float ttl,
                             bool humo) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
-    j->efectos[idx] = (Efecto){ pos, ttl, blanco, (Vector3){ 0, 0, 0 }, humo, false };
+    j->efectos[idx] = (Efecto){ pos, ttl, blanco, (Vector3){ 0, 0, 0 }, humo, false, false };
+    j->n_efectos++;
+}
+
+/* B-F59: charco de sangre plano donde cae un blanco */
+static void efecto_sangre(Juego *j, Vector3 pos) {
+    int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
+                                         : (j->n_efectos % MAX_EFECTOS);
+    Efecto e = { pos, 8.0f, false, (Vector3){ 0, 0, 0 }, false, false, true };
+    j->efectos[idx] = e;
     j->n_efectos++;
 }
 
@@ -164,7 +174,7 @@ static void efecto_push_ttl(Juego *j, Vector3 pos, bool blanco, float ttl,
 static void efecto_marca(Juego *j, Vector3 pos) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
-    Efecto e = { pos, 6.0f, false, (Vector3){ 0, 0, 0 }, false, true };
+    Efecto e = { pos, 6.0f, false, (Vector3){ 0, 0, 0 }, false, true, false };
     j->efectos[idx] = e;
     j->n_efectos++;
 }
@@ -673,6 +683,11 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     if (ev.blanco) {
         j->hitmark = 0.15f;
         j->hitkill = ev.blanco_id >= 0 && !j->rango.targets[ev.blanco_id].vivo;
+        /* B-F59: el blanco caído deja charco en el suelo */
+        if (j->hitkill && ev.blanco_id >= 0)
+            efecto_sangre(j, (Vector3){ j->rango.targets[ev.blanco_id].x,
+                                        0.04f,
+                                        j->rango.targets[ev.blanco_id].z });
         fps_bots_alerta(&j->rango, ev.blanco_id);
         SetSoundVolume(g_snd_hit, j->hitkill ? 1.0f : 0.6f);
         snd_play(g_snd_hit);
@@ -891,6 +906,13 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
                                                 : 1.0f;
             Color cm = { 40, 40, 40, (unsigned char)(220.0f * fa) };
             DrawCube(j->efectos[i].pos, 0.05f, 0.05f, 0.05f, cm);
+        }
+        /* B-F59: charco de sangre oscuro que se apaga */
+        else if (j->efectos[i].sangre) {
+            float fs = j->efectos[i].ttl < 2.0f ? j->efectos[i].ttl / 2.0f
+                                                : 1.0f;
+            Color cs = { 120, 20, 15, (unsigned char)(200.0f * fs) };
+            DrawCube(j->efectos[i].pos, 0.7f, 0.03f, 0.7f, cs);
         }
         /* B-F38: casquillo = cubo alargado dorado */
         else if (j->efectos[i].humo) {

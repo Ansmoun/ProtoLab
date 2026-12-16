@@ -815,3 +815,13 @@ arma de B-F42) y silencia las pisadas — caminar despacio sin delatarse.
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 con sigilo move_z=0.50 y 0 pisadas en 200 frames; normal move_z=1.00
 y 28 pisadas.
+
+## 2026-12-16 — B-F59 v0.1.0 (charco de sangre al caer un blanco)
+
+**Qué:** cada blanco que muere deja un disco oscuro 0.7×0.03 en el suelo
+en su posición (TTL 8 s, se apaga en los últimos 2 s); comparte la pila
+de MAX_EFECTOS con las marcas de B-F55.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+charco creado en f46 en (0,−10), la posición del blanco 0 caído.
