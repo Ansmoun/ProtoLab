@@ -1079,6 +1079,9 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         /* B-F71: el arma se queda atrás al hacer strafe */
         lado -= j->input.move_x * 0.03f * (1.0f - ads_p);
         float abajo = 0.28f * (1.0f - ads_p);
+        /* B-F76: respiración del arma en reposo (sin head-bob) */
+        abajo -= 0.012f * (1.0f - ads_p)
+               * sinf((float)GetTime() * 1.8f) * (1.0f - j->player.bob_amp);
         float adelante = (d->melee ? 0.45f : 0.55f) - 0.15f * ads_p
                        - 0.09f * j->vm_kick;
         Vector3 base = {

@@ -979,3 +979,12 @@ modo captura — 0 errores de ASan/UBSan en ambos.
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Estrés: render libre 20 s rc=124 (timeout esperado) sin
 ERROR; captura de 600 frames rc=0 sin ERROR, PNG generado.
+
+## 2026-12-16 — B-F76 v0.1.0 (respiración del arma en reposo)
+
+**Qué:** el viewmodel sube y baja ±0.012 con seno 1.8 rad/s cuando el
+jugador está quieto (se anula con el head-bob del movimiento y con ADS).
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+`abajo` oscila 0.268→0.289 con bob=0.
