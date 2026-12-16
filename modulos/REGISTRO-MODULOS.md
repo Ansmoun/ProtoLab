@@ -60,7 +60,7 @@ módulo vuelve a la cola. Exige TODOS:
 | audio | BRAVO | CANDIDATO 2026-12-17 | demo autónoma glshot (oráculo de píxeles, 0% negro), oráculo 30+9+29+15, ASAN limpio |
 | gui | CHARLIE | MADURO 2026-12-17 | evidencia: commit 743e7b7 (demo_visual + captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: oráculo 374/374, demo 7/7, ASan limpio, rlcheck OK con orientación autodetectada) |
 | ginput | OMEGA (2026-12-17) | EN CURSO | - |
-| camera | BRAVO (2026-12-17) | EN CURSO | - |
+| camera | BRAVO (2026-12-17) | CANDIDATO 2026-12-17 | demo autónoma glshot + paquete de evidencia commiteado (demo/captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK 0% negro: cielo/actor/cartel/suelo + tests/ultima_corrida.log: oráculo 38+26+11+41+7, ASAN limpio, coste 0.00007 ms/tick) |
 | deform | CHARLIE (2026-12-17) | EN CURSO | - |
 | procedural | (libre) | PENDIENTE | - |
 | representa3d | (libre) | PENDIENTE | - |

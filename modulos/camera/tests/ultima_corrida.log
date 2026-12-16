@@ -1,0 +1,10 @@
+# camera — última corrida de evidencia (BRAVO, 2026-12-17)
+
+- make test: test_core 38/38 · test_cam2d 26/26 · test_frustum 11/11 ·
+  test_env 41/41 · test_bridge_route 7/7 — TODO VERDE
+- Coste: 0.00007 ms/tick con 16 tomas activas (contrato <= 0.01 ms/tick)
+- ASan+UBSan (-O1 -fsanitize=address,undefined): 0 errores en los 5 binarios
+- make glshot: demo headless 240 frames (xvfb + llvmpipe, GL 3.3 software),
+  EXIT 0; captura demo/captura_final.png (960x540)
+- tests/pixel_oracle.py demo/captura_final.png: PIXEL_ORACLE_OK —
+  negro 0.0000 · cielo 28517 px · actor 228 px · cartel 40 px · suelo 1680 px

@@ -37,7 +37,9 @@ Presupuesto de rendimiento: **0.00007 ms/tick** con las 16 tomas activas
 El oraculo de pixeles (`tests/pixel_oracle.py`, stdlib pura: decodificador
 PNG con zlib+struct) exige escena visible: fondo del cielo, actor dorado,
 cartel de Telemetria y suelo de losetas presentes y 0% de pixeles negros
-(pantalla negra = captura rota).
+(pantalla negra = captura rota). La captura de evidencia commiteada es
+`demo/captura_final.png` (producida por `make glshot`, verificada contra
+ella misma con el oraculo); resumen en `tests/ultima_corrida.log`.
 
 ## Controles de la demo ("el plato")
 
