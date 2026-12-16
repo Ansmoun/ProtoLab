@@ -18,6 +18,13 @@ byte idénticos antes/después del port, en 2D y 3D.
 | `build/pong2d` | ginput, gphys, gevent, gui, particles, camera, postfx, audio, gconf, gsave, telemetry, texturas, ganchos, ia, procedural (15) |
 | `build/pong3d` | Lo anterior + representa3d y las rutas 3D de camera/particles/ganchos (16) |
 
+La simulación del 2D corre **SOLO sobre la fachada gmotor** (M1-3/G2): el
+loop de siempre quedó reemplazado por `GM_Tick`/`GM_Draw` (paso fijo 60 Hz,
+dt inyectado por el host; el host solo bombea input y llama a Tick/Draw).
+Verificado 1:1 contra el loop anterior: 300 frames con `--shot` producen el
+mismo estado y captura **byte a byte**. PENDIENTE: interpolar por alpha en
+el render y portar el 3D.
+
 En la 3D entra también **rlight** (estadio: 4 torres con luz estática
 horneada + AO, luz dinámica siguiendo la bola, flash del estadio en cada
 punto, sombras planares de bola/palas/obstáculo y velo). Quedan fuera (no
