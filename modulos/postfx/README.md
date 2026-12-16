@@ -45,7 +45,10 @@ Escalón global: `RLP_SetQuality(0..3)` — 0 post apagado, 1 cuantizar+dither,
 ```bash
 make test                  # 31 checks (nucleo) + 26 (capa frame) + fantasmas, headless
 make demo                  # raylib + GPU (laboratorio); X11ROOT cae a libs del sistema si no existe
+make glshot                # demo autonomo: --shot bajo Xvfb/GL 3.3 + oraculo de pixeles
 ```
+
+**Coste medido (sandbox, -O2)**: decision 0.000021 ms/Tick (contrato 0.01), cadena de 3 pases en GL 3.3 real (llvmpipe) sin pico de frame; los pesos por tipo siguen declarados para la GPU real.
 
 **GL 3.3 (2026-12-16)**: fix de la pantalla negra en Intel HD 2000 — el
 uniforme MVP del VS debe llamarse `mvp` (nombre que rlgl busca); con
