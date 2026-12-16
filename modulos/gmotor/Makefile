@@ -9,7 +9,7 @@ CFLAGS   ?= -O2 -std=c99 -Wall -Wextra
 
 BUILD = build
 
-all: $(BUILD)/test_gmotor $(BUILD)/demo_gmotor
+all: $(BUILD)/test_gmotor $(BUILD)/test_gmotor_time $(BUILD)/demo_gmotor
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -17,12 +17,20 @@ $(BUILD):
 $(BUILD)/test_gmotor: tests/test_gmotor.c src/gmotor_core.c src/gmotor.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gmotor_core.c -o $@
 
+# Capa fina gmotor × gtime: header-only + oráculo (depende de gtime).
+GTI = -Isrc -I../gtime/src
+GTS = src/gmotor_core.c ../gtime/src/gtime_core.c
+
+$(BUILD)/test_gmotor_time: tests/test_gmotor_time.c src/gmotor_time.h src/gmotor.h ../gtime/src/gtime.h | $(BUILD)
+	$(CC) $(CFLAGS) $(GTI) $< $(GTS) -lm -o $@
+
 $(BUILD)/demo_gmotor: demo/demo_gmotor.c src/gmotor_core.c src/gmotor.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gmotor_core.c -o $@
 
 # Oráculo: nada entra a main sin esta suite en verde.
-test: $(BUILD)/test_gmotor
+test: $(BUILD)/test_gmotor $(BUILD)/test_gmotor_time
 	$(BUILD)/test_gmotor
+	$(BUILD)/test_gmotor_time
 
 demo: $(BUILD)/demo_gmotor
 	$(BUILD)/demo_gmotor
@@ -37,6 +45,9 @@ asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gmotor.c src/gmotor_core.c -o $(BUILD)/test_gmotor_asan
 	$(BUILD)/test_gmotor_asan
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined $(GTI) \
+		tests/test_gmotor_time.c $(GTS) -lm -o $(BUILD)/test_gmotor_time_asan
+	$(BUILD)/test_gmotor_time_asan
 
 clean:
 	rm -rf $(BUILD)

@@ -66,3 +66,22 @@ espiral y un veto de quit) — el oráculo compara byte a byte. Es un
 espejo del contrato de callbacks.lua: mismo orden observable de
 eventos (load → [update*] → render → quit), mismo veto, mismo reset
 del primer dt.
+
+## Composición con gtime (gm-time v0.1.0, P17×P19)
+
+El núcleo NO depende de otros módulos (decisión congelada). La composición
+con el reloj maestro vive en `src/gmotor_time.h`: capa fina header-only
+opcional (mismo patrón que ged_dock en geditor). Una llamada compone las
+fases con el orden de LÖVE (concepto citado, fichas L1/L8):
+timer.step (gtime consume sus pasos fijos) → update por paso del motor,
+ambas con el MISMO dt real, sin doble contabilidad ni deuda encadenada.
+
+- `GM_TickTime(m, w, dt)`: `GTM_Tick(w, dt)` + `GM_Tick(m, dt)`; devuelve
+  los updates del motor. Si `first_dt_zero` y es el primer tick, el dt se
+  descarta en AMBAS (semántica consistente). Args nulos o `dt <= 0` → 0.
+- El HOST es dueño del mundo gtime: lo crea, lo alimenta y lo libera.
+- Oráculo: `tests/test_gmotor_time.c` (dts conocidos, números exactos:
+  descarte del primer frame en ambas, techo anti-espiral de 5 en ambos
+  lados en un mismo frame, timer de 2 s dispara exacto en el paso 120,
+  tween aterriza en 10.0 exacto, pausa por capa congela solo su capa,
+  determinismo byte a bit). Makefile: `test_gmotor_time`; ASan/UBSan limpio.

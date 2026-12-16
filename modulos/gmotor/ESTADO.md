@@ -48,3 +48,4 @@ muestra loop manual y contadores. Sin raylib (el núcleo no lo pide).
 - Integración con gconf (cargar hz/techo del config) cuando el COORD
   abra la composición de la fachada (P-17 spec completa).
 - Presupuesto de memoria de frame (T7) cuando exista gmem (P-18).
+- 04:10 gm-time v0.1.0: capa fina gmotor_time.h (P17×P19), oráculo test_gmotor_time.c 100%, ASan/UBSan limpio, sección en docs/MOTOR.md. Núcleo intacto (sin dependencias).
