@@ -112,3 +112,47 @@ AUN con substeps. FIX en ambas ramas profundas (AABB + OBB local): lado
 por velocidad relativa en el empate. Oráculo **78/78** (+3), ASAN limpio,
 demo 10/10, rlcheck 2/2, ganchos∩gphys 26/26 sin regresión. Regla
 práctica docada en MOTOR.md §11.
+
+## v0.2.0 — F1: adopción Box2D DENTRO del módulo + demo caja+plano vía componentes (j4, ALFA)
+
+**Qué**: carril Box2D como lane separada del núcleo propio (el núcleo C99
+determinista y su contrato con gnet quedan INTACTOS). Vendor Box2D 3.1.0
+(MIT, Erin Catto) en `vendor/box2d/` con su LICENSE al lado; fachada fina
+`src/gphys_box2d.{h,c}` (contrato congelado v0.1.0) — el vendor nunca se
+expone crudo. Handles propios, plano estático con superficie exacta en y,
+substeps fijos (4) y lecturas transform/velocidad.
+
+**Demo de aceptación F1** (`demo/demo_gphys_box2d.c`, criterio literal del
+MANIFIESTO "caja+plano vía componentes"): el mundo gworld es el dueño — dos
+entidades con componente `gpb_body` (plano estático, caja dinámica a y=5);
+el sistema materializa los cuerpos en el primer frame, da 120 pasos de 1/60
+y escribe la transform de vuelta al componente.
+
+**Evidencia**:
+- Demo 9/0: caja reposa en y=0.499910 sobre el plano (v=(0,0), sin vuelco),
+  plano inmóvil y sin velocidad, traza de 12 muestras ×2 sesiones memcmp
+  idéntica (determinismo), salida completa ×2 idéntica.
+- ASan+UBSan limpio (`make box2d-asan`), oráculo propio 78/0 y ASan del
+  núcleo intactos (`make asan`), 0 warnings en código propio.
+- Vendor compila con -w (avisos de terceros) y gnu11 (POSIX de timer.c);
+  documentado en el Makefile. CREDITS.md actualizado (fila Box2D).
+
+**Nota honesta**: Box2D usa stdatomic (C11) — el carril compila como C11;
+el núcleo propio del módulo sigue siendo C99 puro. La medición de mallocs
+por frame del vendor queda PENDIENTE (gancho --wrap sobre GPB_Step).
+
+### Medición NOMALLOC del vendor (j4, cierra la nota pendiente de v0.2.0)
+- `tests/test_gpb_nomalloc.c` + `make nomalloc` (gancho `--wrap=malloc`):
+  bootstrap 0 allocs; régimen de 300 frames de GPB_Step = **0 asignaciones
+  por frame** (Box2D 3.1 aprovisiona sus arenas en la creación). El carril
+  cumple la regla sin-malloc-por-frame completa, vendor incluido.
+
+### v0.2.1 — F2: demo de aceptación "disparo acierta objetivo por celda" (j4, ALFA)
+- `demo/demo_gphys_f2.c` + `make f2`: muro de celdas estáticas (1 por
+  celda) con hueco — el disparo por el hueco ACIERTA el objetivo detrás
+  (id, punto de impacto en la cara, distancia 27 y normal hacia el
+  tirador), los disparos por celda golpean SU celda (muro para el disparo
+  en x=18), borde superior del hueco golpea la celda vecina, disparo al
+  vacío no acierta. Traza de 8 disparos ×2 mundos memcmp idéntica.
+- Oráculo 12/0, ASan+UBSan limpio, 0 warnings; oráculo del núcleo 78/0
+  intacto. Criterio F2 del MANIFIESTO CUMPLIDO.

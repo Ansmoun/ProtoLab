@@ -6,7 +6,7 @@ LDLIBS    =
 
 BUILD = build
 
-all: $(BUILD)/test_gpack $(BUILD)/demo_gpack $(BUILD)/pack_tool
+all: $(BUILD)/test_gpack $(BUILD)/test_export $(BUILD)/s1_sonda $(BUILD)/demo_gpack $(BUILD)/pack_tool
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -20,17 +20,42 @@ $(BUILD)/demo_gpack: demo/demo_gpack.c src/gpack_core.c src/gpack.h | $(BUILD)
 $(BUILD)/pack_tool: tools/pack_tool.c src/gpack_core.c src/gpack.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gpack_core.c -o $@ $(LDLIBS)
 
+# Test de carga S5 (gexport): end-to-end sobre pack_tool + gexport.sh reales
+$(BUILD)/test_export: tests/test_export.c src/gpack_core.c src/gpack.h \
+                      tools/gexport.sh $(BUILD)/pack_tool | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc tests/test_export.c src/gpack_core.c -o $@ $(LDLIBS)
+
+export-demo: $(BUILD)/test_export
+	$(BUILD)/test_export $(BUILD)/pack_tool /tmp/gexport_demo
+
+# sonda S1 (MANIFIESTO-PARIDAD): pak + lectura por id + corrupción detectable
+$(BUILD)/s1_sonda: tests/s1_sonda.c src/gpack_core.c src/gpack.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc tests/s1_sonda.c src/gpack_core.c -o $@
+
+s1: $(BUILD)/s1_sonda
+	$(BUILD)/s1_sonda
+
 # Oráculo: nada entra a main sin esta suite en verde.
-test: $(BUILD)/test_gpack
+test: $(BUILD)/test_gpack $(BUILD)/test_export
 	$(BUILD)/test_gpack
+	$(BUILD)/test_export $(BUILD)/pack_tool
+
+# demo + gexport (S5): paquete jugable determinista
+gexport: $(BUILD)/pack_tool tools/gexport.sh
+	sh tools/gexport.sh $(FIXDIR) /tmp/gexport_out $(BUILD)/demo_gpack
+
+FIXDIR ?= /tmp/gexport_arbol
 
 demo: $(BUILD)/demo_gpack
 	$(BUILD)/demo_gpack
 
-asan:
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gpack.c src/gpack_core.c -o $(BUILD)/test_gpack_asan $(LDLIBS)
 	$(BUILD)/test_gpack_asan
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+		tests/test_export.c src/gpack_core.c -o $(BUILD)/test_export_asan $(LDLIBS)
+	$(BUILD)/test_export_asan $(BUILD)/pack_tool
 
 clean:
 	rm -rf $(BUILD)

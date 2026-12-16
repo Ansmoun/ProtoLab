@@ -9,10 +9,34 @@ LDLIBS    = -lm
 
 BUILD = build
 
-all: $(BUILD)/test_gphys $(BUILD)/demo_gphys
+all: $(BUILD)/test_gphys $(BUILD)/demo_gphys $(BUILD)/demo_gphys_box2d
 
 $(BUILD):
 	mkdir -p $(BUILD)
+
+# ---- carril Box2D (F1): vendor 3.1.0 MIT, DENTRO del módulo, nunca crudo.
+# El vendor compila con -w (avisos de terceros) y gnu11 (POSIX en timer.c);
+# el código propio del módulo conserva -Wall -Wextra.
+B2SRC  := $(sort $(wildcard vendor/box2d/src/*.c))
+B2OBJ  := $(patsubst vendor/box2d/src/%.c,$(BUILD)/b2/%.o,$(B2SRC))
+B2LIB  := $(BUILD)/libbox2d_vendor.a
+
+$(BUILD)/b2:
+	mkdir -p $(BUILD)/b2
+
+$(BUILD)/b2/%.o: vendor/box2d/src/%.c | $(BUILD)/b2
+	$(CC) -w -std=gnu11 -O2 -Ivendor/box2d/include -c $< -o $@
+
+$(B2LIB): $(B2OBJ)
+	ar rcs $@ $^
+
+GW_SRC = ../gworld/src/gworld_core.c ../gworld/src/gworld.h
+
+$(BUILD)/demo_gphys_box2d: demo/demo_gphys_box2d.c src/gphys_box2d.c \
+                           src/gphys_box2d.h $(B2LIB) $(GW_SRC) | $(BUILD)
+	$(CC) $(CFLAGS) -std=c11 -Isrc -Ivendor/box2d/include -I../gworld/src \
+		demo/demo_gphys_box2d.c src/gphys_box2d.c ../gworld/src/gworld_core.c \
+		$(B2LIB) -o $@ $(LDLIBS)
 
 $(BUILD)/test_gphys: tests/test_gphys.c src/gphys_core.c src/gphys.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gphys_core.c -o $@ $(LDLIBS)
@@ -27,10 +51,35 @@ test: $(BUILD)/test_gphys
 demo: $(BUILD)/demo_gphys
 	$(BUILD)/demo_gphys
 
-asan:
+box2d: $(BUILD)/demo_gphys_box2d
+	$(BUILD)/demo_gphys_box2d
+
+nomalloc: $(BUILD)/test_gpb_nomalloc
+	$(BUILD)/test_gpb_nomalloc
+
+f2: $(BUILD)/demo_gphys_f2
+	$(BUILD)/demo_gphys_f2
+
+$(BUILD)/demo_gphys_f2: demo/demo_gphys_f2.c src/gphys_core.c src/gphys.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc demo/demo_gphys_f2.c src/gphys_core.c -o $@ $(LDLIBS)
+
+$(BUILD)/test_gpb_nomalloc: tests/test_gpb_nomalloc.c src/gphys_box2d.c \
+                            src/gphys_box2d.h $(B2LIB) $(GW_SRC) | $(BUILD)
+	$(CC) $(CFLAGS) -std=c11 -Isrc -Ivendor/box2d/include -I../gworld/src \
+		tests/test_gpb_nomalloc.c src/gphys_box2d.c ../gworld/src/gworld_core.c \
+		$(B2LIB) -o $@ $(LDLIBS) -Wl,--wrap=malloc,--wrap=free
+
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gphys.c src/gphys_core.c -o $(BUILD)/test_gphys_asan $(LDLIBS)
 	$(BUILD)/test_gphys_asan
+
+box2d-asan: $(B2OBJ) | $(BUILD)
+	$(CC) -w -std=gnu11 -O1 -g -fsanitize=address,undefined -Isrc -Ivendor/box2d/include -I../gworld/src \
+		-Ivendor/box2d/include $(B2SRC) \
+		demo/demo_gphys_box2d.c src/gphys_box2d.c ../gworld/src/gworld_core.c \
+		-o $(BUILD)/demo_gphys_box2d_asan $(LDLIBS)
+	$(BUILD)/demo_gphys_box2d_asan
 
 # Verificación OPCIONAL contra raylib REAL (setup del cuartel). Requiere
 # ventana (Xvfb :99). NO forma parte del oráculo headless:
@@ -47,4 +96,4 @@ rlcheck: | $(BUILD)
 
 clean:
 	rm -rf $(BUILD)
-.PHONY: all test demo asan rlcheck clean
+.PHONY: all test demo box2d nomalloc f2 asan box2d-asan rlcheck clean

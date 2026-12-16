@@ -28,7 +28,9 @@ enum {
     RLP_QUANTIZE,
     RLP_DITHER,
     RLP_SCANLINE,
-    RLP_VIGNETTE
+    RLP_VIGNETTE,
+    RLP_BLOOM        // caro (peso 0.15): el BACKEND aun no tiene su shader
+                     // (RLSW sin GLSL); la capa de decision ya lo gestiona
 };
 enum { RLP_PRI_LOW = 0, RLP_PRI_MID = 1, RLP_PRI_HIGH = 2 };
 
@@ -39,6 +41,7 @@ static inline void RLP_Init(void) {}
 static inline void RLP_Shutdown(void) {}
 static inline int RLP_Add(int type, float intensity, int priority) { (void)type; (void)intensity; (void)priority; return -1; }
 static inline void RLP_SetIntensity(int eff, float v) { (void)eff; (void)v; }
+static inline void RLP_SetActive(int eff, int on) { (void)eff; (void)on; }
 static inline void RLP_SetBudget(float weight) { (void)weight; }
 static inline void RLP_SetQuality(int q) { (void)q; }
 static inline void RLP_Tick(void) {}
@@ -66,9 +69,11 @@ typedef struct {
     float intensity;      // 0..1
     int   priority;       // RLP_PRI_*
     int   active;         // 1 si el presupuesto la deja correr este frame
+    int   on;             // toggle EN VIVO del host (M3-4): 0 = apagado a
+                          // mano, independiente del presupuesto
     float weight;         // coste DECLARADO del pase (tabla RLP_DEFAULT_W:
                           // paleta 0.02, cuantizar 0.02, dither 0.03,
-                          // scanline 0.01, vineta 0.01; suma 0.09)
+                          // scanline 0.01, vineta 0.01, bloom 0.15)
 } RLP_Eff;
 
 // --- ciclo de vida --------------------------------------------------------
@@ -78,6 +83,7 @@ void RLP_Shutdown(void);
 // --- cadena (el ORDEN CANONICO es del modulo: Add inserta en su sitio) ----
 int   RLP_Add(int type, float intensity, int priority);
 void  RLP_SetIntensity(int eff, float v);
+void  RLP_SetActive(int eff, int on);   // toggle EN VIVO (M3-4)
 void  RLP_SetWeight(int eff, float weight);   // coste declarado del pase
 void  RLP_SetBudget(float weightSum);         // 0 = sin presupuesto (todo corre)
 void  RLP_SetQuality(int q);                  // escalon 0-3: presets de subconjunto

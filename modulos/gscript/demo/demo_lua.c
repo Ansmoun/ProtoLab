@@ -93,8 +93,8 @@ int main(void) {
 
     /* 5. sandbox: sin librería estándar no hay IO */
     lua_State *S = luaL_newstate();   /* sin luaL_openlibs */
-    int sin_io = (luaL_dostring(S, "return io ~= nil or os ~= nil") == LUA_ERRRUN ||
-                  (luaL_dostring(S, "return io") == 0 && lua_isnil(S, -1)));
+    int sin_io = (luaL_dostring(S, "return io == nil and os == nil") == 0 &&
+                  lua_toboolean(S, -1));
     CHECK(sin_io, "5. sandbox: estado sin openlibs no expone io/os");
     lua_close(S);
 

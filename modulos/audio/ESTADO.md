@@ -83,3 +83,13 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
   peligro hace ducking (0.254 → 0.119) y la música recupera EXACTAMENTE
   su base al pasar (0.254), determinismo bit a bit. Oráculo base 30/30.
 - **Dependencia declarada**: `procedural` (API pública; solo este oráculo).
+
+## Sonda A1 (ALFA, j4, M2-5 BACKLOG): 2 buses con mute independiente
+
+`demo/a1_sonda.c` (make a1): criterio A1 del MANIFIESTO-PARIDAD sobre el
+núcleo headless — MUSIC (0.6) y SFX (0.8) con volúmenes por bus medidos
+por RLA_GetEffective tras Tick; mute de MUSIC no toca SFX y viceversa;
+unmute restaura el valor exacto del bus. Semántica documentada: el mute
+de MASTER no es jerárquico (no propaga a buses hijos, solo afecta voces
+EN el bus MASTER). Salida determinista ×2 (diff vacío), ASan+UBSan
+limpio, oráculo 9/9 del puente intacto.

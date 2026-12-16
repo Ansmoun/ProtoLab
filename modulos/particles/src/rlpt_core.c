@@ -17,6 +17,9 @@ static unsigned RNG;
 static int Q_quality, Q_dropped, Q_budgetSet;
 static float Q_factors[4] = { 0.25f, 0.5f, 0.75f, 1.0f };
 static float Acc;                      // acumulador de paso fijo
+static RLPT_Attractor A[RLPT_MAX_ATTRACTORS];
+static int A_used[RLPT_MAX_ATTRACTORS];
+static int A_n;
 
 static unsigned rlpt_rand(void)
 {
@@ -35,8 +38,24 @@ void RLPT_Init(unsigned seed)
     memset(E_acc, 0, sizeof E_acc);
     RNG = seed ? seed : 1u;
     Q_quality = 3; Q_dropped = 0; Q_budgetSet = RLPT_MAX_PARTICLES;
+    memset(A, 0, sizeof A);
+    memset(A_used, 0, sizeof A_used);
+    A_n = 0;
     Acc = 0.0f;
 }
+
+int RLPT_SetAttractor(int slot, const RLPT_Attractor *a)
+{
+    if (slot < 0 || slot >= RLPT_MAX_ATTRACTORS) return -1;
+    if (!a) {
+        if (A_used[slot]) { A_used[slot] = 0; A_n--; }
+        return 0;
+    }
+    if (!A_used[slot]) { A_used[slot] = 1; A_n++; }
+    A[slot] = *a;
+    return 0;
+}
+int RLPT_AttractorCount(void) { return A_n; }
 
 void RLPT_Shutdown(void) { RLPT_Init(1u); }
 
@@ -190,6 +209,24 @@ static void rlpt_step(void)
         if (g) { p->vel[0] += g[0] * RLPT_FIXED_DT;
                  p->vel[1] += g[1] * RLPT_FIXED_DT;
                  p->vel[2] += g[2] * RLPT_FIXED_DT; }
+        // afectores (v0.3): atractor(es) como dato, orden de slot fijo
+        for (int s = 0; s < RLPT_MAX_ATTRACTORS; s++) {
+            if (!A_used[s]) continue;
+            float dx = A[s].pos[0] - p->pos[0];
+            float dy = A[s].pos[1] - p->pos[1];
+            float dz = A[s].pos[2] - p->pos[2];
+            float r = sqrtf(dx * dx + dy * dy + dz * dz);
+            if (r < 1e-6f) continue;
+            float acc = A[s].strength;
+            if (A[s].radius > 0.0f) {
+                if (r >= A[s].radius) continue;
+                acc *= 1.0f - r / A[s].radius;   // caida lineal al borde
+            }
+            float inv = acc / r;
+            p->vel[0] += dx * inv * RLPT_FIXED_DT;
+            p->vel[1] += dy * inv * RLPT_FIXED_DT;
+            p->vel[2] += dz * inv * RLPT_FIXED_DT;
+        }
         p->vel[0] *= k; p->vel[1] *= k; p->vel[2] *= k;
         p->pos[0] += p->vel[0] * RLPT_FIXED_DT;
         p->pos[1] += p->vel[1] * RLPT_FIXED_DT;

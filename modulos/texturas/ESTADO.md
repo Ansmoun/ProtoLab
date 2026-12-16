@@ -187,3 +187,36 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   en la unidad anterior).
 - **ROADMAP Texturas**: CERRADO al 100% en el sandbox (lo que queda es
   GPU/consumer puro).
+
+## UNIDAD R8 — Streaming de atlas (v0.9.0, VERDE)
+
+- Criterio del MANIFIESTO-PARIDAD R8: "atlas 4096 con evicción sin hueco
+  de frame". Implementado como cache de PÁGINAS LRU con presupuesto:
+  `RLTX_Stream` (16x16 páginas de 256 px = atlas virtual 4096),
+  `RLTX_StreamAcquire` (hit por dueno, libre más baja, o evicción LRU con
+  desempate por índice menor), `Touch/Release/Frame/Budget/Region/Owner/
+  Free`. El núcleo SOLO DECIDE (qué página vive en qué slot y cuándo se
+  evicta); los píxeles los sube el consumidor a la región (UpdateTextureRec
+  por página — la técnica dirty-rect ya probada en rlight v0.8.5). Sin
+  malloc, sin reloj del sistema (frame inyectado), determinista.
+  Época: gestor de texturas de Quake/Quake2 (cache LRU en poca VRAM).
+- Oráculo `tests/test_stream.c`: **1064/1064** con números exactos:
+  init (grid 16, página 256, 4096 total), primera página 0 región (0,0),
+  llenado secuencial fila-mayor, región exacta (17→(256,256), 255→(3840,
+  3840), fuera de rango -1), hit por dueno, LRU exacta (página 1 sobre
+  tocada 0), **presupuesto por frame: 2 evicciones permitidas, la 3ª
+  rechazada con refusedLast**, reposición al frame siguiente, Budget
+  configurable (maxEvict=1), desempate LRU 5 vs 9 → 5, Release toma el
+  hueco sin evictar, args malos seguros, **determinismo ×2 memcmp** del
+  patrón completo de streaming (working set 400 > 256 páginas, 40 frames)
+  y estado coherente tras 100k ops. Suite íntegra: 67/0 + 9/9 + 9/9 +
+  1064/1064. ASan+UBSan limpio (rc 0).
+- **Presupuesto medido**: 300 frames × 8 ops de streaming = **0.00094
+  ms/frame** (contrato ≤ 0.05 ms, margen ~53×); evicciones topeadas a
+  maxEvict=2/frame por diseño → sin hueco de frame.
+- Demo `demo/demo_r8.c` + `make r8`: el atlas 16x16 en vivo (working set
+  400 sobre 256 páginas, evicción visible, stats en HUD), paso fijo
+  60 Hz; corrida ×2 con `--shot`: **capturas byte a byte idénticas
+  (cmp)**, 255 colores únicos verificados por histograma. ASan de la
+  demo (60 frames): 0 errores. Límite honesto: la subida GPU de píxeles
+  por página es del consumidor (fuera del núcleo, documentada en rltx.h).

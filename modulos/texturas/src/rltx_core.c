@@ -500,6 +500,112 @@ void RLTX_Compose(uint8_t *canvas, int w, int h) {
     }
 }
 
+/* ---------------- streaming de atlas (R8, v0.9.0) ------------------- */
+
+void RLTX_StreamInit(RLTX_Stream *s)
+{
+    if (!s) return;
+    memset(s, 0, sizeof *s);
+    s->pagePx = RLTX_STREAM_PAGE;
+    s->grid   = RLTX_STREAM_GRID;
+    s->maxEvict = 2;
+    for (int i = 0; i < RLTX_STREAM_PAGES; i++) s->owner[i] = -1;
+}
+
+void RLTX_StreamBudget(RLTX_Stream *s, int maxEvict)
+{
+    if (!s || maxEvict < 1) return;
+    s->maxEvict = maxEvict;
+}
+
+static int rltx_stream_find_owner(const RLTX_Stream *s, int32_t user)
+{
+    for (int i = 0; i < RLTX_STREAM_PAGES; i++)
+        if (s->owner[i] == user) return i;
+    return -1;
+}
+
+static int rltx_stream_find_lru(const RLTX_Stream *s)
+{
+    int best = 0;
+    for (int i = 1; i < RLTX_STREAM_PAGES; i++)
+        if (s->lastUse[i] < s->lastUse[best]) best = i;   /* empate: gana el menor */
+    return best;
+}
+
+int RLTX_StreamAcquire(RLTX_Stream *s, int32_t user, int *pageOut)
+{
+    if (!s) return -1;
+    /* hit: el dueno ya tiene pagina */
+    int p = rltx_stream_find_owner(s, user);
+    if (p >= 0) {
+        s->lastUse[p] = s->frame;
+        if (pageOut) *pageOut = p;
+        return 0;
+    }
+    /* libre mas baja (determinista) */
+    for (int i = 0; i < RLTX_STREAM_PAGES; i++) {
+        if (s->owner[i] < 0) {
+            s->owner[i] = user;
+            s->lastUse[i] = s->frame;
+            if (pageOut) *pageOut = i;
+            return 0;
+        }
+    }
+    /* eviccion LRU con presupuesto por frame */
+    if (s->evictedLast >= s->maxEvict) { s->refusedLast++; return -1; }
+    p = rltx_stream_find_lru(s);
+    s->owner[p] = user;
+    s->lastUse[p] = s->frame;
+    s->evictions++;
+    s->evictedLast++;
+    if (pageOut) *pageOut = p;
+    return 0;
+}
+
+void RLTX_StreamTouch(RLTX_Stream *s, int page)
+{
+    if (!s || page < 0 || page >= RLTX_STREAM_PAGES) return;
+    s->lastUse[page] = s->frame;
+}
+
+void RLTX_StreamRelease(RLTX_Stream *s, int page)
+{
+    if (!s || page < 0 || page >= RLTX_STREAM_PAGES) return;
+    s->owner[page] = -1;
+}
+
+void RLTX_StreamFrame(RLTX_Stream *s)
+{
+    if (!s) return;
+    s->frame++;
+    s->evictedLast = 0;
+    s->refusedLast = 0;
+}
+
+int RLTX_StreamRegion(const RLTX_Stream *s, int page, int *x, int *y)
+{
+    if (!s || page < 0 || page >= RLTX_STREAM_PAGES) return -1;
+    if (x) *x = (page % s->grid) * s->pagePx;
+    if (y) *y = (page / s->grid) * s->pagePx;
+    return 0;
+}
+
+int RLTX_StreamOwner(const RLTX_Stream *s, int page)
+{
+    if (!s || page < 0 || page >= RLTX_STREAM_PAGES) return -1;
+    return s->owner[page];
+}
+
+int RLTX_StreamFree(const RLTX_Stream *s)
+{
+    if (!s) return 0;
+    int n = 0;
+    for (int i = 0; i < RLTX_STREAM_PAGES; i++)
+        if (s->owner[i] < 0) n++;
+    return n;
+}
+
 #else /* RLTX_DISABLED: stubs vacios */
 
 int      RLTX_Init(uint32_t seed) { (void)seed; return 0; }
@@ -527,5 +633,15 @@ void     RLTX_SetAnim(int id, const RLTX_Anim *c) { (void)id;(void)c; }
 void     RLTX_RemoveAnim(int id) { (void)id; }
 int      RLTX_AnimCount(void) { return 0; }
 void     RLTX_AnimTick(float dt) { (void)dt; }
+
+void     RLTX_StreamInit(RLTX_Stream *s) { (void)s; }
+int      RLTX_StreamAcquire(RLTX_Stream *s, int32_t u, int *p) { (void)s;(void)u;(void)p; return -1; }
+void     RLTX_StreamTouch(RLTX_Stream *s, int p) { (void)s;(void)p; }
+void     RLTX_StreamRelease(RLTX_Stream *s, int p) { (void)s;(void)p; }
+void     RLTX_StreamFrame(RLTX_Stream *s) { (void)s; }
+void     RLTX_StreamBudget(RLTX_Stream *s, int m) { (void)s;(void)m; }
+int      RLTX_StreamRegion(const RLTX_Stream *s, int p, int *x, int *y) { (void)s;(void)p;(void)x;(void)y; return -1; }
+int      RLTX_StreamOwner(const RLTX_Stream *s, int p) { (void)s;(void)p; return -1; }
+int      RLTX_StreamFree(const RLTX_Stream *s) { (void)s; return RLTX_STREAM_PAGES; }
 
 #endif /* RLTX_DISABLED */

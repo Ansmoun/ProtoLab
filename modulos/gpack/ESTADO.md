@@ -80,3 +80,32 @@ presupuesto exacto de tamaño (GPKB_TotalSize), y herramienta pack_tool
     como corruptas; el FNV-1a del vacío es el basis y es válido.
   - Retrocompatibilidad verificada: gassets_gpk 25/25 y puente BRAVO
     169/169 con packs v2 sin cambios de API.
+
+- v0.3.0 — S5 (ALFA, M2-3 BACKLOG): gexport, empaquetado final (j4).
+  - `tools/gexport.sh <dir> <salida_base> [binario]`: orquesta el paso
+    final del pipeline de assets — pack GPK2 + verify + manifiesto
+    determinista + copia del binario al lado del .gpk (como exe+.pck de
+    Godot). PACK_TOOL env permite apuntar al binario construido.
+  - `pack_tool manifest <p.gpk> <salida.txt>` (nuevo modo): cabecera
+    "GPK<ver> <n> entradas <total> bytes de datos" + por entrada
+    índice/tamaño/FNV-1a hex/nombre plano. Determinista.
+  - Test de carga `tests/test_export.c` (end-to-end con system() sobre
+    pack_tool + gexport.sh reales): fixture determinista de juego
+    (FNV-seeded, sin rand), export ×2 -> paquete y manifiesto idénticos
+    byte a byte; montaje GPK_Mount + GPK_Verify==0 + version==2;
+    verificación por entrada (Find + size + memcmp + checksum ==
+    GPK_Fnv1a del original, con golden exactos); arranque del juego:
+    config por nombre (índice 3 en tabla ordenada) + 3 assets por
+    prefijo GPK_FindPrefix.
+  - Oráculo: 62/62 + 83/83; ASan+UBSan limpio ×2; 0 warnings
+    (-Wall -Wextra); golden: paquete 4944 bytes, datos 4741, FNV por
+    entrada (2f1165dd/1f3d461c/ff7f0b1e/af9927d5/235e2437).
+
+## Sonda S1 (ALFA, j4, M2-5 BACKLOG): pak + lectura por id + corrupción detectable
+
+`tests/s1_sonda.c` (make s1): criterio S1 del MANIFIESTO-PARIDAD — build
+empaqueta 3 assets (GPK2), runtime lee POR ID (GPK_Find binaria,
+inexistente = -1), y un paquete corrupto es DETECTABLE: 1 byte volteado
+en el blob → GPK_Verify señala la entrada corrupta (1) mientras la
+entrada sana sigue leyéndose byte a byte. Determinista ×2 (diff vacío),
+ASan+UBSan limpio, oráculo 83/83 + 62/62 intacto.

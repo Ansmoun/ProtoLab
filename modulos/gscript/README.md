@@ -33,3 +33,43 @@ con su Makefile y el resultado queda SOLO en `build/` — el vendor queda limpio
    regla de estilo: sin os.clock/ni random global del script — RNG inyectado
    por el motor (el RNG determinista de ProtoLab).
 3. Save/load del estado de scripts vía gsave (serialización controlada).
+
+## Capa fina v0.1.0 (M3-6, S3)
+
+`src/gscript.h` + `src/gscript_core.c`: cada estado `GSCR_New` es un
+SANDBOX — solo base/string/table/math; io/os/package/jit/debug ausentes;
+dofile/loadfile/require/load = nil (el script no carga código por su
+cuenta); math.random nil (el RNG lo inyecta el motor, determinismo);
+print redirigido al host vía hook. Toda ejecución (DoString/DoFile/Call)
+va con pcall + traceback: error capturado con mensaje y estado
+RECUPERABLE. `GSCR_Table` expone la API C del motor (patrón luaL_Reg).
+
+### Criterio S3 verificado: BUG CORREGIDO SIN RECOMPILAR
+`make demo` (demo_gscript_hotfix): torreta headless; behavior.lua v1
+tiene el eje Y invertido → 0 aciertos (síntoma medible); el host edita
+el fichero EN VIVO y re-ejecuta GSCR_DoFile sobre el MISMO estado y el
+MISMO binario → 15/15 aciertos. A/B sin hotfix = 0 (el hotfix es la
+causa); traza completa ×2 IDÉNTICA (memcmp).
+
+### Oráculo
+`make test` — 36 checks: sandbox, API C, print, errores (sintaxis,
+ejecución, traceback), GSCR_Call (args/rets/ausente), DoFile +
+hot-reload en vivo (v1→v2), fichero inexistente/roto, determinismo ×2.
+`make asan` — test y demo limpios (ASan+UBSan). 0 warnings (-Wall
+-Wextra; limpio también el preexistente de demo_lua.c).
+
+## Binding gworld (v0.2)
+
+`src/gscript_world.h` (header-only, patrón gmotor_time.h): expone el
+mundo ECS a Lua como tabla `gw` — spawn (auto-adjunta el slot script),
+destroy/alive/count/each (iterador determinista en orden de índice) y
+get/set de un slot de 6 i32 (x,y,vx,vy,hp,flags). El mundo sigue
+siendo del host: el binding no expone malloc, globals ni superficies
+del sandbox.
+
+- `make testworld` — oráculo 11/0: CRUD desde Lua, lápida (handle
+  muerto nunca resucita ni se itera), iterador, determinismo ×2 del
+  hash de mundo, sandbox intacto.
+- `make demoworld` — 5 enemigos piensan EN SCRIPT cada tick (caminan
+  hacia el jugador y se autodestruyen al llegar): capturas 5/5,
+  mundo sin script 0 (A/B), traza ×2 IDÉNTICA.

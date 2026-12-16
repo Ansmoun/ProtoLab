@@ -5,14 +5,14 @@
 CC      ?= cc
 CFLAGS  ?= -std=c99 -Wall -Wextra -O2
 
-.PHONY: all test ghost demo-ged golden-ged clean
+.PHONY: all test ghost demo-ged demo-runtime golden-ged clean
 
 all: test ghost
 
 build:
 	@mkdir -p build
 
-test: build build/ghost build/test_ged build/test_ged_docs build/test_dock build/ghost_dock build/test_brush build/ghost_brush
+test: build build/ghost build/test_ged build/test_ged_docs build/test_dock build/ghost_dock build/test_brush build/ghost_brush build/demo_ged_runtime
 	@./build/ghost
 	@./build/test_ged
 	@./build/test_ged_docs
@@ -20,6 +20,11 @@ test: build build/ghost build/test_ged build/test_ged_docs build/test_dock build
 	@./build/ghost_dock
 	@./build/test_brush
 	@./build/ghost_brush
+	@build/demo_ged_runtime | tail -1 > build/runtime_line.txt
+	@cmp build/runtime_line.txt tests/golden/geditor_runtime_v1.txt \
+	  && echo "runtime golden OK (M3-5/S4)"
+	@build/demo_ged_runtime --ab | tail -1 | grep -q "distintos=1" \
+	  && echo "runtime A/B OK (edit-undo cambian el mundo en vivo)"
 
 build/ged_core.o: src/ged_core.c src/ged.h | build
 	$(CC) $(CFLAGS) -c $< -o $@
@@ -67,3 +72,16 @@ demo-ged: build/demo_geditor
 golden-ged: build/demo_geditor
 	build/demo_geditor > tests/golden/geditor_demo_v1.txt
 	@echo "golden actualizado: tests/golden/geditor_demo_v1.txt"
+
+# Demo M3-5 (S4): inspector integrado a gmotor — editar entidad EN RUNTIME
+build/demo_ged_runtime: demo/demo_ged_runtime.c build/ged_core.o ../../modulos/gmotor/src/gmotor_core.c
+	$(CC) $(CFLAGS) -Isrc -I../../modulos/gmotor/src demo/demo_ged_runtime.c \
+	  build/ged_core.o ../../modulos/gmotor/src/gmotor_core.c -lm -o $@
+
+demo-runtime: build/demo_ged_runtime
+	build/demo_ged_runtime
+	build/demo_ged_runtime --ab
+
+golden-runtime: build/demo_ged_runtime
+	build/demo_ged_runtime | tail -1 > tests/golden/geditor_runtime_v1.txt
+	@echo "golden actualizado: tests/golden/geditor_runtime_v1.txt"

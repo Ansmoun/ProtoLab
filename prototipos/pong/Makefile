@@ -24,20 +24,21 @@ endif
 
 # núcleos de los módulos consumidos SOLO por API pública
 MOD_SRC = src/pong_core.c \
-  ../ginput/src/ginput_core.c ../gphys/src/gphys_core.c ../gevent/src/gevent_core.c \
-  ../gui/src/gui_core.c ../particles/src/rlpt_core.c ../camera/src/rlc_core.c \
-  ../postfx/src/rlp_core.c ../audio/src/rla_core.c ../gconf/src/gconf_core.c \
-  ../gsave/src/gsave_core.c ../telemetry/src/rlt_core.c ../texturas/src/rltx_core.c \
-  ../ganchos/src/ganchos_core.c ../ia/src/rlia_core.c ../procedural/src/rlpg_core.c \
-  ../representa3d/src/rlr3_core.c \
-  ../rlight/src/rlight_core.c ../rlight/src/rlight2d.c ../rlight/src/rlight3d.c
+  ../../modulos/gmotor/src/gmotor_core.c \
+  ../../modulos/ginput/src/ginput_core.c ../../modulos/gphys/src/gphys_core.c ../../modulos/gevent/src/gevent_core.c \
+  ../../modulos/gui/src/gui_core.c ../../modulos/particles/src/rlpt_core.c ../../modulos/camera/src/rlc_core.c \
+  ../../modulos/postfx/src/rlp_core.c ../../modulos/audio/src/rla_core.c ../../modulos/gconf/src/gconf_core.c \
+  ../../modulos/gsave/src/gsave_core.c ../../modulos/telemetry/src/rlt_core.c ../../modulos/texturas/src/rltx_core.c \
+  ../../modulos/ganchos/src/ganchos_core.c ../../modulos/ia/src/rlia_core.c ../../modulos/procedural/src/rlpg_core.c \
+  ../../modulos/representa3d/src/rlr3_core.c \
+  ../../modulos/rlight/src/rlight_core.c ../../modulos/rlight/src/rlight2d.c ../../modulos/rlight/src/rlight3d.c
 
-MOD_INC = -Isrc -I../ginput/src -I../gphys/src -I../gevent/src -I../gui/src \
-  -I../particles/src -I../camera/src -I../postfx/src -I../audio/src -I../gconf/src \
-  -I../gsave/src -I../telemetry/src -I../texturas/src -I../ganchos/src -I../ia/src \
-  -I../procedural/src -I../representa3d/src -I../rlight/src -I$(RLDIR)
+MOD_INC = -Isrc -I../../modulos/gmotor/src -I../../modulos/ginput/src -I../../modulos/gphys/src -I../../modulos/gevent/src -I../../modulos/gui/src \
+  -I../../modulos/particles/src -I../../modulos/camera/src -I../../modulos/postfx/src -I../../modulos/audio/src -I../../modulos/gconf/src \
+  -I../../modulos/gsave/src -I../../modulos/telemetry/src -I../../modulos/texturas/src -I../../modulos/ganchos/src -I../../modulos/ia/src \
+  -I../../modulos/procedural/src -I../../modulos/representa3d/src -I../../modulos/rlight/src -I$(RLDIR)
 
-.PHONY: all assets shot2d shot3d clean
+.PHONY: all assets shot2d shot3d export export-test clean
 
 all: assets build/pong2d build/pong3d
 
@@ -68,3 +69,20 @@ shot3d: build/pong3d
 
 clean:
 	rm -rf build
+
+# --- M2-3 (S5): gexport — empaquetado final + test de carga --------------
+GPACK = ../../modulos/gpack
+
+build/pack_tool: $(GPACK)/tools/pack_tool.c $(GPACK)/src/gpack_core.c | build
+	$(CC) $(CFLAGS) -I$(GPACK)/src $< $(GPACK)/src/gpack_core.c -lm -o $@
+
+export: build/pack_tool
+	@rm -rf build/pkg && mkdir -p build/pkg
+	@cp assets/*.wav build/pkg/
+	./build/pack_tool build/pkg build/juego.gpk
+
+build/test_carga: tools/test_carga.c $(GPACK)/src/gpack_core.c $(GPACK)/src/gpack.h | build
+	$(CC) $(CFLAGS) -I$(GPACK)/src tools/test_carga.c $(GPACK)/src/gpack_core.c -o $@
+
+export-test: export build/test_carga
+	./build/test_carga build/juego.gpk build/pkg

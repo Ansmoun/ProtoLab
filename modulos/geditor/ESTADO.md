@@ -1,5 +1,27 @@
 # ESTADO — geditor (P-06, ALFA)
 
+## Unidad M3-5 (S4) — inspector integrado a gmotor: edición EN RUNTIME
+
+- `demo/demo_ged_runtime.c` (+ `make demo-runtime`, golden en `make
+  test`): un mundo mínimo (bola en [0,100]) corre SOLO sobre la fachada
+  gmotor (P-17, paso fijo 60 Hz, reloj falsificado); la velocidad de la
+  bola VIVE en geditor (schema tipado) y el mundo la lee por tick con
+  `GED_GetFloat`. El "usuario del inspector" edita EN VIVO en el tick
+  300 (`GED_SetFloat` vel 1→2) y deshace en el tick 450 (`GED_Undo`):
+  el mundo cambia de comportamiento en el tick exacto de la edición y
+  vuelve con el undo, sin recompilar ni reiniciar (criterio S4:
+  "editar entidad en runtime").
+- Verificación con números: golden espejo de la línea final
+  (tests/golden/geditor_runtime_v1.txt: ticks=600 edits=1 undoes=1
+  vel_final=1.00, hash FNV-1a de la traza fb04a17c3e3b8ff3, estable
+  entre corridas); A/B medido con `--ab`: traza con edición ≠ traza sin
+  edición (hashes fb04a17c… ≠ aa4a7342…, distintos=1). Suite íntegra
+  verde (161/0 + 148/0 + 340/0 + 80/0 + fantasmas + runtime golden).
+- Nota de semántica descubierta: el merge de arrastre del undo fusiona
+  ops consecutivas de la MISMA propiedad — la demo separa la pila con
+  una segunda prop (skin) para que el undo de la edición runtime
+  vuelva al valor de setup y no al cero inicial.
+
 ## v0.1.0 — UNIDAD 1 (B11, contrato S5 §orden 1): núcleo del inspector
 
 - Módulo NUEVO `modulos/geditor/`. Núcleo headless del INSPECTOR de escena

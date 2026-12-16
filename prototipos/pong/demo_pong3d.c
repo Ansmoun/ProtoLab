@@ -332,6 +332,8 @@ static void escena3D(Camera3D* cam, float t)
     (void)t;
 }
 
+static int g_frame;   /* reloj determinista de captura: frame/60 (ver gmotor) */
+
 static void hud(void)
 {
     char marcador[64];
@@ -350,7 +352,7 @@ static void hud(void)
              (int)ay.x, (int)ay.y, 16, neon(0.55f, 0.65f, 0.8f, 0.85f));
 
     if (P.estado == PONG_MENU) {
-        float t = (float)GetTime();
+        float t = (float)g_frame / 60.0f;   /* reloj del motor: captura determinista */
         const char* titulo = "PONG NEON";
         int tam = 74;
         Vector2 m = MeasureTextEx(GetFontDefault(), titulo, (float)tam, 2.0f);
@@ -387,6 +389,67 @@ static void hud(void)
                            hover ? WHITE : neon(0.8f, 0.9f, 1.0f, 0.9f));
         }
     }
+}
+
+/* ---- M1-3: fachada gmotor (P-17) — el bucle del pong es el de gmotor ---- */
+
+#include "../../modulos/gmotor/src/gmotor.h"
+
+static Camera3D* g_cam;
+static const char* g_shotPath;
+static int g_shot, g_frames;
+
+static double rl_clock(void* ud) { (void)ud; return GetTime(); }
+
+static void rl_sleep(void* ud, double ms) { (void)ud; WaitTime(ms / 1000.0); }
+
+static void cb_update(GMotor* m, double dt, void* ud)
+{
+    (void)ud;
+    if (!g_shot && (WindowShouldClose() || P.salir)) { GM_Quit(m, 0); return; }
+
+    if (!g_shot) {
+        GI2_Poll();
+    } else {
+        float oleada = sinf(g_frame * (1.1f / 60.0f));
+        GI_SetButton(gi2_keyboard, 87, oleada > 0.15f);
+        GI_SetButton(gi2_keyboard, 83, oleada < -0.15f);
+    }
+    GI_Update();
+    PONG_Pointer((float)GetMouseX(), (float)GetMouseY(),
+                 IsMouseButtonDown(MOUSE_BUTTON_LEFT));
+    PONG_Update((float)dt);
+    RLTO_Hotkeys();
+    estadio_frame();
+    estadio_occlusor();
+}
+
+static void cb_render(GMotor* m, double alpha, void* ud)
+{
+    (void)m; (void)alpha; (void)ud;
+    RLC_Apply3D(g_cam);
+    g_cam->up = (Vector3){ 0, 1, 0 };
+    g_cam->projection = CAMERA_PERSPECTIVE;
+
+    /* ventana redimensionable: actualizar viewport del núcleo */
+    int ww = GetScreenWidth(), wh = GetScreenHeight();
+    if (ww != curW || wh != curH) {
+        curW = ww; curH = wh;
+        PONG_SetViewport((float)curW, (float)curH);
+    }
+
+    bool fx = P.fxActivas;
+    if (fx) RLPP_BeginScene();
+    else BeginDrawing();
+
+    escena3D(g_cam, (float)g_frame / 60.0f);
+    hud();
+    RLTO_Draw();
+
+    if (fx) RLPP_EndScene();
+    else EndDrawing();
+
+    if (g_shot && g_frame == g_frames - 1) TakeScreenshot(g_shotPath);
 }
 
 int main(int argc, char** argv)
@@ -450,50 +513,26 @@ int main(int argc, char** argv)
     RLTO_SetQuality(0);
 
     Camera3D cam = { 0 };
+    g_cam = &cam;
+    g_shot = shot; g_frames = frames; g_frame = 0; g_shotPath = shotPath;
 
-    int frame = 0;
-    while (!WindowShouldClose() && !P.salir && (!shot || frame < frames)) {
-        float dt = GetFrameTime();
-        if (shot) dt = 1.0f / 60.0f;
-
-        if (!shot) {
-            GI2_Poll();
-        } else {
-            float oleada = sinf(frame * (1.1f / 60.0f));
-            GI_SetButton(gi2_keyboard, 87, oleada > 0.15f);
-            GI_SetButton(gi2_keyboard, 83, oleada < -0.15f);
+    /* M1-3: el bucle vive en gmotor (P-17); sin while propio.
+     * Captura: Tick fijo de 1/60 -> 1 update + 1 render por frame.
+     * Live: loop por defecto de gmotor con reloj/sleep de raylib. */
+    GMCfg cfg = GM_DefaultCfg();
+    cfg.first_dt_zero = false;   /* captura: update desde el primer frame */
+    GMCbs cbs = { 0 };
+    cbs.update = cb_update;
+    cbs.render = cb_render;
+    GMotor motor;
+    if (GM_Init(&motor, &cfg, &cbs, NULL) != GM_OK) return 1;
+    if (shot) {
+        for (g_frame = 0; g_frame < g_frames; g_frame++) {
+            GM_Tick(&motor, 1.0 / 60.0);
+            GM_Draw(&motor);
         }
-        GI_Update();
-        PONG_Pointer((float)GetMouseX(), (float)GetMouseY(),
-                     IsMouseButtonDown(MOUSE_BUTTON_LEFT));
-        PONG_Update(dt);
-        RLTO_Hotkeys();
-        estadio_frame();
-        estadio_occlusor();
-        RLC_Apply3D(&cam);
-        cam.up = (Vector3){ 0, 1, 0 };
-        cam.projection = CAMERA_PERSPECTIVE;
-
-        /* ventana redimensionable: actualizar viewport del núcleo */
-        int ww = GetScreenWidth(), wh = GetScreenHeight();
-        if (ww != curW || wh != curH) {
-            curW = ww; curH = wh;
-            PONG_SetViewport((float)curW, (float)curH);
-        }
-
-        bool fx = P.fxActivas;
-        if (fx) RLPP_BeginScene();
-        else BeginDrawing();
-
-        escena3D(&cam, (float)frame / 60.0f);
-        hud();
-        RLTO_Draw();
-
-        if (fx) RLPP_EndScene();
-        else EndDrawing();
-
-        if (shot && frame == frames - 1) TakeScreenshot(shotPath);
-        frame++;
+    } else {
+        GM_Run(&motor, rl_clock, NULL, rl_sleep, NULL, 1000.0 / 60.0);
     }
 
     for (int i = 0; i < 6; i++) {

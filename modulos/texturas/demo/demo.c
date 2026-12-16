@@ -146,7 +146,7 @@ int main(int argc, char **argv)
 
     InitWindow(960, 540, "ProtoLab texturas — " DEMO_VERSION " (la pared de pegatinas)");
     SetTargetFPS(60);
-    RLTO_SetQuality(2);
+    RLTO_SetQuality(shot ? 0 : 2);
 
     RLTX_Canvas cv;
     RLTX_CanvasInit(&cv, CW, CH);

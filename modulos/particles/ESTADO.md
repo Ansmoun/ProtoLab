@@ -72,3 +72,25 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
   tras 30 ticks, ninguna bajo el terreno, determinismo bit a bit al
   reiniciar, otra semilla → otros picos). Oráculo base 92/92 en verde.
 - **Dependencia declarada**: `procedural` (API pública; solo este oráculo).
+
+- v0.3.0 — UNIDAD 3 verde (j4, ALFA): afectores + 10k sin pico (R6).
+  - Celda Irrlicht TRADUCIR (emitter/affector): atractor como DATO
+    (`RLPT_Attractor` + `RLPT_SetAttractor(slot, a)`, 4 slots): aceleración
+    hacia un punto con caída lineal dentro del radio (radius 0 = infinito),
+    aplicada en el paso fijo en orden de slot (determinista). Pool
+    parametrizable por compilación (`-DRLPT_MAX_PARTICLES`, defecto 1024:
+    contrato v0.1 intacto).
+  - Oráculo nuevo `tests/test_attract.c` 15/0: aceleración medida (v =
+    strength·dt tras 1 paso desde reposo), fuera del radio NO afecta
+    (velocidad intacta), slots desactivables/inválidos, traza con atractor
+    ×2 memcmp bit a bit.
+  - Demo R6 `demo/demo_10k.c` + `make r6` (-DRLPT_MAX_PARTICLES=10240):
+    10219 vivas (≥ 10k), coste mediano 1.0 ms/frame con 2 emisores +
+    ventosa (contrato ≤ 1.5 ms), p99/mediana ≤ 2.3 (sin pico algorítmico;
+    el max absoluto incluye ruido del sandbox compartido, anotado), traza
+    ×2 memcmp con 10219 partículas.
+  - Suite previa INTACTA: 92/92 + puente 7/0 (el defecto 1024 no cambia);
+    ASan+UBSan del oráculo nuevo limpio; 0 warnings.
+  - Lección del oráculo: la traza de determinismo debe copiarse COMPLETA —
+    una copia parcial (buffer 6400 < vivas 10219) comparaba colas no
+    escritas y daba falso negativo; corregido antes del commit.

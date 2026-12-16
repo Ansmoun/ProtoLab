@@ -55,7 +55,7 @@ gesto-asan:
 demo: $(BUILD)/demo_eventos
 	$(BUILD)/demo_eventos
 
-asan:
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gevent.c src/gevent_core.c -o $(BUILD)/test_gevent_asan
 	$(BUILD)/test_gevent_asan

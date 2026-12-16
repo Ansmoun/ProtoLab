@@ -227,6 +227,8 @@ static void escena(Camera2D* cam, float t)
     EndMode2D();
 }
 
+static float g_reloj;   /* reloj del motor (paso fijo); definicion mas abajo */
+
 static void hud(void)
 {
     char marcador[64];
@@ -251,7 +253,7 @@ static void hud(void)
              (int)ay.x, (int)ay.y, 16, neon(0.55f, 0.65f, 0.8f, 0.85f));
 
     if (P.estado == PONG_MENU) {
-        float t = (float)GetTime();
+        float t = g_reloj;   /* reloj del motor (paso fijo): captura determinista */
         const char* titulo = "PONG NEON";
         int tam = 74;
         Vector2 m = MeasureTextEx(GetFontDefault(), titulo, (float)tam, 2.0f);
@@ -288,6 +290,88 @@ static void hud(void)
             texto_centrado(b, etq, 24,
                            hover ? WHITE : neon(0.8f, 0.9f, 1.0f, 0.9f));
         }
+    }
+}
+
+/* ---- M1-3: fachada gmotor (P-17) — el bucle del pong es el de gmotor ---- */
+
+#include "../../modulos/gmotor/src/gmotor.h"
+
+static Camera2D* g_cam;
+static const char* g_shotPath;
+static int g_shot, g_frames, g_frame, g_skip;
+static float g_reloj;
+
+static double rl_clock(void* ud) { (void)ud; return GetTime(); }
+static void rl_sleep(void* ud, double ms) { (void)ud; WaitTime(ms / 1000.0); }
+
+static void cb_update(GMotor* m, double dt, void* ud)
+{
+    (void)ud;
+    if (!g_shot && (WindowShouldClose() || P.salir)) { GM_Quit(m, 0); return; }
+    g_reloj += (float)dt;
+
+    /* input real o sintético para la captura */
+    if (!g_shot) {
+        GI2_Poll();
+    } else {
+        float oleada = sinf(g_reloj * 1.1f);
+        GI_SetButton(gi2_keyboard, 87, oleada > 0.15f);
+        GI_SetButton(gi2_keyboard, 83, oleada < -0.15f);
+    }
+    GI_Update();
+    PONG_Pointer((float)GetMouseX(), (float)GetMouseY(),
+                 IsMouseButtonDown(MOUSE_BUTTON_LEFT));
+    if (!(g_skip & 32)) PONG_Update((float)dt);
+    RLTO_Hotkeys();
+}
+
+static void cb_render(GMotor* m, double alpha, void* ud)
+{
+    (void)m; (void)alpha; (void)ud;
+    RLC_Apply2D(g_cam);
+    if (!(g_skip & 128)) cancha_frame();
+
+    /* ventana redimensionable: viewport + letra y cámara escalada */
+    int ww = GetScreenWidth(), wh = GetScreenHeight();
+    if (ww != curW || wh != curH) {
+        curW = ww; curH = wh;
+        PONG_SetViewport((float)curW, (float)curH);
+    }
+    {
+        float esc = (float)curW / ANCHO < (float)curH / ALTO
+                        ? (float)curW / ANCHO : (float)curH / ALTO;
+        if (esc > 1.0f) esc = 1.0f;
+        g_cam->offset = (Vector2){ curW * 0.5f, curH * 0.5f };
+        g_cam->zoom *= esc;
+    }
+
+    /* arrastre de la pala con el botón izquierdo (no en captura) */
+    if (!g_shot) {
+        float wy = ((float)GetMouseY() - g_cam->offset.y) / g_cam->zoom
+                       + g_cam->target.y;
+        PONG_Arrastrar(wy, IsMouseButtonDown(MOUSE_BUTTON_LEFT));
+    }
+
+    bool fx = P.fxActivas;
+    if (fx) RLPP_BeginScene();
+    else BeginDrawing();
+
+    escena(g_cam, g_reloj);
+    if (!(g_skip & 64)) hud();
+    RLTO_Draw();
+
+    if (fx) RLPP_EndScene();
+    else EndDrawing();
+
+    if (g_shot && g_frame == g_frames - 1) {
+        float cx, cy2, cz, cr;
+        RLC_Get2D(&cx, &cy2, &cz, &cr);
+        TakeScreenshot(g_shotPath);
+        fprintf(stderr, "estado=%d bola=(%.1f,%.1f) izq=(%.1f,%.1f) der=(%.1f,%.1f) "
+                        "puntos %d-%d rally %d | cam t=(%.1f,%.1f) z=%.2f rot=%.2f\n",
+                P.estado, P.bola.x, P.bola.y, P.izq.x, P.izq.y, P.der.x, P.der.y,
+                P.puntosI, P.puntosD, P.rally, cx, cy2, cz, cr);
     }
 }
 
@@ -356,73 +440,30 @@ int main(int argc, char** argv)
 
     Camera2D cam = { 0 };
     cam.offset = (Vector2){ ANCHO * 0.5f, ALTO * 0.5f };
+    g_cam = &cam;
+    g_shot = shot; g_frames = frames; g_shotPath = shotPath;
+    {
+        const char* skipEnv2 = getenv("PONG_SKIP");
+        g_skip = skipEnv2 ? atoi(skipEnv2) : 0;
+    }
 
-    int frame = 0;
-    const char* skipEnv2 = getenv("PONG_SKIP");
-    int skip = skipEnv2 ? atoi(skipEnv2) : 0;
-    float reloj = 0.0f;
-    while (!WindowShouldClose() && !P.salir && (!shot || frame < frames)) {
-                float dt = GetFrameTime();
-        if (shot) dt = 1.0f / 60.0f;
-        reloj += dt;
-
-        /* input real o sintético para la captura */
-        if (!shot) {
-            GI2_Poll();
-        } else {
-            float oleada = sinf(reloj * 1.1f);
-            GI_SetButton(gi2_keyboard, 87, oleada > 0.15f);
-            GI_SetButton(gi2_keyboard, 83, oleada < -0.15f);
+    /* M1-3: el bucle vive en gmotor (P-17); sin while propio.
+     * Captura: Tick fijo de 1/60 -> 1 update + 1 render por frame.
+     * Live: loop por defecto de gmotor con reloj/sleep de raylib. */
+    GMCfg cfg = GM_DefaultCfg();
+    cfg.first_dt_zero = false;   /* captura: update desde el primer frame */
+    GMCbs cbs = { 0 };
+    cbs.update = cb_update;
+    cbs.render = cb_render;
+    GMotor motor;
+    if (GM_Init(&motor, &cfg, &cbs, NULL) != GM_OK) return 1;
+    if (shot) {
+        for (g_frame = 0; g_frame < g_frames; g_frame++) {
+            GM_Tick(&motor, 1.0 / 60.0);
+            GM_Draw(&motor);
         }
-        GI_Update();
-        PONG_Pointer((float)GetMouseX(), (float)GetMouseY(),
-                     IsMouseButtonDown(MOUSE_BUTTON_LEFT));
-        if (!(skip & 32)) PONG_Update(dt);
-        RLTO_Hotkeys();
-        RLC_Apply2D(&cam);
-        if (!(skip & 128)) cancha_frame();
-
-        /* ventana redimensionable: viewport + letra y cámara escalada */
-        int ww = GetScreenWidth(), wh = GetScreenHeight();
-        if (ww != curW || wh != curH) {
-            curW = ww; curH = wh;
-            PONG_SetViewport((float)curW, (float)curH);
-        }
-        {
-            float esc = (float)curW / ANCHO < (float)curH / ALTO
-                            ? (float)curW / ANCHO : (float)curH / ALTO;
-            if (esc > 1.0f) esc = 1.0f;
-            cam.offset = (Vector2){ curW * 0.5f, curH * 0.5f };
-            cam.zoom *= esc;
-        }
-
-        /* arrastre de la pala con el botón izquierdo (no en captura) */
-        if (!shot) {
-            float wy = ((float)GetMouseY() - cam.offset.y) / cam.zoom + cam.target.y;
-            PONG_Arrastrar(wy, IsMouseButtonDown(MOUSE_BUTTON_LEFT));
-        }
-
-        bool fx = P.fxActivas;
-        if (fx) RLPP_BeginScene();
-        else BeginDrawing();
-
-        escena(&cam, reloj);
-        if (!(skip & 64)) hud();
-        RLTO_Draw();
-
-        if (fx) RLPP_EndScene();
-        else EndDrawing();
-
-        if (shot && frame == frames - 1) {
-            float cx, cy2, cz, cr;
-            RLC_Get2D(&cx, &cy2, &cz, &cr);
-            TakeScreenshot(shotPath);
-            fprintf(stderr, "estado=%d bola=(%.1f,%.1f) izq=(%.1f,%.1f) der=(%.1f,%.1f) "
-                            "puntos %d-%d rally %d | cam t=(%.1f,%.1f) z=%.2f rot=%.2f\n",
-                    P.estado, P.bola.x, P.bola.y, P.izq.x, P.izq.y, P.der.x, P.der.y,
-                    P.puntosI, P.puntosD, P.rally, cx, cy2, cz, cr);
-        }
-        frame++;
+    } else {
+        GM_Run(&motor, rl_clock, NULL, rl_sleep, NULL, 1000.0 / 60.0);
     }
 
     for (int i = 0; i < 6; i++) {

@@ -1,8 +1,21 @@
 # ESTADO.md — gmem (módulo 23, P-18, ALFA)
 
-## Versión: v0.1.0 — núcleo completo, oráculo, golden y bench en verde
+## Versión: v0.2.0 — núcleo + marcas de sub-frame, oráculo, golden y bench en verde
 
 ### Unidades cerradas
+
+**U5 — M1-2 (G5): oráculo de presupuesto, CERO mallocs por frame
+(v0.1.1, contrato intacto).** `tests/test_gmem_nomalloc.c` + target
+`make test`. El gancho de malloc vive en el ENLACE
+(`-Wl,--wrap=malloc/calloc/realloc/free`): toda llamada del proceso
+pasa por el gancho — UNA llamada durante la fase de frames = FAIL.
+Escenario: 120 frames de trabajo fijo (48 partículas en arena de frame
+con reset por frame + 16 proyectiles por paso en el pool con free al
+fin del paso). Medido: 0 mallocs/callocs/reallocs/free fuera de setup,
+0 OOMs de presupuesto, suite íntegra 19/0, ASan/UBSan limpio, golden
+sin cambios. El harness reporta sin malloc (buffer fijo + write).
+Contrato `gmem.h` SIN cambios: sha256 idéntico al congelado en
+`contracts/` (M1-1).
 
 **U1 — docs (dos mundos).** `docs/MOTOR.md`: fusión documentada ANTES
 de programar. Moderno: arena de frame con highwater (T7 DOOM-3),
@@ -42,4 +55,13 @@ reloj solo mide, nunca decide.
 
 - v0.2: marcas de sub-frame en la arena (mark/release anidado).
 - Gancho de presupuesto por sistema para gjob (P-14 en Central).
-- Integración con gmotor (22): la arena de frame viva dentro del Tick.
+- Integración con gmotor (22): la arena de frame viva dentro del Tick.**U6 — v0.2: arena con marca (sub-frames).** `GMemMark` +
+`GMEM_ArenaMark`/`GMEM_ArenaRollback`: el host marca antes de un
+sub-frame y retrocede sin tocar el highwater (peak queda como métrica
+histórica del frame, estilo memoryHighwater de T7). Marca futura o
+anterior a un Reset: ignorada con seguridad (verificado). Oráculo 32/0
+(11 checks nuevos), golden de M1-2 INTACTO (escenario sin trace_add),
+nomalloc 120 frames intacto, ASan limpio. Contrato: re-congelado
+v0.2.0 con registro en contracts/README.md (adición retro-compatible).
+
+

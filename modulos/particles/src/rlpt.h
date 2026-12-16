@@ -10,7 +10,10 @@
 #ifndef RLPT_DISABLED
 
 #define RLPT_MAX_EMITTERS  16
+#ifndef RLPT_MAX_PARTICLES
 #define RLPT_MAX_PARTICLES 1024
+#endif
+#define RLPT_MAX_ATTRACTORS 4
 
 // particula minima (epoca): el dibujo la viste, el nucleo solo la simula
 typedef struct {
@@ -46,6 +49,21 @@ typedef struct {
     // presupuesto
     int     maxLive;       // techo propio (<= pool global)
 } RLPT_Emitter;
+
+// ---- afectores (v0.3, celda Irrlicht TRADUCIR: AttractionAffector) --------
+// Atractor como DATO: acelera a las particulas vivas hacia un punto.
+// strength = aceleracion (unid/s^2) aplicada hacia el punto; radius > 0
+// acota el alcance con caida lineal a cero en el borde. Determinista:
+// se aplica en el paso fijo con el mismo orden para todas las particulas.
+typedef struct {
+    float pos[3];
+    float strength;   // unid/s^2 hacia el punto
+    float radius;     // 0 = alcance infinito
+} RLPT_Attractor;
+
+// slot 0..RLPT_MAX_ATTRACTORS-1; a = NULL desactiva el slot. 0 = OK.
+int   RLPT_SetAttractor(int slot, const RLPT_Attractor *a);
+int   RLPT_AttractorCount(void);
 
 // ---- ciclo de vida del modulo -------------------------------------------
 void  RLPT_Init(unsigned seed);      // semilla inyectable: determinismo

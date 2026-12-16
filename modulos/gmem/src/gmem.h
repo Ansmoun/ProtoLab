@@ -14,7 +14,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define GMEM_VERSION "gmem v0.1.0"
+#define GMEM_VERSION "gmem v0.2.0"
 
 #ifdef __cplusplus
 extern "C" {
@@ -51,6 +51,15 @@ void* GMEM_ArenaAlloc(GMemArena* a, size_t size, size_t align);
 
 /* Recicla TODO el frame de golpe; el highwater se conserva en stats. */
 void GMEM_ArenaReset(GMemArena* a);
+
+/* Marca de arena (estilo "mark" de sub-frames): Rollback devuelve la
+ * arena a la marca SIN tocar el highwater (peak queda como métrica) y
+ * re-ajusta bytes_used. Las marcas anteriores a un Reset quedan
+ * inválidas: el host las re-obtiene tras cada Reset. */
+typedef struct { size_t off; } GMemMark;
+
+GMemMark GMEM_ArenaMark(const GMemArena* a);
+void GMEM_ArenaRollback(GMemArena* a, GMemMark m);
 
 /* ---------------- pool de bloques --------------------------------------- */
 

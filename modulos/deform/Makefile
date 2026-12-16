@@ -53,15 +53,22 @@ demo: build $(RLT_OBJ) $(RLC_OBJ) build/demo
 shot: demo
 	./build/demo --shot /tmp/deform_shot.png --frames 240
 
-$(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h
+$(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h | build
 	$(CC) $(CFLAGS) -c ../telemetry/src/rlt_core.c -I$(RLT_INC) -o $@
 
 build/demo: src/rldf_core.c src/rldf.h demo/demo.c $(RLT_OBJ) $(RLC_OBJ)
 	$(CC) $(CFLAGS) demo/demo.c src/rldf_core.c $(RLT_OBJ) $(RLC_OBJ) $(RLLIB) \
 	  -Isrc -I$(RLT_INC) -I../camera/src -I$(RLDIR) $(RAYLIB_LIBS) -o $@
 
+# sonda R9 del manifiesto: sprite wobble determinista (WAVE, fase por frame)
+r9: build build/r9_sonda
+	@./build/r9_sonda
+
+build/r9_sonda: src/rldf_core.c src/rldf.h demo/r9_sonda.c | build
+	$(CC) $(CFLAGS) demo/r9_sonda.c src/rldf_core.c -Isrc -lm -o $@
+
 clean:
 	rm -rf build
 
-$(RLC_OBJ): ../camera/src/rlc_core.c ../camera/src/rlc.h
+$(RLC_OBJ): ../camera/src/rlc_core.c ../camera/src/rlc.h | build
 	$(CC) $(CFLAGS) -c ../camera/src/rlc_core.c -I../camera/src -o $@

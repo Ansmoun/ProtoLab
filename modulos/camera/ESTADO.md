@@ -119,3 +119,49 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
   - La capa raylib construirá la matriz de proyección con los offsets
     (unidad de integración posterior; el núcleo ya emite el dato).
   - ACUSE [R09] (ALFA) - 2026-12-16 ~06:00 UTC - bloque 3D de S3 cerrado; contrato S3 COMPLETO (2D + frustum + ojo/mundo en rlpf/rlight)
+
+- v0.6.0 — UNIDAD 6 (R4 del MANIFIESTO-PARIDAD): órbita + entorno.
+  - Núcleo (`rlc.h`/`rlc_core.c`): `RLC_Orbit` (target/radius/azimuth/
+    elevation/fov — az=0 mira a +X, crece hacia +Z; elevación se acota a
+    ±89°) y `RLC_SetOrbitShot(name, o)` que CREA O REUTILIZA la toma por
+    nombre (sin realloc en el camino caliente) y la ACTIVA con corte seco.
+    Entorno `RLC_Env`: niebla LINEAL por distancia (`RLC_FogFactor`,
+    `RLC_FogColor` — lerp color→niebla), cielo por gradiente cenit/horizonte
+    según el rayo (`RLC_SkyColor`), tonemap CPU `RLC_ToneColor`
+    (0=none, 1=reinhard, 2=aces aprox Narkowicz) + exposure acotado.
+    Honestidad técnica: la niebla es PER-OBJECT/PER-VERTEX en CPU (técnica
+    de la época) porque el backend de shaders de RLSW sigue pendiente
+    (misma restricción que el bloom de postfx).
+  - Capa raylib (`rlc_raylib.h`): `RLC_ApplyEnv3D` (clear color = cielo
+    según la dirección de vista de la toma) y `RLC_ObjectFog` (color de
+    objeto ya mezclado con la niebla por distancia). `RLC_Apply3D` ahora
+    fija up=(0,1,0) si quedó a cero (up nulo = matriz degenerada: la demo
+    renderizaba solo el cielo — cazado comparando píxeles con un mini 3D).
+  - Oráculo `tests/test_env.c`: **41/41** con números exactos: defaults
+    (near=10/far=100, tonemap 0, exposure 1), fog factor exacto en
+    0/10/30/50/1000 + niebla apagada con near>=far, lerp de fogColor exacto
+    (f=0.5 → 0.3 sobre negro con niebla 0.6), cielo cenit/horizonte/medio,
+    reinhard 1→0.5 y 2→2/3, aces 1→2.54/3.16≈0.8038, exposure 2→2/3,
+    clamps de SetEnv, órbita pos exacta (az=0→target+(r,0,0); az=90→+Z;
+    elevación ±90 acotada a ±89), args malos → -1 sin tocar la toma activa,
+    reutilización de toma por nombre y **determinismo ×2 memcmp**.
+    `make test` íntegro: 38/38 + puente 7/0 + rlc2 26/0 + frustum 11/0 +
+    cam2d 7/7. ASan limpio en core/env/frustum.
+  - **Bugs que el oráculo/la demo cazaron ANTES del commit**: (1) `RLC_Init`
+    no aplicaba el entorno por defecto (S_env a ceros hasta el primer
+    SetEnv) — fix en Init con declaración adelantada; (2) `S_env` declarado
+    después de su primer uso — movido arriba; (3) up=(0,0,0) en Camera3D
+    (ver arriba); (4) `TakeScreenshot` después de `EndDrawing` vuelca un
+    buffer vacío bajo RLSW — movido antes (y la captura se verifica por
+    histograma de píxeles, no a ojo).
+  - Demo `demo/demo_r4.c` + `make r4` (y `r4-asan`): escena 3D de la época
+    — terreno de losetas con niebla por objeto, pilares que se desvanecen
+    con la distancia, cubo actor central, cielo gradiente, cámara orbital
+    girando 20°/s; teclas +/- radio, flechas elevación, T tonemap, F niebla.
+    Paso fijo 60 Hz (el tiempo real rompía el determinismo byte a byte).
+    Corrida ×2 con `--shot`: **capturas byte a byte idénticas (cmp)**;
+    contenido verificado por histograma (17 colores únicos: cielo, 4 verdes
+    de losetas, actor dorado). ASan de la demo (60 frames): 0 errores.
+  - ACUSE (ALFA) - 2026-12-16 - unidad R4 cerrada con oráculo verde; el
+    criterio del manifiesto "cámara orbital + entorno" está servido por el
+    núcleo y la capa (el backend de shaders sigue siendo deuda declarada).

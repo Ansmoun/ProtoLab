@@ -16,6 +16,13 @@ LDLIBS    = -lraylib -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lx
 BUILD = build
 
 test: $(BUILD)/test_core $(BUILD)/ghost $(BUILD)/test_bridge
+
+# sonda A1 (MANIFIESTO-PARIDAD): 2 buses con mute independiente
+a1: $(BUILD)/rla_core.o $(BUILD)/a1_sonda
+	$(BUILD)/a1_sonda
+
+$(BUILD)/a1_sonda: demo/a1_sonda.c src/rla.h $(BUILD)/rla_core.o
+	$(CC) $(CFLAGS) -Isrc demo/a1_sonda.c $(BUILD)/rla_core.o -lm -o $@
 	$(BUILD)/ghost
 	$(BUILD)/test_core
 	$(BUILD)/test_bridge
@@ -54,4 +61,4 @@ demo: $(BUILD)/demo
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: test demo clean
+.PHONY: test demo a1 clean

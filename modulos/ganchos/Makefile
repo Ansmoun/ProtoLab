@@ -27,7 +27,7 @@ test: $(BUILD)/test_ganchos
 demo: $(BUILD)/demo_ganchos
 	$(BUILD)/demo_ganchos
 
-asan:
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_ganchos.c src/ganchos_core.c -o $(BUILD)/test_ganchos_asan $(LDLIBS)
 	$(BUILD)/test_ganchos_asan

@@ -44,7 +44,7 @@ fragmenta-asan:
 demo: $(BUILD)/demo_gnet
 	$(BUILD)/demo_gnet
 
-asan:
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gnet.c src/gnet_core.c -o $(BUILD)/test_gnet_asan $(LDLIBS)
 	$(BUILD)/test_gnet_asan

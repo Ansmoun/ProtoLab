@@ -78,7 +78,7 @@ int main(int argc, char **argv)
 
     InitWindow(960, 540, "ProtoLab deform — " DEMO_VERSION " (la chapa)");
     SetTargetFPS(60);
-    RLTO_SetQuality(2);
+    RLTO_SetQuality(shot ? 0 : 2);
 
     const char *matNames[3] = { "METAL", "GOMA", "PLASTILINA" };
     int matSel = 0;

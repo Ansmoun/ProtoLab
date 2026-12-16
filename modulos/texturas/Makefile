@@ -1,23 +1,41 @@
 # Texturas (5) — ProtoLab / ALFA
-# Uso: make test | make ghost | make demo | make shot | make clean
+# Uso: make test | make ghost | make demo | make shot | make r8 | make asan-stream | make clean
 
 CC      ?= cc
 CFLAGS  ?= -std=c99 -Wall -Wextra -O2
 
-.PHONY: all test ghost demo shot clean
+.PHONY: all test ghost demo shot r8 asan-stream clean
 
 all: test ghost
 
 build:
 	@mkdir -p build
 
-test: build build/test_core build/test_bridge build/test_bridge_terrain
+test: build build/test_core build/test_bridge build/test_bridge_terrain build/test_stream
 	@./build/test_core
 	@./build/test_bridge
 	@./build/test_bridge_terrain
+	@./build/test_stream
 
 build/test_core: src/rltx_core.c src/rltx.h tests/test_core.c | build
 	$(CC) $(CFLAGS) tests/test_core.c src/rltx_core.c -Isrc -lm -o $@
+
+# oráculo R8: cache de streaming LRU (atlas 4096, evicción con presupuesto)
+build/test_stream: src/rltx_core.c src/rltx.h tests/test_stream.c | build
+	$(CC) $(CFLAGS) tests/test_stream.c src/rltx_core.c -Isrc -lm -o $@
+
+asan-stream: build
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined tests/test_stream.c \
+	  src/rltx_core.c -Isrc -lm -o build/test_stream_asan
+	@./build/test_stream_asan
+
+# --- demo R8 (raylib): visualización del streaming en vivo ---
+r8: build $(RLT_OBJ) build/r8
+	@echo "demo r8 construida: ./build/r8 (requiere display)"
+
+build/r8: src/rltx_core.c src/rltx.h demo/demo_r8.c
+	$(CC) $(CFLAGS) demo/demo_r8.c src/rltx_core.c $(RLLIB) \
+	  -Isrc -I$(RLDIR) $(RAYLIB_LIBS) -o $@
 
 # puente procedural -> texturas, solo API publica (dependencia declarada)
 bridge: build build/test_bridge
@@ -61,7 +79,7 @@ demo: build $(RLT_OBJ) build/demo
 shot: demo
 	./build/demo --shot /tmp/texturas_shot.png --frames 240
 
-$(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h
+$(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h | build
 	$(CC) $(CFLAGS) -c ../telemetry/src/rlt_core.c -I$(RLT_INC) -o $@
 
 build/demo: src/rltx_core.c src/rltx.h src/rltx_raylib.h demo/demo.c $(RLT_OBJ)

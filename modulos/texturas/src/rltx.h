@@ -137,6 +137,52 @@ int      RLTX_Load(const char *path);
 void     RLTX_Compose(uint8_t *canvas, int w, int h);
 void     RLTX_SetQuality(int q);                    /* 0..3: paso de pixeles 1/1/2/4 */
 
+/* ---- streaming de atlas (R8, v0.9.0) --------------------------------- */
+/* Cache de PAGINAS sobre un atlas virtual 4096 (16x16 paginas de 256).
+ * El nucleo SOLO DECIDE: que pagina vive en cada slot, cuando se evicta
+ * (LRU: la menos usada primero, desempate por indice menor) y con que
+ * presupuesto (maxEvict por frame = sin hueco de frame). Los PIXELES los
+ * sube el consumidor: al ganar pagina sube su textura a esa region
+ * (UpdateTextureRec); al ser evictada la region queda invalida hasta que
+ * el dueno vuelva a adquirirla (page-in). Epoca: el gestor de texturas
+ * de Quake/Quake2 (cache LRU de texturas grandes en poca VRAM). Moderno:
+ * bounded texture streaming con presupuesto por frame. Sin malloc, sin
+ * reloj (el frame lo avanza el host). */
+#ifndef RLTX_STREAM_PAGE
+#define RLTX_STREAM_PAGE 256
+#endif
+#ifndef RLTX_STREAM_GRID
+#define RLTX_STREAM_GRID 16          /* 16x16 = 256 paginas = 4096 px */
+#endif
+#define RLTX_STREAM_PAGES (RLTX_STREAM_GRID * RLTX_STREAM_GRID)
+
+typedef struct {
+    int     pagePx, grid;            /* 256, 16 (constantes por defecto) */
+    int32_t frame;                   /* lo avanza RLTX_StreamFrame */
+    int     maxEvict;                /* tope de evicciones por frame */
+    int32_t lastUse[RLTX_STREAM_PAGES];  /* frame del ultimo uso */
+    int32_t owner[RLTX_STREAM_PAGES];    /* handle dueno, -1 = libre */
+    int     evictions;               /* total desde Init */
+    int     evictedLast;             /* evicciones del ultimo frame */
+    int     refusedLast;             /* adquiere fallidas del ultimo frame */
+} RLTX_Stream;
+
+void     RLTX_StreamInit(RLTX_Stream *s);           /* maxEvict = 2 */
+/* Adquiere pagina para 'user' (handle del host). Si YA posee una, la
+ * devuelve (hit, tocada). Si no, toma la libre mas baja; si no hay,
+ * evicta la LRU respetando el presupuesto del frame. 0 = ok (*pageOut),
+ * -1 = argumentos malos o presupuesto agotado este frame. */
+int      RLTX_StreamAcquire(RLTX_Stream *s, int32_t user, int *pageOut);
+void     RLTX_StreamTouch(RLTX_Stream *s, int page);    /* marca uso */
+void     RLTX_StreamRelease(RLTX_Stream *s, int page);  /* libera slot */
+void     RLTX_StreamFrame(RLTX_Stream *s);              /* frame++, resetea contadores */
+void     RLTX_StreamBudget(RLTX_Stream *s, int maxEvict);
+/* Region en pixeles del atlas: x=(page%grid)*pagePx, y=(page/grid)*pagePx.
+ * 0 = ok, -1 = pagina fuera de rango. */
+int      RLTX_StreamRegion(const RLTX_Stream *s, int page, int *x, int *y);
+int      RLTX_StreamOwner(const RLTX_Stream *s, int page);  /* -1 libre */
+int      RLTX_StreamFree(const RLTX_Stream *s);
+
 #ifdef __cplusplus
 }
 #endif

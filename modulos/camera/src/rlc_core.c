@@ -9,6 +9,8 @@
 
 #ifndef RLC_DISABLED
 
+static const RLC_Env *rlc_env_defecto(void);   // v0.3.0: Init aplica el entorno por defecto
+
 static RLC_Shot S[RLC_MAX_SHOTS];
 static int S_n;
 static int S_active, S_prev;
@@ -17,6 +19,7 @@ static int   S_blending;
 static float S_trauma;
 static float S_shakeDecay, S_shakeMaxOff, S_shakeMaxRot;
 static float S_time;
+static RLC_Env S_env;                 // v0.3.0: entorno (niebla/cielo/tonemap)
 // transformada final
 static float F_pos[3], F_target[3], F_fov, F_zoom, F_rotDeg;
 static float F_offX, F_offY;
@@ -44,6 +47,7 @@ void RLC_Init(void)
     S_blendT = S_blendDur = 0.0f;
     S_blending = 0;
     S_trauma = 0.0f;
+    S_env = *rlc_env_defecto();
     S_shakeDecay = 1.0f;
     S_shakeMaxOff = 10.0f;
     S_shakeMaxRot = 2.0f;
@@ -253,5 +257,116 @@ void RLC_Get3DExt(float pos[3], float target[3], float *fov, float *offX, float 
 
 float RLC_TraumaLevel(void) { return S_trauma; }
 int RLC_ActiveShot(void) { return S_active; }
+
+
+// --- v0.3.0 (R4): órbita + entorno -------------------------------------------
+
+static const RLC_Env *rlc_env_defecto(void)
+{
+    static RLC_Env d;
+    static int init;
+    if (!init) {
+        memset(&d, 0, sizeof d);
+        d.fogColor[0] = d.fogColor[1] = d.fogColor[2] = 0.6f;
+        d.fogColor[3] = 1.0f;
+        d.fogNear = 10.0f; d.fogFar = 100.0f;
+        d.skyTop[0] = 0.35f; d.skyTop[1] = 0.55f; d.skyTop[2] = 0.85f; d.skyTop[3] = 1.0f;
+        d.skyBottom[0] = 0.85f; d.skyBottom[1] = 0.90f; d.skyBottom[2] = 0.95f; d.skyBottom[3] = 1.0f;
+        d.tonemap = 0; d.exposure = 1.0f;
+        init = 1;
+    }
+    return &d;
+}
+
+void RLC_SetEnv(const RLC_Env *e)
+{
+    if (!e) { S_env = *rlc_env_defecto(); return; }
+    S_env = *e;
+    if (S_env.exposure <= 0.0f) S_env.exposure = 1.0f;
+    if (S_env.tonemap < 0) S_env.tonemap = 0;
+    if (S_env.tonemap > 2) S_env.tonemap = 2;
+}
+
+const RLC_Env *RLC_GetEnv(void) { return &S_env; }
+
+static float rlc_clamp01(float x)
+{
+    return x < 0.0f ? 0.0f : (x > 1.0f ? 1.0f : x);
+}
+
+int RLC_SetOrbitShot(const char *name, const RLC_Orbit *o)
+{
+    if (!o || !(o->radius > 0.0f)) return -1;
+    float el = o->elevationDeg;
+    if (el > 89.0f) el = 89.0f;
+    if (el < -89.0f) el = -89.0f;
+    float az = o->azimuthDeg * 3.14159265f / 180.0f;
+    float elr = el * 3.14159265f / 180.0f;
+    float ce = cosf(elr);
+    float pos[3] = {
+        o->target[0] + o->radius * ce * cosf(az),
+        o->target[1] + o->radius * sinf(elr),
+        o->target[2] + o->radius * ce * sinf(az)
+    };
+    // reutiliza la toma si ya existe con ese nombre
+    for (int i = 0; i < S_n; i++) {
+        if (S[i].present && strncmp(S[i].name, name ? name : "", sizeof S[i].name) == 0) {
+            S[i].dim = RLC_DIM_3D;
+            S[i].pos[0] = pos[0]; S[i].pos[1] = pos[1]; S[i].pos[2] = pos[2];
+            S[i].target[0] = o->target[0];
+            S[i].target[1] = o->target[1];
+            S[i].target[2] = o->target[2];
+            S[i].fov = o->fov;
+            RLC_Go(i, 0.0f);
+            return i;
+        }
+    }
+    int id = RLC_AddShot3D(name, pos, o->target, o->fov);
+    if (id >= 0) RLC_Go(id, 0.0f);
+    return id;
+}
+
+float RLC_FogFactor(float dist)
+{
+    float range = S_env.fogFar - S_env.fogNear;
+    if (range <= 0.0f) return 0.0f;
+    return rlc_clamp01((dist - S_env.fogNear) / range);
+}
+
+void RLC_FogColor(const float rgba[4], float dist, float out[4])
+{
+    if (!out) return;
+    float f = RLC_FogFactor(dist);
+    for (int i = 0; i < 4; i++)
+        out[i] = rgba[i] * (1.0f - f) + S_env.fogColor[i] * f;
+}
+
+void RLC_SkyColor(const float rayDir[3], float out[4])
+{
+    if (!out) return;
+    float len = sqrtf(rayDir[0] * rayDir[0] + rayDir[1] * rayDir[1] + rayDir[2] * rayDir[2]);
+    float up = len > 1e-6f ? rayDir[1] / len : 0.0f;   // -1..1
+    float t = rlc_clamp01((up + 1.0f) * 0.5f);          // 0 = abajo, 1 = cenit
+    for (int i = 0; i < 4; i++)
+        out[i] = S_env.skyBottom[i] * (1.0f - t) + S_env.skyTop[i] * t;
+}
+
+void RLC_ToneColor(const float rgba[4], float out[4])
+{
+    if (!out) return;
+    for (int i = 0; i < 3; i++) {
+        float c = rgba[i] * S_env.exposure;
+        if (S_env.tonemap == 1) {
+            c = c / (1.0f + c);                                  // reinhard
+        } else if (S_env.tonemap == 2) {
+            c = (c * (2.51f * c + 0.03f)) /
+                (c * (2.43f * c + 0.59f) + 0.14f);               // aces aprox
+            if (c < 0.0f) c = 0.0f;
+            if (c > 1.0f) c = 1.0f;
+        }
+        out[i] = c;
+    }
+    out[3] = rgba[3];
+}
 
 #endif // RLC_DISABLED

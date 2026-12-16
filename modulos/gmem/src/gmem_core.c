@@ -47,6 +47,19 @@ void GMEM_ArenaReset(GMemArena* a) {
     a->stats.bytes_used = 0; /* el highwater (peak) se conserva */
 }
 
+GMemMark GMEM_ArenaMark(const GMemArena* a) {
+    GMemMark m = { 0 };
+    if (a) m.off = a->off;
+    return m;
+}
+
+void GMEM_ArenaRollback(GMemArena* a, GMemMark m) {
+    if (!a || m.off > a->off) return;   /* marca inválida/futura: ignora */
+    a->stats.bytes_used -= (a->off - m.off);
+    a->off = m.off;                     /* el peak NO se toca: highwater */
+}
+
+
 /* ---------------- pool de bloques --------------------------------------- */
 
 GMemResult GMEM_PoolInit(GMemPool* p, void* buf, size_t cap,

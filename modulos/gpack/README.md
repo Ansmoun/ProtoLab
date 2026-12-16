@@ -37,7 +37,8 @@ nombre → búsqueda binaria) + blob con cada archivo alineado a 16.
 ## Compilar y verificar
 
 ```sh
-make test      # oráculo: 50 checks
+make test      # oráculo: 83 + 62 checks (incluye test de carga gexport)
 make demo      # 6 fases; sale 0 solo si TODO pasó
-make asan      # oráculo bajo ASAN+UBSAN
+make asan      # oráculo bajo ASAN+UBSAN (ambos tests)
+make export-demo  # end-to-end gexport: fixture -> paquete jugable
 ```
