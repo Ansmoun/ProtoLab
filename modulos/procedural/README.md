@@ -56,3 +56,29 @@ make demo    # "el taller de mundos" (ESPACIO nueva semilla, R la repite)
 - **Telemetría (14)**: la demo se mide (scopes `rlpg_dungeon`, `rlpg_fbm`).
 - **Representación 3D (7)**: el campo fBm ES un heightmap de bytes —
   composición directa (demostrada en el oráculo).
+
+## Presupuesto de rendimiento (medido, verificado por el oráculo)
+
+fBm 64x64 4 octavas = 0.037 ms (contrato ≤ 0.05), mazo 32x32 12 salas =
+0.006 ms (≤ 0.05), warped 64x64 = 0.48 ms (≤ 1.0), biomas 32x32 =
+0.0016 ms (≤ 0.05), cero malloc, determinismo bit a bit (warped ==
+por-punto). El draw son rects planos: trivial para cualquier GPU,
+objetivo interno >=60 fps equivalentes sobrado.
+
+## Madurez autónoma: captura + oráculo de píxeles
+
+El paquete de evidencia del registry se reproduce exacto con:
+
+```bash
+make test                   # oráculo headless: 89/89 + puente 23/23
+make glshot                 # RAYLIB_HOME=/workspace/raylib-src-6
+# (equivalente: LD_LIBRARY_PATH=/workspace/x11root/usr/lib/x86_64-linux-gnu \
+#  DISPLAY=:99 ./build/demo --shot demo/captura_final.png --frames 240)
+python3 tests/pixel_oracle.py demo/captura_final.png   # PIXEL_ORACLE_OK
+```
+
+La captura commiteada es `demo/captura_final.png` (960x540, 240 frames,
+vista torreón): el oráculo (`tests/pixel_oracle.py`, solo stdlib) falla
+si la imagen es negra, sin contenido, o si no ve el fondo 3D, las celdas
+del torreón, el terreno ni el HUD. Corrida completa en
+`tests/ultima_corrida.log`.

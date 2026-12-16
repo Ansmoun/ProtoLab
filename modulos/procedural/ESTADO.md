@@ -226,3 +226,20 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada hec
   determinista y "el código compartido reproduce el MISMO mundo" —
   memcmp de cuevas 48×48) + puente 23/23. RLSW/Xvfb EXIT 0 con el código
   en pantalla. Roadmap del módulo: SIN puntos pendientes de núcleo.
+
+## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 00:15 UTC) — protocolo de madurez autónoma
+
+**Paquete de evidencia (commiteado con esta declaración):**
+- `demo/captura_final.png` — captura real (240 frames, vista torreón,
+  raylib 6.0 + Xvfb/llvmpipe, EXIT 0). Comando exacto en README
+  (target `make glshot`).
+- `tests/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; celdas del
+  torreón 8959 px, terreno 7028 px, HUD 322 px).
+- `tests/ultima_corrida.log` — corrida completa: oráculo 89/89 + puente
+  ×representa3d 23/23, ghost OK, costes a -O2 dentro de contrato, ASan
+  limpio salvo el check de presupuesto bajo sanitizador (contrato a -O2
+  nativo, precedente gconf/gphys — documentado en el log), demo visual
+  EXIT 0, pixel oracle OK.
+- Presupuesto de rendimiento documentado en el README.
+
+**MADURO** según los 4 requisitos del registry.

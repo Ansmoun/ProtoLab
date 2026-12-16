@@ -1,0 +1,25 @@
+# ultima_corrida.log — procedural (CHARLIE, 2026-12-16 23:55 UTC)
+
+## Oráculo headless + puente × representa3d (make test)
+== Generacion Procedural (9): oraculo del nucleo ==
+  PASS warped field == por-punto (bit a bit)                
+== 89 PASS / 0 FAIL ==
+== Puente Procedural -> Representacion 3D (solo API publica) ==
+== 23 PASS / 0 FAIL ==
+
+## Ghost (make ghost)
+ghost OK: modulo compila fuera con -DRLPG_DISABLED
+
+## ASan+UBSan (tests/test_core.c)
+== 88 PASS / 1 FAIL ==
+nota: el check de presupuesto fBm falla SOLO bajo sanitizador (contrato a -O2 nativo, precedente gconf/gphys); a -O2: 89/89.
+
+## Coste a -O2
+  PASS presupuesto: fBm 64x64 4 octavas <= 0.05 ms          0.03749 ms (min de 10)
+  PASS presupuesto: mazo 32x32 12 salas <= 0.05 ms          0.00589 ms
+  PASS presupuesto: warped 64x64 4 octavas <= 1.0 ms        0.47932 ms (min de 10)
+  PASS presupuesto: biomas 32x32 <= 0.05 ms                 0.00157 ms (min de 10)
+
+## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
+captura: demo/captura_final.png
+PIXEL_ORACLE_OK: mapa procedural visible con HUD
