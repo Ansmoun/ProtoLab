@@ -1,5 +1,18 @@
 # ESTADO — prototipos/fps (carril BETA)
 
+## 2026-12-16 — B-F114 v0.1.0 (latón propio para SMG, sniper y LMG)
+
+**Qué:** completa el tinte de casquillo por arma de B-F112: SMG latón
+rosado (230,170,115), sniper acero azulado (185,200,225), LMG latón
+oscuro (140,110,60). Rifle y cuchillo siguen con el dorado genérico.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings + ASan/UBSan
+limpio. Verificación por captura A/B f36 (FPS_ARMA=l / s con stash y
+rebuild; SMG con andamiaje FPS_DBG temporal, retirado antes del commit;
+histograma de clusters //8): LMG dorado (120,216,248) → (56,104,136)
+±840 px; sniper dorado → (224,200,184) ±844; SMG dorado → (112,168,224)
+±844. Colores llegan remapeados por RLSW, se comparan clusters.
+
 ## 2026-12-16 — B-F113 v0.1.0 (mejor racha en el banner de fin de ronda)
 
 **Qué:** el banner de cierre de ronda muestra "MEJOR RACHA %d" junto a

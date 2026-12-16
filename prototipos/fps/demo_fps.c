@@ -1313,7 +1313,8 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
             DrawCube(j->efectos[i].pos, sd, sd, sd, cd);
         } else if (!j->efectos[i].blanco && j->efectos[i].vel.x != 0.0f) {
             /* B-F67: el casquillo se desvanece al agotarse
-             * B-F112: latón por arma (pistola plateada, escopeta cobre) */
+             * B-F112: latón por arma (pistola plateada, escopeta cobre)
+             * B-F114: SMG rosada, sniper acerada, LMG oscura */
             float fc = j->efectos[i].ttl < 0.3f ? j->efectos[i].ttl / 0.3f
                                                 : 1.0f;
             Color cc = c;
@@ -1321,6 +1322,12 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
                 cc = (Color){ 210, 210, 215, 255 };
             else if (j->efectos[i].cw == FPS_W_ESCOPETA)
                 cc = (Color){ 200, 120, 70, 255 };
+            else if (j->efectos[i].cw == FPS_W_SMG)
+                cc = (Color){ 230, 170, 115, 255 };
+            else if (j->efectos[i].cw == FPS_W_SNIPER)
+                cc = (Color){ 185, 200, 225, 255 };
+            else if (j->efectos[i].cw == FPS_W_LMG)
+                cc = (Color){ 140, 110, 60, 255 };
             cc.a = (unsigned char)(255.0f * fc);
             DrawCube(j->efectos[i].pos, 0.03f, 0.03f, 0.08f, cc);
         }
