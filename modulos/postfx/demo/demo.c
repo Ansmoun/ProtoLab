@@ -80,11 +80,10 @@ int main(int argc, char **argv)
             float oy = 270 + 180 * sinf((float)frame * 0.031f + 1.0f);
             DrawCircle((int)ox, (int)oy, 60, (Color){ 250, 210, 120, 255 });
             DrawRectangle(0, 500, 960, 40, (Color){ 60, 40, 30, 255 });
-        RLPP_EndScene();
-
-        // overlay de telemetria ENCIMA de la cadena (el tablon no se estiliza)
+        // overlay de telemetria DENTRO del frame (RLPP_EndScene cierra el
+        // BeginDrawing: antes habia un EndDrawing de mas, ver ESTADO)
         RLTO_Draw();
-        EndDrawing();
+        RLPP_EndScene();
         RLT_End();
 
         RLT_Gauge("efectos_activos", (double)RLP_ActiveN());

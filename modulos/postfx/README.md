@@ -14,8 +14,10 @@ Fusión de los dos mundos: [docs/MOTOR.md](docs/MOTOR.md)
 src/rlp.h          API publica del nucleo (la cadena como dato)
 src/rlp_core.c     nucleo: orden canonico, presupuesto con degradacion, presets
 src/rlp_raylib.h   capa fina: RT ping-pong + 5 shaders GLSL con uniforme de intensidad
+src/rlpf.h + rlpf_core.c  capa FRAME: cuando y con que recursos corre el post (v0.4)
 demo/demo.c        escena de muestra conmutando efectos en vivo (U2)
-tests/test_core.c  18 checks deterministas (orden, presupuesto, presets, coste)
+tests/test_core.c  31 checks deterministas (orden, presupuesto, toggle en vivo, coste)
+tests/test_frame.c 26 checks de la capa frame (golden de frames incluido)
 tests/ghost.c      modo fantasma (-DRLP_DISABLED)
 ```
 
@@ -41,9 +43,15 @@ Escalón global: `RLP_SetQuality(0..3)` — 0 post apagado, 1 cuantizar+dither,
 ## Build
 
 ```bash
-make test                  # 18 checks + modo fantasma (headless, sin GPU)
-make demo                  # requiere raylib + GPU (entorno del laboratorio)
+make test                  # 31 checks (nucleo) + 26 (capa frame) + fantasmas, headless
+make demo                  # raylib + GPU (laboratorio); X11ROOT cae a libs del sistema si no existe
 ```
+
+**GL 3.3 (2026-12-16)**: fix de la pantalla negra en Intel HD 2000 — el
+uniforme MVP del VS debe llamarse `mvp` (nombre que rlgl busca); con
+`mvpMatrix` la matriz no se sube y todo pase rasteriza negro. Verificado en
+raylib 6 real + GL 3.3 core (llvmpipe/Xvfb): cadena de 3 pases visible,
+0% negro. Detalle y bisect: [ESTADO.md](ESTADO.md).
 
 Estado: [ESTADO.md](ESTADO.md) · Método: [docs/MOTOR.md](docs/MOTOR.md) · Fases: [docs/ROADMAP.md](docs/ROADMAP.md)
 

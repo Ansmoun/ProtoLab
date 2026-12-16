@@ -7,11 +7,17 @@ RAYLIB_HOME ?= /workspace/raylib-src-6
 X11ROOT     ?= /workspace/x11root
 DISPLAY     ?= :0
 
+# si el arbol x11root del laboratorio no existe, usar las libs del sistema
+# (maquina del admin): mismo patron que fps
+ifeq ($(wildcard $(X11ROOT)/usr/lib/x86_64-linux-gnu),)
+X11ROOT     =
+endif
+
 CC       ?= cc
 CFLAGS   ?= -O2 -std=c99 -Wall -Wextra
-INCLUDES  = -Isrc -I../telemetry/src -I$(RAYLIB_HOME)/src -I$(X11ROOT)/usr/include
-LIBDIRS   = -L$(RAYLIB_HOME)/src -L$(X11ROOT)/usr/lib/x86_64-linux-gnu
-LDLIBS    = -lraylib -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp -lm -ldl -lpthread
+INCLUDES  = -Isrc -I../telemetry/src -I$(RAYLIB_HOME)/src $(if $(X11ROOT),-I$(X11ROOT)/usr/include)
+LIBDIRS   = -L$(RAYLIB_HOME)/src $(if $(X11ROOT),-L$(X11ROOT)/usr/lib/x86_64-linux-gnu)
+LDLIBS    = -lraylib -lX11 -lXrandr -lXext -lXrender -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread
 
 BUILD = build
 
@@ -57,7 +63,7 @@ $(BUILD)/demo: $(BUILD)/demo.o $(BUILD)/rlp_core.o $(BUILD)/rlt_core_postfx.o
 	$(CC) $^ -o $@ $(LIBDIRS) $(LDLIBS)
 
 demo: $(BUILD)/demo
-	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) $(BUILD)/demo
+	$(if $(X11ROOT),LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu,) DISPLAY=$(DISPLAY) $(BUILD)/demo
 
 clean:
 	rm -rf $(BUILD)

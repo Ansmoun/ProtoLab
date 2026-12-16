@@ -112,3 +112,50 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
 - Criterio A4 (M3-4, R3) literal CUMPLIDO: bloom+vignette toggle en vivo
   (bloom desde j3 0a3e5fa; vineta esta jornada). Cadena declarativa ya
   oráculo (orden canónico + presupuesto + determinismo ×2).
+
+## FIX pantalla negra HD 2000 / GL 3.3 (BRAVO, 2026-12-16)
+
+Responde a FEEDBACK-ADMIN.md (2026-12-16, máquina `void`, Intel HD 2000,
+Mesa GL 3.3 Core): NO era la secuencia automatizada — era un bug real de
+render, reproducido y corregido.
+
+**Causa raíz (una línea de GLSL)**: el vertex shader del módulo declaraba
+el uniforme MVP como `mvpMatrix`, pero raylib 6 busca el MVP con el nombre
+**`mvp`** (`RL_DEFAULT_SHADER_UNIFORM_NAME_MVP` en rlgl.h, aplicado a TODO
+shader cargado en `LoadShader`, no solo al default). Localización = -1 ⇒
+`glUniformMatrix4fv(-1, …)` es no-op silencioso ⇒ la matriz nunca se sube ⇒
+todos los vértices colapsan al origen de clip ⇒ **cada pase GLSL rasteriza
+nada** y el RT queda en el clear (negro) ⇒ el blit final pinta ese RT
+negro sobre la escena = **pantalla negra**. Por eso los logs del admin eran
+"felices" (shaders compilados, FBOs creados) y RLSW no lo cazó (sin GLSL,
+los pases se saltan y la demo se veía por el camino sin shader).
+
+**Bisect (raylib 6.0 real + llvmpipe GL 3.3 core bajo Xvfb, sandbox)**:
+- RT de escena (BeginTextureMode, sin shader): contenido correcto.
+- Copia RT→RT sin shader: correcta (la mecánica del pase estaba bien).
+- Un pase cuantizar → RT: NEGRO. Passthrough mínimo con el mismo VS: NEGRO.
+  ⇒ el culpable era el VS, no la cadena ni el ping-pong.
+
+**Fix**: `mvpMatrix` → `mvp` en `RLPP_VS` (src/rlp_raylib.h), con comentario
+de guardia. Verificación post-fix, mismo entorno GL 3.3:
+- Pase único cuantizar: RT con la escena cuantizada (22,24,34 → 16,32,32).
+- Cadena completa (calidad 2, presupuesto 0.06 ⇒ cuantizar+dither+viñeta):
+  escena visible, paleta cuantizada, sin negro (ratio negro 0.0000,
+  61 colores distintos en la captura de 120 frames).
+- Demo `--shot` end-to-end EXIT 0, captura con escena + overlay.
+
+**Dos deudas más del feedback, cerradas**:
+- Demo: `RLTO_Draw()` se llamaba tras `RLPP_EndScene()` (que CIERRA el
+  BeginDrawing, contrato que pong ya usa) y quedaba un `EndDrawing()` de
+  más por frame. Ahora el overlay va dentro del frame y el cierre es único.
+- Makefile: `X11ROOT` ya no apunta por defecto a /workspace/x11root si no
+  existe (libs del sistema en la máquina del admin), patrón fps.
+
+**Nota de método para el oráculo**: `TakeScreenshot` DENTRO de
+`BeginDrawing` lee el batch SIN vaciar (negro falso); la captura fiable es
+tras `EndDrawing` (post-swap). Documentado aquí para futuras sesiones.
+
+**Estado de madurez**: oráculo 31/31 + rlpf 26/0 + fantasmas OK, ASan+UBSan
+limpio, demo visible en GL 3.3 real (llvmpipe), docs al día. La medida de
+fps en la GPU física del admin queda para su próxima corrida (los pesos por
+tipo siguen declarados; nada del fix toca el núcleo de decisión).

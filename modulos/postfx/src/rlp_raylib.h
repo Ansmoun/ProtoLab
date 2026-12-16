@@ -19,14 +19,18 @@
 #include "raylib.h"
 #include "rlp.h"
 
-// shader estandar de raylib 330 con UV (el default no pasa uv al fragmento)
+// shader estandar de raylib 330 con UV (el default no pasa uv al fragmento).
+// OJO: el uniforme MVP se llama "mvp" — es el nombre que rlgl busca para
+// subir la matriz en rlglDraw (RL_DEFAULT_SHADER_UNIFORM_NAME_MVP); con otro
+// nombre la localizacion queda -1 y la matriz nunca se sube (vertices
+// colapsados = pantalla negra, bug verificado en GL 3.3 real).
 static const char *RLPP_VS =
 "#version 330\n"
 "in vec3 vertexPosition; in vec2 vertexTexCoord;"
 "out vec2 fragTexCoord; out vec2 fragPos;"
-"uniform mat4 mvpMatrix;"
+"uniform mat4 mvp;"
 "void main(){ fragTexCoord = vertexTexCoord; fragPos = vertexPosition.xy;"
-" gl_Position = mvpMatrix * vec4(vertexPosition, 1.0); }";
+" gl_Position = mvp * vec4(vertexPosition, 1.0); }";
 
 // cuantizacion: niveles = 8 (intensity 1) .. 32 (intensity 0.something)
 static const char *RLPP_FS_QUANTIZE =
