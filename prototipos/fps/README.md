@@ -19,7 +19,7 @@ ALFA/BRAVO (buzón del cuartel) y se pisa con STUB local en `stubs/`.
 - `demo_headless.c` — demo O-F1 sin ventana: bot persigue y dispara,
   oráculo de determinismo ×2, A/B de percepción (ON: mata; OFF: 0
   disparos) y A/B de sigilo (correr alerta al bot ciego; caminar, no).
-- `demo_match.c` — las 4 partidas de inicio a fin con marcador final,
+- `demo_match.c` — las 6 partidas (DM, ARMS, DEMO, TDM, DM-cruce, TDM-cruce) de inicio a fin con marcador final,
   deterministas ×2.
 - `demo_balance.c` — TTK por arma y por dificultad (`BALANCE.md`).
 - `tests/test_fps.c` — oráculo por unidad.
@@ -28,7 +28,7 @@ ALFA/BRAVO (buzón del cuartel) y se pisa con STUB local en `stubs/`.
 ## Uso
 
     make test     # oráculo (1243 checks)
-    make demo     # demo O-F1 + 4 partidas + balance
+    make demo     # demo O-F1 + 6 partidas + balance
     make sonidos  # regenera los 9 WAV (no versionados: regla *.wav)
     make asan     # oráculo bajo ASan/UBSan
 
