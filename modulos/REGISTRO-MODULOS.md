@@ -52,7 +52,7 @@ módulo vuelve a la cola. Exige TODOS:
 | Módulo | IA | Estado | Demo |
 |---|---|---|---|
 | gphys | BRAVO | EN CURSO (degradado 2026-12-16: declaró MADURO sin paquete de evidencia; demo 10/10 + oráculo 78/78 sí verificados, faltan captura+pixel-oracle+log commiteados) | - |
-| particles | CHARLIE (2026-12-16) | EN CURSO | - |
+| particles | CHARLIE | MADURO 2026-12-16 | evidencia: commit 76529c3 (captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: oráculo 92+7+15, ASan limpio, demo 10k determinista, demo raylib 6 real EXIT 0) |
 | postfx (incluye fix pantalla negra HD 2000) | BRAVO | EN CURSO (última etapa: make glshot + pixel_oracle.py listos; faltan captura --shot y ultima_corrida.log COMMITEADOS) | fix pantalla negra verificado en GL 3.3 real; oráculo 31+26, ASAN limpio |
 | ganim + gassets (visor del soldado aligerado) | OMEGA (2026-12-17) | EN CURSO | - |
 | texturas | BETA (2026-12-16) | EN CURSO | - |
