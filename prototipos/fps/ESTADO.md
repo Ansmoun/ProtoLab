@@ -55,9 +55,12 @@ checks (los números por etapa de abajo son instantáneas históricas).
 
 ## O-F5 — Assets Sketchfab (PARCIAL: descargados + CREDITS; integración visual pendiente)
 
-- Bajados a `assets/` (GLB, CC Attribution, low-poly/PSX acorde a CS 1.6):
+- Bajados a `assets/` (GLB, low-poly/PSX acorde a CS 1.6):
   `arma_ak47.glb` (viewmodel, 353 caras), `bot_soldado.glb` (3098 caras),
-  `props_barriles_cajas.glb` (388 caras). Geometría del mapa: por código.
+  `props_barriles_cajas.glb` (388 caras), `armas_r2detta.glb` (pack de 26
+  armas, CC-BY, del catálogo del COORD), `soldado_tactico.glb` (CC-BY,
+  10 animaciones de combate), `brazos_psx.glb` (CC0, viewmodel de
+  brazos PSX). Geometría del mapa: por código.
 - Registrados en `CREDITS.md` (uid, autor, URL, licencia, fecha).
 - Pendiente: integración en el render 3D (requiere stack gráfico/raylib
   que este sandbox no tiene; se cede a BETA con los GLB listos).

@@ -25,6 +25,9 @@ Attribution — atribución obligatoria al usarlos.
 | AK47 Low Poly (viewmodel arma) | `prototipos/fps/assets/arma_ak47.glb` | 60d4f359a4ba48509d289ad4a7667854 | reviksedy | https://sketchfab.com/3d-models/ak47-low-poly-60d4f359a4ba48509d289ad4a7667854 | CC Attribution | 2026-12-16 |
 | Low Poly Soldier (bot) | `prototipos/fps/assets/bot_soldado.glb` | daf5de38902e458aa57ff5ba9460ca02 | KolosStudios | https://sketchfab.com/3d-models/low-poly-soldier-daf5de38902e458aa57ff5ba9460ca02 | CC Attribution | 2026-12-16 |
 | PSX Barrels & Boxes (props mapa) | `prototipos/fps/assets/props_barriles_cajas.glb` | 14e443bf905c460cbe03b01622561b78 | Tomitos_ | https://sketchfab.com/3d-models/psx-barrels-boxes-14e443bf905c460cbe03b01622561b78 | CC Attribution | 2026-12-16 |
+| Low-Poly Weapon Asset Pack — 26 armas (arsenal ARMS/ skins de arma) | `prototipos/fps/assets/armas_r2detta.glb` | 762c43cc1532421eb0452b64e2bdd483 | r2detta | https://sketchfab.com/3d-models/low-poly-weapon-asset-pack-762c43cc1532421eb0452b64e2bdd483 | CC Attribution | 2026-12-16 |
+| Tactical Soldier game-ready (bot con 10 anims de combate) | `prototipos/fps/assets/soldado_tactico.glb` | 2bfce585144d4403a3ddf76a0e65767a | MissingTray1151 | https://sketchfab.com/3d-models/tactical-soldier-game-ready-low-poly-2bfce585144d4403a3ddf76a0e65767a | CC Attribution | 2026-12-16 |
+| PSX First Person Arms (viewmodel brazos, CC0) | `prototipos/fps/assets/brazos_psx.glb` | efd731f559a14ab48e29c8a200d71788 | Drillimpact | https://sketchfab.com/3d-models/psx-first-person-arms-efd731f559a14ab48e29c8a200d71788 | CC0 (atribución agradecida) | 2026-12-16 |
 
 Pendientes de adoptar (visto bueno del admin ya dado a las propuestas):
 ENet (gnet, P-12), Tracy/Remotery (telemetry, P-13), FastNoise (procedural,
