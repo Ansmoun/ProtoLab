@@ -556,3 +556,13 @@ Respeta el edge-detector de recarga del núcleo.
 0 warnings. Verificación por DBG temporal (quitado antes del commit): con
 el fuego continuo del modo shot, la recarga arranca sola en f236 con
 municion=0 (sin pulsar R).
+
+## 2026-12-16 — B-F34 v0.1.0 (click de arma vacía)
+
+**Qué:** fire en seco (edge de fire con `municion == 0`, arma no melee, sin
+recarga en curso) reproduce el clac de cambio con pitch 1.4 y volumen 0.5.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit): con
+`municion` forzada a 0 en el edge de fire del modo shot, el click dispara
+en f32.

@@ -383,6 +383,21 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     }
     j->input.lean = lean_in;
 
+    /* B-F34: fire en seco suena como click */
+    {
+        static bool prev_fire = false;
+        const FpsWeapon *w = &j->combat.armas[j->combat.actual];
+        if (j->input.fire && !prev_fire && w->municion == 0
+            && !fps_weapon_def(j->combat.actual)->melee
+            && w->recargando <= 0.0f) {
+            SetSoundVolume(g_snd_cambio, 0.5f);
+            SetSoundPitch(g_snd_cambio, 1.4f);
+            snd_play(g_snd_cambio);
+            SetSoundVolume(g_snd_cambio, 1.0f);
+            SetSoundPitch(g_snd_cambio, 1.0f);
+        }
+        prev_fire = j->input.fire;
+    }
     /* B-F33: con el cargador vacio y fire, recarga sola (estilo CS) */
     {
         const FpsWeapon *w = &j->combat.armas[j->combat.actual];
