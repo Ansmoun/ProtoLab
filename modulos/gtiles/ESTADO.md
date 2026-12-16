@@ -37,6 +37,13 @@ regiones sucias de 32×32 (bitmask por capa).
 **Pendiente**: poligonales de física por tile (cuando gphys las pida),
 orientaciones isométrica/hex (estrategias de Phaser), loader de Tiled JSON.
 
+- B28 (BRAVO, jornada 1): golden GTLD1.
+  - tests/gen_golden_gtld.c (mundo fijo con los 3 tipos de tile: sólido,
+    one-way, animado con 2 frames) genera el blob de referencia
+    tests/golden/gtld1_v1.bin (2520 bytes, determinista: dos corridas
+    distintas = idénticas). Target `golden` en el Makefile: regenera y
+    cmp byte a byte — si falla, el formato cambió y debe documentarse.
+
 - v0.3.0 — B25 (BRAVO, jornada 1): serialización GTLD1 (guardar/cargar
   mundo completo).
   - `GTL_Save(w, buf, cap, sizeOut)` / `GTL_Load(w, buf, size)`: formato

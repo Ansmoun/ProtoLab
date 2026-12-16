@@ -24,6 +24,16 @@ test: $(BUILD)/test_gtiles
 demo: $(BUILD)/demo_gtiles
 	$(BUILD)/demo_gtiles
 
+$(BUILD)/gen_golden_gtld: tests/gen_golden_gtld.c src/gtiles_core.c src/gtiles.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gtiles_core.c -o $@ $(LDLIBS)
+
+# Golden GTLD1: el blob de referencia es la DEFINICIÓN del formato;
+# si este test falla, el formato cambió (y debe documentarse en ESTADO).
+golden: $(BUILD)/gen_golden_gtld
+	$(BUILD)/gen_golden_gtld $(BUILD)/gtld1.bin
+	cmp tests/golden/gtld1_v1.bin $(BUILD)/gtld1.bin
+	@echo "GOLDEN: gtld1 = gtld1_v1 (byte a byte)"
+
 asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gtiles.c src/gtiles_core.c -o $(BUILD)/test_gtiles_asan $(LDLIBS)
