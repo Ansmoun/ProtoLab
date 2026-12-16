@@ -6,7 +6,7 @@ LDLIBS    =
 
 BUILD = build
 
-all: $(BUILD)/test_gassets $(BUILD)/demo_gassets
+all: $(BUILD)/test_gassets $(BUILD)/demo_gassets $(BUILD)/test_gpk_bridge $(BUILD)/demo_gpk_bridge
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -17,20 +17,39 @@ $(BUILD)/test_gassets: tests/test_gassets.c src/gassets_core.c src/gassets.h | $
 $(BUILD)/demo_gassets: demo/demo_gassets.c src/gassets_core.c src/gassets.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gassets_core.c -o $@ $(LDLIBS)
 
-test: $(BUILD)/test_gassets
-	$(BUILD)/test_gassets
+# Puente con gpack (25): composición SOLO por APIs públicas.
+GPK_SRC = ../gpack/src
+$(BUILD)/demo_gpk_bridge: demo/demo_gpk_bridge.c src/gassets_gpk.c src/gassets_gpk.h \
+		src/gassets_core.c src/gassets.h $(GPK_SRC)/gpack_core.c $(GPK_SRC)/gpack.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -I$(GPK_SRC) $< src/gassets_gpk.c src/gassets_core.c \
+		$(GPK_SRC)/gpack_core.c -o $@ $(LDLIBS)
+$(BUILD)/test_gpk_bridge: tests/test_gpk_bridge.c src/gassets_gpk.c src/gassets_gpk.h \
+		src/gassets_core.c src/gassets.h $(GPK_SRC)/gpack_core.c $(GPK_SRC)/gpack.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -I$(GPK_SRC) $< src/gassets_gpk.c src/gassets_core.c \
+		$(GPK_SRC)/gpack_core.c -o $@ $(LDLIBS)
 
-demo: $(BUILD)/demo_gassets
+test: $(BUILD)/test_gassets $(BUILD)/test_gpk_bridge
+	$(BUILD)/test_gassets
+	$(BUILD)/test_gpk_bridge
+
+demo: $(BUILD)/demo_gassets $(BUILD)/demo_gpk_bridge
 	$(BUILD)/demo_gassets
+	$(BUILD)/demo_gpk_bridge
 
 asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gassets.c src/gassets_core.c -o $(BUILD)/test_gassets_asan $(LDLIBS)
 	$(BUILD)/test_gassets_asan
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gpack/src \
+		tests/test_gpk_bridge.c src/gassets_gpk.c src/gassets_core.c \
+		../gpack/src/gpack_core.c -o $(BUILD)/test_gpk_bridge_asan $(LDLIBS)
+	$(BUILD)/test_gpk_bridge_asan
 
-golden: $(BUILD)/demo_gassets
+golden: $(BUILD)/demo_gassets $(BUILD)/demo_gpk_bridge
 	$(BUILD)/demo_gassets > $(BUILD)/captura.txt
 	diff tests/golden/captura_v1.txt $(BUILD)/captura.txt && echo "GOLDEN: captura = captura_v1 (byte a byte)"
+	$(BUILD)/demo_gpk_bridge > $(BUILD)/captura_gpk.txt
+	diff tests/golden/captura_gpk_v1.txt $(BUILD)/captura_gpk.txt && echo "GOLDEN: captura_gpk = captura_gpk_v1 (byte a byte)"
 
 clean:
 	rm -rf $(BUILD)

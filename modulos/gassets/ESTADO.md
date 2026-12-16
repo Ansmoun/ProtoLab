@@ -19,5 +19,18 @@
     repetido en la demo): regla de la casa — el size que se pasa a
     publish debe medirse, no estimarse; (3) expectativa del callback:
     el dependiente sucio reporta SU versión (0), no la de la causa.
-- Pendiente (v0.2): HOST de ficheros (mtime), montaje GPK (gpack 25),
-  aviso por gevent, caché de import.
+- v0.2.0 — UNIDAD 2 verde (BRAVO, B17, jornada 1): HOST GPK (puente fino
+  con gpack 25, composición SOLO por APIs públicas).
+  - `src/gassets_gpk.{h,c}`: fuentes GPK1 montadas (último montado gana,
+    semántica de parche estilo rodir de Xash3D), importación explícita
+    (GA_GPK_Import → GA_Publish: versión++, suciedad transitiva),
+    GA_GPK_WhereIs y GA_GPK_ResetSources.
+  - Oráculo puente 25/25 (parche pisa base, hot-unmount del mod,
+    drain con versiones propias, gemelos memcmp), ASAN limpio,
+    demo puente 4 fases con golden propio (captura_gpk_v1).
+  - Bugs cazados: (1) la lista de fuentes del puente era estática sin
+    reset — el mundo B heredaba fuentes del A → GA_GPK_ResetSources;
+    (2) el bucle gemelo heredaba la sesión de la sección anterior (el
+    patrón Shutdown-antes-de-gemelos volvió a morder, tercera vez).
+- Pendiente (v0.3): HOST de ficheros por mtime, aviso por gevent,
+  caché de import.

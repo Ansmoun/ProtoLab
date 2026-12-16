@@ -51,11 +51,20 @@ GA_DrainReloads(mi_callback, &user);      /* consume en orden de id */
 - Coste medido: ciclo publish+propagar+consumir de 1000 assets en
   cadena de dependencias = 0.004 ms (contrato ≤ 0.05 ms).
 
-## Dependencias
+## HOST GPK (v0.2) — puente con gpack (25)
 
-NINGUNA en v0.1. v0.2 anotada: I/O de ficheros, montaje de contenedores
-GPK (gpack, módulo 25) y detección de cambios por mtime — como HOST de
-este estado puro. Consumidor natural de gevent para avisar recargas.
+`src/gassets_gpk.h`: monta paquetes GPK1 como fuentes (último montado
+gana = semántica de parche) e importa explícitamente:
+
+```c
+GPKPack *p = GPK_Mount(buf, size);
+GA_GPK_RegisterSource(p);
+GA_GPK_Import(atlas);        /* busca el nombre en fuentes, publica */
+```
+
+Composición SOLO por APIs públicas de ambos módulos; el núcleo de
+gassets sigue sin dependencias. Ficheros por mtime y aviso por gevent:
+v0.3.
 
 ## Documentación
 

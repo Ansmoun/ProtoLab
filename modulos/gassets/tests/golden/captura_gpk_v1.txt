@@ -1,0 +1,10 @@
+FASE 1: montar las fuentes — base y mod (último montado gana)
+fuentes=2  atlas está en fuente 1 (el mod)
+FASE 2: importar — el parche pisa la base
+atlas: 'ATLAS-DEL-MOD' (13 bytes, v1)
+FASE 3: quitar el mod — la base vuelve (hot-unmount del parche)
+atlas: 'ATLAS-BASE' (10 bytes, v2)
+  recarga: atlas.pak v2
+FASE 4: determinismo — dos mundos gemelos, memcmp
+mundos gemelos: IDÉNTICOS (memcmp)
+DEMO_OK

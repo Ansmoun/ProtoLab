@@ -55,6 +55,16 @@ de Godot reconstruye por dependencias).
    O(aristas × profundidad) y determinista; con 4096 aristas y 1000
    assets en cadena el ciclo completo mide 0.004 ms.
 
+5. **El parche es un orden, no un flag**: la resolución por fuentes
+   "último montado gana" reproduce la jerarquía rodir→basedir→gamedir
+   de Xash3D con una lista LIFO — quitar el mod devuelve la base sin
+   copiar nada.
+6. **Tercera mordida del mismo patrón**: re-iniciar sin Shutdown hereda
+   estado (gjob, gworld, y ahora el puente gassets con su lista de
+   fuentes estática). Regla definitiva de la casa: TODO módulo con
+   estado global necesita Reset/Shutdown explícito y las demos gemelas
+   lo llaman SIEMPRE.
+
 ## Coste declarado
 
 Resolve/publish/depend O(1) amortizado (tablas planas); propagación

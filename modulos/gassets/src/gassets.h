@@ -14,7 +14,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define GASSETS_VERSION "gassets v0.1.0"
+#define GASSETS_VERSION "gassets v0.2.0"
 
 #ifdef __cplusplus
 extern "C" {
