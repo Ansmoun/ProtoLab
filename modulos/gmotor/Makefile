@@ -27,10 +27,15 @@ $(BUILD)/test_gmotor_time: tests/test_gmotor_time.c src/gmotor_time.h src/gmotor
 $(BUILD)/demo_gmotor: demo/demo_gmotor.c src/gmotor_core.c src/gmotor.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gmotor_core.c -o $@ -Wl,--wrap=fopen
 
+# Capa fina R10 (orden de frame declarativo): header-only + oráculo.
+$(BUILD)/test_gmotor_frame: tests/test_gmotor_frame.c src/gmotor_frame.h src/gmotor.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gmotor_core.c -o $@
+
 # Oráculo: nada entra a main sin esta suite en verde.
-test: $(BUILD)/test_gmotor $(BUILD)/test_gmotor_time $(BUILD)/demo_gmotor
+test: $(BUILD)/test_gmotor $(BUILD)/test_gmotor_time $(BUILD)/test_gmotor_frame $(BUILD)/demo_gmotor
 	$(BUILD)/test_gmotor
 	$(BUILD)/test_gmotor_time
+	$(BUILD)/test_gmotor_frame
 	@$(BUILD)/demo_gmotor --nogame | tail -1 > $(BUILD)/nogame_line.txt
 	@cmp $(BUILD)/nogame_line.txt tests/golden/gmotor_nogame.golden \
 	  && echo "nogame golden OK (M1-4/G3)"
@@ -53,6 +58,9 @@ asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined $(GTI) \
 		tests/test_gmotor_time.c $(GTS) -lm -o $(BUILD)/test_gmotor_time_asan
 	$(BUILD)/test_gmotor_time_asan
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+		tests/test_gmotor_frame.c src/gmotor_core.c -o $(BUILD)/test_gmotor_frame_asan
+	$(BUILD)/test_gmotor_frame_asan
 
 clean:
 	rm -rf $(BUILD)

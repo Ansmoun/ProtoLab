@@ -4,6 +4,19 @@
 
 ### Unidades cerradas
 
+**U5 — M2-6 (R10): orden de frame DECLARATIVO (v0.1.0, contrato
+intacto).** Capa fina `src/gmotor_frame.h` (header-only, patrón
+gmotor_time.h): el orden del frame es DATO — plan de capas declarado
+por el host (`GMF_Declara`, duplicados/inválidos rechazados), executor
+`GMF_Run` que recorre el plan en orden y deja registro del orden
+ejecutado (`GMF_OrdenFiel`). Oráculo `tests/test_gmotor_frame.c`:
+criterio literal del manifiesto "doc de orden genera el frame idéntico
+×2" — (1) orden ejecutado == declarado (5/5 capas), (2) dos ejecuciones
+desde el mismo estado byte a byte idénticas (248 bytes, memcmp), (3)
+cada tramo del frame pertenece a su capa, (4) golden espejo del hash
+FNV-1a (14dd3614227fe705). Oráculo 18/0 + ASan/UBSan limpio. Sin
+cambios en `gmotor.h` (el plan vive en la capa opcional, como gm-time).
+
 **U4 — M1-4 (G3): modo NOGAME — el motor arranca sin assets
 (v0.1.0, contrato intacto).** `demo/demo_gmotor --nogame`: sin load
 (callback opcional según contrato), sin .pak, demo interna de atract
