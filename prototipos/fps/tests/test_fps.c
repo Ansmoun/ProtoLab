@@ -470,6 +470,43 @@ static void test_mapa_oficina(void) {
     CHECK(s.matchDone);
 }
 
+static void test_mapa_cruce(void) {
+    /* cuarto mapa ("cruce"): plaza central abierta y 4 corredores */
+    FP_Sim s;
+    FP_SimSetup(&s, 909u, FP_MODE_DM, 3);
+    FP_SimMap(&s, 3);
+    /* corredor superior abierto de lado a lado */
+    CHECK(FP_MapLos(&s.map, FP_MapCellCenter(&s.map, 2, 4),
+                    FP_MapCellCenter(&s.map, 21, 4)));
+    /* lateral bloqueado por el muro horizontal izquierdo */
+    CHECK(!FP_MapLos(&s.map, FP_MapCellCenter(&s.map, 4, 12),
+                     FP_MapCellCenter(&s.map, 19, 12)));
+    /* hay ruta A* entre esquinas opuestas por la plaza central */
+    FP_Nav n;
+    FP_NavInit(&n, &s.map);
+    FP_Vec2 path[FP_PATH_MAX];
+    int len = FP_NavPath(&n, FP_MapCellCenter(&s.map, 2, 4),
+                         FP_MapCellCenter(&s.map, 21, 19), path);
+    CHECK(len > 0);
+    for (int i = 0; i < len; i++) {
+        int cx, cy;
+        FP_MapWorldToCell(&s.map, path[i].x, path[i].y, &cx, &cy);
+        CHECK(!FP_MapSolid(&s.map, cx, cy));
+    }
+    /* DM completo en el cruce termina */
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 10, 10), &cfg, 100, 1);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 13, 13), &cfg, 100, 2);
+    s.bots[0].yaw = 3.14159265f;
+    s.bots[1].yaw = 3.14159265f;
+    s.playerPos = FP_MapCellCenter(&s.map, 2, 2);
+    FP_Input in = {0};
+    for (int t = 0; t < 60 * 300 && !s.matchDone; t++)
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+    CHECK(s.matchDone);
+}
+
 static void test_marcador(void) {
     /* el summary refleja exactamente el estado al terminar */
     FP_Sim s;
@@ -549,6 +586,7 @@ int main(void) {
     test_cover_dan();
     test_flanqueo();
     test_mapa_oficina();
+    test_mapa_cruce();
     test_marcador();
     test_deathcam_spawn();
     printf("fps O-F1/O-F3/O-F4/O-F6: %d pass, %d fail\n", g_pass, g_fail);

@@ -71,9 +71,10 @@
 
 ## Respaldo — mapas por código y marcador final (HECHAS)
 
-- `FP_SimMap(s, 0|1|2)`: plaza (default), "dust" (mid + cajas) y
-  "oficina" (dos salas + pasillo). Oráculo: LOS/rutas por cada mapa y
-  una partida DM completa sobre dust y oficina.
+- `FP_SimMap(s, 0|1|2|3)`: plaza (default), "dust" (mid + cajas),
+  "oficina" (dos salas + pasillo) y "cruce" (plaza central en cruz con
+  4 corredores y coberturas junto a la plaza). Oráculo: LOS/rutas por
+  cada mapa y una partida DM completa sobre dust, oficina y cruce.
 - Marcador final: `FP_SimSummaryGet` (modo, winner, scores, muertes,
   vivos, tEnd) — impreso al final de cada demo-partida.
 - Sonidos: 8 WAV deterministas generados por código (`make sonidos`,

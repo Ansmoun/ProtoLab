@@ -8,7 +8,7 @@ ALFA/BRAVO (buzón del cuartel) y se pisa con STUB local en `stubs/`.
 ## Estructura
 
 - `src/fps_core.[ch]` — núcleo determinista (C99 puro, sin raylib, sin
-  malloc, sin relojes): mapas por código (plaza/dust/oficina), A* sobre
+  malloc, sin relojes): mapas por código (plaza/dust/oficina/cruce), A* sobre
   grid (STUB de gnav/F3), LOS por DDA (STUB de raycast/F2), percepción
   (vista+oído), FSM del bot (PATRULLA→BUSCAR→COMBATE→REPOS) con cover
   al ser herido, flanqueo y personalidad por bot, persecución+strafe,

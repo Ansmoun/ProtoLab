@@ -891,6 +891,17 @@ void FP_SimMap(FP_Sim* s, int layout) {
         FP_MapWallBox(&s->map, 16, 4, 20, 5);
         FP_MapWallBox(&s->map, 16, 10, 20, 11);
         FP_MapWallBox(&s->map, 3, 18, 7, 19);
+    } else if (layout == 3) {
+        /* "cruce": muros en cruz con plaza central abierta y 4 corredores,
+           cajas de cobertura en las esquinas */
+        FP_MapWallBox(&s->map, 11, 6, 12, 9);
+        FP_MapWallBox(&s->map, 11, 14, 12, 17);
+        FP_MapWallBox(&s->map, 6, 11, 9, 12);
+        FP_MapWallBox(&s->map, 14, 11, 17, 12);
+        FP_MapWallBox(&s->map, 7, 7, 8, 8);
+        FP_MapWallBox(&s->map, 15, 7, 16, 8);
+        FP_MapWallBox(&s->map, 7, 15, 8, 16);
+        FP_MapWallBox(&s->map, 15, 15, 16, 16);
     }
     FP_NavInit(&s->nav, &s->map);
     fp_collect_spawns(s);
