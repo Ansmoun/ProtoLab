@@ -220,6 +220,38 @@ int main(void)
         GTL_Free(w2);
     }
 
+    /* F10: GTLD1 — mapa salvado, modificado y recargado                */
+    {
+        INICIO(10);
+        GTLWorld* wm = GTL_New(&(GTLConfig){ .mapW = 20, .mapH = 20,
+            .layerCount = 2, .texId = 3, .tileW = 8, .tileH = 8,
+            .margin = 0, .spacing = 0, .atlasW = 32, .atlasH = 32 });
+        uint16_t tA = GTL_AddTile(wm, 0, 0);
+        uint16_t tB = GTL_AddTile(wm, 1, 0);
+        GTL_SetSolid(wm, tA, true, false);
+        GTL_Fill(wm, 0, 0, 15, 19, 15, tA, 0);
+        GTL_Fill(wm, 1, 2, 10, 12, 10, tB, GTL_FLIP_V);
+        static uint8_t blob[16384];
+        uint32_t tam = 0;
+        bool ok = GTL_Save(wm, blob, sizeof blob, &tam) == 0 && tam > 27;
+
+        GTL_SetTile(wm, 0, 7, 15, GTL_EMPTY, 0);         /* vandalismo    */
+        GTL_SetTile(wm, 1, 5, 10, GTL_EMPTY, 0);
+        ok = ok && GTL_TileAt(wm, 0, 7, 15) == GTL_EMPTY;
+
+        ok = ok && GTL_Load(wm, blob, tam) == 0;         /* restauración  */
+        ok = ok && GTL_TileAt(wm, 0, 7, 15) == tA
+                 && GTL_TileAt(wm, 1, 5, 10) == tB
+                 && GTL_MaskAt(wm, 1, 5, 10) == GTL_FLIP_V;
+        GTLStats st;
+        GTL_GetStats(wm, &st);
+        ok = ok && st.dirtyRegions == 0;                 /* carga = limpia*/
+
+        printf("(GTLD1 %u bytes) ", tam);
+        OK(ok);
+        GTL_Free(wm);
+    }
+
     GTL_Free(w);
     printf("\ngtiles demo: %d/%d fases OK\n", fases_ok, fases_tot);
     return (fases_ok == fases_tot) ? 0 : 1;

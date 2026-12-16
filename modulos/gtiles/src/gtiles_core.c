@@ -497,3 +497,108 @@ void GTL_GetStats(GTLWorld* w, GTLStats* out)
     } while (got == 64);
     out->dirtyRegions = (uint32_t)total;
 }
+
+/* ------------------------------------------ serialización GTLD1 (v0.3) */
+
+static void put16(uint8_t* p, uint16_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); }
+static void put32(uint8_t* p, uint32_t v)
+{
+    p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8);
+    p[2] = (uint8_t)(v >> 16); p[3] = (uint8_t)(v >> 24);
+}
+static uint16_t get16(const uint8_t* p) { return (uint16_t)(p[0] | (p[1] << 8)); }
+static uint32_t get32(const uint8_t* p)
+{
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
+           ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+
+static uint32_t gtld1_size(const GTLWorld* w)
+{
+    uint32_t n = 4 + 2 + 2 + 1 + 4 + 12 + 2;   /* header */
+    n += (uint32_t)w->tileCount * (2 + 2 + 5 + 4 + 2 + GTL_MAX_ANIM * 2); /* defs */
+    n += (uint32_t)w->mapW * w->mapH * w->layerCount * 3;      /* celdas */
+    return n;
+}
+
+int GTL_Save(const GTLWorld* w, void* buf, uint32_t cap, uint32_t* sizeOut)
+{
+    if (!w || !buf) return -1;
+    uint32_t need = gtld1_size(w);
+    if (sizeOut) *sizeOut = need;
+    if (cap < need) return -2;
+    uint8_t* p = (uint8_t*)buf;
+    put32(p, GTLD1_MAGIC); p += 4;
+    put16(p, w->mapW); p += 2;
+    put16(p, w->mapH); p += 2;
+    *p++ = w->layerCount;
+    put32(p, (uint32_t)w->texId); p += 4;
+    put16(p, w->tileW); p += 2;  put16(p, w->tileH); p += 2;
+    put16(p, w->margin); p += 2; put16(p, w->spacing); p += 2;
+    put16(p, w->atlasW); p += 2; put16(p, w->atlasH); p += 2;
+    put16(p, w->tileCount); p += 2;
+    for (uint32_t t = 0; t < w->tileCount; t++) {
+        const GTLTile* d = &w->tiles[t];
+        put16(p, (uint16_t)d->atlasX); p += 2;
+        put16(p, (uint16_t)d->atlasY); p += 2;
+        *p++ = d->solid; *p++ = d->oneWay; *p++ = d->terrain;
+        *p++ = d->pattern; *p++ = d->animFrames;
+        put32(p, (uint32_t)d->custom); p += 4;
+        put16(p, (uint16_t)(d->animFps * 1000.0f)); p += 2;
+        for (int a = 0; a < GTL_MAX_ANIM; a++) { put16(p, d->anim[a]); p += 2; }
+    }
+    for (uint8_t l = 0; l < w->layerCount; l++) {
+        const GTLCell* cells = w->layers[l];
+        for (uint32_t i = 0; i < (uint32_t)w->mapW * w->mapH; i++) {
+            put16(p, cells[i].tile); p += 2;
+            *p++ = cells[i].mask;
+        }
+    }
+    return 0;
+}
+
+int GTL_Load(GTLWorld* w, const void* buf, uint32_t size)
+{
+    if (!w || !buf || size < 27) return -1;
+    const uint8_t* p = (const uint8_t*)buf;
+    const uint8_t* end = p + size;
+    if (get32(p) != GTLD1_MAGIC) return -3;
+    p += 4;
+    uint16_t mapW = get16(p); p += 2;
+    uint16_t mapH = get16(p); p += 2;
+    uint8_t  layerCount = *p++;
+    uint32_t texId = get32(p); p += 4;
+    if (mapW != w->mapW || mapH != w->mapH || layerCount != w->layerCount)
+        return -3;                        /* config distinta               */
+    w->texId = (int32_t)texId;
+    w->tileW = get16(p); p += 2;  w->tileH = get16(p); p += 2;
+    w->margin = get16(p); p += 2; w->spacing = get16(p); p += 2;
+    w->atlasW = get16(p); p += 2; w->atlasH = get16(p); p += 2;
+    uint16_t tileCount = get16(p); p += 2;
+    if (tileCount > GTL_MAX_TILES) return -3;
+    if ((size_t)(end - p) < (size_t)tileCount * (2 + 2 + 5 + 4 + 2 + GTL_MAX_ANIM * 2))
+        return -3;
+    w->tileCount = tileCount;
+    for (uint32_t t = 0; t < tileCount; t++) {
+        GTLTile* d = &w->tiles[t];
+        memset(d, 0, sizeof *d);
+        d->atlasX = (int16_t)get16(p); p += 2;
+        d->atlasY = (int16_t)get16(p); p += 2;
+        d->solid = *p++; d->oneWay = *p++; d->terrain = *p++;
+        d->pattern = *p++; d->animFrames = *p++;
+        d->custom = (int32_t)get32(p); p += 4;
+        d->animFps = (float)get16(p) / 1000.0f; p += 2;
+        for (int a = 0; a < GTL_MAX_ANIM; a++) { d->anim[a] = get16(p); p += 2; }
+    }
+    for (uint8_t l = 0; l < w->layerCount; l++) {
+        GTLCell* cells = w->layers[l];
+        for (uint32_t i = 0; i < (uint32_t)w->mapW * w->mapH; i++) {
+            if (p + 3 > end) return -3;
+            cells[i].tile = get16(p); p += 2;
+            cells[i].mask = *p++;
+        }
+        memset(w->dirty[l], 0, w->dirtyBytes);   /* cargado = limpio      */
+    }
+    w->dirtyCount = 0;
+    return 0;
+}

@@ -124,6 +124,18 @@ typedef struct GTLQuad {
 int GTL_Cull(GTLWorld* w, uint8_t layer, const GTLRect* view, double time,
              GTLQuad* out, int max);
 
+/* ------------------------------------------ serialización GTLD1 (v0.3) */
+
+/* Formato GTLD1 (little-endian, sin padding): cabecera con la config y el
+ * número de tiles usados, definiciones del tileset (solo las usadas) y
+ * celdas tile+mask por capa, fila a fila. GTL_Load exige un mundo con la
+ * MISMA config (mapW/mapH/layerCount) y sobreescribe tileset y celdas;
+ * deja las regiones limpias. 0 = ok, -1 = args, -2 = buffer pequeño,
+ * -3 = tamaño/formato inválido. */
+#define GTLD1_MAGIC 0x31444C54u   /* "TLD1" little-endian */
+int  GTL_Save(const GTLWorld* w, void* buf, uint32_t cap, uint32_t* sizeOut);
+int  GTL_Load(GTLWorld* w, const void* buf, uint32_t size);
+
 /* --------------------------------------------------- regiones sucias */
 
 #define GTL_REGION 32

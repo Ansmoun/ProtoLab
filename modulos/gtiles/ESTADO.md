@@ -37,6 +37,28 @@ regiones sucias de 32×32 (bitmask por capa).
 **Pendiente**: poligonales de física por tile (cuando gphys las pida),
 orientaciones isométrica/hex (estrategias de Phaser), loader de Tiled JSON.
 
+- v0.3.0 — B25 (BRAVO, jornada 1): serialización GTLD1 (guardar/cargar
+  mundo completo).
+  - `GTL_Save(w, buf, cap, sizeOut)` / `GTL_Load(w, buf, size)`: formato
+    GTLD1 little-endian sin padding — cabecera de 27 bytes (magic "TLD1",
+    mapW/mapH/layerCount, texId, geometría del atlas, tileCount),
+    definiciones del tileset (solo las usadas, 31 bytes/tile con los 8
+    frames de animación) y celdas tile+máscara (3 bytes) por capa, fila a
+    fila. GTL_Load exige la MISMA config (mapW/mapH/layerCount) y
+    sobreescribe tileset y celdas; deja las regiones limpias
+    (cargado = sin suciedad). Códigos: 0 ok, -1 args/size < 27, -2 buffer
+    pequeño (con tamaño pedido en sizeOut), -3 formato/config/truncado.
+  - Bugs cazados por el oráculo y ASAN (corregidos en el camino):
+    1. Tamaño por definición mal calculado (29 vs 31 bytes reales): el
+       guardado desbordaba el buffer del llamador — caught por SEGV de
+       ASAN; ahora la fórmula es única para save y load.
+    2. If de validación de defs redundante/mal escrito en GTL_Load —
+       eliminado, queda el check de longitud exacto.
+  - Oráculo 128/128 (antes 105): gemelos memcmp byte a byte,
+    save→modificar→load→celdas restauradas y dirty limpia, config distinta
+    -3, buffer pequeño -2 con sizeOut, truncado -3, size < 27 -1, magic
+    inválido -3, defensiva NULL. ASAN+UBSAN limpio. Demo 10/10 (fase 10:
+    mapa salvado, vandalizado y recargado, 2489 bytes).
 - v0.2.0 — B21 (BRAVO, jornada 1): movimiento de caja por ejes.
   - `GTL_MoveBox(w, layer, rect, dx, dy, outX, outY)`: resolución POR EJES
     determinista (primero X, luego Y), ejes bloqueados en el retorno

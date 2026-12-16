@@ -386,6 +386,74 @@ static void test_stats_defensiva(void)
     GTL_Free(w);
 }
 
+/* ------------------------------- serialización GTLD1 (v0.3) ---------- */
+
+static void test_save_load(void)
+{
+    GTLWorld* a = mundo_peq();
+    uint16_t suelo = GTL_AddTile(a, 0, 0);
+    uint16_t plataforma = GTL_AddTile(a, 32, 0);
+    GTL_SetSolid(a, suelo, true, false);
+    GTL_SetSolid(a, plataforma, true, true);
+    GTL_Fill(a, 0, 0, 0, 39, 35, suelo, 0);
+    GTL_Fill(a, 0, 20, 10, 29, 10, plataforma, GTL_FLIP_H);
+    GTL_SetTile(a, 1, 3, 4, 1, GTL_ROT90);
+
+    /* mundo gemelo con el mismo contenido: bytes idénticos              */
+    GTLWorld* b = mundo_peq();
+    CHECK(GTL_AddTile(b, 0, 0) == suelo);
+    CHECK(GTL_AddTile(b, 32, 0) == plataforma);
+    GTL_SetSolid(b, suelo, true, false);
+    GTL_SetSolid(b, plataforma, true, true);
+    GTL_Fill(b, 0, 0, 0, 39, 35, suelo, 0);
+    GTL_Fill(b, 0, 20, 10, 29, 10, plataforma, GTL_FLIP_H);
+    GTL_SetTile(b, 1, 3, 4, 1, GTL_ROT90);
+    uint8_t sa[16384], sb[16384];
+    uint32_t na = 0, nb = 0;
+    CHECK(GTL_Save(a, sa, sizeof sa, &na) == 0);
+    CHECK(GTL_Save(b, sb, sizeof sb, &nb) == 0);
+    CHECK(na == nb && memcmp(sa, sb, na) == 0);
+
+    /* save → modifica → load → celdas restauradas y dirty limpia        */
+    GTL_SetTile(b, 0, 5, 5, GTL_EMPTY, 0);
+    CHECK(GTL_TileAt(b, 0, 5, 5) == GTL_EMPTY);
+    CHECK(GTL_Load(b, sa, na) == 0);
+    CHECK(GTL_TileAt(b, 0, 5, 5) == suelo);
+    CHECK(GTL_MaskAt(b, 0, 5, 5) == 0);
+    CHECK(GTL_TileAt(b, 1, 3, 4) == 1 && GTL_MaskAt(b, 1, 3, 4) == GTL_ROT90);
+    CHECK(GTL_Tile(b, plataforma)->oneWay == 1);
+    GTLStats st;
+    GTL_GetStats(b, &st);
+    CHECK(st.dirtyRegions == 0);
+
+    /* config distinta → -3 (cabecera 27 bytes)                          */
+    GTLConfig cfg2 = {0};
+    cfg2.mapW = 20; cfg2.mapH = 20; cfg2.layerCount = 2;
+    GTLWorld* c = GTL_New(&cfg2);
+    CHECK(c != NULL);
+    CHECK(GTL_Load(c, sa, na) == -3);
+
+    /* buffer pequeño → -2 con tamaño pedido en sizeOut                  */
+    uint32_t pedido = 999;
+    CHECK(GTL_Save(a, sa, na - 1, &pedido) == -2);
+    CHECK(pedido == na);
+
+    /* truncado → -3; por debajo de la cabecera → -1                     */
+    CHECK(GTL_Load(b, sa, na - 1) == -3);
+    CHECK(GTL_Load(b, sa, 26) == -1);
+    sa[0] ^= 0xFF; /* magic inválido                                      */
+    CHECK(GTL_Load(b, sa, na) == -3);
+    sa[0] ^= 0xFF;
+
+    /* defensiva NULL                                                    */
+    CHECK(GTL_Save(NULL, sa, sizeof sa, &na) == -1);
+    CHECK(GTL_Save(a, NULL, sizeof sa, &na) == -1);
+    CHECK(GTL_Load(NULL, sa, na) == -1);
+    CHECK(GTL_Load(b, NULL, na) == -1);
+
+    GTL_Free(a); GTL_Free(b); GTL_Free(c);
+}
+
 int main(void)
 {
     test_tileset_y_mapa();
@@ -396,6 +464,7 @@ int main(void)
     test_determinismo();
     test_movebox();
     test_stats_defensiva();
+    test_save_load();
 
     printf("gtiles oráculo: %d checks, %d fallos\n", checks, fails);
     return (fails == 0) ? 0 : 1;
