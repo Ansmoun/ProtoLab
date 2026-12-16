@@ -229,6 +229,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         if (ae && ae[0] == 'e') arma = FPS_W_ESCOPETA;
         if (ae && ae[0] == 'l') arma = FPS_W_LMG;
         if (g_frame == 5) { j->input.cambiar_arma = true; j->input.quiero_arma = arma; }
+        if (getenv("FPS_MOVE")) j->input.move_z = 1.0f;
         j->input.fire = (g_frame > 30);
         g_frame++;
     } else {
@@ -288,6 +289,22 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     ex += rx * FPS_LEAN_DIST * lean;
     ez += rz * FPS_LEAN_DIST * lean;
 
+    /* head-bob (B-F9): balanceo vertical al caminar */
+    ey += fps_player_render_bob(&j->player, (float)alpha);
+
+    /* screen-shake (B-F9): determinista por fotograma, al recibir dano */
+    static float shake = 0.0f;
+    static int prev_vida = -1;
+    if (prev_vida >= 0 && j->stats.vida < prev_vida) shake = 0.30f;
+    prev_vida = j->stats.vida;
+    if (shake > 0.0f) {
+        float f = (float)g_frame;
+        ex += sinf(f * 91.3f) * 0.02f * shake;
+        ey += sinf(f * 77.7f) * 0.02f * shake;
+        shake -= 1.0f / 60.0f;
+        if (shake < 0.0f) shake = 0.0f;
+    }
+
     Camera3D cam = { 0 };
     cam.position = (Vector3){ ex, ey, ez };
     cam.target   = (Vector3){
@@ -298,7 +315,11 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     cam.up = (Vector3){ rx * FPS_LEAN_TILT * lean, 1.0f, rz * FPS_LEAN_TILT * lean };
     float ads_p = j->combat.ads_progress;
     const FpsWeaponDef *wdef = fps_weapon_def(j->combat.actual);
-    cam.fovy = 75.0f + (wdef->ads_fov - 75.0f) * ads_p;
+    /* kick de FOV al correr (B-F9) */
+    static float fov_kick = 0.0f;
+    float kick_obj = (j->player.sprinting && j->player.grounded) ? 8.0f : 0.0f;
+    fov_kick += (kick_obj - fov_kick) * 6.0f * (1.0f / 60.0f);
+    cam.fovy = 75.0f + fov_kick + (wdef->ads_fov - 75.0f) * ads_p;
     cam.projection = CAMERA_PERSPECTIVE;
 
     BeginDrawing();

@@ -17,6 +17,7 @@ por el buzón y se cubre con un STUB local en `stubs/`.
 | B-F6 | Granadas (arco, rebote, daño por área) | **hecha** |
 | B-F7 | Escopeta y LMG (perdigones, patrones de retroceso por arma) | **hecha** |
 | B-F8 | Lean/bordeo (Q/E, disparar desde cover) | **hecha** |
+| B-F9 | Pulido de cámara (head-bob, FOV al correr, screen-shake) | **hecha** |
 
 ## Uso
 
@@ -40,7 +41,7 @@ ratón mirar, ESC salir. 6 saca la escopeta, 7 el LMG (B-F7). Q/E bordean
 - `demo_fps.c` — capa raylib: dibuja el mapa, aplica la pose interpolada por
   alpha al Camera3D, bombea ginput y manda el loop reemplazable de gmotor
   (WindowShouldClose + GM_Tick/GM_Draw a mano, demo de G2).
-- `tests/` — oráculo: 62 checks deterministas + golden espejo.
+- `tests/` — oráculo: 66 checks deterministas + golden espejo.
 
 ## Huecos del motor detectados (pedidos enviados por buzón)
 

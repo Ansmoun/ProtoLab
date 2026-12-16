@@ -38,6 +38,11 @@
 #define FPS_LEAN_VEL      5.0f   /* velocidad de inclinacion (0..1 por segundo) */
 #define FPS_LEAN_TILT     0.176f /* inclinacion de camara (tan 10 grados) */
 
+/* pulido de camara (B-F9) */
+#define FPS_BOB_RATE      5.5f   /* radianes de fase por metro recorrido */
+#define FPS_BOB_AMP       0.035f /* amplitud maxima de head-bob (metros) */
+#define FPS_BOB_LERP      8.0f   /* suavizado de amplitud */
+
 #define FPS_MAX_BOXES 256
 
 typedef struct FpsBox {
@@ -58,11 +63,14 @@ typedef struct FpsPlayer {
     float eye;            /* altura de ojos suavizada */
     bool  grounded, crouching, sprinting;
     float lean;           /* -1 (izquierda) .. 1 (derecha), B-F8 */
+    float bob_phase;      /* fase del head-bob (rad), B-F9 */
+    float bob_amp;        /* amplitud suavizada 0..1.5, B-F9 */
 
     /* estado del frame anterior para interpolación de render (alpha) */
     float px, py, pz;
     float peye;
     float plean;
+    float pbob_phase, pbob_amp;
 } FpsPlayer;
 
 /* entrada del frame (la capa raylib la arma desde ginput) */
@@ -223,6 +231,9 @@ void fps_player_render_pose(const FpsPlayer *p, float alpha,
 
 /* lean interpolado para el render (alpha 0..1), -1..1 (B-F8) */
 float fps_player_render_lean(const FpsPlayer *p, float alpha);
+
+/* offset vertical de head-bob para el render (alpha 0..1), metros (B-F9) */
+float fps_player_render_bob(const FpsPlayer *p, float alpha);
 
 /* sensibilidad de ratón (rad por píxel) */
 #define FPS_MOUSE_SENS 0.0022f

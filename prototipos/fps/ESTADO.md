@@ -189,3 +189,21 @@ roll).
 **Nota:** el lean no colisiona la cabeza contra el mapa (solo mueve el
 origen de disparo); el caso "asomarse dentro de una pared" queda para el
 pulido o para gphys-3D.
+
+## 2026-12-16 — B-F9 v0.1.0 (pulido de cámara: head-bob, FOV y shake)
+
+**Qué:** tres capas de pulido visual. Head-bob (núcleo, determinista):
+`bob_phase` avanza FPS_BOB_RATE (5.5 rad/m) por la velocidad horizontal solo
+en suelo, y `bob_amp` se suaviza (FPS_BOB_LERP 8/s) hacia velocidad/WALK con
+techo 1.5 — el render lo aplica como offset vertical
+sin(fase)·FPS_BOB_AMP (0.035 m) interpolado. Kick de FOV al correr: +8°
+suavizados mientras sprint en suelo. Screen-shake al recibir daño: 0.30 s de
+offset senoidal determinista por fotograma (sin GetTime, para que las
+capturas FPS_SHOT sigan siendo reproducibles).
+
+**Oráculo:** 66 checks VERDE (nuevos: caminar avanza fase y levanta
+amplitud, quieto la fase no avanza y la amplitud se apaga; la comparación de
+fase exige esperar a que la fricción mate el deslizamiento residual) +
+golden espejo byte a byte intacto (491 bytes) + ASan/UBSan limpio + 0
+warnings. Capturas con FPS_MOVE=1: la vista caminando difiere de la quieta
+(36644 px muestreados) y oscila entre fotogramas 30 y 33 (46723 px).

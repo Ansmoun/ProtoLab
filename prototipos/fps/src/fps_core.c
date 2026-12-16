@@ -31,7 +31,9 @@ void fps_player_init(FpsPlayer *p, float x, float z) {
     p->eye = FPS_STAND_EYE;
     p->grounded = true; p->crouching = false; p->sprinting = false;
     p->lean = 0.0f;
+    p->bob_phase = 0.0f; p->bob_amp = 0.0f;
     p->px = p->x; p->py = p->y; p->pz = p->z; p->peye = p->eye; p->plean = 0.0f;
+    p->pbob_phase = 0.0f; p->pbob_amp = 0.0f;
 }
 
 float fps_player_update(FpsPlayer *p, const FpsMap *map, const FpsInput *in,
@@ -39,6 +41,7 @@ float fps_player_update(FpsPlayer *p, const FpsMap *map, const FpsInput *in,
     float dano = 0.0f;
     /* interpolación: guarda el estado previo */
     p->px = p->x; p->py = p->y; p->pz = p->z; p->peye = p->eye; p->plean = p->lean;
+    p->pbob_phase = p->bob_phase; p->pbob_amp = p->bob_amp;
 
     /* mirada: ratón (acumulado del frame) */
     p->yaw   -= in->mdx * FPS_MOUSE_SENS;
@@ -144,6 +147,13 @@ float fps_player_update(FpsPlayer *p, const FpsMap *map, const FpsInput *in,
     float lean_paso = FPS_LEAN_VEL * dt;
     if (p->lean < lean_obj) p->lean += (lean_obj - p->lean < lean_paso) ? lean_obj - p->lean : lean_paso;
     else if (p->lean > lean_obj) p->lean -= (p->lean - lean_obj < lean_paso) ? p->lean - lean_obj : lean_paso;
+
+    /* head-bob (B-F9): fase por metro recorrido en suelo, amplitud suavizada */
+    float hvel = sqrtf(p->vx * p->vx + p->vz * p->vz);
+    if (p->grounded) p->bob_phase += hvel * FPS_BOB_RATE * dt;
+    float bob_obj = p->grounded ? (hvel / FPS_WALK_SPEED) : 0.0f;
+    if (bob_obj > 1.5f) bob_obj = 1.5f;
+    p->bob_amp += (bob_obj - p->bob_amp) * (FPS_BOB_LERP * dt);
     return dano;
 }
 
@@ -159,4 +169,10 @@ void fps_player_render_pose(const FpsPlayer *p, float alpha,
 
 float fps_player_render_lean(const FpsPlayer *p, float alpha) {
     return p->plean + (p->lean - p->plean) * alpha;
+}
+
+float fps_player_render_bob(const FpsPlayer *p, float alpha) {
+    float fase = p->pbob_phase + (p->bob_phase - p->pbob_phase) * alpha;
+    float amp = p->pbob_amp + (p->bob_amp - p->pbob_amp) * alpha;
+    return sinf(fase) * FPS_BOB_AMP * amp;
 }

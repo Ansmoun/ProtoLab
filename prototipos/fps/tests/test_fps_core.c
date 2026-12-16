@@ -455,6 +455,25 @@ int main(int argc, char **argv) {
     CHECK(rm.targets[0].hp < 100, "bordeando por la derecha el disparo entra");
     ml.count--;
 
+    /* ---- B-F9: head-bob ---- */
+    FpsPlayer pb;
+    FpsMap mb;
+    mapa_basico(&mb);
+    FpsInput ib;
+    fps_player_init(&pb, 0, 0);
+    input_zero(&ib); ib.move_z = 1.0f;
+    for (int i = 0; i < 60; i++) fps_player_update(&pb, &mb, &ib, NULL, 1.0f / 60.0f);
+    CHECK(pb.bob_phase > 1.0f, "caminar avanza la fase del head-bob");
+    CHECK(pb.bob_amp > 0.2f, "caminar levanta la amplitud del head-bob");
+    input_zero(&ib);
+    for (int i = 0; i < 120; i++) fps_player_update(&pb, &mb, &ib, NULL, 1.0f / 60.0f);
+    float fase0 = pb.bob_phase;
+    for (int i = 0; i < 60; i++) fps_player_update(&pb, &mb, &ib, NULL, 1.0f / 60.0f);
+    CHECK(pb.bob_phase == fase0, "quieto la fase del head-bob no avanza");
+    CHECK(pb.bob_amp < 0.2f, "quieto el head-bob se apaga");
+    float bob1 = fps_player_render_bob(&pb, 1.0f);
+    (void)bob1;
+
     /* ---- B-F6: granadas ---- */
     FpsGranadas gs;
     FpsPlayer gp;
