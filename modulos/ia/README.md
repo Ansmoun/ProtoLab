@@ -45,7 +45,15 @@ make test    # oráculo: 24/24 PASS (arrive, flee x3, prioridad, giro exacto,
              #           determinismo, presupuesto 64 agentes, límites)
 make ghost   # compila fuera con -DRLIA_DISABLED
 make demo    # demo raylib real (o STUB=1 headless)
+make glshot  # demo visual autónoma: 240 frames headless (xvfb+llvmpipe),
+             # captura glshot.png y la verifica con el oráculo de píxeles
 ```
+
+Demo visual autónoma (protocolo de madurez): `demo/captura_final.png` es
+la captura de evidencia commiteada (producida por `make glshot`,
+verificada por `tests/pixel_oracle.py` — stdlib pura: 0% negro, presas
+azules errando, cazador dorado, overlay); resumen de la corrida en
+`tests/ultima_corrida.log`.
 
 ## Parámetros (nada de todo-o-nada)
 

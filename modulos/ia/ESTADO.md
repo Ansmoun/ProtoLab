@@ -168,3 +168,22 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   presente (124 px), manada en SEEK agrupada, HUD con los 4 toggles.
 - **ROADMAP IA**: los 5 puntos cerrados (4 = cubierto por el puente
   procedural→RLR3, sin reimplementar A*). Sin pendientes de código.
+
+## 2026-12-17 — Paquete de evidencia del protocolo de madurez (BRAVO)
+
+- Protocolo (commit 410eb70): demo visual que corre sola + captura
+  verificada por oráculo de píxeles + presupuesto en README + oráculo y
+  ASan verdes + log de corrida. Hecho para ia.
+- `make glshot` (nuevo): compila la demo contra raylib 6 real (GL 3.3
+  software, llvmpipe) y la corre headless bajo Xvfb 240 frames con
+  `--shot`; luego `tests/pixel_oracle.py` (stdlib pura: PNG decoder con
+  zlib+struct) verifica 960x540, **negro 0.0000**, presas errando en
+  azul (14 px), cazador dorado (2 px), huida roja (12 px) y overlay de
+  Telemetría (359 px). Dos corridas consecutivas: conteos idénticos.
+- Makefile: fallback de libs X11/GL cuando `X11ROOT` no existe (antes
+  enlazaba `-L/workspace/x11root/...` fijo, que rompía fuera del
+  laboratorio); target `glshot` añadido.
+- Suite intacta: oráculo 51/51 + puente 7/7, ghost OK, **ASan+UBSan
+  limpio** en ambos binarios. Coste en README: Tick 64 agentes
+  0.00039 ms (contrato <= 0.05).
+- Estado: **CANDIDATO a MADURO** (a la espera de validación del COORD).

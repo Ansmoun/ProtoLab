@@ -5,7 +5,7 @@
 CC      ?= cc
 CFLAGS  ?= -std=c99 -Wall -Wextra -O2
 
-.PHONY: all test ghost demo shot clean
+.PHONY: all test ghost demo shot glshot clean
 
 all: test ghost
 
@@ -46,7 +46,14 @@ RLLIB   = /tmp/rlstub/stub.c
 else
 RLDIR   ?= /workspace/raylib-src-6/src
 RLLIB   = $(RLDIR)/libraylib.a
-RAYLIB_LIBS ?= -L/workspace/x11root/usr/lib/x86_64-linux-gnu -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp -lm -ldl -lpthread
+# libs X11/GL: del arbol x11root del laboratorio si existe, si no del sistema
+ifeq ($(strip $(X11ROOT)),)
+RAYLIB_LIBS ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread
+else ifeq ($(wildcard $(X11ROOT)/usr/lib/x86_64-linux-gnu),)
+RAYLIB_LIBS ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread
+else
+RAYLIB_LIBS ?= -L$(X11ROOT)/usr/lib/x86_64-linux-gnu -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp -lm -ldl -lpthread
+endif
 endif
 
 demo: build $(RLT_OBJ) build/demo
@@ -54,6 +61,12 @@ demo: build $(RLT_OBJ) build/demo
 
 shot: demo
 	./build/demo --shot /tmp/ia_shot.png --frames 240
+
+# demo visual autonoma con oraculo de pixeles (protocolo de madurez)
+glshot: build/demo
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
+		./build/demo --shot glshot.png --frames 240
+	python3 tests/pixel_oracle.py glshot.png
 
 $(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h | build
 	$(CC) $(CFLAGS) -c ../telemetry/src/rlt_core.c -I$(RLT_INC) -o $@
