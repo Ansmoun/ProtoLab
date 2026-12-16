@@ -25,3 +25,9 @@ Notas:
   que validan la base adoptada.
 - El stub `modulos/gassets/vendor/miniz_export.h` es nuestro (build estático).
 - LuaJIT: el vendor queda SOLO fuente; la librería se compila a `build/`.
+
+## Assets 3D (descargados, no vendored)
+
+| Asset | Autor | Licencia | uid | Ubicación | Fecha |
+|---|---|---|---|---|---|
+| [AK-103 Game-ready Assault Rifle](https://sketchfab.com/3d-models/ak-103-game-ready-assault-rifle-21b2e86d257246639ce187b904d124c8) | bogdanzloy20280 | CC Attribution | `21b2e86d257246639ce187b904d124c8` | `prototipos/fps/assets/ak103.glb` (no versionado; descargar con `assets/descargar.sh`) | 2026-12-16 |
