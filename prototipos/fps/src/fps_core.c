@@ -561,6 +561,10 @@ static void fp_patrol_pick(FP_Sim* s, FP_Bot* b) {
         if (s->mode == FP_MODE_DEMO
             && fp_dist(FP_MapCellCenter(m, cx, cy), s->bombPos) > 10.0f)
             continue;
+        /* TDM: el aliado escolta al jugador (patrulla cerca de él) */
+        if (s->mode == FP_MODE_TDM && b->team == 0 && s->playerAlive
+            && fp_dist(FP_MapCellCenter(m, cx, cy), s->playerPos) > 14.0f)
+            continue;
         fp_set_goal_path(s, b, FP_MapCellCenter(m, cx, cy));
         if (b->pathLen > 0) return;
     }
