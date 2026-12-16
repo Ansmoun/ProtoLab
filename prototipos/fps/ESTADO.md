@@ -884,3 +884,12 @@ viñeta y sonar el dolor.
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 daño inyectado en f50 → cam_kick 0.6 decae a 0.267 en f52.
+
+## 2026-12-16 — B-F66 v0.1.0 (verificación cruzada por arma)
+
+**Qué:** barrido de las 4 armas del modo captura (escopeta, LMG, sniper,
+cuchillo, f90): todas terminan rc=0 con PNG generado y ASan/UBSan limpio
+bajo su FPS_ARMA — sin regresiones de render por arma.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+4/4 capturas rc=0 + ASan limpio × 4 armas.
