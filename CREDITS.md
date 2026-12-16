@@ -13,10 +13,12 @@ lado, y se adapta con una capa fina a la API del módulo. Este archivo es el
 | cgltf | master | MIT | gassets (P-02) | `modulos/gassets/vendor/` |
 | LuaJIT | 2.1 (master) | MIT | gscript (P-04) | `modulos/gscript/vendor/luajit/` |
 | enkiTS | master | zlib | gjob (P-05) | `modulos/gjob/vendor/` |
+| Box2D | v3.1.0 | MIT | gphys (P-09, carril F1) | `modulos/gphys/vendor/box2d/` |
 
 Pendientes de adoptar (visto bueno del admin ya dado a las propuestas):
 ENet (gnet, P-12), Tracy/Remotery (telemetry, P-13), FastNoise (procedural,
-P-14), ozz-animation (ganim, P-15), Box2D/Jolt/Bullet (gphys, P-09).
+P-14), ozz-animation (ganim, P-15), Jolt/Bullet (gphys, P-9 alternativas).
+Box2D ya adoptada (3.1.0, fila de arriba).
 
 Notas:
 - Cada módulo mantiene el README de evaluación con el veredicto y las demos

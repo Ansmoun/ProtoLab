@@ -425,7 +425,6 @@ static void test_links(void) {
     tick(w, 600);
     /* la cadena cuelga: cada par consecutivo conserva su longitud */
     bool cuerda = true;
-    const GPBody* par[2] = {ancla, eslab[0]};
     for (int i = 0; i < 4; i++) {
         float dx = eslab[i + 1]->x - eslab[i]->x;
         float dy = eslab[i + 1]->y - eslab[i]->y;
