@@ -23,6 +23,8 @@
 #include "ganchos.h"
 #include "rlpg.h"
 
+#include "gmotor.h"
+
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -291,6 +293,62 @@ static void hud(void)
     }
 }
 
+/* --- fachada gmotor (M1-3): la simulación corre SOLO en GM_Tick;
+ * el host solo bombea eventos/input y llama a Tick/Draw (envoltorio que
+ * prescribe el propio gmotor.h). M1-3/G2: loop reemplazable. */
+typedef struct {
+    bool  shot;
+    int   frames;
+    float reloj;      /* avanza 1/60 por update (paso fijo) */
+    int   skip;
+} PongCtx;
+
+static PongCtx g_ctx;
+static Camera2D g_cam;
+
+static void pong_update(GMotor* m, double dt, void* ud)
+{
+    (void)ud;
+    if (!(g_ctx.skip & 32)) PONG_Update(dt);
+    g_ctx.reloj += (float)dt;
+    if (P.salir) GM_Quit(m, 0);
+}
+
+static void pong_render(GMotor* m, double alpha, void* ud)
+{
+    (void)m; (void)alpha; (void)ud;
+    /* PENDIENTE (M1-3): interpolación por alpha; hoy se dibuja el último
+     * estado del paso fijo (a 60 Hz el retardo es de un paso como máximo). */
+
+    RLC_Apply2D(&g_cam);
+    if (!(g_ctx.skip & 128)) cancha_frame();
+
+    /* ventana redimensionable: viewport + letra y cámara escalada */
+    int ww = GetScreenWidth(), wh = GetScreenHeight();
+    if (ww != curW || wh != curH) {
+        curW = ww; curH = wh;
+        PONG_SetViewport((float)curW, (float)curH);
+    }
+    {
+        float esc = (float)curW / ANCHO < (float)curH / ALTO
+                        ? (float)curW / ANCHO : (float)curH / ALTO;
+        if (esc > 1.0f) esc = 1.0f;
+        g_cam.offset = (Vector2){ curW * 0.5f, curH * 0.5f };
+        g_cam.zoom *= esc;
+    }
+
+    bool fx = P.fxActivas;
+    if (fx) RLPP_BeginScene();
+    else BeginDrawing();
+
+    escena(&g_cam, g_ctx.reloj);
+    if (!(g_ctx.skip & 64)) hud();
+    RLTO_Draw();
+
+    if (fx) RLPP_EndScene();
+    else EndDrawing();
+}
+
 int main(int argc, char** argv)
 {
     int shot = 0, frames = 300, fx = 0;
@@ -354,64 +412,50 @@ int main(int argc, char** argv)
     RLPP_Load();
     RLTO_SetQuality(0);
 
-    Camera2D cam = { 0 };
-    cam.offset = (Vector2){ ANCHO * 0.5f, ALTO * 0.5f };
+    g_cam.offset = (Vector2){ ANCHO * 0.5f, ALTO * 0.5f };
+
+    const char* skipEnv2 = getenv("PONG_SKIP");
+    g_ctx.skip = skipEnv2 ? atoi(skipEnv2) : 0;
+    g_ctx.shot = shot != 0;
+    g_ctx.frames = frames;
+
+    /* fachada gmotor: paso fijo 60 Hz; first_dt_zero=false para que la
+     * captura (--frames N) produzca exactamente N updates como antes */
+    GMotor gm;
+    GMCfg cfg = GM_DefaultCfg();
+    cfg.first_dt_zero = false;
+    GMCbs cbs;
+    memset(&cbs, 0, sizeof cbs);
+    cbs.update = pong_update;
+    cbs.render = pong_render;
+    GM_Init(&gm, &cfg, &cbs, NULL);
 
     int frame = 0;
-    const char* skipEnv2 = getenv("PONG_SKIP");
-    int skip = skipEnv2 ? atoi(skipEnv2) : 0;
-    float reloj = 0.0f;
-    while (!WindowShouldClose() && !P.salir && (!shot || frame < frames)) {
-                float dt = GetFrameTime();
-        if (shot) dt = 1.0f / 60.0f;
-        reloj += dt;
+    while (!WindowShouldClose() && !GM_ShouldExit(&gm) && (!shot || frame < frames)) {
+        float dt = shot ? 1.0f / 60.0f : GetFrameTime();
 
         /* input real o sintético para la captura */
         if (!shot) {
             GI2_Poll();
         } else {
-            float oleada = sinf(reloj * 1.1f);
+            float oleada = sinf((g_ctx.reloj + dt) * 1.1f);
             GI_SetButton(gi2_keyboard, 87, oleada > 0.15f);
             GI_SetButton(gi2_keyboard, 83, oleada < -0.15f);
         }
         GI_Update();
         PONG_Pointer((float)GetMouseX(), (float)GetMouseY(),
                      IsMouseButtonDown(MOUSE_BUTTON_LEFT));
-        if (!(skip & 32)) PONG_Update(dt);
-        RLTO_Hotkeys();
-        RLC_Apply2D(&cam);
-        if (!(skip & 128)) cancha_frame();
-
-        /* ventana redimensionable: viewport + letra y cámara escalada */
-        int ww = GetScreenWidth(), wh = GetScreenHeight();
-        if (ww != curW || wh != curH) {
-            curW = ww; curH = wh;
-            PONG_SetViewport((float)curW, (float)curH);
-        }
-        {
-            float esc = (float)curW / ANCHO < (float)curH / ALTO
-                            ? (float)curW / ANCHO : (float)curH / ALTO;
-            if (esc > 1.0f) esc = 1.0f;
-            cam.offset = (Vector2){ curW * 0.5f, curH * 0.5f };
-            cam.zoom *= esc;
-        }
 
         /* arrastre de la pala con el botón izquierdo (no en captura) */
         if (!shot) {
-            float wy = ((float)GetMouseY() - cam.offset.y) / cam.zoom + cam.target.y;
+            float wy = ((float)GetMouseY() - g_cam.offset.y) / g_cam.zoom + g_cam.target.y;
             PONG_Arrastrar(wy, IsMouseButtonDown(MOUSE_BUTTON_LEFT));
         }
 
-        bool fx = P.fxActivas;
-        if (fx) RLPP_BeginScene();
-        else BeginDrawing();
+        RLTO_Hotkeys();
 
-        escena(&cam, reloj);
-        if (!(skip & 64)) hud();
-        RLTO_Draw();
-
-        if (fx) RLPP_EndScene();
-        else EndDrawing();
+        GM_Tick(&gm, dt);   /* N updates a paso fijo 1/60 + alpha */
+        GM_Draw(&gm);       /* pong_render */
 
         if (shot && frame == frames - 1) {
             float cx, cy2, cz, cr;
@@ -421,6 +465,7 @@ int main(int argc, char** argv)
                             "puntos %d-%d rally %d | cam t=(%.1f,%.1f) z=%.2f rot=%.2f\n",
                     P.estado, P.bola.x, P.bola.y, P.izq.x, P.izq.y, P.der.x, P.der.y,
                     P.puntosI, P.puntosD, P.rally, cx, cy2, cz, cr);
+            GM_Quit(&gm, 0);
         }
         frame++;
     }
