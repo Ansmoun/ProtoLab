@@ -21,6 +21,9 @@ $(BUILD)/test_gnet: tests/test_gnet.c src/gnet_core.c src/gnet.h | $(BUILD)
 $(BUILD)/test_gnet_snap: tests/test_gnet_snap.c src/gnet_core.c src/gnet.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gnet_core.c -o $@ $(LDLIBS)
 
+$(BUILD)/demo_gnet_snap: demo/demo_gnet_snap.c src/gnet_core.c src/gnet.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gnet_core.c -o $@ $(LDLIBS)
+
 # Fragmentación de payloads grandes (receta de capa de proyecto sobre el
 # canal fiable). OPCIONAL, fuera del oráculo headless.
 $(BUILD)/test_fragmenta: tests/test_fragmenta.c src/gnet_core.c | $(BUILD)
@@ -35,6 +38,9 @@ $(BUILD)/demo_gnet: demo/demo_gnet.c src/gnet_core.c src/gnet.h \
 test: $(BUILD)/test_gnet $(BUILD)/test_gnet_snap
 	$(BUILD)/test_gnet
 	$(BUILD)/test_gnet_snap
+
+demo-snap: $(BUILD)/demo_gnet_snap
+	$(BUILD)/demo_gnet_snap
 
 fragmenta: $(BUILD)/test_fragmenta
 	$(BUILD)/test_fragmenta
