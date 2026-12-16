@@ -1204,6 +1204,10 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     for (int i = 0; i < FPS_MAX_GRANADAS; i++) {
         const FpsGranada *g = &j->granaderas.g[i];
         if (!g->activa) continue;
+        /* B-F111: sombra de contacto bajo la granada en vuelo */
+        if (g->y > 0.0f && g->y < 6.0f)
+            DrawCube((Vector3){ g->x, 0.02f, g->z }, 0.5f, 0.02f, 0.5f,
+                     (Color){ 26, 23, 20, 255 });
         DrawCube((Vector3){ g->x, g->y, g->z }, 0.18f, 0.18f, 0.18f,
                  (Color){ 60, 70, 40, 255 });
         /* B-F85: mecha parpadeante — el ritmo se acelera al agotarse */

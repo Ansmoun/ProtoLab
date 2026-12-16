@@ -1401,3 +1401,15 @@ hundidos, B-F108) y de los vivos (rojos).
 ASan/UBSan limpio. Verificación por captura A/B (stash y rebuild):
 f274 concentra ~1.870 px y f278 ~3.410 px en las posiciones de los
 blancos reaparecidos (x=700-1000) frente a la baseline sin destello.
+
+## 2026-12-16 — B-F111 v0.1.0 (sombra de la granada en vuelo)
+
+**Qué:** la granada activa proyecta sombra de contacto en el suelo
+(cubo plano 0.5 m, color 26,23,20 como las sombras B-F86) debajo de su
+posición mientras vuela (y entre 0 y 6 m).
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por captura A/B misma-frame (stash y
+rebuild): f14 = 3.207 px oscuros y f18 = 2.844 px del color de la
+sombra solo con el cambio (a f10 la granada está lejos y el cull de
+RLSW la oculta, 114 px de ruido).
