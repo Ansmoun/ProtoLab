@@ -1,0 +1,44 @@
+# ESTADO — ProtoLab/gtime (módulo 22, P-19 Tiempo del Juego)
+
+## v0.1.0 — B3 (BACKLOG): reloj maestro + escalas + timers/alarms + tweens (2026-12-16)
+
+**Qué**: reloj de juego determinista en C99 puro — acumulador de paso fijo
+(1/60 por defecto) con guardia anti-espiral (cap 5 pasos, excedente
+descartado), alpha de interpolación para el render, capas de tiempo con
+escala propia (master = global; 16 capas, 0 = congelada), timers estilo
+GameMaker (one-shot / n repeticiones / -1 infinito, callback opcional,
+handles con generación), alarms por banco de dueño (8 slots, -1 = apagada,
+consumen la capa master), tweens con 13 easings y aterrizaje exacto (bind a
+float* + callback + listas del tick). Cero lecturas de reloj del sistema: la
+única puerta de tiempo es `GTM_Tick(w, realDt)`. Pools preasignados (256
+timers, 256 tweens, 128 bancos), sin malloc por tick.
+
+**Bugs cazados por el oráculo (corregidos en el núcleo)**:
+1. Handle de tween sin generación nueva (`GTM_HANDLE_MAKE(1, …)` en vez de
+   `gen`): un tween recreado en el mismo slot heredaba el handle muerto del
+   anterior y el mundo lo veía "ya terminado".
+2. Generación que se aplanaba a 1 al reusar slot: cancelar + recrear dejaba
+   el handle viejo VIVO. Fix: flag `active` separado + generación monotónica
+   por slot.
+3. Alarma que disparaba con `rem < 0` y se perdía cuando el resto caía en
+   0.0 exacto (0.25 - 0.25): alineada con los timers (`<= 0`).
+
+**Evidencia**:
+- Oráculo **313/313** checks y limpio bajo ASAN+UBSAN; determinismo probado
+  con memcmp de dos mundos gemelos tras 180 frames con hambre idénticos
+  (misma foto bit a bit, tres mundos).
+- Demo **8/8**: 60 pasos exactos, cap de espiral, master 0.5 → 30 pasos,
+  capa congelada vs 2x, timer infinito 4 disparos exactos con dt binario,
+  alarma con convención -1, tween BACK_OUT con overshoot > 8 y aterrizaje
+  exacto en 8.0f, capa lenta a 0.25x, coste 0.0027 ms/tick con 512 objetos
+  vivos (contrato < 0.05 ms).
+- Deriva FP documentada en docs/MOTOR.md (dt binarios para golden, tolerancia
+  en endpoints de easing).
+
+**Fuente de diseño**: fichas del cuartel (Central-) Godot G52/G53
+(mutex/thread + stubs sin hilos), Phaser PH18 (cola de updates), Defold D36
+(job system con time-limit) — y los modelos Fiedler/GameMaker/Unity resumidos
+en docs/MOTOR.md. Sin GPL: cero código externo.
+
+**Pendiente**: integración con ganim (tween de canales de animación) y con
+el loop del pong (reemplazar su contador de frames).
