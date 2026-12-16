@@ -16,7 +16,7 @@ LDLIBS    = -lraylib -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lx
 
 BUILD = build
 
-test: $(BUILD)/test_core $(BUILD)/oracle $(BUILD)/ghost $(BUILD)/compare $(BUILD)/test_bridge
+test: $(BUILD)/test_core $(BUILD)/oracle $(BUILD)/ghost $(BUILD)/compare $(BUILD)/test_bridge $(BUILD)/test_rld $(BUILD)/ghost_rld
 	$(BUILD)/ghost
 	$(BUILD)/test_core
 	$(BUILD)/test_bridge
@@ -27,6 +27,17 @@ test: $(BUILD)/test_core $(BUILD)/oracle $(BUILD)/ghost $(BUILD)/compare $(BUILD
 		&& echo "COMPARADOR: dos corridas del oraculo, 0 regresiones (tol 0)"
 	$(BUILD)/compare tests/golden/captura_v1.txt $(BUILD)/captura2.txt 0.0 >/dev/null \
 		&& echo "COMPARADOR: golden vs corrida nueva, 0 regresiones (tol 0)"
+	$(BUILD)/ghost_rld
+	$(BUILD)/test_rld
+
+$(BUILD)/rld_core.o: src/rld_core.c src/rld.h | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/test_rld: tests/test_rld.c $(BUILD)/rld_core.o
+	$(CC) $(CFLAGS) -Isrc tests/test_rld.c $(BUILD)/rld_core.o -o $@
+
+$(BUILD)/ghost_rld: tests/ghost_rld.c
+	$(CC) $(CFLAGS) -DRLD_DISABLED -Isrc tests/ghost_rld.c -o $@
 
 $(BUILD):
 	mkdir -p $(BUILD)

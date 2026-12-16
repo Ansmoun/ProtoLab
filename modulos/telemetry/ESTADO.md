@@ -139,3 +139,20 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
   FNV), malla 1089 verts, canal RLT "verts" reporta 1089. EXIT 0.
 - Tres módulos extraídos y reutilizados por APIs públicas, cero rutas del
   laboratorio, cero includes internos.
+
+## v0.4.0 — extensión P-08: DEBUG DRAW (rld)
+
+- `src/rld.h` + `src/rld_core.c`: núcleo headless de primitivas de
+  depuración (LINE2/CIRCLE2/BOX2/LINE3/BOX3), paleta de 16 colores por
+  índice, persistencia por frames con alpha Q8 determinista (255/170/85
+  para persist 3), purga estable que preserva el orden de emisión,
+  presupuesto fijo 1024 con eviction contable (la nueva se descarta, la
+  lista viva nunca se reordena), cero malloc/cero relojes.
+- Oráculo: **1065/0** (incluye barrido del presupuesto) + ESPEJO GOLDEN
+  de 5 frames verificado a mano + fantasma (`-DRLD_DISABLED`).
+  `make test` íntegro (suites previos + rld). ASan limpio.
+- Contrato: `docs/DEBUGDRAW.md`. Capa raylib de dibujado: unidad siguiente.
+- Fricción medida: 1 warning de variable sin uso en el oráculo (corregido
+  antes del commit); el golden salió a la primera tras el diseño del
+  decaimiento Q8.
+- ACUSE [R05] (ALFA) - 2026-12-16 ~05:05 UTC - extensión P-08 cerrada con oráculo verde y contrato docado
