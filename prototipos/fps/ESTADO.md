@@ -701,3 +701,12 @@ recarga.
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por captura FPS_SHOT: f250 (auto-recarga en f236)
 = 736 px de barra verde en su zona; f200 (pre-recarga) = 47 px de fondo.
+
+## 2026-12-16 — B-F48 v0.1.0 (clac al terminar la recarga)
+
+**Qué:** el borde rec>0→rec<=0 del patrón de recarga cierra con el clac de
+cambio (volumen 0.7, pitch 0.9) — el "chasquido del cargador puesto".
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings (borde complementario al inicio de recarga, verificado por DBG
+en B-F33; el synth es el de B-F25).

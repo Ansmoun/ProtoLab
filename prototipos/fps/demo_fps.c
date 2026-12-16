@@ -572,6 +572,14 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         static float prev_rec = 0.0f;
         float rec = j->combat.armas[j->combat.actual].recargando;
         if (rec > 0.0f && prev_rec <= 0.0f) snd_play(g_snd_recarga);
+        /* B-F48: la recarga terminada cierra con un clac seco */
+        if (rec <= 0.0f && prev_rec > 0.0f) {
+            SetSoundVolume(g_snd_cambio, 0.7f);
+            SetSoundPitch(g_snd_cambio, 0.9f);
+            snd_play(g_snd_cambio);
+            SetSoundVolume(g_snd_cambio, 1.0f);
+            SetSoundPitch(g_snd_cambio, 1.0f);
+        }
         prev_rec = rec;
     }
     if (j->flash_ttl > 0.0f) {
