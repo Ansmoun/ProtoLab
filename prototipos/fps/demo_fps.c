@@ -777,10 +777,17 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         j->hitmark = 0.15f;
         j->hitkill = ev.blanco_id >= 0 && !j->rango.targets[ev.blanco_id].vivo;
         /* B-F59: el blanco caído deja charco en el suelo */
-        if (j->hitkill && ev.blanco_id >= 0)
+        if (j->hitkill && ev.blanco_id >= 0) {
             efecto_sangre(j, (Vector3){ j->rango.targets[ev.blanco_id].x,
                                         0.04f,
                                         j->rango.targets[ev.blanco_id].z });
+            /* B-F77: el blanco cae con un golpe sordo */
+            SetSoundPitch(g_snd_salto, 0.55f);
+            SetSoundVolume(g_snd_salto, 0.8f);
+            snd_play(g_snd_salto);
+            SetSoundPitch(g_snd_salto, 1.0f);
+            SetSoundVolume(g_snd_salto, 1.0f);
+        }
         fps_bots_alerta(&j->rango, ev.blanco_id);
         SetSoundVolume(g_snd_hit, j->hitkill ? 1.0f : 0.6f);
         snd_play(g_snd_hit);

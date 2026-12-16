@@ -988,3 +988,13 @@ jugador está quieto (se anula con el head-bob del movimiento y con ADS).
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 `abajo` oscila 0.268→0.289 con bob=0.
+
+## 2026-12-16 — B-F77 v0.1.0 (golpe sordo al caer un blanco)
+
+**Qué:** cuando el golpe mata, además del charco suena el golpe sordo
+del aterrizaje (tipo 7) a pitch 0.55 y volumen 0.8 — el "thud" del
+cuerpo al caer; volumen y pitch se restauran al salir.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+caída disparada en f46 al matar al blanco 0.
