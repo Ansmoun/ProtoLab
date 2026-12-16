@@ -39,6 +39,7 @@ typedef struct {
     bool    quema;  /* B-F80: quemadura de la explosión */
     bool    traza;  /* B-F100: trazadora del disparo */
     Vector3 fin;    /* B-F100: destino de la trazadora */
+    bool    chispa; /* B-F103: chispa de impacto en pared */
 } Efecto;
 
 #define MAX_EFECTOS 64
@@ -172,7 +173,7 @@ static void efecto_push_ttl(Juego *j, Vector3 pos, bool blanco, float ttl,
                             bool humo) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
-    j->efectos[idx] = (Efecto){ pos, ttl, blanco, (Vector3){ 0, 0, 0 }, humo, false, false, false, false, (Vector3){ 0, 0, 0 } };
+    j->efectos[idx] = (Efecto){ pos, ttl, blanco, (Vector3){ 0, 0, 0 }, humo, false, false, false, false, (Vector3){ 0, 0, 0 }, false };
     j->n_efectos++;
 }
 
@@ -181,7 +182,7 @@ static void efecto_quemadura(Juego *j, Vector3 pos) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
     Efecto e = { pos, 10.0f, false, (Vector3){ 0, 0, 0 },
-                 false, false, false, true, false, (Vector3){ 0, 0, 0 } };
+                 false, false, false, true, false, (Vector3){ 0, 0, 0 }, false };
     j->efectos[idx] = e;
     j->n_efectos++;
 }
@@ -190,7 +191,7 @@ static void efecto_quemadura(Juego *j, Vector3 pos) {
 static void efecto_sangre(Juego *j, Vector3 pos) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
-    Efecto e = { pos, 8.0f, false, (Vector3){ 0, 0, 0 }, false, false, true, false, false, (Vector3){ 0, 0, 0 } };
+    Efecto e = { pos, 8.0f, false, (Vector3){ 0, 0, 0 }, false, false, true, false, false, (Vector3){ 0, 0, 0 }, false };
     j->efectos[idx] = e;
     j->n_efectos++;
 }
@@ -199,7 +200,7 @@ static void efecto_sangre(Juego *j, Vector3 pos) {
 static void efecto_marca(Juego *j, Vector3 pos) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
-    Efecto e = { pos, 6.0f, false, (Vector3){ 0, 0, 0 }, false, true, false, false, false, (Vector3){ 0, 0, 0 } };
+    Efecto e = { pos, 6.0f, false, (Vector3){ 0, 0, 0 }, false, true, false, false, false, (Vector3){ 0, 0, 0 }, false };
     j->efectos[idx] = e;
     j->n_efectos++;
 }
@@ -209,9 +210,30 @@ static void efecto_traza(Juego *j, Vector3 pos, Vector3 fin) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
     Efecto e = { pos, 0.22f, false, (Vector3){ 0, 0, 0 }, false, false,
-                 false, false, true, fin };
+                 false, false, true, fin, false };
     j->efectos[idx] = e;
     j->n_efectos++;
+}
+
+/* B-F103: chispas de impacto en pared — 3 partículas que rebotan hacia
+ * el tirador (reflexión del impacto perpendicular), vel determinista */
+static void efecto_chispa(Juego *j, Vector3 pos) {
+    Vector3 ojo = { j->player.x, j->player.y + j->player.eye, j->player.z };
+    Vector3 dir = Vector3Normalize(Vector3Subtract(ojo, pos));
+    for (int k = 0; k < 3; k++) {
+        int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
+                                             : (j->n_efectos % MAX_EFECTOS);
+        int s = g_frame * 7 + k * 13;
+        float v = 6.0f + (s % 9) * 0.9f;
+        Efecto e = { pos, 2.0f, false,
+                     (Vector3){ dir.x * v + (((s % 20) - 10) * 0.1f),
+                                dir.y * v + 1.5f + (s % 7) * 0.15f,
+                                dir.z * v + (((s / 3) % 20) - 10) * 0.1f },
+                     false, false, false, false, false, (Vector3){ 0, 0, 0 },
+                     true };
+        j->efectos[idx] = e;
+        j->n_efectos++;
+    }
 }
 
 /* ---- sonidos procedurales (B-F10): sintetizados, sin assets ---- */
@@ -951,9 +973,13 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         j->ultimo_hit = ev;
         j->flash = 0.05f;
         /* B-F55: la bala en pared deja agujero */
-        if (!ev.blanco)
+        if (!ev.blanco) {
             efecto_marca(j, (Vector3){ ev.punto[0], ev.punto[1],
                                        ev.punto[2] });
+            /* B-F103: chispas que saltan del impacto */
+            efecto_chispa(j, (Vector3){ ev.punto[0], ev.punto[1],
+                                        ev.punto[2] });
+        }
     }
     /* pisadas (B-F18): cada cruce de fase PI del head-bob es un paso */
     {
@@ -1014,11 +1040,14 @@ static void fps_update(GMotor *m, double dt, void *ud) {
                     j->efectos[i].vel.y *= -0.4f;
                     j->efectos[i].vel.x *= 0.7f;
                     j->efectos[i].vel.z *= 0.7f;
-                    /* B-F68: el casquillo suena al botar */
-                    SetSoundVolume(g_snd_clink, 0.5f);
-                    SetSoundPitch(g_snd_clink,
-                                  0.9f + 0.02f * (i * 37 % 10));
-                    snd_play(g_snd_clink);
+                    /* B-F68: el casquillo suena al botar
+                     * (B-F103: la chispa rebota en silencio) */
+                    if (!j->efectos[i].chispa) {
+                        SetSoundVolume(g_snd_clink, 0.5f);
+                        SetSoundPitch(g_snd_clink,
+                                      0.9f + 0.02f * (i * 37 % 10));
+                        snd_play(g_snd_clink);
+                    }
                 }
             }
         }
@@ -1203,6 +1232,12 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
                                  + (j->efectos[i].fin.z - j->efectos[i].pos.z) * t },
                          0.035f, 0.035f, 0.035f, ct);
             }
+        } else if (j->efectos[i].chispa) {
+            /* B-F103: chispa naranja que se encoge (opaco, lección B-F86) */
+            float fp = j->efectos[i].ttl / 2.0f;
+            float sp = 0.12f + 0.20f * fp;
+            DrawCube(j->efectos[i].pos, sp, sp, sp,
+                     (Color){ 255, 180, 60, 255 });
         } else if (!j->efectos[i].blanco && j->efectos[i].vel.x != 0.0f) {
             /* B-F67: el casquillo se desvanece al agotarse */
             float fc = j->efectos[i].ttl < 0.3f ? j->efectos[i].ttl / 0.3f

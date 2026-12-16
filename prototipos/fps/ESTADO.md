@@ -1295,3 +1295,21 @@ rebuild): tras la alerta por explosión, f300 con trazadora de bot =
 en ambas: los bots no disparan aún. Nota: la trazadora del jugador sí
 se ve como estela radial desde el viewmodel (13.7k px en f40) — no es
 un punto proyectado como se anotó en B-F100.
+
+## 2026-12-16 — B-F103 v0.1.0 (chispas de impacto en pared)
+
+**Qué:** cada bala que golpea pared (no blanco) suelta 3 chispas
+naranjas (255,180,60) opacas que rebotan hacia el tirador (reflexión
+del impacto perpendicular) con gravedad y rebote en el suelo, sin
+clink (el sonido es solo del casquillo, B-F68). Vel determinista
+derivada de g_frame. ttl 2 s, tamaño 0.12-0.32 m decreciente.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por captura A/B (stash y rebuild):
+píxeles de chispa (mapeados a cian en el PNG) f100 = 9, f140 = 70,
+f180 = 65, con 0 en la baseline sin chispas. Aprendizaje de RLSW: cullea
+quads pequeños a distancia (una chispa de 0.3 m a 19.5 m no se
+rasteriza) — por eso las chispas vuelan hacia el jugador y solo se ven
+al acercarse; un cubo forzado a 5 m sí se rasteriza (52k px en el
+andamiaje DBG, quitado antes del commit). Los impactos del escenario
+determinista caen siempre en el muro del fondo a 19.5 m.
