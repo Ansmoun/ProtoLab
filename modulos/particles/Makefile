@@ -12,9 +12,19 @@ all: test ghost
 build:
 	@mkdir -p build
 
-test: build build/test_core build/test_bridge
+test: build build/test_core build/test_bridge build/test_attract
 	@./build/test_core
 	@./build/test_bridge
+	@./build/test_attract
+
+r6: build build/demo_10k
+	@./build/demo_10k
+
+build/test_attract: src/rlpt_core.c src/rlpt.h tests/test_attract.c | build
+	$(CC) $(CFLAGS) tests/test_attract.c src/rlpt_core.c -Isrc -lm -o $@
+
+build/demo_10k: src/rlpt_core.c src/rlpt.h demo/demo_10k.c | build
+	$(CC) $(CFLAGS) -DRLPT_MAX_PARTICLES=10240 demo/demo_10k.c src/rlpt_core.c -Isrc -lm -o $@
 
 build/test_core: src/rlpt_core.c src/rlpt.h tests/test_core.c | build
 	$(CC) $(CFLAGS) tests/test_core.c src/rlpt_core.c -Isrc -lm -o $@
