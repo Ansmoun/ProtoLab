@@ -87,6 +87,9 @@ checks (los números por etapa de abajo son instantáneas históricas).
   cruce y tuneles.
 - Marcador final: `FP_SimSummaryGet` (modo, winner, scores, muertes,
   vivos, tEnd) — impreso al final de cada demo-partida.
+- Protección de spawn: 1 s tras (re)aparecer sin recibir daño; se
+  cancela en cuanto la entidad dispara (`FP_SPAWN_PROT`, `protLeft`/
+  `playerProt`).
 - Registro de eventos (`FP_SimEvents`): KILL (actor/víctima), PLANT,
   DEFUSE, ROUND_END y MATCH_END, buffer circular de 32; la capa visual
   puede pintar kill feed y feed de bomba sin tocar el núcleo.
