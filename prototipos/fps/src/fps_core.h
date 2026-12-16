@@ -238,6 +238,12 @@ typedef struct FP_Sim {
     FP_Event events[FP_EVENTS_MAX];
     int nEvents;
     bool matchEndLogged;
+    /* disparos de bots del tick en curso: se aplican al final del loop
+       para que el intercambio sea simultáneo (sin ventaja de orden) */
+    int pendBot[FP_BOTS_MAX];
+    int pendTgt[FP_BOTS_MAX];
+    float pendDist[FP_BOTS_MAX];
+    int nPend;
 } FP_Sim;
 
 #define FP_PLAYER_HP 100.0f

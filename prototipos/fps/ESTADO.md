@@ -123,10 +123,11 @@ checks (los números por etapa de abajo son instantáneas históricas).
 - Duelo de calibración en `demo_balance`: HARD vs EASY con mira mutua —
   HARD domina (20-1 en 21 semillas; EASY vs EASY ≈ moneda justa 10-11),
   el orden de dificultad es real.
-- Quirk medido (pendiente de O-F2 fino): ventaja del primer puesto — en
-  duelos espejo el bot de índice menor gana ~2:1 (dispara antes dentro
-  del tick). Rotar el orden por tick solo invierte el sesgo (15-6 →
-  6-15); se mantiene el orden fijo determinista y el quirk documentado.
+- Intercambio simultáneo: los disparos de los bots del tick se aplican
+  al final del loop (sin ventaja de orden en los intercambios letales).
+- Nota de metodología: la "ventaja del primer puesto" medida antes era
+  un artefacto del harness (posiciones no espejadas); con posiciones
+  simétricas el duelo espejo es justo (~50/50).
 - Total del oráculo: `make oracle` (test + demo + asan) verde.
 - Verificación cruzada de compilación: salida byte a byte idéntica y
   18997/0 con -O0 y con -O2 (sin UB sensible a optimización; solo cambia

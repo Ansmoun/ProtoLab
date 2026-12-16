@@ -841,11 +841,11 @@ static void fp_bot_tick(FP_Sim* s, FP_Bot* b, float dt) {
                 s->noiseTick = s->tick;
                 s->noisePos = b->pos;
                 s->noiseTeam = b->team;
-                if (fp_bot_shoot(s, b, b->target, dist)) {
-                    /* víctima: target 0 = jugador; 1..n = bot target-1,
-                       que en el registro se numera 1..n = índice+1 */
-                    fp_credit_kill(s, (int)(b - s->bots) + 1,
-                                   b->target == 0 ? 0 : b->target);
+                if (s->nPend < FP_BOTS_MAX) {
+                    s->pendBot[s->nPend] = (int)(b - s->bots);
+                    s->pendTgt[s->nPend] = b->target;
+                    s->pendDist[s->nPend] = dist;
+                    s->nPend++;
                 }
             }
         }
@@ -1095,6 +1095,19 @@ void FP_SimTick(FP_Sim* s, float dt, const FP_Input* in) {
         }
         fp_bot_tick(s, b, dt);
     }
+
+    /* intercambio simultáneo: aplicar todos los disparos del tick ahora */
+    for (int k = 0; k < s->nPend; k++) {
+        FP_Bot* b = &s->bots[s->pendBot[k]];
+        if (!b->alive || b->target != s->pendTgt[k]) continue;
+        if (fp_bot_shoot(s, b, s->pendTgt[k], s->pendDist[k])) {
+            /* víctima: target 0 = jugador; 1..n = bot target-1,
+               que en el registro se numera 1..n = índice+1 */
+            fp_credit_kill(s, s->pendBot[k] + 1,
+                           s->pendTgt[k] == 0 ? 0 : s->pendTgt[k]);
+        }
+    }
+    s->nPend = 0;
 
     if (s->matchDone && !s->matchEndLogged) {
         s->matchEndLogged = true;

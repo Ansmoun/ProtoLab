@@ -87,7 +87,7 @@ int main(void) {
         FP_BotCfgDefault(&ch, FP_DIFF_HARD);
         FP_BotCfgDefault(&ce, FP_DIFF_EASY);
         FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 16, 12), &ch, 100, 1);
-        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 20, 12), &ce, 100, 2);
+        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 7, 11), &ce, 100, 2);
         s.bots[0].yaw = 0.0f;         /* se miran entre sí: duelo justo */
         s.bots[1].yaw = 3.14159265f;
         s.playerPos = FP_MapCellCenter(&s.map, 2, 2);
