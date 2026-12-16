@@ -15,10 +15,11 @@ LDLIBS    = -lraylib -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lx
 
 BUILD = build
 
-test: $(BUILD)/test_core $(BUILD)/ghost $(BUILD)/test_bridge
+test: $(BUILD)/test_core $(BUILD)/ghost $(BUILD)/test_bridge $(BUILD)/test_bus_route
 	$(BUILD)/ghost
 	$(BUILD)/test_core
 	$(BUILD)/test_bridge
+	$(BUILD)/test_bus_route
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -28,6 +29,17 @@ $(BUILD)/rla_core.o: src/rla_core.c src/rla.h | $(BUILD)
 
 $(BUILD)/test_core: tests/test_core.c $(BUILD)/rla_core.o
 	$(CC) $(CFLAGS) -Isrc $< $(BUILD)/rla_core.o -o $@ -lm
+
+# oráculo A1: rutas de bus (grafo de grupos)
+$(BUILD)/test_bus_route: tests/test_bus_route.c $(BUILD)/rla_core.o
+	$(CC) $(CFLAGS) -Isrc $< $(BUILD)/rla_core.o -o $@ -lm
+
+# demo-oráculo A1 × gmotor: buses con volumen por grupo y mute en vivo
+GM_SRC = ../gmotor/src
+$(BUILD)/demo_bus_gmotor: demo/demo_bus_gmotor.c $(BUILD)/rla_core.o \
+                          $(GM_SRC)/gmotor_core.c $(GM_SRC)/gmotor.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -I$(GM_SRC) $< $(BUILD)/rla_core.o \
+	  $(GM_SRC)/gmotor_core.c -o $@ -lm
 
 # puente procedural -> audio, solo API publica (dependencia declarada)
 $(BUILD)/test_bridge: tests/test_bridge_dungeon.c $(BUILD)/rla_core.o \
@@ -51,7 +63,23 @@ $(BUILD)/demo: $(BUILD)/demo.o $(BUILD)/rla_core.o $(BUILD)/rlt_core_audio.o
 demo: $(BUILD)/demo
 	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) $(BUILD)/demo
 
+demo_bus: $(BUILD)/demo_bus_gmotor $(BUILD)/test_bus_route
+	$(BUILD)/demo_bus_gmotor
+
+asan: $(BUILD)/test_bus_route_asan $(BUILD)/demo_bus_gmotor_asan
+	$(BUILD)/test_bus_route_asan
+	$(BUILD)/demo_bus_gmotor_asan
+
+$(BUILD)/test_bus_route_asan: tests/test_bus_route.c src/rla_core.c src/rla.h | $(BUILD)
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+	  tests/test_bus_route.c src/rla_core.c -o $@ -lm
+
+$(BUILD)/demo_bus_gmotor_asan: demo/demo_bus_gmotor.c src/rla_core.c src/rla.h \
+                               $(GM_SRC)/gmotor_core.c | $(BUILD)
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I$(GM_SRC) \
+	  demo/demo_bus_gmotor.c src/rla_core.c $(GM_SRC)/gmotor_core.c -o $@ -lm
+
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: test demo clean
+.PHONY: test demo demo_bus asan clean

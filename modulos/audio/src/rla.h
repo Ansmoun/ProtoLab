@@ -35,7 +35,10 @@ enum { RLA_ROLL_LINEAR = 0, RLA_ROLL_LINEAR_CLAMPED = 1 };
 static inline void RLA_Init(int maxVoices) { (void)maxVoices; }
 static inline void RLA_Shutdown(void) {}
 static inline void RLA_SetBusVolume(int bus, float v) { (void)bus; (void)v; }
+static inline float RLA_GetBusVolume(int bus) { (void)bus; return 0.0f; }
 static inline void RLA_BusMute(int bus, int m) { (void)bus; (void)m; }
+static inline void RLA_SetBusRoute(int bus, int parent) { (void)bus; (void)parent; }
+static inline int RLA_GetBusRoute(int bus) { (void)bus; return -1; }
 static inline void RLA_SetListener(float x, float y, float z, int dim) { (void)x; (void)y; (void)z; (void)dim; }
 static inline void RLA_SetListenerRight(float rx, float rz) { (void)rx; (void)rz; }
 static inline void RLA_SetSpatial(float maxDist, int model, float minGain) { (void)maxDist; (void)model; (void)minGain; }
@@ -88,6 +91,14 @@ void RLA_Shutdown(void);
 void RLA_SetBusVolume(int bus, float v); // 0..1 (master incluido como bus 0)
 float RLA_GetBusVolume(int bus);
 void RLA_BusMute(int bus, int m);
+
+// --- rutas de bus (grafo de grupos, epoca FMOD/Wwise) ---------------------
+// Cada bus enruta por un bus padre (defecto: TODO bus -> MASTER; MASTER
+// siempre cima). El gain efectivo de una voz multiplica la cadena completa
+// de su ruta y un mute EN CUALQUIER eslabon la silencia: subir/bajar el
+// MASTER es volumen por grupo. SetBusRoute rechaza ciclos y bus 0.
+void RLA_SetBusRoute(int bus, int parent); // parent -1 = bus de cima
+int  RLA_GetBusRoute(int bus);             // -1 si bus invalido o cima
 
 // --- oyente y espacializacion --------------------------------------------
 void RLA_SetListener(float x, float y, float z, int dim); // dim: 2D solo usa x

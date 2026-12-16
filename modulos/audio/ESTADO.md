@@ -83,3 +83,26 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
   peligro hace ducking (0.254 → 0.119) y la música recupera EXACTAMENTE
   su base al pasar (0.254), determinismo bit a bit. Oráculo base 30/30.
 - **Dependencia declarada**: `procedural` (API pública; solo este oráculo).
+
+- v0.4.0 — UNIDAD B1 verde (BRAVO, jornada 4, 2026-12-16): rutas de bus
+  (grafo de grupos) + demo del manifiesto A1 sobre gmotor.
+  - `src/rla.h` + `rla_core.c`: `RLA_SetBusRoute/RLA_GetBusRoute` — cada
+    bus enruta por un bus padre (defecto: todo → MASTER; MASTER cima).
+    El gain efectivo multiplica la cadena completa y un mute en cualquier
+    eslabón silencia: volumen por grupo + mute independiente (criterio A1
+    del manifiesto: "2 buses con mute independiente"). `SetBusRoute`
+    rechaza ciclos, auto-rutas, fuera de rango y padres para MASTER.
+  - Oráculo nuevo `tests/test_bus_route.c`: **29/29 checks con números
+    exactos** (cadena SFX 0.25 × MASTER 0.5 = 0.125 exacto; mute/unmute
+    recupera EXACTO; sub-grupo AMBIENT→MUSIC; detach a cima; 5 rechazos;
+    gemelos bit a bit). `make test` completo: ghost + 30/30 core + 9/9
+    puente + 29/29 rutas.
+  - Demo-oráculo `demo/demo_bus_gmotor.c` (× gmotor, bucle determinista
+    120 frames): frame 30 MASTER 0.5 en vivo (baja ambas voces), frame 60
+    mute SOLO SFX (MUSIC sigue a 0.5 — mute independiente), frame 90
+    desmute con recuperación EXACTA. **15/15 checks** + gemelos memcmp.
+    Compuesta SOLO por APIs públicas de audio y gmotor.
+  - ASAN+UBSAN limpio (test y demo); build 0 warnings; coste medido
+    **0.00012 ms/tick con 32 voces** (contrato ≤ 0.02 ms, ~170× de
+    margen). Modo fantasma actualizado a la API nueva (compile-out ok).
+  - docs/API.md: sección "Rutas de bus" + decisión de diseño ampliada.

@@ -22,6 +22,7 @@ typedef struct {
 
 typedef struct {
     RLA_Bus  bus[RLA_MAX_BUSES];
+    int      bus_parent[RLA_MAX_BUSES];
     RLA_Voice voice[RLA_MAX_VOICES];
     int   maxVoices, orderCounter;
     float lx, ly, lz, lrx, lrz;
@@ -42,6 +43,8 @@ void RLA_Init(int maxVoices)
     memset(&S, 0, sizeof S);
     S.maxVoices = (maxVoices > 0 && maxVoices <= RLA_MAX_VOICES) ? maxVoices : RLA_MAX_VOICES;
     for (int i = 0; i < RLA_MAX_BUSES; i++) S.bus[i].volume = 1.0f;
+    S.bus_parent[0] = -1;                      // MASTER siempre cima
+    for (int i = 1; i < RLA_MAX_BUSES; i++) S.bus_parent[i] = 0;
     S.lrx = 1.0f;                              // "derecha" por defecto: +X
     S.maxDist = 40.0f;
     S.rollModel = RLA_ROLL_LINEAR;
@@ -67,6 +70,42 @@ float RLA_GetBusVolume(int bus)
 void RLA_BusMute(int bus, int m)
 {
     if (bus >= 0 && bus < RLA_MAX_BUSES) S.bus[bus].mute = m ? 1 : 0;
+}
+
+void RLA_SetBusRoute(int bus, int parent)
+{
+    if (bus <= 0 || bus >= RLA_MAX_BUSES) return;  // MASTER sin padre, siempre cima
+    if (parent >= RLA_MAX_BUSES) return;
+    if (parent == bus) return;
+    if (parent >= 0) {
+        int b = parent, hops = 0;
+        while (b >= 0 && hops < RLA_MAX_BUSES) {
+            if (b == bus) return;                  // cerraria un ciclo: rechazo
+            b = S.bus_parent[b];
+            hops++;
+        }
+    }
+    S.bus_parent[bus] = parent;
+}
+
+int RLA_GetBusRoute(int bus)
+{
+    return (bus >= 0 && bus < RLA_MAX_BUSES) ? S.bus_parent[bus] : -1;
+}
+
+// gain efectivo de un bus: producto por toda su ruta hacia la cima;
+// un mute en CUALQUIER eslabon silencia (volumen por grupo, FMOD/Wwise).
+static float rla_bus_gain(int bus)
+{
+    float g = 1.0f;
+    int b = bus, hops = 0;
+    while (b >= 0 && b < RLA_MAX_BUSES && hops < RLA_MAX_BUSES) {
+        if (S.bus[b].mute) return 0.0f;
+        g *= S.bus[b].volume;
+        b = S.bus_parent[b];
+        hops++;
+    }
+    return g;
 }
 
 void RLA_SetListener(float x, float y, float z, int dim)
@@ -194,9 +233,9 @@ void RLA_Tick(float dt)
         if (!v->alive) continue;
         float gain = v->gain;
 
-        // capa bus (FMOD/Wwise): volumen x mute
-        gain *= S.bus[v->bus].volume;
-        if (S.bus[v->bus].mute) gain = 0.0f;
+        // capa bus (FMOD/Wwise): grafo de rutas — volumen y mute por la
+        // cadena completa hacia la cima (volumen por grupo)
+        gain *= rla_bus_gain(v->bus);
 
         // capa ducking
         if (S.duckActive && v->bus == S.duckTo)

@@ -14,7 +14,19 @@ medido en **0.00009 ms** (restricción declarada: ≤ 0.02 ms). Cero malloc.
 ## Buses (índices 0..7; convención: MASTER=0, MUSIC=1, SFX=2, AMBIENT=3, VOICE=4)
 - `RLA_SetBusVolume(bus, v)` — acotado a [0,1]. `RLA_GetBusVolume(bus)`.
 - `RLA_BusMute(bus, m)` — mute duro (gain efectivo 0).
-- El volumen es un **grafo multiplicativo**: voz × bus × duck × espacial.
+- El volumen es un **grafo multiplicativo**: voz × cadena de buses × duck × espacial.
+
+### Rutas de bus (grafo de grupos; época FMOD/Wwise)
+- Cada bus enruta por un **bus padre**: `RLA_SetBusRoute(bus, parent)`;
+  `RLA_GetBusRoute(bus)` lo lee. Por defecto **todo bus cuelga de MASTER**
+  y MASTER es cima (`-1`). `parent = -1` desengancha (bus de cima).
+- El gain efectivo de una voz **multiplica la cadena completa** de su ruta
+  (voz → bus → padre → … → cima) y un **mute en CUALQUIER eslabón la
+  silencia**: subir/bajar el MASTER es volumen por grupo; mutear SFX no
+  toca MUSIC (mute independiente, criterio A1 del manifiesto).
+- `RLA_SetBusRoute` **rechaza** (sin cambiar nada): padre fuera de rango,
+  `parent == bus`, rutas que cerrarían un ciclo, y cualquier padre para el
+  bus 0 (MASTER siempre cima). Las rutas cambian en runtime (demo A1).
 
 ## Oyente y espacialización (2D y 3D: la MISMA fórmula)
 - `RLA_SetListener(x, y, z, dim)` — `RLA_DIM_2D` solo usa x (época: pan por
@@ -70,7 +82,9 @@ medido en **0.00009 ms** (restricción declarada: ≤ 0.02 ms). Cero malloc.
 1. **Decidir vs. aplicar**: el núcleo no toca samples — por eso es headless,
    testeable con números exactos y agnóstico del backend.
 2. **Volumen como grafo, no como número** (FMOD/Wwise): cada capa tiene
-   dueño y se puede parametrizar sin tocar las demás.
+   dueño y se puede parametrizar sin tocar las demás. Con las rutas de
+   bus (v0.4) el grafo es real: grupos anidados con herencia de volumen
+   y mute duro por eslabón, ciclos imposibles por rechazo.
 3. **Robo por prioridad con rechazo** (trackers/Quake): presupuesto acotado
    SIEMPRE y comportamiento predecible; el silencio honesto antes que el
    caos.
