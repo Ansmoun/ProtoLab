@@ -1,5 +1,19 @@
 # ESTADO — prototipos/fps (carril BETA)
 
+## 2026-12-16 — B-F118 v0.1.0 (bajas de ronda en el banner)
+
+**Qué:** el banner de cierre muestra "BAJAS %d" (bajas del jugador en la
+ronda): nuevo campo bajas_ronda, a 0 en los dos resets, ++ en la rama
+de baja (junto a racha B-F96). Completa el bloque PRECISION / MEJOR
+RACHA / BAJAS sobre la pista de reinicio.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings + ASan/UBSan
+limpio. Verificación por captura A/B f40 (FPS_RONDA=1, stash y
+rebuild): banda y 176-192 pasa de 0 a 305 px del tono HUD, sin solape
+con PRECISION/MEJOR RACHA. El contador (++ en hitkill) se verifica por
+inspección: el escenario determinista no da bajas del jugador en
+carreras cortas (nota igual que B-F113).
+
 ## 2026-12-16 — B-F117 v0.1.0 (tajo visual del cuchillo)
 
 **Qué:** al atacar con el cuchillo (flanco de fire, arma melee), un arco
