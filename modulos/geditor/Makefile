@@ -5,7 +5,7 @@
 CC      ?= cc
 CFLAGS  ?= -std=c99 -Wall -Wextra -O2
 
-.PHONY: all test ghost demo-ged golden-ged clean
+.PHONY: all test ghost demo-ged golden-ged demo-gmotor asan-demo-gmotor clean
 
 all: test ghost
 
@@ -60,6 +60,24 @@ clean:
 # Demo headless de la sesión de edición (sin Nuklear): make demo-ged
 build/demo_geditor: demo/demo_geditor.c build/ged_core.o build/ged_dock_core.o build/ged_brush_core.o build/gassets_core.o
 	$(CC) $(CFLAGS) -Isrc -I../gassets/src demo/demo_geditor.c build/ged_core.o build/ged_dock_core.o build/ged_brush_core.o build/gassets_core.o -lm -o $@
+
+# Demo-oráculo S4: inspector EN VIVO sobre gmotor (BRAVO, B5)
+GM_SRC = ../gmotor/src
+build/demo_geditor_gmotor: demo/demo_geditor_gmotor.c build/ged_core.o src/ged.h \
+                           $(GM_SRC)/gmotor_core.c $(GM_SRC)/gmotor.h | build
+	$(CC) $(CFLAGS) -Isrc -I$(GM_SRC) demo/demo_geditor_gmotor.c build/ged_core.o \
+	  $(GM_SRC)/gmotor_core.c -o $@
+
+build/demo_geditor_gmotor_asan: demo/demo_geditor_gmotor.c src/ged_core.c src/ged.h \
+                                $(GM_SRC)/gmotor_core.c | build
+	$(CC) -O1 -g -std=c99 -Wall -Wextra -fsanitize=address,undefined -Isrc -I$(GM_SRC) \
+	  demo/demo_geditor_gmotor.c src/ged_core.c $(GM_SRC)/gmotor_core.c -o $@
+
+asan-demo-gmotor: build/demo_geditor_gmotor_asan
+	build/demo_geditor_gmotor_asan
+
+demo-gmotor: build/demo_geditor_gmotor
+	build/demo_geditor_gmotor
 
 demo-ged: build/demo_geditor
 	build/demo_geditor
