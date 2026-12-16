@@ -15,12 +15,16 @@ build/fps_headless: demo_headless.c src/fps_core.c src/fps_core.h | build
 build/fps_match: demo_match.c src/fps_core.c src/fps_core.h | build
 	$(CC) $(CFLAGS) $(INC) demo_match.c src/fps_core.c -lm -o $@
 
+build/fps_balance: demo_balance.c src/fps_core.c src/fps_core.h | build
+	$(CC) $(CFLAGS) $(INC) demo_balance.c src/fps_core.c -lm -o $@
+
 build/test_fps: tests/test_fps.c src/fps_core.c src/fps_core.h | build
 	$(CC) $(CFLAGS) $(INC) tests/test_fps.c src/fps_core.c -lm -o $@
 
-demo: build/fps_headless build/fps_match
+demo: build/fps_headless build/fps_match build/fps_balance
 	./build/fps_headless
 	./build/fps_match
+	./build/fps_balance
 
 test: build/test_fps
 	./build/test_fps
