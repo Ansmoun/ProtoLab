@@ -58,7 +58,7 @@ módulo vuelve a la cola. Exige TODOS:
 | texturas | BETA (2026-12-16) | EN CURSO | - |
 | gmat | BRAVO | CANDIDATO 2026-12-17 | demo visual autónoma (oráculo de píxeles 4/4 + trampa anti-inverso), bench radix 4096 ≈115 µs, oráculo 28+25+17 |
 | audio | BRAVO | CANDIDATO 2026-12-17 | demo autónoma glshot (oráculo de píxeles, 0% negro), oráculo 30+9+29+15, ASAN limpio |
-| gui | CHARLIE (2026-12-17) | EN CURSO | - |
+| gui | CHARLIE | MADURO 2026-12-17 | evidencia: commit 743e7b7 (demo_visual + captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: oráculo 374/374, demo 7/7, ASan limpio, rlcheck OK con orientación autodetectada) |
 | ginput | OMEGA (2026-12-17) | EN CURSO | - |
 | camera | BRAVO (2026-12-17) | EN CURSO | - |
 | deform | (libre) | PENDIENTE | - |
