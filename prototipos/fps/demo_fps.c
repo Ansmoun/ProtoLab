@@ -832,6 +832,12 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
 
     /* mira telescópica (B-F14): en sniper con ADS pleno el arma se oculta */
     bool scoped = j->combat.actual == FPS_W_SNIPER && ads_p > 0.95f;
+    /* B-F50: con el scope puesto la respiración balancea la mirilla */
+    if (scoped) {
+        float t2 = (float)GetTime();
+        yaw += 0.0022f * sinf(t2 * 1.7f);
+        pitch += 0.0018f * cosf(t2 * 1.3f);
+    }
 
     /* viewmodel low-poly por arma (anclado a la cámara, pase 3D propio) */
     if (!scoped) {

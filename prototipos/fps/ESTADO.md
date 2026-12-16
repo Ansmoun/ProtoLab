@@ -719,3 +719,14 @@ en B-F33; el synth es el de B-F25).
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por captura FPS_SHOT: f8 (granada lanzada en f6)
 = 152 px ámbar; f60 (cooldown agotado) = 0.
+
+## 2026-12-16 — B-F50 v0.1.0 (balanceo de respiración con el scope)
+
+**Qué:** con el sniper en scope pleno, el render añade sway senoidal a la
+cámara: yaw 0.0022×sin(1.7t), pitch 0.0018×cos(1.3t) — solo visual, la
+balística no cambia.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+sway activo con FPS_ARMA=s + FPS_ADS (yaw_sway=−0.00064 en f30, función
+del tiempo).
