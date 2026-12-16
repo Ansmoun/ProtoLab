@@ -65,3 +65,24 @@
 
 
 ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada hecha y documentada arriba: 18/18, coste 0.000021 ms/Tick; demo real EXIT 0; GLSL no soportado por RLSW (bloqueo real para shaders)
+
+## Unidad v0.4.0 — capa FRAME (contrato S2, ficha alfa-S2)
+
+- Nueva capa sobre el núcleo de decisión: `src/rlpf.h` + `src/rlpf_core.c`
+  (C99 puro, cero malloc, cero relojes). Decide CUÁNDO y CON QUÉ
+  RECURSOS corre el post-proceso; el núcleo RLP (v0.3.0) sigue decidiendo QUÉ.
+- Hooks por punto del frame (PRE/POST_OPAQUE, PRE/POST_TRANSPARENT,
+  FINAL; default FINAL = época PS2), recursos on-demand
+  (screen/depth/histórico solo si un efecto activo los pide), ping-pong
+  contable, TONEMAP final fijo en Q8 (LINEAR/REINHARDT/FILMIC,
+  determinista). Contrato completo: `docs/FRAME.md`.
+- Oráculo: **26/0** (`test_frame.c`, incluye espejo golden de 3 frames) +
+  fantasma de la capa (`ghost_frame.c`, ok). `make test` íntegro: núcleo
+  18/18, ambos fantasmas ok, frame 26/0. ASan limpio.
+- Fricción medida: (1) `RLP_Get` indexa por ranura de TIPO y la capa
+  v0.3.0 (`rlp_raylib.h`) acota su bucle con `RLP_N()` — funciona solo con
+  tipos contiguos bajos; alineación pendiente (nota en FRAME.md §9).
+  (2) Golden regenerado 1 vez tras corregir el recorrido de ranuras
+  (blits 2→3 en el escenario; píxeles intactos). (3) RLSW sigue sin
+  GLSL: la verificación de shaders sigue bloqueada para GPU real.
+- ACUSE [R02] (ALFA) - 2026-12-15 ~04:00 UTC - unidad v0.4.0 cerrada con oráculo verde y doc

@@ -1,0 +1,3 @@
+frame 0 screen=2 depth=1 blits=3 tonemaps=1 px=112
+frame 1 screen=2 depth=1 blits=3 tonemaps=1 px=105
+frame 2 screen=2 depth=1 blits=3 tonemaps=1 px=98

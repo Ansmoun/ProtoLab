@@ -15,9 +15,11 @@ LDLIBS    = -lraylib -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lx
 
 BUILD = build
 
-test: $(BUILD)/test_core $(BUILD)/ghost
+test: $(BUILD)/test_core $(BUILD)/ghost $(BUILD)/test_frame $(BUILD)/ghost_frame
 	$(BUILD)/ghost
 	$(BUILD)/test_core
+	$(BUILD)/ghost_frame
+	$(BUILD)/test_frame
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -30,6 +32,19 @@ $(BUILD)/test_core: tests/test_core.c $(BUILD)/rlp_core.o
 
 $(BUILD)/ghost: tests/ghost.c
 	$(CC) $(CFLAGS) -Isrc $< -o $@
+
+$(BUILD)/rlpf_core.o: src/rlpf_core.c src/rlpf.h src/rlp.h | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+# objeto fantasma: la capa frame compila sin nucleo RLP
+$(BUILD)/rlpf_core_ghost.o: src/rlpf_core.c src/rlpf.h | $(BUILD)
+	$(CC) $(CFLAGS) -DRLP_DISABLED -c $< -o $@
+
+$(BUILD)/test_frame: tests/test_frame.c $(BUILD)/rlpf_core.o $(BUILD)/rlp_core.o
+	$(CC) $(CFLAGS) -Isrc $< $(BUILD)/rlpf_core.o $(BUILD)/rlp_core.o -o $@ -lm
+
+$(BUILD)/ghost_frame: tests/ghost_frame.c $(BUILD)/rlpf_core_ghost.o
+	$(CC) $(CFLAGS) -DRLP_DISABLED -Isrc $< $(BUILD)/rlpf_core_ghost.o -o $@ -lm
 
 $(BUILD)/demo.o: demo/demo.c src/rlp.h src/rlp_raylib.h | $(BUILD)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
