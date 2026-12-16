@@ -87,6 +87,14 @@ GWEntity GW_ChildNext(GWEntity padre, GWEntity prev);
 GWEntity GW_Query2First(int typeIdA, int typeIdB);
 GWEntity GW_Query2Next(int typeIdA, int typeIdB, GWEntity prev);
 
+/* Iterador por MÁSCARA de tipos (v0.5): entidades vivas con TODOS los
+ * tipos cuyo bit (typeId, 0..31) esté a 1 en typeMask, en índice
+ * ascendente (determinista). Máscara 0 o con un bit fuera de rango
+ * (>= tipos registrados) retorna 0 (sin resultados). Uso:
+ * for (GWEntity e = GW_QueryMaskFirst(m); e; e = GW_QueryMaskNext(m, e)) */
+GWEntity GW_QueryMaskFirst(uint32_t typeMask);
+GWEntity GW_QueryMaskNext(uint32_t typeMask, GWEntity prev);
+
 /* Consulta directa por índice (para iterar TODO el mundo en orden) */
 GWEntity GW_EntityAt(uint32_t index);    /* 0 si fuera de rango o muerta */
 

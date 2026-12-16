@@ -300,6 +300,46 @@ GWEntity GW_Query2Next(int typeIdA, int typeIdB, GWEntity prev)
                         typeIdB >= 0 ? &g_types[typeIdB] : NULL, idx_of(prev) + 1);
 }
 
+static GWEntity qmask_next_from(uint32_t mask, uint32_t from)
+{
+    for (uint32_t i = from; i < g_nextFree; i++) {
+        if (!g_cells[i].flags) continue;
+        uint32_t m = mask;
+        int ok = 1;
+        while (m) {
+            uint32_t t = (m == 0) ? 0 : (uint32_t)__builtin_ctz(m);
+            m &= m - 1;
+            if (t >= g_nTypes || !g_types[t].used[i]) { ok = 0; break; }
+        }
+        if (ok) return mk_handle(i, g_cells[i].gen);
+    }
+    return 0;
+}
+
+static int qmask_valid(uint32_t mask)
+{
+    if (!g_inited || mask == 0) return 0;
+    for (uint32_t t = 0; t < 32; t++) {
+        if (mask & (1u << t)) {
+            if (t >= g_nTypes) return 0;
+            mask &= ~(1u << t);
+        }
+    }
+    return 1;
+}
+
+GWEntity GW_QueryMaskFirst(uint32_t typeMask)
+{
+    if (!qmask_valid(typeMask)) return 0;
+    return qmask_next_from(typeMask, 0);
+}
+
+GWEntity GW_QueryMaskNext(uint32_t typeMask, GWEntity prev)
+{
+    if (!prev || !qmask_valid(typeMask)) return 0;
+    return qmask_next_from(typeMask, idx_of(prev) + 1);
+}
+
 GWEntity GW_EntityAt(uint32_t index)
 {
     if (!g_inited || index >= g_nextFree || !g_cells[index].flags) return 0;

@@ -255,6 +255,54 @@ int main(void)
         GW_Shutdown();
     }
 
+    /* 9b. v0.5: query por máscara de N tipos */
+    {
+        printf("-- query máscara v0.5 --\n");
+        GWConfig cfg = { 0, 0 };
+        GW_Init(&cfg);
+        int tPos = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos), .name = "pos" });
+        int tIA  = GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "ia" });
+        int tVel = GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "vel" });
+        GWEntity e[7];
+        for (int i = 0; i < 7; i++) { e[i] = GW_Spawn();
+            GW_Attach(e[i], tPos, &(Pos){ i, 0, 1 }); }
+        GW_Attach(e[1], tIA, NULL);
+        GW_Attach(e[2], tIA, NULL);
+        GW_Attach(e[2], tVel, NULL);
+        GW_Attach(e[4], tVel, NULL);
+        GW_Destroy(e[2]);                     /* tenía los tres: ahora fuera  */
+
+        uint32_t mPosIA = (1u << tPos) | (1u << tIA);
+        uint32_t m3 = mPosIA | (1u << tVel);
+        CHECK(GW_QueryMaskFirst(mPosIA) == e[1], "máscara pos+ia = e1");
+        CHECK(GW_QueryMaskNext(mPosIA, e[1]) == 0, "máscara pos+ia se agota");
+        CHECK(GW_QueryMaskFirst(m3) == 0, "máscara de 3: e2 muerto => vacía");
+        CHECK(GW_QueryMaskFirst(1u << tVel) == e[4], "máscara un tipo = e4");
+
+        int n = 0;
+        uint32_t idxs[8];
+        for (GWEntity q = GW_QueryMaskFirst(1u << tPos); q;
+             q = GW_QueryMaskNext(1u << tPos, q))
+            idxs[n++] = (uint32_t)(q & 0xFFFF);
+        CHECK(n == 6, "pos puros (todos viven): 6 entidades");
+        int asc = 1;
+        for (int i = 1; i < n; i++) if (idxs[i] <= idxs[i-1]) asc = 0;
+        CHECK(asc, "orden ascendente de índices");
+
+        CHECK(GW_QueryMaskFirst(0) == 0, "máscara 0 = vacía");
+        CHECK(GW_QueryMaskFirst(1u << 31) == 0, "bit fuera de rango = vacía");
+        CHECK(GW_QueryMaskFirst((1u << tPos) | (1u << 31)) == 0,
+              "bit válido + bit fuera de rango = vacía");
+        CHECK(GW_QueryMaskNext(mPosIA, 0) == 0, "next con prev 0 = 0");
+        CHECK(GW_QueryMaskNext(mPosIA, e[0]) == e[1],
+              "next no valida prev: continúa desde su índice (como Query2)");
+
+        /* equivalencia con Query2 */
+        CHECK(GW_QueryMaskFirst(mPosIA) == GW_Query2First(tPos, tIA),
+              "máscara(2 tipos) == Query2");
+        GW_Shutdown();
+    }
+
     /* --- v0.4: jerarquía padre/hijo --- */
     {
         printf("-- jerarquía v0.4 --\n");
