@@ -725,6 +725,7 @@ static void test_invariantes(void) {
         FP_SimTick(&s, 1.0f / 60.0f, &in);
         if (s.playerAlive) {
             int cx, cy;
+            CHECK(isfinite(s.playerPos.x) && isfinite(s.playerPos.y));
             FP_MapWorldToCell(&s.map, s.playerPos.x, s.playerPos.y, &cx, &cy);
             CHECK(!FP_MapSolid(&s.map, cx, cy));
             CHECK(s.playerHp >= 0.0f && s.playerHp <= 100.0f);
@@ -732,6 +733,7 @@ static void test_invariantes(void) {
         for (int b = 0; b < s.nBots; b++) {
             if (!s.bots[b].alive) continue;
             int cx, cy;
+            CHECK(isfinite(s.bots[b].pos.x) && isfinite(s.bots[b].pos.y));
             FP_MapWorldToCell(&s.map, s.bots[b].pos.x, s.bots[b].pos.y,
                               &cx, &cy);
             CHECK(!FP_MapSolid(&s.map, cx, cy));

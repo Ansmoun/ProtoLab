@@ -108,7 +108,8 @@ checks (los números por etapa de abajo son instantáneas históricas).
 ## Respaldo 3 — robustez y verificación cruzada (HECHAS)
 
 - Invariantes por tick en una partida completa: nadie dentro de muros
-  (jugador ni bots), hp en rango [0,100] (test_invariantes).
+  (jugador ni bots), hp en rango [0,100], posiciones finitas (no NaN)
+  (test_invariantes).
 - Determinismo ×2 sobre lote: 3 semillas × 3 modos (test_determinismo_lote)
   y capacidad máxima: 8 bots (FP_BOTS_MAX), partida a 12 termina,
   determinista, el 9.º bot se rechaza (test_capacidad).
@@ -117,6 +118,8 @@ checks (los números por etapa de abajo son instantáneas históricas).
 - IA vs IA: 2 bots solos resuelven la partida sin jugador activo
   (test_bots_solo); las personalidades producen trayectorias distintas
   con el mismo seed (test_personalidades_divergen).
+- Reacción al daño: el bot herido por detrás registra la posición del
+  tirador (traza del impacto) y va a investigar (test_reaccion_dano).
 - Total del oráculo: `make oracle` (test + demo + asan) verde.
 - Verificación cruzada de compilación: salida byte a byte idéntica y
   18997/0 con -O0 y con -O2 (sin UB sensible a optimización; solo cambia
