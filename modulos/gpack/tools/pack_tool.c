@@ -1,5 +1,7 @@
-/* pack_tool — empaquetador de directorios a .gpk (herramienta, POSIX).
- * Uso: pack_tool <directorio> <salida.gpk>
+/* pack_tool — empaquetador y verificador de .gpk (herramienta, POSIX).
+ * Uso:
+ *   pack_tool <directorio> <salida.gpk>      empaqueta (GPK2, FNV-1a)
+ *   pack_tool verify <paquete.gpk>           verifica integridad íntegra
  * Aplana rutas: assets/img/x.png -> assets_img_x.png (como el remap de
  * Godot, pero plano). Recursivo. Orden determinista (el builder ordena). */
 #include "gpack.h"
@@ -46,10 +48,44 @@ static int add_dir(GPKBuilder* b, const char* path, const char* prefix)
     return 0;
 }
 
+static int verify_pack(const char* path)
+{
+    FILE* f = fopen(path, "rb");
+    if (!f) {
+        fprintf(stderr, "no puedo leer %s\n", path);
+        return 1;
+    }
+    static uint8_t buf[64 * 1024 * 1024];
+    size_t n = fread(buf, 1, sizeof(buf), f);
+    fclose(f);
+    GPKPack* p = GPK_Mount(buf, (uint32_t)n);
+    if (!p) {
+        fprintf(stderr, "%s: cabecera inválida o truncado\n", path);
+        return 1;
+    }
+    uint32_t ver = GPK_Version(p);
+    printf("%s: GPK%u, %u entradas\n", path, (unsigned)ver,
+           (unsigned)GPK_Count(p));
+    int v = GPK_Verify(p);
+    if (ver >= 2 && v != 0) {
+        fprintf(stderr, "%s: ENTRADA CORRUPTA #%d\n", path, v - 1);
+        GPK_Unmount(p);
+        return 1;
+    }
+    printf("%s: %s\n", path,
+           ver >= 2 ? "íntegro (FNV-1a verificado por entrada)"
+                    : "íntegro (GPK1 sin checksums que verificar)");
+    GPK_Unmount(p);
+    return 0;
+}
+
 int main(int argc, char** argv)
 {
+    if (argc == 3 && strcmp(argv[1], "verify") == 0)
+        return verify_pack(argv[2]);
     if (argc != 3) {
-        fprintf(stderr, "uso: %s <directorio> <salida.gpk>\n", argv[0]);
+        fprintf(stderr, "uso: %s <directorio> <salida.gpk> | %s verify <paquete.gpk>\n",
+                argv[0], argv[0]);
         return 1;
     }
     GPKBuilder* b = GPKB_New();
@@ -64,8 +100,8 @@ int main(int argc, char** argv)
     }
     int rc = GPKB_Write(b, out);
     fclose(out);
-    printf("%s -> %s: %s (%u bytes)\n", argv[1], argv[2], GPK_StrError(rc),
-           GPKB_TotalSize(b));
+    printf("%s -> %s: %s (%u bytes, GPK2)\n", argv[1], argv[2],
+           GPK_StrError(rc), GPKB_TotalSize(b));
     GPKB_Free(b);
     return (rc == 0) ? 0 : 1;
 }
