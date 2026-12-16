@@ -608,3 +608,12 @@ de impacto. Los impactos siguen siendo cubos estáticos (vel = 0).
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 1 casquillo con velocidad activo en f33 (primer disparo del modo shot en
 f32); captura f33 muestra latón en escena (f20 no).
+
+## 2026-12-16 — B-F39 v0.1.0 (cifra de vida parpadea con vida baja)
+
+**Qué:** con vida ≤ 30 la cifra de HP pasa de rojo fijo a pulso senoidal
+(alpha 45–255, 8 rad/s); con vida > 30 sigue en color HUD normal.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings (comportamiento visual; el color ya era rojo, el pulso es el
+mismo patrón senoidal verificado en B-F28).

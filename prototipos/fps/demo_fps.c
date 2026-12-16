@@ -897,8 +897,12 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     }
 
     /* vida + armadura abajo-izquierda */
-    hud_text(TextFormat("%d", j->stats.vida), 24, wh - 52, 34,
-             j->stats.vida > 30 ? hud : (Color){ 230, 70, 60, 255 });
+    /* B-F39: la cifra de vida parpadea en rojo con vida baja */
+    Color cvida = hud;
+    if (j->stats.vida <= 30)
+        cvida = (Color){ 230, 70, 60,
+                         (unsigned char)(150 + 105 * sinf((float)GetTime() * 8.0f)) };
+    hud_text(TextFormat("%d", j->stats.vida), 24, wh - 52, 34, cvida);
     hud_text("HP", 24, wh - 84, 16, hud);
     hud_text(TextFormat("%d", j->stats.armadura), 120, wh - 52, 34, hud);
     hud_text("ARMOR", 120, wh - 84, 16, hud);
