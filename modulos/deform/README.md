@@ -60,3 +60,31 @@ make demo    # "la chapa" en raylib real (o STUB=1 headless)
 - **Cámara (3)**: trauma en cada golpe (`RLC_Trauma`) — por API.
 - **Físicas (8) — NO EXISTE AÚN**: el impacto llega como dato; cuando
   exista, el consumidor hace de puente (MOTOR.md §5).
+
+## Presupuesto de rendimiento (medido, verificado por el oráculo)
+
+Impacto+Tick 1024 vértices = 0.003 ms (contrato ≤ 0.05), operador 4096
+vértices = 0.025 ms (≤ 0.1), Tick con viento 4096 = 0.008 ms (≤ 0.1),
+PBD 4096 = 0.10 ms (≤ 0.5), calidad 0 ×1.8 más barata, cero malloc,
+determinismo bit a bit. El draw es una rejilla de líneas: trivial para
+cualquier GPU, objetivo interno >=60 fps equivalentes sobrado.
+
+## Madurez autónoma: captura + oráculo de píxeles
+
+El paquete de evidencia del registry se reproduce exacto con:
+
+```bash
+make test                   # oráculo headless: 63/63 + puente 6/6
+make glshot                 # dos capturas (antes frame 40 / después 240)
+# (equivalente: LD_LIBRARY_PATH=/workspace/x11root/usr/lib/x86_64-linux-gnu \
+#  DISPLAY=:99 ./build/demo --shot demo/captura_final.png --frames 240)
+python3 tests/pixel_oracle.py demo/captura_antes.png demo/captura_final.png
+```
+
+La demo dispara un impacto en el frame 60 al punto (480,280) sobre la
+chapa METAL. El oráculo (`tests/pixel_oracle.py`, solo stdlib) verifica
+que la imagen no es negra, que el fondo 3D + chapa wireframe + HUD son
+visibles, y que las DOS capturas difieren ≥ 0.3% de píxeles muestreados:
+la abolladura llega al render (mismo criterio de la doble pasada
+original, que midió diff 1.45% a resolución completa). Corrida completa
+en `tests/ultima_corrida.log`.

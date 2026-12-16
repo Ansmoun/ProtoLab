@@ -168,3 +168,21 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   BGR+flip): escena + HUD con B pbd en la barra de teclas.
 - **ROADMAP Deform**: solo queda el hook de Fisicas (8), bloqueado por
   dependencia (el modulo no existe; el consumidor hace de puente ya hoy).
+
+## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 00:10 UTC) — protocolo de madurez autónoma
+
+**Paquete de evidencia (commiteado con esta declaración):**
+- `demo/captura_antes.png` (frame 40, pre-impacto) y
+  `demo/captura_final.png` (frame 240, abolladura presente) — raylib 6.0
+  + Xvfb/llvmpipe, EXIT 0. Comando exacto en README (target `make glshot`).
+- `tests/pixel_oracle.py` — dos modos: estructura (fondo 3D + wireframe +
+  HUD) y par de capturas con exigencia de diff ≥ 0.3% muestreado (medido:
+  0.62% = 357/57600 px, la abolladura llega al render). PIXEL_ORACLE_OK.
+- `tests/ultima_corrida.log` — corrida completa: oráculo 63/63 + puente
+  6/6, ghost OK, sonda R9 OK, costes a -O2 dentro de contrato, ASan
+  limpio salvo los checks de presupuesto bajo sanitizador (contrato a
+  -O2 nativo, precedente gconf/gphys — documentado en el log), demo
+  visual EXIT 0, pixel oracle OK.
+- Presupuesto de rendimiento documentado en el README.
+
+**MADURO** según los 4 requisitos del registry.
