@@ -1227,8 +1227,15 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     /* B-F28: viñeta de daño (borde rojo al recibir) y vida baja (pulso) */
     {
         float a = j->dano_ttl > 0.0f ? 0.65f * (j->dano_ttl / 0.5f) : 0.0f;
-        if (j->stats.vida > 0 && j->stats.vida < 30)
-            a = fmaxf(a, 0.25f + 0.15f * sinf((float)GetTime() * 6.0f));
+        if (j->stats.vida > 0 && j->stats.vida < 30) {
+            /* B-F84: el pulso late con el corazon (ciclo de 0.9 s del latido
+             * B-F60) y su intensidad crece al caer la vida */
+            float gravedad = 1.0f - j->stats.vida / 30.0f;
+            float fase = 1.0f - fmodf(j->latido_t, 0.9f) / 0.9f;
+            float latido = expf(-fase * 4.0f);
+            a = fmaxf(a, 0.18f + 0.10f * gravedad
+                          + latido * (0.12f + 0.22f * gravedad));
+        }
         if (a > 0.01f) {
             Color vz = { 200, 30, 25, (unsigned char)(a * 255.0f) };
             int g = 46;

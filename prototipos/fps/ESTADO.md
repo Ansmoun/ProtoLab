@@ -1059,3 +1059,16 @@ recargando > 0 en el momento del cambio, suena la cancelación.
 ASan/UBSan limpio. Verificación por DBG temporal (quitado antes del
 commit): recarga del rifle en marcha (rec=2.35 s restante), cambio a
 pistola en f20 → cancelación detectada en f21.
+
+## 2026-12-16 — B-F84 v0.1.0 (viñeta de vida baja ligada al latido)
+
+**Qué:** el pulso rojo de vida baja ya no es un seno genérico: late
+con el ciclo del corazón (0.9 s, B-F60 — pico justo tras cada latido,
+decae hasta el siguiente) y su intensidad crece al caer la vida
+(alfa 0.18–0.28 de base + hasta 0.34 de pico con vida al límite).
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por captura (DBG temporal quitado
+antes del commit): con vida=10 forzada, saturación del borde
+superior 109.1 en f20 (inicio de ciclo) vs 82.3 en f60 (ciclo
+avanzado) — la viñeta respira con el latido.
