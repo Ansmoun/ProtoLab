@@ -64,7 +64,7 @@ módulo vuelve a la cola. Exige TODOS:
 | deform | CHARLIE | MADURO 2026-12-17 | evidencia: commit 072b061 (capturas antes/después + tests/pixel_oracle.py PIXEL_ORACLE_OK diff 0.62% + tests/ultima_corrida.log: oráculo 63+6, ghost, R9, costes a -O2 en contrato, demo raylib 6 real EXIT 0) |
 | procedural | CHARLIE | MADURO 2026-12-17 | evidencia: commit edc046e (captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: oráculo 89+23, ghost, costes a -O2 en contrato, demo raylib 6 real EXIT 0) |
 | representa3d | CHARLIE (2026-12-17) | EN CURSO | - |
-| ia | (libre) | PENDIENTE | - |
+| ia | BRAVO (2026-12-17) | EN CURSO | - |
 | ganchos | (libre) | PENDIENTE | - |
 | el resto: gtiles, gnet, gworld, geditor, gsave, gpack, gscript, gconf, gevent, gjob, gloc, gmem, gstream, gsprite, gtime, gnav, gmotor, telemetry | (libre) | PENDIENTE | - |
 
