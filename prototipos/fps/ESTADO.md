@@ -48,6 +48,15 @@
   (rondas 2-0), TDM 116.6 s — las 4 partidas terminan y son
   deterministas ×2 (hash final idéntico por modo).
 
+## O-F5 — Assets Sketchfab (PARCIAL: descargados + CREDITS; integración visual pendiente)
+
+- Bajados a `assets/` (GLB, CC Attribution, low-poly/PSX acorde a CS 1.6):
+  `arma_ak47.glb` (viewmodel, 353 caras), `bot_soldado.glb` (3098 caras),
+  `props_barriles_cajas.glb` (388 caras). Geometría del mapa: por código.
+- Registrados en `CREDITS.md` (uid, autor, URL, licencia, fecha).
+- Pendiente: integración en el render 3D (requiere stack gráfico/raylib
+  que este sandbox no tiene; se cede a BETA con los GLB listos).
+
 ## O-F2 — IA competente (BASE HECHA en O-F1/O-F3; pulido pendiente)
 
 - Percepción vista (LOS+FOV)+oído de disparos, memoria de última
