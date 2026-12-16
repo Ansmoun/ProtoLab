@@ -151,3 +151,27 @@ del inspector con gassets (P-02). Dependencia DIRIGIDA: geditor → gassets
 
 Verificación: oráculo dock 340/0 + oráculo histórico 161/0 + multi-doc
 148/0 + fantasmas (ged y dock), ASan/UBSan limpio.
+
+## 14. Brush por planos (ged-brush v0.1.0, S5 §orden 5, última)
+
+Primitiva de autoría estilo .map de la época (Quake/TrenchBroom: concepto
+citado, sin transcripción): brush = intersección CONVEXA de semi-espacios;
+plano con normal EXTERIOR n y umbral d, interior = { x : n·x <= d }.
+
+- `GED_BrushPlaneN(n, d)`: normal NO normalizada (queda como venga);
+  normal nula = rechazo. `GED_BrushPlane3p(p0,p1,p2)`: estilo .map,
+  normal = cross(p1-p0, p2-p0) — el autor ordena la winding para que
+  quede exterior; colineales = rechazo. Techo `GED_BRUSH_MAX_PLANES` (8).
+- `GED_BrushAABB(mn, mx)`: vértices = TODOS los triples de planos
+  (Cramer 3x3, O(n³) ≤ 56 triples, cero malloc) que satisfacen todos los
+  semi-espacios (eps fijo 1e-4); false si el brush no tiene volumen
+  (< 4 planos o ningún vértice finito).
+- `GED_BrushSave/Load`: epair de texto "BRUSH 1 / p nx ny nz d" (notación
+  %g); Load ATÓMICO (respaldo en pila, error → brush intacto); roundtrip
+  byte a byte verificado.
+- Compile-out: `-DGED_BRUSH_DISABLED` (fantasma propio).
+
+Verificación: oráculo brush 80/0 (cubos axiales exactos, prisma 2x1x3,
+cap de planos, dependientes, save/load) + fantasmas, ASan/UBSan limpio.
+Con esto la ficha S5 queda COMPLETA: inspector + jerarquía + multi-doc +
+save epairs + dock de assets + brush por planos.

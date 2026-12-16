@@ -12,12 +12,14 @@ all: test ghost
 build:
 	@mkdir -p build
 
-test: build build/ghost build/test_ged build/test_ged_docs build/test_dock build/ghost_dock
+test: build build/ghost build/test_ged build/test_ged_docs build/test_dock build/ghost_dock build/test_brush build/ghost_brush
 	@./build/ghost
 	@./build/test_ged
 	@./build/test_ged_docs
 	@./build/test_dock
 	@./build/ghost_dock
+	@./build/test_brush
+	@./build/ghost_brush
 
 build/ged_core.o: src/ged_core.c src/ged.h | build
 	$(CC) $(CFLAGS) -c $< -o $@
@@ -33,6 +35,15 @@ build/test_ged: tests/test_ged.c build/ged_core.o
 
 build/test_ged_docs: tests/test_ged_docs.c build/ged_core.o
 	$(CC) $(CFLAGS) -Isrc tests/test_ged_docs.c build/ged_core.o -o $@
+
+build/ged_brush_core.o: src/ged_brush_core.c src/ged_brush.h | build
+	$(CC) $(CFLAGS) -c $< -o $@
+
+build/test_brush: tests/test_brush.c build/ged_brush_core.o
+	$(CC) $(CFLAGS) -Isrc tests/test_brush.c build/ged_brush_core.o -lm -o $@
+
+build/ghost_brush: tests/ghost_brush.c
+	$(CC) $(CFLAGS) -DGED_BRUSH_DISABLED -Isrc tests/ghost_brush.c -o $@
 
 build/test_dock: tests/test_dock.c build/ged_core.o build/ged_dock_core.o build/gassets_core.o
 	$(CC) $(CFLAGS) -Isrc -I../gassets/src tests/test_dock.c build/ged_core.o build/ged_dock_core.o build/gassets_core.o -o $@
