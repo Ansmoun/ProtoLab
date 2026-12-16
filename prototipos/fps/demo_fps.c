@@ -64,6 +64,8 @@ typedef struct {
     float     dano_ttl;            /* B-F28: viñeta de daño recibido */
     float     cam_kick;            /* B-F30: punch de pitch al disparar */
     float     flash_ttl;           /* B-F37: destello de pantalla por explosión */
+    float     bot_paso_t[4];       /* B-F44: cadencia de pisadas de bots */
+    float     bot_prev_x[4], bot_prev_z[4];
     float     hitmark;             /* ttl del hitmarker (B-F12) */
     bool      hitkill;             /* el golpe mato */
     float     dmg_dir;             /* angulo relativo del ultimo dano (B-F12) */
@@ -462,6 +464,31 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         j->granaderas.rebotes_pend = 0;
     }
     fps_bots_update(&j->rango, &j->map, &j->player, &j->stats, (float)dt);
+    /* B-F44: pisadas de bots, más fuertes cuanto más cerca */
+    for (int b = j->rango.n_estaticos; b < j->rango.count && b < j->rango.n_estaticos + 4; b++) {
+        const FpsTarget *t = &j->rango.targets[b];
+        int k = b - j->rango.n_estaticos;
+        if (!t->vivo) { j->bot_paso_t[k] = 0.3f; continue; }
+        float dx = t->x - j->bot_prev_x[k];
+        float dz = t->z - j->bot_prev_z[k];
+        j->bot_prev_x[k] = t->x;
+        j->bot_prev_z[k] = t->z;
+        if (dx * dx + dz * dz < 0.0004f) continue;
+        j->bot_paso_t[k] -= (float)dt;
+        if (j->bot_paso_t[k] <= 0.0f) {
+            float px = t->x - j->player.x, pz = t->z - j->player.z;
+            float dist = sqrtf(px * px + pz * pz);
+            float vol = dist < 16.0f ? 0.7f * (1.0f - dist / 16.0f) : 0.0f;
+            if (vol > 0.02f) {
+                SetSoundVolume(g_snd_paso, vol * 0.8f);
+                SetSoundPitch(g_snd_paso, 0.8f);
+                snd_play(g_snd_paso);
+                SetSoundVolume(g_snd_paso, 1.0f);
+                SetSoundPitch(g_snd_paso, 1.0f);
+            }
+            j->bot_paso_t[k] = 0.42f;
+        }
+    }
     /* B-F27: disparo de bot suena mas grave y lejano que el del jugador */
     {
         int dispara = fps_bots_ultimo_disparo();

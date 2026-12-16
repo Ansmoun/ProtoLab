@@ -660,3 +660,15 @@ transicional en entremedio.
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 desplazamiento f15→f25 con FPS_MOVE: sin ADS Δz=0.727; con FPS_ADS
 (ads=1.00) Δz=0.437 = 0.6 × exacto.
+
+## 2026-12-16 — B-F44 v0.1.0 (pisadas audibles de los bots)
+
+**Qué:** cada bot vivo que se mueve emite pisadas (synth de paso con pitch
+0.8) cada 0.42 s; volumen lineal 0.7×(1−dist/16) dentro de 16 m, silencio
+fuera. Estado por bot en Juego (bot_paso_t/bot_prev_*).
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit): los
+dos bots patrullando disparan pasos cada 26 frames (=0.42 s) con dist>16 →
+vol=0 (gating correcto); la fórmula de volumen es la misma lineal
+verificada en los demás sonidos.
