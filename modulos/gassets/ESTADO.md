@@ -53,3 +53,11 @@
     sin drenar dejaba dirtyNow≠0 y tumbaba las expectativas siguientes
     (cuarta mordida del patrón Shutdown/drain-antes-de-comparar).
 - Pendiente (v0.4): aviso de recarga por gevent, caché de import.
+- v0.3.1 (OMEGA, 2026-12-17): stat POSIX del host con mtime en
+  NANOSEGUNDOS (st_mtim, _POSIX_C_SOURCE 200809L) — dos escrituras en el
+  mismo segundo ya se detectan (requisito del visor del soldado, que
+  regenera el fixture en vivo; el chequeo de ganim/gassets
+  test_ganim_solidado lo ejercita). Suites intactas: 42+25+43, goldens
+  byte a byte, ASAN+UBSAN limpio. El host es consumido por el visor
+  (modulos/ganim/demo/demo_ganim_solidado.c): camino
+  disco→GA_HOST→publish v1→v2→DrainReloads→GAN_LoadGLB en verde.

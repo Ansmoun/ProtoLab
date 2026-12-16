@@ -123,3 +123,26 @@ para ángulos pequeños). Cross-fade global (sin máscaras parciales por
 hueso). Sin IK ni root motion: la pose es local; el desplazamiento del
 personaje lo integra el juego. Solo humanoid VRM mapeado; esqueletos
 personalizados = `GAN_H_NONE` con nombres propios. Detalles: docs/MOTOR.md.
+
+## Visor del soldado aligerado (v0.2, con gassets — demo visual de madurez)
+
+`demo/demo_ganim_solidado.c` (raylib 6): un soldado humanoid de 21 huesos
+cuyo esqueleto y 3 clips (idle / caminar / saludo) viven en un .vrm del
+disco; gassets lo vigila (GA_HOST por mtime) y el visor lo RECARGA EN
+VIVO cuando cambia (tecla R). Render "aligerado": cápsula por hueso con
+la pose mundial de `GAN_GetWorld` — sin skinning, O(huesos), ~2k
+triángulos. Cross-fade con 1/2/3, LOD de esqueleto con Q.
+
+    make visor RAYLIB_HOME=/home/ansmoun/Descargas/raylib/src   # compila + corre --auto
+    ./build/demo_ganim_solidado          # interactivo (teclas en pantalla)
+    ./build/demo_ganim_solidado --auto   # 7 fases + captura + EXIT
+
+- **Corre solo en el sandbox** (Xvfb + raylib software RLSW): 7/7 fases
+  EXIT 0; la captura `build/visor_soldado.png` queda verificada por
+  oráculo de píxeles (no pantalla negra, huesos visibles).
+- **Presupuesto medido**: 76 fps sin cap en renderer 100% software
+  (1280x720, ~2k tris); Tick de ganim 0.0002 ms; GL 3.3 con GPU sobra.
+- **Oráculo headless propio** (52 checks, en `make test`): generador del
+  fixture + lector + pipeline gassets completo (v1→v2, drain, recarga en
+  vivo, touch sin churn, coste) — el camino disco→gassets→ganim→pose sin
+  ventana. Detalles y referencias: `docs/MOTOR.md` §8.

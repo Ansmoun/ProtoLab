@@ -103,3 +103,12 @@ Evaluación de adopción de **miniz** (zip = contenedor .pak) y **cgltf**
 (glTF = asset de autor), MIT, `vendor/`, con demo de aceptación
 (`make demo_adopt`, 11/11). La implementación propia de `src/` sigue siendo
 el módulo vivo; `CREDITS.md` (raíz) indexa la atribución.
+
+## v0.3.1 — mtime con nanosegundos
+
+El stat POSIX por defecto (`GA_HOST_Tick` sin fns inyectadas) mide el
+mtime con `st_mtim` (segundos × 1e9 + nanosegundos): dos escrituras en el
+mismo SEGUNDO ya se detectan — antes, un par de regeneraciones rápidas
+era invisible para el vigía. Los oráculos no cambian (reloj inyectado);
+lo ejercita el oráculo del visor del soldado (`modulos/ganim`,
+`test_ganim_solidado`, 52 checks).

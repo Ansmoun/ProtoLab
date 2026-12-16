@@ -109,3 +109,47 @@ BRAVO: módulo 15 — Red/NetCode (8º), headless.
 ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
 Verificacion 1: oraculo 158/158 + lector .VRM/.VRMA 26/26. | Verificacion 2: demo 8/8 fases (30 huesos, 2 samplers x 30 pistas 0.0039 ms <= 0.05; .vrm del disco cargado y reproducido). Relectura API-vs-doc: 27/27 simbolos docados (seccion "API publica completa" anadida). Modulo headless C99 puro por diseno.
 **U66 (2026-12-15 04:45 UTC)**: `make rlcheck` — validación OPCIONAL permanente contra raylib 6.2 real (rlsw + Xvfb del cuartel): pose compuesta (hips 160,150 + torso hijo 160,120) pintada en ventana real cae a píxel exacto. No forma parte del oráculo headless.
+
+---
+
+## v0.2.0 — VISOR DEL SOLDADO ALIGERADO (OMEGA, 2026-12-17; ganim+gassets)
+
+**Qué**: la demo visual de madurez del par ganim+gassets (requisito del
+registry). `demo/demo_ganim_solidado.c` + `demo/soldado_fixture.h`
+(generador del .vrm compartido) + `tests/test_ganim_solidado.c` (oráculo
+headless del camino completo). El soldado (21 huesos VRM, 3 clips) vive
+en `build/soldado.vrm`; gassets lo vigila y publica; el visor recarga en
+vivo (Shutdown/Init/LoadGLB) y renderiza el esqueleto como cápsulas
+(sin skinning — límite honesto §6 de MOTOR.md).
+
+**Evidencia**:
+- **Demo visual corre sola en el sandbox** (Xvfb + raylib 6.2 RLSW
+  software): `--auto` = **7/7 fases, EXIT 0** — pipeline v1, pose viva,
+  cross-fade sin salto (2 samplers a mitad, 1 al morir el saliente,
+  max salto de pose 0.057), hot-reload en vivo (v2, recarga consumida,
+  variante ×2 visible), rendimiento (76 fps sin cap, 281 frames), captura
+  `build/visor_soldado.png` + **oráculo de píxeles** (fondo dominante,
+  738 muestras de hueso, 0 negras; captura enderezada del quirk RLSW).
+- **Oráculo headless del visor: 52/52** (determinismo del generador,
+  lector GLB: 21 huesos/roles/duraciones/poses, pipeline gassets v1→v2
+  con DrainReloads, touch sin churn, coste Tick <= 0.05 ms). Suite
+  íntegra del módulo: **175 + 26 + 52, ASAN+UBSAN limpio**.
+- **gassets tocado (v0.3.1)**: el stat POSIX del host ahora mide el mtime
+  con NANOSEGUNDOS — dos escrituras en el mismo segundo ya se detectan
+  (el visor regenera el fixture en vivo); suites de gassets intactas
+  (42+25+43, goldens byte a byte, ASAN limpio).
+- **Presupuesto** (README + MOTOR.md §8): 76 fps software; 0.0002 ms/Tick;
+  ~2k triángulos. La prueba en HD 2000 real queda como verificación
+  opcional del admin (el flujo ya no depende de ella).
+- **Estado**: CANDIDATO en el registry (el COORD valida contra commits).
+
+**Bugs cazados durante la construcción**:
+- (1) El retorno de `GAN_CrossFade` es `GANResult` (0 = OK), NO un id de
+  sampler: tratarlo como id ponía `vis.sampler = 0` (sampler muerto). El
+  ancla del fade es el sampler de arranque; el nuevo id lo asigna el
+  propio CrossFade internamente.
+- (2) El clip `idle` no animaba manos/pies → el lector (animados +
+  ancestros) dejaba el esqueleto a 14 huesos. Lección en MOTOR.md §8.
+- (3) Buffers del generador desbordados silenciosamente al crecer el
+  fixture (el jput suelta sin avisar): agrandados y el oráculo del
+  generador (memcmp determinista) los cubre.

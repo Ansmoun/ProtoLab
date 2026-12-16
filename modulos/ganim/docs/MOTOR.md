@@ -121,3 +121,51 @@ más): el lector mapea el fichero a la API pública del núcleo —
 DefineBone/SetRest/ClipBegin/Track/ClipEnd — y desaparece; el runtime
 solo ve huesos y clips. Los keyframes se copian UNA vez a la arena del
 núcleo; el DOM del JSON se destruye al terminar la carga.
+
+## 8. v0.2 — el VISOR DEL SOLDADO ALIGERADO (demo visual de madurez, OMEGA)
+
+El requisito de madurez del registry pide demo visible: ganim no skinnea
+vértices (límite honesto §6), así que el visor renderiza el ESQUELETO:
+cápsula por hueso entre la pose mundial del padre y la del hijo (GAN_
+GetWorld), esferas en las articulaciones. Es la técnica de la era para
+ver un rig animado sin malla (los motores software y las herramientas
+de animación pintan huesos como cajas/líneas; el coste es O(huesos),
+~2k triángulos a 21 huesos — nada para GL 3.3).
+
+### Referencias (qué se tomó de dónde)
+
+- **Ficha Godot G7 (Central-, `rescate/fichas/godot/bravo-G7-animacion.md`)**:
+  el pipeline de mezcla por fases con pesos ya vive en el núcleo (§2); el
+  visor lo CONSUME tal cual (Play/CrossFade/Tick/GetWorld), nada nuevo en
+  el mixer. La lección aplicada al demo: el cross-fade es un pipeline
+  verificable (2 samplers a mitad de fade, 1 al morir el saliente, pose
+  continua — el modo --auto lo comprueba con números).
+- **Ficha H2 Handmade Hero (determinismo)**: el modo --auto alimenta
+  GAN_Tick con dt fijo de 1/60 (las fases son deterministas aunque el
+  render real corra a otra velocidad); el fps se mide aparte, sin cap.
+- **gassets (hermano)**: el esqueleto y los clips del soldado NO viven en
+  el código: viven en un .vrm del disco escrito por el propio demo
+  (fixture determinista por variante) y entran por el pipeline —
+  GA_HOST (vigía mtime) publica, GA_DrainReloads consume, la recarga es
+  Shutdown/Init + GAN_LoadGLB. El hot-reload en vivo (tecla R) es el
+  camino G2 de gassets documentado en su MOTOR.md, ejercido de verdad.
+- **Quirk de captura RLSW**: el framebuffer nace abajo-izquierda; la
+  captura se endereza (ImageFlipVertical) antes de exportar la PNG.
+
+### Presupuesto de rendimiento (medido en el sandbox, RLSW software)
+
+- Ventana 1280x720, 21 huesos → ~2k triángulos: **76 fps sin cap** en el
+  renderer 100% software (CPU, sin GPU) — el objetivo interno >=60 fps se
+  cumple con margen; en GL 3.3 con GPU el presupuesto sobra.
+- Tick de ganim en el frame del visor: 0.0002 ms (21 huesos, 1 sampler;
+  contrato del módulo <= 0.05 ms).
+- GA_HOST_Tick + DrainReloads por frame: amortizado O(vigilados), cero
+  malloc en la ruta del frame; la recarga (malloc de carga) solo ocurre
+  en el evento.
+
+### Regla del fixture (lección del oráculo)
+
+El lector define "huesos animados + ancestros" (§7): un clip que no toca
+un hueso lo deja fuera del esqueleto. El visor quiere los 21: el clip
+`idle` respira TODO el esqueleto (amplitudes 0.01–0.03 rad) — realista
+Y garantiza el esqueleto completo con una sola animación.
