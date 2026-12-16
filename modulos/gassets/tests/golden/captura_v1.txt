@@ -1,0 +1,22 @@
+FASE 1: montar el manifiesto — atlas <- tex <- material, ui <- atlas
+ids: atlas=0 tex=1 mat=2 ui=3
+GA_Find("tex/hero.png")=1 (id estable)
+FASE 2: carga inicial — cada asset se publica v1
+versiones: atlas=1 tex=1 mat=1 ui=1  sucios=4
+carga consumida en orden de id:
+  atlas.pak v1
+  tex/hero.png v1
+  mat/hero.mat v1
+  ui/hud.png v1
+FASE 3: el mod pisa el atlas v2 — la suciedad se propaga transitiva
+sucios=4 (tex, mat y ui por dependencia; atlas ya republished)
+atlas sucio=1 tex sucia=1 mat sucio=1 ui sucia=1
+bytes vigentes del atlas: 'ATLASBYTES-V2-MOD' (17 bytes, v2)
+recarga consumida en orden de id:
+  atlas.pak v2
+  tex/hero.png v1
+  mat/hero.mat v1
+  ui/hud.png v1
+FASE 4: determinismo — dos mundos gemelos, memcmp
+mundos gemelos: IDÉNTICOS (memcmp)
+DEMO_OK
