@@ -74,6 +74,7 @@ typedef struct {
     float     dmg_ttl;             /* ttl del indicador de dano */
     float     bob_prev;            /* pisada: cruce de fase del bob (B-F18) */
     float     ronda_t;             /* B-F22: temporizador de ronda */
+    bool      sigilo;              /* B-F58: caminar con ALT */ 
     bool      ronda_ok;            /* todos los targets caidos */
     bool      ronda_perdida;       /* el jugador cayo */
     FpsTarget respawn_def[FPS_MAX_TARGETS];  /* B-F54: copia de la galeria */
@@ -433,6 +434,12 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         j->input.fire = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
     }
     j->input.ads = IsMouseButtonDown(MOUSE_BUTTON_RIGHT) || getenv("FPS_ADS") != NULL;
+    /* B-F58: caminar sigiloso con ALT (mitad de velocidad, sin pisadas) */
+    j->sigilo = IsKeyDown(KEY_LEFT_ALT);
+    if (j->sigilo) {
+        j->input.move_x *= 0.5f;
+        j->input.move_z *= 0.5f;
+    }
     if (j->combat.actual == FPS_W_SNIPER && j->combat.ads_progress > 0.5f) {
         j->input.mdx = (int)(j->input.mdx * 0.25f);
         j->input.mdy = (int)(j->input.mdy * 0.25f);
@@ -728,7 +735,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         float fase = j->player.bob_phase;
         if (j->bob_prev != 0.0f && fase > j->bob_prev
             && (int)(fase / 3.14159265f) > (int)(j->bob_prev / 3.14159265f)
-            && j->player.bob_amp > 0.2f) {
+            && j->player.bob_amp > 0.2f && !j->sigilo) {
             SetSoundVolume(g_snd_paso, j->player.crouching ? 0.25f
                                  : (j->player.sprinting ? 0.9f : 0.5f));
             snd_play(g_snd_paso);

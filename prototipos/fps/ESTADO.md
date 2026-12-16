@@ -805,3 +805,13 @@ granadas.
 0 warnings. Verificación por captura FPS_SHOT (inyección temporal FPS_TAB,
 quitada antes del commit): brillo medio de la zona 490-790×100-240 = 47.3
 con panel vs 135.0 sin él.
+
+## 2026-12-16 — B-F58 v0.1.0 (caminar sigiloso con ALT)
+
+**Qué:** mantener ALT reduce el movimiento a la mitad (antes del peso del
+arma de B-F42) y silencia las pisadas — caminar despacio sin delatarse.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+con sigilo move_z=0.50 y 0 pisadas en 200 frames; normal move_z=1.00
+y 28 pisadas.
