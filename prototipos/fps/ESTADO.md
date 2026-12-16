@@ -65,6 +65,12 @@
 - Pendiente O-F2 fino: cover más inteligente, flanqueo, dificultad con
   personalidad por bot.
 
+## Respaldo — segundo mapa por código ("dust", HECHA)
+
+- `FP_SimMap(s, 1)`: muro central con pasillo por mid + cajas en
+  esquinas; spawns y nav recollectados. Oráculo: LOS por mid, ruta larga
+  por mid (>20 nodos) y una partida DM completa sobre el mapa.
+
 ## Próximo (cola OMEGA)
 
 - O-F4: Arms Race / Gun Game y Demolición (bomba plantar/desactivar).

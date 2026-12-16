@@ -349,6 +349,37 @@ static void test_demo_defuse(void) {
     CHECK(s.winner == 1);
 }
 
+static void test_mapa_dust(void) {
+    /* segundo mapa por código ("dust"): A* cruza por mid, DM termina */
+    FP_Sim s;
+    FP_SimSetup(&s, 606u, FP_MODE_DM, 3);
+    FP_SimMap(&s, 1);
+    /* mid abierto: LOS de lado a lado por el pasillo central */
+    CHECK(FP_MapLos(&s.map, FP_MapCellCenter(&s.map, 4, 12),
+                    FP_MapCellCenter(&s.map, 19, 12)));
+    /* bloqueado en diagonal por el muro central */
+    CHECK(!FP_MapLos(&s.map, FP_MapCellCenter(&s.map, 4, 4),
+                     FP_MapCellCenter(&s.map, 19, 4)));
+    FP_Nav n;
+    FP_NavInit(&n, &s.map);
+    FP_Vec2 path[FP_PATH_MAX];
+    int len = FP_NavPath(&n, FP_MapCellCenter(&s.map, 4, 4),
+                         FP_MapCellCenter(&s.map, 19, 19), path);
+    CHECK(len > 20); /* rodea por mid: camino largo */
+
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 4, 12), &cfg, 100, 1);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 19, 12), &cfg, 100, 2);
+    s.bots[0].yaw = 0.0f;          /* se miran por mid */
+    s.bots[1].yaw = 3.14159265f;
+    s.playerPos = FP_MapCellCenter(&s.map, 4, 4);
+    FP_Input in = {0};
+    for (int t = 0; t < 60 * 300 && !s.matchDone; t++)
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+    CHECK(s.matchDone); /* el modo juega igual en el segundo mapa */
+}
+
 int main(void) {
     test_mapa();
     test_astar();
@@ -363,6 +394,7 @@ int main(void) {
     test_arms_win();
     test_demo_bomba();
     test_demo_defuse();
-    printf("fps O-F1/O-F3/O-F4: %d pass, %d fail\n", g_pass, g_fail);
+    test_mapa_dust();
+    printf("fps O-F1/O-F3/O-F4/O-F6: %d pass, %d fail\n", g_pass, g_fail);
     return g_fail != 0;
 }

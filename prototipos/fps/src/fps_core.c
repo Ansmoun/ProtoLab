@@ -787,6 +787,22 @@ void FP_SimInit(FP_Sim* s, uint32_t seed) {
     fp_collect_spawns(s);
 }
 
+/* mapas por código (regla del admin: geometría de mapa por código). */
+void FP_SimMap(FP_Sim* s, int layout) {
+    FP_MapBox(&s->map, 24, 24, 2.0f);
+    if (layout == 1) {
+        /* "dust": muro central con pasillo por mid, cajas en esquinas */
+        FP_MapWallBox(&s->map, 11, 2, 12, 9);
+        FP_MapWallBox(&s->map, 11, 14, 12, 21);
+        FP_MapWallBox(&s->map, 5, 5, 6, 6);
+        FP_MapWallBox(&s->map, 17, 5, 18, 6);
+        FP_MapWallBox(&s->map, 5, 17, 6, 18);
+        FP_MapWallBox(&s->map, 17, 17, 18, 18);
+    }
+    FP_NavInit(&s->nav, &s->map);
+    fp_collect_spawns(s);
+}
+
 void FP_SimSetup(FP_Sim* s, uint32_t seed, FP_Mode mode, int scoreLimit) {
     FP_SimInit(s, seed);
     s->mode = mode;
