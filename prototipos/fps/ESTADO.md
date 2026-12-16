@@ -352,3 +352,18 @@ hitscan y granadas por igual. Texto pre-flippeado con `hud_text()`.
 ASan/UBSan limpio + 0 warnings. Verificación visual por captura FPS_SHOT
 f90: texto del feed en y43-52 bajo el marcador tras derribar el primer
 blanco de la galería.
+
+## 2026-12-16 — B-F16 v0.1.0 (radar estilo CS 1.6)
+
+**Qué:** radar en la esquina superior izquierda (capa demo): disco oscuro
+translúcido de r=80 px con aro, blip central del jugador y un blip por
+target vivo (verde para estáticos, rojo para bots), con posición relativa
+rotada por el yaw de la cámara (adelante = arriba) y escala 80 px = 25 m;
+blips fuera de rango recortados. Todos los círculos pre-flippeados
+(rcy_draw = wh − rcy) por el hueco RLSW-2D.
+
+**Oráculo:** 80 checks VERDE (capa demo, núcleo intacto) + golden intacto +
+ASan/UBSan limpio + 0 warnings. Verificación visual por captura FPS_SHOT
+f35: fondo oscuro solo dentro del disco (fuera, cielo), blip del jugador en
+el centro y blips verdes de la galería en la mitad superior (frente=arriba)
+a escala correcta.

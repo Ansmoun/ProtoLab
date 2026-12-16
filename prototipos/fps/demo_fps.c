@@ -668,6 +668,32 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
 
     /* marcador arriba-derecha (kills) */
     hud_text(TextFormat("KILLS %d", j->stats.kills), ww - 130, 14, 20, hud);
+    /* radar estilo CS 1.6 (B-F16): arriba-izquierda, blips de targets vivos */
+    {
+        int rcx = 100, rcy = 100, rr = 80;
+        int rcy_draw = wh - rcy;   /* pre-flip RLSW */
+        DrawCircle(rcx, rcy_draw, (float)rr, (Color){ 10, 12, 10, 170 });
+        DrawCircleLines(rcx, rcy_draw, (float)rr, (Color){ 60, 80, 60, 255 });
+        float fx = -sinf(yaw), fz = -cosf(yaw);
+        float rx = cosf(yaw), rz = -sinf(yaw);
+        float escala = (float)rr / 25.0f;
+        for (int i = 0; i < j->rango.count; i++) {
+            const FpsTarget *t = &j->rango.targets[i];
+            if (!t->vivo) continue;
+            float dx = t->x - ex, dz = t->z - ez;
+            float mx = dx * rx + dz * rz;
+            float my = -(dx * fx + dz * fz);
+            if (mx * mx + my * my > (float)rr * (float)rr) continue;
+            Color blip = i < j->rango.n_estaticos
+                             ? (Color){ 80, 200, 90, 255 }
+                             : (Color){ 230, 60, 50, 255 };
+            DrawCircle(rcx + (int)(mx * escala), rcy_draw - (int)(my * escala),
+                       3.0f, blip);
+        }
+        /* blip del jugador (centro) */
+        DrawCircle(rcx, rcy_draw, 2.0f, (Color){ 230, 220, 200, 255 });
+    }
+
     /* kill feed (B-F15) bajo el marcador */
     for (int i = 0; i < 4; i++) {
         if (j->feed_ttl[i] <= 0.0f) continue;
