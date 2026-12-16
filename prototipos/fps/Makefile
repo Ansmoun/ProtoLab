@@ -1,0 +1,33 @@
+CC      ?= cc
+CFLAGS  ?= -std=c99 -Wall -Wextra -Werror -O2
+INC      = -Isrc
+
+.PHONY: all demo test asan clean
+
+all: demo test
+
+build:
+	@mkdir -p build
+
+build/fps_headless: demo_headless.c src/fps_core.c src/fps_core.h | build
+	$(CC) $(CFLAGS) $(INC) demo_headless.c src/fps_core.c -lm -o $@
+
+build/test_fps: tests/test_fps.c src/fps_core.c src/fps_core.h | build
+	$(CC) $(CFLAGS) $(INC) tests/test_fps.c src/fps_core.c -lm -o $@
+
+demo: build/fps_headless
+	./build/fps_headless
+
+test: build/test_fps
+	./build/test_fps
+
+asan: build
+	$(CC) -std=c99 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined \
+	  $(INC) tests/test_fps.c src/fps_core.c -lm -o build/test_fps_asan
+	./build/test_fps_asan
+	$(CC) -std=c99 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined \
+	  $(INC) demo_headless.c src/fps_core.c -lm -o build/fps_headless_asan
+	./build/fps_headless_asan
+
+clean:
+	rm -rf build

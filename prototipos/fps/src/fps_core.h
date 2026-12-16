@@ -1,0 +1,167 @@
+/* fps_core.h — núcleo determinista del prototipo FPS (carril OMEGA)
+ *
+ * Prototipo de `prototipos/fps/`: NO es un módulo. Todo corre sobre la
+ * fachada del motor según el Manifiesto de Paridad; lo que aquí se
+ * implementa a mano con STUB documentado son capacidades del motor que
+ * aún no existen (gnav/F3, raycast masivo), pedidas a ALFA/BRAVO.
+ *
+ * C99 puro, sin raylib, sin malloc tras Init, DETERMINISTA: misma
+ * semilla y mismos inputs → misma traza byte a byte (oráculo ×2).
+ *
+ * Unidad O-F1: IA base de bot — navegación por el mapa (A* sobre grid),
+ * persecución y strafe en combate, disparo sobre un jugador en un mapa
+ * de bloques. Estados y percepción (O-F2) incluidos como base.
+ */
+#ifndef FPS_CORE_H
+#define FPS_CORE_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define FPS_VERSION "fps prototipo O-F1 v0.1.0"
+
+/* ---------------- mapa de bloques (grid) ---------------------------- */
+
+#define FP_MAP_MAX 64
+#define FP_PATH_MAX 256
+#define FP_BOTS_MAX 8
+
+typedef struct FP_Vec2 { float x, y; } FP_Vec2;
+
+typedef struct FP_Map {
+    int w, h;                            /* celdas */
+    float cell;                          /* lado de celda en unidades */
+    uint8_t solid[FP_MAP_MAX * FP_MAP_MAX];
+} FP_Map;
+
+/* Mapa rectangular con interior libre y borde sólido. */
+void FP_MapBox(FP_Map* m, int w, int h, float cell);
+void FP_MapWallBox(FP_Map* m, int x0, int y0, int x1, int y1);
+bool FP_MapSolid(const FP_Map* m, int cx, int cy);
+void FP_MapWorldToCell(const FP_Map* m, float wx, float wy, int* cx, int* cy);
+FP_Vec2 FP_MapCellCenter(const FP_Map* m, int cx, int cy);
+
+/* Línea de visión por DDA sobre el grid (STUB: espera raycast del motor,
+ * capacidad F2; el núcleo necesita percepción YA para la demo). */
+bool FP_MapLos(const FP_Map* m, FP_Vec2 a, FP_Vec2 b);
+
+/* ---------------- navegación A* sobre grid -------------------------- */
+/* STUB: espera gnav (capacidad F3 del Manifiesto, A* sobre grid).
+ * Mientras no llegue, la IA del prototipo usa esta versión local;
+ * contrato propuesto enviado a ALFA/BRAVO por el buzón. */
+
+typedef struct FP_Nav {
+    const FP_Map* map;
+    uint32_t stamp[FP_MAP_MAX * FP_MAP_MAX]; /* generación por nodo */
+    uint32_t gen;
+    float g[FP_MAP_MAX * FP_MAP_MAX];
+    int32_t parent[FP_MAP_MAX * FP_MAP_MAX];
+    int32_t heap[FP_MAP_MAX * FP_MAP_MAX + 1]; /* open set, min-heap */
+    int heapN;
+} FP_Nav;
+
+void FP_NavInit(FP_Nav* n, const FP_Map* m);
+
+/* Camino de centros de celda de `from` a `to` (ambos en mundo).
+ * Devuelve el número de puntos (>=1 si hay camino; 0 = inalcanzable).
+ * El primer punto es el centro de la celda de origen. */
+int FP_NavPath(FP_Nav* n, FP_Vec2 from, FP_Vec2 to, FP_Vec2 path[FP_PATH_MAX]);
+
+/* ---------------- rng determinista ---------------------------------- */
+
+typedef struct FP_Rng { uint32_t s; } FP_Rng;
+void FP_RngSeed(FP_Rng* r, uint32_t seed);
+uint32_t FP_RngNext(FP_Rng* r);          /* xorshift32 */
+float FP_RngRange(FP_Rng* r, float lo, float hi);
+
+/* ---------------- simulación ---------------------------------------- */
+
+typedef enum FP_Diff { FP_DIFF_EASY = 0, FP_DIFF_NORMAL = 1, FP_DIFF_HARD = 2 } FP_Diff;
+
+typedef enum FP_BotState {
+    FP_PATRULLA = 0,
+    FP_BUSCAR = 1,
+    FP_COMBATE = 2,
+    FP_REPOS = 3
+} FP_BotState;
+
+typedef struct FP_BotCfg {
+    float maxSpeed;       /* unidades/s */
+    float seeRange;       /* unidades */
+    float seeFovDeg;      /* cono de visión */
+    float hearRange;      /* radio de oído de disparos del jugador */
+    float memSec;         /* memoria de última posición vista */
+    float idealRange;     /* distancia de combate preferida */
+    float strafeSec;      /* segundos por tramo de strafe */
+    float aimErrorDeg;    /* error humano de apuntado (desvío) */
+    float reactSec;       /* tiempo de reacción al adquirir objetivo */
+    float fireSec;        /* cadencia: segundos entre disparos */
+    float dmg;            /* daño por bala */
+    float hitProb;        /* prob. de acierto base a corta distancia */
+} FP_BotCfg;
+
+/* Parámetros por dificultad (O-F6 será la calibración fina con tabla). */
+void FP_BotCfgDefault(FP_BotCfg* c, FP_Diff d);
+
+typedef struct FP_Bot {
+    FP_BotCfg cfg;
+    FP_Vec2 pos;
+    float yaw;                 /* rad, mirada */
+    int hp;
+    FP_BotState state;
+    float stateSec;            /* tiempo en el estado actual */
+    FP_Vec2 lastSeen;          /* última posición vista del jugador */
+    float memLeft;             /* >0 mientras recuerda */
+    float reactLeft;           /* reacción pendiente antes de disparar */
+    float fireLeft;            /* cadencia */
+    float strafeDir;           /* +1/-1 */
+    float strafeLeft;          /* fin del tramo de strafe actual */
+    FP_Vec2 goal;              /* objetivo de navegación actual */
+    FP_Vec2 path[FP_PATH_MAX];
+    int pathLen, pathIdx;
+    int patrolCell;            /* celda de patrulla actual (índice) */
+    bool shooting;             /* disparó este tick (para trazas) */
+} FP_Bot;
+
+typedef struct FP_Input {
+    float moveFwd;             /* -1..1 */
+    float moveSide;            /* -1..1 */
+    float turn;                /* rad/s aplicado este tick */
+    bool fire;                 /* disparo del jugador (ruido) */
+} FP_Input;
+
+typedef struct FP_Sim {
+    FP_Map map;
+    FP_Nav nav;
+    FP_Vec2 playerPos;
+    float playerYaw;
+    float playerHp;
+    float playerRadius;
+    FP_Bot bots[FP_BOTS_MAX];
+    int nBots;
+    FP_Rng rng;
+    double tSec;
+    uint64_t tick;
+    uint32_t noiseTick;        /* tick del último disparo del jugador */
+} FP_Sim;
+
+#define FP_PLAYER_HP 100.0f
+
+void FP_SimInit(FP_Sim* s, uint32_t seed);
+int FP_SimAddBot(FP_Sim* s, FP_Vec2 pos, const FP_BotCfg* cfg, int hp);
+void FP_SimTick(FP_Sim* s, float dt, const FP_Input* in);
+
+/* hash FNV-1a de todo el estado observable (oráculo de determinismo). */
+uint32_t FP_SimHash(const FP_Sim* s);
+
+/* sondeo: distancia del bot i al jugador y estado actual. */
+FP_BotState FP_SimBotState(const FP_Sim* s, int i);
+
+#ifdef __cplusplus
+}
+#endif
+#endif
