@@ -751,3 +751,13 @@ cooldown fallido ni con reserva vacía.
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 whoosh disparado exactamente una vez en f6 (el lanzamiento del modo shot).
+
+## 2026-12-16 — B-F53 v0.1.0 (verificación visual de la pausa)
+
+**Qué:** doble captura FPS_SHOT (f20, pausa inyectada temporal en f5 vs
+normal): 1078 px de diferencia en la zona del banner "PAUSA" y 0 en zona
+de control — el render pausado muestra el banner y el mundo congelado.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Sin cambio de código en el commit (unidad de verificación;
+la inyección temporal se quitó antes del commit).
