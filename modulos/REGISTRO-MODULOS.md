@@ -64,7 +64,7 @@ módulo vuelve a la cola. Exige TODOS:
 | deform | CHARLIE | MADURO 2026-12-17 | evidencia: commit 072b061 (capturas antes/después + tests/pixel_oracle.py PIXEL_ORACLE_OK diff 0.62% + tests/ultima_corrida.log: oráculo 63+6, ghost, R9, costes a -O2 en contrato, demo raylib 6 real EXIT 0) |
 | procedural | CHARLIE | MADURO 2026-12-17 | evidencia: commit edc046e (captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: oráculo 89+23, ghost, costes a -O2 en contrato, demo raylib 6 real EXIT 0) |
 | representa3d | CHARLIE | MADURO 2026-12-17 | evidencia: commit 5e4a695 (captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: oráculo 63/63, ghost, costes a -O2 en contrato, demo raylib 6 real EXIT 0) |
-| ia | BRAVO (2026-12-17) | EN CURSO | - |
+| ia | BRAVO (2026-12-17) | CANDIDATO 2026-12-17 | paquete de evidencia commiteado (demo/captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK 0% negro: presas+cazador+overlay, 2 corridas idénticas + tests/ultima_corrida.log: oráculo 51/51 + puente 7/7, ASAN limpio, Tick 64 agentes 0.00039 ms) |
 | ganchos | CHARLIE (2026-12-17) | EN CURSO | - |
 | el resto: gtiles, gnet, gworld, geditor, gsave, gpack, gscript, gconf, gevent, gjob, gloc, gmem, gstream, gsprite, gtime, gnav, gmotor, telemetry | (libre) | PENDIENTE | - |
 
