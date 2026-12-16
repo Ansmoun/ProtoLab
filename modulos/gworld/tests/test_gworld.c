@@ -374,6 +374,47 @@ int main(void)
         GW_Shutdown();
     }
 
+    /* 13. REGRESIÓN del bug cazado por la sonda G1 (ASan): con un tipo de
+     * maxSlots < maxEntities, las queries y Destroy NO deben tocar used[]
+     * fuera de su buffer (lectura/escritura fuera de rango). */
+    {
+        GWConfig cfg = { .maxEntities = 256, .maxTypes = 2 };
+        CHECK(GW_Init(&cfg) == 0, "init techo chico");
+        int tPocos = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos),
+                                                    .maxSlots = 8,
+                                                    .name = "pocos" });
+        int tMuchos = GW_RegisterType(&(GWCompType){ .slotSize = 0,
+                                                     .name = "flag" });
+        CHECK(tPocos == 0 && tMuchos == 1, "tipos registrados");
+        GWEntity fuera = 0;
+        for (int i = 0; i < 64; i++) {
+            GWEntity e = GW_Spawn();
+            if (i < 8) {
+                Pos p = { 0 };
+                CHECK(GW_Attach(e, tPocos, &p) == GW_OK, "attach en techo");
+            } else if (i == 8) {
+                CHECK(GW_Attach(e, tPocos, NULL) == GW_ERR_FULL,
+                      "attach fuera de techo rechazado");
+            }
+            CHECK(GW_Attach(e, tMuchos, NULL) == GW_OK, "attach flag");
+            if ((e & 0xFFFF) >= 8) fuera = e;
+        }
+        /* las queries deben recorrer SOLO hasta el techo del tipo */
+        int n1 = 0, n2 = 0, nM = 0;
+        for (GWEntity e = GW_QueryFirst(tPocos); e; e = GW_QueryNext(tPocos, e))
+            n1++;
+        for (GWEntity e = GW_QueryFirst(tMuchos); e; e = GW_QueryNext(tMuchos, e))
+            n2++;
+        for (GWEntity e = GW_QueryMaskFirst(3u); e; e = GW_QueryMaskNext(3u, e))
+            nM++;
+        CHECK(n1 == 8, "query tipo con techo: solo 8");
+        CHECK(n2 == 64, "query tipo sin techo: 64");
+        CHECK(nM == 8, "query máscara: intersección 8");
+        CHECK(GW_Query2First(tPocos, tMuchos) != 0, "query2 con techo anda");
+        CHECK(GW_Destroy(fuera) == GW_OK, "destroy de entidad fuera de techo");
+        GW_Shutdown();
+    }
+
     printf("== %d/%d checks %s ==\n", g_checks - g_fail, g_checks,
            g_fail ? "FALLOS" : "ok");
     return g_fail ? 1 : 0;

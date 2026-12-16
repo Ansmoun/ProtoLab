@@ -59,3 +59,12 @@
     ruedas) con golden regenerado (868→880 bytes en fase 5 por GWLD2).
   - El gen sube en lápida Y en reuso: handle reusado = gen+2 sobre el
     handle muerto (check corregido durante la unidad).
+
+**Bug real v0.4.0 (cazado por la sonda G1 del MANIFIESTO con ASan, j4 2026-12-16)**:
+`used[]` se dimensiona con `maxSlots`, pero las queries (QueryFirst/Next,
+Query2, QueryMask) iteraban hasta `g_nextFree` y `GW_Destroy` escribía
+`used[idx]` para TODOS los tipos sin mirar `maxSlots` → lectura/escritura
+fuera de rango con cualquier tipo de `maxSlots < maxEntities`. Fix: techo
+por tipo (`ty_lim = min(maxSlots, nextFree)`) en las 4 queries y guarda en
+Destroy. Regresión nueva en el oráculo (bloque 13): 193/193 + puente 169/0
++ golden byte a byte INTACTOS. Save/Load ya acotaban por maxSlots.
