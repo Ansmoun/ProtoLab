@@ -34,3 +34,13 @@ DB moderno. Sin código de terceros.
 
 **Pendiente**: pluralización (cuando gui/dialogo la pida), carga de buffers
 desde archivo por parte del host/hotloader.
+
+- v0.2.0 — B20 (BRAVO, jornada 1): formato con argumentos posicionales.
+  - `GLC_Format(w, key, out, cap, args, nargs)`: sustitución {0..9} en un
+    pase determinista, buffer DEL HOST (sin malloc, sin estado); token sin
+    argumento se deja INTACTO; escapes {{ }}; truncado con techo cap y
+    NUL garantizado; respeta idioma activo + fallback.
+  - Oráculo 99/99 (antes 73), ASAN+UBSAN limpio, demo fase 8.
+  - Lección: la recarga en caliente de un idioma borra TODAS sus claves
+    (values fuera, ids intactos) — un test que recarga con un set parcial
+    pierde las claves anteriores (fallback se come la diferencia).

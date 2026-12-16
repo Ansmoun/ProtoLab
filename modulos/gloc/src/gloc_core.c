@@ -397,3 +397,44 @@ void GLC_GetStats(GLCWorld* w, GLCStats* out)
     if (w->active >= 0)
         out->entries = w->langs[w->active].entries;
 }
+
+/* ------------------------------------------------------- formato (v0.2) */
+
+int GLC_Format(GLCWorld* w, const char* key, char* out, uint32_t cap,
+               const char* const* args, int nargs)
+{
+    if (!out || cap == 0 || nargs < 0 || (nargs > 0 && !args))
+        return -1;
+    const char* s = GLC_Text(w, key);
+    if (!s) return -1;
+    uint32_t n = 0;
+    out[0] = '\0';
+    for (; *s; s++) {
+        if (s[0] == '{' && s[1] == '{') {           /* "{{" = "{" literal */
+            s++;
+            if (n + 1 < cap) out[n++] = '{';
+            continue;
+        }
+        if (s[0] == '}' && s[1] == '}') {           /* "}}" = "}" literal */
+            s++;
+            if (n + 1 < cap) out[n++] = '}';
+            continue;
+        }
+        if (s[0] == '{' && s[1] >= '0' && s[1] <= '9' && s[2] == '}') {
+            int i = s[1] - '0';
+            if (i < nargs && args[i]) {
+                for (const char* a = args[i]; *a; a++)
+                    if (n + 1 < cap) out[n++] = *a;
+                s += 2;
+                continue;
+            }
+            /* sin argumento: el token se deja intacto */
+            if (n + 3 < cap) { out[n++] = '{'; out[n++] = s[1]; out[n++] = '}'; }
+            s += 2;
+            continue;
+        }
+        if (n + 1 < cap) out[n++] = *s;
+    }
+    out[n] = '\0';
+    return (int)n;
+}

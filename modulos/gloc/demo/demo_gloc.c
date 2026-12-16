@@ -156,6 +156,28 @@ int main(void)
         GLC_Free(w);
     }
 
+    /* F8: formato con argumentos posicionales (v0.2) */
+    {
+        INICIO(8);
+        GLCWorld* w = GLC_New(NULL);
+        GLC_LoadLanguage(w, "es",
+            "fmt.vida = Vida: {0} de {1}\n"
+            "fmt.lit = {{0}} literal\n"
+            "fmt.solo = solo {{}} llaves\n");
+        char out[64];
+        const char* args[] = { "80", "100" };
+        GLC_Format(w, "fmt.vida", out, sizeof out, args, 2);
+        bool ok1 = strcmp(out, "Vida: 80 de 100") == 0;
+        GLC_Format(w, "fmt.vida", out, sizeof out, args, 1);
+        bool ok2 = strcmp(out, "Vida: 80 de {1}") == 0;
+        GLC_Format(w, "fmt.lit", out, sizeof out, args, 2);
+        bool ok3 = strcmp(out, "{0} literal") == 0;
+        GLC_Format(w, "fmt.solo", out, sizeof out, NULL, 0);
+        bool ok4 = strcmp(out, "solo {} llaves") == 0;
+        OK(ok1 && ok2 && ok3 && ok4);
+        GLC_Free(w);
+    }
+
     printf("\ngloc demo: %d/%d fases OK\n", fases_ok, fases_tot);
     return (fases_ok == fases_tot) ? 0 : 1;
 }

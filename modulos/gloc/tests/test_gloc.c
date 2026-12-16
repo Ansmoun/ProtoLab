@@ -222,6 +222,51 @@ static void test_determinismo(void)
     GLC_Free(b);
 }
 
+static void test_formato(void)
+{
+    GLCWorld* w = GLC_New(NULL);
+    CHECK(w != NULL);
+    CHECK(GLC_LoadLanguage(w, "es",
+          "fmt.vida = Vida: {0} de {1}\n"
+          "fmt.lit = {{0}} literal\n"
+          "fmt.vacio = sin tokens\n") == 3);
+    CHECK(GLC_LoadLanguage(w, "en", "fmt.solo_en = only {0} here\n") == 1);
+    CHECK(GLC_SetLanguage(w, "es"));
+    CHECK(GLC_SetFallbackLanguage(w, "en"));
+
+    char out[128];
+    const char* a1[] = { "80", "100" };
+    CHECK(GLC_Format(w, "fmt.vida", out, sizeof out, a1, 2) == 15);
+    CHECK(strcmp(out, "Vida: 80 de 100") == 0);
+    CHECK(GLC_Format(w, "fmt.vida", out, sizeof out, a1, 1) == 15);
+    CHECK(strcmp(out, "Vida: 80 de {1}") == 0);
+    CHECK(GLC_Format(w, "fmt.lit", out, sizeof out, a1, 2) == 11);
+    CHECK(strcmp(out, "{0} literal") == 0);
+    const char* vacio[] = { NULL };
+    CHECK(GLC_Format(w, "fmt.vida", out, sizeof out, vacio, 1) == 16);
+    CHECK(strcmp(out, "Vida: {0} de {1}") == 0);
+    CHECK(GLC_Format(w, "fmt.solo_en", out, sizeof out, a1, 1) == 12);
+    CHECK(strcmp(out, "only 80 here") == 0);
+    CHECK(GLC_Format(w, "fmt.vacio", out, sizeof out, NULL, 0) == 10);
+    CHECK(strcmp(out, "sin tokens") == 0);
+    CHECK(GLC_Format(w, "no.existe", out, sizeof out, a1, 1) == 9);
+    CHECK(strcmp(out, "no.existe") == 0);
+    char chico[6];
+    int rc = GLC_Format(w, "fmt.vida", chico, sizeof chico, a1, 2);
+    CHECK(rc == 5 && strcmp(chico, "Vida:") == 0);
+    CHECK(GLC_LoadLanguage(w, "es",
+          "fmt.vida = Vida: {0} de {1}\n"
+          "fmt.lit = {{0}} literal\n"
+          "fmt.vacio = sin tokens\n"
+          "fmt.esc = {{0}} y }} final\n") == 4);
+    CHECK(GLC_Format(w, "fmt.esc", out, sizeof out, NULL, 0) == 13);
+    CHECK(strcmp(out, "{0} y } final") == 0);
+    CHECK(GLC_Format(w, "fmt.vida", NULL, sizeof out, a1, 2) == -1);
+    CHECK(GLC_Format(w, "fmt.vida", out, 0, a1, 2) == -1);
+    CHECK(GLC_Format(w, "fmt.vida", out, sizeof out, a1, -1) == -1);
+    GLC_Free(w);
+}
+
 int main(void)
 {
     test_carga_y_consulta();
@@ -229,6 +274,7 @@ int main(void)
     test_ids_estables();
     test_limites_y_defensiva();
     test_determinismo();
+    test_formato();
 
     printf("gloc oráculo: %d checks, %d fallos\n", checks, fails);
     return (fails == 0) ? 0 : 1;

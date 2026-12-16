@@ -49,6 +49,16 @@ const char* GLC_FallbackLanguage(GLCWorld* w);
 const char* GLC_Text(GLCWorld* w, const char* key);
 const char* GLC_TextOf(GLCWorld* w, const char* lang, const char* key);
 
+/* Formato con argumentos posicionales (v0.2): toma el texto de la clave
+ * (idioma activo con fallback) y sustituye cada token {n} (n = 0..9) por
+ * args[n], escribiendo en el buffer DEL HOST (sin malloc, sin estado).
+ * Determinista: un solo pase de izquierda a derecha. Un token sin argumento
+ * ({9} con 3 args) se deja INTACTO; "{0}" literal se escapa con "{{0}}".
+ * Devuelve la longitud escrita (sin NUL) o -1 si buffer/args inválidos;
+ * truncado con techo cap (siempre termina en NUL si cap > 0). */
+int GLC_Format(GLCWorld* w, const char* key, char* out, uint32_t cap,
+               const char* const* args, int nargs);
+
 /* Id estable de una clave (la interna si no existía). Válido entre
  * recargas: el texto se vuelve a pedir por id cada frame. */
 uint32_t    GLC_Intern(GLCWorld* w, const char* key);
