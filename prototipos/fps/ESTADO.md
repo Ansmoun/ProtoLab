@@ -491,3 +491,14 @@ lejano que el disparo del jugador. Reset del flag en `fps_bots_reset`.
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por DBG temporal (quitado antes del commit): con
 alerta inyectada en f40, el bot id=4 dispara en el update siguiente.
+
+## 2026-12-16 — B-F28 v0.1.0 (viñeta de daño y vida baja)
+
+**Qué:** borde rojo de 46 px en los cuatro lados: alpha 0.65→0 en 0.5 s
+cuando la vida cae (patrón `prev_vida`), y pulso senoidal (0.10–0.40,
+6 rad/s) permanente con vida < 30. Dibujado con `hud_rect` (pre-flip RLSW).
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por captura con caída de vida inyectada por DBG
+temporal (quitado antes del commit): f20 sin daño = 0 px rojos en la franja
+superior; f41 con daño = 1280 px (todo el ancho).

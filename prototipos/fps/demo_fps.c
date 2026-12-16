@@ -58,6 +58,7 @@ typedef struct {
     int       n_efectos;
     float     flash;               /* fogonazo del viewmodel */
     float     vm_kick;             /* B-F24: retroceso visual del arma */
+    float     dano_ttl;            /* B-F28: viñeta de daño recibido */
     float     hitmark;             /* ttl del hitmarker (B-F12) */
     bool      hitkill;             /* el golpe mato */
     float     dmg_dir;             /* angulo relativo del ultimo dano (B-F12) */
@@ -235,6 +236,7 @@ static void fps_load(GMotor *m, void *ud) {
     g_j.flash = 0.0f;
     g_j.hitmark = 0.0f; g_j.hitkill = false;
     g_j.vm_kick = 0.0f;
+    g_j.dano_ttl = 0.0f;
     g_j.dmg_dir = 0.0f; g_j.dmg_ttl = 0.0f;
     g_j.bob_prev = 0.0f;
     g_j.ronda_t = 0.0f; g_j.ronda_ok = false; g_j.ronda_perdida = false;
@@ -410,6 +412,16 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         float rec = j->combat.armas[j->combat.actual].recargando;
         if (rec > 0.0f && prev_rec <= 0.0f) snd_play(g_snd_recarga);
         prev_rec = rec;
+    }
+    /* B-F28: la vida que cae enciende la viñeta de daño */
+    {
+        static int prev_vida = -1;
+        if (prev_vida >= 0 && j->stats.vida < prev_vida) j->dano_ttl = 0.5f;
+        prev_vida = j->stats.vida;
+    }
+    if (j->dano_ttl > 0.0f) {
+        j->dano_ttl -= (float)dt;
+        if (j->dano_ttl < 0.0f) j->dano_ttl = 0.0f;
     }
     /* B-F25: clac al cambiar de arma */
     {
@@ -690,6 +702,20 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     Color hud = (Color){ 200, 220, 210, 255 };
     int ww = GetScreenWidth(), wh = GetScreenHeight();
 
+    /* B-F28: viñeta de daño (borde rojo al recibir) y vida baja (pulso) */
+    {
+        float a = j->dano_ttl > 0.0f ? 0.65f * (j->dano_ttl / 0.5f) : 0.0f;
+        if (j->stats.vida > 0 && j->stats.vida < 30)
+            a = fmaxf(a, 0.25f + 0.15f * sinf((float)GetTime() * 6.0f));
+        if (a > 0.01f) {
+            Color vz = { 200, 30, 25, (unsigned char)(a * 255.0f) };
+            int g = 46;
+            hud_rect(0, 0, ww, g, vz);
+            hud_rect(0, wh - g, ww, g, vz);
+            hud_rect(0, g, g, wh - 2 * g, vz);
+            hud_rect(ww - g, g, g, wh - 2 * g, vz);
+        }
+    }
     /* crosshair dinámico: el hueco crece con el spread real (moverse/disparar) */
     float gap = 4.0f + fps_spread_total(&j->combat, &j->player) * 2600.0f;
     float len = 7.0f;
