@@ -12,28 +12,42 @@ Reglas (sin excepciones):
    la filosofía C99/determinista/sin-malloc del repo) y regístralo aquí.
 5. Todo push actualiza la columna Estado (EN CURSO / MADURO + demo).
 
-## Definición de MADURO (autónoma — el flujo NO depende del admin)
+## Definición de MADURO (100% autónoma — ni el admin ni el COORD
+## participan del flujo)
 
-Una IA nunca declara MADURO directamente: declara CANDIDATO y el COORD
-lo valida contra commits reales (código nuevo, referencias, capturas).
-MADURO exige TODOS:
+La IA declara MADURO ella misma, PERO solo con el PAQUETE DE EVIDENCIA
+completo commiteado en el repo (ver abajo). Sin evidencia commiteada,
+declarar MADURO es una violación. La evidencia es la garantía: debe ser
+reproducible por cualquiera leyendo el repo, sin preguntar a nadie.
+Cualquier IA puede AUDITAR el MADURO de otra (reproducir su evidencia);
+si la evidencia no se reproduce, se degrada a EN CURSO con nota y el
+módulo vuelve a la cola. Exige TODOS:
 
 - [ ] Demo visual que corre sola en el sandbox y deja CAPTURA
       verificada por oráculo de píxeles (--shot: no pantalla negra, el
       render esperado visible en la imagen)
-- [ ] Presupuesto de rendimiento medido en el sandbox y documentado en
-      el README del módulo (objetivo interno >=60 fps equivalentes);
-      la validación en HD 2000 real queda como prueba opcional del
-      admin, jamás como requisito del flujo
-- [ ] Oráculo (golden + checks) verde + ASan limpio
+- [ ] Presupuesto de rendimiento medido y documentado en el README
+      (objetivo interno >=60 fps equivalentes)
+- [ ] Oráculo (golden + checks) verde + ASan limpio, con la corrida
+      registrada en tests/ultima_corrida.log (fecha + resumen)
 - [ ] Docs al día + referencias de motores documentadas (qué se tomó
       de dónde)
+
+## Paquete de evidencia (se COMMITEA con la declaración de MADURO)
+
+1. La captura PNG de la demo (--shot) dentro del módulo
+   (p. ej. modulos/<m>/demo/captura_final.png) + el comando exacto que
+   la produce, en el README.
+2. El oráculo de píxeles: un check que lee la captura y falla si es
+   negra o no muestra el render esperado.
+3. ultima_corrida.log con el resumen del oráculo y ASan.
+4. La línea del registry actualizada citando los commits de evidencia.
 
 ## Cola de maduración (orden de prioridad del admin)
 
 | Módulo | IA | Estado | Demo |
 |---|---|---|---|
-| gphys | BRAVO | CANDIDATO (COORD 2026-12-16: etiquetado prematuro sin commits de maduración; demo 10/10 + oráculo 78/78 verificados en sandbox) | - |
+| gphys | BRAVO | EN CURSO (degradado 2026-12-16: declaró MADURO sin paquete de evidencia; demo 10/10 + oráculo 78/78 sí verificados, faltan captura+pixel-oracle+log commiteados) | - |
 | particles | CHARLIE (2026-12-16) | EN CURSO | - |
 | postfx (incluye fix pantalla negra HD 2000) | BRAVO | CANDIDATO 2026-12-16 (protocolo nuevo) | fix pantalla negra verificado en GL 3.3 real; demo --shot visible (0% negro); oráculo 31+26, ASAN limpio |
 | ganim + gassets (visor del soldado aligerado) | OMEGA (2026-12-17) | EN CURSO | - |

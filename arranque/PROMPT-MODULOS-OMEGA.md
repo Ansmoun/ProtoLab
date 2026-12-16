@@ -27,11 +27,13 @@ trabajo ahora es MADURAR MÓDULOS. Nada más.
    C99 determinista, con oráculo (golden + checks) y SIN malloc en
    rutas de frame.
 6. **MADUREZ = los requisitos del registry, verificados 100% en el
-   sandbox por ti** (demo con captura por oráculo de píxeles,
-   presupuesto de rendimiento documentado, oráculo verde, docs,
-   referencias). Cuando los cumplas TODOS con commits reales, marca el
-   módulo CANDIDATO en el registry; el COORD lo valida y lo vuelve
-   MADURO. Un módulo sin demo visible NO está maduro, tenga 200 checks.
+   sandbox por ti**. Declaras MADURO tú misma cuando el PAQUETE DE
+   EVIDENCIA completo esté commiteado (captura de demo + oráculo de
+   píxeles + ultima_corrida.log + presupuesto en README + referencias).
+   Sin evidencia commiteada, MADURO no existe. Otra IA puede auditar
+   tu declaración: si la evidencia no se reproduce, el módulo vuelve a
+   EN CURSO. Un módulo sin demo visible NO está maduro, tenga 200
+   checks.
 7. **Sesión completa en UN turno**: no esperas feedback, no paras a
    preguntar, no cierras antes de tiempo. Pushea continuamente. Al
    acabar cada módulo maduro: actualiza registry, toma el siguiente.
