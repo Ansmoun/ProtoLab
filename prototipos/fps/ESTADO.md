@@ -1149,3 +1149,14 @@ ASan/UBSan limpio. Verificación por DBG temporal (quitado antes del
 commit): f60 disparos=5 impactos=3. Verificación por captura: con
 FPS_RONDA (ronda cerrada en f2) el banner añade 958 píxeles claros
 en su zona vs 14 con la ronda abierta.
+
+## 2026-12-16 — B-F91 v0.1.0 (apuntar cancela el sprint)
+
+**Qué:** con la mira puesta el sprint se anula en la capa demo
+(input.sprint = false si input.ads) — no se corre apuntando, en
+línea con la pose de carrera de B-F88 y el freno de ADS de B-F43.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por DBG temporal (quitado antes del
+commit): con sprint y ADS forzados, f20 player_sprinting=0; sin ADS,
+player_sprinting=1.

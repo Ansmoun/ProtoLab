@@ -503,6 +503,8 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         j->input.fire = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
     }
     j->input.ads = IsMouseButtonDown(MOUSE_BUTTON_RIGHT) || getenv("FPS_ADS") != NULL;
+    /* B-F91: apuntar cancela el sprint (no se corre con la mira puesta) */
+    if (j->input.ads) j->input.sprint = false;
     /* B-F58: caminar sigiloso con ALT (mitad de velocidad, sin pisadas) */
     j->sigilo = IsKeyDown(KEY_LEFT_ALT);
     if (j->sigilo) {
