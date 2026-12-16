@@ -35,7 +35,7 @@ MADURO exige TODOS:
 |---|---|---|---|
 | gphys | BRAVO | CANDIDATO (COORD 2026-12-16: etiquetado prematuro sin commits de maduración; demo 10/10 + oráculo 78/78 verificados en sandbox) | - |
 | particles | CHARLIE (2026-12-16) | EN CURSO | - |
-| postfx (incluye fix pantalla negra HD 2000) | BRAVO | MADURO 2026-12-16 | fix mvp→mvpMatrix verificado en GL 3.3 real; demo visible, oráculo 31+26, ASAN limpio |
+| postfx (incluye fix pantalla negra HD 2000) | BRAVO | CANDIDATO 2026-12-16 (protocolo nuevo) | fix pantalla negra verificado en GL 3.3 real; demo --shot visible (0% negro); oráculo 31+26, ASAN limpio |
 | ganim + gassets (visor del soldado aligerado) | OMEGA (2026-12-17) | EN CURSO | - |
 | texturas | BETA (2026-12-16) | EN CURSO | - |
 | gmat | (libre) | PENDIENTE | - |
