@@ -113,15 +113,15 @@ static MatchOut run_match_map(FP_Mode mode, int limit, uint32_t seed,
 }
 
 /* sonda de rendimiento (lado host): ms de host por segundo simulado */
-static double perf_probe(void) {
+static double perf_probe(int nBots) {
     struct timespec t0, t1;
     clock_gettime(CLOCK_MONOTONIC, &t0);
     FP_Sim s;
     FP_SimSetup(&s, 1u, FP_MODE_DM, 0);
     FP_BotCfg cfg;
     FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
-    for (int i = 0; i < 6; i++)
-        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 4 + i * 3, 4 + i * 3), &cfg,
+    for (int i = 0; i < nBots; i++)
+        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 4 + i * 2, 4 + i * 2), &cfg,
                      100, 1 + i);
     s.playerPos = FP_MapCellCenter(&s.map, 4, 4);
     FP_Input in = {0};
@@ -139,9 +139,12 @@ static double perf_probe(void) {
 int main(void) {
     int fail = 0;
     printf("=== Rendimiento (1 jugador + 6 bots) ===\n");
-    double cost = perf_probe();
+    double cost = perf_probe(6);
     printf("coste: %.3f ms de host por segundo simulado (x%.0f de margen)\n",
            cost, 16.7 / cost);
+    double cost8 = perf_probe(8);
+    printf("coste 8 bots: %.3f ms de host por segundo simulado "
+           "(x%.0f de margen)\n", cost8, 16.7 / cost8);
     printf("=== DM (límite 10) ===\n");
     MatchOut a = run_match(FP_MODE_DM, 10, 20261216u, 1);
     MatchOut b = run_match(FP_MODE_DM, 10, 20261216u, 0);
