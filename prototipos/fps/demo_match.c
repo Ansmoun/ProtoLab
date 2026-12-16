@@ -24,18 +24,28 @@ static MatchOut run_match(FP_Mode mode, int limit, uint32_t seed, int trace) {
     FP_SimSetup(&s, seed, mode, limit);
     FP_BotCfg cfg;
     FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    FP_BotCfg p;
     if (mode == FP_MODE_DM || mode == FP_MODE_ARMS) {
-        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 18, 6), &cfg, 100, 1);
-        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 6, 18), &cfg, 100, 2);
-        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 18, 18), &cfg, 100, 3);
+        FP_BotCfgPersonality(&p, FP_DIFF_NORMAL, 0); /* agresivo */
+        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 18, 6), &p, 100, 1);
+        FP_BotCfgPersonality(&p, FP_DIFF_NORMAL, 1); /* cauteloso */
+        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 6, 18), &p, 100, 2);
+        FP_BotCfgPersonality(&p, FP_DIFF_NORMAL, 2); /* explorador */
+        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 18, 18), &p, 100, 3);
     } else if (mode == FP_MODE_TDM) {
-        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 12, 6), &cfg, 100, 0);
-        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 18, 6), &cfg, 100, 1);
-        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 6, 18), &cfg, 100, 1);
+        FP_BotCfgPersonality(&p, FP_DIFF_NORMAL, 3); /* tirador aliado */
+        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 12, 6), &p, 100, 0);
+        FP_BotCfgPersonality(&p, FP_DIFF_NORMAL, 0);
+        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 18, 6), &p, 100, 1);
+        FP_BotCfgPersonality(&p, FP_DIFF_NORMAL, 2);
+        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 6, 18), &p, 100, 1);
     } else { /* DEMO: 2 atacantes (jugador+bot) vs 2 defensores */
-        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 6, 6), &cfg, 100, 0);
-        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 6, 18), &cfg, 100, 1);
-        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 18, 6), &cfg, 100, 1);
+        FP_BotCfgPersonality(&p, FP_DIFF_NORMAL, 0); /* agresivo aliado */
+        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 6, 6), &p, 100, 0);
+        FP_BotCfgPersonality(&p, FP_DIFF_NORMAL, 1);
+        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 6, 18), &p, 100, 1);
+        FP_BotCfgPersonality(&p, FP_DIFF_NORMAL, 3);
+        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 18, 6), &p, 100, 1);
     }
     s.playerPos = FP_MapCellCenter(&s.map, 4, 4);
 

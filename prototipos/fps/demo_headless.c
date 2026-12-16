@@ -9,6 +9,7 @@
  * hash del estado: determinismo ×2. */
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "fps_core.h"
 
@@ -26,6 +27,37 @@ static float fp_demo_dist(const FP_Sim* s) {
     float dx = s->playerPos.x - s->bots[0].pos.x;
     float dy = s->playerPos.y - s->bots[0].pos.y;
     return sqrtf(dx * dx + dy * dy);
+}
+
+/* A/B: mismo escenario, bot con percepción ON (A) vs OFF (B).
+ * Evidencia de árbitro: sin percepción el bot no encuentra ni dispara. */
+static RunResult run_ab(uint32_t seed, bool percepcion) {
+    FP_Sim s;
+    FP_SimInit(&s, seed);
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    cfg.hearRange = 28.0f;
+    if (!percepcion) {
+        cfg.seeRange = 0.0f;
+        cfg.hearRange = 0.0f;
+    }
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 10, 10), &cfg, 100, 1);
+    s.playerPos = FP_MapCellCenter(&s.map, 4, 4);
+    FP_Input in = {0};
+    RunResult r;
+    memset(&r, 0, sizeof r);
+    r.distMin = 1e30f;
+    r.dist0 = fp_demo_dist(&s);
+    for (int t = 0; t < 20 * 60; t++) {
+        in.fire = t >= 30;
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+        float d = fp_demo_dist(&s);
+        if (d < r.distMin) r.distMin = d;
+        if (s.bots[0].shooting) r.shots++;
+        if (FP_SimBotState(&s, 0) == FP_COMBATE) r.sawCombat = 1;
+    }
+    r.playerDeaths = s.playerDeaths;
+    return r;
 }
 
 static RunResult run(uint32_t seed, int trace) {
@@ -73,6 +105,17 @@ static RunResult run(uint32_t seed, int trace) {
 int main(void) {
     RunResult a = run(20261216u, 1);
     RunResult b = run(20261216u, 0);
+    RunResult on = run_ab(20261216u, true);
+    RunResult off = run_ab(20261216u, false);
+    printf("\n--- A/B percepción (ON vs OFF) ---\n");
+    printf("ON : distMin=%6.2f shots=%3d combat=%d muertesJ=%d\n",
+           (double)on.distMin, on.shots, on.sawCombat, on.playerDeaths);
+    printf("OFF: distMin=%6.2f shots=%3d combat=%d muertesJ=%d\n",
+           (double)off.distMin, off.shots, off.sawCombat, off.playerDeaths);
+    if (!(on.distMin < off.distMin && on.shots > off.shots)) {
+        printf("FALLO: la percepción no marca diferencia A/B\n");
+        return 1;
+    }
 
     printf("\n--- oráculo O-F1 (demo headless) ---\n");
     printf("hash corrida 1 = %08x\n", a.hash);

@@ -8,20 +8,28 @@ ALFA/BRAVO (buzón del cuartel) y se pisa con STUB local en `stubs/`.
 ## Estructura
 
 - `src/fps_core.[ch]` — núcleo determinista (C99 puro, sin raylib, sin
-  malloc, sin relojes): mapa de bloques, A* sobre grid (STUB de gnav/F3),
-  LOS por DDA (STUB de raycast/F2), percepción (vista+oído), FSM del bot
-  (PATRULLA→BUSCAR→COMBATE→REPOS), persecución+strafe, disparo con
-  reacción y error humano por dificultad, colisión círculo-grid.
+  malloc, sin relojes): mapas por código (plaza/dust/oficina), A* sobre
+  grid (STUB de gnav/F3), LOS por DDA (STUB de raycast/F2), percepción
+  (vista+oído), FSM del bot (PATRULLA→BUSCAR→COMBATE→REPOS) con cover
+  al ser herido, flanqueo y personalidad por bot, persecución+strafe,
+  disparo con reacción y error humano por dificultad, colisión
+  círculo-grid. 4 modos: DM, TDM, Arms Race (escalera de 5 armas) y
+  Demolición (rondas con bomba). Marcador final (`FP_SimSummaryGet`).
 - `demo_headless.c` — demo O-F1 sin ventana: bot persigue y dispara,
-  oráculo de determinismo ×2 (hash del estado).
+  oráculo de determinismo ×2 y A/B de percepción (ON: mata; OFF: 0
+  disparos).
+- `demo_match.c` — las 4 partidas de inicio a fin con marcador final,
+  deterministas ×2.
+- `demo_balance.c` — TTK por arma y por dificultad (`BALANCE.md`).
 - `tests/test_fps.c` — oráculo por unidad.
 - `stubs/` — los STUB documentados de capacidades del motor pendientes.
 
 ## Uso
 
-    make test    # oráculo
-    make demo    # demo headless O-F1
-    make asan    # oráculo bajo ASan/UBSan
+    make test     # oráculo (1243 checks)
+    make demo     # demo O-F1 + 4 partidas + balance
+    make sonidos  # regenera los 8 WAV (no versionados: regla *.wav)
+    make asan     # oráculo bajo ASan/UBSan
 
 Todo con -Wall -Wextra -Werror, 0 warnings.
 
