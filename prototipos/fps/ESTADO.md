@@ -1017,3 +1017,13 @@ curso) dispara el cambio automático a la pistola, como CS.
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 rifle secado en f30 → arma actual 0 (pistola) en f32.
+
+## 2026-12-16 — B-F80 v0.1.0 (quemadura de la explosión)
+
+**Qué:** si la granada explota cerca del suelo (boom.y < 1), deja una
+placa oscura 1.4×1.4 en el suelo (TTL 10 s, se apaga en los últimos
+3 s) — cicatriz del combate.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+quemadura creada en f114 en (−1.2,−13.6), el punto de la explosión.

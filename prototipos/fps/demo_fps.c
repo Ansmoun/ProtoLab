@@ -36,6 +36,7 @@ typedef struct {
     bool    humo;  /* B-F40: nube gris que crece */
     bool    marca; /* B-F55: agujero de bala en pared */
     bool    sangre; /* B-F59: charco donde cae un blanco */
+    bool    quema;  /* B-F80: quemadura de la explosión */
 } Efecto;
 
 #define MAX_EFECTOS 64
@@ -164,7 +165,17 @@ static void efecto_push_ttl(Juego *j, Vector3 pos, bool blanco, float ttl,
                             bool humo) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
-    j->efectos[idx] = (Efecto){ pos, ttl, blanco, (Vector3){ 0, 0, 0 }, humo, false, false };
+    j->efectos[idx] = (Efecto){ pos, ttl, blanco, (Vector3){ 0, 0, 0 }, humo, false, false, false };
+    j->n_efectos++;
+}
+
+/* B-F80: quemadura oscura que deja la explosión en el suelo */
+static void efecto_quemadura(Juego *j, Vector3 pos) {
+    int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
+                                         : (j->n_efectos % MAX_EFECTOS);
+    Efecto e = { pos, 10.0f, false, (Vector3){ 0, 0, 0 },
+                 false, false, false, true };
+    j->efectos[idx] = e;
     j->n_efectos++;
 }
 
@@ -172,7 +183,7 @@ static void efecto_push_ttl(Juego *j, Vector3 pos, bool blanco, float ttl,
 static void efecto_sangre(Juego *j, Vector3 pos) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
-    Efecto e = { pos, 8.0f, false, (Vector3){ 0, 0, 0 }, false, false, true };
+    Efecto e = { pos, 8.0f, false, (Vector3){ 0, 0, 0 }, false, false, true, false };
     j->efectos[idx] = e;
     j->n_efectos++;
 }
@@ -181,7 +192,7 @@ static void efecto_sangre(Juego *j, Vector3 pos) {
 static void efecto_marca(Juego *j, Vector3 pos) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
-    Efecto e = { pos, 6.0f, false, (Vector3){ 0, 0, 0 }, false, true, false };
+    Efecto e = { pos, 6.0f, false, (Vector3){ 0, 0, 0 }, false, true, false, false };
     j->efectos[idx] = e;
     j->n_efectos++;
 }
@@ -625,6 +636,10 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         efecto_push(j, (Vector3){ j->granaderas.boom[0], j->granaderas.boom[1],
                                   j->granaderas.boom[2] }, false);
         snd_play(g_snd_explosion);
+        /* B-F80: la explosión quema el suelo bajo el punto */
+        if (j->granaderas.boom[1] < 1.0f)
+            efecto_quemadura(j, (Vector3){ j->granaderas.boom[0], 0.03f,
+                                           j->granaderas.boom[2] });
         /* B-F40: nube de humo en el punto de la explosión */
         for (int s = 0; s < 6; s++) {
             float ox = (float)((s * 37) % 11 - 5) * 0.12f;
@@ -1048,6 +1063,13 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
                                                 : 1.0f;
             Color cm = { 40, 40, 40, (unsigned char)(220.0f * fa) };
             DrawCube(j->efectos[i].pos, 0.05f, 0.05f, 0.05f, cm);
+        }
+        /* B-F80: quemadura gris muy oscura que se desvanece */
+        else if (j->efectos[i].quema) {
+            float fq = j->efectos[i].ttl < 3.0f ? j->efectos[i].ttl / 3.0f
+                                                : 1.0f;
+            Color cq = { 25, 25, 25, (unsigned char)(190.0f * fq) };
+            DrawCube(j->efectos[i].pos, 1.4f, 0.03f, 1.4f, cq);
         }
         /* B-F59: charco de sangre oscuro que se apaga */
         else if (j->efectos[i].sangre) {
