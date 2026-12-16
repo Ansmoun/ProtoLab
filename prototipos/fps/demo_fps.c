@@ -95,6 +95,7 @@ typedef struct {
     bool      ronda_perdida;       /* el jugador cayo */
     int       disparos, impactos;  /* B-F90: precision de la ronda */
     float     sangre_ttl;          /* B-F92: salpicadura en pantalla */
+    float     tajo_ttl;            /* B-F117: destello del tajo del cuchillo */
     float     ult_baja_t;          /* B-F96: racha de bajas */
     int       racha;
     int       max_racha;           /* B-F113: mejor racha de la ronda */
@@ -426,6 +427,7 @@ static void ronda_reset(void) {
     g_j.ronda_t = 0.0f; g_j.ronda_ok = false; g_j.ronda_perdida = false;
     g_j.disparos = 0; g_j.impactos = 0;
     g_j.sangre_ttl = 0.0f;
+    g_j.tajo_ttl = 0.0f;
     g_j.ult_baja_t = -10.0f; g_j.racha = 0; g_j.max_racha = 0;
     memset(g_j.feed, 0, sizeof g_j.feed);
     memset(g_j.feed_ttl, 0, sizeof g_j.feed_ttl);
@@ -433,6 +435,7 @@ static void ronda_reset(void) {
     memset(g_j.vivo_prev, 0, sizeof g_j.vivo_prev);
     g_j.disparos = 0; g_j.impactos = 0;
     g_j.sangre_ttl = 0.0f;
+    g_j.tajo_ttl = 0.0f;
     g_j.ult_baja_t = -10.0f; g_j.racha = 0; g_j.max_racha = 0;
 }
 
@@ -915,6 +918,10 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         }
         j->rafaga = 0;
     }
+    /* B-F117: tajo del cuchillo en el flanco de disparo */
+    if (j->input.fire && !j->fire_prev
+        && fps_weapon_def(j->combat.actual)->melee)
+        j->tajo_ttl = 0.18f;
     j->fire_prev = j->input.fire;
 
     /* B-F60: latido grave cuando la vida baja de 25 */
@@ -1013,6 +1020,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     for (int i = 0; i < 4; i++)
         if (j->feed_ttl[i] > 0.0f) j->feed_ttl[i] -= (float)dt;
     if (j->hitmark > 0.0f) j->hitmark -= (float)dt;
+    if (j->tajo_ttl > 0.0f) j->tajo_ttl -= (float)dt;
     if (j->dmg_ttl > 0.0f) j->dmg_ttl -= (float)dt;
     if (ev.golpe && (ev.punto[0] != 0.0f || ev.punto[1] != 0.0f ||
                      ev.punto[2] != 0.0f)) {
@@ -1535,6 +1543,22 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         DrawLineEx((Vector2){ c.x + gap, c.y }, (Vector2){ c.x + gap + len, c.y }, 2, ch);
         DrawLineEx((Vector2){ c.x, c.y - gap - len }, (Vector2){ c.x, c.y - gap }, 2, ch);
         DrawLineEx((Vector2){ c.x, c.y + gap }, (Vector2){ c.x, c.y + gap + len }, 2, ch);
+    }
+    /* B-F117: tajo del cuchillo — arco blanco que barre y se apaga
+     * (flip manual por vertice, misma nota RLSW del hitmarker) */
+    if (j->tajo_ttl > 0.0f) {
+        float pt = j->tajo_ttl / 0.18f;
+        float a0 = (-120.0f + 110.0f * (1.0f - pt)) * 3.14159265f / 180.0f;
+        Color ct = (Color){ 235, 235, 240, (unsigned char)(255.0f * pt) };
+        Vector2 prev = { 0, 0 };
+        for (int k = 0; k <= 6; k++) {
+            float aa = a0 + 55.0f * 3.14159265f / 180.0f * k / 6.0f;
+            Vector2 pv = { c.x + 40.0f * cosf(aa),
+                           wh - (c.y + 40.0f * sinf(aa)) };
+            if (k > 0)
+                DrawLineEx(prev, pv, 3, ct);
+            prev = pv;
+        }
     }
     /* hitmarker (B-F12): X sobre la cruz, roja si el golpe mato */
     /* OJO RLSW: los quads 2D de esta zona se rasterizan con Y invertida

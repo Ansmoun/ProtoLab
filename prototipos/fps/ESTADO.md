@@ -1,5 +1,20 @@
 # ESTADO — prototipos/fps (carril BETA)
 
+## 2026-12-16 — B-F117 v0.1.0 (tajo visual del cuchillo)
+
+**Qué:** al atacar con el cuchillo (flanco de fire, arma melee), un arco
+blanco de radio 40 px alrededor de la cruz barre 55° y se apaga en
+0.18 s (campo tajo_ttl, decae junto al hitmark). Sin crosshair con
+cuchillo (B-F36), el tajo da feedback de swing que antes solo existia
+en audio (B-F35).
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings + ASan/UBSan
+limpio. Verificación por captura A/B f33 (FPS_ARMA=c, stash y rebuild):
++115 px del tono blanco (224,224,224) en el cluster nuevo, centrados en
+x (306-343 de 640); el arco aparece sobre la cruz (y 159-167): el flip
+manual de la nota RLSW del hitmarker invierte el lado del barrido,
+visualmente equivalente.
+
 ## 2026-12-16 — B-F116 v0.1.0 (polvo al aterrizar)
 
 **Qué:** en el hook de aterrizaje B-F32 (grounded con prev en el aire),
