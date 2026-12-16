@@ -56,6 +56,10 @@ typedef struct {
     Efecto    efectos[MAX_EFECTOS];
     int       n_efectos;
     float     flash;               /* fogonazo del viewmodel */
+    float     hitmark;             /* ttl del hitmarker (B-F12) */
+    bool      hitkill;             /* el golpe mato */
+    float     dmg_dir;             /* angulo relativo del ultimo dano (B-F12) */
+    float     dmg_ttl;             /* ttl del indicador de dano */
     int  acc_fwd, acc_back, acc_left, acc_right, acc_jump, acc_sprint, acc_crouch;
     bool salir;
 } Juego;
@@ -201,6 +205,8 @@ static void fps_load(GMotor *m, void *ud) {
     fps_granadas_init(&g_j.granaderas);
     g_j.n_efectos = 0;
     g_j.flash = 0.0f;
+    g_j.hitmark = 0.0f; g_j.hitkill = false;
+    g_j.dmg_dir = 0.0f; g_j.dmg_ttl = 0.0f;
     enlazar_input(&g_j);
     snd_init();
 
@@ -339,6 +345,37 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         if (rec > 0.0f && prev_rec <= 0.0f) snd_play(g_snd_recarga);
         prev_rec = rec;
     }
+    /* B-F12: feedback de impacto y de dano recibido */
+    if (ev.blanco) {
+        j->hitmark = 0.15f;
+        j->hitkill = ev.blanco_id >= 0 && !j->rango.targets[ev.blanco_id].vivo;
+    }
+    {
+        static int prev_vida_bots = -1;
+        if (prev_vida_bots >= 0 && j->stats.vida < prev_vida_bots) {
+            /* fuente del dano: el bot vivo mas cercano */
+            float mejor = 1e9f; int mi = -1;
+            for (int i = j->rango.n_estaticos; i < j->rango.count; i++) {
+                const FpsTarget *t = &j->rango.targets[i];
+                if (!t->vivo) continue;
+                float dx = t->x - j->player.x, dz = t->z - j->player.z;
+                float d2 = dx * dx + dz * dz;
+                if (d2 < mejor) { mejor = d2; mi = i; }
+            }
+            if (mi >= 0) {
+                float dx = j->rango.targets[mi].x - j->player.x;
+                float dz = j->rango.targets[mi].z - j->player.z;
+                float fx = -sinf(j->player.yaw), fz = -cosf(j->player.yaw);
+                float dot = dx * fx + dz * fz;
+                float cross = dx * fz - dz * fx;
+                j->dmg_dir = atan2f(cross, dot);
+                j->dmg_ttl = 1.0f;
+            }
+        }
+        prev_vida_bots = j->stats.vida;
+    }
+    if (j->hitmark > 0.0f) j->hitmark -= (float)dt;
+    if (j->dmg_ttl > 0.0f) j->dmg_ttl -= (float)dt;
     if (ev.golpe && (ev.punto[0] != 0.0f || ev.punto[1] != 0.0f ||
                      ev.punto[2] != 0.0f)) {
         efecto_push(j, (Vector3){ ev.punto[0], ev.punto[1], ev.punto[2] },
@@ -514,6 +551,42 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     DrawLineEx((Vector2){ c.x + gap, c.y }, (Vector2){ c.x + gap + len, c.y }, 2, ch);
     DrawLineEx((Vector2){ c.x, c.y - gap - len }, (Vector2){ c.x, c.y - gap }, 2, ch);
     DrawLineEx((Vector2){ c.x, c.y + gap }, (Vector2){ c.x, c.y + gap + len }, 2, ch);
+    /* hitmarker (B-F12): X sobre la cruz, roja si el golpe mato */
+    /* OJO RLSW: los quads 2D de esta zona se rasterizan con Y invertida
+     * (y' = wh - y, hueco del backend software ya pedido por buzon), por eso
+     * estos indicadores llevan flip manual en cada vertice. */
+    if (j->hitmark > 0.0f) {
+        Color hm = j->hitkill ? (Color){ 230, 60, 50, 255 }
+                              : (Color){ 255, 255, 255, 220 };
+        float o = gap + 2.0f, l = 7.0f;
+        float yf = (float)wh;
+        DrawLineEx((Vector2){ c.x - o, yf - (c.y - o) },
+                   (Vector2){ c.x - o + l, yf - (c.y - o + l) }, 2, hm);
+        DrawLineEx((Vector2){ c.x + o, yf - (c.y - o) },
+                   (Vector2){ c.x + o - l, yf - (c.y - o + l) }, 2, hm);
+        DrawLineEx((Vector2){ c.x - o, yf - (c.y + o) },
+                   (Vector2){ c.x - o + l, yf - (c.y + o - l) }, 2, hm);
+        DrawLineEx((Vector2){ c.x + o, yf - (c.y + o) },
+                   (Vector2){ c.x + o - l, yf - (c.y + o - l) }, 2, hm);
+    }
+    /* indicador de direccion del dano (B-F12): arco rojo hacia la fuente */
+    if (j->dmg_ttl > 0.0f) {
+        float a = j->dmg_ttl;
+        Color rojo = { 230, 60, 50, (unsigned char)(160 * a) };
+        float R = 90.0f;
+        Vector2 cc = { ww / 2.0f, wh / 2.0f };
+        /* OJO RLSW: el rasterizador de triangulos aplica su propio flip de Y
+         * (screen = wh - y) y solo dibuja shoelace negativo en coords de
+         * dibujo; con coords originales eso exige el orden p1,p2,p3. Hueco
+         * del backend software, ya pedido por buzon. */
+        Vector2 p1 = { cc.x + sinf(j->dmg_dir) * R,
+                       cc.y - cosf(j->dmg_dir) * R };
+        Vector2 p2 = { cc.x + sinf(j->dmg_dir - 0.28f) * (R - 14.0f),
+                       cc.y - cosf(j->dmg_dir - 0.28f) * (R - 14.0f) };
+        Vector2 p3 = { cc.x + sinf(j->dmg_dir + 0.28f) * (R - 14.0f),
+                       cc.y - cosf(j->dmg_dir + 0.28f) * (R - 14.0f) };
+        DrawTriangle(p1, p2, p3, rojo);
+    }
 
     /* vida + armadura abajo-izquierda */
     DrawText(TextFormat("%d", j->stats.vida), 24, wh - 52, 34,

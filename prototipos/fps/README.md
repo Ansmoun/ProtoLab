@@ -20,6 +20,7 @@ por el buzón y se cubre con un STUB local en `stubs/`.
 | B-F9 | Pulido de cámara (head-bob, FOV al correr, screen-shake) | **hecha** |
 | B-F10 | Sonidos procedurales (disparo, recarga, explosión) | **hecha** |
 | B-F11 | Bots enemigos (patrulla, persecución, disparo) — STUB | **hecha** |
+| B-F12 | Hitmarker + indicador de dirección de daño | **hecha** |
 
 ## Uso
 

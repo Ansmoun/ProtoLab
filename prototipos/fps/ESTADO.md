@@ -250,3 +250,45 @@ warnings. Smoke: demo y captura FPS_SHOT corren y salen 0.
 **Nota de diseño:** el estado de IA (cooldowns, waypoint) es estático en el
 stub con reset explícito (`fps_bots_reset`) — suficiente para el árbitro;
 la versión de módulo traerá estado por agente.
+
+## 2026-12-16 — B-F12 v0.1.0 (hitmarker + indicador de dirección de daño)
+
+**Qué:** feedback de combate en `demo_fps.c` (capa demo, núcleo intacto):
+hitmarker en X sobre la cruz (blanco al herir, rojo al matar, ttl 0.25 s,
+se alimenta del evento del hitscan existente) e indicador de dirección de
+daño (wedge rojo con alpha decreciente, ttl 1 s, fuente = bot vivo más
+cercano con línea de vista, ángulo relativo via `atan2(cross, dot)` con el
+yaw de la cámara).
+
+**Oráculo:** 76 checks VERDE (sin cambios: el núcleo no se tocó) + golden
+espejo byte a byte intacto (491 bytes) + ASan/UBSan limpio + 0 warnings.
+Verificación visual por captura FPS_SHOT: hitmarker ausente en f20 (sin
+disparar) y presente en f35 (84 px blancos en la zona de la cruz); wedge
+rojo presente en f491-f492 (355 px en x583-617, y449-475, abajo-derecha
+hacia el bot que dispara) y ausente antes del primer impacto.
+
+**Hueco RLSW-2D descubierto (pedido por buzón al COORD):** el backend
+software rasteriza los primitivos 2D con Y invertida (screen = wh − y_draw)
+y con canal R/B intercambiado en el PNG de captura. Detalles medidos:
+
+- Quads y líneas: `DrawRectangle(300,200,100,30)` aparece en y570-600;
+  `DrawLineEx(600,350)` en y449-450. El HUD preexistente "se veía bien"
+  porque la cruz es simétrica respecto al centro y los textos se
+  verificaron sin posición estricta.
+- Triángulos: además del flip, el rasterizador solo dibuja shoelace
+  negativo en coords de dibujo; con coords originales el wedge exige el
+  orden `DrawTriangle(p1, p2, p3)` (raylib original pide p1,p3,p2). Con
+  pre-flip manual + p1,p3,p2 también se dibuja, pero en la posición
+  espejada.
+- Solución aplicada: pre-flip manual (`yf = wh`) en los vértices del
+  hitmarker (líneas) y coords originales con orden p1,p2,p3 en el wedge.
+- El PNG de captura guarda los canales intercambiados: un rect rojo
+  (255,0,0) se lee (0,0,255) en el PNG. Las verificaciones por color deben
+  ser channel-agnósticas.
+
+**Lección de verificación:** el mapeo frame→tiempo de los bots depende del
+pacing real (no hay lock de frames en la lógica de IA), así que el frame
+del primer impacto varía entre ejecuciones: una captura de un único frame
+puede no coincidir con el DBG de otra. Y `strings`/grep sobre el binario
+no sirve para verificar comentarios o cadenas < 4 chars; las sondas de
+verificación deben quedar fuera del código antes del commit.
