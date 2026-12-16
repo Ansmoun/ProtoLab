@@ -36,7 +36,7 @@ typedef struct GJConfig {
 typedef int (*GJWorkFn)(void *user, void *ctx, void **out);
 /*  rc <0 = fallo del trabajo; rc >=0 ok. La salida parcial (para
  *  GJ_Reduce) se escribe en *out (NULL = sin parcial). */
-typedef void (*GJReduceFn)(void *user, void *partial);
+typedef void (*GJReduceFn)(void *partial, void *user);
 
 typedef struct GJJob {
     const char *name;      /* diagnóstico; puede ser NULL */

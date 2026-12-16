@@ -2,7 +2,7 @@
 
 CC       ?= cc
 CFLAGS   ?= -O2 -std=c99 -Wall -Wextra
-LDLIBS    =
+LDLIBS    = -lm
 
 BUILD = build
 
@@ -18,8 +18,9 @@ $(BUILD)/demo_gworld: demo/demo_gworld.c src/gworld_core.c src/gworld.h | $(BUIL
 	$(CC) $(CFLAGS) -Isrc $< src/gworld_core.c -o $@ $(LDLIBS)
 
 # Oráculo: nada entra a main sin esta suite en verde.
-test: $(BUILD)/test_gworld
+test: $(BUILD)/test_gworld $(BUILD)/test_bridge_bravo
 	$(BUILD)/test_gworld
+	$(BUILD)/test_bridge_bravo
 
 demo: $(BUILD)/demo_gworld
 	$(BUILD)/demo_gworld
@@ -36,3 +37,37 @@ golden: $(BUILD)/demo_gworld
 
 clean:
 	rm -rf $(BUILD)
+
+# Puente BRAVO (B18): gtime+gloc+gtiles+gpack+gjob+gworld+gassets, solo APIs publicas.
+GTIME_SRC = ../gtime/src
+GLOC_SRC = ../gloc/src
+GTILES_SRC = ../gtiles/src
+GPACK_SRC = ../gpack/src
+GJOB_SRC = ../gjob/src
+GASSETS_SRC = ../gassets/src
+$(BUILD)/test_bridge_bravo: tests/test_bridge_bravo.c src/gworld_core.c src/gworld.h \
+		$(GTIME_SRC)/gtime_core.c $(GTIME_SRC)/gtime.h \
+		$(GLOC_SRC)/gloc_core.c $(GLOC_SRC)/gloc.h \
+		$(GTILES_SRC)/gtiles_core.c $(GTILES_SRC)/gtiles.h \
+		$(GPACK_SRC)/gpack_core.c $(GPACK_SRC)/gpack.h \
+		$(GJOB_SRC)/gjob_core.c $(GJOB_SRC)/gjob.h \
+		$(GASSETS_SRC)/gassets_core.c $(GASSETS_SRC)/gassets.h \
+		$(GASSETS_SRC)/gassets_gpk.c $(GASSETS_SRC)/gassets_gpk.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -I../gtime/src -I../gloc/src -I../gtiles/src -I../gpack/src \
+		-I../gjob/src -I../gassets/src $< src/gworld_core.c ../gtime/src/gtime_core.c \
+		../gloc/src/gloc_core.c ../gtiles/src/gtiles_core.c ../gpack/src/gpack_core.c \
+		../gjob/src/gjob_core.c ../gassets/src/gassets_core.c ../gassets/src/gassets_gpk.c \
+		-o $@ $(LDLIBS)
+
+asan_bridge:
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtime/src -I../gloc/src \
+		-I../gtiles/src -I../gpack/src -I../gjob/src -I../gassets/src \
+		tests/test_bridge_bravo.c src/gworld_core.c ../gtime/src/gtime_core.c \
+		../gloc/src/gloc_core.c ../gtiles/src/gtiles_core.c ../gpack/src/gpack_core.c \
+		../gjob/src/gjob_core.c ../gassets/src/gassets_core.c ../gassets/src/gassets_gpk.c \
+		-o $(BUILD)/tbb_asan -lm
+	$(BUILD)/tbb_asan
+
+golden_bridge: $(BUILD)/test_bridge_bravo
+	$(BUILD)/test_bridge_bravo --volcar > $(BUILD)/captura_bridge.txt
+	diff tests/golden/captura_bridge_v1.txt $(BUILD)/captura_bridge.txt && echo "GOLDEN: captura = captura_bridge_v1 (byte a byte)"
