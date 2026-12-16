@@ -135,3 +135,5 @@ checks (los números por etapa de abajo son instantáneas históricas).
 - Verificación cruzada de compilación: salida byte a byte idéntica y
   18997/0 con -O0 y con -O2 (sin UB sensible a optimización; solo cambia
   la línea de coste del reloj real).
+- Soak ASan+UBSan: DM a 40 bajas con 8 bots HARD, 900 s simulados
+  (241.7 s reales de partida, termina) — sin leaks ni errores.
