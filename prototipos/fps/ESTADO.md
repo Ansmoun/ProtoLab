@@ -845,3 +845,12 @@ delante del jugador); ráfagas cortas no humean.
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 gatillo soltado en f70 → humo exactamente ese frame con rafaga=38.
+
+## 2026-12-16 — B-F62 v0.1.0 (munición baja parpadea)
+
+**Qué:** con el cargador al 20% o menos, el contador "m | r" del HUD
+parpadea en rojo a 2 Hz (fase de GetTime); armas sin cargador no aplican.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+con 5 balas inyectadas, rojo=1 en f16/f24 y rojo=0 en f32 (fase).

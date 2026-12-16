@@ -1145,8 +1145,15 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     if (wdef->melee) {
         hud_text(d_nombre(j), ww - 150, wh - 52, 30, hud);
     } else {
+        /* B-F62: munición baja parpadea en rojo */
+        Color ca = hud;
+        const FpsWeaponDef *wdm = fps_weapon_def(j->combat.actual);
+        if (wdm->cargador > 0
+            && w->municion <= wdm->cargador / 5
+            && fmodf(GetTime() * 4.0f, 1.0f) < 0.5f)
+            ca = (Color){ 230, 60, 50, 255 };
         hud_text(TextFormat("%d | %d", w->municion, w->reserva),
-                 ww - 180, wh - 52, 34, hud);
+                 ww - 180, wh - 52, 34, ca);
         hud_text(TextFormat("%s%s", wdef->nombre,
                  w->recargando > 0.0f ? " (RECARGA)" : ""),
                  ww - 180, wh - 84, 16, hud);
