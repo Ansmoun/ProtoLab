@@ -64,12 +64,27 @@ demo: build $(RLT_OBJ) build/demo
 $(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h | build
 	$(CC) $(CFLAGS) -c ../telemetry/src/rlt_core.c -I$(RLT_INC) -o $@
 
+# libs X11/GL: del arbol x11root del laboratorio si existe, si no del sistema
+ifeq ($(strip $(X11ROOT)),)
+RL_LIBS ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread
+else ifeq ($(wildcard $(X11ROOT)/usr/lib/x86_64-linux-gnu),)
+RL_LIBS ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread
+else
+RL_LIBS ?= -L$(X11ROOT)/usr/lib/x86_64-linux-gnu \
+           -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
+           -lxcb -lXau -lXdmcp -lm -ldl -lpthread
+endif
+
 build/demo: src/rlc_core.c src/rlc.h src/rlc_raylib.h demo/demo.c $(RLT_OBJ)
 	$(CC) $(CFLAGS) demo/demo.c src/rlc_core.c $(RLT_OBJ) \
 	  -Isrc -I$(RLT_INC) -I$(RAYLIB_HOME)/src \
-	  -L$(RAYLIB_HOME)/src -L$(X11ROOT)/usr/lib/x86_64-linux-gnu \
-	  -lraylib -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
-	  -lxcb -lXau -lXdmcp -lm -ldl -lpthread -o $@
+	  -L$(RAYLIB_HOME)/src -lraylib $(RL_LIBS) -o $@
+
+# demo visual autónoma con oráculo de píxeles (protocolo de madurez)
+glshot: build/demo
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
+		./build/demo --shot glshot.png --frames 240
+	python3 tests/pixel_oracle.py glshot.png
 
 # --- r4: orbita + entorno (v0.3.0) ---
 test-env: build build/test_env

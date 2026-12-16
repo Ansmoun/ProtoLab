@@ -165,3 +165,23 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
   - ACUSE (ALFA) - 2026-12-16 - unidad R4 cerrada con oráculo verde; el
     criterio del manifiesto "cámara orbital + entorno" está servido por el
     núcleo y la capa (el backend de shaders sigue siendo deuda declarada).
+
+## 2026-12-17 — Demo visual autónoma + oráculo de píxeles (BRAVO)
+
+- Protocolo de madurez (commit 410eb70): demo visual que corre sola en el
+  sandbox + captura verificada por oráculo de píxeles. Hecho para camera.
+- `make glshot`: compila `build/demo` y lo corre headless
+  (`LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24"`,
+  240 frames) con `--shot glshot.png`; luego
+  `tests/pixel_oracle.py glshot.png` (stdlib pura: PNG decoder con
+  zlib+struct). Resultado: **PIXEL_ORACLE_OK — 960x540, negro 0.0000**,
+  fondo cielo 28517 px, actor dorado 228 px, cartel de Telemetría 40 px,
+  suelo de losetas 1680 px.
+- Makefile: fallback de libs X11/GL cuando `X11ROOT` no está definido (el
+  wildcard de una variable vacía evaluaba rutas del sistema que sí existen
+  y enmascaraba el fallo); `-lraylib` antes de las X11 en el enlace.
+- Suite intacta bajo ASan+UBSan: test_core 38/38, test_cam2d 26/26,
+  test_frustum 11/11, test_env 41/41, test_bridge_route 7/7 — 0 errores.
+- Coste re-verificado: 0.00007 ms/tick con 16 tomas activas (contrato
+  <= 0.01 ms/tick), documentado en README.
+- Estado: **CANDIDATO a MADURO** (a la espera de validación del COORD).
