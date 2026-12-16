@@ -56,7 +56,7 @@ módulo vuelve a la cola. Exige TODOS:
 | postfx (incluye fix pantalla negra HD 2000) | BRAVO | EN CURSO (última etapa: make glshot + pixel_oracle.py listos; faltan captura --shot y ultima_corrida.log COMMITEADOS) | fix pantalla negra verificado en GL 3.3 real; oráculo 31+26, ASAN limpio |
 | ganim + gassets (visor del soldado aligerado) | OMEGA (2026-12-17) | CANDIDATO (COORD: por validar) | visor 7/7 EXIT 0 + captura con oráculo de píxeles (76 fps software) + oráculo 175+26+52 |
 | texturas | BETA (2026-12-16) | EN CURSO | - |
-| gmat | BRAVO (2026-12-17) | EN CURSO | - |
+| gmat | BRAVO | CANDIDATO 2026-12-17 | demo visual autónoma (oráculo de píxeles 4/4 + trampa anti-inverso), bench radix 4096 ≈115 µs, oráculo 28+25+17 |
 | audio | (libre) | PENDIENTE | - |
 | gui | (libre) | PENDIENTE | - |
 | ginput | (libre) | PENDIENTE | - |
