@@ -93,3 +93,17 @@ materiales con blend=true suben a clase ALPHA (class_of), y el empate de
 keys se resuelve estable (mismo input en un segundo sistema → cola
 idéntica índice a índice). Determinista ×2 (diff vacío), ASan+UBSan
 limpio, oráculo 28/28 intacto.
+### Unidad v0.2.1 — demo de aceptación R2 (jornada 4, ALFA)
+
+- `demo/demo_gmat_r2.c`: criterio literal del MANIFIESTO (R2): 3 materiales
+  (muro opaco / cristal alfa / fuego aditivo) en 1 frame SIN sorting manual:
+  el host envía 6 ítems en orden revuelto y el radix los deja opacos
+  cerca→lejos (SEQ) y transparentes lejos→cerca (DEPTH), con la pasada
+  next_pass del cristal (brillo) dibujada INMEDIATAMENTE tras su base.
+- Oráculo de la demo: 17/0 — orden por clase y profundidad, draws=8
+  (6 ítems + 2 chain_draws), 0 ooms, frame ×2 idéntico byte a byte (memcmp
+  de cola+stats) + FNV-1a del orden = 94243574.
+- ASan/UBSan limpio (target `r2-asan` vía `asan`), 0 warnings; suite v1 28/0
+  y nextpass 25/0 intactas.
+- Base: gmat v0.2.0 de BRAVO (c59fe18, vibe/m2-5-a2-remap); rama de ALFA
+  vibe/m3-2-gmat-r2-6cfb1a, mergeable por COORD.

@@ -8,7 +8,7 @@ CFLAGS   ?= -O2 -std=c99 -Wall -Wextra
 
 BUILD = build
 
-all: $(BUILD)/test_gmat $(BUILD)/test_gmat_nextpass $(BUILD)/demo_gmat $(BUILD)/r2_sonda
+all: $(BUILD)/test_gmat $(BUILD)/test_gmat_nextpass $(BUILD)/demo_gmat $(BUILD)/r2_sonda $(BUILD)/demo_gmat_r2
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -31,6 +31,13 @@ r2: $(BUILD)/r2_sonda
 
 test: $(BUILD)/test_gmat
 
+$(BUILD)/demo_gmat_r2: demo/demo_gmat_r2.c src/gmat_core.c src/gmat.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gmat_core.c -o $@
+
+r2demo: $(BUILD)/demo_gmat_r2
+	$(BUILD)/demo_gmat_r2
+
+
 test: $(BUILD)/test_gmat $(BUILD)/test_gmat_nextpass
 	$(BUILD)/test_gmat
 	$(BUILD)/test_gmat_nextpass
@@ -45,6 +52,9 @@ asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gmat_nextpass.c src/gmat_core.c -o $(BUILD)/test_np_asan
 	$(BUILD)/test_np_asan
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+		demo/demo_gmat_r2.c src/gmat_core.c -o $(BUILD)/demo_r2_asan
+	$(BUILD)/demo_r2_asan
 
 clean:
 	rm -rf $(BUILD)
