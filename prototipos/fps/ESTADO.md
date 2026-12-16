@@ -524,3 +524,13 @@ afecta al hitscan). Comparte disparador con el kick del viewmodel (B-F24).
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 f31 pitch=0.0000 → f32 pitch=0.0250 (kick=0.833) → f34 decayendo (0.0090).
+
+## 2026-12-16 — B-F31 v0.1.0 (HUD de granadas restantes)
+
+**Qué:** contador "G n" (reserva de granadas) sobre el nombre del arma,
+abajo-derecha, mismo estilo HUD (16 px).
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit): la
+reserva leída por el HUD pasa de 3 a 2 tras el lanzamiento automático del
+modo shot (f6).

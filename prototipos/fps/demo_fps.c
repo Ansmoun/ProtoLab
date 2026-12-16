@@ -800,6 +800,8 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
                  ww - 180, wh - 84, 16, hud);
     }
 
+    /* B-F31: granadas restantes junto a la municion */
+    hud_text(TextFormat("G %d", j->granaderas.reserva), ww - 180, wh - 112, 16, hud);
     /* marcador arriba-derecha (kills) */
     hud_text(TextFormat("KILLS %d", j->stats.kills), ww - 130, 14, 20, hud);
     /* ronda (B-F22): cronometro arriba-centro y banner de estado */
