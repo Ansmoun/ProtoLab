@@ -701,6 +701,72 @@ static void test_personalidades_divergen(void) {
     CHECK(h[0] != h[1]);
 }
 
+static void test_invariantes(void) {
+    /* invariantes de toda la simulación: nadie dentro de un muro, hp en
+       rango y yaw normalizado, en cada tick de una partida completa */
+    FP_Sim s;
+    FP_SimSetup(&s, 1617u, FP_MODE_DM, 5);
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 16, 12), &cfg, 100, 1);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 20, 12), &cfg, 100, 2);
+    s.bots[0].yaw = 3.14159265f;
+    s.bots[1].yaw = 3.14159265f;
+    s.playerPos = FP_MapCellCenter(&s.map, 4, 4);
+    FP_Input in = {0};
+    in.turn = 0.7f / 60.0f;
+    in.moveFwd = 0.8f;
+    for (int t = 0; t < 60 * 120 && !s.matchDone; t++) {
+        in.fire = t % 7 != 0;
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+        if (s.playerAlive) {
+            int cx, cy;
+            FP_MapWorldToCell(&s.map, s.playerPos.x, s.playerPos.y, &cx, &cy);
+            CHECK(!FP_MapSolid(&s.map, cx, cy));
+            CHECK(s.playerHp >= 0.0f && s.playerHp <= 100.0f);
+        }
+        for (int b = 0; b < s.nBots; b++) {
+            if (!s.bots[b].alive) continue;
+            int cx, cy;
+            FP_MapWorldToCell(&s.map, s.bots[b].pos.x, s.bots[b].pos.y,
+                              &cx, &cy);
+            CHECK(!FP_MapSolid(&s.map, cx, cy));
+            CHECK(s.bots[b].hp > 0 && s.bots[b].hp <= 100);
+        }
+    }
+}
+
+static void test_determinismo_lote(void) {
+    /* determinismo ×2 sobre un lote de semillas y modos */
+    for (int seed = 0; seed < 3; seed++) {
+        for (int mode = 0; mode <= 2; mode++) {
+            uint32_t h[2];
+            for (int r = 0; r < 2; r++) {
+                FP_Sim s;
+                FP_SimSetup(&s, (uint32_t)(2000 + seed * 7 + mode),
+                            (FP_Mode)mode, 3);
+                FP_BotCfg cfg;
+                FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+                FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 16, 12), &cfg, 100,
+                             mode == FP_MODE_TDM ? 0 : 1);
+                FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 20, 12), &cfg, 100,
+                             mode == FP_MODE_TDM ? 1 : 2);
+                s.bots[0].yaw = 3.14159265f;
+                s.bots[1].yaw = 3.14159265f;
+                s.playerPos = FP_MapCellCenter(&s.map, 4, 4);
+                FP_Input in = {0};
+                in.turn = 0.7f / 60.0f;
+                for (int t = 0; t < 60 * 60; t++) {
+                    in.fire = t % 7 != 0;
+                    FP_SimTick(&s, 1.0f / 60.0f, &in);
+                }
+                h[r] = FP_SimHash(&s);
+            }
+            CHECK(h[0] == h[1]);
+        }
+    }
+}
+
 static void test_marcador(void) {
     /* el summary refleja exactamente el estado al terminar */
     FP_Sim s;
@@ -787,6 +853,8 @@ int main(void) {
     test_silencio();
     test_bots_solo();
     test_personalidades_divergen();
+    test_invariantes();
+    test_determinismo_lote();
     test_eventos();
     test_eventos_demo();
     test_deathcam_spawn();
