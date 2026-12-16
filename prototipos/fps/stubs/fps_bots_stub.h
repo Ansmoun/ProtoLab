@@ -26,6 +26,9 @@ float fps_bots_update(FpsRango *r, const FpsMap *map, const FpsPlayer *p,
 /* B-F20: el bot herido persigue al jugador sin linea de vista durante 5 s */
 void fps_bots_alerta(const FpsRango *r, int blanco_id);
 
+/* B-F26: true si el target id (bot) esta alertado (persigue al jugador) */
+bool fps_bots_alertado(const FpsRango *r, int blanco_id);
+
 int  fps_bots_count(void);
 void fps_bots_reset(void);
 

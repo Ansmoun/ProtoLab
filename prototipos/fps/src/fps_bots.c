@@ -68,6 +68,13 @@ void fps_bots_alerta(const FpsRango *r, int blanco_id) {
     if (r->targets[blanco_id].vivo) g_ai[b].alerta = 5.0f;
 }
 
+bool fps_bots_alertado(const FpsRango *r, int blanco_id) {
+    if (blanco_id < r->n_estaticos || blanco_id >= r->count) return false;
+    int b = blanco_id - r->n_estaticos;
+    if (b < 0 || b >= g_n_bots) return false;
+    return g_ai[b].alerta > 0.0f;
+}
+
 void fps_bots_reset(void) { g_n_bots = 0; }
 
 static bool aabb_libre(const FpsMap *map, float x, float z) {

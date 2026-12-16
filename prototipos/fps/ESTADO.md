@@ -468,3 +468,15 @@ en t=12ms y t=55ms, 110 ms) que suena cuando `combat.actual` cambia; patrón
 
 **Oráculo:** 84 checks VERDE (capa demo, núcleo intacto) + golden intacto +
 ASan/UBSan limpio + 0 warnings.
+
+## 2026-12-16 — B-F26 v0.1.0 (blip del radar parpadea si el bot está alertado)
+
+**Qué:** nuevo accesor `fps_bots_alertado(r, id)` en el stub de bots (mapea
+target→BotAI como `fps_bots_alerta`); el blip rojo de un bot alertado
+desaparece en los buckets pares de frames ((g_frame/10)%2==0) → parpadeo
+estilo CS que avisa de persecución activa.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por captura con alerta inyectada por DBG temporal
+(quitado antes del commit): f45 oculto = 0 px rojos en el radar, f52
+visible = 32 px (un blip de radio 3).

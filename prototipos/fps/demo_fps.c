@@ -776,6 +776,10 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
             Color blip = i < j->rango.n_estaticos
                              ? (Color){ 80, 200, 90, 255 }
                              : (Color){ 230, 60, 50, 255 };
+            if (i >= j->rango.n_estaticos
+                && fps_bots_alertado(&j->rango, i)
+                && (g_frame / 10) % 2 == 0)
+                continue;
             DrawCircle(rcx + (int)(mx * escala), rcy_draw - (int)(my * escala),
                        3.0f, blip);
         }
