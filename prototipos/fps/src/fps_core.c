@@ -106,11 +106,13 @@ float fps_player_update(FpsPlayer *p, const FpsMap *map, const FpsInput *in,
         if (fabsf(p->vz) < 0.01f) p->vz = 0.0f;
     }
 
-    /* clamp a la velocidad máxima (mantiene determinismo simple) */
+    /* clamp a la velocidad máxima (mantiene determinismo simple);
+     * B-F42: vel_mult del input escala ese máximo (peso del arma) */
+    float vmax = max_speed * (in->vel_mult > 0.0f ? in->vel_mult : 1.0f);
     float sp = sqrtf(p->vx * p->vx + p->vz * p->vz);
-    if (sp > max_speed) {
-        p->vx = p->vx * max_speed / sp;
-        p->vz = p->vz * max_speed / sp;
+    if (sp > vmax) {
+        p->vx = p->vx * vmax / sp;
+        p->vz = p->vz * vmax / sp;
     }
 
     /* salto */

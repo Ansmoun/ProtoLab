@@ -437,6 +437,16 @@ static void fps_update(GMotor *m, double dt, void *ud) {
             && j->input.fire)
             j->input.reload = true;
     }
+    /* B-F42: el peso del arma modula la velocidad (estilo CS) */
+    {
+        float mult = 1.0f;
+        if (fps_weapon_def(j->combat.actual)->melee) mult = 1.1f;
+        else if (j->combat.actual == FPS_W_LMG) mult = 0.85f;
+        else if (j->combat.actual == FPS_W_SNIPER) mult = 0.92f;
+        j->input.move_x *= mult;
+        j->input.move_z *= mult;
+        j->input.vel_mult = mult;
+    }
     fps_player_update(&j->player, &j->map, &j->input, &j->stats, (float)dt);
     FpsHitEvent ev = fps_combat_update(&j->combat, &j->player, &j->map,
                                        &j->rango, &j->stats, &j->input, (float)dt);

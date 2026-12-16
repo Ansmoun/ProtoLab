@@ -86,6 +86,7 @@ typedef struct FpsInput {
     int   quiero_arma;     /* FpsWeaponId cuando cambiar_arma */
     /* B-F6: granada */
     bool  granada;         /* pedir lanzamiento (edge) */
+    float vel_mult;        /* B-F42: multiplicador de velocidad máx (0=1.0) */
     /* B-F8: lean/bordeo */
     int   lean;            /* -1 izquierda, 0 nada, 1 derecha (mantenido) */
 } FpsInput;

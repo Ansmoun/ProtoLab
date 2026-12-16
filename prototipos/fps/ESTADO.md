@@ -637,3 +637,15 @@ píxeles grises neutrales en escena; f60 (pre-explosión) = 0.
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings (disparador compartido con la viñeta, verificado por captura en
 B-F28).
+
+## 2026-12-16 — B-F42 v0.1.0 (peso del arma en la velocidad)
+
+**Qué:** `FpsInput` gana `vel_mult` (0 = 1.0); el clamp de velocidad máxima
+del núcleo lo escala. El demo fija 1.1 cuchillo, 0.85 LMG, 0.92 sniper,
+1.0 resto. El multiplicador sobre `move_*` no bastaba: el clamp del núcleo
+saturaba la velocidad y lo anulaba.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+desplazamiento f15→f25 con FPS_MOVE: rifle Δz=0.727, LMG Δz=0.618
+(≈ 0.85 ×, exacto al multiplicador).
