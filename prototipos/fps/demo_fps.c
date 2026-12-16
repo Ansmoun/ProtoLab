@@ -1574,8 +1574,10 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
                  ww / 2 - 230, wh - 150, 14, ch2);
         hud_text("CLIC disparar  CLIC DER apuntar  R recargar  G granada",
                  ww / 2 - 230, wh - 130, 14, ch2);
-        hud_text("P pausa  TAB marcador  ESPACIO reiniciar ronda",
+        hud_text("P pausa  TAB marcador  ESPACIO reiniciar  M silencio",
                  ww / 2 - 230, wh - 110, 14, ch2);
+        hud_text("ALT sigiloso  CTRL/C agacharse  SHIFT correr  1-6 armas",
+                 ww / 2 - 230, wh - 90, 14, ch2);
     }
 
     /* debug mínimo (B-F1) */

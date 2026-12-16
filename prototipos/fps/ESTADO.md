@@ -1231,3 +1231,14 @@ gris claro (0xbbbfc2) aparecen en la esquina superior izquierda solo
 en la captura silenciada (f310, ayuda de controles ya expirada).
 Nota: el HUD 2D dibuja en Y directa de imagen (sin flip), a diferencia
 del resto de quads 2D.
+
+## 2026-12-16 — B-F98 v0.1.0 (ayuda de controles al día)
+
+**Qué:** la ayuda de los primeros 5 s ahora lista M (silencio) y una
+tercera línea con ALT sigiloso, CTRL/C agacharse, SHIFT correr y
+1-6 armas — cubre todos los controles actuales.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por captura: la tercera línea pasa
+de 0 a 1095 píxeles claros; la segunda crece 984 → 1033 (texto con
+"M silencio" añadido).
