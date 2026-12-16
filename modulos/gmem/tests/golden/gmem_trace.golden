@@ -1,0 +1,24 @@
+init 0
+off1 0
+off2 16
+grande 0 ooms=1
+off3 64 used=69 peak=69
+reset used=0 peak=69
+off4 0
+pinit 0
+blk 0 off 0
+blk 1 off 16
+blk 2 off 32
+blk 3 off 48
+blk 4 off 64
+blk 5 off 80
+blk 6 off 96
+blk 7 off 112
+blk 8 OOM
+blk 9 OOM
+blk 10 OOM
+blk 11 OOM
+servidos 8 used=128
+frees 2 used=96
+ajeno 0
+reoff 0 32 peak=128

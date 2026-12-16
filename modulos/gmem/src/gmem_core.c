@@ -1,0 +1,108 @@
+/* gmem — núcleo C99. Ver gmem.h y docs/MOTOR.md. */
+#include "gmem.h"
+
+#include <string.h>
+
+#define GMEM_MAX_ALIGN 64 /* cacheline de la era */
+
+static bool align_ok(size_t align) {
+    return align > 0 && align <= GMEM_MAX_ALIGN &&
+           (align & (align - 1)) == 0;
+}
+
+static size_t round_up(size_t v, size_t align) {
+    return (v + align - 1) & ~(align - 1);
+}
+
+/* ---------------- arena de frame --------------------------------------- */
+
+GMemResult GMEM_ArenaInit(GMemArena* a, void* buf, size_t cap) {
+    if (!a || !buf || cap == 0) return GMEM_ERR_ARG;
+    a->base = (unsigned char*)buf;
+    a->cap = cap;
+    a->off = 0;
+    memset(&a->stats, 0, sizeof a->stats);
+    return GMEM_OK;
+}
+
+void* GMEM_ArenaAlloc(GMemArena* a, size_t size, size_t align) {
+    if (!a || size == 0 || !align_ok(align)) return NULL;
+
+    size_t aligned = round_up(a->off, (size_t)align);
+    if (aligned > a->cap || size > a->cap - aligned) {
+        a->stats.ooms++; /* presupuesto visible, no silencioso */
+        return NULL;
+    }
+    void* ptr = a->base + aligned;
+    a->off = aligned + size;
+    a->stats.allocs++;
+    a->stats.bytes_used = a->off;
+    if (a->off > a->stats.peak) a->stats.peak = a->off; /* highwater */
+    return ptr;
+}
+
+void GMEM_ArenaReset(GMemArena* a) {
+    if (!a) return;
+    a->off = 0;
+    a->stats.bytes_used = 0; /* el highwater (peak) se conserva */
+}
+
+/* ---------------- pool de bloques --------------------------------------- */
+
+GMemResult GMEM_PoolInit(GMemPool* p, void* buf, size_t cap,
+                         size_t block_size, size_t align) {
+    if (!p || !buf || cap == 0 || block_size == 0) return GMEM_ERR_ARG;
+    if (!align_ok(align)) return GMEM_ERR_ALIGN;
+
+    /* el bloque efectivo debe alojar el enlace de la freelist */
+    size_t link = sizeof(void*);
+    size_t block = round_up(block_size > link ? block_size : link, align);
+    if (block > cap) return GMEM_ERR_ARG;
+
+    p->base = (unsigned char*)buf;
+    p->cap = cap;
+    p->block = block;
+    memset(&p->stats, 0, sizeof p->stats);
+
+    /* freelist inicial: los bloques encadenados en sitio */
+    size_t n = cap / block;
+    p->free_head = NULL;
+    for (size_t i = n; i > 0; i--) {
+        void* blk = p->base + (i - 1) * block;
+        void* next = p->free_head;
+        memcpy(blk, &next, sizeof next);
+        p->free_head = blk;
+    }
+    return GMEM_OK;
+}
+
+void* GMEM_PoolAlloc(GMemPool* p) {
+    if (!p || !p->free_head) {
+        if (p) p->stats.ooms++;
+        return NULL;
+    }
+    void* blk = p->free_head;
+    void* next;
+    memcpy(&next, blk, sizeof next);
+    p->free_head = next;
+    p->stats.allocs++;
+    p->stats.bytes_used += p->block;
+    if (p->stats.bytes_used > p->stats.peak) {
+        p->stats.peak = p->stats.bytes_used; /* máximo simultáneo */
+    }
+    return blk;
+}
+
+bool GMEM_PoolFree(GMemPool* p, void* ptr) {
+    if (!p || !ptr) return false;
+    unsigned char* b = (unsigned char*)ptr;
+    if (b < p->base || b > p->base + p->cap - p->block ||
+        ((b - p->base) % p->block) != 0) {
+        return false; /* ajeno o mal alineado: rechazo honesto */
+    }
+    memcpy(ptr, &p->free_head, sizeof(void*));
+    p->free_head = ptr;
+    p->stats.frees++;
+    p->stats.bytes_used -= p->block;
+    return true;
+}
