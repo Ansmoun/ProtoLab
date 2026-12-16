@@ -69,6 +69,17 @@ compresión de snapshot (módulo 9 la da por API si existe).
   replay exacto en un peer nuevo SIN red, mismo hash de estado.
   Dependencia declarada: gsave. Nada de gsave se copia.
 - Los motores del ecosistema solo necesitan `GNET_Send*/Receive*` por peer.
+- **Snapshot delta (A4, v0.2.0)**: capa de estado autoritativo sobre los
+  mismos datagramas — Quake/Unreal en miniatura. Host publica i32 por id;
+  emite FULL cada `fullEvery` ticks y DELTA (ids cambiados contra el último
+  emitido) entre medias; tick sin cambios = 0 bytes. Los snapshots viajan
+  por tipos de paquete propios (`PK_SNAP`/`PK_SNAPREQ`, último-gana cada
+  sentido): no roban canal al usuario y heredan CRC/latencia/pérdidas del
+  loopback. El cliente aplica DELTA solo si su base coincide con su estado;
+  con hueco se queda CONGELADO (nunca mezcla estados) y pide resync cada 4
+  ticks hasta el FULL de corrección. Presupuesto de datagrama validado en
+  Start (12 + 6*maxIds <= maxMsg); si los cambios no caben, el host emite
+  FULL. Sin malloc por tick tras Start.
 
 ## 6. Coste declarado (contrato, verificado en el oráculo)
 

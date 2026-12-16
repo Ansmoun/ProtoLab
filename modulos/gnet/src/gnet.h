@@ -16,14 +16,15 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define GNET_VERSION "gnet v0.1.0"
+#define GNET_VERSION "gnet v0.2.0"
 
 typedef enum GNETResult {
     GNET_OK = 0,
     GNET_ERR_ARG,     /* argumento inválido */
     GNET_ERR_FULL,    /* presupuesto agotado (pendientes, tamaño, eventos) */
     GNET_ERR_LINK,    /* enlace caído: no se puede enviar ahora */
-    GNET_ERR_STATE    /* operación no válida en el estado actual */
+    GNET_ERR_STATE,   /* operación no válida en el estado actual */
+    GNET_ERR_NOMEM    /* sin memoria para la configuración pedida */
 } GNETResult;
 
 /* ---------------- presupuestos (0 = defecto) ------------------------------ */
@@ -116,6 +117,45 @@ uint32_t GNET_LockstepSeed(const GNETPeer* p);
 uint32_t GNET_LockstepRecorded(const GNETPeer* p);
 GNETResult GNET_LockstepCmdAt(const GNETPeer* p, uint32_t i, uint8_t* player,
                               void* buf, uint32_t cap, uint32_t* len);
+
+/* ---------------- snapshot: estado autoritativo (A4) ----------------------- */
+
+/* El HOST publica estado (i32 por id, índices densos 0..maxIds-1) y lo emite:
+ * FULL (todos los ids) cada fullEvery ticks del host, DELTA (solo ids
+ * cambiados contra el último emitido) entre medias. Los snapshots viajan por
+ * un canal propio "último gana" (PK_SNAP): si se pierde un eslabón, el
+ * CLIENTE detecta el hueco (base != tick aplicado) y pide resync (PK_SNAPREQ,
+ * fiable no hace falta: último gana y se repite hasta el FULL) — el host
+ * responde con un FULL inmediato (corrección). Presupuestos fijos: cero
+ * malloc por tick tras Start; un FULL completo cabe en un datagrama o la
+ * configuración se rechaza (11 + 6*maxIds <= maxMsg). */
+typedef struct GNETSnapCfg {
+    uint8_t fullEvery; /* 0 = 8: FULL cada N ticks publicados del host */
+    uint16_t maxIds;   /* 0 = 64: número de ids del estado (índices densos) */
+} GNETSnapCfg;
+
+GNETResult GNET_SnapHostStart(GNETPeer* p, const GNETSnapCfg* cfg);
+GNETResult GNET_SnapClientStart(GNETPeer* p, const GNETSnapCfg* cfg);
+void GNET_SnapStop(GNETPeer* p);
+
+/* host: fija el valor del id (staging; sale con el próximo SnapHostTick) */
+GNETResult GNET_SnapHostPublish(GNETPeer* p, uint16_t id, int32_t value);
+/* host: UNA llamada por tick del dueño de la verdad — atiende resyncs
+ * (responde FULL el mismo tick) y emite FULL por cadencia o DELTA si algo
+ * cambió; sin cambios y sin cadencia no gastan bytes */
+void GNET_SnapHostTick(GNETPeer* p);
+/* cliente: UNA llamada por tick — aplica el snapshot más reciente: FULL
+ * siempre; DELTA solo si su base coincide con el tick aplicado; con hueco
+ * marca resync y espera el FULL de corrección (estado viejo intacto) */
+void GNET_SnapClientTick(GNETPeer* p);
+
+bool GNET_SnapClientReady(const GNETPeer* p); /* aplicó al menos un FULL */
+uint32_t GNET_SnapClientSeq(const GNETPeer* p); /* seq del último aplicado */
+uint32_t GNET_SnapHostSeq(const GNETPeer* p);   /* seq del último emitido */
+/* lectura del estado replicado; false si el id no cabe o aún sin FULL */
+bool GNET_SnapClientGet(const GNETPeer* p, uint16_t id, int32_t* value);
+/* host: valor publicado en el staging actual (para oráculos y depuración) */
+bool GNET_SnapHostGet(const GNETPeer* p, uint16_t id, int32_t* value);
 
 /* ---------------- diagnóstico ---------------------------------------------- */
 
