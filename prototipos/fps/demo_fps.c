@@ -606,6 +606,18 @@ static void fps_update(GMotor *m, double dt, void *ud) {
                 j->flash_ttl = 0.25f;
             }
         }
+        /* B-F69: la granada propia cerca deja su marca en el feed */
+        {
+            float dx = j->granaderas.boom[0] - j->player.x;
+            float dy = j->granaderas.boom[1] - (j->player.y + 1.6f);
+            float dz = j->granaderas.boom[2] - j->player.z;
+            if (dx * dx + dy * dy + dz * dz < 25.0f) {
+                snprintf(j->feed[j->feed_head], sizeof j->feed[0],
+                         "× TE HAS VOLADO");
+                j->feed_ttl[j->feed_head] = 2.5f;
+                j->feed_head = (j->feed_head + 1) % 4;
+            }
+        }
         /* B-F21: la explosión alerta a los bots en el doble de radio de daño */
         for (int i = j->rango.n_estaticos; i < j->rango.count; i++) {
             const FpsTarget *t = &j->rango.targets[i];

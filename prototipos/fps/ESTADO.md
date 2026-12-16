@@ -913,3 +913,12 @@ determinista por índice de efecto.
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 clinks en f80/87/94/101/108, uno por casquillo.
+
+## 2026-12-16 — B-F69 v0.1.0 (feed de granada propia)
+
+**Qué:** si la explosión cae a menos de 5 m del jugador, el kill feed
+muestra "× TE HAS VOLADO" 2.5 s — la granada propia también deja marca.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+con boom reubicado sobre el jugador, feed en f114 ('× TE HAS VOLADO').
