@@ -377,3 +377,17 @@ da valor táctico al agachado ya existente del movimiento.
 **Oráculo:** 81 checks VERDE (1 nuevo: agachado en suelo cierra el cono
 respecto al parado, dentro del factor 0.6) + golden espejo intacto +
 ASan/UBSan limpio + 0 warnings.
+
+## 2026-12-16 — B-F18 v0.1.0 (pisadas procedurales)
+
+**Qué:** cuarto sonido sintetizado (tipo 3 en `snd_wave`: ruido promediado
+en ventana de 9 muestras con decaimiento exp(−55t), 60 ms) y pisadas
+ligadas al head-bob: cada cruce de fase π del bob con bob_amp > 0.2 y el
+jugador en el suelo dispara un paso, con volumen por estado (agachado
+0.25, andar 0.5, sprint 0.9). Como B-F10: sin dispositivo de audio degrada
+en silencio y el modo captura no toca audio. Se inicializan explícitamente
+los campos del kill feed en el load.
+
+**Oráculo:** 81 checks VERDE (capa demo) + golden intacto + ASan/UBSan
+limpio + 0 warnings. Smoke: captura FPS_SHOT OK y demo normal 8 s sin
+crash sin dispositivo de audio.

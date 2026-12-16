@@ -42,7 +42,7 @@ static Model g_model_rifle;
 static Model g_ak_w;          /* mallas de trabajo: vértices en espacio-mundo */
 static bool  g_model_ok = false;
 static bool  g_audio_ok = false;
-static Sound g_snd_disparo, g_snd_recarga, g_snd_explosion;
+static Sound g_snd_disparo, g_snd_recarga, g_snd_explosion, g_snd_paso;
 
 typedef struct {
     FpsMap   map;
@@ -60,6 +60,7 @@ typedef struct {
     bool      hitkill;             /* el golpe mato */
     float     dmg_dir;             /* angulo relativo del ultimo dano (B-F12) */
     float     dmg_ttl;             /* ttl del indicador de dano */
+    float     bob_prev;            /* pisada: cruce de fase del bob (B-F18) */
     char      feed[4][28];         /* kill feed (B-F15) */
     float     feed_ttl[4];
     int       feed_head;
@@ -159,6 +160,10 @@ static Wave snd_wave(int ms, int tipo) {
             float e1 = expf(-fmaxf(t - 0.030f, 0.0f) * 90.0f) * (t >= 0.030f ? 1.0f : 0.0f);
             float e2 = expf(-fmaxf(t - 0.100f, 0.0f) * 90.0f) * (t >= 0.100f ? 1.0f : 0.0f);
             out = (e1 + e2) * v * 0.4f;
+        } else if (tipo == 3) {   /* paso: golpecito grave corto */
+            float g = 0.0f;
+            for (int k = (i > 8 ? -8 : -i); k <= 0; k++) g += (float)ruido[i + k];
+            out = (g / 9.0f) * expf(-t * 55.0f) * 1.6f;
         } else {                  /* explosion: retumbo largo y grave */
             float g = 0.0f;
             int w = 48;
@@ -185,10 +190,12 @@ static void snd_init(void) {
     InitAudioDevice();
     if (!IsAudioDeviceReady()) return;
     Wave wd = snd_wave(120, 0), wr = snd_wave(180, 1), we = snd_wave(600, 2);
+    Wave wp = snd_wave(60, 3);
     g_snd_disparo = LoadSoundFromWave(wd);
     g_snd_recarga = LoadSoundFromWave(wr);
     g_snd_explosion = LoadSoundFromWave(we);
-    UnloadWave(wd); UnloadWave(wr); UnloadWave(we);
+    g_snd_paso = LoadSoundFromWave(wp);
+    UnloadWave(wd); UnloadWave(wr); UnloadWave(we); UnloadWave(wp);
     g_audio_ok = true;
 }
 
@@ -211,6 +218,11 @@ static void fps_load(GMotor *m, void *ud) {
     g_j.flash = 0.0f;
     g_j.hitmark = 0.0f; g_j.hitkill = false;
     g_j.dmg_dir = 0.0f; g_j.dmg_ttl = 0.0f;
+    g_j.bob_prev = 0.0f;
+    memset(g_j.feed, 0, sizeof g_j.feed);
+    memset(g_j.feed_ttl, 0, sizeof g_j.feed_ttl);
+    g_j.feed_head = 0;
+    memset(g_j.vivo_prev, 0, sizeof g_j.vivo_prev);
     enlazar_input(&g_j);
     snd_init();
 
@@ -407,6 +419,18 @@ static void fps_update(GMotor *m, double dt, void *ud) {
                     ev.blanco);
         j->ultimo_hit = ev;
         j->flash = 0.05f;
+    }
+    /* pisadas (B-F18): cada cruce de fase PI del head-bob es un paso */
+    {
+        float fase = j->player.bob_phase;
+        if (j->bob_prev != 0.0f && fase > j->bob_prev
+            && (int)(fase / 3.14159265f) > (int)(j->bob_prev / 3.14159265f)
+            && j->player.bob_amp > 0.2f) {
+            SetSoundVolume(g_snd_paso, j->player.crouching ? 0.25f
+                                 : (j->player.sprinting ? 0.9f : 0.5f));
+            snd_play(g_snd_paso);
+        }
+        j->bob_prev = fase;
     }
     for (int i = 0; i < MAX_EFECTOS; i++) {
         if (j->efectos[i].ttl > 0.0f) j->efectos[i].ttl -= (float)dt;
@@ -752,7 +776,8 @@ int main(void) {
     if (shotFrames && frame == shotFrames) TakeScreenshot(shotPath);
 
     if (g_audio_ok) {
-        UnloadSound(g_snd_disparo); UnloadSound(g_snd_recarga);
+        UnloadSound(g_snd_paso);
+    UnloadSound(g_snd_disparo); UnloadSound(g_snd_recarga);
         UnloadSound(g_snd_explosion);
         CloseAudioDevice();
     }
