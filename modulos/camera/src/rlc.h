@@ -100,6 +100,40 @@ void RLC_Get3DExt(float pos[3], float target[3], float *fov,
 float RLC_TraumaLevel(void);
 int   RLC_ActiveShot(void);
 
+// --- v0.3.0 (R4): órbita + entorno (cielo/niebla/tonemap) --------------------
+// Todo el cálculo vive en el núcleo (determinista, sin raylib); la capa
+// raylib lo aplica. La niebla es LINEAL por distancia (la época: PS1/N64)
+// y se calcula en CPU por objeto/vértice porque el backend de shaders de
+// RLSW sigue pendiente (misma restricción que el bloom de postfx).
+typedef struct {
+    float target[3];
+    float radius;          // > 0
+    float azimuthDeg;      // 0 = +X, crece hacia +Z
+    float elevationDeg;    // -89..89 (se acota)
+    float fov;
+} RLC_Orbit;
+
+typedef struct {
+    float fogColor[4];     // RGBA 0..1
+    float fogNear, fogFar; // niebla lineal por distancia (near<far; si no, off)
+    float skyTop[4];       // cielo en el cenit
+    float skyBottom[4];    // cielo en el horizonte (y bajo el horizonte)
+    int   tonemap;         // 0 = none, 1 = reinhard, 2 = aces (aprox Narkowicz)
+    float exposure;        // 1 = neutro (se acota a > 0)
+} RLC_Env;
+
+void RLC_SetEnv(const RLC_Env *e);   // NULL = valores por defecto
+const RLC_Env *RLC_GetEnv(void);
+
+// crea o reutiliza una toma 3D con la posición orbital y la ACTIVA
+// (RLC_Go corte seco). Devuelve el id de la toma (o -1 si args mal).
+int RLC_SetOrbitShot(const char *name, const RLC_Orbit *o);
+
+float RLC_FogFactor(float dist);  // 0 = limpio .. 1 = niebla plena
+void  RLC_FogColor(const float rgba[4], float dist, float out[4]);
+void  RLC_SkyColor(const float rayDir[3], float out[4]); // rayDir no nulo
+void  RLC_ToneColor(const float rgba[4], float out[4]);  // exposure+tonemap
+
 #ifdef __cplusplus
 }
 #endif

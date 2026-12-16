@@ -1,5 +1,5 @@
 # Camara (3) — ProtoLab / ALFA
-# Uso: make test | make ghost | make demo | make clean
+# Uso: make test | make ghost | make demo | make r4 | make asan-env | make clean
 # Requisito demo: raylib (make RAYLIB=/ruta/a/raylib demo)
 
 CC      ?= cc
@@ -66,6 +66,38 @@ $(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h
 
 build/demo: src/rlc_core.c src/rlc.h src/rlc_raylib.h demo/demo.c $(RLT_OBJ)
 	$(CC) $(CFLAGS) demo/demo.c src/rlc_core.c $(RLT_OBJ) \
+	  -Isrc -I$(RLT_INC) -I$(RAYLIB_HOME)/src \
+	  -L$(RAYLIB_HOME)/src -L$(X11ROOT)/usr/lib/x86_64-linux-gnu \
+	  -lraylib -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
+	  -lxcb -lXau -lXdmcp -lm -ldl -lpthread -o $@
+
+# --- r4: orbita + entorno (v0.3.0) ---
+test-env: build build/test_env
+	@./build/test_env
+
+build/test_env: src/rlc_core.c src/rlc.h tests/test_env.c | build
+	$(CC) $(CFLAGS) tests/test_env.c src/rlc_core.c -Isrc -lm -o $@
+
+r4: build $(RLT_OBJ) build/r4
+	@echo "demo r4 construida: ./build/r4 (requiere display)"
+
+build/r4: src/rlc_core.c src/rlc.h src/rlc_raylib.h demo/demo_r4.c $(RLT_OBJ)
+	$(CC) $(CFLAGS) demo/demo_r4.c src/rlc_core.c $(RLT_OBJ) \
+	  -Isrc -I$(RLT_INC) -I$(RAYLIB_HOME)/src \
+	  -L$(RAYLIB_HOME)/src -L$(X11ROOT)/usr/lib/x86_64-linux-gnu \
+	  -lraylib -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
+	  -lxcb -lXau -lXdmcp -lm -ldl -lpthread -o $@
+
+asan-env: build
+	$(CC) -O1 -g -std=c99 -fsanitize=address tests/test_env.c src/rlc_core.c \
+	  -Isrc -lm -o build/test_env_asan
+	@./build/test_env_asan
+
+r4-asan: build $(RLT_OBJ) build/r4_asan
+	@echo "demo r4 con ASan: ./build/r4_asan (requiere display)"
+
+build/r4_asan: src/rlc_core.c src/rlc.h src/rlc_raylib.h demo/demo_r4.c $(RLT_OBJ)
+	$(CC) -O1 -g -std=c99 -fsanitize=address demo/demo_r4.c src/rlc_core.c $(RLT_OBJ) \
 	  -Isrc -I$(RLT_INC) -I$(RAYLIB_HOME)/src \
 	  -L$(RAYLIB_HOME)/src -L$(X11ROOT)/usr/lib/x86_64-linux-gnu \
 	  -lraylib -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
