@@ -98,7 +98,7 @@ int main(void)
         if (!ig) { printf("A=|%s|\nB=|%s|\n", ca, cb); return 1; }
     }
 
-    printf("FASE 5: salvar y cargar la colonia (GWLD1)\n");
+    printf("FASE 5: salvar y cargar la colonia (GWLD2, con jerarquía)\n");
     {
         static unsigned char blob[8192];
         uint32_t sz = 0;
@@ -112,7 +112,7 @@ int main(void)
         GW_Attach(z, tp, &(Pos){ 55, 66, 60 });
         GW_Destroy(y);                          /* lápida preservada */
         if (GW_Save(blob, sizeof blob, &sz) != GW_OK) { printf("DEMO_ERROR save\n"); return 1; }
-        printf("escena salvada: %u bytes (GWLD1)\n", sz);
+        printf("escena salvada: %u bytes (GWLD2)\n", sz);
         printf("handle x antes: idx=%u gen=%u vivo=%d\n",
                x & 0xFFFF, GW_Generation(x), GW_Alive(x));
         GW_Shutdown();
@@ -127,6 +127,32 @@ int main(void)
         GWEntity n = GW_Spawn();
         printf("spawn tras load: ranura %u (lápida de y preservada, gen %u)\n",
                n & 0xFFFF, GW_Generation(n));
+    }
+
+    printf("FASE 6: jerarquía — un carro, dos ruedas; la plaga tumba el carro\n");
+    {
+        GW_Shutdown();                          /* FASE 5 dejó el mundo cargado */
+        GWConfig c7 = { 0, 0 };
+        if (GW_Init(&c7) != 0) return 1;
+        int tp = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos),
+                                                .maxSlots = 64, .name = "pos" });
+        GWEntity carro = GW_Spawn(), rueda1 = GW_Spawn(), rueda2 = GW_Spawn();
+        GW_SetParent(rueda1, carro);
+        GW_SetParent(rueda2, carro);
+        printf("carro con 2 ruedas; parent de rueda2 = idx %u\n",
+               GW_Parent(rueda2) & 0xFFFF);
+        int nhijos = 0;
+        for (GWEntity q = GW_ChildFirst(carro); q; q = GW_ChildNext(carro, q))
+            nhijos++;
+        printf("hijos contados: %d (orden de índice)\n", nhijos);
+        GW_Destroy(carro);                      /* cascada: ruedas primero */
+        printf("tras tumbar el carro: carro vivo=%d rueda1=%d rueda2=%d "
+               "lápidas=%llu\n", GW_Alive(carro), GW_Alive(rueda1),
+               GW_Alive(rueda2), (unsigned long long)GW_Stats()->destroyedTotal);
+        GWEntity recio = GW_Spawn();
+        printf("spawn tras cascada: ranura %u gen %u (LIFO: última lápida = carro)\n",
+               recio & 0xFFFF, GW_Generation(recio));
+        GW_Shutdown();
     }
 
     printf("DEMO_OK\n");

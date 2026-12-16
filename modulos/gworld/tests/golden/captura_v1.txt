@@ -11,10 +11,15 @@ recién nacido reusa ranura 3 con gen 3 (padre muerto tenía gen 1)
 live=7  destroyed=2
 FASE 4: determinismo — dos mundos gemelos, memcmp
 mundos gemelos: IDÉNTICOS (memcmp)
-FASE 5: salvar y cargar la colonia (GWLD1)
-escena salvada: 868 bytes (GWLD1)
+FASE 5: salvar y cargar la colonia (GWLD2, con jerarquía)
+escena salvada: 880 bytes (GWLD2)
 handle x antes: idx=0 gen=1 vivo=1
 handle x después: vivo=1  live=2
 pos de x tras load: (11,22) hp=100
 spawn tras load: ranura 1 (lápida de y preservada, gen 3)
+FASE 6: jerarquía — un carro, dos ruedas; la plaga tumba el carro
+carro con 2 ruedas; parent de rueda2 = idx 0
+hijos contados: 2 (orden de índice)
+tras tumbar el carro: carro vivo=0 rueda1=0 rueda2=0 lápidas=3
+spawn tras cascada: ranura 0 gen 3 (LIFO: última lápida = carro)
 DEMO_OK

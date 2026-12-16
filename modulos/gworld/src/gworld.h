@@ -15,7 +15,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define GWORLD_VERSION "gworld v0.3.0"
+#define GWORLD_VERSION "gworld v0.4.0"
 
 #ifdef __cplusplus
 extern "C" {
@@ -72,6 +72,16 @@ int  GW_Has(GWEntity e, int typeId);     /* 1/0, o <0 si handle malo */
 GWEntity GW_QueryFirst(int typeId);
 GWEntity GW_QueryNext(int typeId, GWEntity prev);
 
+/* Jerarquía padre/hijo (v0.4): un padre por entidad, hijos en orden de
+ * índice (determinista). GW_SetParent con padre 0 desparenta; ciclos
+ * rechazados; GW_Destroy de un padre destruye en cascada (hijos primero,
+ * índice ascendente, lápidas contables). Los handles se validan: un
+ * padre muerto no se ve por ninguna consulta. */
+int      GW_SetParent(GWEntity e, GWEntity padre); /* OK/ARG/NOT_FOUND */
+GWEntity GW_Parent(GWEntity e);                    /* 0 = sin padre */
+GWEntity GW_ChildFirst(GWEntity padre);            /* índice ascendente */
+GWEntity GW_ChildNext(GWEntity padre, GWEntity prev);
+
 /* Query multi-tipo (v0.3): intersección de DOS tipos, mismo orden
  * determinista. typeIdB < 0 = solo A. */
 GWEntity GW_Query2First(int typeIdA, int typeIdB);
@@ -84,7 +94,8 @@ GWEntity GW_EntityAt(uint32_t index);    /* 0 si fuera de rango o muerta */
  * GW_Save vuelca TODAS las ranuras (celdas gen/flags + componentes usados
  * y sus datos). GW_Load exige un mundo RECÉN iniciado con maxEntities y
  * los tipos registrados en el MISMO orden y con los MISMOS tamaños. */
-#define GWLD1_MAGIC 0x31444C57u   /* "GWLD1" little-endian */
+#define GWLD1_MAGIC 0x31444C57u   /* "GWLD1" little-endian (v0.2, sin jerarquía) */
+#define GWLD2_MAGIC 0x32444C57u   /* "GWLD2" little-endian (v0.4: + padres) */
 int  GW_Save(void *buf, uint32_t cap, uint32_t *sizeOut);  /* OK o FULL */
 int  GW_Load(const void *buf, uint32_t size);              /* OK o ARG */
 

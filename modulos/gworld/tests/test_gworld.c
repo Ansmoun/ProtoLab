@@ -181,6 +181,7 @@ int main(void)
         (void)c;
         CHECK(GW_Save(blob, sizeof blob, &sz) == GW_OK, "save");
         GWEntity vivo_a = a, vivo_c = c, vivo_d = d;
+        (void)vivo_c;
         GW_Shutdown();
         /* mundo recién iniciado con los mismos parámetros */
         GW_Init(&cfg);
@@ -251,6 +252,77 @@ int main(void)
         int n = 0;
         for (GWEntity q = GW_Query2First(tPos, tIA); q; q = GW_Query2Next(tPos, tIA, q)) n++;
         CHECK(n == 2, "recorrido completo cuenta 2");
+        GW_Shutdown();
+    }
+
+    /* --- v0.4: jerarquía padre/hijo --- */
+    {
+        printf("-- jerarquía v0.4 --\n");
+        GWConfig wc = { 64, 4 };
+        CHECK(GW_Init(&wc) == 0, "hier: init");
+        int tPos = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos),
+                                                  .maxSlots = 64, .name = "pos" });
+        CHECK(tPos == 0, "hier: tipo pos");
+        GWEntity raiz = GW_Spawn(), h1 = GW_Spawn(), h2 = GW_Spawn(),
+                 nieto = GW_Spawn(), suelto = GW_Spawn();
+        CHECK(raiz && h1 && h2 && nieto && suelto, "hier: 5 entidades");
+        CHECK(GW_SetParent(h1, raiz) == GW_OK, "hier: h1 bajo raiz");
+        CHECK(GW_SetParent(h2, raiz) == GW_OK, "hier: h2 bajo raiz");
+        CHECK(GW_SetParent(nieto, h1) == GW_OK, "hier: nieto bajo h1");
+        CHECK(GW_Parent(nieto) == h1, "hier: parent de nieto = h1");
+        CHECK(GW_Parent(raiz) == 0, "hier: raiz sin padre");
+        /* hijos en orden de índice ascendente */
+        GWEntity c = GW_ChildFirst(raiz);
+        CHECK(c == h1, "hier: primer hijo = h1");
+        c = GW_ChildNext(raiz, c);
+        CHECK(c == h2, "hier: segundo hijo = h2");
+        c = GW_ChildNext(raiz, c);
+        CHECK(c == 0, "hier: fin de hijos");
+        int nh = 0;
+        for (GWEntity q = GW_ChildFirst(raiz); q; q = GW_ChildNext(raiz, q)) nh++;
+        CHECK(nh == 2, "hier: raiz cuenta 2 hijos");
+        /* rechazos */
+        CHECK(GW_SetParent(raiz, raiz) == GW_ERR_ARG, "hier: padre=sí misma ARG");
+        CHECK(GW_SetParent(raiz, nieto) == GW_ERR_ARG, "hier: ciclo raiz<-nieto ARG");
+        CHECK(GW_SetParent(suelto, 0x7FFF0001u) == GW_ERR_NOT_FOUND,
+              "hier: padre muerto/inexistente NOT_FOUND");
+        /* reparent determinista */
+        CHECK(GW_SetParent(h2, h1) == GW_OK, "hier: reparent h2 bajo h1");
+        CHECK(GW_Parent(h2) == h1, "hier: h2 ahora bajo h1");
+        nh = 0;
+        for (GWEntity q = GW_ChildFirst(raiz); q; q = GW_ChildNext(raiz, q)) nh++;
+        CHECK(nh == 1, "hier: raiz quedó con 1 hijo");
+        /* desparentar */
+        CHECK(GW_SetParent(suelto, 0) == GW_OK && GW_Parent(suelto) == 0,
+              "hier: desparentar con 0");
+        /* cascada: destruir h1 mata nieto y h2 (hijos primero, índice asc);
+           raiz y suelto sobreviven */
+        CHECK(GW_Destroy(h1) == GW_OK, "hier: destroy h1 (cascada)");
+        CHECK(!GW_Alive(nieto), "hier: nieto muerto por cascada");
+        CHECK(!GW_Alive(h2), "hier: h2 muerto por cascada");
+        CHECK(GW_Alive(raiz) && GW_Alive(suelto), "hier: raiz y suelto vivos");
+        CHECK(GW_Stats()->destroyedTotal == 3, "hier: 3 lápidas contables");
+        /* handle viejo del nieto no resucita */
+        CHECK(GW_Alive(nieto) == 0, "hier: handle viejo del nieto muerto");
+        /* el spawn reusa la lápida con gen nuevo */
+        GWEntity re = GW_Spawn();
+        /* lápidas apiladas en orden de cascada (h2, nieto, h1): LIFO reusa h1 */
+        CHECK((re & 0xFFFF) == (h1 & 0xFFFF) && GW_Generation(re) ==
+              GW_Generation(h1) + 2, "hier: reuso LIFO de h1 (lápida y reuso suben gen)");
+        /* serialización GWLD2 preserva padres */
+        GWEntity h3 = GW_Spawn();
+        CHECK(GW_SetParent(h3, raiz) == GW_OK, "hier: h3 bajo raiz");
+        static uint8_t blob[8192];
+        uint32_t sz = 0;
+        CHECK(GW_Save(blob, sizeof blob, &sz) == GW_OK, "hier: save GWLD2");
+        GW_Shutdown();
+        CHECK(GW_Init(&wc) == 0, "hier: re-init");
+        CHECK(GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos),
+                                             .maxSlots = 64, .name = "pos" }) == 0,
+              "hier: tipo pos tras re-init");
+        CHECK(GW_Load(blob, sz) == GW_OK, "hier: load GWLD2");
+        CHECK(GW_Parent(h3) == raiz, "hier: padres preservados por GWLD2");
+        CHECK(GW_Alive(raiz) && GW_Alive(h3) && GW_Alive(re), "hier: vivos tras load");
         GW_Shutdown();
     }
 

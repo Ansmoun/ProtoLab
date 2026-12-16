@@ -35,3 +35,18 @@
     mismo orden determinista de índice; typeIdB<0 = query simple.
     Oráculo 68/68 (+6), ASAN limpio.
 - Pendiente (v0.4): puente con gevent, iteradores con máscara de N tipos.
+
+- v0.4.0 — B19 (BRAVO, jornada 1): jerarquía padre/hijo determinista.
+  - `GW_SetParent/Parent/ChildFirst/ChildNext`: un padre por entidad,
+    hijos en orden de índice ascendente (cero memoria extra, cero malloc);
+    ciclos rechazados (subida de ancestros), padre 0 desparenta, padre
+    muerto = NOT_FOUND, `GW_Parent` devuelve 0 si el padre murió.
+  - `GW_Destroy` en cascada: hijos primero, índice ascendente, lápidas
+    contables; el reuso LIFO tras cascada toma la ÚLTIMA lápida (el padre).
+  - Serialización GWLD2 (magic 0x32444C57): añade el array de padres
+    (handle por entidad) tras las celdas; `GW_Load` sigue aceptando GWLD1
+    (padres a 0) y valida padres inválidos y ciclos en el save.
+  - Oráculo 101/101 (antes 68), ASAN+UBSAN limpio, demo fase 6 (carro y
+    ruedas) con golden regenerado (868→880 bytes en fase 5 por GWLD2).
+  - El gen sube en lápida Y en reuso: handle reusado = gen+2 sobre el
+    handle muerto (check corregido durante la unidad).

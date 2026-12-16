@@ -27,6 +27,7 @@ static uint32_t g_nTypes = 0;
 static uint32_t g_maxTypes = 0;
 static uint32_t g_nextFree = 0;      /* primer índice nunca asignado */
 static uint32_t *g_freeList = NULL;  /* pila de ranuras muertas (LIFO) */
+static uint32_t *g_parent = NULL;    /* handle del padre por índice; 0 = sin padre */
 static uint32_t  g_freeN = 0;
 static GWStats  g_stats;
 static char     g_err[96];
@@ -50,9 +51,11 @@ int GW_Init(const GWConfig *cfg)
     g_cells = (GWCell *)calloc(g_maxEntities, sizeof(GWCell));
     g_types = (GWType *)calloc(g_maxTypes, sizeof(GWType));
     g_freeList = (uint32_t *)calloc(g_maxEntities, sizeof(uint32_t));
-    if (!g_cells || !g_types || !g_freeList) {
-        free(g_cells); free(g_types); free(g_freeList);
-        g_cells = NULL; g_types = NULL; g_freeList = NULL; return -1;
+    g_parent = (uint32_t *)calloc(g_maxEntities, sizeof(uint32_t));
+    if (!g_cells || !g_types || !g_freeList || !g_parent) {
+        free(g_cells); free(g_types); free(g_freeList); free(g_parent);
+        g_cells = NULL; g_types = NULL; g_freeList = NULL; g_parent = NULL;
+        return -1;
     }
     g_nTypes = 0; g_nextFree = 0; g_freeN = 0; g_err[0] = '\0';
     memset(&g_stats, 0, sizeof g_stats);
@@ -65,8 +68,8 @@ void GW_Shutdown(void)
     if (!g_inited) return;
     for (uint32_t i = 0; i < g_nTypes; i++) { free(g_types[i].slots);
                                               free(g_types[i].used); }
-    free(g_cells); free(g_types); free(g_freeList);
-    g_cells = NULL; g_types = NULL; g_freeList = NULL;
+    free(g_cells); free(g_types); free(g_freeList); free(g_parent);
+    g_cells = NULL; g_types = NULL; g_freeList = NULL; g_parent = NULL;
     g_maxEntities = g_nTypes = g_maxTypes = g_freeN = 0;
     g_inited = false;
 }
@@ -113,6 +116,16 @@ GWEntity GW_Spawn(void)
     return mk_handle(idx, c->gen);
 }
 
+static GWEntity child_from(uint32_t padreIdx, uint32_t from)
+{
+    for (uint32_t i = from; i < g_nextFree; i++) {
+        if (!g_cells[i].flags) continue;
+        if (g_parent[i] == mk_handle(padreIdx, g_cells[padreIdx].gen))
+            return mk_handle(i, g_cells[i].gen);
+    }
+    return 0;
+}
+
 int GW_Destroy(GWEntity e)
 {
     if (!g_inited || e == 0) return GW_ERR_NOT_FOUND;
@@ -120,6 +133,15 @@ int GW_Destroy(GWEntity e)
     if (idx >= g_nextFree) return GW_ERR_NOT_FOUND;
     GWCell *c = &g_cells[idx];
     if (!c->flags || gen_of(e) != c->gen) return GW_ERR_NOT_FOUND;
+    /* cascada determinista: hijos primero, índice ascendente (cada hijo
+       destruye a SU subárbol antes de morir); luego la entidad */
+    for (;;) {
+        GWEntity ch = child_from(idx, 0);
+        if (!ch) break;
+        int rc = GW_Destroy(ch);
+        if (rc != GW_OK) return rc;
+    }
+    g_parent[idx] = 0;
     /* lápida: gen sube AHORA — el handle viejo queda huérfano;
        los componentes se consideran desmontados (used[idx] a 0) */
     for (uint32_t t = 0; t < g_nTypes; t++) g_types[t].used[idx] = 0;
@@ -129,6 +151,46 @@ int GW_Destroy(GWEntity e)
     g_stats.live--;
     g_stats.destroyedTotal++;
     return GW_OK;
+}
+
+int GW_SetParent(GWEntity e, GWEntity padre)
+{
+    if (!g_inited || e == 0) { set_err("handle malo"); return GW_ERR_NOT_FOUND; }
+    if (!GW_Alive(e)) { set_err("entidad muerta"); return GW_ERR_NOT_FOUND; }
+    uint32_t idx = idx_of(e);
+    if (padre == 0) { g_parent[idx] = 0; return GW_OK; }  /* desparentar */
+    if (!GW_Alive(padre)) { set_err("padre muerto"); return GW_ERR_NOT_FOUND; }
+    if (idx_of(padre) == idx) { set_err("padre = sí misma"); return GW_ERR_ARG; }
+    /* anti-ciclo: subir los ancestros del padre; si aparezco yo, ARG */
+    GWEntity anc = padre;
+    while (anc) {
+        if (anc == e) { set_err("ciclo de jerarquía"); return GW_ERR_ARG; }
+        uint32_t ai = idx_of(anc);
+        anc = g_parent[ai];
+        if (anc && !GW_Alive(anc)) break;
+    }
+    g_parent[idx] = padre;
+    return GW_OK;
+}
+
+GWEntity GW_Parent(GWEntity e)
+{
+    if (!g_inited || e == 0 || !GW_Alive(e)) return 0;
+    uint32_t idx = idx_of(e);
+    GWEntity p = g_parent[idx];
+    return (p && GW_Alive(p)) ? p : 0;
+}
+
+GWEntity GW_ChildFirst(GWEntity padre)
+{
+    if (!g_inited || padre == 0 || !GW_Alive(padre)) return 0;
+    return child_from(idx_of(padre), 0);
+}
+
+GWEntity GW_ChildNext(GWEntity padre, GWEntity prev)
+{
+    if (!g_inited || padre == 0 || prev == 0 || !GW_Alive(padre)) return 0;
+    return child_from(idx_of(padre), idx_of(prev) + 1);
 }
 
 int GW_Alive(GWEntity e)
@@ -262,6 +324,7 @@ static uint32_t gwld1_size(void)
 {
     uint32_t n = 16;                       /* magic + maxEntities + nTypes + nextFree */
     n += g_nextFree * 4;                   /* celdas: gen16|flags16 */
+    n += g_nextFree * 4;                   /* padres (GWLD2): handle o 0 */
     for (uint32_t t = 0; t < g_nTypes; t++) {
         n += 8;                            /* slotSize + maxSlots del tipo */
         n += g_types[t].def.maxSlots;      /* used flags */
@@ -278,13 +341,16 @@ int GW_Save(void *buf, uint32_t cap, uint32_t *sizeOut)
     if (sizeOut) *sizeOut = need;
     if (!buf || cap < need) { set_err("buffer pequeño"); return GW_ERR_FULL; }
     uint8_t *p = (uint8_t *)buf;
-    put32(p, GWLD1_MAGIC); p += 4;
+    put32(p, GWLD2_MAGIC); p += 4;
     put32(p, g_maxEntities); p += 4;
     put32(p, g_nTypes); p += 4;
     put32(p, g_nextFree); p += 4;
     for (uint32_t i = 0; i < g_nextFree; i++) {
         uint32_t cell = (uint32_t)g_cells[i].gen << 16 | g_cells[i].flags;
         put32(p, cell); p += 4;
+    }
+    for (uint32_t i = 0; i < g_nextFree; i++) {   /* padres (GWLD2) */
+        put32(p, g_parent[i]); p += 4;
     }
     for (uint32_t t = 0; t < g_nTypes; t++) {
         put32(p, g_types[t].def.slotSize); p += 4;
@@ -303,8 +369,11 @@ int GW_Load(const void *buf, uint32_t size)
 {
     if (!g_inited) { set_err("no iniciado"); return GW_ERR_ARG; }
     const uint8_t *p = (const uint8_t *)buf;
-    if (size < 16 || get32(p) != GWLD1_MAGIC) { set_err("no es GWLD1");
-                                                return GW_ERR_ARG; }
+    if (size < 16) { set_err("save truncado"); return GW_ERR_ARG; }
+    uint32_t magic = get32(p);
+    if (magic != GWLD1_MAGIC && magic != GWLD2_MAGIC) {
+        set_err("no es GWLD1/GWLD2"); return GW_ERR_ARG;
+    }
     uint32_t maxE = get32(p + 4), nT = get32(p + 8), nextF = get32(p + 12);
     if (maxE != g_maxEntities) { set_err("maxEntities distinto");
                                  return GW_ERR_ARG; }
@@ -328,6 +397,33 @@ int GW_Load(const void *buf, uint32_t size)
         if (g_cells[i].gen > g_stats.genMax) g_stats.genMax = g_cells[i].gen;
     }
     p += (size_t)nextF * 4;
+    if (magic == GWLD2_MAGIC) {
+        if (p + (size_t)nextF * 4 > end) { set_err("padres truncados");
+                                           return GW_ERR_ARG; }
+        for (uint32_t i = 0; i < nextF; i++) {
+            g_parent[i] = get32(p + (size_t)i * 4);
+            if (g_parent[i]) {
+                uint32_t pi = g_parent[i] & 0xFFFF;
+                if (pi >= nextF || !g_cells[pi].flags ||
+                    (g_parent[i] >> 16) != g_cells[pi].gen) {
+                    set_err("padre inválido en save"); return GW_ERR_ARG;
+                }
+            }
+        }
+        p += (size_t)nextF * 4;
+        /* anti-ciclo: cada entidad con padre sube con techo nextF pasos */
+        for (uint32_t i = 0; i < nextF; i++) {
+            if (!g_cells[i].flags || !g_parent[i]) continue;
+            uint32_t steps = 0, anc = i;
+            while (g_parent[anc] && steps++ <= nextF) {
+                anc = g_parent[anc] & 0xFFFF;
+                if (anc == i) { set_err("ciclo de jerarquía en save");
+                                return GW_ERR_ARG; }
+            }
+        }
+    } else {
+        for (uint32_t i = 0; i < nextF; i++) g_parent[i] = 0;
+    }
     g_nextFree = nextF;
     for (uint32_t t = 0; t < nT; t++) {
         if (p + 8 > end) { set_err("tipos truncados"); return GW_ERR_ARG; }
