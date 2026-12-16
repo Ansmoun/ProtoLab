@@ -1253,6 +1253,14 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
 
     /* B-F31: granadas restantes junto a la municion */
     hud_text(TextFormat("G %d", j->granaderas.reserva), ww - 180, wh - 112, 16, hud);
+    /* B-F73: mecha de la granada en vuelo, cuenta atrás en rojo */
+    for (int gi = 0; gi < j->granaderas.count; gi++) {
+        const FpsGranada *gr = &j->granaderas.g[gi];
+        if (!gr->activa) continue;
+        hud_text(TextFormat("%.1f", (double)gr->mecha), ww - 118, wh - 112,
+                 16, (Color){ 240, 90, 70, 255 });
+        break;
+    }
     /* B-F49: cooldown de granada como barra que se vacía */
     if (j->granaderas.cd > 0.0f) {
         float p = j->granaderas.cd / FPS_GRANADA_CD;

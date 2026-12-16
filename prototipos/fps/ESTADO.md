@@ -951,3 +951,12 @@ al perder; el borde se detecta con `jingle_hecho` (reset en ronda_reset).
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 victoria f2 (FPS_RONDA) y derrota f11 (jugador caído), una sola vez.
+
+## 2026-12-16 — B-F73 v0.1.0 (cuenta atrás de la mecha en el HUD)
+
+**Qué:** con una granada en vuelo, junto al contador "G n" aparece la
+mecha restante en rojo con un decimal; desaparece al explotar.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por captura FPS_SHOT doble: 177 px saturados
+en la zona en f20 (granada en vuelo); 0 en f130 (explotó en f114).
