@@ -58,6 +58,14 @@ Otros nodos de arma disponibles (por si se recalibra la escalera):
 | disparo | anim de fire del arma montada (o `ArmsRig|finger_gun_fire` como fallback) |
 | cuerpo a cuerpo (futuro) | `ArmsRig|knife_draw` / `ArmsRig|knife_hit_01` |
 
+## Pendientes del catálogo (para BETA)
+
+- PSX Industrial Props Vol. 1 (32 props CC0) y PS1/PSX Industrial Pack #1
+  (CC0) viven en itch.io: la descarga requiere navegador (no automatizable
+  en este sandbox). URLs en `CATALOGO-ASSETS-FPS.md` del cuartel.
+- Los mapas TDM de Logicgo Infotech son de pago: descartados (igual que
+  el COORD).
+
 ## Verificación
 
 - Los 3 GLB nuevos se validaron por cabecera (magic `glTF`, versión 2)
