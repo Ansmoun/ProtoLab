@@ -97,6 +97,7 @@ typedef struct {
     float     sangre_ttl;          /* B-F92: salpicadura en pantalla */
     float     ult_baja_t;          /* B-F96: racha de bajas */
     int       racha;
+    int       max_racha;           /* B-F113: mejor racha de la ronda */
     FpsTarget respawn_def[FPS_MAX_TARGETS];  /* B-F54: copia de la galeria */
     float     respawn_t[FPS_MAX_TARGETS];  /* B-F54: cuenta atras por blanco */
     float     muerto_t[FPS_MAX_TARGETS]; /* B-F108: tiempo desde la baja */
@@ -425,14 +426,14 @@ static void ronda_reset(void) {
     g_j.ronda_t = 0.0f; g_j.ronda_ok = false; g_j.ronda_perdida = false;
     g_j.disparos = 0; g_j.impactos = 0;
     g_j.sangre_ttl = 0.0f;
-    g_j.ult_baja_t = -10.0f; g_j.racha = 0;
+    g_j.ult_baja_t = -10.0f; g_j.racha = 0; g_j.max_racha = 0;
     memset(g_j.feed, 0, sizeof g_j.feed);
     memset(g_j.feed_ttl, 0, sizeof g_j.feed_ttl);
     g_j.feed_head = 0;
     memset(g_j.vivo_prev, 0, sizeof g_j.vivo_prev);
     g_j.disparos = 0; g_j.impactos = 0;
     g_j.sangre_ttl = 0.0f;
-    g_j.ult_baja_t = -10.0f; g_j.racha = 0;
+    g_j.ult_baja_t = -10.0f; g_j.racha = 0; g_j.max_racha = 0;
 }
 
 /* ---- callbacks de la fachada gmotor ---- */
@@ -926,6 +927,8 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         /* B-F96: racha de bajas en menos de 1 s */
         if (j->hitkill) {
             j->racha = (j->ronda_t - j->ult_baja_t < 1.0f) ? j->racha + 1 : 1;
+            if (j->racha > j->max_racha)
+                j->max_racha = j->racha;
             j->ult_baja_t = j->ronda_t;
         }
         /* B-F59: el blanco caído deja charco en el suelo */
@@ -1626,6 +1629,10 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         hud_text(TextFormat("PRECISION %d%%",
                             100 * j->impactos / (j->disparos > 0 ? j->disparos : 1)),
                  ww / 2 - 62, wh / 2 - 48, 20, hud);
+    /* B-F113: mejor racha de la ronda */
+    if (j->ronda_ok || j->ronda_perdida)
+        hud_text(TextFormat("MEJOR RACHA %d", j->max_racha),
+                 ww / 2 - 62, wh / 2 - 68, 16, hud);
     /* B-F63: pista de reinicio cuando la ronda cerró */
     if (j->ronda_ok || j->ronda_perdida)
         hud_text("ESPACIO: nueva ronda", ww / 2 - 95, wh / 2 - 44, 16,

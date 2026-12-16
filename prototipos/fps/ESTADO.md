@@ -1,5 +1,21 @@
 # ESTADO — prototipos/fps (carril BETA)
 
+## 2026-12-16 — B-F113 v0.1.0 (mejor racha en el banner de fin de ronda)
+
+**Qué:** el banner de cierre de ronda muestra "MEJOR RACHA %d" junto a
+la precisión: nuevo campo max_racha en Juego, inicializado a 0 en los
+dos resets y actualizado en la lógica de racha B-F96
+(max_racha = max(max_racha, racha) en cada baja). Racha = bajas
+encadenadas en menos de 1 s.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings + ASan/UBSan
+limpio. Verificación por captura A/B del banner (FPS_RONDA=1, f40,
+stash y rebuild): la banda bajo RONDA SUPERADA gana +81 px del tono HUD
+y el solape +299 con el cambio, PRECISION intacta (+0). El tracking de
+max_racha se verifica por inspección (2 líneas, máximo trivial): en el
+escenario determinista no hay dos bajas encadenadas < 1 s que lo
+ejerciten.
+
 ## 2026-12-16 — B-F3 + B-F4 (ADS y HUD estilo CS)
 
 **B-F3:** ADS con transición 0..1 por arma (pistola 8/s, rifle 7/s, SMG 9/s,
