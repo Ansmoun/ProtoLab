@@ -60,6 +60,10 @@ typedef struct {
     bool      hitkill;             /* el golpe mato */
     float     dmg_dir;             /* angulo relativo del ultimo dano (B-F12) */
     float     dmg_ttl;             /* ttl del indicador de dano */
+    char      feed[4][28];         /* kill feed (B-F15) */
+    float     feed_ttl[4];
+    int       feed_head;
+    bool      vivo_prev[FPS_MAX_TARGETS];
     int  acc_fwd, acc_back, acc_left, acc_right, acc_jump, acc_sprint, acc_crouch;
     bool salir;
 } Juego;
@@ -379,6 +383,22 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         }
         prev_vida_bots = j->stats.vida;
     }
+    /* kill feed (B-F15): baja = transicion vivo -> muerto de cualquier target */
+    for (int i = 0; i < j->rango.count; i++) {
+        if (j->vivo_prev[i] && !j->rango.targets[i].vivo) {
+            if (i < j->rango.n_estaticos)
+                snprintf(j->feed[j->feed_head], sizeof j->feed[0],
+                         "BLANCO %d DERRIBADO", i + 1);
+            else
+                snprintf(j->feed[j->feed_head], sizeof j->feed[0],
+                         "BOT-%d ELIMINADO", i - j->rango.n_estaticos + 1);
+            j->feed_ttl[j->feed_head] = 2.5f;
+            j->feed_head = (j->feed_head + 1) % 4;
+        }
+        j->vivo_prev[i] = j->rango.targets[i].vivo;
+    }
+    for (int i = 0; i < 4; i++)
+        if (j->feed_ttl[i] > 0.0f) j->feed_ttl[i] -= (float)dt;
     if (j->hitmark > 0.0f) j->hitmark -= (float)dt;
     if (j->dmg_ttl > 0.0f) j->dmg_ttl -= (float)dt;
     if (ev.golpe && (ev.punto[0] != 0.0f || ev.punto[1] != 0.0f ||
@@ -648,6 +668,14 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
 
     /* marcador arriba-derecha (kills) */
     hud_text(TextFormat("KILLS %d", j->stats.kills), ww - 130, 14, 20, hud);
+    /* kill feed (B-F15) bajo el marcador */
+    for (int i = 0; i < 4; i++) {
+        if (j->feed_ttl[i] <= 0.0f) continue;
+        Color fc = hud;
+        fc.a = (unsigned char)(255 * (j->feed_ttl[i] > 0.5f ? 1.0f
+                                                            : j->feed_ttl[i] / 0.5f));
+        hud_text(j->feed[i], ww - 150, 40 + 18 * i, 14, fc);
+    }
 
     /* debug mínimo (B-F1) */
     hud_text(TextFormat("pos %.1f %.1f %.1f", ex, ey, ez), 10, 32, 14, LIME);

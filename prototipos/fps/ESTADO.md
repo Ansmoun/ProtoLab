@@ -339,3 +339,16 @@ negros (8,10,8), interior del aro con mundo visible y retícula negra en
 cruz; sin ADS la pantalla íntegra sin overlay. Durante el desarrollo el
 EndMode3D quedó fuera del if del viewmodel y RLSW segfaulteó (Begin sin
 End al apuntar) — corregido y documentado como trampa.
+
+## 2026-12-16 — B-F15 v0.1.0 (kill feed)
+
+**Qué:** avisos de baja en el HUD (capa demo): anillo de 4 entradas bajo el
+marcador KILLS, cada una con ttl 2.5 s y fundido en el último medio segundo.
+La baja se detecta por transición vivo→muerto de cualquier target del rango
+(estáticos: "BLANCO n DERRIBADO"; bots: "BOT-n ELIMINADO"), cubriendo
+hitscan y granadas por igual. Texto pre-flippeado con `hud_text()`.
+
+**Oráculo:** 80 checks VERDE (capa demo, núcleo intacto) + golden intacto +
+ASan/UBSan limpio + 0 warnings. Verificación visual por captura FPS_SHOT
+f90: texto del feed en y43-52 bajo el marcador tras derribar el primer
+blanco de la galería.
