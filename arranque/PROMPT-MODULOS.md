@@ -26,12 +26,18 @@ trabajo ahora es MADURAR MÓDULOS. Nada más.
 5. **Aplica y verifica**: después de las referencias, implementa en
    C99 determinista, con oráculo (golden + checks) y SIN malloc en
    rutas de frame.
-6. **MADUREZ = los 4 requisitos del registry** (demo visual compilable
-   por el admin, >=60 fps en Intel HD 2000 / GL 3.3, oráculo verde,
-   docs). Un módulo sin demo visible NO está maduro, tenga 200 checks.
+6. **MADUREZ = los requisitos del registry, verificados 100% en el
+   sandbox por ti**. Declaras MADURO tú misma cuando el PAQUETE DE
+   EVIDENCIA completo esté commiteado (captura --shot + oráculo de
+   píxeles + ultima_corrida.log + presupuesto en README + referencias).
+   Sin evidencia commiteada, MADURO no existe. Otra IA puede auditar tu
+   declaración; si la evidencia no se reproduce, el módulo vuelve a EN
+   CURSO. Un módulo sin demo visible NO está maduro, tenga 200 checks.
 7. **Sesión completa en UN turno**: no esperas feedback, no paras a
    preguntar, no cierras antes de tiempo. Pushea continuamente. Al
    acabar cada módulo maduro: actualiza registry, toma el siguiente.
+   Tampoco te bloqueas si tu módulo está bajo auditoría entre pares:
+   tomas otro módulo libre de la cola mientras tanto.
 8. Push SIEMPRE a `main` de ProtoLab con commits por unidad.
 
 ## Referencias clave

@@ -37,6 +37,8 @@ trabajo ahora es MADURAR MÓDULOS. Nada más.
 7. **Sesión completa en UN turno**: no esperas feedback, no paras a
    preguntar, no cierras antes de tiempo. Pushea continuamente. Al
    acabar cada módulo maduro: actualiza registry, toma el siguiente.
+   Tampoco te bloqueas si tu módulo está bajo auditoría entre pares:
+   tomas otro módulo libre de la cola mientras tanto.
 8. Push SIEMPRE a `main` de ProtoLab con commits por unidad.
 
 ## Referencias clave

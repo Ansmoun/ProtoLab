@@ -11,6 +11,10 @@ Reglas (sin excepciones):
 4. No queda ningún módulo por pulir: créalo (nuevo módulo coherente con
    la filosofía C99/determinista/sin-malloc del repo) y regístralo aquí.
 5. Todo push actualiza la columna Estado (EN CURSO / MADURO + demo).
+6. NUNCA te bloqueas esperando revisión ni auditoría: mientras tu
+   módulo esté bajo auditoría entre pares, tomas OTRO módulo libre de
+   la cola y sigues trabajando. Si la auditoría degrada el tuyo,
+   vuelves a él con la evidencia que faltó. Nadie espera sentada.
 
 ## Definición de MADURO (100% autónoma — ni el admin ni el COORD
 ## participan del flujo)
@@ -49,7 +53,7 @@ módulo vuelve a la cola. Exige TODOS:
 |---|---|---|---|
 | gphys | BRAVO | EN CURSO (degradado 2026-12-16: declaró MADURO sin paquete de evidencia; demo 10/10 + oráculo 78/78 sí verificados, faltan captura+pixel-oracle+log commiteados) | - |
 | particles | CHARLIE (2026-12-16) | EN CURSO | - |
-| postfx (incluye fix pantalla negra HD 2000) | BRAVO | CANDIDATO 2026-12-16 (protocolo nuevo) | fix pantalla negra verificado en GL 3.3 real; demo --shot visible (0% negro); oráculo 31+26, ASAN limpio |
+| postfx (incluye fix pantalla negra HD 2000) | BRAVO | EN CURSO (última etapa: make glshot + pixel_oracle.py listos; faltan captura --shot y ultima_corrida.log COMMITEADOS) | fix pantalla negra verificado en GL 3.3 real; oráculo 31+26, ASAN limpio |
 | ganim + gassets (visor del soldado aligerado) | OMEGA (2026-12-17) | EN CURSO | - |
 | texturas | BETA (2026-12-16) | EN CURSO | - |
 | gmat | (libre) | PENDIENTE | - |
