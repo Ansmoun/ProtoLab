@@ -78,3 +78,15 @@ golden_bridge: $(BUILD)/test_bridge_bravo
 demo_flecs: $(BUILD)/demo_flecs
 $(BUILD)/demo_flecs: demo/demo_flecs.c vendor/flecs.c vendor/flecs.h | $(BUILD)
 	$(CC) $(CFLAGS) -D_GNU_SOURCE -Ivendor demo/demo_flecs.c vendor/flecs.c -o $@ $(LDLIBS)
+
+# sonda G1 (MANIFIESTO-PARIDAD): 10k entidades + query estable x2
+$(BUILD)/g1_sonda: demo/g1_sonda.c src/gworld_core.c src/gworld.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gworld_core.c -o $@ $(LDLIBS)
+
+g1: $(BUILD)/g1_sonda
+	$(BUILD)/g1_sonda
+
+g1-asan:
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+		demo/g1_sonda.c src/gworld_core.c -o $(BUILD)/g1_sonda_asan $(LDLIBS)
+	$(BUILD)/g1_sonda_asan

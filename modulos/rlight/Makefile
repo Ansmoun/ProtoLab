@@ -41,10 +41,10 @@ $(BUILD)/demo2d: $(BUILD)/demo2d.o $(BUILD)/rlight2d.o $(CORE)
 $(BUILD)/demo3d: $(BUILD)/demo3d.o $(BUILD)/rlight3d.o $(CORE)
 	$(CC) $^ -o $@ $(LIBDIRS) $(LDLIBS)
 
-$(BUILD)/test_core: tests/test_core.c src/rlight_core.c
+$(BUILD)/test_core: tests/test_core.c src/rlight_core.c | $(BUILD)
 	$(CC) $(CFLAGS) $(INCLUDES) $^ -o $@ -lm
 
-$(BUILD)/test3d: tests/test3d.c src/rlight3d.c src/rlight_core.c
+$(BUILD)/test3d: tests/test3d.c src/rlight3d.c src/rlight_core.c | $(BUILD)
 	$(CC) $(CFLAGS) $(INCLUDES) $^ -o $@ $(LIBDIRS) $(LDLIBS)
 
 $(BUILD)/golden_diff: tests/golden_diff.c

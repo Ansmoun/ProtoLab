@@ -37,7 +37,7 @@ static uint32_t crc32(const uint8_t* d, uint32_t n) {
 #define GNET_MAX_EVTS 32
 
 enum { PK_REL = 1, PK_ACK = 2, PK_FAST = 3, PK_EVT = 4, PK_PING = 5,
-       PK_PONG = 6 };
+       PK_PONG = 6, PK_SNAP = 7, PK_SNAPREQ = 8 };
 enum { REL_APP = 0, REL_LSCMD = 1, REL_EVT = 2 };
 
 typedef struct {
@@ -94,6 +94,25 @@ struct GNETPeer {
     /* rápido: último gana */
     Slot fastIn;
     bool fastNew;
+    /* snapshot (A4): canal propio último-gana en ambos sentidos */
+    Slot snapIn;  /* cliente: snapshot del host */
+    bool snapNew;
+    Slot snapReq; /* host: petición de resync del cliente */
+    bool snapReqNew;
+    /* snapshot (A4): estado autoritativo */
+    bool snapHost, snapClient;
+    GNETSnapCfg snap;
+    int32_t* snapState;    /* host: staging del tick en curso */
+    int32_t* snapLast;     /* host: último estado emitido */
+    uint32_t snapCount;    /* host: ticks publicados */
+    uint32_t snapSeq;      /* host: seq del último snapshot emitido */
+    uint32_t snapLastSeq;  /* host: seq del estado que refleja snapLast */
+    bool snapPendFull;     /* host: resync pedido → próximo tick FULL */
+    int32_t* snapApplied;  /* cliente: estado replicado */
+    uint32_t snapAppSeq;   /* cliente: seq del último snapshot aplicado */
+    bool snapReady;        /* cliente: aplicó al menos un FULL */
+    bool snapResync;       /* cliente: hueco detectado, pidiendo FULL */
+    uint32_t snapReqAt;    /* cliente: tick para repetir la petición */
     /* eventos fiables */
     Evt* evts;
     uint32_t evtCount, evtHead, evtTail;
@@ -148,10 +167,13 @@ GNETPeer* GNET_PeerNew(const GNETConfig* cfg) {
     uint8_t* lsBytes = malloc(GNET_MAX_PLAYERS * cc);
     uint8_t* jrnlBytes = malloc(GNET_DEF_RECORD * (1 + 4 + cc));
     uint8_t* fastBytes = malloc(mm);
+    uint8_t* snapInBytes = malloc(mm);
+    uint8_t* snapReqBytes = malloc(16);
     uint8_t* scratch = malloc(mm + 72);
     if (!p->pend || !p->relIn || !p->evts || !p->wire || !p->lsCmd ||
         !p->journal || !pendBytes || !relBytes || !evtBytes || !wireBytes ||
-        !lsBytes || !jrnlBytes || !fastBytes || !scratch) {
+        !lsBytes || !jrnlBytes || !fastBytes || !snapInBytes ||
+        !snapReqBytes || !scratch) {
         free(p->pend);
         free(p->relIn);
         free(p->evts);
@@ -165,11 +187,15 @@ GNETPeer* GNET_PeerNew(const GNETConfig* cfg) {
         free(lsBytes);
         free(jrnlBytes);
         free(fastBytes);
+        free(snapInBytes);
+        free(snapReqBytes);
         free(scratch);
         free(p);
         return NULL;
     }
     p->fastIn.data = fastBytes;
+    p->snapIn.data = snapInBytes;
+    p->snapReq.data = snapReqBytes;
     p->scratch = scratch;
     p->scratchCap = mm + 72;
     for (uint32_t i = 0; i < mp; i++) p->pend[i].data = pendBytes + i * mm;
@@ -197,6 +223,11 @@ void GNET_PeerFree(GNETPeer* p) {
     free(p->journal ? p->journal[0].bytes : NULL);
     free(p->scratch);
     free(p->fastIn.data);
+    free(p->snapIn.data);
+    free(p->snapReq.data);
+    free(p->snapState);
+    free(p->snapLast);
+    free(p->snapApplied);
     free(p->pend);
     free(p->relIn);
     free(p->evts);
@@ -631,6 +662,23 @@ static void handle_datagram(GNETPeer* p, const uint8_t* d, uint32_t len,
             p->evtCount++;
             break;
         }
+        case PK_SNAP: {
+            if (len < 6) return;
+            uint32_t blen = len - 5;
+            if (blen > p->cfg.maxMsg) return;
+            memcpy(p->snapIn.data, d + 1, blen);
+            p->snapIn.len = blen;
+            p->snapNew = true; /* último gana: el estado que caduca no se acumula */
+            break;
+        }
+        case PK_SNAPREQ: {
+            if (len < 9) return;
+            uint32_t blen = len - 5;
+            memcpy(p->snapReq.data, d + 1, blen);
+            p->snapReq.len = blen;
+            p->snapReqNew = true; /* último gana: una petición viva basta */
+            break;
+        }
         case PK_PING:
             if (len < 9) return;
             {
@@ -736,4 +784,206 @@ int GNET_ReceiveEvent(GNETPeer* p, uint16_t* eventId, void* buf,
 
 const GNETStats* GNET_Stats(const GNETPeer* p) {
     return p ? &p->stats : NULL;
+}
+
+/* ---------------- snapshot: estado autoritativo (A4) ----------------------- */
+
+#define GNET_SNAP_DEF_IDS 64
+#define GNET_SNAP_DEF_FULL 8
+#define GNET_SNAP_HDR 12   /* en el aire: type + seq u32 + base u32 + flags u8 + count u16 */
+#define GNET_SNAP_BODY 11  /* en el receptor, tras quitar el type */
+#define GNET_SNAP_ENTRY 6  /* id u16 + valor i32 */
+#define GNET_SNAP_RETRY 4  /* ticks entre peticiones de resync */
+
+static bool snap_cfg_valid(const GNETPeer* p, uint32_t ids) {
+    return ids > 0 && GNET_SNAP_HDR + GNET_SNAP_ENTRY * ids <= p->cfg.maxMsg;
+}
+
+GNETResult GNET_SnapHostStart(GNETPeer* p, const GNETSnapCfg* cfg) {
+    if (!p || p->snapClient) return GNET_ERR_ARG;
+    uint32_t ids = cfg && cfg->maxIds ? cfg->maxIds : GNET_SNAP_DEF_IDS;
+    if (!snap_cfg_valid(p, ids)) return GNET_ERR_ARG;
+    p->snap.fullEvery =
+        cfg && cfg->fullEvery ? cfg->fullEvery : GNET_SNAP_DEF_FULL;
+    p->snap.maxIds = (uint16_t)ids;
+    p->snapState = calloc(ids, sizeof(int32_t));
+    p->snapLast = calloc(ids, sizeof(int32_t));
+    if (!p->snapState || !p->snapLast) {
+        free(p->snapState);
+        free(p->snapLast);
+        p->snapState = NULL;
+        p->snapLast = NULL;
+        return GNET_ERR_NOMEM;
+    }
+    p->snapHost = true;
+    p->snapCount = 0;
+    p->snapSeq = 0;
+    p->snapLastSeq = 0;
+    p->snapPendFull = false;
+    return GNET_OK;
+}
+
+GNETResult GNET_SnapClientStart(GNETPeer* p, const GNETSnapCfg* cfg) {
+    if (!p || p->snapHost) return GNET_ERR_ARG;
+    uint32_t ids = cfg && cfg->maxIds ? cfg->maxIds : GNET_SNAP_DEF_IDS;
+    if (!snap_cfg_valid(p, ids)) return GNET_ERR_ARG;
+    p->snap.fullEvery =
+        cfg && cfg->fullEvery ? cfg->fullEvery : GNET_SNAP_DEF_FULL;
+    p->snap.maxIds = (uint16_t)ids;
+    p->snapApplied = calloc(ids, sizeof(int32_t));
+    if (!p->snapApplied) return GNET_ERR_NOMEM;
+    p->snapClient = true;
+    p->snapAppSeq = 0;
+    p->snapReady = false;
+    p->snapResync = false;
+    p->snapReqAt = 0;
+    return GNET_OK;
+}
+
+void GNET_SnapStop(GNETPeer* p) {
+    if (!p) return;
+    free(p->snapState);
+    free(p->snapLast);
+    free(p->snapApplied);
+    p->snapState = NULL;
+    p->snapLast = NULL;
+    p->snapApplied = NULL;
+    p->snapHost = false;
+    p->snapClient = false;
+    p->snapReady = false;
+    p->snapResync = false;
+    p->snapPendFull = false;
+    p->snapNew = false;
+    p->snapReqNew = false;
+}
+
+GNETResult GNET_SnapHostPublish(GNETPeer* p, uint16_t id, int32_t value) {
+    if (!p || !p->snapHost || id >= p->snap.maxIds) return GNET_ERR_ARG;
+    p->snapState[id] = value;
+    return GNET_OK;
+}
+
+static void snap_put_val(uint8_t** qq, uint16_t id, int32_t v) {
+    *qq = put16(*qq, id);
+    *qq = put32(*qq, (uint32_t)v);
+}
+
+void GNET_SnapHostTick(GNETPeer* p) {
+    if (!p || !p->snapHost) return;
+    if (p->snapReqNew) {
+        p->snapReqNew = false;
+        p->snapPendFull = true; /* corrección: FULL el mismo tick */
+    }
+    p->snapCount++;
+    uint32_t ids = p->snap.maxIds;
+    uint32_t changed = 0;
+    for (uint32_t i = 0; i < ids; i++)
+        if (p->snapState[i] != p->snapLast[i]) changed++;
+    uint32_t budget = (p->cfg.maxMsg - GNET_SNAP_HDR) / GNET_SNAP_ENTRY;
+    bool cadence = (p->snapCount % p->snap.fullEvery) == 0;
+    if (!p->snapPendFull && !cadence && changed == 0)
+        return; /* nada que emitir: 0 bytes en el cable */
+    bool full = p->snapPendFull || cadence || changed > budget ||
+                p->snapSeq == 0; /* primer estado: siempre FULL */
+    uint8_t* q = p->scratch;
+    *q++ = PK_SNAP;
+    q = put32(q, p->snapSeq + 1);
+    q = put32(q, p->snapLastSeq);
+    *q++ = full ? 1u : 0u;
+    q = put16(q, (uint16_t)(full ? ids : changed));
+    if (full) {
+        for (uint32_t i = 0; i < ids; i++)
+            snap_put_val(&q, (uint16_t)i, p->snapState[i]);
+    } else {
+        for (uint32_t i = 0; i < ids; i++) {
+            if (p->snapState[i] == p->snapLast[i]) continue;
+            snap_put_val(&q, (uint16_t)i, p->snapState[i]);
+        }
+    }
+    peer_emit(p, p->scratch, (uint32_t)(q - p->scratch));
+    p->snapSeq++;
+    p->snapLastSeq = p->snapSeq;
+    memcpy(p->snapLast, p->snapState, ids * sizeof(int32_t));
+    p->snapPendFull = false;
+}
+
+static void snap_client_req(GNETPeer* p) {
+    uint8_t* q = p->scratch;
+    *q++ = PK_SNAPREQ;
+    q = put32(q, p->snapAppSeq);
+    peer_emit(p, p->scratch, 5);
+    p->snapResync = true;
+    p->snapReqAt = p->ticks + GNET_SNAP_RETRY;
+}
+
+void GNET_SnapClientTick(GNETPeer* p) {
+    if (!p || !p->snapClient) return;
+    if (!p->snapNew) {
+        if (p->snapResync && p->linked && p->ticks >= p->snapReqAt)
+            snap_client_req(p); /* último gana: se repite hasta el FULL */
+        return;
+    }
+    p->snapNew = false;
+    const uint8_t* b = p->snapIn.data;
+    uint32_t seq = (uint32_t)b[0] | ((uint32_t)b[1] << 8) |
+                   ((uint32_t)b[2] << 16) | ((uint32_t)b[3] << 24);
+    uint32_t base = (uint32_t)b[4] | ((uint32_t)b[5] << 8) |
+                    ((uint32_t)b[6] << 16) | ((uint32_t)b[7] << 24);
+    bool full = b[8] != 0;
+    uint16_t count = (uint16_t)(b[9] | (b[10] << 8));
+    const uint8_t* e = b + GNET_SNAP_BODY;
+    if (full) {
+        for (uint16_t k = 0; k < count; k++) {
+            uint16_t id = (uint16_t)(e[0] | (e[1] << 8));
+            int32_t v = (int32_t)((uint32_t)e[2] | ((uint32_t)e[3] << 8) |
+                                  ((uint32_t)e[4] << 16) |
+                                  ((uint32_t)e[5] << 24));
+            if (id < p->snap.maxIds) p->snapApplied[id] = v;
+            e += GNET_SNAP_ENTRY;
+        }
+        p->snapAppSeq = seq;
+        p->snapReady = true;
+        p->snapResync = false;
+        return;
+    }
+    if (!p->snapReady)
+        return; /* sin estado todavía: se espera el primer FULL (cadencia) */
+    if (base != p->snapAppSeq) {
+        /* hueco: el eslabón que hace aplicable este delta se perdió
+         * (FAST último gana) — estado viejo intacto, se pide corrección */
+        if (!p->snapResync || p->ticks >= p->snapReqAt) snap_client_req(p);
+        return;
+    }
+    for (uint16_t k = 0; k < count; k++) {
+        uint16_t id = (uint16_t)(e[0] | (e[1] << 8));
+        int32_t v = (int32_t)((uint32_t)e[2] | ((uint32_t)e[3] << 8) |
+                              ((uint32_t)e[4] << 16) | ((uint32_t)e[5] << 24));
+        if (id < p->snap.maxIds) p->snapApplied[id] = v;
+        e += GNET_SNAP_ENTRY;
+    }
+    p->snapAppSeq = seq;
+}
+
+bool GNET_SnapClientReady(const GNETPeer* p) {
+    return p && p->snapReady;
+}
+
+uint32_t GNET_SnapClientSeq(const GNETPeer* p) {
+    return p ? p->snapAppSeq : 0;
+}
+
+uint32_t GNET_SnapHostSeq(const GNETPeer* p) {
+    return p ? p->snapSeq : 0;
+}
+
+bool GNET_SnapClientGet(const GNETPeer* p, uint16_t id, int32_t* value) {
+    if (!p || !p->snapReady || id >= p->snap.maxIds) return false;
+    if (value) *value = p->snapApplied[id];
+    return true;
+}
+
+bool GNET_SnapHostGet(const GNETPeer* p, uint16_t id, int32_t* value) {
+    if (!p || !p->snapHost || id >= p->snap.maxIds) return false;
+    if (value) *value = p->snapState[id];
+    return true;
 }

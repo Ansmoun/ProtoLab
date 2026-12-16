@@ -18,6 +18,12 @@ $(BUILD):
 $(BUILD)/test_gnet: tests/test_gnet.c src/gnet_core.c src/gnet.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gnet_core.c -o $@ $(LDLIBS)
 
+$(BUILD)/test_gnet_snap: tests/test_gnet_snap.c src/gnet_core.c src/gnet.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gnet_core.c -o $@ $(LDLIBS)
+
+$(BUILD)/demo_gnet_snap: demo/demo_gnet_snap.c src/gnet_core.c src/gnet.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gnet_core.c -o $@ $(LDLIBS)
+
 # Fragmentación de payloads grandes (receta de capa de proyecto sobre el
 # canal fiable). OPCIONAL, fuera del oráculo headless.
 $(BUILD)/test_fragmenta: tests/test_fragmenta.c src/gnet_core.c | $(BUILD)
@@ -29,8 +35,12 @@ $(BUILD)/demo_gnet: demo/demo_gnet.c src/gnet_core.c src/gnet.h \
 		$(GSAVE)/gsave_core.c -o $@ $(LDLIBS)
 
 # Oráculo: nada entra a main sin esta suite en verde.
-test: $(BUILD)/test_gnet
+test: $(BUILD)/test_gnet $(BUILD)/test_gnet_snap
 	$(BUILD)/test_gnet
+	$(BUILD)/test_gnet_snap
+
+demo-snap: $(BUILD)/demo_gnet_snap
+	$(BUILD)/demo_gnet_snap
 
 fragmenta: $(BUILD)/test_fragmenta
 	$(BUILD)/test_fragmenta
@@ -48,6 +58,10 @@ asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gnet.c src/gnet_core.c -o $(BUILD)/test_gnet_asan $(LDLIBS)
 	$(BUILD)/test_gnet_asan
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+		tests/test_gnet_snap.c src/gnet_core.c \
+		-o $(BUILD)/test_gnet_snap_asan $(LDLIBS)
+	$(BUILD)/test_gnet_snap_asan
 
 clean:
 	rm -rf $(BUILD)

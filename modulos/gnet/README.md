@@ -12,7 +12,7 @@ C99 puro, **sin raylib ni hilos**: todo avanza con el tick del dueño del bucle.
 Reciclable = extraíble: copia la carpeta y usa `src/gnet.h`.
 
 ```
-src/gnet.h             API pública (ciclo, canales, eventos, lockstep, wire)
+src/gnet.h             API pública (ciclo, canales, eventos, lockstep, wire, snapshot)
 src/gnet_core.c        núcleo: transporte vtable + loopback determinista,
                        canales fiable/rápido, CRC32, lockstep, journal
 demo/demo_gnet.c       demo de 8 fases (sin ventana; la red no es visual)
@@ -75,6 +75,18 @@ está en "En 10 líneas". Resto de la superficie (referencia canónica:
 | `GNET_LockstepSeed` / `GNET_LockstepRecorded` | semilla de la sesión y comandos grabados (replay con gsave) |
 | `GNET_LockstepCmdAt` | comando grabado i-ésimo (jugador, bytes, len) para el replay |
 
+### Snapshot: estado autoritativo (v0.2.0, A4 del MANIFIESTO)
+
+| Símbolo | Papel |
+| --- | --- |
+| `GNET_SnapHostStart` / `GNET_SnapClientStart` | rol de cada peer; valida el presupuesto (un FULL cabe en un datagrama) |
+| `GNET_SnapStop` | libera el estado del rol |
+| `GNET_SnapHostPublish` / `GNET_SnapHostGet` | staging del host (i32 por id) y lectura |
+| `GNET_SnapHostTick` | 1/tick: atiende resyncs (FULL inmediato), emite FULL por cadencia o DELTA de cambiados; sin cambios = 0 bytes |
+| `GNET_SnapClientTick` | 1/tick: aplica FULL siempre, DELTA solo con base==seq aplicado; con hueco se congela y pide resync (repite cada 4 ticks) |
+| `GNET_SnapClientReady` / `GNET_SnapClientSeq` / `GNET_SnapHostSeq` | estado de la réplica para el oráculo y el juego |
+| `GNET_SnapClientGet` | lectura del estado replicado |
+
 ## Garantías (verificadas por el oráculo)
 
 FIABILIDAD: canal fiable-ordenado con ACK por ticks y retransmisión con
@@ -90,7 +102,14 @@ pérdida cada N, corrupción cada N: el oráculo reproduce cada pérdida).
 Coste: tick de 2 peers con 64 fiables en vuelo 0.0002 ms (<= 0.05).
 ASAN+UBSAN limpio, sin fugas (U3/U58).
 
-## Límites honestos (v0.1)
+Snapshot delta (v0.2.0): los snapshots viajan por tipos de paquete PROPIOS
+(PK_SNAP/PK_SNAPREQ, último-gana cada sentido) — no roban mensajes al canal
+FAST de gameplay ni a los eventos del usuario. El cliente NUNCA mezcla
+estados: con hueco queda congelado en el último bueno hasta el FULL de
+corrección. Un FULL cabe en un datagrama o el Start lo rechaza
+(12 + 6*maxIds <= maxMsg).
+
+## Límites honestos (v0.2)
 
 Sin hilos: el tiempo es el tick del juego (`GNET_PeerTick`, una llamada por
 frame). Integridad por CRC, no seguridad: sin encriptación ni firma (tarea

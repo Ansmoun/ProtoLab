@@ -68,3 +68,51 @@ de la receta (docado en README): el primer byte del body fiable es del
 protocolo (0 = aplicación, 1/2 = lockstep/eventos internos) — un payload
 que empiece por 1/2 se interpreta mal y se descarta en silencio; la receta
 prefija con 0 (REL_APP).
+
+**U-j4 (2026-12-16) — A4 del MANIFIESTO: estado autoritativo + snapshot delta con corrección (gnet v0.2.0)**
+
+Capacidad nueva sobre los canales existentes, sin tocar su contrato:
+- **Roles**: `GNET_SnapHostStart` (dueño de la verdad) y `GNET_SnapClientStart`
+  (réplica). Un rol por peer; presupuesto validado al Start: un FULL completo
+  debe caber en un datagrama (12 + 6*maxIds <= maxMsg; defectos 64 ids con
+  maxMsg 512 de sobra). Rechazo honesto con GNET_ERR_ARG.
+- **Host**: `GNET_SnapHostPublish` escribe staging (i32 por id, índices
+  densos); `GNET_SnapHostTick` (1/tick) atiende resyncs (FULL inmediato),
+  emite FULL por cadencia (`fullEvery`, defecto 8) o por estado inicial, y
+  DELTA (solo ids cambiados contra el último EMITIDO) entre medias. Tick sin
+  cambios y sin cadencia = 0 bytes en el cable. Si los cambios no caben en
+  un paquete, degrada a FULL (correcto y acotado).
+- **Cliente**: `GNET_SnapClientTick` (1/tick) aplica FULL siempre; DELTA solo
+  si su base coincide con su seq aplicado; con hueco (FAST último-gana: el
+  eslabón se perdió) NO corrompe el estado (queda congelado en el último
+  bueno) y pide resync — se repite cada 4 ticks hasta el FULL de corrección.
+- **Cable**: tipos de paquete propios `PK_SNAP` (host→cliente) y `PK_SNAPREQ`
+  (cliente→host), último-gana cada uno en su sentido: no roban mensajes al
+  usuario ni al canal FAST de gameplay, y heredan CRC, latencia, pérdidas y
+  cortes del loopback determinista. Cero malloc por tick tras Start.
+
+**Evidencia (oráculo tests/test_gnet_snap.c — 245/245)**:
+1. Contrato y presupuestos: un rol por peer, maxIds fuera de presupuesto
+   rechazado, frontera exacta (14 ids caben con maxMsg 100; 15 no), lectura
+   fuera de rango y antes del primer FULL = false.
+2. Convergencia cliente==host: 24 ticks de cambios continuos; seq y estado
+   idénticos para los 8 ids.
+3. Cadencia y ahorro medidos: FULL inicial 60 bytes; DELTA de 1 id = 18
+   bytes exactos (18 < 60); tick sin cambios = 0 bytes; id no tocado intacto.
+4. Hueco por corte → resync → recuperación: host cortado 10 ticks ( cliente
+   CONGELADO en el último bueno, seq sin avanzar, sin basura aplicada );
+   al restaurar, los deltas tienen base != aplicado → resync → FULL de
+   corrección → convergencia exacta (cliente==host, seq iguales).
+5. Corte largo (20 ticks): el estado viejo del cliente sigue aplicado y
+   consistente; tras restaurar converge en <= 8 ticks.
+6. Gemelos byte a byte: guion de 120 ticks con latencia 2 y pérdida 1/13
+   (determinista), estado replicado muestreado cada tick → memcmp == 0.
+
+- Regresión: oráculo histórico **219/0** y fragmenta **37/37** intactos;
+  ASAN+UBSAN limpio (rc 0) en la suite A4 completa.
+- La corrección de cabecera (12 en el aire vs 11 en el receptor) la cazó el
+  propio oráculo midiendo bytes, no mirando código.
+
+**Siguiente**: demo-oráculo del manifiesto (2 peers, pérdida inyectada,
+tabla tick-a-tick) si COORD pide A4 en modo demo; transporte socket sigue
+siendo el único pendiente declarado del módulo.
