@@ -914,6 +914,9 @@ static void test_ast_sano(void) {
             int manhattan = (bx > ax ? bx - ax : ax - bx)
                 + (by > ay ? by - ay : ay - by);
             CHECK(len >= manhattan);
+            /* cota superior: sin detours absurdos (A* con heurística
+               admisible y costes unitarios acota contra 3× Manhattan) */
+            CHECK(len <= 3 * manhattan + 2);
             for (int i = 0; i < len; i++) {
                 int cx, cy;
                 FP_MapWorldToCell(&s.map, path[i].x, path[i].y, &cx, &cy);
