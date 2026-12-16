@@ -2,11 +2,13 @@
  * Uso:
  *   pack_tool <directorio> <salida.gpk>      empaqueta (GPK2, FNV-1a)
  *   pack_tool verify <paquete.gpk>           verifica integridad íntegra
+ *   pack_tool extract <paquete.gpk> <dir>    vuelca las entradas a disco
  * Aplana rutas: assets/img/x.png -> assets_img_x.png (como el remap de
  * Godot, pero plano). Recursivo. Orden determinista (el builder ordena). */
 #include "gpack.h"
 
 #include <dirent.h>
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -79,13 +81,70 @@ static int verify_pack(const char* path)
     return 0;
 }
 
+static int extract_pack(const char* path, const char* destdir)
+{
+    FILE* f = fopen(path, "rb");
+    if (!f) {
+        fprintf(stderr, "no puedo leer %s\n", path);
+        return 1;
+    }
+    static uint8_t buf[64 * 1024 * 1024];
+    size_t n = fread(buf, 1, sizeof(buf), f);
+    fclose(f);
+    GPKPack* p = GPK_Mount(buf, (uint32_t)n);
+    if (!p) {
+        fprintf(stderr, "%s: cabecera inválida o truncado\n", path);
+        return 1;
+    }
+    uint32_t ver = GPK_Version(p);
+    int v = GPK_Verify(p);
+    if (ver >= 2 && v != 0) {
+        fprintf(stderr, "%s: ENTRADA CORRUPTA #%d (no extraigo)\n", path, v - 1);
+        GPK_Unmount(p);
+        return 1;
+    }
+    if (mkdir(destdir, 0777) != 0 && errno != EEXIST) {
+        fprintf(stderr, "no puedo crear %s\n", destdir);
+        GPK_Unmount(p);
+        return 1;
+    }
+    uint32_t ok = 0;
+    for (uint32_t i = 0; i < GPK_Count(p); i++) {
+        char full[1024];
+        uint32_t nl = GPK_NameLen(p, i);
+        if (nl >= sizeof(full) - sizeof(destdir) - 2) {
+            fprintf(stderr, "nombre demasiado largo: #%u\n", i);
+            continue;
+        }
+        snprintf(full, sizeof(full), "%s/%.*s", destdir, (int)nl,
+                 GPK_Name(p, i));
+        FILE* o = fopen(full, "wb");
+        if (!o) {
+            fprintf(stderr, "no puedo escribir %s\n", full);
+            continue;
+        }
+        uint32_t sz = GPK_Size(p, i);
+        fwrite(GPK_Data(p, i), 1, sz, o);
+        fclose(o);
+        ok++;
+    }
+    uint32_t total = GPK_Count(p);
+    printf("%s -> %s: %u/%u entradas extraídas (%s)\n", path, destdir,
+           (unsigned)ok, (unsigned)total,
+           ver >= 2 ? "GPK2 íntegro" : "GPK1");
+    GPK_Unmount(p);
+    return (ok == total) ? 0 : 1;
+}
+
 int main(int argc, char** argv)
 {
+    if (argc == 4 && strcmp(argv[1], "extract") == 0)
+        return extract_pack(argv[2], argv[3]);
     if (argc == 3 && strcmp(argv[1], "verify") == 0)
         return verify_pack(argv[2]);
     if (argc != 3) {
-        fprintf(stderr, "uso: %s <directorio> <salida.gpk> | %s verify <paquete.gpk>\n",
-                argv[0], argv[0]);
+        fprintf(stderr, "uso: %s <dir> <salida.gpk> | %s verify <p.gpk> | %s extract <p.gpk> <dir>\n",
+                argv[0], argv[0], argv[0]);
         return 1;
     }
     GPKBuilder* b = GPKB_New();

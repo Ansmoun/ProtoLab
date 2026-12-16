@@ -33,6 +33,17 @@ presupuesto exacto de tamaño (GPKB_TotalSize), y herramienta pack_tool
 **Pendiente**: cifrado por archivo (sobre G46), compresión por archivo
 (sobre G47), remap de directorios virtuales, one-file (pegar al binario).
 
+- B26 (BRAVO, jornada 1): pack_tool extract.
+  - `pack_tool extract <paquete.gpk> <dir>`: verifica integridad primero
+    (GPK2 corrupto NO se extrae, rc 1) y vuelca cada entrada a
+    `<dir>/<nombre>` (nombres planos, como el builder los aplasta).
+    mkdir del destino, nombres acotados, rc 1 si alguna entrada falla.
+  - Round-trip probado: pack -> verify -> extract -> cmp byte a byte de
+    las 3 entradas (texto, binario con NULs, 5000 bytes aleatorios).
+    Bug cazado en camino: GPK_Count llamado tras GPK_Unmount (uso tras
+    liberar) — corregido guardando el total antes.
+  - Oráculo del módulo intacto: 71/71, ASAN+UBSAN limpio.
+
 - v0.2.0 — B22 (BRAVO, jornada 1): integridad por entrada (GPK2).
   - El constructor escribe AHORA GPK2 (misma familia "GPK1", version 2):
     cada entrada añade su FNV-1a de 32 bits (offset 2166136261, primo
