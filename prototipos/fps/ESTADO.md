@@ -1413,3 +1413,14 @@ ASan/UBSan limpio. Verificación por captura A/B misma-frame (stash y
 rebuild): f14 = 3.207 px oscuros y f18 = 2.844 px del color de la
 sombra solo con el cambio (a f10 la granada está lejos y el cull de
 RLSW la oculta, 114 px de ruido).
+
+## 2026-12-16 — B-F112 v0.1.0 (casquillo tintado por arma)
+
+**Qué:** el casquillo eyectado lleva el latón de su arma: dorado
+(genérico), plateado la pistola, cobre la escopeta. El efecto guarda el
+arma del disparo (campo cw).
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por captura A/B (FPS_ARMA=e, stash y
+rebuild): píxeles de cobre en f36 = 3.345 con el cambio, 18 en la
+baseline (ruido).
