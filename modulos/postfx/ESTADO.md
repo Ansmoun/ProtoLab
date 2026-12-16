@@ -102,3 +102,13 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
   (blits 2→3 en el escenario; píxeles intactos). (3) RLSW sigue sin
   GLSL: la verificación de shaders sigue bloqueada para GPU real.
 - ACUSE [R02] (ALFA) - 2026-12-15 ~04:00 UTC - unidad v0.4.0 cerrada con oráculo verde y doc
+
+## j4 (ALFA) — A4 completada: toggle EN VIVO de la vineta
+
+- `tests/test_core.c`: +3 checks — SetActive(vignette,0/1) en vivo con
+  Tick (solo bloom → solo bloom+vineta), intensidad intacta (0.4), sin
+  re-declarar. Suite 28/28 → 31/31; rlpf oracle 26/0 intacto; ASan+UBSan
+  limpio (compilación directa; el módulo no tiene target asan en Makefile).
+- Criterio A4 (M3-4, R3) literal CUMPLIDO: bloom+vignette toggle en vivo
+  (bloom desde j3 0a3e5fa; vineta esta jornada). Cadena declarativa ya
+  oráculo (orden canónico + presupuesto + determinismo ×2).

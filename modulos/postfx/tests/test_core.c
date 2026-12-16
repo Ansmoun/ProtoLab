@@ -100,7 +100,7 @@ int main(void)
     RLP_Shutdown();
     RLP_Init();
     int bloom = RLP_Add(RLP_BLOOM, 0.7f, RLP_PRI_LOW);   // peso 0.15: caro
-    RLP_Add(RLP_VIGNETTE, 0.4f, RLP_PRI_MID);            // peso 0.01
+    int vineta = RLP_Add(RLP_VIGNETTE, 0.4f, RLP_PRI_MID); // peso 0.01
     RLP_Tick();
     CHECK(RLP_N() == 2, "bloom+vineta declarados");
     CHECK(RLP_ActiveN() == 2, "ambos corren sin presupuesto");
@@ -112,6 +112,16 @@ int main(void)
     RLP_SetActive(bloom, 1);                             // vuelve sin re-declarar
     RLP_Tick();
     CHECK(RLP_ActiveN() == 2, "bloom re-encendido EN VIVO");
+
+    // toggle EN VIVO de la vineta (A4: bloom+vignette toggle en vivo)
+    RLP_SetActive(vineta, 0);
+    RLP_Tick();
+    CHECK(RLP_ActiveN() == 1, "vineta apagada EN VIVO: solo bloom");
+    RLP_Get(RLP_VIGNETTE, &e);
+    CHECK(e.on == 0 && NEAR(e.intensity, 0.4f), "toggle de vineta no toca intensidad");
+    RLP_SetActive(vineta, 1);
+    RLP_Tick();
+    CHECK(RLP_ActiveN() == 2, "vineta re-encendida EN VIVO");
 
     // bloom caro + presupuesto: el sacrificio lo mata primero (PRI_LOW)
     RLP_SetBudget(0.10f);                                // 0.15 > 0.10
