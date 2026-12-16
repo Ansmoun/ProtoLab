@@ -82,7 +82,7 @@
 - Registro de eventos (`FP_SimEvents`): KILL (actor/víctima), PLANT,
   DEFUSE, ROUND_END y MATCH_END, buffer circular de 32; la capa visual
   puede pintar kill feed y feed de bomba sin tocar el núcleo.
-- Sonidos: 8 WAV deterministas generados por código (`make sonidos`,
+- Sonidos: 9 WAV deterministas generados por código (`make sonidos`,
   `assets/gen_wav_fps.c`; los .wav no se versionan, regla *.wav del
   repo). Mapeo evento→sonido para el carril de audio:
   disparo→disparo_rifle/escopeta, impacto→impacto, baja→muerte,

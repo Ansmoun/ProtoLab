@@ -29,7 +29,7 @@ ALFA/BRAVO (buzón del cuartel) y se pisa con STUB local en `stubs/`.
 
     make test     # oráculo (1243 checks)
     make demo     # demo O-F1 + 4 partidas + balance
-    make sonidos  # regenera los 8 WAV (no versionados: regla *.wav)
+    make sonidos  # regenera los 9 WAV (no versionados: regla *.wav)
     make asan     # oráculo bajo ASan/UBSan
 
 Todo con -Wall -Wextra -Werror, 0 warnings.
