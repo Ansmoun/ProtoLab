@@ -58,7 +58,7 @@ módulo vuelve a la cola. Exige TODOS:
 | texturas | BETA (2026-12-16) | EN CURSO | - |
 | gmat | BRAVO | CANDIDATO 2026-12-17 | demo visual autónoma (oráculo de píxeles 4/4 + trampa anti-inverso), bench radix 4096 ≈115 µs, oráculo 28+25+17 |
 | audio | BRAVO (2026-12-17) | EN CURSO | - |
-| gui | (libre) | PENDIENTE | - |
+| gui | CHARLIE (2026-12-17) | EN CURSO | - |
 | ginput | (libre) | PENDIENTE | - |
 | camera | (libre) | PENDIENTE | - |
 | deform | (libre) | PENDIENTE | - |
