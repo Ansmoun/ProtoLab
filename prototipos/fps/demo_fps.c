@@ -89,6 +89,8 @@ typedef struct {
     bool      ronda_perdida;       /* el jugador cayo */
     int       disparos, impactos;  /* B-F90: precision de la ronda */
     float     sangre_ttl;          /* B-F92: salpicadura en pantalla */
+    float     ult_baja_t;          /* B-F96: racha de bajas */
+    int       racha;
     FpsTarget respawn_def[FPS_MAX_TARGETS];  /* B-F54: copia de la galeria */
     float     respawn_t[FPS_MAX_TARGETS];  /* B-F54: cuenta atras por blanco */
     char      feed[4][40];         /* kill feed (B-F15) */
@@ -379,12 +381,14 @@ static void ronda_reset(void) {
     g_j.ronda_t = 0.0f; g_j.ronda_ok = false; g_j.ronda_perdida = false;
     g_j.disparos = 0; g_j.impactos = 0;
     g_j.sangre_ttl = 0.0f;
+    g_j.ult_baja_t = -10.0f; g_j.racha = 0;
     memset(g_j.feed, 0, sizeof g_j.feed);
     memset(g_j.feed_ttl, 0, sizeof g_j.feed_ttl);
     g_j.feed_head = 0;
     memset(g_j.vivo_prev, 0, sizeof g_j.vivo_prev);
     g_j.disparos = 0; g_j.impactos = 0;
     g_j.sangre_ttl = 0.0f;
+    g_j.ult_baja_t = -10.0f; g_j.racha = 0;
 }
 
 /* ---- callbacks de la fachada gmotor ---- */
@@ -846,6 +850,11 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     if (ev.blanco) {
         j->hitmark = 0.15f;
         j->hitkill = ev.blanco_id >= 0 && !j->rango.targets[ev.blanco_id].vivo;
+        /* B-F96: racha de bajas en menos de 1 s */
+        if (j->hitkill) {
+            j->racha = (j->ronda_t - j->ult_baja_t < 1.0f) ? j->racha + 1 : 1;
+            j->ult_baja_t = j->ronda_t;
+        }
         /* B-F59: el blanco caído deja charco en el suelo */
         if (j->hitkill && ev.blanco_id >= 0) {
             efecto_sangre(j, (Vector3){ j->rango.targets[ev.blanco_id].x,
@@ -1449,6 +1458,12 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     if (j->ronda_perdida)
         hud_text("HAS CAIDO", ww / 2 - 80, wh / 2 - 90, 34,
                  (Color){ 230, 70, 60, 255 });
+    /* B-F96: aviso de racha de bajas */
+    if (j->racha >= 2 && j->ronda_t - j->ult_baja_t < 1.5f) {
+        const char *msg = j->racha == 2 ? "DOBLE BAJA"
+                        : j->racha == 3 ? "TRIPLE BAJA" : "RACHA x4+";
+        hud_text(msg, ww / 2 - 70, 120, 26, (Color){ 240, 200, 80, 255 });
+    }
     /* B-F90: precision de la ronda al cerrar */
     if (j->ronda_ok || j->ronda_perdida)
         hud_text(TextFormat("PRECISION %d%%",

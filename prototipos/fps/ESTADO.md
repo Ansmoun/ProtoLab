@@ -1206,3 +1206,14 @@ los blips.
 ASan/UBSan limpio. Verificación por captura: 61 píxeles cambian en
 la zona del radar (0-200 × 0-200) frente a la captura previa sin
 cono, sin otros cambios en esa zona.
+
+## 2026-12-16 — B-F96 v0.1.0 (racha de bajas)
+
+**Qué:** dos o más bajas en menos de 1 s muestran un aviso dorado
+centrado durante 1.5 s: "DOBLE BAJA", "TRIPLE BAJA" o "RACHA x4+".
+La racha vive en la capa demo (ult_baja_t/ronda_t).
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por captura (racha forzada por DBG
+temporal, quitado antes del commit): 1194 píxeles dorados del aviso
+(240,200,80) en y≈125 con racha=2 activa.
