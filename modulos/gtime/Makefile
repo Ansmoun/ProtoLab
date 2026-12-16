@@ -24,7 +24,7 @@ test: $(BUILD)/test_gtime
 demo: $(BUILD)/demo_gtime
 	$(BUILD)/demo_gtime
 
-asan:
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gtime.c src/gtime_core.c -o $(BUILD)/test_gtime_asan $(LDLIBS)
 	$(BUILD)/test_gtime_asan

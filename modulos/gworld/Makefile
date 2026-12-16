@@ -25,7 +25,7 @@ test: $(BUILD)/test_gworld $(BUILD)/test_bridge_bravo
 demo: $(BUILD)/demo_gworld
 	$(BUILD)/demo_gworld
 
-asan:
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gworld.c src/gworld_core.c -o $(BUILD)/test_gworld_asan $(LDLIBS)
 	$(BUILD)/test_gworld_asan

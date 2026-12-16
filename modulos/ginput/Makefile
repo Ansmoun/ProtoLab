@@ -73,7 +73,7 @@ persist-asan:
 demo: $(BUILD)/demo_input
 	$(BUILD)/demo_input
 
-asan:
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_ginput.c src/ginput_core.c -o $(BUILD)/test_ginput_asan $(LDLIBS)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \

@@ -46,7 +46,7 @@ golden-update: $(BUILD)/test_gsave
 demo: $(BUILD)/demo_save
 	$(BUILD)/demo_save
 
-asan:
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gsave.c src/gsave_core.c -o $(BUILD)/test_gsave_asan $(LDLIBS)
 	$(BUILD)/test_gsave_asan

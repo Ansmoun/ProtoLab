@@ -28,7 +28,7 @@ test: $(BUILD)/test_gconf
 demo: $(BUILD)/demo_gconf
 	cd . && $(BUILD)/demo_gconf
 
-asan:
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gconf.c src/gconf_core.c -o $(BUILD)/test_gconf_asan
 	$(BUILD)/test_gconf_asan

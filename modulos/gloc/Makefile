@@ -24,7 +24,7 @@ test: $(BUILD)/test_gloc
 demo: $(BUILD)/demo_gloc
 	$(BUILD)/demo_gloc
 
-asan:
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gloc.c src/gloc_core.c -o $(BUILD)/test_gloc_asan $(LDLIBS)
 	$(BUILD)/test_gloc_asan

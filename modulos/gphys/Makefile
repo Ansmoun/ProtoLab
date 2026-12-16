@@ -27,7 +27,7 @@ test: $(BUILD)/test_gphys
 demo: $(BUILD)/demo_gphys
 	$(BUILD)/demo_gphys
 
-asan:
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gphys.c src/gphys_core.c -o $(BUILD)/test_gphys_asan $(LDLIBS)
 	$(BUILD)/test_gphys_asan

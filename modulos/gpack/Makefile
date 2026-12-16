@@ -27,7 +27,7 @@ test: $(BUILD)/test_gpack
 demo: $(BUILD)/demo_gpack
 	$(BUILD)/demo_gpack
 
-asan:
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gpack.c src/gpack_core.c -o $(BUILD)/test_gpack_asan $(LDLIBS)
 	$(BUILD)/test_gpack_asan

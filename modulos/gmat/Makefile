@@ -29,7 +29,7 @@ test: $(BUILD)/test_gmat $(BUILD)/test_gmat_nextpass
 demo: $(BUILD)/demo_gmat
 	$(BUILD)/demo_gmat
 
-asan:
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gmat.c src/gmat_core.c -o $(BUILD)/test_gmat_asan
 	$(BUILD)/test_gmat_asan

@@ -41,7 +41,7 @@ golden: $(BUILD)/test_gmotor
 	@echo "traza actual:"
 	@$(BUILD)/test_gmotor || true
 
-asan:
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gmotor.c src/gmotor_core.c -o $(BUILD)/test_gmotor_asan
 	$(BUILD)/test_gmotor_asan

@@ -27,7 +27,7 @@ test: $(BUILD)/test_gui
 demo: $(BUILD)/demo_gui
 	$(BUILD)/demo_gui
 
-asan:
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gui.c src/gui_core.c -o $(BUILD)/test_gui_asan $(LDLIBS)
 	$(BUILD)/test_gui_asan

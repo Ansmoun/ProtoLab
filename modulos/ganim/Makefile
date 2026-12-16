@@ -31,7 +31,7 @@ test: $(BUILD)/test_ganim $(BUILD)/test_ganim_glb
 demo: $(BUILD)/demo_ganim
 	$(BUILD)/demo_ganim
 
-asan:
+asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_ganim.c src/ganim_core.c -o $(BUILD)/test_ganim_asan $(LDLIBS)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
