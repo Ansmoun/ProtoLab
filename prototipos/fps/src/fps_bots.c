@@ -1,0 +1,157 @@
+/*
+ * fps_bots.c — STUB: espera integración de modulos/ia (steering 3D FPS).
+ *
+ * Pedido de capacidad enviado por el buzón al COORD (B-F11, 2026-12-16):
+ * modulos/ia existe pero su núcleo es steering en plano 2D (perseguir/huir/
+ * errar); el FPS necesita bots con percepción por línea de vista y disparo
+ * hitscan contra el jugador. Mientras se decide, bot mínimo determinista:
+ * patrulla waypoints sin línea de vista; con vista y a < 22 m persigue y
+ * dispara cada 1.1 s (daño 10, armadura absorbe 50% como la granada).
+ * Los bots viven como FpsTarget en el rango (targets[n_estaticos..count)):
+ * el hitscan del jugador, los kills y el daño de granada los alcanzan gratis.
+ */
+#include "fps_bots_stub.h"
+#include "fps_collide3d_stub.h"
+#include <math.h>
+#include <string.h>
+
+#define FPS_BOT_SPEED_CHASE 3.0f
+#define FPS_BOT_SPEED_PATROL 2.2f
+#define FPS_BOT_VIEW_DIST   22.0f
+#define FPS_BOT_STOP_DIST    5.0f
+#define FPS_BOT_CADENCIA     1.1f
+#define FPS_BOT_DANO        10.0f
+#define FPS_BOT_SPREAD       0.05f
+
+static const float k_waypoints[4][2] = {
+    { -10.0f, -10.0f }, { 10.0f, -10.0f }, { 10.0f, 10.0f }, { -10.0f, 10.0f }
+};
+
+static uint32_t rng_next(uint32_t *s) {
+    *s = *s * 1664525u + 1013904223u;
+    return *s;
+}
+static float rng_uniform(uint32_t *s) {
+    return (float)(rng_next(s) >> 8) * (1.0f / 16777216.0f);
+}
+
+/* estado de IA por bot, indexado igual que targets[n_estaticos..count) */
+typedef struct BotAI {
+    float cooldown;
+    int   wp;              /* waypoint actual de patrulla */
+} BotAI;
+
+static BotAI g_ai[FPS_MAX_BOTS];
+static int   g_n_bots = 0;
+
+int fps_bots_spawn(FpsRango *r, int n) {
+    for (int i = 0; i < n && r->count < FPS_MAX_TARGETS && g_n_bots < FPS_MAX_BOTS; i++) {
+        FpsTarget *t = &r->targets[r->count];
+        /* nacen en waypoints alternos, separados del jugador */
+        float *wp = (float *)k_waypoints[(g_n_bots * 2 + 1) % 4];
+        *t = (FpsTarget){ wp[0], 0.9f, wp[1], 0.35f, 0.9f, 0.35f, 60, true };
+        memset(&g_ai[g_n_bots], 0, sizeof g_ai[g_n_bots]);
+        g_ai[g_n_bots].wp = (g_n_bots * 2 + 2) % 4;
+        r->count++;
+        g_n_bots++;
+    }
+    return g_n_bots;
+}
+
+int fps_bots_count(void) { return g_n_bots; }
+
+void fps_bots_reset(void) { g_n_bots = 0; }
+
+static bool aabb_libre(const FpsMap *map, float x, float z) {
+    for (int i = 0; i < map->count; i++) {
+        const FpsBox *b = &map->boxes[i];
+        if (b->hy < 0.2f) continue;                    /* el suelo no estorba */
+        if (fabsf(x - b->x) < b->hx + 0.35f &&
+            b->y + b->hy > 0.2f && b->y - b->hy < 1.8f &&
+            fabsf(z - b->z) < b->hz + 0.35f)
+            return false;
+    }
+    return true;
+}
+
+static bool linea_vista(const FpsMap *map, const float a[3], const float b[3]) {
+    float d[3] = { b[0] - a[0], b[1] - a[1], b[2] - a[2] };
+    float dist = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    if (dist < 1e-4f) return true;
+    d[0] /= dist; d[1] /= dist; d[2] /= dist;
+    FpsRayHit rh = fps_stub_raycast(map, a, d, dist);
+    return !rh.golpe;
+}
+
+float fps_bots_update(FpsRango *r, const FpsMap *map, const FpsPlayer *p,
+                      FpsStats *st, float dt) {
+    float dano_total = 0.0f;
+    float ojo_j[3] = { p->x, p->y + p->eye, p->z };
+
+    for (int i = 0; i < g_n_bots; i++) {
+        FpsTarget *t = &r->targets[r->n_estaticos + i];
+        BotAI *ai = &g_ai[i];
+        if (!t->vivo) continue;
+
+        float ojo_b[3] = { t->x, t->y + 0.7f, t->z };
+        float dx = p->x - t->x, dz = p->z - t->z;
+        float dist = sqrtf(dx * dx + dz * dz);
+        bool ve = dist < FPS_BOT_VIEW_DIST &&
+                  linea_vista(map, ojo_b, ojo_j);
+
+        float mvx = 0.0f, mvz = 0.0f;
+        if (ve) {
+            if (dist > FPS_BOT_STOP_DIST) {
+                mvx = dx / dist * FPS_BOT_SPEED_CHASE * dt;
+                mvz = dz / dist * FPS_BOT_SPEED_CHASE * dt;
+            }
+            ai->cooldown -= dt;
+            if (ai->cooldown <= 0.0f) {
+                ai->cooldown = FPS_BOT_CADENCIA;
+                /* disparo con jitter determinista: slab test contra el jugador */
+                float jx = (rng_uniform(&r->rng_bots) - 0.5f) * 2.0f * FPS_BOT_SPREAD * dist;
+                float jz = (rng_uniform(&r->rng_bots) - 0.5f) * 2.0f * FPS_BOT_SPREAD * dist;
+                float dir[3] = {
+                    ojo_j[0] + jx - ojo_b[0],
+                    ojo_j[1] - ojo_b[1],
+                    ojo_j[2] + jz - ojo_b[2]
+                };
+                float dl = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+                if (dl > 1e-4f) {
+                    dir[0] /= dl; dir[1] /= dl; dir[2] /= dl;
+                    FpsBox pj = { p->x, p->y + p->height * 0.5f, p->z,
+                                  0.35f, p->height * 0.5f, 0.35f };
+                    float th, tn[3];
+                    bool pega = fps_stub_ray_aabb(ojo_b, dir, &pj, dist + 1.0f,
+                                                  &th, tn);
+                    FpsRayHit pared = fps_stub_raycast(map, ojo_b, dir, dist + 1.0f);
+                    if (pega && (!pared.golpe || th < pared.t)) {
+                        int absorbe = (int)(FPS_BOT_DANO * 0.5f);
+                        if (absorbe > st->armadura) absorbe = st->armadura;
+                        st->armadura -= absorbe;
+                        float aplicado = FPS_BOT_DANO - (float)absorbe;
+                        dano_total += aplicado;
+                        st->vida -= (int)aplicado;
+                        if (st->vida <= 0) { st->vida = 0; st->viva = false; }
+                    }
+                }
+            }
+        } else {
+            /* patrulla: hacia el waypoint actual; cambia al llegar */
+            float wx = k_waypoints[ai->wp][0] - t->x;
+            float wz = k_waypoints[ai->wp][1] - t->z;
+            float dw = sqrtf(wx * wx + wz * wz);
+            if (dw < 1.0f) {
+                ai->wp = (ai->wp + 1) % 4;
+            } else {
+                mvx = wx / dw * FPS_BOT_SPEED_PATROL * dt;
+                mvz = wz / dw * FPS_BOT_SPEED_PATROL * dt;
+            }
+        }
+
+        /* mover con colisión eje por eje (revertir si el AABB choca) */
+        if (mvx != 0.0f && aabb_libre(map, t->x + mvx, t->z)) t->x += mvx;
+        if (mvz != 0.0f && aabb_libre(map, t->x, t->z + mvz)) t->z += mvz;
+    }
+    return dano_total;
+}

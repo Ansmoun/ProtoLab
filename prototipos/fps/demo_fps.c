@@ -25,6 +25,7 @@
 #include <math.h>
 #include "raymath.h"
 #include "stubs/fps_glb_stub.h"
+#include "stubs/fps_bots_stub.h"
 #include "src/fps_core.h"
 
 typedef struct {
@@ -195,6 +196,8 @@ static void fps_load(GMotor *m, void *ud) {
     fps_weapons_init(&g_j.combat);
     fps_rango_init(&g_j.rango);
     fps_stats_init(&g_j.stats);
+    fps_bots_reset();
+    fps_bots_spawn(&g_j.rango, 2);   /* B-F11: bots STUB (espera modulos/ia) */
     fps_granadas_init(&g_j.granaderas);
     g_j.n_efectos = 0;
     g_j.flash = 0.0f;
@@ -323,6 +326,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         fps_granada_lanzar(&j->granaderas, &j->player);
     fps_granadas_update(&j->granaderas, &j->map, &j->rango, &j->stats,
                         &j->player, (float)dt);
+    fps_bots_update(&j->rango, &j->map, &j->player, &j->stats, (float)dt);
     if (j->granaderas.exploto) {
         efecto_push(j, (Vector3){ j->granaderas.boom[0], j->granaderas.boom[1],
                                   j->granaderas.boom[2] }, false);

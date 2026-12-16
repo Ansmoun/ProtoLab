@@ -80,6 +80,8 @@ void fps_weapons_init(FpsCombat *c) {
 
 void fps_rango_init(FpsRango *r) {
     r->count = 4;
+    r->n_estaticos = 4;
+    r->rng_bots = 0x1234567u;   /* semilla fija: jitter de bots determinista */
     /* galería: 4 blancos a distintas distancias/alturas */
     r->targets[0] = (FpsTarget){ 0, 1.2f, -10, 0.4f, 1.2f, 0.4f, 100, true };
     r->targets[1] = (FpsTarget){ -3, 1.2f, -20, 0.4f, 1.2f, 0.4f, 100, true };

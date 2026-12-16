@@ -225,3 +225,28 @@ bytes) + ASan/UBSan limpio + 0 warnings. Smoke test interactivo y de
 captura tras el cambio: demo corre y sale 0, captura FPS_SHOT íntegra. El
 audio no entra al núcleo headless: no hay estado de sonido en el oráculo
 por diseño.
+
+## 2026-12-16 — B-F11 v0.1.0 (bots enemigos — STUB: espera ia 3D)
+
+**Qué:** bots enemigos mínimos y deterministas en `src/fps_bots.c` (STUB
+marcado: espera integración de `modulos/ia`, pedido enviado por buzón al
+COORD — su núcleo hoy es steering en plano 2D). Los bots viven como
+`FpsTarget` en `FpsRango` (targets[n_estaticos..count)), así el hitscan del
+jugador, los kills y el daño de granada los alcanzan gratis. IA por
+prioridades: sin línea de vista patrulla 4 waypoints (2.2 m/s); con vista a
+< 22 m persigue a 3 m/s y dispara cada 1.1 s — jitter determinista del
+rng_bots del rango, slab test contra el AABB del jugador, la pared puede
+salvar (raycast antes del daño) — daño 10 con armadura 50%, como la
+granada. Movimiento con colisión eje por eje contra el mapa (revertir si el
+AABB choca). El demo spawnea 2.
+
+**Oráculo:** 76 checks VERDE (nuevos: spawn, bots vivos tras los estáticos,
+patrulla se mueve sin vista, no se mete en paredes, bot con vista hiere al
+jugador en 10 s pero no lo mata, determinismo de dos carreras con misma
+vida final, y el jugador lo mata a tiros por ser un target del hitscan) +
+golden espejo byte a byte intacto (491 bytes) + ASan/UBSan limpio + 0
+warnings. Smoke: demo y captura FPS_SHOT corren y salen 0.
+
+**Nota de diseño:** el estado de IA (cooldowns, waypoint) es estático en el
+stub con reset explícito (`fps_bots_reset`) — suficiente para el árbitro;
+la versión de módulo traerá estado por agente.

@@ -137,6 +137,8 @@ typedef struct FpsTarget {
 typedef struct FpsRango {
     FpsTarget targets[FPS_MAX_TARGETS];
     int       count;
+    int       n_estaticos;    /* targets[0..n_estaticos) = galería; el resto, bots */
+    uint32_t  rng_bots;       /* jitter de disparo de los bots (determinista) */
 } FpsRango;
 
 typedef struct FpsHitEvent {

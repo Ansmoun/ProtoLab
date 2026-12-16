@@ -8,6 +8,7 @@
 #include <math.h>
 
 #include "../src/fps_core.h"
+#include "../stubs/fps_bots_stub.h"
 
 static int fails = 0;
 static int golden = 0;
@@ -473,6 +474,87 @@ int main(int argc, char **argv) {
     CHECK(pb.bob_amp < 0.2f, "quieto el head-bob se apaga");
     float bob1 = fps_player_render_bob(&pb, 1.0f);
     (void)bob1;
+
+    /* ---- B-F11: bots (STUB modulos/ia) ---- */
+    FpsRango rb;
+    FpsMap mbot;
+    FpsPlayer pbot;
+    FpsStats sbot;
+    memset(&rb, 0, sizeof rb);
+    mapa_basico(&mbot);
+    fps_player_init(&pbot, 0, 0);
+    fps_stats_init(&sbot);
+    int nb = fps_bots_spawn(&rb, 2);
+    CHECK(nb == 2, "spawn coloca dos bots");
+    CHECK(rb.count == 2 && rb.n_estaticos == 0, "los bots viven tras los estaticos");
+    CHECK(rb.targets[0].vivo && rb.targets[1].vivo, "los bots nacen vivos");
+
+    /* patrulla: lejos del jugador y sin vista -> se mueven hacia su waypoint */
+    float bx0 = rb.targets[0].x, bz0 = rb.targets[0].z;
+    input_zero(&in);
+    for (int i = 0; i < 120; i++)
+        fps_bots_update(&rb, &mbot, &pbot, &sbot, 1.0f / 60.0f);
+    float dist0 = (rb.targets[0].x - bx0) * (rb.targets[0].x - bx0) +
+                  (rb.targets[0].z - bz0) * (rb.targets[0].z - bz0);
+    CHECK(dist0 > 1.0f, "el bot patrulla sin linea de vista");
+    bool dentro = true;
+    for (int i = 0; i < mbot.count && dentro; i++) {
+        const FpsBox *b = &mbot.boxes[i];
+        if (b->hy < 0.2f) continue;
+        if (fabsf(rb.targets[0].x - b->x) < b->hx + 0.35f &&
+            b->y + b->hy > 0.2f && b->y - b->hy < 1.8f &&
+            fabsf(rb.targets[0].z - b->z) < b->hz + 0.35f)
+            dentro = false;
+    }
+    CHECK(dentro, "el bot patrulla sin meterse en paredes");
+
+    /* combate: bot con vista a 8 m dispara; la vida del jugador cae */
+    FpsRango rc;
+    FpsStats sc;
+    FpsPlayer pc;
+    memset(&rc, 0, sizeof rc);
+    fps_player_init(&pc, 0, 0);
+    fps_stats_init(&sc);
+    rc.n_estaticos = 0;
+    rc.rng_bots = 0x1234567u;
+    fps_bots_reset();
+    fps_bots_spawn(&rc, 1);
+    rc.targets[0].x = 0.0f; rc.targets[0].z = -8.0f;   /* delante, vista clara */
+    float dano_bots = 0.0f;
+    for (int i = 0; i < 600; i++)
+        dano_bots += fps_bots_update(&rc, &mbot, &pc, &sc, 1.0f / 60.0f);
+    CHECK(sc.vida < 100, "el bot con linea de vista hiere al jugador");
+    CHECK(dano_bots > 0.0f, "los bots infligen dano acumulado");
+    CHECK(sc.vida > 0 && sc.viva, "un solo bot no mata en 10 s a plena vida");
+
+    /* determinismo: dos carreras idénticas, misma vida final */
+    FpsRango rd;
+    FpsStats sd;
+    FpsPlayer pd;
+    memset(&rd, 0, sizeof rd);
+    fps_player_init(&pd, 0, 0);
+    fps_stats_init(&sd);
+    rc.targets[0].x = 0.0f; rc.targets[0].z = -8.0f;
+    fps_bots_reset();
+    fps_bots_spawn(&rd, 1);
+    rd.targets[0].x = 0.0f; rd.targets[0].z = -8.0f;
+    for (int i = 0; i < 600; i++)
+        fps_bots_update(&rd, &mbot, &pd, &sd, 1.0f / 60.0f);
+    CHECK(sd.vida == sc.vida, "dos carreras iguales, mismo dano (determinismo)");
+
+    /* el jugador puede matarlos: son targets del hitscan */
+    FpsCombat cb2;
+    FpsInput ic2;
+    fps_player_init(&pc, 0, 0);
+    fps_weapons_init(&cb2);
+    rc.targets[0].hp = 60; rc.targets[0].vivo = true;
+    rc.targets[0].x = 0.0f; rc.targets[0].z = -3.0f;
+    input_zero(&ic2); ic2.cambiar_arma = true; ic2.quiero_arma = FPS_W_RIFLE;
+    fps_combat_update(&cb2, &pc, &mbot, &rc, &sc, &ic2, 1.0f / 60.0f);
+    input_zero(&ic2); ic2.fire = true;
+    for (int i = 0; i < 40; i++) fps_combat_update(&cb2, &pc, &mbot, &rc, &sc, &ic2, 1.0f / 60.0f);
+    CHECK(!rc.targets[0].vivo, "el jugador mata al bot a tiros");
+    fps_bots_reset();
 
     /* ---- B-F6: granadas ---- */
     FpsGranadas gs;

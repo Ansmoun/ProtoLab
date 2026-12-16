@@ -19,6 +19,7 @@ por el buzón y se cubre con un STUB local en `stubs/`.
 | B-F8 | Lean/bordeo (Q/E, disparar desde cover) | **hecha** |
 | B-F9 | Pulido de cámara (head-bob, FOV al correr, screen-shake) | **hecha** |
 | B-F10 | Sonidos procedurales (disparo, recarga, explosión) | **hecha** |
+| B-F11 | Bots enemigos (patrulla, persecución, disparo) — STUB | **hecha** |
 
 ## Uso
 
@@ -38,11 +39,13 @@ ratón mirar, ESC salir. 6 saca la escopeta, 7 el LMG (B-F7). Q/E bordean
 - `src/fps_core.c/.h` — núcleo headless determinista (jugador, movimiento,
   colisión vía stub). Sin raylib, sin malloc, dt fijo 1/60 inyectado.
 - `stubs/` — `fps_collide3d_stub` (**STUB: espera gphys-3D**, colisión AABB 3D
-  + raycast 3D pedidas por buzón). Se sustituye cuando el módulo llegue.
+  + raycast 3D pedidas por buzón) y `fps_bots_stub` (**STUB: espera ia 3D**,
+  bot mínimo: patrulla + persecución + disparo, pedido B-F11). Se sustituyen
+  cuando los módulos lleguen.
 - `demo_fps.c` — capa raylib: dibuja el mapa, aplica la pose interpolada por
   alpha al Camera3D, bombea ginput y manda el loop reemplazable de gmotor
   (WindowShouldClose + GM_Tick/GM_Draw a mano, demo de G2).
-- `tests/` — oráculo: 66 checks deterministas + golden espejo.
+- `tests/` — oráculo: 76 checks deterministas + golden espejo.
 
 ## Huecos del motor detectados (pedidos enviados por buzón)
 
