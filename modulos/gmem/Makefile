@@ -42,3 +42,17 @@ clean:
 	rm -rf $(BUILD)
 
 .PHONY: all test demo golden asan clean
+
+# sonda G5 (MANIFIESTO-PARIDAD): 0 mallocs en frame, medidos con gancho.
+# El gancho NO compila con sanitizers (ASan trae su propio allocator):
+# la version asan de la sonda corre sin interposicion.
+$(BUILD)/g5_sonda: demo/g5_sonda.c demo/malloc_gancho.c src/gmem_core.c src/gmem.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc demo/g5_sonda.c demo/malloc_gancho.c src/gmem_core.c -o $@ $(LDLIBS)
+
+g5: $(BUILD)/g5_sonda
+	$(BUILD)/g5_sonda
+
+g5-asan:
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+		demo/g5_sonda.c src/gmem_core.c -o $(BUILD)/g5_sonda_asan $(LDLIBS)
+	$(BUILD)/g5_sonda_asan

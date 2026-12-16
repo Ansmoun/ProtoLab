@@ -144,7 +144,8 @@ int GW_Destroy(GWEntity e)
     g_parent[idx] = 0;
     /* lápida: gen sube AHORA — el handle viejo queda huérfano;
        los componentes se consideran desmontados (used[idx] a 0) */
-    for (uint32_t t = 0; t < g_nTypes; t++) g_types[t].used[idx] = 0;
+    for (uint32_t t = 0; t < g_nTypes; t++)
+        if (idx < g_types[t].def.maxSlots) g_types[t].used[idx] = 0;
     if (g_freeN < g_maxEntities) g_freeList[g_freeN++] = idx;
     c->flags = 0;
     c->gen = (uint16_t)((c->gen + 1) & 0xFFFF);
@@ -254,11 +255,20 @@ int GW_Has(GWEntity e, int typeId)
     return ty->used[idx] ? 1 : 0;
 }
 
+/* techo efectivo de iteración para un tipo: used[] se dimensiona con
+ * maxSlots (que puede ser MENOR que maxEntities) — iterar más allá es
+ * leer fuera de los buffers (bug cazado por la sonda G1 con ASan) */
+static uint32_t ty_lim(const GWType *ty)
+{
+    uint32_t lim = ty->def.maxSlots;
+    return lim < g_nextFree ? lim : g_nextFree;
+}
+
 GWEntity GW_QueryFirst(int typeId)
 {
     if (!g_inited || typeId < 0 || (uint32_t)typeId >= g_nTypes) return 0;
     const GWType *ty = &g_types[typeId];
-    for (uint32_t i = 0; i < g_nextFree; i++)
+    for (uint32_t i = 0; i < ty_lim(ty); i++)
         if (ty->used[i] && g_cells[i].flags) return mk_handle(i, g_cells[i].gen);
     return 0;
 }
@@ -268,14 +278,19 @@ GWEntity GW_QueryNext(int typeId, GWEntity prev)
     if (!g_inited || typeId < 0 || (uint32_t)typeId >= g_nTypes) return 0;
     const GWType *ty = &g_types[typeId];
     if (!prev) return 0;
-    for (uint32_t i = idx_of(prev) + 1; i < g_nextFree; i++)
+    for (uint32_t i = idx_of(prev) + 1; i < ty_lim(ty); i++)
         if (ty->used[i] && g_cells[i].flags) return mk_handle(i, g_cells[i].gen);
     return 0;
 }
 
 static GWEntity q2_next_from(const GWType *ta, const GWType *tb, uint32_t from)
 {
-    for (uint32_t i = from; i < g_nextFree; i++) {
+    uint32_t lim = ty_lim(ta);
+    if (tb) {
+        uint32_t l2 = ty_lim(tb);
+        if (l2 < lim) lim = l2;
+    }
+    for (uint32_t i = from; i < lim; i++) {
         if (!g_cells[i].flags || !ta->used[i]) continue;
         if (tb && !tb->used[i]) continue;
         return mk_handle(i, g_cells[i].gen);
@@ -302,7 +317,15 @@ GWEntity GW_Query2Next(int typeIdA, int typeIdB, GWEntity prev)
 
 static GWEntity qmask_next_from(uint32_t mask, uint32_t from)
 {
-    for (uint32_t i = from; i < g_nextFree; i++) {
+    uint32_t lim = g_nextFree;
+    for (uint32_t m = mask; m; m &= m - 1) {
+        uint32_t t = (uint32_t)__builtin_ctz(m);
+        if (t < g_nTypes) {
+            uint32_t l = ty_lim(&g_types[t]);
+            if (l < lim) lim = l;
+        }
+    }
+    for (uint32_t i = from; i < lim; i++) {
         if (!g_cells[i].flags) continue;
         uint32_t m = mask;
         int ok = 1;
