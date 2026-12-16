@@ -75,6 +75,8 @@ typedef struct {
     float     ronda_t;             /* B-F22: temporizador de ronda */
     bool      ronda_ok;            /* todos los targets caidos */
     bool      ronda_perdida;       /* el jugador cayo */
+    FpsTarget respawn_def[FPS_MAX_TARGETS];  /* B-F54: copia de la galeria */
+    float     respawn_t[FPS_MAX_TARGETS];  /* B-F54: cuenta atras por blanco */
     char      feed[4][28];         /* kill feed (B-F15) */
     float     feed_ttl[4];
     int       feed_head;
@@ -284,6 +286,10 @@ static void fps_load(GMotor *m, void *ud) {
     fps_stats_init(&g_j.stats);
     fps_bots_reset();
     fps_bots_spawn(&g_j.rango, 2);   /* B-F11: bots STUB (espera modulos/ia) */
+    for (int i = 0; i < FPS_MAX_TARGETS; i++) {
+        g_j.respawn_def[i] = g_j.rango.targets[i];
+        g_j.respawn_t[i] = 0.0f;
+    }
     fps_granadas_init(&g_j.granaderas);
     g_j.n_efectos = 0;
     g_j.flash = 0.0f;
@@ -719,6 +725,20 @@ static void fps_update(GMotor *m, double dt, void *ud) {
             for (int i = 0; i < j->rango.count && !vivos; i++)
                 vivos = j->rango.targets[i].vivo;
             if (!vivos) j->ronda_ok = true;
+        }
+    }
+    /* B-F54: los blancos de la galeria se levantan a los 4 s (practica
+     * infinita); la ronda cerrada (ronda_ok/perdida) ya no repone */
+    for (int i = 0; i < j->rango.n_estaticos && i < FPS_MAX_TARGETS; i++) {
+        if (j->ronda_ok || j->ronda_perdida) break;
+        if (j->rango.targets[i].vivo) {
+            j->respawn_t[i] = 0.0f;
+            continue;
+        }
+        j->respawn_t[i] += (float)dt;
+        if (j->respawn_t[i] >= 4.0f) {
+            j->rango.targets[i] = j->respawn_def[i];
+            j->respawn_t[i] = 0.0f;
         }
     }
     for (int i = 0; i < MAX_EFECTOS; i++) {

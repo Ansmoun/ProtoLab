@@ -761,3 +761,14 @@ de control — el render pausado muestra el banner y el mundo congelado.
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Sin cambio de código en el commit (unidad de verificación;
 la inyección temporal se quitó antes del commit).
+
+## 2026-12-16 — B-F54 v0.1.0 (respawn de blancos de la galería)
+
+**Qué:** cada blanco estático caído se levanta a los 4 s en su posición
+original (`respawn_def` guardada al iniciar); la cuenta se congela si la
+ronda cerró (ronda_ok/perdida) — la ronda ganada sigue siendo ganada.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+blanco 0 cae en f~55, `respawn_t` sube 0→4.00 s en 240 frames y revive
+en f~295 con la ronda aún viva.
