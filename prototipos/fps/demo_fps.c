@@ -963,15 +963,19 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     /* kill feed (B-F15): baja = transicion vivo -> muerto de cualquier target */
     for (int i = 0; i < j->rango.count; i++) {
         if (j->vivo_prev[i] && !j->rango.targets[i].vivo) {
-            /* B-F89: el feed nombra el arma del derribo */
+            /* B-F89: el feed nombra el arma del derribo
+             * (B-F106: si hubo explosión en este paso, la baja es de la
+             * granada, no del arma en mano) */
+            const char *arma = j->granaderas.exploto
+                                   ? "GRANADA"
+                                   : fps_weapon_def(j->combat.actual)->nombre;
             if (i < j->rango.n_estaticos)
                 snprintf(j->feed[j->feed_head], sizeof j->feed[0],
-                         "BLANCO %d DERRIBADO (%s)", i + 1,
-                         fps_weapon_def(j->combat.actual)->nombre);
+                         "BLANCO %d DERRIBADO (%s)", i + 1, arma);
             else
                 snprintf(j->feed[j->feed_head], sizeof j->feed[0],
                          "BOT-%d ELIMINADO (%s)", i - j->rango.n_estaticos + 1,
-                         fps_weapon_def(j->combat.actual)->nombre);
+                         arma);
             j->feed_ttl[j->feed_head] = 2.5f;
             j->feed_head = (j->feed_head + 1) % 4;
         }

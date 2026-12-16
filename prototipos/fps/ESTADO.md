@@ -1341,3 +1341,16 @@ del boom, junto al destello (B-F37), la quemadura (B-F80) y el humo
 ASan/UBSan limpio. Verificación por captura A/B (stash y rebuild):
 píxeles de la onda f120 = 34, f126 = 112, con 0 en la baseline sin
 onda (la onda crece: más px conforme se expande).
+
+## 2026-12-16 — B-F106 v0.1.0 (feed: bajas por granada)
+
+**Qué:** el kill feed ya no atribuye al arma en mano las bajas del paso
+de la explosión: si hubo explosión en este paso (granaderas.exploto,
+que dura un solo paso), la baja se etiqueta "(GRANADA)".
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación: andamiaje DBG temporal (quitado antes
+del commit) que fuerza una baja en el paso de la explosión → el feed
+registra "(GRANADA)"; las bajas por bala siguen etiquetadas con el arma
+("(RIFLE)", "(PISTOLA)"). En el escenario determinista la granada no
+alcanza a ningún blanco, por eso se necesita el andamio.
