@@ -364,6 +364,14 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         efecto_push(j, (Vector3){ j->granaderas.boom[0], j->granaderas.boom[1],
                                   j->granaderas.boom[2] }, false);
         snd_play(g_snd_explosion);
+        /* B-F21: la explosión alerta a los bots en el doble de radio de daño */
+        for (int i = j->rango.n_estaticos; i < j->rango.count; i++) {
+            const FpsTarget *t = &j->rango.targets[i];
+            float dx = t->x - j->granaderas.boom[0];
+            float dz = t->z - j->granaderas.boom[2];
+            if (t->vivo && dx * dx + dz * dz < 100.0f)
+                fps_bots_alerta(&j->rango, i);
+        }
     }
     if (ev.golpe) snd_play(g_snd_disparo);
     {

@@ -416,3 +416,14 @@ demo la invoca al herir a un bot. El daño de granada no dispara alerta
 bot alertado cierra distancia más que el patrullero de control, cierra al
 menos ~1.3 m en 2 s, y en 10 s nunca se pega al jugador — la alerta
 expira) + golden espejo intacto + ASan/UBSan limpio + 0 warnings.
+
+## 2026-12-16 — B-F21 v0.1.0 (la granada alerta a los bots)
+
+**Qué:** capa demo: al explotar una granada, todos los bots vivos en el
+doble del radio de daño (10 m) reciben `fps_bots_alerta` — la explosión
+revela al jugador aunque no haya línea de vista. Reutiliza la mecánica de
+B-F20 sin tocar el núcleo ni el stub.
+
+**Oráculo:** 84 checks VERDE (capa demo; el comportamiento de la alerta ya
+cubierto por los 3 checks de B-F20) + golden intacto + ASan/UBSan limpio +
+0 warnings. Smoke: captura FPS_SHOT OK y demo normal sin crash.
