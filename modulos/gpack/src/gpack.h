@@ -1,0 +1,58 @@
+/* gpack — ProtoLab módulo 25: Empaquetado del Juego (P-11)
+ *
+ * Formato de paquete GPK1: cabecera versionada + tabla de entradas
+ * (nombre, offset, tamaño) + blob de datos alineado a 16. Constructor
+ * (in-memory, orden determinista) y lector zero-copy (las consultas
+ * devuelven punteros DENTRO del buffer montado, como FileAccessMemory).
+ * C99 puro, sin malloc por consulta.
+ *
+ * Fusión (docs/MOTOR.md): Godot (.pck v2: tabla al final, alineación,
+ * remap), Defold (archivos en arpa, mounts), LÖVE (.love = zip montable).
+ */
+#ifndef GPACK_H
+#define GPACK_H
+
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+
+typedef struct GPKBuilder GPKBuilder;
+typedef struct GPKPack GPKPack;
+
+/* ----------------------------------------------------------- constructor */
+
+GPKBuilder* GPKB_New(void);
+void        GPKB_Free(GPKBuilder* b);
+
+/* Añade un archivo (nombre sin '/', max 255 bytes; datos copiados).
+ * 0 = ok, -1 = inválido, -2 = sin memoria. Duplicado: rechazado.         */
+int GPKB_Add(GPKBuilder* b, const char* name, const void* data, uint32_t size);
+
+/* Escribe el paquete a un FILE (little-endian, entradas ordenadas por
+ * nombre, datos alineados a 16). 0 = ok.                                 */
+int GPKB_Write(GPKBuilder* b, FILE* out);
+
+/* Tamaño final del paquete sin escribirlo. */
+uint32_t GPKB_TotalSize(GPKBuilder* b);
+
+/* ---------------------------------------------------------------- lector */
+
+/* Monta un paquete desde un buffer DEL HOST (zero-copy: los datos no se
+ * copian). NULL si la cabecera no es válida o el buffer queda corto.     */
+GPKPack*    GPK_Mount(const void* buf, uint32_t size);
+void        GPK_Unmount(GPKPack* p);
+
+uint32_t    GPK_Count(const GPKPack* p);
+const char* GPK_Name(const GPKPack* p, uint32_t i); /* SIN NUL final       */
+uint32_t    GPK_NameLen(const GPKPack* p, uint32_t i);
+uint32_t    GPK_Size(const GPKPack* p, uint32_t i);
+const void* GPK_Data(const GPKPack* p, uint32_t i); /* dentro del buffer  */
+
+/* Búsqueda binaria por nombre (la tabla está ordenada). -1 si no está.   */
+int32_t GPK_Find(const GPKPack* p, const char* name);
+
+/* -------------------------------------------------------------- errores */
+
+const char* GPK_StrError(int code); /* códigos negativos de las APIs      */
+
+#endif /* GPACK_H */
