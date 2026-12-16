@@ -597,6 +597,70 @@ static void test_silencio(void) {
     CHECK(!alerted);
 }
 
+static void test_eventos(void) {
+    /* registro: DM produce KILL coherentes con el marcador y MATCH_END */
+    FP_Sim s;
+    FP_SimSetup(&s, 1213u, FP_MODE_DM, 3);
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 16, 12), &cfg, 100, 1);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 20, 12), &cfg, 100, 2);
+    s.bots[0].yaw = 3.14159265f;
+    s.bots[1].yaw = 3.14159265f;
+    s.playerPos = FP_MapCellCenter(&s.map, 4, 4);
+    FP_Input in = {0};
+    in.turn = 0.7f / 60.0f;
+    in.fire = true;
+    for (int t = 0; t < 60 * 300 && !s.matchDone; t++)
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+    CHECK(s.matchDone);
+    FP_Event ev[FP_EVENTS_MAX];
+    int n = FP_SimEvents(&s, ev, FP_EVENTS_MAX);
+    CHECK(n > 0);
+    int kills = 0, killsJ = 0, matchEnds = 0;
+    for (int i = 0; i < n; i++) {
+        if (ev[i].type == FP_EV_KILL) {
+            kills++;
+            if (ev[i].actor == 0) killsJ++;
+            CHECK(ev[i].victim >= 0);
+        }
+        if (ev[i].type == FP_EV_MATCH_END) {
+            matchEnds++;
+            CHECK(ev[i].actor == s.winner);
+        }
+    }
+    CHECK(matchEnds == 1);
+    int scoreBots = 0;
+    for (int b = 0; b < s.nBots; b++) scoreBots += s.bots[b].score;
+    CHECK(killsJ == s.playerScore);
+    CHECK(kills - killsJ == scoreBots);
+}
+
+static void test_eventos_demo(void) {
+    /* registro en DEMO: PLANT y ROUND_END presentes */
+    FP_Sim s;
+    FP_SimSetup(&s, 1314u, FP_MODE_DEMO, 1);
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 16, 12), &cfg, 100, 1);
+    s.playerPos = FP_MapCellCenter(&s.map, 4, 4);
+    FP_Input in = {0};
+    for (int t = 0; t < 60 * 400 && !s.matchDone; t++) {
+        s.playerPos = s.bombPos; /* el atacante-jugador vigila el sitio */
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+    }
+    CHECK(s.matchDone);
+    FP_Event ev[FP_EVENTS_MAX];
+    int n = FP_SimEvents(&s, ev, FP_EVENTS_MAX);
+    int plants = 0, roundEnds = 0;
+    for (int i = 0; i < n; i++) {
+        if (ev[i].type == FP_EV_PLANT) plants++;
+        if (ev[i].type == FP_EV_ROUND_END) roundEnds++;
+    }
+    CHECK(plants >= 1);
+    CHECK(roundEnds >= 1);
+}
+
 static void test_marcador(void) {
     /* el summary refleja exactamente el estado al terminar */
     FP_Sim s;
@@ -681,6 +745,8 @@ int main(void) {
     test_matriz_modos_mapas();
     test_pasos();
     test_silencio();
+    test_eventos();
+    test_eventos_demo();
     test_deathcam_spawn();
     printf("fps O-F1/O-F3/O-F4/O-F6: %d pass, %d fail\n", g_pass, g_fail);
     return g_fail != 0;

@@ -399,11 +399,25 @@ static void fp_check_win(FP_Sim* s) {
 
 /* ---------------- Demolición (rondas, bomba) -------------------------- */
 
+static void fp_event(FP_Sim* s, int type, int actor, int victim) {
+    if (s->nEvents >= FP_EVENTS_MAX) {
+        memmove(s->events, s->events + 1,
+                sizeof(FP_Event) * (FP_EVENTS_MAX - 1));
+        s->nEvents = FP_EVENTS_MAX - 1;
+    }
+    FP_Event* e = &s->events[s->nEvents++];
+    e->tick = (uint32_t)s->tick;
+    e->type = type;
+    e->actor = actor;
+    e->victim = victim;
+}
+
 static void fp_round_win(FP_Sim* s, int team) {
     if (s->roundEnd) return;
     s->teamScore[team]++;
     s->roundEnd = true;
     s->roundEndLeft = 2.0f;
+    fp_event(s, FP_EV_ROUND_END, team, -1);
     if (s->scoreLimit > 0 && s->teamScore[team] >= s->scoreLimit) {
         s->matchDone = 1;
         s->winner = team;
@@ -465,6 +479,7 @@ static void fp_demo_tick(FP_Sim* s, float dt) {
                 s->bombPlanted = true;
                 s->bombTimer = 20.0f;
                 s->plantProg = 0.0f;
+                fp_event(s, FP_EV_PLANT, 0, -1);
             }
         } else if (s->plantProg > 0.0f) {
             s->plantProg -= dt / 3.0f;
@@ -474,7 +489,11 @@ static void fp_demo_tick(FP_Sim* s, float dt) {
         if (s->bombTimer <= 0.0f) { fp_round_win(s, 0); return; }
         if (defIn && !atkIn) {
             s->defuseProg += dt / 5.0f;
-            if (s->defuseProg >= 1.0f) { fp_round_win(s, 1); return; }
+            if (s->defuseProg >= 1.0f) {
+                fp_event(s, FP_EV_DEFUSE, 1, -1);
+                fp_round_win(s, 1);
+                return;
+            }
         } else if (s->defuseProg > 0.0f) {
             s->defuseProg -= dt / 5.0f;
         }
@@ -482,7 +501,8 @@ static void fp_demo_tick(FP_Sim* s, float dt) {
 }
 
 /* crédito de baja: killerTeam 0=jugador, 1..n = bot killer-1 */
-static void fp_credit_kill(FP_Sim* s, int killer) {
+static void fp_credit_kill(FP_Sim* s, int killer, int victim) {
+    fp_event(s, FP_EV_KILL, killer, victim);
     if (s->mode == FP_MODE_DEMO) { fp_demo_check_wipe(s); return; }
     if (s->mode == FP_MODE_ARMS) {
         /* ganar: baja con el arma del último escalón */
@@ -817,7 +837,8 @@ static void fp_bot_tick(FP_Sim* s, FP_Bot* b, float dt) {
                 s->noisePos = b->pos;
                 s->noiseTeam = b->team;
                 if (fp_bot_shoot(s, b, b->target, dist)) {
-                    fp_credit_kill(s, (int)(b - s->bots) + 1);
+                    fp_credit_kill(s, (int)(b - s->bots) + 1,
+                                   b->target + 1);
                 }
             }
         }
@@ -991,7 +1012,7 @@ static void fp_player_shoot(FP_Sim* s) {
     if (b->hp <= 0) {
         b->alive = false;
         b->respawnLeft = 3.0f;
-        fp_credit_kill(s, 0);
+        fp_credit_kill(s, 0, best + 1);
     }
 }
 
@@ -1063,7 +1084,18 @@ void FP_SimTick(FP_Sim* s, float dt, const FP_Input* in) {
         fp_bot_tick(s, b, dt);
     }
 
+    if (s->matchDone && !s->matchEndLogged) {
+        s->matchEndLogged = true;
+        fp_event(s, FP_EV_MATCH_END, s->winner, -1);
+    }
+
     s->tSec += dt;
+}
+
+int FP_SimEvents(const FP_Sim* s, FP_Event* out, int max) {
+    int n = s->nEvents < max ? s->nEvents : max;
+    for (int i = 0; i < n; i++) out[i] = s->events[i];
+    return n;
 }
 
 void FP_SimDeathCam(const FP_Sim* s, FP_Vec2* pos, float* yaw, int* killer) {

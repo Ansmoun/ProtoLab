@@ -169,6 +169,23 @@ typedef struct FP_Gun {
 #define FP_TEAM_SCORE_MAX 2
 #define FP_LADDER_MAX 8
 
+/* registro de eventos para la capa visual (kill feed, DEMO). */
+typedef enum FP_EventType {
+    FP_EV_KILL = 0,  /* actor mata a victim (0=jugador, 1..n=bot) */
+    FP_EV_PLANT,     /* bomba plantada (actor = equipo atacante) */
+    FP_EV_DEFUSE,    /* bomba desactivada (actor = equipo defensor) */
+    FP_EV_ROUND_END, /* fin de ronda (actor = equipo ganador) */
+    FP_EV_MATCH_END  /* fin de partida (actor = winner) */
+} FP_EventType;
+
+typedef struct FP_Event {
+    uint32_t tick;
+    int type;
+    int actor;
+    int victim; /* -1 si no aplica */
+} FP_Event;
+
+#define FP_EVENTS_MAX 32
 typedef struct FP_Sim {
     FP_Map map;
     FP_Nav nav;
@@ -216,6 +233,10 @@ typedef struct FP_Sim {
     float deathYaw;
     int deathKiller;           /* 0 sin dato, 1..n = bot asesino */
     uint64_t deathTick;
+    /* registro de eventos (kill feed, DEMO) */
+    FP_Event events[FP_EVENTS_MAX];
+    int nEvents;
+    bool matchEndLogged;
 } FP_Sim;
 
 #define FP_PLAYER_HP 100.0f
@@ -253,6 +274,9 @@ uint32_t FP_SimHash(const FP_Sim* s);
 /* sondeo: distancia del bot i al jugador y estado actual. */
 FP_BotState FP_SimBotState(const FP_Sim* s, int i);
 bool FP_SimBotAlive(const FP_Sim* s, int i);
+
+/* últimos eventos (máximo FP_EVENTS_MAX; se descartan los más viejos) */
+int FP_SimEvents(const FP_Sim* s, FP_Event* out, int max);
 
 #ifdef __cplusplus
 }
