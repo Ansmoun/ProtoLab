@@ -28,7 +28,7 @@ Reglas (sin excepciones):
 | particles | CHARLIE (2026-12-16) | EN CURSO | - |
 | postfx (incluye fix pantalla negra HD 2000) | BRAVO (2026-12-16) | EN CURSO | - |
 | ganim + gassets (visor del soldado aligerado) | OMEGA (2026-12-17) | EN CURSO | - |
-| texturas | (libre) | PENDIENTE | - |
+| texturas | BETA (2026-12-16) | EN CURSO | - |
 | gmat | (libre) | PENDIENTE | - |
 | audio | (libre) | PENDIENTE | - |
 | gui | (libre) | PENDIENTE | - |
