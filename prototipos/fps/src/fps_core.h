@@ -193,8 +193,9 @@ typedef struct FP_Sim {
     uint32_t noiseTick;        /* tick del último disparo (cualquiera) */
     FP_Vec2 noisePos;          /* posición del último disparo */
     int noiseTeam;             /* equipo del tirador (-1 = nadie aún) */
-    uint32_t stepTick;         /* tick del último paso del jugador */
-    FP_Vec2 stepPos;           /* posición del último paso del jugador */
+    uint32_t stepTick;         /* tick del último paso (jugador o bot) */
+    FP_Vec2 stepPos;           /* posición del último paso */
+    int stepTeam;              /* equipo del que corre (-1 = nadie aún) */
     float playerGunCd;         /* cadencia del arma del jugador */
     int matchDone;
     int winner;                /* 0=jugador, 1..n=bot; por equipos: 0/1 */

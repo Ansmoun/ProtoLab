@@ -584,6 +584,12 @@ static void fp_bot_move_along_path(FP_Sim* s, FP_Bot* b, float dt) {
     FP_Vec2 dir = fp_norm((FP_Vec2){wp.x - b->pos.x, wp.y - b->pos.y});
     fp_move(s, &b->pos, dir.x * b->cfg.maxSpeed * dt,
             dir.y * b->cfg.maxSpeed * dt, 0.4f);
+    if (s->tick % 30 == 0) {
+        /* pasos de bot: audibles como los del jugador */
+        s->stepTick = s->tick;
+        s->stepPos = b->pos;
+        s->stepTeam = b->team;
+    }
 }
 
 /* el objetivo visible más cercano (LOS + alcance + FOV); -1 si ninguno */
@@ -696,9 +702,9 @@ static void fp_bot_tick(FP_Sim* s, FP_Bot* b, float dt) {
         && fp_are_enemies(s, b->team, s->noiseTeam);
     FP_Vec2 heardPos = s->noisePos;
     /* pasos del jugador: se oyen a la mitad del radio de oído */
-    if (!heard && s->stepTick == s->tick && s->playerAlive
+    if (!heard && s->stepTick == s->tick && s->stepTeam >= 0
         && fp_dist(b->pos, s->stepPos) <= b->cfg.hearRange * 0.5f
-        && fp_are_enemies(s, b->team, 0)) {
+        && fp_are_enemies(s, b->team, s->stepTeam)) {
         heard = true;
         heardPos = s->stepPos;
     }
@@ -874,6 +880,7 @@ void FP_SimInit(FP_Sim* s, uint32_t seed) {
     s->noiseTeam = -1;
     s->stepTick = 0;
     s->stepPos = (FP_Vec2){0.0f, 0.0f};
+    s->stepTeam = -1;
     s->bombRadius = 6.0f;
     s->bombTimer = 20.0f;
     fp_collect_spawns(s);
@@ -1005,6 +1012,7 @@ void FP_SimTick(FP_Sim* s, float dt, const FP_Input* in) {
             /* pasos: correr se oye a la mitad del radio de oído */
             s->stepTick = s->tick;
             s->stepPos = s->playerPos;
+            s->stepTeam = 0;
         }
         s->playerYaw += in->turn;
         s->playerGunCd -= dt;
