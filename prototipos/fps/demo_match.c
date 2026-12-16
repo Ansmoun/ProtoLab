@@ -21,9 +21,18 @@ typedef struct MatchOut {
     double tEnd;
 } MatchOut;
 
+static MatchOut run_match_map(FP_Mode mode, int limit, uint32_t seed,
+                              int layout, int trace);
+
 static MatchOut run_match(FP_Mode mode, int limit, uint32_t seed, int trace) {
+    return run_match_map(mode, limit, seed, 0, trace);
+}
+
+static MatchOut run_match_map(FP_Mode mode, int limit, uint32_t seed,
+                              int layout, int trace) {
     FP_Sim s;
     FP_SimSetup(&s, seed, mode, limit);
+    if (layout != 0) FP_SimMap(&s, layout);
     FP_BotCfg cfg;
     FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
     FP_BotCfg p;
@@ -156,6 +165,15 @@ int main(void) {
            c.tEnd);
     if (!c.done) { printf("FALLO: TDM no termina\n"); fail = 1; }
     if (c.hash != d.hash) { printf("FALLO: TDM no determinista\n"); fail = 1; }
+
+    printf("=== DM en \"cruce\" (4º mapa, límite 10) ===\n");
+    MatchOut i = run_match_map(FP_MODE_DM, 10, 555u, 3, 1);
+    MatchOut j = run_match_map(FP_MODE_DM, 10, 555u, 3, 0);
+    printf("hash1=%08x hash2=%08x done=%d winner=%d (J %d/%d) fin=%.1fs\n",
+           i.hash, j.hash, i.done, i.winner, i.playerScore, i.playerDeaths,
+           i.tEnd);
+    if (!i.done) { printf("FALLO: DM cruce no termina\n"); fail = 1; }
+    if (i.hash != j.hash) { printf("FALLO: DM cruce no determinista\n"); fail = 1; }
 
     printf(fail ? "DEMO FALLIDA\n" : "DEMO OK\n");
     return fail;
