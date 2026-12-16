@@ -16,13 +16,35 @@
 - ASan+UBSan: limpio (`make asan`).
 - Rama: `vibe/omega-fps-o-f1-132e9f`.
 
+## O-F3 — Modos 1: Deathmatch y Team Deathmatch (HECHA, oráculo verde)
+
+- Objetivos múltiples (bot vs bot), equipos (TDM: 0=jugador/1=rival;
+  DM: todos contra todos), arma del jugador hitscan con cono,
+  muerte/respawn (jugador y bots) con spawn lejano a enemigos
+  (determinista), marcador individual y por equipo, límite de puntos y
+  fin de partida (matchDone/winner).
+- Oráculo: 1179 pass, 0 fail (tests DM: termina a 3 bajas con créditos
+  coherentes; TDM: marcador = suma de bajas del equipo; respawn; y todo
+  lo de O-F1). 0 warnings, ASan/UBSan limpio.
+- Demo: `make demo` → DM a 10 termina en 119.5 s (winner bot 2, 10
+  bajas), TDM a 10 termina en 116.6 s (equipo rival 10-7); ambas
+  deterministas ×2 (hash final idéntico).
+
 ## STUBS activos (pedidos a ALFA/BRAVO)
 
 - gnav (F3, A* sobre grid) y raycast masivo (F2): ver `stubs/README.md`
   con contrato propuesto. Pedido enviado por el buzón broadcast.
 
+## O-F2 — IA competente (BASE HECHA en O-F1/O-F3; pulido pendiente)
+
+- Percepción vista (LOS+FOV)+oído de disparos, memoria de última
+  posición, estados PATRULLA→BUSCAR→COMBATE→REPOS (cover), apuntado con
+  error humano y tiempo de reacción por dificultad: ya en fps_core.
+- Pendiente O-F2 fino: cover más inteligente, flanqueo, dificultad con
+  personalidad por bot.
+
 ## Próximo (cola OMEGA)
 
-- O-F2 fino: memoria robusta + reposición/cover ya esbozado (REPOS).
-- O-F3: modos Deathmatch / Team Deathmatch sobre este núcleo.
+- O-F4: Arms Race / Gun Game y Demolición (bomba plantar/desactivar).
+- O-F6: tabla de balance TTK por arma y calibración de dificultades.
 - Capa visual 3D sobre gmotor/representa3d cuando haya stack gráfico.

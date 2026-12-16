@@ -17,6 +17,7 @@ typedef struct RunResult {
     FP_BotState lastState;
     float dist0, distMin;
     int shots;
+    int playerDeaths;
     float playerHp;
     int sawCombat;
 } RunResult;
@@ -38,15 +39,15 @@ static RunResult run(uint32_t seed, int trace) {
     FP_Vec2 b0 = FP_MapCellCenter(&s.map, 10, 10);
     s.playerPos = p0;
     s.playerYaw = -2.35f;
-    FP_SimAddBot(&s, b0, &cfg, 100);
+    FP_SimAddBot(&s, b0, &cfg, 100, 1);
     r.dist0 = fp_demo_dist(&s);
     r.distMin = r.dist0;
 
     FP_Input in = {0};
     for (int t = 0; t < 20 * 60; t++) {
-        /* script del jugador: dispara continuamente (ruido de bot de
-           práctica), avanza 3 s y gira lento; el bot lo oye, lo busca,
-           lo ve, persigue, strafea y dispara */
+        /* script del jugador: dispara girando (spinbot de práctica),
+           avanza 3 s; el bot lo oye, lo busca, lo ve, persigue,
+           strafea y dispara */
         in.moveFwd = (t >= 300 && t < 480) ? 1.0f : 0.0f;
         in.turn = (t >= 600) ? 0.6f / 60.0f : 0.0f;
         in.fire = t >= 30;
@@ -64,6 +65,7 @@ static RunResult run(uint32_t seed, int trace) {
     }
     r.hash = FP_SimHash(&s);
     r.lastState = FP_SimBotState(&s, 0);
+    r.playerDeaths = s.playerDeaths;
     r.playerHp = s.playerHp;
     return r;
 }
@@ -75,9 +77,9 @@ int main(void) {
     printf("\n--- oráculo O-F1 (demo headless) ---\n");
     printf("hash corrida 1 = %08x\n", a.hash);
     printf("hash corrida 2 = %08x\n", b.hash);
-    printf("dist0=%f distMin=%f shots=%d hp=%f sawCombat=%d estadoFinal=%d\n",
-           (double)a.dist0, (double)a.distMin, a.shots, (double)a.playerHp,
-           a.sawCombat, (int)a.lastState);
+    printf("dist0=%f distMin=%f shots=%d muertesJ=%d hp=%f sawCombat=%d estadoFinal=%d\n",
+           (double)a.dist0, (double)a.distMin, a.shots, a.playerDeaths,
+           (double)a.playerHp, a.sawCombat, (int)a.lastState);
 
     int fail = 0;
     if (a.hash != b.hash) {
@@ -96,7 +98,7 @@ int main(void) {
         printf("FALLO: el bot nunca disparó\n");
         fail = 1;
     }
-    if (a.playerHp >= 100.0f) {
+    if (a.playerDeaths == 0 && a.playerHp >= 100.0f) {
         printf("FALLO: el jugador nunca recibió daño\n");
         fail = 1;
     }

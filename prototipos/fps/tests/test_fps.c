@@ -7,6 +7,7 @@
  * (EASY < NORMAL < HARD en ticks con daño), y determinismo global ×2
  * del sim completo con hash FNV-1a. */
 #include <stdio.h>
+#include <math.h>
 #include <string.h>
 
 #include "fps_core.h"
@@ -91,7 +92,7 @@ static void test_fsm(void) {
     FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
     FP_Vec2 bp = FP_MapCellCenter(&s.map, 8, 12);
     FP_Vec2 pp = FP_MapCellCenter(&s.map, 16, 12);
-    FP_SimAddBot(&s, bp, &cfg, 100);
+    FP_SimAddBot(&s, bp, &cfg, 100, 1);
     s.playerPos = pp;
     s.bots[0].yaw = 0.0f; /* mira hacia +x = hacia el jugador */
     FP_Input in = {0};
@@ -115,7 +116,7 @@ static void test_fsm(void) {
     FP_MapWallBox(&s2.map, 12, 14, 12, 22);
     FP_BotCfg cfg2;
     FP_BotCfgDefault(&cfg2, FP_DIFF_NORMAL);
-    FP_SimAddBot(&s2, FP_MapCellCenter(&s2.map, 9, 12), &cfg2, 100);
+    FP_SimAddBot(&s2, FP_MapCellCenter(&s2.map, 9, 12), &cfg2, 100, 1);
     s2.playerPos = FP_MapCellCenter(&s2.map, 16, 12);
     bool sawBuscar = false;
     CHECK(FP_SimBotState(&s2, 0) == FP_PATRULLA);
@@ -129,21 +130,21 @@ static void test_fsm(void) {
 }
 
 static void test_dificultad(void) {
-    /* HARD castiga más que EASY en el mismo escenario estático */
-    float hp[2] = {100.0f, 100.0f};
+    /* HARD castiga más que EASY: daño total (muertes×100 + vida perdida) */
+    float dmg[2] = {0.0f, 0.0f};
     for (int d = 0; d < 2; d++) {
         FP_Sim s;
         FP_SimInit(&s, 1234u);
         FP_BotCfg cfg;
         FP_BotCfgDefault(&cfg, d == 0 ? FP_DIFF_EASY : FP_DIFF_HARD);
-        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 8, 12), &cfg, 100);
+        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 8, 12), &cfg, 100, 1);
         s.playerPos = FP_MapCellCenter(&s.map, 16, 12);
         s.bots[0].yaw = 0.0f;
         FP_Input in = {0};
         for (int t = 0; t < 600; t++) FP_SimTick(&s, 1.0f / 60.0f, &in);
-        hp[d] = s.playerHp;
+        dmg[d] = (float)s.playerDeaths * 100.0f + (FP_PLAYER_HP - s.playerHp);
     }
-    CHECK(hp[0] > hp[1]); /* EASY deja más vida */
+    CHECK(dmg[0] < dmg[1]); /* EASY hace menos daño total */
 }
 
 typedef struct RunOut {
@@ -156,7 +157,7 @@ static RunOut run_full(uint32_t seed) {
     FP_SimInit(&s, seed);
     FP_BotCfg cfg;
     FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
-    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 21, 21), &cfg, 100);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 21, 21), &cfg, 100, 1);
     s.playerPos = FP_MapCellCenter(&s.map, 2, 2);
     FP_Input in = {0};
     for (int t = 0; t < 20 * 60; t++) {
@@ -177,6 +178,76 @@ static void test_determinismo(void) {
     CHECK(a.hash != c.hash); /* otra semilla → otra traza */
 }
 
+static void test_dm(void) {
+    /* DM a 3 bajas: dos bots se ven y pelean; la partida debe terminar */
+    FP_Sim s;
+    FP_SimSetup(&s, 777u, FP_MODE_DM, 3);
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 16, 12), &cfg, 100, 1);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 20, 12), &cfg, 100, 2);
+    s.bots[0].yaw = 0.0f;
+    s.bots[1].yaw = 3.14159265f;
+    s.playerPos = FP_MapCellCenter(&s.map, 4, 4);
+    FP_Input in = {0};
+    for (int t = 0; t < 60 * 120 && !s.matchDone; t++)
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+    CHECK(s.matchDone);
+    int totalKills = s.playerScore;
+    for (int b = 0; b < s.nBots; b++) totalKills += s.bots[b].score;
+    CHECK(totalKills >= 3);
+    CHECK(s.winner >= 1 && s.winner <= 2);
+}
+
+static void test_tdm(void) {
+    /* TDM: equipo del jugador (1 bot) vs 2 rivales; el marcador por
+       equipo se lleva la suma de bajas del equipo */
+    FP_Sim s;
+    FP_SimSetup(&s, 4242u, FP_MODE_TDM, 5);
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 16, 12), &cfg, 100, 0);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 20, 12), &cfg, 100, 1);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 20, 16), &cfg, 100, 1);
+    s.bots[0].yaw = 3.14159265f; /* el aliado mira a los rivales */
+    s.bots[1].yaw = 0.0f;
+    s.bots[2].yaw = 0.0f;
+    s.playerPos = FP_MapCellCenter(&s.map, 4, 4);
+    FP_Input in = {0};
+    for (int t = 0; t < 60 * 180 && !s.matchDone; t++)
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+    CHECK(s.teamScore[0] + s.teamScore[1] >= 5);
+    CHECK(s.matchDone);
+    CHECK(s.winner == 0 || s.winner == 1);
+    /* coherencia del marcador por equipo: suma de bajas de sus miembros */
+    int bajasT0 = s.playerScore, bajasT1 = 0;
+    for (int b = 0; b < s.nBots; b++) {
+        if (s.bots[b].team == 1) bajasT1 += s.bots[b].score;
+        else bajasT0 += s.bots[b].score;
+    }
+    CHECK(s.teamScore[1] == bajasT1);
+    CHECK(s.teamScore[0] == bajasT0);
+}
+
+static void test_respawn(void) {
+    FP_Sim s;
+    FP_SimSetup(&s, 31u, FP_MODE_DM, 0);
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    int idx = FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 12, 12), &cfg, 100, 1);
+    CHECK(idx == 0);
+    CHECK(FP_SimBotAlive(&s, 0));
+    /* forzar muerte y comprobar respawn */
+    s.bots[0].alive = false;
+    s.bots[0].respawnLeft = 0.1f;
+    FP_Input in = {0};
+    FP_SimTick(&s, 1.0f / 60.0f, &in); /* 0.1 s > dt: aún muerto */
+    CHECK(!FP_SimBotAlive(&s, 0));
+    for (int t = 0; t < 30; t++) FP_SimTick(&s, 1.0f / 60.0f, &in);
+    CHECK(FP_SimBotAlive(&s, 0));
+    CHECK(s.bots[0].hp == 100);
+}
+
 int main(void) {
     test_mapa();
     test_astar();
@@ -184,6 +255,9 @@ int main(void) {
     test_fsm();
     test_dificultad();
     test_determinismo();
-    printf("fps O-F1: %d pass, %d fail\n", g_pass, g_fail);
+    test_dm();
+    test_tdm();
+    test_respawn();
+    printf("fps O-F1/O-F3: %d pass, %d fail\n", g_pass, g_fail);
     return g_fail != 0;
 }

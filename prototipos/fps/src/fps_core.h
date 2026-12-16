@@ -80,7 +80,16 @@ float FP_RngRange(FP_Rng* r, float lo, float hi);
 
 /* ---------------- simulación ---------------------------------------- */
 
-typedef enum FP_Diff { FP_DIFF_EASY = 0, FP_DIFF_NORMAL = 1, FP_DIFF_HARD = 2 } FP_Diff;
+typedef enum FP_Diff {
+    FP_DIFF_EASY = 0,
+    FP_DIFF_NORMAL = 1,
+    FP_DIFF_HARD = 2
+} FP_Diff;
+
+typedef enum FP_Mode {
+    FP_MODE_DM = 0,   /* Deathmatch: todos contra todos */
+    FP_MODE_TDM = 1   /* Team Deathmatch: equipos A (jugador) vs B */
+} FP_Mode;
 
 typedef enum FP_BotState {
     FP_PATRULLA = 0,
@@ -112,9 +121,13 @@ typedef struct FP_Bot {
     FP_Vec2 pos;
     float yaw;                 /* rad, mirada */
     int hp;
+    int team;                  /* TDM: 0=equipo del jugador, 1=rival; DM: 1..n */
+    bool alive;
+    float respawnLeft;
+    int score;                 /* bajas del bot */
     FP_BotState state;
     float stateSec;            /* tiempo en el estado actual */
-    FP_Vec2 lastSeen;          /* última posición vista del jugador */
+    FP_Vec2 lastSeen;          /* última posición vista del objetivo */
     float memLeft;             /* >0 mientras recuerda */
     float reactLeft;           /* reacción pendiente antes de disparar */
     float fireLeft;            /* cadencia */
@@ -125,34 +138,63 @@ typedef struct FP_Bot {
     int pathLen, pathIdx;
     int patrolCell;            /* celda de patrulla actual (índice) */
     bool shooting;             /* disparó este tick (para trazas) */
+    int target;                /* -1 nada, 0 jugador, >0 índice del bot objetivo */
 } FP_Bot;
 
 typedef struct FP_Input {
     float moveFwd;             /* -1..1 */
     float moveSide;            /* -1..1 */
     float turn;                /* rad/s aplicado este tick */
-    bool fire;                 /* disparo del jugador (ruido) */
+    bool fire;                 /* disparo del jugador (daña y hace ruido) */
 } FP_Input;
+
+/* arma del jugador (hitscan con cono; O-F6 calibrará la tabla) */
+typedef struct FP_Gun {
+    float dmg;
+    float fireSec;             /* cadencia */
+    float range;               /* alcance máximo */
+    float hitAngleDeg;         /* semi-cono de acierto */
+} FP_Gun;
+
+#define FP_SPAWNS_MAX 512
+#define FP_TEAM_SCORE_MAX 2
 
 typedef struct FP_Sim {
     FP_Map map;
     FP_Nav nav;
+    FP_Mode mode;
+    int scoreLimit;            /* 0 = sin límite (sandbox) */
     FP_Vec2 playerPos;
     float playerYaw;
     float playerHp;
     float playerRadius;
+    bool playerAlive;
+    float playerRespawnLeft;
+    int playerScore, playerDeaths;
+    int teamScore[FP_TEAM_SCORE_MAX];
+    FP_Gun gun;
     FP_Bot bots[FP_BOTS_MAX];
     int nBots;
     FP_Rng rng;
     double tSec;
     uint64_t tick;
-    uint32_t noiseTick;        /* tick del último disparo del jugador */
+    uint32_t noiseTick;        /* tick del último disparo (cualquiera) */
+    FP_Vec2 noisePos;          /* posición del último disparo */
+    int noiseTeam;             /* equipo del tirador (-1 = nadie aún) */
+    float playerGunCd;         /* cadencia del arma del jugador */
+    int matchDone;
+    int winner;                /* 0=jugador, 1..n=bot; TDM: equipo ganador */
+    int spawns[FP_SPAWNS_MAX]; /* celdas libres (índice y*w+x) */
+    int nSpawns;
 } FP_Sim;
 
 #define FP_PLAYER_HP 100.0f
 
 void FP_SimInit(FP_Sim* s, uint32_t seed);
-int FP_SimAddBot(FP_Sim* s, FP_Vec2 pos, const FP_BotCfg* cfg, int hp);
+/* partida completa: modo + límite de puntos (O-F3). 0 = sandbox sin fin. */
+void FP_SimSetup(FP_Sim* s, uint32_t seed, FP_Mode mode, int scoreLimit);
+/* team: DM → índice único (todos rivales); TDM → 0 (jugador) o 1 (rival). */
+int FP_SimAddBot(FP_Sim* s, FP_Vec2 pos, const FP_BotCfg* cfg, int hp, int team);
 void FP_SimTick(FP_Sim* s, float dt, const FP_Input* in);
 
 /* hash FNV-1a de todo el estado observable (oráculo de determinismo). */
@@ -160,6 +202,7 @@ uint32_t FP_SimHash(const FP_Sim* s);
 
 /* sondeo: distancia del bot i al jugador y estado actual. */
 FP_BotState FP_SimBotState(const FP_Sim* s, int i);
+bool FP_SimBotAlive(const FP_Sim* s, int i);
 
 #ifdef __cplusplus
 }

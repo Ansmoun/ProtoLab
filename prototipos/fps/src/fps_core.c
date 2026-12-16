@@ -275,10 +275,126 @@ static void fp_move(FP_Sim* s, FP_Vec2* p, float dx, float dy, float r) {
     if (!fp_circle_hits_solid(&s->map, try_, r)) p->y = try_.y;
 }
 
+/* ---------------- objetivos y enemigos -------------------------------- */
+
+/* objetivo: 0 = jugador, 1+i = bot i. -1 = nada. */
+static FP_Vec2 fp_target_pos(const FP_Sim* s, int tgt) {
+    return tgt == 0 ? s->playerPos : s->bots[tgt - 1].pos;
+}
+
+static bool fp_target_alive(const FP_Sim* s, int tgt) {
+    if (tgt == 0) return s->playerAlive;
+    if (tgt < 1 || tgt > s->nBots) return false;
+    return s->bots[tgt - 1].alive;
+}
+
+static bool fp_are_enemies(const FP_Sim* s, int teamA, int teamB) {
+    if (s->mode == FP_MODE_TDM) return teamA != teamB;
+    return true; /* DM: todos contra todos */
+}
+
+/* giro limitado hacia un rumbo (steering de época). */
+static void fp_turn_toward(FP_Bot* b, float targetYaw, float dt) {
+    float maxTurn = 6.0f * dt;
+    float d = targetYaw - b->yaw;
+    while (d > (float)M_PI) d -= 2.0f * (float)M_PI;
+    while (d < -(float)M_PI) d += 2.0f * (float)M_PI;
+    if (d > maxTurn) d = maxTurn;
+    if (d < -maxTurn) d = -maxTurn;
+    b->yaw += d;
+}
+
+static float fp_angle_diff(float yaw, FP_Vec2 dir) {
+    float target = atan2f(dir.y, dir.x);
+    float d = target - yaw;
+    while (d > (float)M_PI) d -= 2.0f * (float)M_PI;
+    while (d < -(float)M_PI) d += 2.0f * (float)M_PI;
+    return d;
+}
+
+/* ---------------- spawns --------------------------------------------- */
+
+static void fp_collect_spawns(FP_Sim* s) {
+    const FP_Map* m = &s->map;
+    s->nSpawns = 0;
+    for (int y = 2; y < m->h - 2 && s->nSpawns < FP_SPAWNS_MAX; y++)
+        for (int x = 2; x < m->w - 2 && s->nSpawns < FP_SPAWNS_MAX; x++)
+            if (!FP_MapSolid(m, x, y))
+                s->spawns[s->nSpawns++] = y * m->w + x;
+}
+
+/* spawn más lejano a los enemigos vivos (determinista: gana el menor
+   índice en empate). */
+static FP_Vec2 fp_pick_spawn(FP_Sim* s, int team) {
+    const FP_Map* m = &s->map;
+    int best = -1;
+    float bestD = -1.0f;
+    for (int i = 0; i < s->nSpawns; i++) {
+        FP_Vec2 c = FP_MapCellCenter(m, s->spawns[i] % m->w, s->spawns[i] / m->w);
+        float minD = 1e30f;
+        if (s->playerAlive && fp_are_enemies(s, team, 0))
+            minD = fp_dist(c, s->playerPos);
+        for (int b = 0; b < s->nBots; b++) {
+            if (!s->bots[b].alive) continue;
+            if (!fp_are_enemies(s, team, s->bots[b].team)) continue;
+            float d = fp_dist(c, s->bots[b].pos);
+            if (d < minD) minD = d;
+        }
+        if (minD > bestD) {
+            bestD = minD;
+            best = i;
+        }
+    }
+    if (best < 0) return FP_MapCellCenter(m, 2, 2);
+    return FP_MapCellCenter(m, s->spawns[best] % m->w, s->spawns[best] / m->w);
+}
+
+/* ---------------- puntuación y fin de partida ------------------------- */
+
+static void fp_check_win(FP_Sim* s) {
+    if (s->scoreLimit <= 0 || s->matchDone) return;
+    if (s->mode == FP_MODE_TDM) {
+        for (int t = 0; t < FP_TEAM_SCORE_MAX; t++) {
+            if (s->teamScore[t] >= s->scoreLimit) {
+                s->matchDone = 1;
+                s->winner = t;
+            }
+        }
+    } else {
+        if (s->playerScore >= s->scoreLimit) {
+            s->matchDone = 1;
+            s->winner = 0;
+        }
+        for (int b = 0; b < s->nBots; b++) {
+            if (s->bots[b].score >= s->scoreLimit) {
+                s->matchDone = 1;
+                s->winner = b + 1;
+            }
+        }
+    }
+}
+
+/* crédito de baja: killerTeam 0=jugador, 1..n = bot killer-1 */
+static void fp_credit_kill(FP_Sim* s, int killer) {
+    if (killer == 0) {
+        s->playerScore++;
+        if (s->mode == FP_MODE_TDM) s->teamScore[0]++;
+    } else {
+        s->bots[killer - 1].score++;
+        if (s->mode == FP_MODE_TDM)
+            s->teamScore[s->bots[killer - 1].team % FP_TEAM_SCORE_MAX]++;
+    }
+    fp_check_win(s);
+}
+
 /* ---------------- bot: percepción + FSM ------------------------------ */
 
 FP_BotState FP_SimBotState(const FP_Sim* s, int i) {
     return s->bots[i].state;
+}
+
+bool FP_SimBotAlive(const FP_Sim* s, int i) {
+    return s->bots[i].alive;
 }
 
 static void fp_set_goal_path(FP_Sim* s, FP_Bot* b, FP_Vec2 goal) {
@@ -314,27 +430,33 @@ static void fp_bot_move_along_path(FP_Sim* s, FP_Bot* b, float dt) {
             dir.y * b->cfg.maxSpeed * dt, 0.4f);
 }
 
-/* giro limitado hacia un rumbo (steering de época). */
-static void fp_turn_toward(FP_Bot* b, float targetYaw, float dt) {
-    float maxTurn = 6.0f * dt;
-    float d = targetYaw - b->yaw;
-    while (d > (float)M_PI) d -= 2.0f * (float)M_PI;
-    while (d < -(float)M_PI) d += 2.0f * (float)M_PI;
-    if (d > maxTurn) d = maxTurn;
-    if (d < -maxTurn) d = -maxTurn;
-    b->yaw += d;
+/* el objetivo visible más cercano (LOS + alcance + FOV); -1 si ninguno */
+static int fp_see_target(FP_Sim* s, FP_Bot* b) {
+    int best = -1;
+    float bestD = 1e30f;
+    for (int cand = 0; cand <= s->nBots; cand++) {
+        if (cand == 0) {
+            if (!s->playerAlive) continue;
+            if (!fp_are_enemies(s, b->team, 0)) continue;
+        } else {
+            if (cand - 1 == (int)(b - s->bots)) continue;
+            if (!s->bots[cand - 1].alive) continue;
+            if (!fp_are_enemies(s, b->team, s->bots[cand - 1].team)) continue;
+        }
+        FP_Vec2 p = fp_target_pos(s, cand);
+        float d = fp_dist(b->pos, p);
+        if (d > b->cfg.seeRange || d >= bestD) continue;
+        if (!FP_MapLos(&s->map, b->pos, p)) continue;
+        float ang = fabsf(fp_angle_diff(b->yaw, fp_norm((FP_Vec2){p.x - b->pos.x, p.y - b->pos.y})));
+        if (ang > b->cfg.seeFovDeg * 0.5f * (float)M_PI / 180.0f) continue;
+        bestD = d;
+        best = cand;
+    }
+    return best;
 }
 
-static float fp_angle_diff(float yaw, FP_Vec2 dir) {
-    float target = atan2f(dir.y, dir.x);
-    float d = target - yaw;
-    while (d > (float)M_PI) d -= 2.0f * (float)M_PI;
-    while (d < -(float)M_PI) d += 2.0f * (float)M_PI;
-    return d;
-}
-
-/* celda de cobertura: sin LOS al jugador, cerca del bot. */
-static bool fp_find_cover(FP_Sim* s, FP_Bot* b, FP_Vec2 player, FP_Vec2* out) {
+/* celda de cobertura: sin LOS al último objetivo, cerca del bot. */
+static bool fp_find_cover(FP_Sim* s, FP_Bot* b, FP_Vec2 threat, FP_Vec2* out) {
     const FP_Map* m = &s->map;
     int bcx, bcy;
     FP_MapWorldToCell(m, b->pos.x, b->pos.y, &bcx, &bcy);
@@ -346,7 +468,7 @@ static bool fp_find_cover(FP_Sim* s, FP_Bot* b, FP_Vec2 player, FP_Vec2* out) {
             FP_Vec2 c = FP_MapCellCenter(m, cx, cy);
             float d = fp_dist(b->pos, c);
             if (d > 12.0f || d >= bestD) continue;
-            if (FP_MapLos(m, c, player)) continue;
+            if (FP_MapLos(m, c, threat)) continue;
             bestD = d;
             best = cy * m->w + cx;
         }
@@ -356,43 +478,74 @@ static bool fp_find_cover(FP_Sim* s, FP_Bot* b, FP_Vec2 player, FP_Vec2* out) {
     return true;
 }
 
+/* aplica el daño de una bala del bot a su objetivo; devuelve true si mató */
+static bool fp_bot_shoot(FP_Sim* s, FP_Bot* b, int tgt, float dist) {
+    float falloff = fp_clampf(1.0f - dist / (2.0f * b->cfg.seeRange), 0.0f, 1.0f);
+    float hitChance = b->cfg.hitProb * (0.5f + 0.5f * falloff);
+    if (FP_RngNext(&s->rng) % 1000u >= (uint32_t)(hitChance * 1000.0f))
+        return false;
+    if (tgt == 0) {
+        s->playerHp -= b->cfg.dmg;
+        if (s->playerHp <= 0.0f) {
+            s->playerAlive = false;
+            s->playerDeaths++;
+            s->playerRespawnLeft = 2.5f;
+            return true;
+        }
+        return false;
+    }
+    FP_Bot* victim = &s->bots[tgt - 1];
+    victim->hp -= (int)b->cfg.dmg;
+    if (victim->hp <= 0) {
+        victim->alive = false;
+        victim->respawnLeft = 3.0f;
+        return true;
+    }
+    return false;
+}
+
 static void fp_bot_tick(FP_Sim* s, FP_Bot* b, float dt) {
     b->shooting = false;
-    FP_Vec2 player = s->playerPos;
-    float dist = fp_dist(b->pos, player);
-    bool los = FP_MapLos(&s->map, b->pos, player);
-    float angToPlayer = fabsf(fp_angle_diff(b->yaw,
-        fp_norm((FP_Vec2){player.x - b->pos.x, player.y - b->pos.y})));
-    bool inFov = angToPlayer <= b->cfg.seeFovDeg * 0.5f * (float)M_PI / 180.0f;
-    bool seen = los && dist <= b->cfg.seeRange && inFov;
-    bool heard = s->noiseTick == s->tick && dist <= b->cfg.hearRange;
+    int tgt = fp_see_target(s, b);
 
-    /* oír un disparo gira la mirada hacia el ruido (aunque no se vea) */
-    if (heard && !seen) {
-        fp_turn_toward(b, atan2f(player.y - b->pos.y, player.x - b->pos.x), dt);
-    }
-
-    if (seen) {
-        b->lastSeen = player;
+    if (tgt >= 0) {
+        b->lastSeen = fp_target_pos(s, tgt);
         b->memLeft = b->cfg.memSec;
-        if (b->state != FP_COMBATE) {
+        if (b->target != tgt || b->state != FP_COMBATE) {
             b->reactLeft = b->cfg.reactSec;
             b->fireLeft = 0.0f;
         }
+        b->target = tgt;
+        if (b->state != FP_COMBATE) {
+            b->state = FP_COMBATE;
+            b->stateSec = 0.0f;
+        }
     } else if (b->memLeft > 0.0f) {
         b->memLeft -= dt;
+        if (!fp_target_alive(s, b->target)) b->target = -1;
+    } else {
+        b->target = -1;
+    }
+
+    /* oído: cualquier disparo enemigo cercano gira la mirada y atrae */
+    bool heard = s->noiseTick == s->tick
+        && fp_dist(b->pos, s->noisePos) <= b->cfg.hearRange
+        && fp_are_enemies(s, b->team, s->noiseTeam);
+    if (heard) {
+        if (b->state == FP_PATRULLA || b->state == FP_REPOS) {
+            b->state = FP_BUSCAR;
+            b->stateSec = 0.0f;
+        }
+        b->lastSeen = s->noisePos;
+        if (b->memLeft <= 0.0f) b->memLeft = b->cfg.memSec * 0.5f;
+        if (tgt < 0) {
+            fp_turn_toward(b, atan2f(s->noisePos.y - b->pos.y,
+                                     s->noisePos.x - b->pos.x), dt);
+        }
     }
 
     switch (b->state) {
     case FP_PATRULLA:
-        if (seen) { b->state = FP_COMBATE; b->stateSec = 0.0f; break; }
-        if (heard) {
-            b->state = FP_BUSCAR;
-            b->stateSec = 0.0f;
-            b->lastSeen = player;
-            fp_set_goal_path(s, b, b->lastSeen);
-            break;
-        }
         if (b->pathLen <= 0 || b->stateSec > 8.0f) {
             fp_patrol_pick(s, b);
             b->stateSec = 0.0f;
@@ -401,7 +554,6 @@ static void fp_bot_tick(FP_Sim* s, FP_Bot* b, float dt) {
         break;
 
     case FP_BUSCAR:
-        if (seen) { b->state = FP_COMBATE; b->stateSec = 0.0f; break; }
         if (b->pathLen <= 0 || fp_dist(b->pos, b->goal) < s->map.cell * 0.5f) {
             b->state = FP_PATRULLA;
             b->stateSec = 0.0f;
@@ -411,24 +563,32 @@ static void fp_bot_tick(FP_Sim* s, FP_Bot* b, float dt) {
         break;
 
     case FP_COMBATE: {
-        /* mirar al jugador (o a su última posición) */
-        FP_Vec2 lookAt = seen ? player : b->lastSeen;
+        if (b->target < 0) {
+            b->state = FP_BUSCAR;
+            b->stateSec = 0.0f;
+            break;
+        }
+        FP_Vec2 tpos = fp_target_pos(s, b->target);
+        float dist = fp_dist(b->pos, tpos);
+        bool los = FP_MapLos(&s->map, b->pos, tpos);
+
+        /* mirar al objetivo (o a su última posición) */
+        FP_Vec2 lookAt = los ? tpos : b->lastSeen;
         fp_turn_toward(b, atan2f(lookAt.y - b->pos.y, lookAt.x - b->pos.x), dt);
 
-        if (seen && b->reactLeft > 0.0f) b->reactLeft -= dt;
+        if (los && b->reactLeft > 0.0f) b->reactLeft -= dt;
 
-        /* movimiento: acercarse si lejos, strafe en banda de combate */
-        if (!seen && b->memLeft <= 0.0f) {
+        if (!los && b->memLeft <= 0.0f) {
             b->state = FP_BUSCAR;
             b->stateSec = 0.0f;
             fp_set_goal_path(s, b, b->lastSeen);
             break;
         }
-        if (!seen) {
+        if (!los) {
             if (b->pathLen <= 0) fp_set_goal_path(s, b, b->lastSeen);
             fp_bot_move_along_path(s, b, dt);
         } else if (dist > b->cfg.idealRange * 1.3f) {
-            FP_Vec2 dir = fp_norm((FP_Vec2){player.x - b->pos.x, player.y - b->pos.y});
+            FP_Vec2 dir = fp_norm((FP_Vec2){tpos.x - b->pos.x, tpos.y - b->pos.y});
             fp_move(s, &b->pos, dir.x * b->cfg.maxSpeed * dt,
                     dir.y * b->cfg.maxSpeed * dt, 0.4f);
             b->pathLen = 0;
@@ -440,7 +600,7 @@ static void fp_bot_tick(FP_Sim* s, FP_Bot* b, float dt) {
                 b->strafeLeft = b->cfg.strafeSec
                     * FP_RngRange(&s->rng, 0.7f, 1.4f);
             }
-            FP_Vec2 fwd = fp_norm((FP_Vec2){player.x - b->pos.x, player.y - b->pos.y});
+            FP_Vec2 fwd = fp_norm((FP_Vec2){tpos.x - b->pos.x, tpos.y - b->pos.y});
             FP_Vec2 side = {-fwd.y, fwd.x};
             float vx = side.x * b->strafeDir + fwd.x * (dist > b->cfg.idealRange ? 0.4f : 0.0f);
             float vy = side.y * b->strafeDir + fwd.y * (dist > b->cfg.idealRange ? 0.4f : 0.0f);
@@ -448,33 +608,30 @@ static void fp_bot_tick(FP_Sim* s, FP_Bot* b, float dt) {
             fp_move(s, &b->pos, vx * b->cfg.maxSpeed * 0.6f * dt,
                     vy * b->cfg.maxSpeed * 0.6f * dt, 0.4f);
             if (fp_dist(before, b->pos) < b->cfg.maxSpeed * 0.6f * dt * 0.25f) {
-                /* atascado: replanificar por A* hacia el jugador */
-                fp_set_goal_path(s, b, player);
+                fp_set_goal_path(s, b, tpos);
                 fp_bot_move_along_path(s, b, dt);
             }
         }
 
         /* disparo con reacción y error humano */
-        if (seen && b->reactLeft <= 0.0f) {
+        if (los && b->reactLeft <= 0.0f) {
             b->fireLeft -= dt;
             if (b->fireLeft <= 0.0f) {
                 b->fireLeft = b->cfg.fireSec;
                 b->shooting = true;
-                float err = FP_RngRange(&s->rng, -1.0f, 1.0f)
-                    * b->cfg.aimErrorDeg * (float)M_PI / 180.0f;
-                float falloff = fp_clampf(1.0f - dist / (2.0f * b->cfg.seeRange), 0.0f, 1.0f);
-                float hitChance = b->cfg.hitProb * (0.5f + 0.5f * falloff);
-                if (fabsf(err) < b->cfg.aimErrorDeg * (float)M_PI / 180.0f * 0.35f
-                    && FP_RngNext(&s->rng) % 1000u < (uint32_t)(hitChance * 1000.0f)) {
-                    s->playerHp -= b->cfg.dmg;
+                s->noiseTick = s->tick;
+                s->noisePos = b->pos;
+                s->noiseTeam = b->team;
+                if (fp_bot_shoot(s, b, b->target, dist)) {
+                    fp_credit_kill(s, (int)(b - s->bots) + 1);
                 }
             }
         }
 
         /* reposicionarse tras un rato sin ver nada en combate */
-        if (b->stateSec > 10.0f && !seen) {
+        if (b->stateSec > 10.0f && !los) {
             FP_Vec2 cover;
-            if (fp_find_cover(s, b, player, &cover)) {
+            if (fp_find_cover(s, b, b->lastSeen, &cover)) {
                 b->state = FP_REPOS;
                 b->stateSec = 0.0f;
                 fp_set_goal_path(s, b, cover);
@@ -486,7 +643,6 @@ static void fp_bot_tick(FP_Sim* s, FP_Bot* b, float dt) {
     }
 
     case FP_REPOS:
-        if (seen) { b->state = FP_COMBATE; b->stateSec = 0.0f; break; }
         if (b->pathLen <= 0 || fp_dist(b->pos, b->goal) < s->map.cell * 0.5f) {
             b->state = FP_BUSCAR;
             b->stateSec = 0.0f;
@@ -506,39 +662,117 @@ void FP_SimInit(FP_Sim* s, uint32_t seed) {
     FP_MapBox(&s->map, 24, 24, 2.0f);
     FP_NavInit(&s->nav, &s->map);
     FP_RngSeed(&s->rng, seed);
+    s->mode = FP_MODE_DM;
     s->playerHp = FP_PLAYER_HP;
     s->playerRadius = 0.4f;
+    s->playerAlive = true;
+    s->gun.dmg = 25.0f;
+    s->gun.fireSec = 0.15f;
+    s->gun.range = 40.0f;
+    s->gun.hitAngleDeg = 4.0f;
+    s->noiseTeam = -1;
+    fp_collect_spawns(s);
 }
 
-int FP_SimAddBot(FP_Sim* s, FP_Vec2 pos, const FP_BotCfg* cfg, int hp) {
+void FP_SimSetup(FP_Sim* s, uint32_t seed, FP_Mode mode, int scoreLimit) {
+    FP_SimInit(s, seed);
+    s->mode = mode;
+    s->scoreLimit = scoreLimit;
+}
+
+int FP_SimAddBot(FP_Sim* s, FP_Vec2 pos, const FP_BotCfg* cfg, int hp, int team) {
     if (s->nBots >= FP_BOTS_MAX) return -1;
     FP_Bot* b = &s->bots[s->nBots];
     memset(b, 0, sizeof *b);
     b->cfg = *cfg;
     b->pos = pos;
     b->hp = hp;
+    b->team = team;
+    b->alive = true;
     b->strafeDir = 1.0f;
     b->state = FP_PATRULLA;
     b->patrolCell = -1;
+    b->target = -1;
     return s->nBots++;
+}
+
+/* disparo del jugador: hitscan con cono, al enemigo vivo más cercano. */
+static void fp_player_shoot(FP_Sim* s) {
+    int best = -1;
+    float bestD = 1e30f;
+    for (int i = 0; i < s->nBots; i++) {
+        FP_Bot* b = &s->bots[i];
+        if (!b->alive || !fp_are_enemies(s, 0, b->team)) continue;
+        float d = fp_dist(s->playerPos, b->pos);
+        if (d > s->gun.range || d >= bestD) continue;
+        if (!FP_MapLos(&s->map, s->playerPos, b->pos)) continue;
+        float ang = fabsf(fp_angle_diff(s->playerYaw,
+            fp_norm((FP_Vec2){b->pos.x - s->playerPos.x, b->pos.y - s->playerPos.y})));
+        if (ang > s->gun.hitAngleDeg * (float)M_PI / 180.0f) continue;
+        bestD = d;
+        best = i;
+    }
+    if (best < 0) return;
+    FP_Bot* b = &s->bots[best];
+    b->hp -= (int)s->gun.dmg;
+    if (b->hp <= 0) {
+        b->alive = false;
+        b->respawnLeft = 3.0f;
+        fp_credit_kill(s, 0);
+    }
 }
 
 void FP_SimTick(FP_Sim* s, float dt, const FP_Input* in) {
     s->tick++;
-    /* jugador */
-    float spd = 6.0f;
-    float fx = cosf(s->playerYaw), fy = sinf(s->playerYaw);
-    float vx = fx * in->moveFwd - fy * in->moveSide;
-    float vy = fy * in->moveFwd + fx * in->moveSide;
-    float vlen = sqrtf(vx * vx + vy * vy);
-    if (vlen > 1.0f) { vx /= vlen; vy /= vlen; }
-    fp_move(s, &s->playerPos, vx * spd * dt, vy * spd * dt, s->playerRadius);
-    s->playerYaw += in->turn;
-    if (in->fire) s->noiseTick = s->tick;
-    s->playerHp = fp_clampf(s->playerHp, 0.0f, FP_PLAYER_HP);
+    if (s->matchDone) return;
 
-    /* bots (orden fijo por índice: determinista) */
-    for (int i = 0; i < s->nBots; i++) fp_bot_tick(s, &s->bots[i], dt);
+    /* jugador */
+    if (s->playerAlive) {
+        float spd = 6.0f;
+        float fx = cosf(s->playerYaw), fy = sinf(s->playerYaw);
+        float vx = fx * in->moveFwd - fy * in->moveSide;
+        float vy = fy * in->moveFwd + fx * in->moveSide;
+        float vlen = sqrtf(vx * vx + vy * vy);
+        if (vlen > 1.0f) { vx /= vlen; vy /= vlen; }
+        fp_move(s, &s->playerPos, vx * spd * dt, vy * spd * dt, s->playerRadius);
+        s->playerYaw += in->turn;
+        s->playerGunCd -= dt;
+        if (in->fire && s->playerGunCd <= 0.0f) {
+            s->playerGunCd = s->gun.fireSec;
+            s->noiseTick = s->tick;
+            s->noisePos = s->playerPos;
+            s->noiseTeam = 0;
+            fp_player_shoot(s);
+        }
+        s->playerHp = fp_clampf(s->playerHp, 0.0f, FP_PLAYER_HP);
+    } else {
+        s->playerRespawnLeft -= dt;
+        if (s->playerRespawnLeft <= 0.0f) {
+            s->playerPos = fp_pick_spawn(s, 0);
+            s->playerHp = FP_PLAYER_HP;
+            s->playerAlive = true;
+        }
+    }
+
+    /* bots: respawn y pensamiento (orden fijo por índice: determinista) */
+    for (int i = 0; i < s->nBots; i++) {
+        FP_Bot* b = &s->bots[i];
+        if (!b->alive) {
+            b->respawnLeft -= dt;
+            if (b->respawnLeft <= 0.0f) {
+                b->pos = fp_pick_spawn(s, b->team);
+                b->hp = 100;
+                b->alive = true;
+                b->state = FP_PATRULLA;
+                b->stateSec = 0.0f;
+                b->pathLen = 0;
+                b->target = -1;
+                b->memLeft = 0.0f;
+            }
+            continue;
+        }
+        fp_bot_tick(s, b, dt);
+    }
 
     s->tSec += dt;
 }
@@ -553,17 +787,19 @@ uint32_t FP_SimHash(const FP_Sim* s) {
     uint32_t tbits;
     memcpy(&tbits, &tf, sizeof tbits);
     acc = (acc ^ tbits) * 16777619u;
-    float pv[4] = {s->playerPos.x, s->playerPos.y, s->playerYaw, s->playerHp};
-    for (i = 0; i < 4; i++) {
+    float pv[6] = {s->playerPos.x, s->playerPos.y, s->playerYaw, s->playerHp,
+                   (float)s->playerScore, (float)s->playerDeaths};
+    for (i = 0; i < 6; i++) {
         memcpy(&tbits, &pv[i], sizeof tbits);
         acc = (acc ^ tbits) * 16777619u;
     }
     for (int b = 0; b < s->nBots; b++) {
         const FP_Bot* bot = &s->bots[b];
-        float vals[8] = {bot->pos.x, bot->pos.y, bot->yaw, (float)bot->state,
-                         bot->lastSeen.x, bot->lastSeen.y, bot->memLeft,
-                         (float)bot->shooting};
-        for (i = 0; i < 8; i++) {
+        float vals[10] = {bot->pos.x, bot->pos.y, bot->yaw, (float)bot->state,
+                          bot->lastSeen.x, bot->lastSeen.y, bot->memLeft,
+                          (float)bot->shooting, (float)bot->hp,
+                          (float)bot->score};
+        for (i = 0; i < 10; i++) {
             memcpy(&tbits, &vals[i], sizeof tbits);
             acc = (acc ^ tbits) * 16777619u;
         }
