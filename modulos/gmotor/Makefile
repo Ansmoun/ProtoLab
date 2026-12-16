@@ -1,0 +1,44 @@
+# gmotor — ProtoLab módulo 22 (P-17): fachada única del motor
+#
+# C99 puro: el núcleo y el oráculo NO dependen de raylib ni de otros
+# módulos. La demo es headless (reloj falsificado) y demuestra el loop
+# reemplazable y la interpolación por alpha.
+
+CC       ?= cc
+CFLAGS   ?= -O2 -std=c99 -Wall -Wextra
+
+BUILD = build
+
+all: $(BUILD)/test_gmotor $(BUILD)/demo_gmotor
+
+$(BUILD):
+	mkdir -p $(BUILD)
+
+$(BUILD)/test_gmotor: tests/test_gmotor.c src/gmotor_core.c src/gmotor.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gmotor_core.c -o $@
+
+$(BUILD)/demo_gmotor: demo/demo_gmotor.c src/gmotor_core.c src/gmotor.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gmotor_core.c -o $@
+
+# Oráculo: nada entra a main sin esta suite en verde.
+test: $(BUILD)/test_gmotor
+	$(BUILD)/test_gmotor
+
+demo: $(BUILD)/demo_gmotor
+	$(BUILD)/demo_gmotor
+
+# Golden espejo: solo si el contrato cambia de forma DELIBERADA.
+# Genera la traza nueva, revísala con diff y guárdala.
+golden: $(BUILD)/test_gmotor
+	@echo "traza actual:"
+	@$(BUILD)/test_gmotor || true
+
+asan:
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+		tests/test_gmotor.c src/gmotor_core.c -o $(BUILD)/test_gmotor_asan
+	$(BUILD)/test_gmotor_asan
+
+clean:
+	rm -rf $(BUILD)
+
+.PHONY: all test demo golden asan clean

@@ -1,0 +1,50 @@
+# ESTADO.md — gmotor (módulo 22, P-17, ALFA)
+
+## Versión: v0.1.0 — núcleo completo, oráculo y demo en verde
+
+### Unidades cerradas
+
+**U1 — docs (dos mundos).** `docs/MOTOR.md`: fusión documentada ANTES
+de programar. Moderno: el bucle como especificación reemplazable
+(love.run es un closure; fichas L1/L8), paso fijo con acumulador e
+interpolación (G13 Godot), clamps anti-espiral (G13/PH6), quit con
+veto (L8), primer dt anulado (L8). Época: memoria de frame desechable
+y presupuesto medible por fase (T7 DOOM-3), tics deterministas.
+Descartes documentados: sleep interno fijo, pump de eventos en el
+núcleo, hilos, timers/escalas (eso es gtime, P-19).
+
+**U2 — núcleo + oráculo en verde.** `src/gmotor.h` + `src/gmotor_core.c`.
+- `GM_Init/Quit/ShouldExit/Tick/Draw/Run` (v0.1.0).
+- Acumulador de paso fijo con alpha ∈ [0,1) para interpolación.
+- Techo anti-espiral con descarte de deuda (no encadena retardo).
+- Quit con veto vía callback; primer dt anulable.
+- Contadores de presupuesto: ticks/updates/draws/dt_max.
+- Oráculo: `tests/test_gmotor.c` — 13 pass, 0 fail (verde también
+  bajo -fsanitize=address,undefined). Verificado doble: golden espejo
+  re-leído contra el contrato de callbacks.lua antes de pushear.
+
+**U3 — golden espejo.** `tests/golden/gmotor_trace.golden`: traza byte
+a byte de un script determinista (ticks manuales con espiral y veto +
+GM_Run con reloj falsificado y quit vetado y aceptado). Regeneración
+explícita con `-DGMOTOR_GEN_GOLDEN` (`make golden` revisa la traza);
+el diff manual ES la revisión del contrato.
+
+**U4 — demo.** `demo/demo_gmotor.c` headless determinista: bola que
+rebota en [0,1] con update a paso fijo y render interpolado por alpha;
+muestra loop manual y contadores. Sin raylib (el núcleo no lo pide).
+
+### Fricción medida
+
+- Unidad completa en ~35 min reales de contador (docs 8, código 15,
+  oráculo+golden 8, demo+Makefile 4). Un reloj del sandbox devolvió
+  warning de proceso de fondo (clones de verificación), sin impacto.
+- El warning `reloj unused` de la demo se resolvió eliminando el
+  reloj muerto (la demo usa loop manual con dt del host).
+
+### Próximas unidades (propuestas al COORD, no asignadas)
+
+- v0.2: callback `pump` de eventos del host en GM_Run (entre dt y
+  update), para que el loop por defecto sea completo sin C99-IO.
+- Integración con gconf (cargar hz/techo del config) cuando el COORD
+  abra la composición de la fachada (P-17 spec completa).
+- Presupuesto de memoria de frame (T7) cuando exista gmem (P-18).

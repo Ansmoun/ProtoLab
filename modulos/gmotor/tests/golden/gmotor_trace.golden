@@ -1,0 +1,38 @@
+load
+init 0
+tick0 u=0
+first u=0
+update 0.016667
+update 0.016667
+mid n=2 alpha=0.500000
+render 0.500000
+update 0.016667
+update 0.016667
+update 0.016667
+update 0.016667
+update 0.016667
+error SPIRAL
+spiral n=5 alpha=0.000000
+quit 1
+exit_req 0
+quit 0
+exit_req 1
+stats u=7 d=1 t=3
+render 0.000000
+render 0.600000
+update 0.016667
+render 0.200000
+render 0.800000
+update 0.016667
+render 0.400000
+update 0.016667
+quit 1
+render 0.000000
+render 0.600000
+update 0.016667
+render 0.200000
+render 0.800000
+update 0.016667
+quit 0
+render 0.400000
+run exit=0
