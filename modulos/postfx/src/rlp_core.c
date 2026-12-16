@@ -7,7 +7,7 @@
 
 #ifndef RLP_DISABLED
 
-#define RLP_TYPES 5   // PALETTE..VIGNETTE (el orden del enum ES el canonico)
+#define RLP_TYPES 6   // PALETTE..BLOOM (el orden del enum ES el canonico)
 
 static RLP_Eff C[RLP_TYPES];
 static int C_present[RLP_TYPES];
@@ -16,7 +16,8 @@ static float C_budget;
 static int C_activeN;
 static float C_used;
 
-static const float RLP_DEFAULT_W[RLP_TYPES] = { 0.02f, 0.02f, 0.03f, 0.01f, 0.01f };
+static const float RLP_DEFAULT_W[RLP_TYPES] =
+    { 0.02f, 0.02f, 0.03f, 0.01f, 0.01f, 0.15f };
 
 void RLP_Init(void)
 {
@@ -43,6 +44,7 @@ int RLP_Add(int type, float intensity, int priority)
     C[type].intensity = intensity;
     C[type].priority = priority;
     C[type].active = 0;
+    C[type].on = 1;                 // declarado = corriendo (toggle aparte)
     C[type].weight = RLP_DEFAULT_W[type];
     C_present[type] = 1;
     C_n++;
@@ -55,6 +57,14 @@ void RLP_SetIntensity(int eff, float v)
     if (v < 0.0f) v = 0.0f;
     if (v > 1.0f) v = 1.0f;
     C[eff].intensity = v;
+}
+
+// toggle EN VIVO (M3-4): apagar a mano NO toca intensidad ni presupuesto;
+// el efecto sigue declarado y puede volver sin re-declararlo
+void RLP_SetActive(int eff, int on)
+{
+    if (eff < 0 || eff >= RLP_TYPES || !C_present[eff]) return;
+    C[eff].on = (on != 0);
 }
 
 void RLP_SetWeight(int eff, float weight)
@@ -86,7 +96,7 @@ void RLP_SetQuality(int q)
 void RLP_Tick(void)
 {
     for (int t = 0; t < RLP_TYPES; t++)
-        if (C_present[t]) C[t].active = (C[t].intensity > 0.0f);
+        if (C_present[t]) C[t].active = (C[t].on && C[t].intensity > 0.0f);
     C_used = 0.0f;
     for (int t = 0; t < RLP_TYPES; t++)
         if (C[t].active) C_used += C[t].weight;

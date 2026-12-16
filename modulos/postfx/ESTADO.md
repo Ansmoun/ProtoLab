@@ -66,6 +66,22 @@
 
 ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada hecha y documentada arriba: 18/18, coste 0.000021 ms/Tick; demo real EXIT 0; GLSL no soportado por RLSW (bloqueo real para shaders)
 
+## Unidad v0.5.0 — M3-4: cadena declarativa con TOGGLE en vivo + bloom
+
+- `RLP_BLOOM` (6º tipo, peso declarado 0.15 = pase caro): la capa de
+  decisión ya lo gestiona (declaración, presupuesto, sacrificio PRI_LOW,
+  toggle). El BACKEND aún no aplica su shader — `rlp_raylib.h` salta el
+  pase si `sh.id == 0` (limitación RLSW sin GLSL, documentada); la
+  paridad visual de bloom queda PENDIENTE de GPU real.
+- `RLP_SetActive(eff, on)` (M3-4): toggle EN VIVO del host — apagar a
+  mano no toca intensidad ni presupuesto; el efecto vuelve sin
+  re-declararlo. Nuevo campo `on` en `RLP_Eff` (`RLP_Add` declara on=1).
+- Oráculo: +10 checks en `test_core.c` (28/28): toggle off→1 activo,
+  intensidad intacta, on→2 activos; presupuesto 0.10 mata al bloom
+  (0.15 > 0.10) y salva la viñeta; toggle gana al presupuesto
+  (BudgetUsed 0.01 medido en ambos sentidos); cadena ×2 idéntica.
+  Frame 26/0, fantasmas ok, ASan limpio, coste 0.000022 ms/Tick.
+
 ## Unidad v0.4.0 — capa FRAME (contrato S2, ficha alfa-S2)
 
 - Nueva capa sobre el núcleo de decisión: `src/rlpf.h` + `src/rlpf_core.c`

@@ -96,6 +96,50 @@ int main(void)
     RLP_Tick();
     CHECK(RLP_ActiveN() == 0, "calidad 0: post apagado");
 
+    // --- toggle EN VIVO (M3-4) + bloom -----------------------------------------
+    RLP_Shutdown();
+    RLP_Init();
+    int bloom = RLP_Add(RLP_BLOOM, 0.7f, RLP_PRI_LOW);   // peso 0.15: caro
+    RLP_Add(RLP_VIGNETTE, 0.4f, RLP_PRI_MID);            // peso 0.01
+    RLP_Tick();
+    CHECK(RLP_N() == 2, "bloom+vineta declarados");
+    CHECK(RLP_ActiveN() == 2, "ambos corren sin presupuesto");
+    RLP_SetActive(bloom, 0);                             // toggle a mano
+    RLP_Tick();
+    CHECK(RLP_ActiveN() == 1, "bloom apagado EN VIVO: 1 activo");
+    RLP_Get(RLP_BLOOM, &e);
+    CHECK(e.on == 0 && NEAR(e.intensity, 0.7f), "toggle no toca intensidad");
+    RLP_SetActive(bloom, 1);                             // vuelve sin re-declarar
+    RLP_Tick();
+    CHECK(RLP_ActiveN() == 2, "bloom re-encendido EN VIVO");
+
+    // bloom caro + presupuesto: el sacrificio lo mata primero (PRI_LOW)
+    RLP_SetBudget(0.10f);                                // 0.15 > 0.10
+    RLP_Tick();
+    RLP_Get(RLP_BLOOM, &e);
+    CHECK(e.active == 0, "presupuesto apaga bloom (0.15 > 0.10)");
+    RLP_Get(RLP_VIGNETTE, &e);
+    CHECK(e.active == 1, "la vineta barata sobrevive");
+    // y el toggle a mano gana al presupuesto: bloom off => presupuesto sobra
+    RLP_SetActive(bloom, 0);
+    RLP_Tick();
+    CHECK(NEAR(RLP_BudgetUsed(), 0.01f), "bloom off: presupuesto usado 0.01");
+    RLP_SetActive(bloom, 1);
+    RLP_Tick();
+    CHECK(NEAR(RLP_BudgetUsed(), 0.01f), "bloom on: degradado otra vez (0.01)");
+
+    // determinismo del toggle: la cadena es funcion del estado, ×2 idéntico
+    RLP_Shutdown();
+    RLP_Init();
+    RLP_Add(RLP_BLOOM, 0.7f, RLP_PRI_LOW);
+    RLP_Add(RLP_DITHER, 0.5f, RLP_PRI_HIGH);
+    RLP_SetBudget(0.10f);
+    RLP_Tick();
+    int f1 = RLP_ActiveN(); float u1 = RLP_BudgetUsed();
+    RLP_Tick();
+    int f2 = RLP_ActiveN(); float u2 = RLP_BudgetUsed();
+    CHECK(f1 == f2 && NEAR(u1, u2), "cadena ×2 idéntica (M3-4/R10 espíritu)");
+
     // --- coste propio (restriccion: <= 0.01 ms por Tick) -----------------------
     RLP_Shutdown();
     RLP_Init();
