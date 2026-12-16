@@ -332,6 +332,8 @@ static void escena3D(Camera3D* cam, float t)
     (void)t;
 }
 
+static int g_frame;   /* reloj determinista de captura: frame/60 (ver gmotor) */
+
 static void hud(void)
 {
     char marcador[64];
@@ -350,7 +352,7 @@ static void hud(void)
              (int)ay.x, (int)ay.y, 16, neon(0.55f, 0.65f, 0.8f, 0.85f));
 
     if (P.estado == PONG_MENU) {
-        float t = (float)GetTime();
+        float t = (float)g_frame / 60.0f;   /* reloj del motor: captura determinista */
         const char* titulo = "PONG NEON";
         int tam = 74;
         Vector2 m = MeasureTextEx(GetFontDefault(), titulo, (float)tam, 2.0f);
@@ -395,9 +397,10 @@ static void hud(void)
 
 static Camera3D* g_cam;
 static const char* g_shotPath;
-static int g_shot, g_frames, g_frame;
+static int g_shot, g_frames;
 
 static double rl_clock(void* ud) { (void)ud; return GetTime(); }
+
 static void rl_sleep(void* ud, double ms) { (void)ud; WaitTime(ms / 1000.0); }
 
 static void cb_update(GMotor* m, double dt, void* ud)

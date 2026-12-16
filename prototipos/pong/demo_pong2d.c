@@ -227,6 +227,8 @@ static void escena(Camera2D* cam, float t)
     EndMode2D();
 }
 
+static float g_reloj;   /* reloj del motor (paso fijo); definicion mas abajo */
+
 static void hud(void)
 {
     char marcador[64];
@@ -251,7 +253,7 @@ static void hud(void)
              (int)ay.x, (int)ay.y, 16, neon(0.55f, 0.65f, 0.8f, 0.85f));
 
     if (P.estado == PONG_MENU) {
-        float t = (float)GetTime();
+        float t = g_reloj;   /* reloj del motor (paso fijo): captura determinista */
         const char* titulo = "PONG NEON";
         int tam = 74;
         Vector2 m = MeasureTextEx(GetFontDefault(), titulo, (float)tam, 2.0f);
