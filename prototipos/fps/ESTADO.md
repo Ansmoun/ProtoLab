@@ -596,3 +596,15 @@ blanco (alpha 200→0 en 0.25 s, `hud_rect` a pantalla completa).
 granada del modo shot explota en f114 a dist²=849 (>225 → sin destello,
 umbral correcto); con ttl forzado por DBG, el brillo medio del centro pasa
 de 114.6 (f100) a 211.8 (f116).
+
+## 2026-12-16 — B-F38 v0.1.0 (casquillos eyectados)
+
+**Qué:** `Efecto` gana `vel`; cada disparo (no melee) eyecta un casquillo
+dorado alargado (0.03×0.03×0.08) desde el costado del arma con velocidad
+lateral 1.8 m/s + vertical 2.2 m/s y gravedad 9.8; ttl 0.08 s del efecto
+de impacto. Los impactos siguen siendo cubos estáticos (vel = 0).
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+1 casquillo con velocidad activo en f33 (primer disparo del modo shot en
+f32); captura f33 muestra latón en escena (f20 no).

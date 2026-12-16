@@ -32,6 +32,7 @@ typedef struct {
     Vector3 pos;
     float   ttl;
     bool    blanco;
+    Vector3 vel;   /* B-F38: velocidad (solo casquillos) */
 } Efecto;
 
 #define MAX_EFECTOS 64
@@ -139,7 +140,8 @@ static void enlazar_input(Juego *j) {
 static void efecto_push(Juego *j, Vector3 pos, bool blanco) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
-    j->efectos[idx] = (Efecto){ pos, blanco ? 0.25f : 0.08f, blanco };
+    j->efectos[idx] = (Efecto){ pos, blanco ? 0.25f : 0.08f, blanco,
+                                (Vector3){ 0, 0, 0 } };
     j->n_efectos++;
 }
 
@@ -465,6 +467,17 @@ static void fps_update(GMotor *m, double dt, void *ud) {
                 fps_bots_alerta(&j->rango, i);
         }
     }
+    /* B-F38: eyectar casquillo al disparar (no melee) */
+    if (ev.golpe && !fps_weapon_def(j->combat.actual)->melee) {
+        float fx2 = -sinf(j->player.yaw), fz2 = -cosf(j->player.yaw);
+        float rx2 = cosf(j->player.yaw), rz2 = -sinf(j->player.yaw);
+        efecto_push(j, (Vector3){ j->player.x + fx2 * 0.4f + rx2 * 0.15f,
+                                  j->player.y + j->player.eye - 0.1f,
+                                  j->player.z + fz2 * 0.4f + rz2 * 0.15f },
+                    false);
+        Efecto *e = &j->efectos[(j->n_efectos - 1) % MAX_EFECTOS];
+        e->vel = (Vector3){ rx2 * 1.8f, 2.2f, rz2 * 1.8f };
+    }
     if (ev.golpe) {
         /* B-F35: el cuchillo suena distinto que las armas de fuego */
         if (fps_weapon_def(j->combat.actual)->melee) {
@@ -608,7 +621,17 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         }
     }
     for (int i = 0; i < MAX_EFECTOS; i++) {
-        if (j->efectos[i].ttl > 0.0f) j->efectos[i].ttl -= (float)dt;
+        if (j->efectos[i].ttl > 0.0f) {
+            j->efectos[i].ttl -= (float)dt;
+            /* B-F38: los casquillos vuelan con gravedad */
+            if (j->efectos[i].vel.x != 0.0f || j->efectos[i].vel.y != 0.0f
+                || j->efectos[i].vel.z != 0.0f) {
+                j->efectos[i].vel.y -= 9.8f * (float)dt;
+                j->efectos[i].pos.x += j->efectos[i].vel.x * (float)dt;
+                j->efectos[i].pos.y += j->efectos[i].vel.y * (float)dt;
+                j->efectos[i].pos.z += j->efectos[i].vel.z * (float)dt;
+            }
+        }
     }
     if (j->flash > 0.0f) j->flash -= (float)dt;
 
@@ -711,7 +734,11 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         Color c = j->efectos[i].blanco ? (Color){ 255, 80, 60, 255 }
                                        : (Color){ 255, 220, 120, 255 };
         float s = j->efectos[i].blanco ? 0.12f : 0.06f;
-        DrawCube(j->efectos[i].pos, s, s, s, c);
+        /* B-F38: casquillo = cubo alargado dorado */
+        if (!j->efectos[i].blanco && j->efectos[i].vel.x != 0.0f)
+            DrawCube(j->efectos[i].pos, 0.03f, 0.03f, 0.08f, c);
+        else
+            DrawCube(j->efectos[i].pos, s, s, s, c);
     }
     EndMode3D();
 
