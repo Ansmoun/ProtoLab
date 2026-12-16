@@ -154,6 +154,7 @@ typedef struct FP_Input {
     float moveSide;            /* -1..1 */
     float turn;                /* rad/s aplicado este tick */
     bool fire;                 /* disparo del jugador (daña y hace ruido) */
+    bool walk;                 /* caminar lento y silencioso (sin pasos) */
 } FP_Input;
 
 /* arma del jugador (hitscan con cono; O-F6 calibrará la tabla) */

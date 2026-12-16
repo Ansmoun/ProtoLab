@@ -1001,15 +1001,16 @@ void FP_SimTick(FP_Sim* s, float dt, const FP_Input* in) {
 
     /* jugador */
     if (s->playerAlive) {
-        float spd = 6.0f;
+        float spd = in->walk ? 2.5f : 6.0f;
         float fx = cosf(s->playerYaw), fy = sinf(s->playerYaw);
         float vx = fx * in->moveFwd - fy * in->moveSide;
         float vy = fy * in->moveFwd + fx * in->moveSide;
         float vlen = sqrtf(vx * vx + vy * vy);
         if (vlen > 1.0f) { vx /= vlen; vy /= vlen; }
         fp_move(s, &s->playerPos, vx * spd * dt, vy * spd * dt, s->playerRadius);
-        if (vlen > 0.1f && s->tick % 30 == 0) {
-            /* pasos: correr se oye a la mitad del radio de oído */
+        if (vlen > 0.1f && !in->walk && s->tick % 30 == 0) {
+            /* pasos: correr se oye a la mitad del radio de oído; caminar
+               (walk) es silencioso */
             s->stepTick = s->tick;
             s->stepPos = s->playerPos;
             s->stepTeam = 0;

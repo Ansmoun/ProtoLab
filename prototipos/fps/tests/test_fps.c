@@ -574,6 +574,29 @@ static void test_pasos(void) {
     CHECK(alerted);
 }
 
+static void test_silencio(void) {
+    /* caminar (walk) es silencioso: el bot ciego sigue de patrulla */
+    FP_Sim s;
+    FP_SimSetup(&s, 1112u, FP_MODE_DM, 0);
+    FP_SimMap(&s, 1);
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    cfg.seeRange = 0.0f; /* ciego: solo puede oír */
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 19, 12), &cfg, 100, 1);
+    s.bots[0].yaw = 0.0f;
+    s.playerPos = FP_MapCellCenter(&s.map, 4, 12);
+    s.playerYaw = 0.0f;
+    FP_Input in = {0};
+    in.moveFwd = 1.0f;
+    in.walk = true;
+    bool alerted = false;
+    for (int t = 0; t < 60 * 10 && !alerted; t++) {
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+        if (s.bots[0].state != FP_PATRULLA) alerted = true;
+    }
+    CHECK(!alerted);
+}
+
 static void test_marcador(void) {
     /* el summary refleja exactamente el estado al terminar */
     FP_Sim s;
@@ -657,6 +680,7 @@ int main(void) {
     test_marcador();
     test_matriz_modos_mapas();
     test_pasos();
+    test_silencio();
     test_deathcam_spawn();
     printf("fps O-F1/O-F3/O-F4/O-F6: %d pass, %d fail\n", g_pass, g_fail);
     return g_fail != 0;
