@@ -211,9 +211,10 @@ int main(void) {
         CHECK(bitEqual, "warped field == por-punto (bit a bit)", "");
         struct timespec t0, t1;
         double best = 1e9;
+        static float warped64[64*64];
         for (int r = 0; r < 10; r++) {
             clock_gettime(CLOCK_MONOTONIC, &t0);
-            RLPG_Fbm2WarpedField(9, 0, 0, 0.09f, 4, 0.5f, 1.2f, 0.3f, b, 64, 64);
+            RLPG_Fbm2WarpedField(9, 0, 0, 0.09f, 4, 0.5f, 1.2f, 0.3f, warped64, 64, 64);
             clock_gettime(CLOCK_MONOTONIC, &t1);
             double ms = ((t1.tv_sec-t0.tv_sec)*1e3 + (t1.tv_nsec-t0.tv_nsec)/1e6);
             if (ms < best) best = ms;
