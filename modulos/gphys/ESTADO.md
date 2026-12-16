@@ -140,3 +140,9 @@ y escribe la transform de vuelta al componente.
 **Nota honesta**: Box2D usa stdatomic (C11) — el carril compila como C11;
 el núcleo propio del módulo sigue siendo C99 puro. La medición de mallocs
 por frame del vendor queda PENDIENTE (gancho --wrap sobre GPB_Step).
+
+### Medición NOMALLOC del vendor (j4, cierra la nota pendiente de v0.2.0)
+- `tests/test_gpb_nomalloc.c` + `make nomalloc` (gancho `--wrap=malloc`):
+  bootstrap 0 allocs; régimen de 300 frames de GPB_Step = **0 asignaciones
+  por frame** (Box2D 3.1 aprovisiona sus arenas en la creación). El carril
+  cumple la regla sin-malloc-por-frame completa, vendor incluido.
