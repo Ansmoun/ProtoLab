@@ -79,13 +79,14 @@ static int job_sim(void *user, void *ctx, void **out)
     for (GWEntity e = GW_QueryFirst(0); e; e = GW_QueryNext(0, e)) {
         Pos *p = (Pos *)GW_Get(e, 0);
         if (!p || p->vx == 0.0f) continue;
-        float nx = p->x + p->vx * (float)(1.0 / 60.0);
-        GTLRect box = { nx - 3.0f, p->y - 3.0f, 6.0f, 6.0f };
-        if (GTL_SolidRect(g_tl, 0, &box)) {
+        GTLRect box = { p->x - 3.0f, p->y - 3.0f, 6.0f, 6.0f };
+        uint8_t blk = GTL_MoveBox(g_tl, 0, &box,
+                                  p->vx * (float)(1.0 / 60.0), 0.0f,
+                                  &p->x, NULL);
+        if (blk & GTL_BLOCK_X) {
             p->vx = -p->vx;
             bounced++;
         } else {
-            p->x = nx;
             moved++;
         }
     }
