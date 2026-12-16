@@ -1,5 +1,18 @@
 # ESTADO — prototipos/fps (carril BETA)
 
+## 2026-12-16 — B-F119 v0.1.0 (soplo de humo en la boca por disparo)
+
+**Qué:** cada disparo de arma de fuego (ev.golpe, no melee) suelta una
+nube de humo pequeña (efecto B-F40, ttl 0.6 s) medio metro delante de
+los ojos, en la boca del arma. Complementa el humo de ráfaga B-F61
+(solo al soltar el gatillo tras >=3).
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings + ASan/UBSan
+limpio. Verificación por DBG temporal (retirado antes del commit): 2
+soplos en 40 frames (cadencia de disparo del rifle). El A/B por píxeles
+es inconcluso: crear efectos reordena el ring buffer y difumina toda la
+escena (lección 5 de RLSW, +91k px de ruido de reordenado).
+
 ## 2026-12-16 — B-F118 v0.1.0 (bajas de ronda en el banner)
 
 **Qué:** el banner de cierre muestra "BAJAS %d" (bajas del jugador en la

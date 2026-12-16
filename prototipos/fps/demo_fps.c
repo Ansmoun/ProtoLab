@@ -802,6 +802,14 @@ static void fps_update(GMotor *m, double dt, void *ud) {
             efecto_traza(j, e->pos, (Vector3){ ev.punto[0], ev.punto[1],
                                                ev.punto[2] });
     }
+    /* B-F119: soplo de humo en la boca en cada disparo (no melee) */
+    if (ev.golpe && !fps_weapon_def(j->combat.actual)->melee) {
+        float fx3 = -sinf(j->player.yaw), fz3 = -cosf(j->player.yaw);
+        efecto_push_ttl(j, (Vector3){ j->player.x + fx3 * 0.5f,
+                                      j->player.y + 1.55f,
+                                      j->player.z + fz3 * 0.5f },
+                        false, 0.6f, true);
+    }
     /* B-F90: contador de precision de la ronda (sin cuchillo) */
     if (ev.golpe && !fps_weapon_def(j->combat.actual)->melee) {
         j->disparos++;
