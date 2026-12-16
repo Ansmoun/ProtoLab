@@ -9,8 +9,8 @@
   persecución, strafe con anti-atasco (replan A*), disparo con tiempo de
   reacción, error humano de apuntado y falloff por distancia,
   dificultades EASY/NORMAL/HARD, colisión círculo-grid, y sigilo: el
-  oído también capta los pasos del jugador que corre (a la mitad del
-  radio de oído; ver test_pasos).
+  oído también capta los pasos de quien corre (jugador o bot, a la
+  mitad del radio de oído; ver test_pasos).
 - Oráculo: `make test` → 1166 pass, 0 fail (0 warnings, -Werror).
 - Demo: `make demo` → PATRULLA → oye disparos → COMBATE: persigue hasta
   ~9 u (rango ideal), strafe, 71 disparos, hp del jugador 100→0;
