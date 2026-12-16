@@ -15,8 +15,8 @@ static size_t strncpy_name(char* dst, const char* src) {
 }
 
 GMatResult GMAT_Init(GMatSystem* s, GMatDef* mat_storage, int max_mats,
-                     char* name_storage, size_t name_cap) {
-    if (!s || !mat_storage || max_mats < 1 || !name_storage) {
+                     char* name_storage, size_t name_cap, int* next_storage) {
+    if (!s || !mat_storage || max_mats < 1 || !name_storage || !next_storage) {
         return GMAT_ERR_ARG;
     }
     if (name_cap < (size_t)max_mats * (GMAT_MAX_NAME + 1)) {
@@ -25,7 +25,9 @@ GMatResult GMAT_Init(GMatSystem* s, GMatDef* mat_storage, int max_mats,
     memset(s, 0, sizeof *s);
     s->mats = mat_storage;
     s->names = name_storage;
+    s->next = next_storage;
     s->max_mats = max_mats;
+    for (int i = 0; i < max_mats; i++) s->next[i] = -1;
 
     /* material por defecto, id 0 (T2/G2) */
     GMatDef def;
@@ -63,6 +65,7 @@ GMatResult GMAT_Register(GMatSystem* s, const GMatDef* def, int* out_id) {
     GMatDef copy = *def;
     copy.name = slot;
     s->mats[id] = copy;
+    s->next[id] = -1;
     s->count++;
     if (out_id) *out_id = id;
     return GMAT_OK;
@@ -185,15 +188,52 @@ void GMAT_Sort(GMatSystem* s) {
 
 int GMAT_QueueCount(const GMatSystem* s) { return s ? s->items : 0; }
 
+/* dibuja UN material y toda su cadena next_pass (misma clave: no ocupa
+ * hueco de cola); cada eslabón aplica su estado a la cache. */
+GMatResult GMAT_SetNextPass(GMatSystem* s, int id, int next_id) {
+    if (!s) return GMAT_ERR_ARG;
+    if (id < 0 || id >= s->count) return GMAT_ERR_ARG;
+    if (next_id == -1) { s->next[id] = -1; return GMAT_OK; }
+    if (next_id < 0 || next_id >= s->count) return GMAT_ERR_ARG;
+    if (next_id == id) return GMAT_ERR_ARG;      /* auto-ciclo */
+    /* la cadena resultante no debe cerrar ciclo (check O(prof)) */
+    int cur = s->next[next_id];
+    int steps = 0;
+    while (cur >= 0 && steps++ <= s->count) {
+        if (cur == id) return GMAT_ERR_ARG;      /* cerraría ciclo */
+        cur = s->next[cur];
+    }
+    s->next[id] = next_id;
+    return GMAT_OK;
+}
+
+int GMAT_NextPass(const GMatSystem* s, int id) {
+    if (!s || id < 0 || id >= s->count) return -1;
+    return s->next[id];
+}
+
+static int walk_one(GMatSystem* s, int mat_id, int first) {
+    int draws = 0;
+    int id = mat_id;
+    int steps = 0;
+    while (id >= 0 && steps++ <= s->count) {
+        const GMatDef* d = &s->mats[id];
+        uint64_t st = GMAT_StateHash(&d->state);
+        if (first || st != s->last_state) s->stats.state_changes++;
+        s->last_state = st;
+        first = 0;
+        draws++;
+        if (draws > 0 && id != mat_id) s->stats.chain_draws++;
+        id = s->next[id];
+    }
+    return draws;
+}
+
 int GMAT_Walk(GMatSystem* s) {
     if (!s) return 0;
     int draws = 0;
     for (int i = 0; i < s->items; i++) {
-        const GMatDef* d = &s->mats[s->idx[i]];
-        uint64_t st = GMAT_StateHash(&d->state);
-        if (i == 0 || st != s->last_state) s->stats.state_changes++;
-        s->last_state = st;
-        draws++;
+        draws += walk_one(s, s->idx[i], i == 0);
     }
     return draws;
 }

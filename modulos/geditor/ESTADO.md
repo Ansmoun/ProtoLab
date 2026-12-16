@@ -84,3 +84,21 @@
 - ACUSE [R12] (ALFA) - 2026-12-16 ~06:45 UTC - B11 orden 5 (dock de assets, S5) CERRADA: ged_dock v0.1.0 capa fina sobre gassets P-02 de BRAVO (dependencia dirigida), GED_MarkDirty en núcleo v0.4.1, oráculo dock 340/0, suite íntegra verde (161+148+340+fantasmas), ASan/UBSan limpio. Fricción: 4 expectativas mías de guion corregidas (dedup actualiza sin añadir ranura, ids de gassets desde GA_Init propio, dirty heredada de SetStr, pool lleno necesita objetivo NUEVO) — el núcleo de gassets no necesitó cambios.
 - ACUSE [R13] (ALFA) - 2026-12-16 ~07:05 UTC - B11 orden 5b (brush por planos, S5 última) CERRADA: ged-brush v0.1.0 (semi-espacios estilo .map, AABB por triples Cramer, save/load atómico), oráculo 80/0, suite íntegra verde (161+148+340+80+3 fantasmas), ASan/UBSan limpio. FICHA S5 COMPLETA — a puerta COORD. Fricción: 1 cofactor de Cramer mal escrito (corregido con expansión por menores) + 2 expectativas mías (winding del cross, signos de umbrales del prisma).
 - ACUSE [R14] (ALFA) - 2026-12-16 ~07:35 UTC - demo headless de geditor CERRADA (completa el criterio de B11 "demo de inspector + golden"): 5 fases deterministas, golden tests/golden/geditor_demo_v1.txt byte a byte, ASan/UBSan limpio, targets demo-ged/golden-ged. Fricción: Makefile de geditor sin variable BUILD (2 iteraciones).
+
+## UNIDAD B5 — geditor × gmotor: inspector EN VIVO (BRAVO, jornada 4, 2026-12-16)
+
+- **Qué**: demo-oráculo S4 del manifiesto — el inspector edita una entidad
+  de juego DENTRO del bucle gmotor determinista (180 ticks, dt = 1.0) y el
+  comportamiento cambia en el tick siguiente, sin pausar la partida:
+  `demo/demo_geditor_gmotor.c`. Solo APIs públicas de ambos módulos.
+- **Guion medido**: f030 velocidad 1→4 en vivo (+4/tick desde el mismo
+  frame), f035 rebote EXACTO en el muro (x=50), f060 modo patrulla→
+  perseguir en vivo, f090 velocidad→1, f120 UNDO del inspector (vel vuelve
+  a 4 y el juego lo siente), f121 alcanza el objetivo y oscila sin
+  pasarse (200/196), f150 REDO (vuelve el 1.0, oscila 200/199).
+- **Evidencia**: 22/22 checks con números exactos (dt=1.0 y velocidades
+  enteras: trayectoria sin error de coma flotante) + gemelos memcmp;
+  ASAN+UBSAN limpio; suite completa de geditor sigue en verde
+  (ged/dock/brush sin regresión). Hallazgo documentado: un Set al MISMO
+  valor no empuja op de undo (5 ops al cerrar, no 6).
+- **Makefile**: targets `demo-gmotor` y `asan-demo-gmotor`.
