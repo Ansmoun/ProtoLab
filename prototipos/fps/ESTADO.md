@@ -922,3 +922,12 @@ muestra "× TE HAS VOLADO" 2.5 s — la granada propia también deja marca.
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 con boom reubicado sobre el jugador, feed en f114 ('× TE HAS VOLADO').
+
+## 2026-12-16 — B-F70 v0.1.0 (ayuda de controles al inicio)
+
+**Qué:** durante los primeros 5 s de ronda, tres líneas de controles
+centradas abajo se desvanecen linealmente (alpha 180−36·t).
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por captura FPS_SHOT doble: 3594 px de texto
+en f20; ausente en f400 (ronda_t > 5 s).

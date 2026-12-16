@@ -1325,6 +1325,17 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
                  px + 12, py + 126, 15, RAYWHITE);
     }
 
+    /* B-F70: ayuda de controles los primeros 5 s de ronda */
+    if (j->ronda_t < 5.0f) {
+        Color ch2 = { 220, 220, 230, (unsigned char)(180 - 36 * j->ronda_t) };
+        hud_text("WASD mover  SHIFT correr  CTRL agachar  ALT sigilo",
+                 ww / 2 - 230, wh - 150, 14, ch2);
+        hud_text("CLIC disparar  CLIC DER apuntar  R recargar  G granada",
+                 ww / 2 - 230, wh - 130, 14, ch2);
+        hud_text("P pausa  TAB marcador  ESPACIO reiniciar ronda",
+                 ww / 2 - 230, wh - 110, 14, ch2);
+    }
+
     /* debug mínimo (B-F1) */
     hud_text(TextFormat("pos %.1f %.1f %.1f", ex, ey, ez), 10, 32, 14, LIME);
     DrawFPS(ww - 70, wh - 64);
