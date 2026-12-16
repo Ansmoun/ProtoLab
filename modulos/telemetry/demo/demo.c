@@ -64,7 +64,7 @@ int main(int argc, char **argv)
 
     InitWindow(1024, 600, "ProtoLab telemetry — " DEMO_VERSION " (la fabrica)");
     SetTargetFPS(60);
-    RLTO_SetQuality(2);
+    RLTO_SetQuality(shot ? 0 : 2);
     RLTO_SetScale(8.0f);
 
     FILE *capFile = NULL;

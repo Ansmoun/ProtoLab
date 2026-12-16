@@ -46,7 +46,7 @@ int main(int argc, char **argv)
     InitWindow(640, 480, "ProtoLab audio — " DEMO_VERSION " (el laberinto sonoro)");
     SetTargetFPS(60);
     InitAudioDevice();
-    RLTO_SetQuality(2);
+    RLTO_SetQuality(shot ? 0 : 2);
     RLTO_SetScale(4.0f);
 
     float px = 320.0f, py = 240.0f;

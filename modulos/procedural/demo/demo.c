@@ -90,7 +90,7 @@ int main(int argc, char **argv)
     RLT_Budget("rlpg_cuevas", 1.0f);
     InitWindow(960, 540, "ProtoLab procedural — " DEMO_VERSION " (el taller de mundos)");
     SetTargetFPS(60);
-    RLTO_SetQuality(2);
+    RLTO_SetQuality(shot ? 0 : 2);
     REGEN();
 
     static const Color biomeCol[RLPG_BIOME_MAX] = {

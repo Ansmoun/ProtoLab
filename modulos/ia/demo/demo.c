@@ -70,7 +70,7 @@ int main(int argc, char **argv)
 
     InitWindow(960, 540, "ProtoLab ia — " DEMO_VERSION " (la caceria)");
     SetTargetFPS(60);
-    RLTO_SetQuality(2);
+    RLTO_SetQuality(shot ? 0 : 2);
 
     long frame = 0;
     bool threatOn = true;

@@ -44,7 +44,7 @@ int main(int argc, char **argv)
 
     InitWindow(960, 540, "ProtoLab camera — " DEMO_VERSION " (el plato)");
     SetTargetFPS(60);
-    RLTO_SetQuality(2);
+    RLTO_SetQuality(shot ? 0 : 2);
     RLTO_SetScale(20.0f);
 
     Camera2D cam = { 0 };
