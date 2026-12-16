@@ -1329,3 +1329,15 @@ cull de RLSW para quads pequeños lo oculta (mismo límite que B-F103).
 El A/B directo a 19.5 m queda confundido: crear el efecto desplaza los
 slots del ring buffer de efectos y cambia el orden de dibujado del
 resto (difusión de borde cielo/muro en la comparación).
+
+## 2026-12-16 — B-F105 v0.1.0 (onda expansiva de la granada)
+
+**Qué:** la explosión emite una onda expansiva visual: wireframe
+naranja (255,120,60) que crece de 0.4 a 3.6 m en 0.35 s sobre el punto
+del boom, junto al destello (B-F37), la quemadura (B-F80) y el humo
+(B-F40).
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por captura A/B (stash y rebuild):
+píxeles de la onda f120 = 34, f126 = 112, con 0 en la baseline sin
+onda (la onda crece: más px conforme se expande).

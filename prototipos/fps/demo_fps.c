@@ -41,6 +41,7 @@ typedef struct {
     Vector3 fin;    /* B-F100: destino de la trazadora */
     bool    chispa; /* B-F103: chispa de impacto en pared */
     bool    polvo;  /* B-F104: nube de polvo del impacto */
+    bool    onda;   /* B-F105: onda expansiva de la explosión */
 } Efecto;
 
 #define MAX_EFECTOS 64
@@ -174,7 +175,7 @@ static void efecto_push_ttl(Juego *j, Vector3 pos, bool blanco, float ttl,
                             bool humo) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
-    j->efectos[idx] = (Efecto){ pos, ttl, blanco, (Vector3){ 0, 0, 0 }, humo, false, false, false, false, (Vector3){ 0, 0, 0 }, false, false };
+    j->efectos[idx] = (Efecto){ pos, ttl, blanco, (Vector3){ 0, 0, 0 }, humo, false, false, false, false, (Vector3){ 0, 0, 0 }, false, false, false };
     j->n_efectos++;
 }
 
@@ -183,7 +184,7 @@ static void efecto_quemadura(Juego *j, Vector3 pos) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
     Efecto e = { pos, 10.0f, false, (Vector3){ 0, 0, 0 },
-                 false, false, false, true, false, (Vector3){ 0, 0, 0 }, false, false };
+                 false, false, false, true, false, (Vector3){ 0, 0, 0 }, false, false, false };
     j->efectos[idx] = e;
     j->n_efectos++;
 }
@@ -192,7 +193,7 @@ static void efecto_quemadura(Juego *j, Vector3 pos) {
 static void efecto_sangre(Juego *j, Vector3 pos) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
-    Efecto e = { pos, 8.0f, false, (Vector3){ 0, 0, 0 }, false, false, true, false, false, (Vector3){ 0, 0, 0 }, false, false };
+    Efecto e = { pos, 8.0f, false, (Vector3){ 0, 0, 0 }, false, false, true, false, false, (Vector3){ 0, 0, 0 }, false, false, false };
     j->efectos[idx] = e;
     j->n_efectos++;
 }
@@ -201,7 +202,7 @@ static void efecto_sangre(Juego *j, Vector3 pos) {
 static void efecto_marca(Juego *j, Vector3 pos) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
-    Efecto e = { pos, 6.0f, false, (Vector3){ 0, 0, 0 }, false, true, false, false, false, (Vector3){ 0, 0, 0 }, false, false };
+    Efecto e = { pos, 6.0f, false, (Vector3){ 0, 0, 0 }, false, true, false, false, false, (Vector3){ 0, 0, 0 }, false, false, false };
     j->efectos[idx] = e;
     j->n_efectos++;
 }
@@ -211,7 +212,7 @@ static void efecto_traza(Juego *j, Vector3 pos, Vector3 fin) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
     Efecto e = { pos, 0.22f, false, (Vector3){ 0, 0, 0 }, false, false,
-                 false, false, true, fin, false, false };
+                 false, false, true, fin, false, false, false };
     j->efectos[idx] = e;
     j->n_efectos++;
 }
@@ -231,7 +232,7 @@ static void efecto_chispa(Juego *j, Vector3 pos) {
                                 dir.y * v + 1.5f + (s % 7) * 0.15f,
                                 dir.z * v + (((s / 3) % 20) - 10) * 0.1f },
                      false, false, false, false, false, (Vector3){ 0, 0, 0 },
-                     true, false };
+                     true, false, false };
         j->efectos[idx] = e;
         j->n_efectos++;
     }
@@ -711,6 +712,19 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         efecto_push(j, (Vector3){ j->granaderas.boom[0], j->granaderas.boom[1],
                                   j->granaderas.boom[2] }, false);
         snd_play(g_snd_explosion);
+        /* B-F105: onda expansiva — wireframe que crece y se apaga */
+        {
+            int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
+                                                 : (j->n_efectos % MAX_EFECTOS);
+            Efecto e = { (Vector3){ j->granaderas.boom[0],
+                                    j->granaderas.boom[1],
+                                    j->granaderas.boom[2] },
+                         0.35f, false, (Vector3){ 0, 0, 0 }, false, false,
+                         false, false, false, (Vector3){ 0, 0, 0 },
+                         false, false, true };
+            j->efectos[idx] = e;
+            j->n_efectos++;
+        }
         /* B-F80: la explosión quema el suelo bajo el punto */
         if (j->granaderas.boom[1] < 1.0f)
             efecto_quemadura(j, (Vector3){ j->granaderas.boom[0], 0.03f,
@@ -989,7 +1003,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
                                         ev.punto[2] },
                              0.7f, false, (Vector3){ 0, 0, 0 }, false,
                              false, false, false, false,
-                             (Vector3){ 0, 0, 0 }, false, true };
+                             (Vector3){ 0, 0, 0 }, false, true, false };
                 j->efectos[idx] = e;
                 j->n_efectos++;
             }
@@ -1252,6 +1266,12 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
             float sp = 0.12f + 0.20f * fp;
             DrawCube(j->efectos[i].pos, sp, sp, sp,
                      (Color){ 255, 180, 60, 255 });
+        } else if (j->efectos[i].onda) {
+            /* B-F105: wireframe naranja que crece con la onda */
+            float fo = 1.0f - j->efectos[i].ttl / 0.35f;
+            float so = 0.4f + fo * 3.2f;
+            DrawCubeWires(j->efectos[i].pos, so, so, so,
+                          (Color){ 255, 120, 60, 255 });
         } else if (j->efectos[i].polvo) {
             /* B-F104: polvo beige que crece (opaco, lección B-F86) */
             float fd = j->efectos[i].ttl / 0.7f;
