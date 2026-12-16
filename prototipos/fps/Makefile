@@ -4,7 +4,7 @@ INC      = -Isrc
 
 .PHONY: all demo test asan clean
 
-all: demo test
+all: demo test sonidos
 
 build:
 	@mkdir -p build
@@ -15,11 +15,17 @@ build/fps_headless: demo_headless.c src/fps_core.c src/fps_core.h | build
 build/fps_match: demo_match.c src/fps_core.c src/fps_core.h | build
 	$(CC) $(CFLAGS) $(INC) demo_match.c src/fps_core.c -lm -o $@
 
+build/gen_wav_fps: assets/gen_wav_fps.c | build
+	$(CC) $(CFLAGS) assets/gen_wav_fps.c -lm -o $@
+
 build/fps_balance: demo_balance.c src/fps_core.c src/fps_core.h | build
 	$(CC) $(CFLAGS) $(INC) demo_balance.c src/fps_core.c -lm -o $@
 
 build/test_fps: tests/test_fps.c src/fps_core.c src/fps_core.h | build
 	$(CC) $(CFLAGS) $(INC) tests/test_fps.c src/fps_core.c -lm -o $@
+
+sonidos: build/gen_wav_fps
+	./build/gen_wav_fps
 
 demo: build/fps_headless build/fps_match build/fps_balance
 	./build/fps_headless
