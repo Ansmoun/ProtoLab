@@ -123,6 +123,10 @@ checks (los números por etapa de abajo son instantáneas históricas).
 - Duelo de calibración en `demo_balance`: HARD vs EASY con mira mutua —
   HARD domina (20-1 en 21 semillas; EASY vs EASY ≈ moneda justa 10-11),
   el orden de dificultad es real.
+- Quirk medido (pendiente de O-F2 fino): ventaja del primer puesto — en
+  duelos espejo el bot de índice menor gana ~2:1 (dispara antes dentro
+  del tick). Rotar el orden por tick solo invierte el sesgo (15-6 →
+  6-15); se mantiene el orden fijo determinista y el quirk documentado.
 - Total del oráculo: `make oracle` (test + demo + asan) verde.
 - Verificación cruzada de compilación: salida byte a byte idéntica y
   18997/0 con -O0 y con -O2 (sin UB sensible a optimización; solo cambia
