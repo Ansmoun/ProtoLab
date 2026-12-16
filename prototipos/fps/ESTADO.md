@@ -513,3 +513,14 @@ reproduce un golpe seco grave (synth tipo 6: seno 170 Hz con decaimiento
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 granada del modo shot rebota en f44, f68, f78 y f82 (n=1 por paso).
+
+## 2026-12-16 — B-F30 v0.1.0 (retroceso de cámara al disparar)
+
+**Qué:** `cam_kick` en Juego (1.0 en `ev.golpe`, decae a 10/s); el render
+suma `pitch += 0.018 * cam_kick` tras `fps_player_render_pose` → punch
+visual de cámara que sube la mira un instante y vuelve (solo visual, no
+afecta al hitscan). Comparte disparador con el kick del viewmodel (B-F24).
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+f31 pitch=0.0000 → f32 pitch=0.0250 (kick=0.833) → f34 decayendo (0.0090).

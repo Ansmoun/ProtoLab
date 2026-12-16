@@ -59,6 +59,7 @@ typedef struct {
     float     flash;               /* fogonazo del viewmodel */
     float     vm_kick;             /* B-F24: retroceso visual del arma */
     float     dano_ttl;            /* B-F28: viñeta de daño recibido */
+    float     cam_kick;            /* B-F30: punch de pitch al disparar */
     float     hitmark;             /* ttl del hitmarker (B-F12) */
     bool      hitkill;             /* el golpe mato */
     float     dmg_dir;             /* angulo relativo del ultimo dano (B-F12) */
@@ -242,6 +243,7 @@ static void fps_load(GMotor *m, void *ud) {
     g_j.hitmark = 0.0f; g_j.hitkill = false;
     g_j.vm_kick = 0.0f;
     g_j.dano_ttl = 0.0f;
+    g_j.cam_kick = 0.0f;
     g_j.dmg_dir = 0.0f; g_j.dmg_ttl = 0.0f;
     g_j.bob_prev = 0.0f;
     g_j.ronda_t = 0.0f; g_j.ronda_ok = false; g_j.ronda_perdida = false;
@@ -412,10 +414,14 @@ static void fps_update(GMotor *m, double dt, void *ud) {
                 fps_bots_alerta(&j->rango, i);
         }
     }
-    if (ev.golpe) { snd_play(g_snd_disparo); j->vm_kick = 1.0f; }
+    if (ev.golpe) { snd_play(g_snd_disparo); j->vm_kick = 1.0f; j->cam_kick = 1.0f; }
     if (j->vm_kick > 0.0f) {
         j->vm_kick -= (float)dt * 8.0f;
         if (j->vm_kick < 0.0f) j->vm_kick = 0.0f;
+    }
+    if (j->cam_kick > 0.0f) {
+        j->cam_kick -= (float)dt * 10.0f;
+        if (j->cam_kick < 0.0f) j->cam_kick = 0.0f;
     }
     {
         static float prev_rec = 0.0f;
@@ -544,6 +550,7 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     Juego *j = &g_j;
     float ex, ey, ez, yaw, pitch;
     fps_player_render_pose(&j->player, (float)alpha, &ex, &ey, &ez, &yaw, &pitch);
+    pitch += 0.018f * j->cam_kick;   /* B-F30: punch visual de camara */
 
     /* lean/bordeo (B-F8): ojos desplazados y roll de camara */
     float lean = fps_player_render_lean(&j->player, (float)alpha);
