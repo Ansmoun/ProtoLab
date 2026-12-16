@@ -54,6 +54,10 @@ glshot: $(BUILD)/demo_gmat_visual
 		$(BUILD)/demo_gmat_visual --shot glshot.png
 	python3 tests/pixel_oracle.py glshot.png
 
+test: $(BUILD)/test_gmat $(BUILD)/test_gmat_nextpass
+	$(BUILD)/test_gmat
+	$(BUILD)/test_gmat_nextpass
+
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gmat.c src/gmat_core.c -o $(BUILD)/test_gmat_asan
