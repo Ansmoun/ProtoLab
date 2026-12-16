@@ -57,6 +57,12 @@ box2d: $(BUILD)/demo_gphys_box2d
 nomalloc: $(BUILD)/test_gpb_nomalloc
 	$(BUILD)/test_gpb_nomalloc
 
+f2: $(BUILD)/demo_gphys_f2
+	$(BUILD)/demo_gphys_f2
+
+$(BUILD)/demo_gphys_f2: demo/demo_gphys_f2.c src/gphys_core.c src/gphys.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc demo/demo_gphys_f2.c src/gphys_core.c -o $@ $(LDLIBS)
+
 $(BUILD)/test_gpb_nomalloc: tests/test_gpb_nomalloc.c src/gphys_box2d.c \
                             src/gphys_box2d.h $(B2LIB) $(GW_SRC) | $(BUILD)
 	$(CC) $(CFLAGS) -std=c11 -Isrc -Ivendor/box2d/include -I../gworld/src \
@@ -90,4 +96,4 @@ rlcheck: | $(BUILD)
 
 clean:
 	rm -rf $(BUILD)
-.PHONY: all test demo box2d nomalloc asan box2d-asan rlcheck clean
+.PHONY: all test demo box2d nomalloc f2 asan box2d-asan rlcheck clean

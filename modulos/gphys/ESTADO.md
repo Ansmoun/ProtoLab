@@ -146,3 +146,13 @@ por frame del vendor queda PENDIENTE (gancho --wrap sobre GPB_Step).
   bootstrap 0 allocs; régimen de 300 frames de GPB_Step = **0 asignaciones
   por frame** (Box2D 3.1 aprovisiona sus arenas en la creación). El carril
   cumple la regla sin-malloc-por-frame completa, vendor incluido.
+
+### v0.2.1 — F2: demo de aceptación "disparo acierta objetivo por celda" (j4, ALFA)
+- `demo/demo_gphys_f2.c` + `make f2`: muro de celdas estáticas (1 por
+  celda) con hueco — el disparo por el hueco ACIERTA el objetivo detrás
+  (id, punto de impacto en la cara, distancia 27 y normal hacia el
+  tirador), los disparos por celda golpean SU celda (muro para el disparo
+  en x=18), borde superior del hueco golpea la celda vecina, disparo al
+  vacío no acierta. Traza de 8 disparos ×2 mundos memcmp idéntica.
+- Oráculo 12/0, ASan+UBSan limpio, 0 warnings; oráculo del núcleo 78/0
+  intacto. Criterio F2 del MANIFIESTO CUMPLIDO.
