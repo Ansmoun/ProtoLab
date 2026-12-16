@@ -93,7 +93,7 @@ int main(int argc, char **argv)
 
     InitWindow(960, 540, "ProtoLab r3 — " DEMO_VERSION " (el valle)");
     SetTargetFPS(60);
-    RLTO_SetQuality(2);
+    RLTO_SetQuality(shot ? 0 : 2);
 
     RLC_Init();
     RLC_SetShake(1.5f, 0.06f, 0.0f);
