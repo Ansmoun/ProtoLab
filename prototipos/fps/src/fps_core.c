@@ -949,6 +949,15 @@ void FP_SimMap(FP_Sim* s, int layout) {
         FP_MapWallBox(&s->map, 15, 7, 16, 8);
         FP_MapWallBox(&s->map, 7, 15, 8, 16);
         FP_MapWallBox(&s->map, 15, 15, 16, 16);
+    } else if (layout == 4) {
+        /* "tuneles": 3 carriles horizontales unidos por 2 conectores
+           verticales; combate de carriles con flanqueo por los lados */
+        FP_MapWallBox(&s->map, 1, 8, 5, 10);
+        FP_MapWallBox(&s->map, 1, 13, 5, 15);
+        FP_MapWallBox(&s->map, 8, 8, 15, 10);
+        FP_MapWallBox(&s->map, 8, 13, 15, 15);
+        FP_MapWallBox(&s->map, 18, 8, 22, 10);
+        FP_MapWallBox(&s->map, 18, 13, 22, 15);
     }
     FP_NavInit(&s->nav, &s->map);
     fp_collect_spawns(s);

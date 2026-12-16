@@ -81,8 +81,10 @@ checks (los números por etapa de abajo son instantáneas históricas).
 
 - `FP_SimMap(s, 0|1|2|3)`: plaza (default), "dust" (mid + cajas),
   "oficina" (dos salas + pasillo) y "cruce" (plaza central en cruz con
-  4 corredores y coberturas junto a la plaza). Oráculo: LOS/rutas por
-  cada mapa y una partida DM completa sobre dust, oficina y cruce.
+  4 corredores y coberturas junto a la plaza) y "tuneles" (3 carriles
+  horizontales + 2 conectores verticales). Oráculo: LOS/rutas por cada
+  mapa, matriz 4 modos × 5 mapas y DM completa sobre dust, oficina,
+  cruce y tuneles.
 - Marcador final: `FP_SimSummaryGet` (modo, winner, scores, muertes,
   vivos, tEnd) — impreso al final de cada demo-partida.
 - Registro de eventos (`FP_SimEvents`): KILL (actor/víctima), PLANT,

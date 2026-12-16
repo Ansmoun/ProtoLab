@@ -511,7 +511,7 @@ static void test_mapa_cruce(void) {
 static void test_matriz_modos_mapas(void) {
     /* oráculo combinatorio: los 4 modos terminan en los 4 mapas */
     for (int mode = 0; mode <= 3; mode++) {
-        for (int layout = 0; layout <= 3; layout++) {
+        for (int layout = 0; layout <= 4; layout++) {
             FP_Sim s;
             FP_SimSetup(&s, (uint32_t)(1000 + mode * 10 + layout),
                         (FP_Mode)mode, 3);
@@ -777,7 +777,7 @@ static void test_conectividad(void) {
     /* cada mapa: desde la celda libre más baja, BFS 4-dir sobre celdas
        libres; TODAS las celdas libres deben ser alcanzables (si no, un
        bot podría nacer o querer ir a una bolsa inaccesible) */
-    for (int layout = 0; layout <= 3; layout++) {
+    for (int layout = 0; layout <= 4; layout++) {
         FP_Sim s;
         FP_SimSetup(&s, 1718u, FP_MODE_DM, 0);
         FP_SimMap(&s, layout);
@@ -867,7 +867,7 @@ static void test_reaccion_dano(void) {
 static void test_los_simetria(void) {
     /* propiedad: LOS es simétrica en los 4 mapas (DDA sin sesgo de
        dirección), sobre 200 pares deterministas por mapa */
-    for (int layout = 0; layout <= 3; layout++) {
+    for (int layout = 0; layout <= 4; layout++) {
         FP_Sim s;
         FP_SimSetup(&s, 2122u, FP_MODE_DM, 0);
         FP_SimMap(&s, layout);
@@ -893,7 +893,7 @@ static void test_los_simetria(void) {
 static void test_ast_sano(void) {
     /* propiedad: toda ruta A* tiene longitud >= distancia Manhattan de
        sus extremos (4-dir: cada paso reduce Manhattan como mucho 1) */
-    for (int layout = 0; layout <= 3; layout++) {
+    for (int layout = 0; layout <= 4; layout++) {
         FP_Sim s;
         FP_SimSetup(&s, 2323u, FP_MODE_DM, 0);
         FP_SimMap(&s, layout);
@@ -921,6 +921,43 @@ static void test_ast_sano(void) {
             }
         }
     }
+}
+
+static void test_mapa_tuneles(void) {
+    /* quinto mapa ("tuneles"): 3 carriles + 2 conectores verticales */
+    FP_Sim s;
+    FP_SimSetup(&s, 2424u, FP_MODE_DM, 3);
+    FP_SimMap(&s, 4);
+    /* carril superior abierto de lado a lado */
+    CHECK(FP_MapLos(&s.map, FP_MapCellCenter(&s.map, 2, 6),
+                    FP_MapCellCenter(&s.map, 21, 6)));
+    /* entre carriles: bloqueado por la banda central */
+    CHECK(!FP_MapLos(&s.map, FP_MapCellCenter(&s.map, 2, 6),
+                     FP_MapCellCenter(&s.map, 2, 17)));
+    /* carril medio conecta con el superior por el conector x=6-7 */
+    FP_Nav n;
+    FP_NavInit(&n, &s.map);
+    FP_Vec2 path[FP_PATH_MAX];
+    int len = FP_NavPath(&n, FP_MapCellCenter(&s.map, 2, 11),
+                         FP_MapCellCenter(&s.map, 21, 6), path);
+    CHECK(len > 0);
+    for (int i = 0; i < len; i++) {
+        int cx, cy;
+        FP_MapWorldToCell(&s.map, path[i].x, path[i].y, &cx, &cy);
+        CHECK(!FP_MapSolid(&s.map, cx, cy));
+    }
+    /* DM completa en tuneles termina */
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 21, 6), &cfg, 100, 1);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 21, 17), &cfg, 100, 2);
+    s.bots[0].yaw = 3.14159265f;
+    s.bots[1].yaw = 3.14159265f;
+    s.playerPos = FP_MapCellCenter(&s.map, 2, 2);
+    FP_Input in = {0};
+    for (int t = 0; t < 60 * 300 && !s.matchDone; t++)
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+    CHECK(s.matchDone);
 }
 
 static void test_marcador(void) {
@@ -1009,6 +1046,7 @@ int main(void) {
     test_silencio();
     test_bots_solo();
     test_personalidades_divergen();
+    test_mapa_tuneles();
     test_ast_sano();
     test_los_simetria();
     test_reaccion_dano();
