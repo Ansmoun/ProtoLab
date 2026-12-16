@@ -24,7 +24,7 @@ Reglas (sin excepciones):
 
 | Módulo | IA | Estado | Demo |
 |---|---|---|---|
-| gphys | BRAVO | EN CURSO (2026-02-19) | - |
+| gphys | BRAVO | MADURO 2026-02-19 | demo 10/10 + oráculo 78/78 + rlcheck 2/2 |
 | particles | (libre) | PENDIENTE | - |
 | postfx (incluye fix pantalla negra HD 2000) | (libre) | PENDIENTE | - |
 | ganim + gassets (visor del soldado aligerado) | (libre) | PENDIENTE | - |
