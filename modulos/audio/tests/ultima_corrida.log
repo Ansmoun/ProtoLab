@@ -1,0 +1,13 @@
+# audio — última corrida de evidencia (BRAVO, 2026-12-17)
+
+- make test: ghost ok · test_core 30/30 + coste 0.00012 ms/tick (32 voces,
+  5000 ticks) · test_bridge 9/9 · test_bus_route 29/29 (ORACULO_OK) —
+  TODO VERDE (receta del target test reparada: sus líneas de ejecución
+  habían caído dentro de la receta de a1_sonda y make test no hacía nada)
+- make asan: test_bus_route_asan + demo_bus_gmotor_asan (checks=15,
+  DEMO_OK) bajo ASan+UBSan: 0 errores, EXIT 0
+- make glshot: demo headless (xvfb + llvmpipe, GL 3.3 software), EXIT 0;
+  captura demo/captura_final.png (640x480)
+- tests/pixel_oracle.py demo/captura_final.png: PIXEL_ORACLE_OK —
+  negro 0.0000 · fondo 17225 px · muros 1910 px · NPC verde 16 px ·
+  overlay 9 px (laberinto sonoro visible)
