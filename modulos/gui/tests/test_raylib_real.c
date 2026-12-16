@@ -58,22 +58,44 @@ int main(void) {
     DrawRectangleRec((Rectangle){rb.x, rb.y, rb.w, rb.h}, btn);
     EndDrawing();
 
-    /* verificación de píxeles del frame real (renderer software RLSW) */
+    /* verificación de píxeles del frame real. La orientación del
+     * framebuffer depende del renderer: el software RLSW del cuartel nace
+     * volteado, GL estándar (llvmpipe/driver) nace derecho. Se autodetecta
+     * con el botón: si el píxel del centro no es el color del botón, se
+     * prueba volteado. El quirk BGRA del RLSW se acepta como alternativa
+     * (R/B intercambiados) — en driver real el orden es RGB. */
     Image shot = LoadImageFromScreen();
-    ImageFlipVertical(&shot); /* el framebuffer GL nace abajo-izquierda */
     Color cBtn = GetImageColor(shot, (int)(rb.x + rb.w / 2),
                                (int)(rb.y + rb.h / 2));
+    bool bgra = (cBtn.b == btn.r || cBtn.r == btn.b) && cBtn.g == btn.g
+                && !(cBtn.r == btn.r && cBtn.g == btn.g && cBtn.b == btn.b);
+    bool ok = (cBtn.r == btn.r && cBtn.g == btn.g && cBtn.b == btn.b)
+              || bgra;
+    if (!ok) {
+        ImageFlipVertical(&shot);
+        cBtn = GetImageColor(shot, (int)(rb.x + rb.w / 2),
+                             (int)(rb.y + rb.h / 2));
+        bgra = (cBtn.b == btn.r || cBtn.r == btn.b) && cBtn.g == btn.g
+               && !(cBtn.r == btn.r && cBtn.g == btn.g && cBtn.b == btn.b);
+    }
     Color cBg = GetImageColor(shot, 8, 8);
     Color cFrame = GetImageColor(shot, (int)(rh.x + rh.w - 4),
                                  (int)(rh.y + rh.h / 2));
     UnloadImage(shot);
-    /* quirk del renderer software RLSW: el framebuffer es BGRA — se
-     * compara con R/B intercambiados (mismo hallazgo que el smoke del
-     * cuartel con TakeScreenshot) */
-    if (cBtn.b != btn.r || cBtn.g != btn.g || cBtn.r != btn.b) fails++;
-    if (cBg.b != bg.r || cBg.g != bg.g || cBg.r != bg.b) fails++;
-    if (cFrame.b != frame.r || cFrame.g != frame.g || cFrame.r != frame.b)
-        fails++;
+    if (bgra) {
+        /* quirk del renderer software RLSW: el framebuffer es BGRA — se
+         * compara con R/B intercambiados (mismo hallazgo que el smoke del
+         * cuartel con TakeScreenshot) */
+        if (cBtn.b != btn.r || cBtn.g != btn.g || cBtn.r != btn.b) fails++;
+        if (cBg.b != bg.r || cBg.g != bg.g || cBg.r != bg.b) fails++;
+        if (cFrame.b != frame.r || cFrame.g != frame.g || cFrame.r != frame.b)
+            fails++;
+    } else {
+        if (cBtn.r != btn.r || cBtn.g != btn.g || cBtn.b != btn.b) fails++;
+        if (cBg.r != bg.r || cBg.g != bg.g || cBg.b != bg.b) fails++;
+        if (cFrame.r != frame.r || cFrame.g != frame.g || cFrame.b != frame.b)
+            fails++;
+    }
 
     printf("rlcheck: hud(%.0f,%.0f %.0fx%.0f) btn(%.0f,%.0f %.0fx%.0f) "
            "px(btn=%d,%d,%d bg=%d,%d,%d frame=%d,%d,%d) fallos=%d\n",

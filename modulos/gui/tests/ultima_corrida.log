@@ -1,0 +1,24 @@
+# ultima_corrida.log — gui (CHARLIE, 2026-12-16 23:51 UTC)
+
+## Oráculo headless (make test)
+
+gui oráculo: 374 pasan, 0 fallan
+
+## Demo headless de 7 fases (make demo)
+
+7/7 fases en verde
+
+## ASan+UBSan (make asan)
+
+gui oráculo: 374 pasan, 0 fallan
+
+## Coste
+coste: Resolve 256 widgets = 0.0004 ms (<= 0.05), WrapText 512 chars = 0.0004 ms (<= 0.02)
+
+## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
+captura: demo/captura_final.png
+PIXEL_ORACLE_OK: menu visible con hover real, 9-slice, tween y texto
+
+## rlcheck (píxeles del frame real, orientación autodetectada)
+rlcheck: hud(0,288 640x72) btn(32,302 128x43) px(btn=200,120,40 bg=20,30,60 frame=60,60,70) fallos=0
+gui rlcheck (raylib real): OK

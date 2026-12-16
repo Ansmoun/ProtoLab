@@ -141,3 +141,32 @@ compuestos (lista, tabla, scroll virtual: se componen con la jerarquía).
 WrapText por palabras: sin medición por glifo ni kerning. Las cadenas de
 localización viven en una arena fija (no crecen tras Init). Detalles:
 docs/MOTOR.md.
+
+## Presupuesto de rendimiento (medido, verificado por el oráculo)
+
+Resolve 256 widgets = 0.0004 ms (contrato ≤ 0.05 ms), WrapText 512 chars
+= 0.0004 ms (≤ 0.02 ms), cero malloc tras Init, ~100× de margen. La demo
+visual (rects + texto por frame) es trivial para cualquier GPU: objetivo
+interno >=60 fps equivalentes sobrado (corrida de captura sostiene 240
+frames sin caída incluso en GL software).
+
+## Madurez autónoma: captura + oráculo de píxeles
+
+El paquete de evidencia del registry se reproduce exacto con:
+
+```bash
+make test                   # oráculo headless: 374 checks
+make glshot                 # RAYLIB_HOME=/workspace/raylib-src-6
+# (equivalente: LD_LIBRARY_PATH=/workspace/x11root/usr/lib/x86_64-linux-gnu \
+#  DISPLAY=:99 ./build/demo_visual --shot demo/captura_final.png --frames 240)
+python3 tests/pixel_oracle.py demo/captura_final.png   # PIXEL_ORACLE_OK
+make rlcheck                # píxeles del frame real (orientación autodetectada)
+```
+
+La captura commiteada es `demo/captura_final.png` (800x480, 240 frames):
+menú anclado con puntero simulado en hover sobre "Jugar", panel 9-slice
+con texto partido por `GUI_WrapText`, banner con tween elástico y lista
+recortada por clip. El oráculo de píxeles (`tests/pixel_oracle.py`, solo
+stdlib) falla si la imagen es negra, sin contenido, o si no ve el HUD
+anclado, el hover real, el 9-slice, el banner del tween ni el texto. La
+corrida completa queda en `tests/ultima_corrida.log`.

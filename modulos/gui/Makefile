@@ -6,6 +6,9 @@
 CC       ?= cc
 CFLAGS   ?= -O2 -std=c99 -Wall -Wextra
 LDLIBS    = -lm
+RAYLIB_HOME ?= /workspace/raylib-src-6
+X11ROOT     ?= /workspace/x11root
+DISPLAY     ?= :99
 
 BUILD = build
 
@@ -26,6 +29,18 @@ test: $(BUILD)/test_gui
 
 demo: $(BUILD)/demo_gui
 	$(BUILD)/demo_gui
+
+# demo visual raylib real + captura commiteada + oráculo de pixeles
+# (protocolo de madurez autónoma)
+$(BUILD)/demo_visual: demo/demo_visual.c src/gui_core.c src/gui.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -I$(RAYLIB_HOME)/src $< src/gui_core.c -o $@ \
+	  -L$(RAYLIB_HOME)/src -lraylib -L$(X11ROOT)/usr/lib/x86_64-linux-gnu \
+	  $(RL_LDFLAGS) -lm -ldl -lpthread
+
+glshot: $(BUILD)/demo_visual
+	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) \
+	  $(BUILD)/demo_visual --shot demo/captura_final.png --frames 240
+	python3 tests/pixel_oracle.py demo/captura_final.png
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
@@ -48,4 +63,4 @@ rlcheck: | $(BUILD)
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all test demo asan rlcheck clean
+.PHONY: all test demo glshot asan rlcheck clean

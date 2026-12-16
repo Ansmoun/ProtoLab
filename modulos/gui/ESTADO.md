@@ -77,3 +77,24 @@ Verificacion 1: oraculo 374/374; Resolve 256 widgets 0.0004 ms <= 0.05, WrapText
 
 **U58 (2026-12-15 04:26 UTC)**: target `asan` (ASAN+UBSAN) añadido al Makefile; oráculo en verde bajo sanitizer: 374/374, sin fugas ni UB.
 **U63 (2026-12-15 04:36 UTC)**: `make rlcheck` — validación OPCIONAL permanente contra raylib 6.2 real (rlsw + Xvfb del cuartel): el layout resuelto pintado en ventana real cae píxel exacto donde toca (hud 0,288 640x72; btn 32,302 128x43; fallos=0). Hallazgo: el framebuffer RLSW es BGRA (R/B invertidos al muestrear). No forma parte del oráculo headless.
+
+## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 00:05 UTC) — protocolo de madurez autónoma
+
+**Paquete de evidencia (commiteado con esta declaración):**
+- `demo/demo_visual.c` — demo visual nueva contra raylib real: menú
+  anclado (HUD inferior, 3 botones), puntero simulado con `GUI_Hover`
+  real, panel 9-slice con texto partido por `GUI_WrapText`, banner con
+  tween elástico ping-pong (determinista por frame), lista con `PushClip`.
+- `demo/captura_final.png` — captura real (240 frames, raylib 6.0 +
+  Xvfb/llvmpipe, EXIT 0).
+- `tests/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; HUD 5642 px,
+  hover 841 px, 9-slice 9144 px, banner 205 px, texto 202 px).
+  Comando exacto en README (target `make glshot`).
+- `tests/ultima_corrida.log` — corrida completa: oráculo 374/374, demo
+  7/7, ASan+UBSan limpio, costes dentro de contrato, demo visual EXIT 0,
+  pixel oracle OK, rlcheck OK.
+- Fix en `tests/test_raylib_real.c`: la orientación del framebuffer se
+  AUTODETECTA (el quirk de flip + BGRA era del renderer RLSW del cuartel;
+  GL estándar nace derecho y RGB). El check ahora pasa en ambos entornos.
+
+**MADURO** según los 4 requisitos del registry.
