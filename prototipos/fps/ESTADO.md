@@ -1136,3 +1136,16 @@ feed sube de 28 a 40 caracteres, lo que además elimina el aviso
 ASan/UBSan limpio. Verificación por DBG temporal (quitado antes del
 commit): f50 feed0='BLANCO 1 DERRIBADO (RIFLE)' tras el derribo del
 blanco 0 en f46 con el rifle.
+
+## 2026-12-16 — B-F90 v0.1.0 (precisión al cerrar la ronda)
+
+**Qué:** la demo cuenta disparos e impactos (sin cuchillo) y al
+cerrar la ronda el banner muestra "PRECISION <n>%" bajo el estado.
+Los contadores viven en la capa demo y se reinician en ronda_reset()
+y fps_load() — el núcleo no se toca.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por DBG temporal (quitado antes del
+commit): f60 disparos=5 impactos=3. Verificación por captura: con
+FPS_RONDA (ronda cerrada en f2) el banner añade 958 píxeles claros
+en su zona vs 14 con la ronda abierta.

@@ -87,6 +87,7 @@ typedef struct {
     bool      sigilo;              /* B-F58: caminar con ALT */ 
     bool      ronda_ok;            /* todos los targets caidos */
     bool      ronda_perdida;       /* el jugador cayo */
+    int       disparos, impactos;  /* B-F90: precision de la ronda */
     FpsTarget respawn_def[FPS_MAX_TARGETS];  /* B-F54: copia de la galeria */
     float     respawn_t[FPS_MAX_TARGETS];  /* B-F54: cuenta atras por blanco */
     char      feed[4][40];         /* kill feed (B-F15) */
@@ -375,10 +376,12 @@ static void ronda_reset(void) {
     g_j.rafaga = 0; g_j.fire_prev = false;
     g_j.jingle_hecho = false;
     g_j.ronda_t = 0.0f; g_j.ronda_ok = false; g_j.ronda_perdida = false;
+    g_j.disparos = 0; g_j.impactos = 0;
     memset(g_j.feed, 0, sizeof g_j.feed);
     memset(g_j.feed_ttl, 0, sizeof g_j.feed_ttl);
     g_j.feed_head = 0;
     memset(g_j.vivo_prev, 0, sizeof g_j.vivo_prev);
+    g_j.disparos = 0; g_j.impactos = 0;
 }
 
 /* ---- callbacks de la fachada gmotor ---- */
@@ -698,6 +701,11 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         Efecto *e = &j->efectos[(j->n_efectos - 1) % MAX_EFECTOS];
         e->vel = (Vector3){ rx2 * 1.8f, 2.2f, rz2 * 1.8f };
         e->ttl = 1.2f;   /* B-F67: vive hasta caer y rebotar */
+    }
+    /* B-F90: contador de precision de la ronda (sin cuchillo) */
+    if (ev.golpe && !fps_weapon_def(j->combat.actual)->melee) {
+        j->disparos++;
+        if (ev.blanco) j->impactos++;
     }
     if (ev.golpe) {
         /* B-F35: el cuchillo suena distinto que las armas de fuego */
@@ -1399,6 +1407,11 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     if (j->ronda_perdida)
         hud_text("HAS CAIDO", ww / 2 - 80, wh / 2 - 90, 34,
                  (Color){ 230, 70, 60, 255 });
+    /* B-F90: precision de la ronda al cerrar */
+    if (j->ronda_ok || j->ronda_perdida)
+        hud_text(TextFormat("PRECISION %d%%",
+                            100 * j->impactos / (j->disparos > 0 ? j->disparos : 1)),
+                 ww / 2 - 62, wh / 2 - 48, 20, hud);
     /* B-F63: pista de reinicio cuando la ronda cerró */
     if (j->ronda_ok || j->ronda_perdida)
         hud_text("ESPACIO: nueva ronda", ww / 2 - 95, wh / 2 - 44, 16,
