@@ -493,11 +493,18 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     {
         int dispara = fps_bots_ultimo_disparo();
         if (dispara >= 0) {
-            SetSoundVolume(g_snd_disparo, 0.35f);
-            SetSoundPitch(g_snd_disparo, 0.7f);
-            snd_play(g_snd_disparo);
-            SetSoundVolume(g_snd_disparo, 1.0f);
-            SetSoundPitch(g_snd_disparo, 1.0f);
+            /* B-F46: el disparo del bot se atenúa con la distancia */
+            float bx = j->rango.targets[dispara].x - j->player.x;
+            float bz = j->rango.targets[dispara].z - j->player.z;
+            float dist = sqrtf(bx * bx + bz * bz);
+            float vol = dist < 40.0f ? 0.55f * (1.0f - dist / 40.0f) + 0.05f : 0.0f;
+            if (vol > 0.02f) {
+                SetSoundVolume(g_snd_disparo, vol);
+                SetSoundPitch(g_snd_disparo, 0.7f);
+                snd_play(g_snd_disparo);
+                SetSoundVolume(g_snd_disparo, 1.0f);
+                SetSoundPitch(g_snd_disparo, 1.0f);
+            }
         }
     }
     if (j->granaderas.exploto) {

@@ -681,3 +681,13 @@ misma proyección relativa al yaw que los targets) dentro del radar.
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por captura FPS_SHOT: f20 (granada lanzada en f6)
 = 12 px amarillos en el radar; f5 (pre-lanzamiento) = 0.
+
+## 2026-12-16 — B-F46 v0.1.0 (disparo de bot atenuado por distancia)
+
+**Qué:** el disparo del bot (B-F27) ya no es volumen fijo 0.35: escala
+lineal 0.55×(1−dist/40)+0.05 dentro de 40 m, silencio fuera; pitch 0.7
+igual (más grave que el jugador).
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings (misma fórmula lineal de atenuación verificada en pisadas
+B-F44; el disparo del bot se dispara, verificado por DBG en B-F27).
