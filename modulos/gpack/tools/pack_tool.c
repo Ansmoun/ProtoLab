@@ -4,6 +4,7 @@
  *   pack_tool verify <paquete.gpk>           verifica integridad íntegra
  *   pack_tool extract <paquete.gpk> <dir>    vuelca las entradas a disco
  *   pack_tool list <paquete.gpk>             lista entradas (índice/tamaño)
+ *   pack_tool manifest <p.gpk> <salida.txt>  manifiesto (índice/tamaño/FNV)
  *   pack_tool up2 <p.gpk> <salida.gpk>       reescribe GPK1 como GPK2
  * Aplana rutas: assets/img/x.png -> assets_img_x.png (como el remap de
  * Godot, pero plano). Recursivo. Orden determinista (el builder ordena). */
@@ -227,6 +228,49 @@ static int extract_pack(const char* path, const char* destdir)
     return (ok == total) ? 0 : 1;
 }
 
+/* manifiesto determinista: por entrada índice, tamaño, FNV-1a hex y
+ * nombre plano; cabecera con versión, nº de entradas y bytes de datos. */
+static int manifest_pack(const char* path, const char* outpath)
+{
+    FILE* f = fopen(path, "rb");
+    if (!f) {
+        fprintf(stderr, "no puedo leer %s\n", path);
+        return 1;
+    }
+    static uint8_t buf[64 * 1024 * 1024];
+    size_t n = fread(buf, 1, sizeof(buf), f);
+    fclose(f);
+    GPKPack* p = GPK_Mount(buf, (uint32_t)n);
+    if (!p) {
+        fprintf(stderr, "%s: cabecera inválida o truncado\n", path);
+        return 1;
+    }
+    FILE* o = fopen(outpath, "w");
+    if (!o) {
+        fprintf(stderr, "no puedo escribir %s\n", outpath);
+        GPK_Unmount(p);
+        return 1;
+    }
+    uint32_t count = GPK_Count(p);
+    uint64_t total = 0;
+    for (uint32_t i = 0; i < count; i++)
+        total += GPK_Size(p, i);
+    fprintf(o, "GPK%u %u entradas %llu bytes de datos\n",
+            (unsigned)GPK_Version(p), (unsigned)count,
+            (unsigned long long)total);
+    for (uint32_t i = 0; i < count; i++) {
+        uint32_t fnv = (GPK_Version(p) >= 2) ? GPK_Checksum(p, i) : 0;
+        fprintf(o, "[%u] %8u %08x %.*s\n", (unsigned)i,
+                (unsigned)GPK_Size(p, i), (unsigned)fnv,
+                (int)GPK_NameLen(p, i), GPK_Name(p, i));
+    }
+    fclose(o);
+    printf("%s -> %s: manifiesto de %u entradas (%llu bytes)\n", path,
+           outpath, (unsigned)count, (unsigned long long)total);
+    GPK_Unmount(p);
+    return 0;
+}
+
 int main(int argc, char** argv)
 {
     if (argc == 3 && strcmp(argv[1], "list") == 0)
@@ -235,11 +279,13 @@ int main(int argc, char** argv)
         return up2_pack(argv[2], argv[3]);
     if (argc == 4 && strcmp(argv[1], "extract") == 0)
         return extract_pack(argv[2], argv[3]);
+    if (argc == 4 && strcmp(argv[1], "manifest") == 0)
+        return manifest_pack(argv[2], argv[3]);
     if (argc == 3 && strcmp(argv[1], "verify") == 0)
         return verify_pack(argv[2]);
     if (argc != 3) {
-        fprintf(stderr, "uso: %s <dir> <salida.gpk> | %s verify <p.gpk> | %s extract <p.gpk> <dir> | %s list <p.gpk>\n",
-                argv[0], argv[0], argv[0], argv[0]);
+        fprintf(stderr, "uso: %s <dir> <salida.gpk> | %s verify <p.gpk> | %s extract <p.gpk> <dir> | %s list <p.gpk> | %s manifest <p.gpk> <salida.txt>\n",
+                argv[0], argv[0], argv[0], argv[0], argv[0]);
         return 1;
     }
     GPKBuilder* b = GPKB_New();
