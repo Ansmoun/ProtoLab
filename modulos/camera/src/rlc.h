@@ -41,6 +41,9 @@ static inline void RLC_SetShake(float decay, float maxOff, float maxRot) { (void
 static inline void RLC_Tick(float dt) { (void)dt; }
 static inline void RLC_Get2D(float *x, float *y, float *zoom, float *rotDeg)
     { (void)x; (void)y; (void)zoom; (void)rotDeg; }
+static inline void RLC_SetFrustumOffset(int id, float ox, float oy) { (void)id; (void)ox; (void)oy; }
+static inline void RLC_Get3DExt(float *pos, float *target, float *fov, float *ox, float *oy)
+{ (void)pos; (void)target; (void)fov; if (ox) *ox = 0; if (oy) *oy = 0; }
 static inline void RLC_Get3D(float *pos, float *target, float *fov)
     { (void)pos; (void)target; (void)fov; }
 static inline float RLC_TraumaLevel(void) { return 0.0f; }
@@ -65,6 +68,7 @@ typedef struct {
     float target[3];       // 3D
     float fov, zoom, rotDeg;
     float hhAmp, hhFreq;   // handheld
+    float offX, offY;      // frustum offset 3D (S3): -1..1 de la media pantalla
     int   present;
 } RLC_Shot;
 
@@ -90,6 +94,9 @@ void RLC_Tick(float dt);
 // --- lectura de la transformada FINAL (toma x blend x shake x handheld) -----
 void RLC_Get2D(float *x, float *y, float *zoom, float *rotDeg);
 void RLC_Get3D(float pos[3], float target[3], float *fov);
+void RLC_SetFrustumOffset(int id, float offX, float offY); // clamp -1..1
+void RLC_Get3DExt(float pos[3], float target[3], float *fov,
+                  float *offX, float *offY);
 float RLC_TraumaLevel(void);
 int   RLC_ActiveShot(void);
 

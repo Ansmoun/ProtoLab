@@ -104,3 +104,18 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
     fixed-top-left) + 2 expectativas del propio oráculo corregidas (exceso
     tras margen asimétrico; SetZoom inválido no cambia el zoom actual).
   - ACUSE [R03] (ALFA) - 2026-12-16 ~04:20 UTC - unidad B9 cerrada con oráculo verde y contrato docado
+
+- v0.5.0 — UNIDAD 5 (B9/S3 §3D): frustum con offsets (proyección asimétrica).
+  - `RLC_Shot.offX/offY` (fracción de media pantalla, clamp [-1,1]),
+    `RLC_SetFrustumOffset(id, ox, oy)` (id inválido ignorado) y
+    `RLC_Get3DExt` que añade los offsets al Get3D (back-compat). El offset
+    se copia al estado de frame en Tick y se INTERPOLA en el blend con el
+    mismo smoothstep que fov/zoom (verificado: e=0.5 → mitad exacta);
+    shake y handheld NO lo tocan. Render-to-texture asimétrico y
+    split-screen caen del par (offX=±0.5 = media pantalla por ojo).
+  - Oráculo `test_frustum.c`: **11/0** con números exactos (defaults,
+    clamp, id inválido, corte vs blend, shake inmune). `make test`
+    íntegro: 38/38 + puente 7/0 + rlc2 26/0 + frustum 11/0. ASan limpio.
+  - La capa raylib construirá la matriz de proyección con los offsets
+    (unidad de integración posterior; el núcleo ya emite el dato).
+  - ACUSE [R09] (ALFA) - 2026-12-16 ~06:00 UTC - bloque 3D de S3 cerrado; contrato S3 COMPLETO (2D + frustum + ojo/mundo en rlpf/rlight)

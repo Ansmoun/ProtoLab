@@ -19,6 +19,7 @@ static float S_shakeDecay, S_shakeMaxOff, S_shakeMaxRot;
 static float S_time;
 // transformada final
 static float F_pos[3], F_target[3], F_fov, F_zoom, F_rotDeg;
+static float F_offX, F_offY;
 
 // ruido determinista de tablas de seno (la epoca): [-1, 1], coste ~0
 static float rlc_noise(float t)
@@ -153,6 +154,12 @@ static void rlc_copy_shot(const RLC_Shot *s, float *pos, float *tgt, float *fov,
     *rot = s->rotDeg;
 }
 
+static void rlc_copy_off(const RLC_Shot *s, float *ox, float *oy)
+{
+    *ox = s->offX;
+    *oy = s->offY;
+}
+
 void RLC_Tick(float dt)
 {
     if (dt < 0.0f) dt = 0.0f;
@@ -168,11 +175,13 @@ void RLC_Tick(float dt)
     RLC_Shot *a = rlc_at(S_active);
     if (!a) return;
     rlc_copy_shot(a, F_pos, F_target, &F_fov, &F_zoom, &F_rotDeg);
+    rlc_copy_off(a, &F_offX, &F_offY);
     if (S_blending) {
         RLC_Shot *p = rlc_at(S_prev);
         if (p) {
-            float ppos[3], ptgt[3], pfov, pzoom, prot;
+            float ppos[3], ptgt[3], pfov, pzoom, prot, pox, poy;
             rlc_copy_shot(p, ppos, ptgt, &pfov, &pzoom, &prot);
+            rlc_copy_off(p, &pox, &poy);
             for (int i = 0; i < 3; i++) {
                 F_pos[i] = ppos[i] + (F_pos[i] - ppos[i]) * e;
                 F_target[i] = ptgt[i] + (F_target[i] - ptgt[i]) * e;
@@ -180,6 +189,8 @@ void RLC_Tick(float dt)
             F_fov = pfov + (F_fov - pfov) * e;
             F_zoom = pzoom + (F_zoom - pzoom) * e;
             F_rotDeg = prot + (F_rotDeg - prot) * e;
+            F_offX = pox + (F_offX - pox) * e;
+            F_offY = poy + (F_offY - poy) * e;
         }
     }
 
@@ -219,6 +230,25 @@ void RLC_Get3D(float pos[3], float target[3], float *fov)
     if (pos) { pos[0] = F_pos[0]; pos[1] = F_pos[1]; pos[2] = F_pos[2]; }
     if (target) { target[0] = F_target[0]; target[1] = F_target[1]; target[2] = F_target[2]; }
     if (fov) *fov = F_fov;
+}
+
+void RLC_SetFrustumOffset(int id, float offX, float offY)
+{
+    RLC_Shot *s = rlc_at(id);
+    if (!s) return;
+    if (offX > 1.0f) offX = 1.0f;
+    if (offX < -1.0f) offX = -1.0f;
+    if (offY > 1.0f) offY = 1.0f;
+    if (offY < -1.0f) offY = -1.0f;
+    s->offX = offX;
+    s->offY = offY;
+}
+
+void RLC_Get3DExt(float pos[3], float target[3], float *fov, float *offX, float *offY)
+{
+    RLC_Get3D(pos, target, fov);
+    if (offX) *offX = F_offX;
+    if (offY) *offY = F_offY;
 }
 
 float RLC_TraumaLevel(void) { return S_trauma; }
