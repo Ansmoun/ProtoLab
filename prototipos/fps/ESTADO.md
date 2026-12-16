@@ -1362,3 +1362,17 @@ polvo, onda expansiva y feed de granada).
 
 **Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
 ASan/UBSan limpio. (Cambios solo en documentación.)
+
+## 2026-12-16 — B-F108 v0.1.0 (blancos muertos se hunden)
+
+**Qué:** al morir, un blanco se hunde en el suelo (hasta 0.45 m en 0.5 s)
+en vez de quedarse flotando: lectura instantánea de qué está muerto,
+estilo cuerpo que cae de CS. Solo render (offset); el respawn (B-F54)
+reinicia el cronómetro de baja.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por captura A/B (stash y rebuild):
+f64 concentra 771 px de diferencia en la fila de blancos
+(x=720-960, y=160) — los bloques grises hundidos — frente al ruido
+run-to-run diseminado (483 px, propio del arma que respira con
+GetTime, B-F76).

@@ -98,6 +98,7 @@ typedef struct {
     int       racha;
     FpsTarget respawn_def[FPS_MAX_TARGETS];  /* B-F54: copia de la galeria */
     float     respawn_t[FPS_MAX_TARGETS];  /* B-F54: cuenta atras por blanco */
+    float     muerto_t[FPS_MAX_TARGETS]; /* B-F108: tiempo desde la baja */
     char      feed[4][40];         /* kill feed (B-F15) */
     float     feed_ttl[4];
     int       feed_head;
@@ -405,6 +406,7 @@ static void ronda_reset(void) {
     g_j.n_efectos = 0;
     g_j.flash = 0.0f;
     g_j.hitmark = 0.0f; g_j.hitkill = false;
+    for (int q = 0; q < FPS_MAX_TARGETS; q++) g_j.muerto_t[q] = 0.0f;
     g_j.ping_ttl = 0.0f;
     g_j.vm_kick = 0.0f;
     g_j.dano_ttl = 0.0f;
@@ -980,6 +982,9 @@ static void fps_update(GMotor *m, double dt, void *ud) {
             j->feed_head = (j->feed_head + 1) % 4;
         }
         j->vivo_prev[i] = j->rango.targets[i].vivo;
+        /* B-F108: cronómetro de la baja para el hundimiento */
+        if (j->rango.targets[i].vivo) j->muerto_t[i] = 0.0f;
+        else j->muerto_t[i] += (float)dt;
     }
     for (int i = 0; i < 4; i++)
         if (j->feed_ttl[i] > 0.0f) j->feed_ttl[i] -= (float)dt;
@@ -1208,7 +1213,12 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         const FpsTarget *t = &j->rango.targets[i];
         Color c = t->vivo ? (Color){ 190, 60, 50, 255 }
                           : (Color){ 90, 85, 80, 255 };
-        DrawCube((Vector3){ t->x, t->y, t->z }, t->hx * 2, t->hy * 2, t->hz * 2, c);
+        /* B-F108: el muerto se hunde en el suelo (cuerpo que cae, CS) */
+        float yh = t->vivo ? 0.0f
+                           : -(j->muerto_t[i] < 0.5f ? j->muerto_t[i] * 0.9f
+                                                     : 0.45f);
+        DrawCube((Vector3){ t->x, t->y + yh, t->z },
+                 t->hx * 2, t->hy * 2, t->hz * 2, c);
         /* B-F86: sombra de contacto bajo cada blanco o bot vivo */
         if (t->vivo)
             DrawCube((Vector3){ t->x, 0.02f, t->z },
