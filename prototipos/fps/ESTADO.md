@@ -825,3 +825,13 @@ de MAX_EFECTOS con las marcas de B-F55.
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 charco creado en f46 en (0,−10), la posición del blanco 0 caído.
+
+## 2026-12-16 — B-F60 v0.1.0 (latido con vida baja)
+
+**Qué:** con vida < 25, un synth lub-dub grave (tipo 11, dos golpes de
+seno 58/50 Hz) suena cada 0.9 s a volumen 0.7; el contador se reinicia
+al recuperar vida o morir.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+con vida inyectada a 15, latidos en f40/95/150/205 (cadencia 0.9 s).

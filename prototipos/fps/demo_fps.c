@@ -48,7 +48,7 @@ static bool  g_model_ok = false;
 static bool  g_audio_ok = false;
 static Sound g_snd_disparo, g_snd_recarga, g_snd_explosion, g_snd_paso,
              g_snd_hit, g_snd_cambio, g_snd_rebote, g_snd_salto,
-             g_snd_melee, g_snd_dolor, g_snd_lanzar;
+             g_snd_melee, g_snd_dolor, g_snd_lanzar, g_snd_latido;
 
 typedef struct {
     FpsMap   map;
@@ -75,6 +75,7 @@ typedef struct {
     float     dmg_ttl;             /* ttl del indicador de dano */
     float     bob_prev;            /* pisada: cruce de fase del bob (B-F18) */
     float     ronda_t;             /* B-F22: temporizador de ronda */
+    float     latido_t;            /* B-F60: cadencia del latido */
     bool      sigilo;              /* B-F58: caminar con ALT */ 
     bool      ronda_ok;            /* todos los targets caidos */
     bool      ronda_perdida;       /* el jugador cayo */
@@ -232,6 +233,12 @@ static Wave snd_wave(int ms, int tipo) {
             float e2 = expf(-fmaxf(t - 0.055f, 0.0f) * 130.0f) * (t >= 0.055f ? 1.0f : 0.0f);
             out = sinf(6.2831853f * 780.0f * t) * e1 * 0.35f
                 + sinf(6.2831853f * 520.0f * t) * e2 * 0.30f;
+        } else if (tipo == 11) {  /* latido: lub-dub grave de vida baja */
+            float l1 = sinf(6.2831853f * 58.0f * t) * expf(-t * 22.0f);
+            float l2 = sinf(6.2831853f * 50.0f * t)
+                       * expf(-fmaxf(t - 0.16f, 0.0f) * 25.0f)
+                       * (t >= 0.16f ? 0.8f : 0.0f);
+            out = (l1 + l2) * 0.9f;
         } else if (tipo == 10) {  /* lanzamiento de granada: whoosh de aire */
             float env = sinf(3.1415926f * fminf(t / 0.22f, 1.0f));
             float g = 0.0f;
@@ -277,6 +284,7 @@ static void snd_init(void) {
     Wave wm = snd_wave(90, 8);
     Wave wd2 = snd_wave(140, 9);
     Wave wl = snd_wave(240, 10);
+    Wave wlb = snd_wave(450, 11);
     g_snd_disparo = LoadSoundFromWave(wd);
     g_snd_recarga = LoadSoundFromWave(wr);
     g_snd_explosion = LoadSoundFromWave(we);
@@ -288,8 +296,9 @@ static void snd_init(void) {
     g_snd_melee = LoadSoundFromWave(wm);
     g_snd_dolor = LoadSoundFromWave(wd2);
     g_snd_lanzar = LoadSoundFromWave(wl);
+    g_snd_latido = LoadSoundFromWave(wlb);
     UnloadWave(wd); UnloadWave(wr); UnloadWave(we); UnloadWave(wp);
-    UnloadWave(wh); UnloadWave(wl);
+    UnloadWave(wh); UnloadWave(wl); UnloadWave(wlb);
     g_audio_ok = true;
 }
 
@@ -320,6 +329,7 @@ static void ronda_reset(void) {
     g_j.flash_ttl = 0.0f;
     g_j.dmg_dir = 0.0f; g_j.dmg_ttl = 0.0f;
     g_j.bob_prev = 0.0f;
+    g_j.latido_t = 0.0f;
     g_j.ronda_t = 0.0f; g_j.ronda_ok = false; g_j.ronda_perdida = false;
     memset(g_j.feed, 0, sizeof g_j.feed);
     memset(g_j.feed_ttl, 0, sizeof g_j.feed_ttl);
@@ -672,6 +682,17 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         j->dano_ttl -= (float)dt;
         if (j->dano_ttl < 0.0f) j->dano_ttl = 0.0f;
     }
+    /* B-F60: latido grave cuando la vida baja de 25 */
+    if (j->stats.viva && j->stats.vida < 25) {
+        j->latido_t -= (float)dt;
+        if (j->latido_t <= 0.0f) {
+            SetSoundVolume(g_snd_latido, 0.7f);
+            snd_play(g_snd_latido);
+            j->latido_t = 0.9f;
+        }
+    } else
+        j->latido_t = 0.0f;
+
     /* B-F25: clac al cambiar de arma */
     {
         static int prev_arma = -1;
@@ -1267,6 +1288,7 @@ int main(void) {
         UnloadSound(g_snd_paso); UnloadSound(g_snd_hit); UnloadSound(g_snd_cambio);
         UnloadSound(g_snd_rebote); UnloadSound(g_snd_salto); UnloadSound(g_snd_melee);
         UnloadSound(g_snd_dolor); UnloadSound(g_snd_lanzar);
+        UnloadSound(g_snd_latido);
     UnloadSound(g_snd_disparo); UnloadSound(g_snd_recarga);
         UnloadSound(g_snd_explosion);
         CloseAudioDevice();
