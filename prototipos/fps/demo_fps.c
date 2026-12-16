@@ -1164,6 +1164,28 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         hud_text(j->feed[i], ww - 150, 40 + 18 * i, 14, fc);
     }
 
+    /* B-F57: marcador con TAB (estilo CS) */
+    if (IsKeyDown(KEY_TAB)) {
+        int pw = 320, ph = 158, px = ww / 2 - pw / 2, py = 90;
+        hud_rect(px, py, pw, ph, (Color){ 10, 10, 14, 200 });
+        hud_rect(px, py, pw, 26, (Color){ 30, 30, 40, 220 });
+        hud_text("MARCADOR", px + 12, py + 5, 16, RAYWHITE);
+        hud_text(TextFormat("Kills          %d", j->stats.kills),
+                 px + 12, py + 38, 15, RAYWHITE);
+        hud_text(TextFormat("Ronda          %d:%02d",
+                            (int)j->ronda_t / 60, (int)j->ronda_t % 60),
+                 px + 12, py + 60, 15, RAYWHITE);
+        hud_text(TextFormat("Armadura       %d", j->stats.armadura),
+                 px + 12, py + 82, 15, RAYWHITE);
+        int bv = 0;
+        for (int i = 0; i < j->rango.count; i++)
+            if (j->rango.targets[i].vivo) bv++;
+        hud_text(TextFormat("Blancos vivos  %d/%d", bv, j->rango.count),
+                 px + 12, py + 104, 15, RAYWHITE);
+        hud_text(TextFormat("Granadas       %d", j->granaderas.reserva),
+                 px + 12, py + 126, 15, RAYWHITE);
+    }
+
     /* debug mínimo (B-F1) */
     hud_text(TextFormat("pos %.1f %.1f %.1f", ex, ey, ez), 10, 32, 14, LIME);
     DrawFPS(ww - 70, wh - 64);

@@ -794,3 +794,14 @@ granadas, efectos y cronómetro vuelven a cero.
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 pre f30 ok=1/vivos0=0 → tras `ronda_reset` f31 ok=0 con blancos y bots
 revivos; el disparo de f32 mató al blanco 0 revivido (punto z=−9.6).
+
+## 2026-12-16 — B-F57 v0.1.0 (marcador con TAB)
+
+**Qué:** mantener TAB muestra un panel oscuro centrado (320×158) con
+cabecera "MARCADOR": kills, tiempo de ronda, armadura, blancos vivos y
+granadas.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por captura FPS_SHOT (inyección temporal FPS_TAB,
+quitada antes del commit): brillo medio de la zona 490-790×100-240 = 47.3
+con panel vs 135.0 sin él.
