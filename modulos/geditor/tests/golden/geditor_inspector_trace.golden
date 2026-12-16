@@ -5,4 +5,6 @@ ops=5
 undo2 kind=0 mesh= undon=2
 redo kind=1 undon=1
 tras_editar undon=0 ops=5
+tree=0,1,-1,-1
+tree_undo=1 parent=0
 dirty=1 sel=1

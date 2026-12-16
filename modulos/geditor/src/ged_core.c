@@ -8,14 +8,17 @@
 typedef struct {
     int ent;      /* -1 si ranura libre */
     char name[GED_MAX_NAME];
+    int parent;   /* -1 = raíz */
     int comp_count;                      /* componentes presentes */
     int comps[GED_MAX_COMPS_PER_ENT];    /* schema ids, orden de alta */
     bool dirty;
 } GED_Entity;
 
 typedef struct {
-    int ent, schema, prop;  /* objetivo */
+    unsigned char kind; /* 0 = prop, 1 = parent */
+    int ent, schema, prop;  /* objetivo (kind 0) */
     GED_Value old_v, new_v;
+    int parent_old, parent_new; /* kind 1 */
 } GED_Op;
 
 typedef struct {
@@ -73,7 +76,8 @@ static void push_op(int ent, int schema, int prop, GED_Value old_v, GED_Value ne
     /* merge determinista: misma propiedad que el TOPE → UNA op (arrastre) */
     if (S.undo_n > 0) {
         GED_Op* top = &S.undo[S.undo_n - 1];
-        if (top->ent == ent && top->schema == schema && top->prop == prop) {
+        if (top->kind == 0 && top->ent == ent && top->schema == schema &&
+            top->prop == prop) {
             top->new_v = new_v;
             return;
         }
@@ -83,8 +87,25 @@ static void push_op(int ent, int schema, int prop, GED_Value old_v, GED_Value ne
         S.undo_n--;
     }
     GED_Op* op = &S.undo[S.undo_n++];
+    memset(op, 0, sizeof *op);
+    op->kind = 0;
     op->ent = ent; op->schema = schema; op->prop = prop;
     op->old_v = old_v; op->new_v = new_v;
+}
+
+/* op de jerarquía: SIN merge (cada reparent es una operación) */
+static void push_parent_op(int ent, int parent_old, int parent_new)
+{
+    if (S.undo_n == GED_MAX_OPS) {
+        memmove(&S.undo[0], &S.undo[1], sizeof(GED_Op) * (GED_MAX_OPS - 1));
+        S.undo_n--;
+    }
+    GED_Op* op = &S.undo[S.undo_n++];
+    memset(op, 0, sizeof *op);
+    op->kind = 1;
+    op->ent = ent;
+    op->parent_old = parent_old;
+    op->parent_new = parent_new;
 }
 
 static void store(int ent, int ci, int pi, const GED_Value* v)
@@ -162,6 +183,7 @@ int GED_AddEntity(const char* name)
     for (int i = 0; i < GED_MAX_ENTITIES; i++) {
         if (S.e[i].ent == -1) {
             S.e[i].ent = i;
+            S.e[i].parent = -1;
             S.e[i].comp_count = 0;
             S.e[i].dirty = false;
             if (name) {
@@ -178,6 +200,11 @@ int GED_AddEntity(const char* name)
 bool GED_RemoveEntity(int ent)
 {
     if (ent < 0 || ent >= GED_MAX_ENTITIES || S.e[ent].ent < 0) return false;
+    /* los hijos del eliminado suben a su padre (sin huérfanos colgantes) */
+    int abuelo = S.e[ent].parent;
+    for (int i = 0; i < GED_MAX_ENTITIES; i++)
+        if (S.e[i].ent >= 0 && S.e[i].parent == ent) S.e[i].parent = abuelo;
+    S.e[ent].parent = -1;
     S.e[ent].ent = -1;
     S.e[ent].comp_count = 0;
     S.e[ent].dirty = false;
@@ -232,6 +259,104 @@ int GED_CompAt(int ent, int index)
     if (!GED_EntityAlive(ent) || index < 0 || index >= S.e[ent].comp_count)
         return -1;
     return S.e[ent].comps[index];
+}
+
+/* --- jerarquía ------------------------------------------------------------- */
+
+bool GED_SetParent(int ent, int parent)
+{
+    if (!GED_EntityAlive(ent)) return false;
+    if (parent == -1) {
+        if (S.e[ent].parent == -1) return true; /* ya raíz: válido, sin op */
+        push_parent_op(ent, S.e[ent].parent, -1);
+        S.redo_n = 0;
+        S.e[ent].parent = -1;
+        S.e[ent].dirty = true;
+        return true;
+    }
+    if (!GED_EntityAlive(parent)) return false;
+    /* ciclo: subir desde el padre propuesto; si llego a ent, rechazo */
+    int sube = parent, pasos = 0;
+    while (sube >= 0 && pasos++ < GED_MAX_ENTITIES) {
+        if (sube == ent) return false;
+        sube = S.e[sube].parent;
+    }
+    if (S.e[ent].parent == parent) return true; /* sin cambio: sin op */
+    push_parent_op(ent, S.e[ent].parent, parent);
+    S.redo_n = 0;
+    S.e[ent].parent = parent;
+    S.e[ent].dirty = true;
+    return true;
+}
+
+int GED_Parent(int ent)
+{
+    return GED_EntityAlive(ent) ? S.e[ent].parent : -1;
+}
+
+int GED_ChildCount(int parent)
+{
+    if (!GED_EntityAlive(parent)) return 0;
+    int n = 0;
+    for (int i = 0; i < GED_MAX_ENTITIES; i++)
+        if (S.e[i].ent >= 0 && S.e[i].parent == parent) n++;
+    return n;
+}
+
+int GED_ChildAt(int parent, int index)
+{
+    if (!GED_EntityAlive(parent) || index < 0) return -1;
+    int n = 0;
+    for (int i = 0; i < GED_MAX_ENTITIES; i++) {
+        if (S.e[i].ent >= 0 && S.e[i].parent == parent) {
+            if (n == index) return i;
+            n++;
+        }
+    }
+    return -1;
+}
+
+int GED_Depth(int ent)
+{
+    if (!GED_EntityAlive(ent)) return -1;
+    int d = 0, sube = S.e[ent].parent, pasos = 0;
+    while (sube >= 0 && pasos++ < GED_MAX_ENTITIES) {
+        d++;
+        sube = S.e[sube].parent;
+    }
+    return d;
+}
+
+/* preorden DFS del subárbol: raíz en 0, hijos por id ascendente.
+ * Iterativo con pila fija (cero recursión, cero malloc). */
+int GED_TreeAt(int root, int index)
+{
+    if (!GED_EntityAlive(root) || index < 0) return -1;
+    typedef struct { int id, next_child; } Frame;
+    Frame pila[GED_MAX_ENTITIES];
+    int tope = 0, visitados = 0;
+    pila[tope].id = root;
+    pila[tope].next_child = 0;
+    tope++;
+    while (tope > 0) {
+        Frame* f = &pila[tope - 1];
+        if (f->next_child == 0) {
+            if (visitados == index) return f->id;
+            visitados++;
+        }
+        int hijo = GED_ChildAt(f->id, f->next_child);
+        if (hijo >= 0) {
+            f->next_child++;
+            if (tope < GED_MAX_ENTITIES) {
+                pila[tope].id = hijo;
+                pila[tope].next_child = 0;
+                tope++;
+            }
+        } else {
+            tope--;
+        }
+    }
+    return -1;
 }
 
 /* --- edición ------------------------------------------------------------------ */
@@ -340,18 +465,24 @@ bool GED_CanRedo(void) { return S.redo_n > 0; }
 int GED_Ops(void) { return S.undo_n; }
 int GED_Undone(void) { return S.redo_n; }
 
-static void apply_op(const GED_Op* op, GED_Value v)
+static void apply_op(const GED_Op* op, bool undo)
 {
+    if (op->kind == 1) {
+        int p = undo ? op->parent_old : op->parent_new;
+        if (op->ent >= 0 && op->ent < GED_MAX_ENTITIES && S.e[op->ent].ent >= 0)
+            S.e[op->ent].parent = (p >= 0 && p < GED_MAX_ENTITIES && S.e[p].ent >= 0) ? p : -1;
+        return;
+    }
     int ci = find_comp(op->ent, op->schema);
     if (ci < 0) return;
-    store(op->ent, ci, op->prop, &v);
+    store(op->ent, ci, op->prop, undo ? &op->old_v : &op->new_v);
 }
 
 bool GED_Undo(void)
 {
     if (S.undo_n == 0) return false;
     GED_Op op = S.undo[--S.undo_n];
-    apply_op(&op, op.old_v);
+    apply_op(&op, true);
     if (S.redo_n == GED_MAX_OPS) {
         memmove(&S.redo[0], &S.redo[1], sizeof(GED_Op) * (GED_MAX_OPS - 1));
         S.redo_n--;
@@ -364,7 +495,7 @@ bool GED_Redo(void)
 {
     if (S.redo_n == 0) return false;
     GED_Op op = S.redo[--S.redo_n];
-    apply_op(&op, op.new_v);
+    apply_op(&op, false);
     if (S.undo_n == GED_MAX_OPS) {
         memmove(&S.undo[0], &S.undo[1], sizeof(GED_Op) * (GED_MAX_OPS - 1));
         S.undo_n--;

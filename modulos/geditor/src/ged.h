@@ -92,6 +92,18 @@ int  GED_AddComp(int ent, int schema_id);     /* 1 ok / 0 dup / -1 lleno */
 bool GED_HasComp(int ent, int schema_id);
 int  GED_CompAt(int ent, int index);          /* i-ésimo schema_id o -1 */
 
+/* --- jerarquía (S5 §2: árbol de entidades) -------------------------------- */
+/* SetParent valida: entidad viva, padre vivo (o -1 = raíz) y SIN ciclos.
+ * Quitar una entidad re-parenta sus hijos a su padre (sin huérfanos).
+ * Los hijos se enumeran por ID ASCENDENTE (determinista).
+ * El reparent es op de undo (sin merge); quitar entidad NO es undoable. */
+bool GED_SetParent(int ent, int parent);      /* parent -1 = raíz */
+int  GED_Parent(int ent);                     /* -1 si raíz o muerta */
+int  GED_ChildCount(int parent);
+int  GED_ChildAt(int parent, int index);      /* -1 si fuera de rango */
+int  GED_Depth(int ent);                      /* raíz = 0; -1 si muerta */
+int  GED_TreeAt(int root, int index);         /* preorden DFS del subárbol */
+
 /* --- edición validada (S5: widgets por tipo) ------------------------------ */
 /* Set valida: entidad viva, componente presente, propiedad existente y
  * tipo coincidente (enum en rango, str copiado con truncamiento seguro).
@@ -142,6 +154,12 @@ static inline bool GED_EntityAlive(int e) { (void)e; return false; }
 static inline int GED_AddComp(int e, int s) { (void)e; (void)s; return -1; }
 static inline bool GED_HasComp(int e, int s) { (void)e; (void)s; return false; }
 static inline int GED_CompAt(int e, int i) { (void)e; (void)i; return -1; }
+static inline bool GED_SetParent(int e, int p) { (void)e; (void)p; return false; }
+static inline int GED_Parent(int e) { (void)e; return -1; }
+static inline int GED_ChildCount(int p) { (void)p; return 0; }
+static inline int GED_ChildAt(int p, int i) { (void)p; (void)i; return -1; }
+static inline int GED_Depth(int e) { (void)e; return -1; }
+static inline int GED_TreeAt(int r, int i) { (void)r; (void)i; return -1; }
 static inline bool GED_SetInt(int e, int s, const char* p, int v) { (void)e;(void)s;(void)p;(void)v; return false; }
 static inline bool GED_SetFloat(int e, int s, const char* p, float v) { (void)e;(void)s;(void)p;(void)v; return false; }
 static inline bool GED_SetBool(int e, int s, const char* p, bool v) { (void)e;(void)s;(void)p;(void)v; return false; }

@@ -70,3 +70,15 @@ deja el flag por entidad listo para el save selectivo.
 - Árbol de entidades con padres (la entidad de v0.1 es plana; el campo
   de jerarquía llega con gworld P-01), dock de assets, brush por planos.
 - Multi-documento, layout persistente, editor de scripts/shaders.
+
+## 10. Jerarquía (v0.2.0, S5 §orden 2)
+
+`GED_SetParent(ent, padre)` con validación completa: entidad y padre vivos
+(-1 = raíz) y SIN ciclos (sube la cadena del padre propuesto; auto-padre
+rechazado). Los hijos se enumeran por ID ASCENDENTE (determinista);
+`GED_TreeAt` recorre el subárbol en PREORDEN DFS con pila fija (sin
+recursión, sin malloc). Quitar una entidad re-parenta sus hijos a su
+abuelo (sin huérfanos colgantes); la BAJA no es undoable en v0.2
+(documentado). El reparent SÍ es op de undo (sin merge: cada reparent es
+una operación; el merge sigue siendo solo de props). Reparent sin cambio
+= válido sin op ni dirty. Depth con tope defensivo de GED_MAX_ENTITIES.

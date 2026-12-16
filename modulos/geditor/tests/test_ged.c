@@ -217,6 +217,68 @@ static void test_undo_redo_merge(void)
     CHECK(!GED_Undo() && !GED_Redo() && !GED_CanUndo() && !GED_CanRedo());
 }
 
+static void test_jerarquia(void)
+{
+    GED_Init();
+    int mundo = GED_AddEntity("mundo");   /* 0 */
+    int casa = GED_AddEntity("casa");     /* 1 */
+    int techo = GED_AddEntity("techo");   /* 2 */
+    int arbol = GED_AddEntity("arbol");   /* 3 */
+    CHECK(GED_SetParent(casa, mundo));
+    CHECK(GED_SetParent(techo, casa));
+    CHECK(GED_SetParent(arbol, mundo));
+
+    CHECK(GED_Parent(casa) == mundo && GED_Parent(techo) == casa);
+    CHECK(GED_Parent(mundo) == -1);
+    CHECK(GED_Depth(mundo) == 0 && GED_Depth(casa) == 1 && GED_Depth(techo) == 2);
+
+    /* hijos por ID ASCENDENTE */
+    CHECK(GED_ChildCount(mundo) == 2);
+    CHECK(GED_ChildAt(mundo, 0) == casa && GED_ChildAt(mundo, 1) == arbol);
+    CHECK(GED_ChildAt(mundo, 2) == -1 && GED_ChildAt(techo, 0) == -1);
+
+    /* preorden DFS */
+    CHECK(GED_TreeAt(mundo, 0) == mundo);
+    CHECK(GED_TreeAt(mundo, 1) == casa);
+    CHECK(GED_TreeAt(mundo, 2) == techo);
+    CHECK(GED_TreeAt(mundo, 3) == arbol);
+    CHECK(GED_TreeAt(mundo, 4) == -1);
+    CHECK(GED_TreeAt(casa, 0) == casa && GED_TreeAt(casa, 1) == techo);
+    CHECK(GED_TreeAt(casa, 2) == -1);
+
+    /* ciclos rechazados */
+    CHECK(!GED_SetParent(mundo, techo));  /* techo → casa → mundo: ciclo */
+    CHECK(!GED_SetParent(casa, casa));    /* auto-padre */
+    CHECK(!GED_SetParent(mundo, 99));     /* padre muerto */
+
+    /* mover subárbol entero */
+    CHECK(GED_SetParent(techo, mundo));
+    CHECK(GED_Parent(techo) == mundo && GED_Depth(techo) == 1);
+    /* reparent sin cambio: válido y SIN op nueva */
+    int ops = GED_Ops();
+    CHECK(GED_SetParent(techo, mundo) && GED_Ops() == ops);
+
+    /* el reparent es op de undo (sin merge) */
+    CHECK(GED_SetParent(arbol, casa));
+    CHECK(GED_Parent(arbol) == casa);
+    CHECK(GED_Undo());
+    CHECK(GED_Parent(arbol) == mundo);
+    CHECK(GED_Redo());
+    CHECK(GED_Parent(arbol) == casa);
+
+    /* quitar un padre re-parenta los hijos a su abuelo */
+    CHECK(GED_RemoveEntity(casa));
+    CHECK(GED_Parent(techo) == mundo);   /* techo sube a mundo */
+    CHECK(GED_Parent(arbol) == mundo);   /* arbol también */
+    CHECK(GED_ChildCount(mundo) == 2);
+    CHECK(GED_TreeAt(mundo, 1) == techo || GED_TreeAt(mundo, 1) == arbol);
+
+    /* raíz inválida / muerta */
+    CHECK(!GED_SetParent(99, -1));
+    CHECK(GED_Depth(99) == -1 && GED_Parent(99) == -1);
+    CHECK(GED_TreeAt(99, 0) == -1);
+}
+
 static void test_seleccion(void)
 {
     GED_Init();
@@ -279,6 +341,13 @@ static void escenario_golden(void)
     GED_SetFloat(lamp, t, "y", 9.0f);    /* invalida el redo de mesh */
     trace_add("tras_editar undon=%d ops=%d", GED_Undone(), GED_Ops());
 
+    GED_SetParent(lamp, hero);          /* jerarquía: lampara bajo heroe */
+    trace_add("tree=%d,%d,%d,%d", GED_TreeAt(hero, 0), GED_TreeAt(hero, 1),
+              GED_TreeAt(hero, 2), GED_TreeAt(hero, 3));
+    GED_SetParent(lamp, -1);            /* vuelve a raíz (op de undo) */
+    CHECK(GED_Undo());                  /* deshace el root: lamp bajo hero */
+    trace_add("tree_undo=%d parent=%d", GED_TreeAt(hero, 1), GED_Parent(lamp));
+
     GED_ClearDirty(hero);
     trace_add("dirty=%d sel=%d", GED_DirtyCount(), GED_Selected());
 }
@@ -301,6 +370,7 @@ int main(void)
     test_schema_y_entidades();
     test_componentes_y_edicion();
     test_undo_redo_merge();
+    test_jerarquia();
     test_seleccion();
     escenario_golden();
 

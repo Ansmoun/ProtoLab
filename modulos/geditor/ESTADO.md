@@ -27,3 +27,18 @@
   vivo; árbol de entidades con selección → inspector.
 
 - ACUSE [R04] (ALFA) - 2026-12-16 ~04:45 UTC - unidad B11/1 cerrada con oráculo verde y contrato docado
+
+- v0.2.0 — UNIDAD 2 (B11, contrato S5 §orden 2): árbol de entidades.
+  - Jerarquía padre/hijo en el núcleo: `GED_SetParent` con detección de
+    ciclos (sube la cadena; auto-padre y padre muerto rechazados), hijos
+    por ID ascendente, `GED_TreeAt` en preorden DFS con pila fija (cero
+    recursión/malloc), `GED_Depth` con tope defensivo, baja con
+    re-parent de hijos al abuelo (sin huérfanos).
+  - El reparent es op de UNDO (nuevo kind de op; sin merge — el merge
+    sigue siendo solo de props); reparent sin cambio = sin op ni dirty.
+  - Oráculo: **121/0** (34 checks nuevos de jerarquía) + golden espejo
+    extendido con jerarquía y re-verificado a mano + fantasma actualizado.
+    `make test` íntegro.
+  - Siguiente unidad (S5 §orden 3): undo/redo multi-historia por documento
+    (hoy: una historia) y luego guardado epairs versionado (T4).
+  - ACUSE [R07] (ALFA) - 2026-12-16 ~05:30 UTC - unidad B11/2 cerrada con oráculo verde

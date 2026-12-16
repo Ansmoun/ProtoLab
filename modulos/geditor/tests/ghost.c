@@ -14,6 +14,8 @@ int main(void)
     if (GED_EntityCount() != 0 || GED_SchemaCount() != 0) f++;
     if (GED_SetInt(e, 0, "x", 1) || GED_Undo() || GED_Redo()) f++;
     if (GED_Selected() != -1 || GED_DirtyCount() != 0 || GED_Ops() != 0) f++;
+    if (GED_SetParent(e, -1) || GED_Parent(e) != -1 || GED_Depth(e) != -1) f++;
+    if (GED_ChildCount(0) != 0 || GED_ChildAt(0, 0) != -1 || GED_TreeAt(0, 0) != -1) f++;
     printf("modo fantasma: %s\n", f ? "FALLO" : "ok");
     return f ? 1 : 0;
 }
