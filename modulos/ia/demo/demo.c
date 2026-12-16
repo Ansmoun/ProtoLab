@@ -88,9 +88,10 @@ int main(int argc, char **argv)
 
     while (!WindowShouldClose() && (!shot || frame < frames)) {
         RLTO_Hotkeys();
-        packT += GetFrameTime();
+        const float dt = shot ? 1.0f / 60.0f : GetFrameTime();
+        packT += dt;
 
-        float sp = 220.0f * GetFrameTime();
+        float sp = 220.0f * dt;
         if (IsKeyDown(KEY_W)) hunt[1] -= sp;
         if (IsKeyDown(KEY_S)) hunt[1] += sp;
         if (IsKeyDown(KEY_A)) hunt[0] -= sp;
@@ -132,7 +133,7 @@ int main(int argc, char **argv)
 
         RLT_FrameBegin();
         { RLT_SCOPE(z, "ia_tick");
-            RLIA_Tick(GetFrameTime());
+            RLIA_Tick(dt);
         RLT_ENDZ(z); }
 
         RLT_Begin("render");
