@@ -903,3 +903,13 @@ en sus últimos 0.3 s.
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 rebotes en f80/87/94 (un casquillo por disparo, caída ~0.8 s).
+
+## 2026-12-16 — B-F68 v0.1.0 (clink del casquillo al botar)
+
+**Qué:** cada rebote de casquillo suena con un clink metálico corto
+(tipo 12: senos 2400/3600 Hz, decaimiento 120), volumen 0.5 y pitch
+determinista por índice de efecto.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+clinks en f80/87/94/101/108, uno por casquillo.

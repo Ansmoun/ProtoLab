@@ -48,7 +48,8 @@ static bool  g_model_ok = false;
 static bool  g_audio_ok = false;
 static Sound g_snd_disparo, g_snd_recarga, g_snd_explosion, g_snd_paso,
              g_snd_hit, g_snd_cambio, g_snd_rebote, g_snd_salto,
-             g_snd_melee, g_snd_dolor, g_snd_lanzar, g_snd_latido;
+             g_snd_melee, g_snd_dolor, g_snd_lanzar, g_snd_latido,
+             g_snd_clink;
 
 typedef struct {
     FpsMap   map;
@@ -235,6 +236,10 @@ static Wave snd_wave(int ms, int tipo) {
             float e2 = expf(-fmaxf(t - 0.055f, 0.0f) * 130.0f) * (t >= 0.055f ? 1.0f : 0.0f);
             out = sinf(6.2831853f * 780.0f * t) * e1 * 0.35f
                 + sinf(6.2831853f * 520.0f * t) * e2 * 0.30f;
+        } else if (tipo == 12) {  /* clink: casquillo bota en el suelo */
+            float e12 = expf(-t * 120.0f);
+            out = (sinf(6.2831853f * 2400.0f * t) * 0.5f
+                   + sinf(6.2831853f * 3600.0f * t) * 0.3f) * e12;
         } else if (tipo == 11) {  /* latido: lub-dub grave de vida baja */
             float l1 = sinf(6.2831853f * 58.0f * t) * expf(-t * 22.0f);
             float l2 = sinf(6.2831853f * 50.0f * t)
@@ -287,6 +292,7 @@ static void snd_init(void) {
     Wave wd2 = snd_wave(140, 9);
     Wave wl = snd_wave(240, 10);
     Wave wlb = snd_wave(450, 11);
+    Wave wcl = snd_wave(60, 12);
     g_snd_disparo = LoadSoundFromWave(wd);
     g_snd_recarga = LoadSoundFromWave(wr);
     g_snd_explosion = LoadSoundFromWave(we);
@@ -299,8 +305,9 @@ static void snd_init(void) {
     g_snd_dolor = LoadSoundFromWave(wd2);
     g_snd_lanzar = LoadSoundFromWave(wl);
     g_snd_latido = LoadSoundFromWave(wlb);
+    g_snd_clink = LoadSoundFromWave(wcl);
     UnloadWave(wd); UnloadWave(wr); UnloadWave(we); UnloadWave(wp);
-    UnloadWave(wh); UnloadWave(wl); UnloadWave(wlb);
+    UnloadWave(wh); UnloadWave(wl); UnloadWave(wlb); UnloadWave(wcl);
     g_audio_ok = true;
 }
 
@@ -840,6 +847,11 @@ static void fps_update(GMotor *m, double dt, void *ud) {
                     j->efectos[i].vel.y *= -0.4f;
                     j->efectos[i].vel.x *= 0.7f;
                     j->efectos[i].vel.z *= 0.7f;
+                    /* B-F68: el casquillo suena al botar */
+                    SetSoundVolume(g_snd_clink, 0.5f);
+                    SetSoundPitch(g_snd_clink,
+                                  0.9f + 0.02f * (i * 37 % 10));
+                    snd_play(g_snd_clink);
                 }
             }
         }
@@ -1353,7 +1365,7 @@ int main(void) {
         UnloadSound(g_snd_paso); UnloadSound(g_snd_hit); UnloadSound(g_snd_cambio);
         UnloadSound(g_snd_rebote); UnloadSound(g_snd_salto); UnloadSound(g_snd_melee);
         UnloadSound(g_snd_dolor); UnloadSound(g_snd_lanzar);
-        UnloadSound(g_snd_latido);
+        UnloadSound(g_snd_latido); UnloadSound(g_snd_clink);
     UnloadSound(g_snd_disparo); UnloadSound(g_snd_recarga);
         UnloadSound(g_snd_explosion);
         CloseAudioDevice();
