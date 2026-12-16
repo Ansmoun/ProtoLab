@@ -808,6 +808,34 @@ static void test_conectividad(void) {
     }
 }
 
+static void test_capacidad(void) {
+    /* aforo máximo (FP_BOTS_MAX bots): la partida termina y es determinista */
+    uint32_t h[2];
+    for (int r = 0; r < 2; r++) {
+        FP_Sim s;
+        FP_SimSetup(&s, 1819u, FP_MODE_DM, 12);
+        FP_BotCfg cfg;
+        FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+        for (int i = 0; i < FP_BOTS_MAX; i++)
+            CHECK(FP_SimAddBot(&s,
+                               FP_MapCellCenter(&s.map, 2 + i * 2, 12), &cfg,
+                               100, 1 + (i % 3)) >= 0);
+        CHECK(FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 2, 2), &cfg, 100, 1)
+              == -1); /* sin hueco: se rechaza */
+        s.bots[0].yaw = 3.14159265f;
+        s.playerPos = FP_MapCellCenter(&s.map, 4, 4);
+        FP_Input in = {0};
+        in.turn = 0.7f / 60.0f;
+        for (int t = 0; t < 60 * 300 && !s.matchDone; t++) {
+            in.fire = t % 7 != 0;
+            FP_SimTick(&s, 1.0f / 60.0f, &in);
+        }
+        CHECK(s.matchDone);
+        h[r] = FP_SimHash(&s);
+    }
+    CHECK(h[0] == h[1]);
+}
+
 static void test_marcador(void) {
     /* el summary refleja exactamente el estado al terminar */
     FP_Sim s;
@@ -894,6 +922,7 @@ int main(void) {
     test_silencio();
     test_bots_solo();
     test_personalidades_divergen();
+    test_capacidad();
     test_conectividad();
     test_invariantes();
     test_determinismo_lote();
