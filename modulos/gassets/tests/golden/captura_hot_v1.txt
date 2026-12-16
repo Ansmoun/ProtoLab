@@ -1,0 +1,26 @@
+FASE 1: vigiar 4 ficheros y montar el manifiesto — atlas <- tex <- material, ui <- atlas
+ids estables por path: atlas=0 tex=1 mat=2 ui=3
+FASE 2: primer tick (frame 1000) — cargas iniciales v1 en orden de registro
+primer tick: 4 cargas iniciales (v1 en orden de registro)
+  build/hot_demo/atlas.pak v1
+  build/hot_demo/tex/hero.png v1
+  build/hot_demo/mat/hero.mat v1
+  build/hot_demo/ui/hud.png v1
+FASE 3: tick sin edición — cero churn (mtime igual)
+publishes=0 versiones: tex=1 mat=1
+FASE 4: el artista EDITA la textura y guarda (frame 1001) — recarga EN VIVO
+publishes=1 tex ahora v2; sucios=2 (tex + mat por dependencia)
+el juego ya sirviendo: 'HERO-PIXELS-V2-EDITADA' (22 bytes)
+  build/hot_demo/tex/hero.png v2
+  build/hot_demo/mat/hero.mat v1
+FASE 5: touch sin cambios (guardar igual no genera churn)
+publishes=0 tex sigue v2
+FASE 6: dos ediciones en el MISMO frame (atlas + hud) — orden de id
+publishes=2 (atlas v2, hud v2; tex, mat y ui sucios por atlas)
+  build/hot_demo/atlas.pak v2
+  build/hot_demo/tex/hero.png v2
+  build/hot_demo/mat/hero.mat v1
+  build/hot_demo/ui/hud.png v2
+FASE 7: determinismo — dos mundos gemelos, memcmp
+mundos gemelos: IDÉNTICOS (memcmp)
+DEMO_OK

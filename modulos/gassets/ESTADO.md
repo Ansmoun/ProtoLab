@@ -32,5 +32,24 @@
     reset — el mundo B heredaba fuentes del A → GA_GPK_ResetSources;
     (2) el bucle gemelo heredaba la sesión de la sección anterior (el
     patrón Shutdown-antes-de-gemelos volvió a morder, tercera vez).
-- Pendiente (v0.3): HOST de ficheros por mtime, aviso por gevent,
-  caché de import.
+- v0.3.0 — UNIDAD 3 verde (BRAVO, M2-1/S2, jornada 3): HOST de ficheros
+  por mtime — hot-reload EN VIVO (la textura editada se recarga en vivo).
+  - `src/gassets_host.{h,c}`: vigilados por path (nombre de asset = path,
+    id estable), Tick por frame: stat → si el mtime cambió, leer →
+    publicar SOLO si el contenido difiere (touch sin cambios = cero churn);
+    primera observación publica v1; lectura fallida NO avanza el mtime
+    visto (reintento al siguiente tick); borrado cuenta error sin corromper
+    estado. Reloj y lectura INYECTABLES (SetStatFn/SetReadFn): el oráculo
+    corre con disco en memoria, cero reloj del sistema.
+  - Oráculo hot-reload 43/43 (carga inicial, tick sin cambios, edición en
+    vivo con suciedad transitiva, touch sin churn, dos ediciones en el
+    mismo tick en orden de id, borrado+recreación, fallo de lectura+
+    reintento, techo de vigilados, gemelos memcmp), ASAN+UBSAN limpio,
+    demo S2 7 fases con ficheros REALES y reloj inyectado, golden propio
+    (captura_hot_v1). Suite íntegra: 42+25+43 = 110 checks, 3 goldens.
+  - Bugs cazados por el propio oráculo antes del commit: (1) el guion
+    tocaba el mtime del .mat y el host (correctamente) recargaba también
+    SU fichero — el test, no el módulo, era el bug; (2) la carga inicial
+    sin drenar dejaba dirtyNow≠0 y tumbaba las expectativas siguientes
+    (cuarta mordida del patrón Shutdown/drain-antes-de-comparar).
+- Pendiente (v0.4): aviso de recarga por gevent, caché de import.
