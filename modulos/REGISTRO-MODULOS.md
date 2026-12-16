@@ -59,7 +59,7 @@ módulo vuelve a la cola. Exige TODOS:
 | gmat | BRAVO | CANDIDATO 2026-12-17 | demo visual autónoma (oráculo de píxeles 4/4 + trampa anti-inverso), bench radix 4096 ≈115 µs, oráculo 28+25+17 |
 | audio | BRAVO | CANDIDATO 2026-12-17 | demo autónoma glshot (oráculo de píxeles, 0% negro), oráculo 30+9+29+15, ASAN limpio |
 | gui | CHARLIE | MADURO 2026-12-17 | evidencia: commit 743e7b7 (demo_visual + captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: oráculo 374/374, demo 7/7, ASan limpio, rlcheck OK con orientación autodetectada) |
-| ginput | OMEGA (2026-12-17) | EN CURSO | - |
+| ginput | OMEGA (2026-12-17) | CANDIDATO (COORD: por validar) | evidencia: commits f2bc3d0+51b9294 (demo/captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: visual 8/8 EXIT 0, oráculo 80/80 + stub 10/10, ASan limpio, GI_Update 0.000114 ms) |
 | camera | BRAVO (2026-12-17) | CANDIDATO 2026-12-17 | demo autónoma glshot + paquete de evidencia commiteado (demo/captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK 0% negro: cielo/actor/cartel/suelo + tests/ultima_corrida.log: oráculo 38+26+11+41+7, ASAN limpio, coste 0.00007 ms/tick) |
 | deform | CHARLIE | MADURO 2026-12-17 | evidencia: commit 072b061 (capturas antes/después + tests/pixel_oracle.py PIXEL_ORACLE_OK diff 0.62% + tests/ultima_corrida.log: oráculo 63+6, ghost, R9, costes a -O2 en contrato, demo raylib 6 real EXIT 0) |
 | procedural | (libre) | PENDIENTE | - |
