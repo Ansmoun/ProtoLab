@@ -54,3 +54,21 @@ El oráculo headless actual no cubre estos casos (lección de A-111):
 agregar tests de ángulo degenerado (rebote ~90°), colisión de powerup en
 extremos de pala, y trazas de cámara 3D antes de dar por cerrada cada
 unidad.
+
+---
+
+## Ampliación 2026-12-16 (~22:15 VET) — el admin quiere un juego MÁS MADURO
+
+Nuevas peticiones de diseño para Pong (todas prioritarias — añadir a la cola A-112):
+
+8. **Portales** en el estadio (la pelota entra por uno y sale por otro).
+9. **Más obstáculos** dentro del campo.
+10. **Estadio en constante movimiento** (oscilando).
+11. **Pantallas de modos de juego** y **dificultad de la IA** (menú
+    completo de juego maduro, no una demo).
+
+Nota COORD: 8–10 son puro motor (colisiones dinámicas = gphys, portales
+= teletransporte con conservación de velocidad, oscilación = transform
+animado por gtime). 11 es gui + gconf. Este prototipo se convierte en la
+muestra VERTICAL del motor: cada feature madura un módulo y se ve en
+pantalla.
