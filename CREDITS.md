@@ -1,0 +1,25 @@
+# CREDITS — bases open-source adoptadas (regla de adopción del admin, 2026-12-15)
+
+Toda base ajena se vendored dentro del módulo que la usa, con su licencia al
+lado, y se adapta con una capa fina a la API del módulo. Este archivo es el
+índice de atribución obligatorio.
+
+| Base | Versión | Licencia | Módulo | Ubicación vendored |
+|---|---|---|---|---|
+| tomlc99 | master | MIT | gconf | `modulos/gconf/src/vendor/` |
+| Nuklear | master | MIT/zlib | gui | `modulos/gui/nk/` |
+| flecs | v3.2.11 | MIT | gworld (P-01) | `modulos/gworld/vendor/` |
+| miniz | master | MIT (RAD/Valve + contributors) | gassets (P-02) | `modulos/gassets/vendor/` |
+| cgltf | master | MIT | gassets (P-02) | `modulos/gassets/vendor/` |
+| LuaJIT | 2.1 (master) | MIT | gscript (P-04) | `modulos/gscript/vendor/luajit/` |
+| enkiTS | master | zlib | gjob (P-05) | `modulos/gjob/vendor/` |
+
+Pendientes de adoptar (visto bueno del admin ya dado a las propuestas):
+ENet (gnet, P-12), Tracy/Remotery (telemetry, P-13), FastNoise (procedural,
+P-14), ozz-animation (ganim, P-15), Box2D/Jolt/Bullet (gphys, P-09).
+
+Notas:
+- Cada módulo mantiene el README de evaluación con el veredicto y las demos
+  que validan la base adoptada.
+- El stub `modulos/gassets/vendor/miniz_export.h` es nuestro (build estático).
+- LuaJIT: el vendor queda SOLO fuente; la librería se compila a `build/`.
