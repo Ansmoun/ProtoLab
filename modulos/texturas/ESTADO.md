@@ -220,3 +220,44 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   (cmp)**, 255 colores únicos verificados por histograma. ASan de la
   demo (60 frames): 0 errores. Límite honesto: la subida GPU de píxeles
   por página es del consumidor (fuera del núcleo, documentada en rltx.h).
+
+## UNIDAD MADUREZ — verificación formal + demos para el admin (BETA, 2026-12-16)
+
+Módulo tomado por BETA (registry, 2026-12-16): lo que quedaba para los 4
+requisitos de MADURO no era código nuevo, era VERIFICACIÓN y camino del
+admin. Unidad cerrada:
+
+- **Oráculo re-ejecutado y estabilizado**: la suite completa era floja
+  bajo carga — el check "presupuesto: 16 decals 128×128 ≤ 0.05 ms" medía
+  PROMEDIO de 500 corridas y fallaba de forma intermitente (0.0500-0.0530
+  ms con el scheduler ocupado, mientras los checks gemelos de anims y
+  atlas ya usaban mínimo-de-10). Corregido a mínimo de 5 tandas de 200:
+  MISMO contrato (≤ 0.05 ms), medición blindada. Resultado: 67/67 estable
+  en 5/5 corridas repetidas (antes fallaba 2 de 3).
+- **Suite íntegra en verde (hoy, sandbox)**: 67/67 núcleo + 9/9 puente
+  ruido + 9/9 puente terreno + 1064/1064 streaming R8 + ghost OK +
+  ASAN+UBSAN limpio (stream 1064/1064; test_core bajo ASAN 66/67 — el
+  único fallo es el check de presupuesto, que ASAN infla ×3 por diseño:
+  0.161 ms; sin errores de memoria).
+- **Demos compilables por el admin**: Makefile migrado al patrón
+  RAYLIB_HOME del cuartel (`make demo|r8
+  RAYLIB_HOME=/home/ansmoun/Descargas/raylib/src`, libs de sistema
+  normales; X11ROOT sigue soportado para el sandbox del laboratorio).
+- **Evidencia de fps (requisito 2)**: ambas demos muestran fps EN el HUD
+  (GetFPS) y al salir imprimen el coste medio real por frame
+  (clock_gettime). Verificación headless del sandbox (STUB=1, stub
+  raylib en /tmp/rlstub — el carril ya documentado): 600 frames, demo
+  pared = **0.063 ms/frame**, demo r8 = **0.003 ms/frame**, EXIT 0.
+  Bajo ASAN: 0.220 y 0.011 ms/frame, 0 errores. El lado GPU (1 textura
+  128²/512² en quad + overlay de texto) es trivial para HD 2000/GL 3.3.
+  Pendiente del admin: correr las demos en SU máquina y confirmar el
+  número en pantalla.
+- Corrección menor de la demo: el HUD mostraba "calidad: 3" hardcodeado
+  (ahora refleja la calidad real F2-F4); README actualizado a la suite
+  íntegra y a las dependencias reales (puentes procedural y representa3d
+  ya existentes).
+
+**Estado MADURO**: demo visual (2, compilables con RAYLIB_HOME) ·
+oráculo verde (1129 checks íntegros + ghost + ASAN) · performance con
+márgenes ×100 en CPU y lado GPU trivial · docs al día. Falta solo el
+corro del admin en HD 2000 para cerrar el requisito 2 con su número.

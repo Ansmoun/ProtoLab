@@ -60,17 +60,22 @@ ghost: build build/ghost
 build/ghost: tests/ghost.c | build
 	$(CC) $(CFLAGS) -DRLTX_DISABLED tests/ghost.c -Isrc -o $@
 
-# --- demo: raylib real (laboratorio) o stub headless (sandbox) ---
+# --- demo: raylib real (admin: make demo RAYLIB_HOME=...) o stub headless ---
+# Admin (máquina real): RAYLIB_HOME=/home/ansmoun/Descargas/raylib/src
+# Laboratorio sandbox: STUB=1 (headless) o X11ROOT=/workspace/x11root
+RAYLIB_HOME ?= /home/ansmoun/Descargas/raylib/src
 RLT_INC = ../telemetry/src
 RLT_OBJ = build/rlt_core_tx.o
 
 ifeq ($(STUB),1)
 RLDIR   = /tmp/rlstub
 RLLIB   = /tmp/rlstub/stub.c
+RAYLIB_LIBS ?= -lm
 else
-RLDIR   ?= /workspace/raylib-src-6/src
-RLLIB   = $(RLDIR)/libraylib.a
-RAYLIB_LIBS ?= -L/workspace/x11root/usr/lib/x86_64-linux-gnu -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp -lm -ldl -lpthread
+RLDIR   = $(RAYLIB_HOME)
+RLLIB   = $(RAYLIB_HOME)/libraylib.a
+RAYLIB_LIBS ?= $(if $(X11ROOT),-L$(X11ROOT)/usr/lib/x86_64-linux-gnu,) \
+  -lX11 -lXrandr -lXext -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread
 endif
 
 demo: build $(RLT_OBJ) build/demo

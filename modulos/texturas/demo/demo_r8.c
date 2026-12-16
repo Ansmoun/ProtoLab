@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 199309L
 /* demo_r8.c — demo de Texturas v0.9.0 (R8): streaming de atlas 4096.
  * Cache de páginas LRU (núcleo, solo metadatos) visualizada en vivo:
  * working set de 400 "texturas" del host cicla por 256 páginas de 256px
@@ -11,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #define DEMO_VERSION "texturas v0.9.0 (R8: streaming atlas 4096)"
 
@@ -41,6 +43,8 @@ int main(int argc, char **argv)
     const int ox = 24, oy = 54;
     long frame = 0;
     const float dt = 1.0f / 60.0f;    /* paso fijo: determinismo byte a byte */
+    struct timespec w0, w1;
+    clock_gettime(CLOCK_MONOTONIC, &w0);
 
     while (!WindowShouldClose() && (!shot || frame < frames)) {
         if (IsKeyPressed(KEY_EQUAL) || IsKeyPressed(KEY_KP_ADD)) RLTX_StreamBudget(&st, st.maxEvict + 1);
@@ -84,6 +88,9 @@ int main(int argc, char **argv)
         DrawText(TextFormat("frame %ld  evicciones %d (ultimo frame %d, tope %d)  rechazos %d",
                             frame, st.evictions, st.evictedLast, st.maxEvict, st.refusedLast),
                  ox, oy + 16 * cell + 8, 18, (Color){ 255, 210, 120, 255 });
+        DrawText(TextFormat("fps %d   presupuesto %d evicciones/frame",
+                            GetFPS(), st.maxEvict),
+                 ox, oy + 16 * cell + 72, 16, (Color){ 190, 210, 255, 255 });
         DrawText("working set 400 texturas sobre 256 paginas: LRU evicta con presupuesto por frame (sin hueco)",
                  ox, oy + 16 * cell + 32, 16, (Color){ 150, 160, 190, 255 });
         DrawText("+/- tope de eviccion   ESPACIO pausa", ox, oy + 16 * cell + 52, 16,
@@ -95,6 +102,12 @@ int main(int argc, char **argv)
     }
 
     CloseWindow();
+    clock_gettime(CLOCK_MONOTONIC, &w1);
+    double wallMs = (w1.tv_sec - w0.tv_sec) * 1e3
+                  + (w1.tv_nsec - w0.tv_nsec) / 1e6;
+    printf("rendimiento: %ld frames en %.1f ms = %.3f ms/frame (%.1f fps medios)\n",
+           frame, wallMs, frame > 0 ? wallMs / frame : 0.0,
+           wallMs > 0 ? frame * 1000.0 / wallMs : 0.0);
     if (shot) printf("captura: %s\n", shotPath);
     return 0;
 }

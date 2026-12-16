@@ -41,11 +41,25 @@ RLTX_Shutdown();
 ## Verificar
 
 ```bash
-make test    # 30/30: picking con rotación, blending exacto, Save/Load
-             #        idempotente (memcmp=0), corrupción=-2, presupuesto
+make test    # suite íntegra: 67/67 (núcleo) + 9/9 (puente procedural)
+             # + 9/9 (puente terreno) + 1064/1064 (streaming R8)
 make ghost   # compila fuera con -DRLTX_DISABLED
-make demo    # "la pared de pegatinas" (--png ruta importa un PNG real)
+make asan-stream  # oráculo R8 bajo ASAN+UBSAN (1064/1064, limpio)
+
+# Demo visual — máquina del admin (raylib 6 real):
+make demo RAYLIB_HOME=/home/ansmoun/Descargas/raylib/src   # pared de pegatinas
+make r8   RAYLIB_HOME=/home/ansmoun/Descargas/raylib/src   # streaming atlas 4096
+# Sandbox sin GPU (headless, stub en /tmp/rlstub):
+make demo STUB=1 && ./build/demo --shot /tmp/tx.png --frames 300
 ```
+
+- Ambas demos muestran **fps en el HUD** y al salir imprimen el coste
+  medio por frame (`rendimiento: N frames en X ms = Y ms/frame`). En el
+  sandbox headless (STUB=1): demo 0.063 ms/frame y r8 0.003 ms/frame
+  (600 frames medidos) — sobra margen para 60 fps; el lado GPU es una
+  textura 128² en un quad + overlay, trivial para HD 2000 / GL 3.3.
+- Captura `--shot` determinista ×2 (cmp) verificada por píxeles en
+  RLSW/Xvfb (evidencia en ESTADO.md, unidades ALFA).
 
 ## Parámetros (nada de todo-o-nada)
 
@@ -53,10 +67,12 @@ make demo    # "la pared de pegatinas" (--png ruta importa un PNG real)
   blending (ALFA/ADITIVO/MULTIPLICATIVO), visibilidad — todo editable en vivo.
 - Almacén tipo atlas: 8 texturas de hasta 128×128, 64 decals.
 - Calidad 0-3 del compositor: paso de píxeles 4/2/1/1 (submuestreo de la época).
-- Presupuesto: 16 decals sobre lienzo 128×128 = 0.04558 ms (límite 0.05).
+- Presupuesto: 16 decals sobre lienzo 128×128 = ~0.045 ms (límite 0.05;
+  medido como mínimo de 5 tandas para blindarlo del ruido del scheduler).
 
 ## Dependencias de otros módulos (por API pública)
 
 - **Telemetría (14)**: la demo se mide (scope `rltx_compose`, gauge `decals_vivos`).
-- **Representación 3D (7) — NO EXISTE AÚN**: los decals viven en UV de
-  lienzo; la proyección sobre geometría 3D queda anotada en ROADMAP.
+- **Procedural (16)**: puente campo fBm → textura/decal (`make bridge`).
+- **Representación 3D (7)**: puente terreno → decal proyectado (UVs por
+  malla pública; el render del quad es del consumidor).

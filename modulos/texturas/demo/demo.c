@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 199309L
 // demo.c — demo de Texturas (5): "la pared de pegatinas".
 // Pegar, agarrar, escalar, rotar y GUARDAR pegatinas sobre una pared.
 //   CLIC+ARRASTRE  agarrar/mover el decal de mas arriba (picking)
@@ -20,6 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include <time.h>
 
 #define DEMO_VERSION "texturas v0.3.0"
 #define CW 480
@@ -147,6 +149,7 @@ int main(int argc, char **argv)
     InitWindow(960, 540, "ProtoLab texturas — " DEMO_VERSION " (la pared de pegatinas)");
     SetTargetFPS(60);
     RLTO_SetQuality(shot ? 0 : 2);
+    int quality = shot ? 0 : 2;
 
     RLTX_Canvas cv;
     RLTX_CanvasInit(&cv, CW, CH);
@@ -156,6 +159,8 @@ int main(int argc, char **argv)
     float grabOffU = 0, grabOffV = 0;
 
     long frame = 0;
+    struct timespec w0, w1;
+    clock_gettime(CLOCK_MONOTONIC, &w0);
     while (!WindowShouldClose() && (!shot || frame < frames)) {
         RLTO_Hotkeys();
 
@@ -234,9 +239,9 @@ int main(int argc, char **argv)
             }
         }
         RLTX_AnimTick(GetFrameTime());
-        if (IsKeyPressed(KEY_F2)) RLTX_SetQuality(0);
-        if (IsKeyPressed(KEY_F3)) RLTX_SetQuality(2);
-        if (IsKeyPressed(KEY_F4)) RLTX_SetQuality(3);
+        if (IsKeyPressed(KEY_F2)) { RLTX_SetQuality(0); quality = 0; }
+        if (IsKeyPressed(KEY_F3)) { RLTX_SetQuality(2); quality = 2; }
+        if (IsKeyPressed(KEY_F4)) { RLTX_SetQuality(3); quality = 3; }
 
         RLT_FrameBegin();
         { RLT_SCOPE(z, "rltx_compose");
@@ -253,8 +258,8 @@ int main(int argc, char **argv)
         const char *texNames[4] = { "ESTRELLA", "ANILLO", "CARA", "PNG IMPORTADO" };
         int texNameSel = texSel == texStarId ? 0 : texSel == texRingId ? 1
                        : texSel == texFaceId ? 2 : 3;
-        DrawText(TextFormat("pegatinas: %d   agarrada: %s   calidad: %d",
-                 RLTX_DecalCount(), grab >= 0 ? "SI" : "no", 3),
+        DrawText(TextFormat("pegatinas: %d   agarrada: %s   calidad: %d   fps: %d",
+                 RLTX_DecalCount(), grab >= 0 ? "SI" : "no", quality, GetFPS()),
                  12, 12, 18, (Color){ 200, 220, 255, 255 });
         DrawText(TextFormat("TAB pegatina: %s   ESPACIO blending   W wrap   K/L guardar/cargar",
                  texNames[texNameSel]),
@@ -273,6 +278,12 @@ int main(int argc, char **argv)
     RLTX_Shutdown();
     RLT_Shutdown();
     CloseWindow();
+    clock_gettime(CLOCK_MONOTONIC, &w1);
+    double wallMs = (w1.tv_sec - w0.tv_sec) * 1e3
+                  + (w1.tv_nsec - w0.tv_nsec) / 1e6;
+    printf("rendimiento: %ld frames en %.1f ms = %.3f ms/frame (%.1f fps medios)\n",
+           frame, wallMs, frame > 0 ? wallMs / frame : 0.0,
+           wallMs > 0 ? frame * 1000.0 / wallMs : 0.0);
     if (shot) printf("captura: %s\n", shotPath);
     return 0;
 }
