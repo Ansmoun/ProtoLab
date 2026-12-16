@@ -1072,3 +1072,16 @@ ASan/UBSan limpio. Verificación por captura (DBG temporal quitado
 antes del commit): con vida=10 forzada, saturación del borde
 superior 109.1 en f20 (inicio de ciclo) vs 82.3 en f60 (ciclo
 avanzado) — la viñeta respira con el latido.
+
+## 2026-12-16 — B-F85 v0.1.0 (mecha parpadeante de la granada)
+
+**Qué:** la granada en vuelo lleva una luz roja superpuesta que
+parpadea; el ritmo se acelera al agotarse la mecha (periodo 0.30 s →
+0.06 s según mecha restante). Determinista sobre g_frame, así que el
+oráculo y las capturas la reproducen igual.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por DBG temporal (quitado antes del
+commit): periodo pf 17→12 frames entre f20 y f55. Verificación por
+captura: f20 (fase ON) 1163 píxeles con saturación > 190 vs f25
+(fase OFF) 336 (solo crosshair de fondo) — la mecha añade ~830 px.

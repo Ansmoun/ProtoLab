@@ -1066,6 +1066,14 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         if (!g->activa) continue;
         DrawCube((Vector3){ g->x, g->y, g->z }, 0.18f, 0.18f, 0.18f,
                  (Color){ 60, 70, 40, 255 });
+        /* B-F85: mecha parpadeante — el ritmo se acelera al agotarse */
+        {
+            float fr = g->mecha / FPS_GRANADA_MECHA;
+            int pf = (int)((0.06f + 0.24f * fr) * 60.0f) + 1;
+            if (g_frame % pf < pf / 2)
+                DrawCube((Vector3){ g->x, g->y, g->z }, 0.19f, 0.19f, 0.19f,
+                         (Color){ 255, 60, 40, 255 });
+        }
     }
     /* blancos de la galería (rojo vivo, gris muerto) */
     for (int i = 0; i < j->rango.count; i++) {
