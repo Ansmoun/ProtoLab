@@ -72,6 +72,47 @@ static void escenario_arena(void) {
     trace_add("off4 %td", p4 ? (ptrdiff_t)((unsigned char*)p4 - buf) : -1);
 }
 
+/* Escenario D: marcas de arena (v0.2) — sub-frames sin tocar highwater.
+ * Sin trace_add: el golden espejo queda intacto (M1-2). */
+static void escenario_marcas(void) {
+    static unsigned char buf[256];
+    GMemArena a;
+    CHECK(GMEM_ArenaInit(&a, buf, sizeof buf) == GMEM_OK);
+
+    void* fijo = GMEM_ArenaAlloc(&a, 16, 1);
+    CHECK(fijo != NULL);
+    GMemMark m0 = GMEM_ArenaMark(&a);
+    CHECK(m0.off > 0);
+
+    void* sub1 = GMEM_ArenaAlloc(&a, 32, 8);
+    CHECK(sub1 != NULL);
+    GMemMark m1 = GMEM_ArenaMark(&a);
+    size_t used1 = a.stats.bytes_used;
+    void* sub2 = GMEM_ArenaAlloc(&a, 40, 1);
+    CHECK(sub2 != NULL && a.stats.bytes_used > used1);
+    size_t peak_antes = a.stats.peak;
+
+    GMEM_ArenaRollback(&a, m1);            /* deshace el sub-frame interno */
+    CHECK(a.off == m1.off);
+    CHECK(a.stats.bytes_used == used1);
+    CHECK(a.stats.peak == peak_antes);     /* highwater intacto */
+    CHECK(GMEM_ArenaAlloc(&a, 40, 1) != NULL);  /* el espacio vuelve a caber */
+
+    GMEM_ArenaRollback(&a, m0);
+    CHECK(a.stats.bytes_used == m0.off);
+
+    GMEM_ArenaRollback(&a, (GMemMark){ 999 });  /* marca futura: ignorada */
+    CHECK(a.stats.bytes_used == m0.off);
+
+    GMEM_ArenaReset(&a);
+    GMemMark vieja = m0;                   /* marca anterior al Reset */
+    GMEM_ArenaRollback(&a, vieja);         /* off(0) >= 0... off==m0.off? no: */
+    CHECK(a.off == 0);                     /* rollback a 0 == no-op seguro */
+    (void)GMEM_ArenaAlloc(&a, 8, 1);
+    GMEM_ArenaRollback(&a, vieja);         /* vieja.off > a.off tras alloc */
+    CHECK(a.off != 0);                     /* NO retrocede a marca invalida */
+}
+
 /* Escenario B: pool — freelist, agotamiento, recuperación, ajenos. */
 static void escenario_pool(void) {
     static unsigned char buf[128];
@@ -158,6 +199,7 @@ int main(void) {
      * cambia de forma deliberada; el diff manual ES la revisión. */
     reset_trace();
     escenario_arena();
+    escenario_marcas();
     escenario_pool();
 
 #ifdef GMEM_GEN_GOLDEN

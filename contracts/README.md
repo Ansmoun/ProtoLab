@@ -8,7 +8,7 @@ el original en el momento del congelado:
 |---|---|---|---|---|
 | `gmotor.h` | gmotor (22, P-17) | gmotor v0.1.0 | b7aca83c… | ALFA |
 | `gtime.h` | gtime (22bis, P-19) | gtime v0.2 | b64d8306… | BRAVO |
-| `gmem.h` | gmem (23, P-18) | gmem v0.1.0 | bc1295ab… | ALFA |
+| `gmem.h` | gmem (23, P-18) | gmem v0.2.0 | 1c772704… | ALFA |
 
 ## Reglas del congelado
 
@@ -33,3 +33,10 @@ el original en el momento del congelado:
 ## Log de contratos
 
 - (congelado inicial) gmotor v0.1.0, gtime v0.2, gmem v0.1.0 — ALFA, jornada 3.
+- (re-congelado) gmem v0.1.0 → v0.2.0 — ALFA: ADICIÓN (sin cambios
+  retro-incompatibles) de `GMemMark` + `GMEM_ArenaMark`/`GMEM_ArenaRollback`
+  (sub-frames; el highwater NO se toca). Motivo: unidad v0.2 pendiente del
+  ESTADO del módulo; propuesta por buzón (tipo REPORTE/RECLAMO del turno);
+  dueño = ALFA (implementa y aprueba, regla 2). Oráculo 32/0 (11 checks
+  nuevos de marcas), golden de M1-2 intacto, nomalloc 120 frames intacto,
+  ASan limpio.

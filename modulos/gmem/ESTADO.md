@@ -1,6 +1,6 @@
 # ESTADO.md — gmem (módulo 23, P-18, ALFA)
 
-## Versión: v0.1.0 — núcleo completo, oráculo, golden y bench en verde
+## Versión: v0.2.0 — núcleo + marcas de sub-frame, oráculo, golden y bench en verde
 
 ### Unidades cerradas
 
@@ -55,4 +55,13 @@ reloj solo mide, nunca decide.
 
 - v0.2: marcas de sub-frame en la arena (mark/release anidado).
 - Gancho de presupuesto por sistema para gjob (P-14 en Central).
-- Integración con gmotor (22): la arena de frame viva dentro del Tick.
+- Integración con gmotor (22): la arena de frame viva dentro del Tick.**U6 — v0.2: arena con marca (sub-frames).** `GMemMark` +
+`GMEM_ArenaMark`/`GMEM_ArenaRollback`: el host marca antes de un
+sub-frame y retrocede sin tocar el highwater (peak queda como métrica
+histórica del frame, estilo memoryHighwater de T7). Marca futura o
+anterior a un Reset: ignorada con seguridad (verificado). Oráculo 32/0
+(11 checks nuevos), golden de M1-2 INTACTO (escenario sin trace_add),
+nomalloc 120 frames intacto, ASan limpio. Contrato: re-congelado
+v0.2.0 con registro en contracts/README.md (adición retro-compatible).
+
+
