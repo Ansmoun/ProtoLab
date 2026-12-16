@@ -110,10 +110,12 @@ int main(int argc, char **argv)
         if (IsKeyPressed(KEY_F4)) RLPT_SetQuality(3);
         RLPT_SetEmitterPos(idRain, rainOn ? (float[3]){480,-20,0} : (float[3]){480,9999,0});
 
+        float dt = shot ? 1.0f / 60.0f : GetFrameTime();
+
         RLT_FrameBegin();
         { RLT_SCOPE(z, "particles_tick");
-            RLPT_Tick(GetFrameTime());
-            RLC_Tick(GetFrameTime());
+            RLPT_Tick(dt);
+            RLC_Tick(dt);
         RLT_ENDZ(z); }
 
         RLT_Begin("render");
