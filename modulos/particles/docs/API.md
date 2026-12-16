@@ -55,6 +55,46 @@ circulos con la curva de tamano/color; `additive != 0` usa blending aditivo
 para chispas). Para 3D el consumidor recorre `RLPT_GetParticle` y decide
 billboard/textura el (el nucleo no sabe de blending ni de sprites).
 
+## Afectores: atractores (v0.3)
+
+Atractor como DATO, estilo Irrlicht (AttractionAffector TRADUCIDO): acelera
+a TODAS las vivas hacia un punto, aplicado en el paso fijo y en orden de
+slot (determinista).
+
+```c
+RLPT_Attractor a = { 0 };
+a.pos[0] = 480; a.pos[1] = 200;
+a.strength = 900.0f;                  // unid/s^2 hacia el punto
+a.radius  = 300.0f;                   // 0 = alcance infinito; cae lineal a 0 en el borde
+RLPT_SetAttractor(0, &a);             // slots 0..RLPT_MAX_ATTRACTORS-1 (4)
+RLPT_SetAttractor(0, NULL);           // desactiva el slot
+int n = RLPT_AttractorCount();
+```
+
+- La aceleración se suma a la gravedad del emisor (no la sustituye).
+- Fuera del radio el atractor NO afecta (velocidad intacta).
+- Determinista: la misma secuencia de Ticks reproduce la traza bit a bit
+  (verificado en el oráculo `test_attract`).
+
+## Pool grande (v0.3)
+
+El pool es estático y parametrizable por compilación:
+
+```sh
+-DRLPT_MAX_PARTICLES=10240   # defecto 1024 (contrato v0.1 intacto)
+```
+
+Demo de escala: `make r6` — 10k partículas vivas sin pico de frame
+(mediana ~1 ms, contrato ≤ 1.5 ms con 10240). El coste por Tick es
+O(vivas + emisores + atractores·vivas).
+
+## Puente procedural → partículas (v0.3)
+
+`make bridge` corre el oráculo que compone SOLO API pública:
+`RLPG_Fbm2Field` (procedural) sitúa 4 emisores en los picos del terreno y
+las partículas nacen sobre la superficie. Dependencia declarada del
+oráculo: `procedural`. El núcleo del módulo no depende de nada.
+
 ## Compile-out
 
 `-DRLPT_DISABLED` quita todo el modulo del binario (probarlo: `make ghost`).

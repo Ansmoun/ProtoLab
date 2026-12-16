@@ -27,8 +27,10 @@ RLPT_Draw2D(0);              // capa raylib (rlpt_raylib.h)
 ## Construir y probar
 
 ```bash
-make test                  # oraculo determinista (92/92 + coste)
+make test                  # oraculo determinista (92/92 + puente 7 + atractores 15)
 make ghost                 # compile-out con -DRLPT_DISABLED
+make bridge                # puente procedural -> partículas (solo API publica)
+make r6                    # 10k partículas vivas sin pico de frame
 make demo                  # raylib real (RAYLIB_HOME) — laboratorio
 make demo STUB=1           # headless con stub (sandbox sin GPU)
 make shot                  # demo + captura /tmp/particles_shot.png
@@ -43,6 +45,15 @@ make shot                  # demo + captura /tmp/particles_shot.png
 | F2/F3/F4| escalon de calidad 0/2/3 (presupuesto visible)      |
 | F1      | escalon del overlay de Telemetria                   |
 
+## Afectores (v0.3)
+
+Atractor como dato: `RLPT_SetAttractor(slot, &a)` acelera las vivas hacia
+un punto (fuerza + radio con caída lineal, 0 = infinito) en el paso fijo,
+en orden de slot — determinista. 4 slots. Ver [docs/API.md](docs/API.md).
+
+El pool se escala por compilación (`-DRLPT_MAX_PARTICLES=10240`, defecto
+1024): la demo `make r6` sostiene 10k vivas sin pico de frame.
+
 ## Dependencias declaradas (solo la DEMO, por API publica)
 
 - **Telemetria (14)** — el demo se mide a si mismo (scope `particles_tick`).
@@ -54,13 +65,14 @@ make shot                  # demo + captura /tmp/particles_shot.png
 ```
 particles/
   src/rlpt.h          API publica (nucleo puro, seccion ghost)
-  src/rlpt_core.c     decision: spawn/integracion/curvas/presupuestos
+  src/rlpt_core.c     decision: spawn/integracion/curvas/atractores/presupuestos
   src/rlpt_raylib.h   aplicacion: RLPT_Draw2D (2D) + lectura 3D
   demo/demo.c         "la forja" (humo + chispas + lluvia)
-  tests/              oraculo determinista + ghost
+  demo/demo_10k.c     escala R6: 10k vivas sin pico (make r6)
+  tests/              oraculo determinista (core + atractores + puente) + ghost
   docs/               MOTOR (dos mundos), API, ROADMAP
   ESTADO.md           bitacora de unidades y madurez
-  Makefile            test / ghost / demo / shot / clean
+  Makefile            test / ghost / bridge / r6 / demo / shot / clean
 ```
 
 Docs: [docs/MOTOR.md](docs/MOTOR.md) · [docs/API.md](docs/API.md) ·

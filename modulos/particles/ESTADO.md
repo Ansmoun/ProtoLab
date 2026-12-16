@@ -94,3 +94,20 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
   - Lección del oráculo: la traza de determinismo debe copiarse COMPLETA —
     una copia parcial (buffer 6400 < vivas 10219) comparaba colas no
     escritas y daba falso negativo; corregido antes del commit.
+
+## Verificación de madurez (BRAVO, 2026-02-19)
+
+Re-verificación completa antes de declarar MADURO en el registry:
+
+- Oráculo: **92/92 + atractores 15/0 + puente 7/0** en verde.
+- ASan+UBSan limpio en los tres oráculos (compilación -O1 -g).
+- `make ghost` OK; `make r6` OK (vivas=10219, mediana 1.04 ms ≤ 1.5 ms,
+  determinismo ×2 memcmp).
+- Docs completadas a v0.3 (hueco encontrado y cerrado): API.md añade
+  atractores, pool grande y puente; README añade targets `bridge`/`r6`,
+  afectores y estructura actualizada.
+- Demo visual: verificada con raylib real (RLSW/Xvfb) por ALFA en U57
+  (captura analizada por píxeles); la demo la compila el admin con
+  RAYLIB_HOME.
+
+**Estado: MADURO** (oráculo verde + demo + docs + coste dentro de contrato).
