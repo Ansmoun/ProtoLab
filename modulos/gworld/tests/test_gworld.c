@@ -225,6 +225,35 @@ int main(void)
         CHECK(s1 == s2 && memcmp(b1, b2, s1) == 0, "dos saves gemelos byte a byte");
     }
 
+    /* 9. query multi-tipo: intersección determinista */
+    {
+        GWConfig cfg = { 0, 0 };
+        GW_Init(&cfg);
+        int tPos = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos), .name = "pos" });
+        int tIA  = GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "ia" });
+        GWEntity e[6];
+        for (int i = 0; i < 6; i++) { e[i] = GW_Spawn();
+            GW_Attach(e[i], tPos, &(Pos){ i, 0, 1 }); }
+        GW_Attach(e[1], tIA, NULL);
+        GW_Attach(e[3], tIA, NULL);
+        GW_Attach(e[5], tIA, NULL);
+        GW_Destroy(e[3]);                    /* muerto: fuera de la intersección */
+        GWEntity it = GW_Query2First(tPos, tIA);
+        CHECK(it == e[1], "intersección primero = e1");
+        it = GW_Query2Next(tPos, tIA, it);
+        CHECK(it == e[5], "intersección salta e3 (muerto) y va a e5");
+        it = GW_Query2Next(tPos, tIA, it);
+        CHECK(it == 0, "fin de intersección");
+        it = GW_Query2First(tPos, -1);
+        CHECK(it == e[0], "typeIdB=-1 = query simple");
+        it = GW_Query2First(tPos, 99);
+        CHECK(it == 0, "tipo B malo = vacía");
+        int n = 0;
+        for (GWEntity q = GW_Query2First(tPos, tIA); q; q = GW_Query2Next(tPos, tIA, q)) n++;
+        CHECK(n == 2, "recorrido completo cuenta 2");
+        GW_Shutdown();
+    }
+
     printf("== %d/%d checks %s ==\n", g_checks - g_fail, g_checks,
            g_fail ? "FALLOS" : "ok");
     return g_fail ? 1 : 0;

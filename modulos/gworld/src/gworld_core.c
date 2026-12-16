@@ -211,6 +211,33 @@ GWEntity GW_QueryNext(int typeId, GWEntity prev)
     return 0;
 }
 
+static GWEntity q2_next_from(const GWType *ta, const GWType *tb, uint32_t from)
+{
+    for (uint32_t i = from; i < g_nextFree; i++) {
+        if (!g_cells[i].flags || !ta->used[i]) continue;
+        if (tb && !tb->used[i]) continue;
+        return mk_handle(i, g_cells[i].gen);
+    }
+    return 0;
+}
+
+GWEntity GW_Query2First(int typeIdA, int typeIdB)
+{
+    if (!g_inited || typeIdA < 0 || (uint32_t)typeIdA >= g_nTypes) return 0;
+    if (typeIdB >= (int)g_nTypes) return 0;
+    return q2_next_from(&g_types[typeIdA],
+                        typeIdB >= 0 ? &g_types[typeIdB] : NULL, 0);
+}
+
+GWEntity GW_Query2Next(int typeIdA, int typeIdB, GWEntity prev)
+{
+    if (!g_inited || !prev || typeIdA < 0 || (uint32_t)typeIdA >= g_nTypes)
+        return 0;
+    if (typeIdB >= (int)g_nTypes) return 0;
+    return q2_next_from(&g_types[typeIdA],
+                        typeIdB >= 0 ? &g_types[typeIdB] : NULL, idx_of(prev) + 1);
+}
+
 GWEntity GW_EntityAt(uint32_t index)
 {
     if (!g_inited || index >= g_nextFree || !g_cells[index].flags) return 0;

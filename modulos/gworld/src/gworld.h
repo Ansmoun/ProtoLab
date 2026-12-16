@@ -15,7 +15,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define GWORLD_VERSION "gworld v0.2.0"
+#define GWORLD_VERSION "gworld v0.3.0"
 
 #ifdef __cplusplus
 extern "C" {
@@ -71,6 +71,11 @@ int  GW_Has(GWEntity e, int typeId);     /* 1/0, o <0 si handle malo */
  * Uso: for (GWEntity e = GW_QueryFirst(t); e; e = GW_QueryNext(t, e)) */
 GWEntity GW_QueryFirst(int typeId);
 GWEntity GW_QueryNext(int typeId, GWEntity prev);
+
+/* Query multi-tipo (v0.3): intersección de DOS tipos, mismo orden
+ * determinista. typeIdB < 0 = solo A. */
+GWEntity GW_Query2First(int typeIdA, int typeIdB);
+GWEntity GW_Query2Next(int typeIdA, int typeIdB, GWEntity prev);
 
 /* Consulta directa por índice (para iterar TODO el mundo en orden) */
 GWEntity GW_EntityAt(uint32_t index);    /* 0 si fuera de rango o muerta */

@@ -24,6 +24,8 @@ GW_Alive(handle_viejo) == GW_ALIVE_NO;         /* el viejo no resucita */
 
 for (GWEntity it = GW_QueryFirst(tPos); it; it = GW_QueryNext(tPos, it))
     ...;                                       /* orden de índice, determinista */
+
+GW_Query2First(tPos, tIA);                     /* intersección de dos tipos */
 ```
 
 ## Contrato del motor

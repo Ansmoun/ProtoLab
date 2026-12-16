@@ -30,5 +30,8 @@
   - Bug de la demo: tipo con maxSlots por defecto (4096) → 53 KB de
     escena para 3 entidades; con maxSlots declarado, 868 bytes. Regla:
     en save/load el techo de slots es parte del tamaño — declararlo.
-- Pendiente (v0.3): query por múltiples tipos (intersección), puente
-  con gevent.
+- v0.3.0 — UNIDAD 3 verde (BRAVO, B16, jornada 1): query multi-tipo.
+  - `GW_Query2First/Next2(a, b)`: intersección de dos tipos con el
+    mismo orden determinista de índice; typeIdB<0 = query simple.
+    Oráculo 68/68 (+6), ASAN limpio.
+- Pendiente (v0.4): puente con gevent, iteradores con máscara de N tipos.
