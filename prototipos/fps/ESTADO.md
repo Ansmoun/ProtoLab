@@ -447,3 +447,15 @@ texto en y317-340, ausente en la captura normal).
 completos (ADS/scope, agachado y spread, granada y alerta) y los seis envs
 de captura determinista; hueco RLSW-2D añadido a la lista de huecos del
 motor con referencia al workaround.
+
+## 2026-12-16 — B-F24 v0.1.0 (kick visual del viewmodel)
+
+**Qué:** retroceso visual del arma al disparar: `vm_kick` en Juego se pone a
+1.0 en `ev.golpe` y decae a 8/s; la base del viewmodel retrocede
+`adelante -= 0.09 * vm_kick`. Estilo CS: el arma "empuja" hacia el jugador
+un instante y vuelve.
+
+**Oráculo:** 84 checks VERDE (capa demo, núcleo intacto) + golden intacto +
+ASan/UBSan limpio + 0 warnings. Verificación por DBG temporal (quitado antes
+del commit): f31 kick=0.000/adelante=0.550 (reposo) → f32 kick=0.867/
+adelante=0.472 (disparo) → f34 decayendo (0.600/0.496).

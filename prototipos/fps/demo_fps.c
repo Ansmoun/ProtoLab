@@ -57,6 +57,7 @@ typedef struct {
     Efecto    efectos[MAX_EFECTOS];
     int       n_efectos;
     float     flash;               /* fogonazo del viewmodel */
+    float     vm_kick;             /* B-F24: retroceso visual del arma */
     float     hitmark;             /* ttl del hitmarker (B-F12) */
     bool      hitkill;             /* el golpe mato */
     float     dmg_dir;             /* angulo relativo del ultimo dano (B-F12) */
@@ -226,6 +227,7 @@ static void fps_load(GMotor *m, void *ud) {
     g_j.n_efectos = 0;
     g_j.flash = 0.0f;
     g_j.hitmark = 0.0f; g_j.hitkill = false;
+    g_j.vm_kick = 0.0f;
     g_j.dmg_dir = 0.0f; g_j.dmg_ttl = 0.0f;
     g_j.bob_prev = 0.0f;
     g_j.ronda_t = 0.0f; g_j.ronda_ok = false; g_j.ronda_perdida = false;
@@ -380,7 +382,11 @@ static void fps_update(GMotor *m, double dt, void *ud) {
                 fps_bots_alerta(&j->rango, i);
         }
     }
-    if (ev.golpe) snd_play(g_snd_disparo);
+    if (ev.golpe) { snd_play(g_snd_disparo); j->vm_kick = 1.0f; }
+    if (j->vm_kick > 0.0f) {
+        j->vm_kick -= (float)dt * 8.0f;
+        if (j->vm_kick < 0.0f) j->vm_kick = 0.0f;
+    }
     {
         static float prev_rec = 0.0f;
         float rec = j->combat.armas[j->combat.actual].recargando;
@@ -588,7 +594,8 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         float rx = cosf(yaw), rz = -sinf(yaw);
         float lado = 0.28f * (1.0f - ads_p);
         float abajo = 0.28f * (1.0f - ads_p);
-        float adelante = (d->melee ? 0.45f : 0.55f) - 0.15f * ads_p;
+        float adelante = (d->melee ? 0.45f : 0.55f) - 0.15f * ads_p
+                       - 0.09f * j->vm_kick;
         Vector3 base = {
             ex + fx * adelante + rx * lado,
             ey + fy2 * adelante - abajo,
