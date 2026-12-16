@@ -1190,6 +1190,12 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
                * sinf((float)GetTime() * 1.8f) * (1.0f - j->player.bob_amp);
         float adelante = (d->melee ? 0.45f : 0.55f) - 0.15f * ads_p
                        - 0.09f * j->vm_kick;
+        /* B-F94: sacar el arma — sube desde abajo durante el cooldown del cambio */
+        {
+            const FpsWeapon *wd = &j->combat.armas[j->combat.actual];
+            abajo += 0.14f * (wd->cooldown > 0.0f
+                              ? wd->cooldown / 0.35f : 0.0f);
+        }
         /* B-F88: pose de carrera — el arma baja y se recoge al esprintar */
         static float sprint_p = 0.0f;
         float sp_obj = (j->player.sprinting && j->player.grounded

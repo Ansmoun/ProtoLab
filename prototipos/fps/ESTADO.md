@@ -1184,3 +1184,14 @@ del build anterior (sin estela) — 3651 píxeles cambian y la mayor
 concentración (≈2100 px) forma una columna vertical en x≈700-800,
 la trayectoria de vuelo; el resto es el borde del arma (respira con
 GetTime, ruido conocido).
+
+## 2026-12-16 — B-F94 v0.1.0 (animación de sacar el arma)
+
+**Qué:** al cambiar de arma, el viewmodel sube desde abajo durante
+el cooldown de cambio (0.35 s del motor): offset vertical de hasta
+0.14 proporcional al cooldown restante.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por DBG temporal (quitado antes del
+commit): offset 0.127 en f7 → 0.080 en f14 → 0.000 en f30 tras el
+cambio de f5.
