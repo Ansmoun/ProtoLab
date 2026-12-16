@@ -265,6 +265,7 @@ static void test_arms(void) {
     s.playerPos = FP_MapCellCenter(&s.map, 10, 12);
     s.playerYaw = 0.0f;
     s.bots[0].hp = 10;
+    s.bots[0].protLeft = 0.0f; /* escenario controlado: sin protección */
     s.bots[0].yaw = 3.14159265f; /* mira al jugador, dispara también */
     for (int t = 0; t < 60 * 8 && s.playerTier == 0; t++) {
         in.fire = true;
@@ -287,6 +288,7 @@ static void test_arms_win(void) {
     s.playerPos = FP_MapCellCenter(&s.map, 10, 12);
     s.playerYaw = 0.0f;
     s.bots[0].hp = 10;
+    s.bots[0].protLeft = 0.0f; /* escenario controlado: sin protección */
     s.bots[0].yaw = 3.14159265f;
     FP_Input in = {0};
     for (int t = 0; t < 60 * 8 && !s.matchDone; t++) {

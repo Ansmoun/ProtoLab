@@ -130,6 +130,7 @@ typedef struct FP_Bot {
     int team;                  /* TDM: 0=equipo del jugador, 1=rival; DM: 1..n */
     bool alive;
     float respawnLeft;
+    float protLeft;            /* >0: protección de spawn (no recibe daño) */
     int score;                 /* bajas del bot */
     FP_BotState state;
     float stateSec;            /* tiempo en el estado actual */
@@ -198,6 +199,7 @@ typedef struct FP_Sim {
     float playerRadius;
     bool playerAlive;
     float playerRespawnLeft;
+    float playerProt;          /* >0: protección de spawn (no recibe daño) */
     int playerScore, playerDeaths;
     int playerTier;            /* Arms Race: escalón del jugador */
     int teamScore[FP_TEAM_SCORE_MAX];
@@ -247,6 +249,7 @@ typedef struct FP_Sim {
 } FP_Sim;
 
 #define FP_PLAYER_HP 100.0f
+#define FP_SPAWN_PROT 1.0f /* segundos de protección tras (re)aparecer */
 
 void FP_SimInit(FP_Sim* s, uint32_t seed);
 /* mapa por código: 0 = plaza (default), 1 = "dust" (mid + cajas),

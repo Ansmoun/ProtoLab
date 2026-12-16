@@ -449,12 +449,14 @@ static void fp_round_reset(FP_Sim* s) {
     if (!s->playerAlive || true) {
         s->playerAlive = true;
         s->playerHp = FP_PLAYER_HP;
+        s->playerProt = FP_SPAWN_PROT;
         s->playerPos = fp_pick_spawn(s, 0);
     }
     for (int i = 0; i < s->nBots; i++) {
         FP_Bot* b = &s->bots[i];
         b->alive = true;
         b->hp = 100;
+        b->protLeft = FP_SPAWN_PROT;
         b->pos = fp_pick_spawn(s, b->team);
         b->state = FP_PATRULLA;
         b->stateSec = 0.0f;
@@ -671,6 +673,7 @@ static bool fp_bot_shoot(FP_Sim* s, FP_Bot* b, int tgt, float dist) {
     if (FP_RngNext(&s->rng) % 1000u >= (uint32_t)(hitChance * 1000.0f))
         return false;
     if (tgt == 0) {
+        if (s->playerProt > 0.0f) return false; /* protección de spawn */
         s->playerHp -= dmg;
         if (s->playerHp <= 0.0f) {
             s->playerAlive = false;
@@ -685,6 +688,7 @@ static bool fp_bot_shoot(FP_Sim* s, FP_Bot* b, int tgt, float dist) {
         return false;
     }
     FP_Bot* victim = &s->bots[tgt - 1];
+    if (victim->protLeft > 0.0f) return false; /* protección de spawn */
     victim->hp -= (int)dmg;
     victim->hurtLeft = 2.0f; /* recién herido: puede buscar cover */
     if (victim->state == FP_PATRULLA || victim->state == FP_REPOS) {
@@ -840,6 +844,7 @@ static void fp_bot_tick(FP_Sim* s, FP_Bot* b, float dt) {
                 b->fireLeft = s->mode == FP_MODE_ARMS
                     ? s->ladder[b->tier].fireSec : b->cfg.fireSec;
                 b->shooting = true;
+                b->protLeft = 0.0f; /* disparar cancela la protección */
                 s->noiseTick = s->tick;
                 s->noisePos = b->pos;
                 s->noiseTeam = b->team;
@@ -903,6 +908,7 @@ void FP_SimInit(FP_Sim* s, uint32_t seed) {
     s->playerHp = FP_PLAYER_HP;
     s->playerRadius = 0.4f;
     s->playerAlive = true;
+    s->playerProt = FP_SPAWN_PROT;
     s->gun.dmg = 25.0f;
     s->gun.fireSec = 0.15f;
     s->gun.range = 40.0f;
@@ -994,6 +1000,7 @@ int FP_SimAddBot(FP_Sim* s, FP_Vec2 pos, const FP_BotCfg* cfg, int hp, int team)
     b->hp = hp;
     b->team = team;
     b->alive = true;
+    b->protLeft = FP_SPAWN_PROT;
     b->strafeDir = 1.0f;
     b->state = FP_PATRULLA;
     b->patrolCell = -1;
@@ -1013,7 +1020,8 @@ static void fp_player_shoot(FP_Sim* s) {
     float bestD = 1e30f;
     for (int i = 0; i < s->nBots; i++) {
         FP_Bot* b = &s->bots[i];
-        if (!b->alive || !fp_are_enemies(s, 0, b->team)) continue;
+        if (!b->alive || b->protLeft > 0.0f
+            || !fp_are_enemies(s, 0, b->team)) continue;
         float d = fp_dist(s->playerPos, b->pos);
         if (d > g->range || d >= bestD) continue;
         if (!FP_MapLos(&s->map, s->playerPos, b->pos)) continue;
@@ -1045,6 +1053,7 @@ void FP_SimTick(FP_Sim* s, float dt, const FP_Input* in) {
 
     /* jugador */
     if (s->playerAlive) {
+        if (s->playerProt > 0.0f) s->playerProt -= dt;
         float spd = in->walk ? 2.5f : 6.0f;
         float fx = cosf(s->playerYaw), fy = sinf(s->playerYaw);
         float vx = fx * in->moveFwd - fy * in->moveSide;
@@ -1063,6 +1072,7 @@ void FP_SimTick(FP_Sim* s, float dt, const FP_Input* in) {
         s->playerGunCd -= dt;
         if (in->fire && s->playerGunCd <= 0.0f) {
             s->playerGunCd = fp_player_gun(s)->fireSec;
+            s->playerProt = 0.0f; /* disparar cancela la protección */
             s->noiseTick = s->tick;
             s->noisePos = s->playerPos;
             s->noiseTeam = 0;
@@ -1075,6 +1085,7 @@ void FP_SimTick(FP_Sim* s, float dt, const FP_Input* in) {
             s->playerPos = fp_pick_spawn(s, 0);
             s->playerHp = FP_PLAYER_HP;
             s->playerAlive = true;
+            s->playerProt = FP_SPAWN_PROT;
         }
     }
 
@@ -1096,6 +1107,7 @@ void FP_SimTick(FP_Sim* s, float dt, const FP_Input* in) {
                 b->pos = fp_pick_spawn(s, b->team);
                 b->hp = 100;
                 b->alive = true;
+                b->protLeft = FP_SPAWN_PROT;
                 b->state = FP_PATRULLA;
                 b->stateSec = 0.0f;
                 b->pathLen = 0;
@@ -1104,6 +1116,7 @@ void FP_SimTick(FP_Sim* s, float dt, const FP_Input* in) {
             }
             continue;
         }
+        if (b->protLeft > 0.0f) b->protLeft -= dt;
         fp_bot_tick(s, b, dt);
     }
 
