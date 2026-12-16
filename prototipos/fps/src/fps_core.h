@@ -117,6 +117,9 @@ typedef struct FP_BotCfg {
 
 /* Parámetros por dificultad (O-F6 será la calibración fina con tabla). */
 void FP_BotCfgDefault(FP_BotCfg* c, FP_Diff d);
+/* personalidad por bot (O-F2): variación determinista sobre la base.
+ * variant 0..n: rango de combate, strafe y fov distintos por bot. */
+void FP_BotCfgPersonality(FP_BotCfg* c, FP_Diff d, int variant);
 
 typedef struct FP_Bot {
     FP_BotCfg cfg;
@@ -142,6 +145,8 @@ typedef struct FP_Bot {
     bool shooting;             /* disparó este tick (para trazas) */
     int target;                /* -1 nada, 0 jugador, >0 índice del bot objetivo */
     int tier;                  /* Arms Race: escalón de arma actual */
+    float hurtLeft;            /* >0 poco después de recibir daño */
+    int searchLeft;            /* puntos de búsqueda pendientes en BUSCAR */
 } FP_Bot;
 
 typedef struct FP_Input {

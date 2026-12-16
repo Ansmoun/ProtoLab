@@ -250,6 +250,22 @@ void FP_BotCfgDefault(FP_BotCfg* c, FP_Diff d) {
     }
 }
 
+/* personalidad por bot (O-F2): variación determinista, sin rng. */
+void FP_BotCfgPersonality(FP_BotCfg* c, FP_Diff d, int variant) {
+    FP_BotCfgDefault(c, d);
+    switch (variant % 4) {
+    case 0: /* agresivo: cierra distancia y strafea más rápido */
+        c->idealRange *= 0.7f; c->strafeSec *= 0.8f;
+        c->seeFovDeg += 10.0f; c->maxSpeed *= 1.05f; break;
+    case 1: /* cauteloso: combate a más distancia, memoria larga */
+        c->idealRange *= 1.3f; c->memSec *= 1.3f; break;
+    case 2: /* explorador: ve y oye más lejos */
+        c->seeRange *= 1.1f; c->hearRange *= 1.2f; break;
+    case 3: /* tirador: apunta mejor, dispara algo más lento */
+        c->aimErrorDeg *= 0.8f; c->reactSec *= 0.9f; c->fireSec *= 1.1f; break;
+    }
+}
+
 /* ---------------- movimiento con colisión contra el grid ------------- */
 
 static bool fp_circle_hits_solid(const FP_Map* m, FP_Vec2 p, float r) {
@@ -508,6 +524,26 @@ static void fp_set_goal_path(FP_Sim* s, FP_Bot* b, FP_Vec2 goal) {
     b->pathIdx = b->pathLen > 1 ? 1 : 0;
 }
 
+/* entrar a BUSCAR; flank=true añade un punto lateral al último
+   avistamiento (aproximación por el lado, no frontal). */
+static void fp_enter_buscar(FP_Sim* s, FP_Bot* b, FP_Vec2 last, bool flank) {
+    b->state = FP_BUSCAR;
+    b->stateSec = 0.0f;
+    b->searchLeft = 2;
+    FP_Vec2 goal = last;
+    if (flank) {
+        FP_Vec2 toLast = fp_norm((FP_Vec2){last.x - b->pos.x, last.y - b->pos.y});
+        FP_Vec2 side = {-toLast.y, toLast.x};
+        float sgn = FP_RngNext(&s->rng) % 2 == 0 ? 1.0f : -1.0f;
+        FP_Vec2 cand = {last.x + side.x * sgn * 8.0f,
+                        last.y + side.y * sgn * 8.0f};
+        int cx, cy;
+        FP_MapWorldToCell(&s->map, cand.x, cand.y, &cx, &cy);
+        if (!FP_MapSolid(&s->map, cx, cy)) goal = FP_MapCellCenter(&s->map, cx, cy);
+    }
+    fp_set_goal_path(s, b, goal);
+}
+
 static void fp_patrol_pick(FP_Sim* s, FP_Bot* b) {
     const FP_Map* m = &s->map;
     for (int tries = 0; tries < 16; tries++) {
@@ -606,6 +642,7 @@ static bool fp_bot_shoot(FP_Sim* s, FP_Bot* b, int tgt, float dist) {
     }
     FP_Bot* victim = &s->bots[tgt - 1];
     victim->hp -= (int)dmg;
+    victim->hurtLeft = 2.0f; /* recién herido: puede buscar cover */
     if (victim->hp <= 0) {
         victim->alive = false;
         victim->respawnLeft = 3.0f;
@@ -616,6 +653,7 @@ static bool fp_bot_shoot(FP_Sim* s, FP_Bot* b, int tgt, float dist) {
 
 static void fp_bot_tick(FP_Sim* s, FP_Bot* b, float dt) {
     b->shooting = false;
+    if (b->hurtLeft > 0.0f) b->hurtLeft -= dt;
     int tgt = fp_see_target(s, b);
 
     if (tgt >= 0) {
@@ -643,8 +681,7 @@ static void fp_bot_tick(FP_Sim* s, FP_Bot* b, float dt) {
         && fp_are_enemies(s, b->team, s->noiseTeam);
     if (heard) {
         if (b->state == FP_PATRULLA || b->state == FP_REPOS) {
-            b->state = FP_BUSCAR;
-            b->stateSec = 0.0f;
+            fp_enter_buscar(s, b, s->noisePos, false);
         }
         b->lastSeen = s->noisePos;
         if (b->memLeft <= 0.0f) b->memLeft = b->cfg.memSec * 0.5f;
@@ -665,8 +702,27 @@ static void fp_bot_tick(FP_Sim* s, FP_Bot* b, float dt) {
 
     case FP_BUSCAR:
         if (b->pathLen <= 0 || fp_dist(b->pos, b->goal) < s->map.cell * 0.5f) {
-            b->state = FP_PATRULLA;
-            b->stateSec = 0.0f;
+            if (b->searchLeft > 0) {
+                /* registrar la zona: punto cercano al azar */
+                b->searchLeft--;
+                const FP_Map* m = &s->map;
+                int bcx, bcy;
+                FP_MapWorldToCell(m, b->pos.x, b->pos.y, &bcx, &bcy);
+                for (int tries = 0; tries < 8; tries++) {
+                    int cx = bcx + (int)(FP_RngNext(&s->rng) % 7u) - 3;
+                    int cy = bcy + (int)(FP_RngNext(&s->rng) % 7u) - 3;
+                    if (FP_MapSolid(m, cx, cy)) continue;
+                    fp_set_goal_path(s, b, FP_MapCellCenter(m, cx, cy));
+                    break;
+                }
+                if (b->pathLen <= 0) {
+                    b->state = FP_PATRULLA;
+                    b->stateSec = 0.0f;
+                }
+            } else {
+                b->state = FP_PATRULLA;
+                b->stateSec = 0.0f;
+            }
             break;
         }
         fp_bot_move_along_path(s, b, dt);
@@ -689,9 +745,7 @@ static void fp_bot_tick(FP_Sim* s, FP_Bot* b, float dt) {
         if (los && b->reactLeft > 0.0f) b->reactLeft -= dt;
 
         if (!los && b->memLeft <= 0.0f) {
-            b->state = FP_BUSCAR;
-            b->stateSec = 0.0f;
-            fp_set_goal_path(s, b, b->lastSeen);
+            fp_enter_buscar(s, b, b->lastSeen, true);
             break;
         }
         if (!los) {
@@ -737,6 +791,19 @@ static void fp_bot_tick(FP_Sim* s, FP_Bot* b, float dt) {
                     fp_credit_kill(s, (int)(b - s->bots) + 1);
                 }
             }
+        }
+
+        /* herido: buscar cover (una vez por episodio de daño) */
+        if (b->hurtLeft > 1.0f && b->hp < 60 && b->stateSec > 1.0f) {
+            FP_Vec2 cover;
+            if (fp_find_cover(s, b, los ? tpos : b->lastSeen, &cover)) {
+                b->state = FP_REPOS;
+                b->stateSec = 0.0f;
+                b->hurtLeft = 0.0f;
+                fp_set_goal_path(s, b, cover);
+                break;
+            }
+            b->hurtLeft = 0.0f;
         }
 
         /* reposicionarse tras un rato sin ver nada en combate */
@@ -866,6 +933,7 @@ static void fp_player_shoot(FP_Sim* s) {
     if (best < 0) return;
     FP_Bot* b = &s->bots[best];
     b->hp -= (int)g->dmg;
+    b->hurtLeft = 2.0f; /* recién herido: puede buscar cover */
     if (b->hp <= 0) {
         b->alive = false;
         b->respawnLeft = 3.0f;

@@ -380,6 +380,67 @@ static void test_mapa_dust(void) {
     CHECK(s.matchDone); /* el modo juega igual en el segundo mapa */
 }
 
+static void test_personalidad(void) {
+    FP_BotCfg a, b2;
+    FP_BotCfgPersonality(&a, FP_DIFF_NORMAL, 0);
+    FP_BotCfgPersonality(&b2, FP_DIFF_NORMAL, 1);
+    CHECK(a.idealRange < b2.idealRange); /* agresivo vs cauteloso */
+    CHECK(a.maxSpeed > 0 && b2.maxSpeed > 0);
+    /* determinista: misma variante, mismo cfg */
+    FP_BotCfg a2;
+    FP_BotCfgPersonality(&a2, FP_DIFF_NORMAL, 0);
+    CHECK(a.idealRange == a2.idealRange && a.seeFovDeg == a2.seeFovDeg);
+}
+
+static void test_cover_dan(void) {
+    /* bot herido con cobertura cerca → entra en REPOS a un sitio sin LOS */
+    FP_Sim s;
+    FP_SimSetup(&s, 404u, FP_MODE_DM, 0);
+    FP_MapWallBox(&s.map, 12, 8, 12, 16); /* muro con cover detrás */
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 10, 12), &cfg, 100, 1);
+    s.bots[0].hp = 80; /* sobrevive al primer intercambio */
+    s.bots[0].yaw = 3.14159265f; /* mirando al jugador: COMBATE inmediato */
+    s.playerPos = FP_MapCellCenter(&s.map, 4, 12);
+    s.playerYaw = 0.0f; /* el jugador mira al bot */
+    s.gun.hitAngleDeg = 30.0f;
+    s.gun.dmg = 10.0f;  /* fuego suave: el bot sobrevive y busca cover */
+    s.gun.fireSec = 0.5f;
+    FP_Input in = {0};
+    bool sawRepos = false;
+    for (int t = 0; t < 60 * 6 && !sawRepos; t++) {
+        in.fire = t % 10 != 0;
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+        if (FP_SimBotState(&s, 0) == FP_REPOS) sawRepos = true;
+    }
+    CHECK(sawRepos);
+}
+
+static void test_flanqueo(void) {
+    /* pierde de vista al objetivo → BUSCAR con goal lateral (no frontal) */
+    FP_Sim s;
+    FP_SimSetup(&s, 405u, FP_MODE_DM, 0);
+    FP_BotCfg cfg;
+    FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
+    FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 8, 12), &cfg, 100, 1);
+    s.bots[0].yaw = 0.0f;
+    s.playerPos = FP_MapCellCenter(&s.map, 16, 12);
+    FP_Input in = {0};
+    for (int t = 0; t < 120; t++) FP_SimTick(&s, 1.0f / 60.0f, &in);
+    /* el muro ya no debe permitir ver al jugador desde el spawn del bot */
+    CHECK(FP_SimBotState(&s, 0) == FP_COMBATE);
+    /* el objetivo queda tras un muro hermético; la memoria se agota */
+    FP_MapWallBox(&s.map, 14, 1, 14, 22);
+    for (int t = 0; t < 60 * 6; t++) {
+        FP_SimTick(&s, 1.0f / 60.0f, &in);
+        if (FP_SimBotState(&s, 0) == FP_BUSCAR) break;
+    }
+    CHECK(FP_SimBotState(&s, 0) == FP_BUSCAR);
+    CHECK(s.bots[0].goal.x != s.bots[0].lastSeen.x
+          || s.bots[0].goal.y != s.bots[0].lastSeen.y); /* flanquea */
+}
+
 int main(void) {
     test_mapa();
     test_astar();
@@ -395,6 +456,9 @@ int main(void) {
     test_demo_bomba();
     test_demo_defuse();
     test_mapa_dust();
+    test_personalidad();
+    test_cover_dan();
+    test_flanqueo();
     printf("fps O-F1/O-F3/O-F4/O-F6: %d pass, %d fail\n", g_pass, g_fail);
     return g_fail != 0;
 }

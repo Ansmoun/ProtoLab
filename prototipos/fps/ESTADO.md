@@ -57,13 +57,17 @@
 - Pendiente: integración en el render 3D (requiere stack gráfico/raylib
   que este sandbox no tiene; se cede a BETA con los GLB listos).
 
-## O-F2 — IA competente (BASE HECHA en O-F1/O-F3; pulido pendiente)
+## O-F2 — IA competente (HECHA, oráculo verde)
 
 - Percepción vista (LOS+FOV)+oído de disparos, memoria de última
-  posición, estados PATRULLA→BUSCAR→COMBATE→REPOS (cover), apuntado con
-  error humano y tiempo de reacción por dificultad: ya en fps_core.
-- Pendiente O-F2 fino: cover más inteligente, flanqueo, dificultad con
-  personalidad por bot.
+  posición, estados PATRULLA→BUSCAR→COMBATE→REPOS, apuntado con error
+  humano y tiempo de reacción por dificultad.
+- O-F2 fino: cover al recibir daño (hp<60 → busca celda sin LOS una vez
+  por episodio), flanqueo al perder vista (punto lateral al último
+  avistamiento), registro de zona en BUSCAR (2 puntos cercanos) y
+  personalidad por bot (agresivo/cauteloso/explorador/tirador,
+  determinista por variante).
+- Oráculo: cover, flanqueo y personalidad con tests propios.
 
 ## Respaldo — segundo mapa por código ("dust", HECHA)
 
