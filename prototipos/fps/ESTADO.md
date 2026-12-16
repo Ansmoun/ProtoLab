@@ -120,6 +120,9 @@ checks (los números por etapa de abajo son instantáneas históricas).
   con el mismo seed (test_personalidades_divergen).
 - Reacción al daño: el bot herido por detrás registra la posición del
   tirador (traza del impacto) y va a investigar (test_reaccion_dano).
+- Duelo de calibración en `demo_balance`: HARD vs EASY con mira mutua —
+  HARD domina (20-1 en 21 semillas; EASY vs EASY ≈ moneda justa 10-11),
+  el orden de dificultad es real.
 - Total del oráculo: `make oracle` (test + demo + asan) verde.
 - Verificación cruzada de compilación: salida byte a byte idéntica y
   18997/0 con -O0 y con -O2 (sin UB sensible a optimización; solo cambia

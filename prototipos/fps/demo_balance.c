@@ -78,6 +78,32 @@ int main(void) {
                (double)ttk[0], (double)ttk[1], (double)ttk[2]);
         fail = 1;
     }
+    printf("\n=== Duelo IA vs IA: HARD vs EASY (7 semillas) ===\n");
+    int winsH = 0, winsE = 0;
+    for (int k = 0; k < 7; k++) {
+        FP_Sim s;
+        FP_SimInit(&s, 3000u + (uint32_t)k);
+        FP_BotCfg ch, ce;
+        FP_BotCfgDefault(&ch, FP_DIFF_HARD);
+        FP_BotCfgDefault(&ce, FP_DIFF_EASY);
+        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 16, 12), &ch, 100, 1);
+        FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 20, 12), &ce, 100, 2);
+        s.bots[0].yaw = 0.0f;         /* se miran entre sí: duelo justo */
+        s.bots[1].yaw = 3.14159265f;
+        s.playerPos = FP_MapCellCenter(&s.map, 2, 2);
+        FP_Input in = {0}; /* jugador pasivo */
+        for (int t = 0; t < 60 * 120 && s.bots[0].alive && s.bots[1].alive;
+             t++)
+            FP_SimTick(&s, 1.0f / 60.0f, &in);
+        if (s.bots[0].alive) winsH++;
+        else if (s.bots[1].alive) winsE++;
+    }
+    printf("HARD gana %d, EASY gana %d\n", winsH, winsE);
+    if (!(winsH > winsE)) {
+        printf("FALLO: HARD no domina a EASY en duelo\n");
+        fail = 1;
+    }
+
     printf(fail ? "BALANCE FALLIDO\n" : "BALANCE OK\n");
     return fail;
 }

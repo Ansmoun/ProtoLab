@@ -674,7 +674,7 @@ static void test_bots_solo(void) {
     FP_BotCfgDefault(&cfg, FP_DIFF_NORMAL);
     FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 16, 12), &cfg, 100, 1);
     FP_SimAddBot(&s, FP_MapCellCenter(&s.map, 20, 12), &cfg, 100, 2);
-    s.bots[0].yaw = 3.14159265f;
+    s.bots[0].yaw = 0.0f; /* se miran entre sí */
     s.bots[1].yaw = 3.14159265f;
     s.playerPos = FP_MapCellCenter(&s.map, 2, 2);
     FP_Input in = {0}; /* jugador pasivo */
