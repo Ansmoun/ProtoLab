@@ -741,3 +741,13 @@ congelados) y el render muestra banner "PAUSA" centrado.
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 con pausa inyectada en f30, `ronda_t` clavado en 0.500 y sin avance de
 simulación en frames siguientes.
+
+## 2026-12-16 — B-F52 v0.1.0 (whoosh al lanzar la granada)
+
+**Qué:** nuevo synth tipo 10 (ruido pasa-bajos con envolvente senoidal de
+240 ms) que suena solo cuando `fps_granada_lanzar` tiene éxito — no en
+cooldown fallido ni con reserva vacía.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+whoosh disparado exactamente una vez en f6 (el lanzamiento del modo shot).

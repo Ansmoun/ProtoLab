@@ -46,7 +46,7 @@ static bool  g_model_ok = false;
 static bool  g_audio_ok = false;
 static Sound g_snd_disparo, g_snd_recarga, g_snd_explosion, g_snd_paso,
              g_snd_hit, g_snd_cambio, g_snd_rebote, g_snd_salto,
-             g_snd_melee, g_snd_dolor;
+             g_snd_melee, g_snd_dolor, g_snd_lanzar;
 
 typedef struct {
     FpsMap   map;
@@ -209,6 +209,13 @@ static Wave snd_wave(int ms, int tipo) {
             float e2 = expf(-fmaxf(t - 0.055f, 0.0f) * 130.0f) * (t >= 0.055f ? 1.0f : 0.0f);
             out = sinf(6.2831853f * 780.0f * t) * e1 * 0.35f
                 + sinf(6.2831853f * 520.0f * t) * e2 * 0.30f;
+        } else if (tipo == 10) {  /* lanzamiento de granada: whoosh de aire */
+            float env = sinf(3.1415926f * fminf(t / 0.22f, 1.0f));
+            float g = 0.0f;
+            int w = 18;
+            for (int k = (i > w ? -w : -i); k <= 0; k++) g += (float)ruido[i + k];
+            g /= (float)(2 * w + 1);
+            out = g * env * 1.5f;
         } else if (tipo == 3) {   /* paso: golpecito grave corto */
             float g = 0.0f;
             for (int k = (i > 8 ? -8 : -i); k <= 0; k++) g += (float)ruido[i + k];
@@ -246,6 +253,7 @@ static void snd_init(void) {
     Wave ws = snd_wave(80, 7);
     Wave wm = snd_wave(90, 8);
     Wave wd2 = snd_wave(140, 9);
+    Wave wl = snd_wave(240, 10);
     g_snd_disparo = LoadSoundFromWave(wd);
     g_snd_recarga = LoadSoundFromWave(wr);
     g_snd_explosion = LoadSoundFromWave(we);
@@ -256,8 +264,9 @@ static void snd_init(void) {
     g_snd_salto = LoadSoundFromWave(ws);
     g_snd_melee = LoadSoundFromWave(wm);
     g_snd_dolor = LoadSoundFromWave(wd2);
+    g_snd_lanzar = LoadSoundFromWave(wl);
     UnloadWave(wd); UnloadWave(wr); UnloadWave(we); UnloadWave(wp);
-    UnloadWave(wh);
+    UnloadWave(wh); UnloadWave(wl);
     g_audio_ok = true;
 }
 
@@ -461,8 +470,11 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     fps_player_update(&j->player, &j->map, &j->input, &j->stats, (float)dt);
     FpsHitEvent ev = fps_combat_update(&j->combat, &j->player, &j->map,
                                        &j->rango, &j->stats, &j->input, (float)dt);
-    if (j->input.granada)
-        fps_granada_lanzar(&j->granaderas, &j->player);
+    if (j->input.granada) {
+        /* B-F52: la granada lanzada lleva un whoosh de aire */
+        if (fps_granada_lanzar(&j->granaderas, &j->player))
+            snd_play(g_snd_lanzar);
+    }
     fps_granadas_update(&j->granaderas, &j->map, &j->rango, &j->stats,
                         &j->player, (float)dt);
     /* B-F29: cada rebote fuerte de granada suena */
@@ -1153,7 +1165,7 @@ int main(void) {
     if (g_audio_ok) {
         UnloadSound(g_snd_paso); UnloadSound(g_snd_hit); UnloadSound(g_snd_cambio);
         UnloadSound(g_snd_rebote); UnloadSound(g_snd_salto); UnloadSound(g_snd_melee);
-        UnloadSound(g_snd_dolor);
+        UnloadSound(g_snd_dolor); UnloadSound(g_snd_lanzar);
     UnloadSound(g_snd_disparo); UnloadSound(g_snd_recarga);
         UnloadSound(g_snd_explosion);
         CloseAudioDevice();
