@@ -10,13 +10,22 @@ GSAVE_DIR = ../gsave/src
 
 BUILD = build
 
-all: $(BUILD)/test_gconf $(BUILD)/demo_gconf $(BUILD)/demo_toml
+all: $(BUILD)/test_gconf $(BUILD)/demo_gconf $(BUILD)/demo_toml $(BUILD)/a5_sonda
 
 $(BUILD):
 	mkdir -p $(BUILD)
 
 $(BUILD)/test_gconf: tests/test_gconf.c src/gconf_core.c src/gconf.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gconf_core.c -o $@
+
+# sonda A5 (MANIFIESTO-PARIDAD): cvar set+persist+reload con reinicio real
+$(BUILD)/a5_sonda: demo/a5_sonda.c src/gconf_core.c src/gconf.h \
+                   $(GSAVE_DIR)/gsave_core.c $(GSAVE_DIR)/gsave.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -I$(GSAVE_DIR) demo/a5_sonda.c src/gconf_core.c \
+	  $(GSAVE_DIR)/gsave_core.c -o $@
+
+a5: $(BUILD)/a5_sonda
+	$(BUILD)/a5_sonda
 
 $(BUILD)/demo_gconf: demo/demo_gconf.c src/gconf_core.c $(GSAVE_DIR)/gsave_core.c | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(GSAVE_DIR) $< src/gconf_core.c $(GSAVE_DIR)/gsave_core.c -o $@

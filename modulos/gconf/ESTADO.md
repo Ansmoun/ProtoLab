@@ -73,3 +73,13 @@ ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
 Verificacion 1: oraculo 118/118; 64 ajustes: INI dump+reload 0.0267 ms, binario 0.0169 ms. | Verificacion 2: demo 7/7 fases (INI dump+reload 0.0100 ms <= 0.05). Relectura API-vs-doc: 21/21 simbolos docados (seccion "API publica completa" anadida). Modulo headless C99 puro por diseno.
 
 **U58 (2026-12-15 04:26 UTC)**: target `asan` (ASAN+UBSAN) añadido al Makefile; oráculo en verde bajo sanitizer: 118/118, sin fugas ni UB.
+
+## Sonda A5 (ALFA, j4, M2-5 BACKLOG): cvar set+persist+reload
+
+`demo/a5_sonda.c` (make a5): criterio A5 del MANIFIESTO-PARIDAD con solo
+APIs públicas de gconf+gsave — set de 4 cvars (callbacks disparados),
+GC_DumpOverrides -> GSv_PutBlock("config",1) -> GSv_Commit (a disco),
+apagón REAL de ambos módulos, GSv_Init+GSv_Load+GC_LoadOverrides,
+valores exactos restaurados (vol=0.45 dif=4 fs=1 nombre=alfa,
+overrides=4), set post-reload operativo. Salida determinista ×2 (diff
+vacío), ASan+UBSan limpio, oráculo 118/118 intacto.
