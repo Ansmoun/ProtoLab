@@ -1124,3 +1124,15 @@ ASan/UBSan limpio. Verificación por DBG temporal (quitado antes del
 commit): f20 sprint_in=1 player_sprinting=1 grounded=1. Verificación
 por captura (par caminar vs esprintar, ambas con movimiento): 5252
 píxeles cambian en la zona del viewmodel.
+
+## 2026-12-16 — B-F89 v0.1.0 (kill feed con el arma)
+
+**Qué:** las líneas de derribo del feed nombran el arma usada:
+"BLANCO 1 DERRIBADO (RIFLE)", "BOT-1 ELIMINADO (SMG)". El buffer del
+feed sube de 28 a 40 caracteres, lo que además elimina el aviso
+-Wformat-truncation que daba la compilación manual a -O1.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por DBG temporal (quitado antes del
+commit): f50 feed0='BLANCO 1 DERRIBADO (RIFLE)' tras el derribo del
+blanco 0 en f46 con el rifle.

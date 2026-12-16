@@ -89,7 +89,7 @@ typedef struct {
     bool      ronda_perdida;       /* el jugador cayo */
     FpsTarget respawn_def[FPS_MAX_TARGETS];  /* B-F54: copia de la galeria */
     float     respawn_t[FPS_MAX_TARGETS];  /* B-F54: cuenta atras por blanco */
-    char      feed[4][28];         /* kill feed (B-F15) */
+    char      feed[4][40];         /* kill feed (B-F15) */
     float     feed_ttl[4];
     int       feed_head;
     bool      vivo_prev[FPS_MAX_TARGETS];
@@ -862,12 +862,15 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     /* kill feed (B-F15): baja = transicion vivo -> muerto de cualquier target */
     for (int i = 0; i < j->rango.count; i++) {
         if (j->vivo_prev[i] && !j->rango.targets[i].vivo) {
+            /* B-F89: el feed nombra el arma del derribo */
             if (i < j->rango.n_estaticos)
                 snprintf(j->feed[j->feed_head], sizeof j->feed[0],
-                         "BLANCO %d DERRIBADO", i + 1);
+                         "BLANCO %d DERRIBADO (%s)", i + 1,
+                         fps_weapon_def(j->combat.actual)->nombre);
             else
                 snprintf(j->feed[j->feed_head], sizeof j->feed[0],
-                         "BOT-%d ELIMINADO", i - j->rango.n_estaticos + 1);
+                         "BOT-%d ELIMINADO (%s)", i - j->rango.n_estaticos + 1,
+                         fps_weapon_def(j->combat.actual)->nombre);
             j->feed_ttl[j->feed_head] = 2.5f;
             j->feed_head = (j->feed_head + 1) % 4;
         }
