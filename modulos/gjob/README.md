@@ -1,0 +1,67 @@
+# gjob — módulo 26: Paralelismo ligero con presupuesto (P-05)
+
+Scheduler de trabajos por frame, DETERMINISTA por contrato: orden de
+ejecución y de reducción FIJOS (el resultado es el mismo que en
+single-hilo, que es la regla no negociable de la casa), presupuesto por
+frame en unidades de coste declaradas por cada trabajo, trabajos
+aplazados (no descartados) con contador de aplazamiento, y estadísticas
+contables para telemetry. C99 puro, cero malloc tras `Init`, cero reloj
+del sistema.
+
+## Uso mínimo
+
+```c
+#include "gjob.h"
+
+GJConfig cfg = { 0, 8 };            /* maxJobs (0=256), presupuesto 8/frame */
+GJ_Init(&cfg);
+
+GJ_Define(&(GJJob){ .name = "ia",   .work = mi_ia,   .cost = 3 });
+GJ_Define(&(GJJob){ .name = "fis",  .work = mi_fis,  .cost = 4, .prereq = 1 });
+                                     /* prereq = ID+1 (base 1; 0 = ninguno) */
+
+GJ_FrameBegin();
+GJ_RunAll(&ctx);                    /* orden fijo; los que no caben se aplazan */
+GJ_Reduce(mi_reduce, &acumulador, &ctx);  /* en orden de declaración */
+const GJStats *st = GJ_Stats();     /* ran/deferred/costUsed consultables */
+```
+
+## Contrato del motor
+
+- **Orden de ejecución** = orden de declaración con dependencias
+  padres-antes-que-hijos (un prereq no declarado antes es `GJ_ERR_ARG`):
+  la declaración ES la pasada topológica, sin grafo ni búsqueda.
+- **Presupuesto**: cada trabajo declara su coste en unidades enteras;
+  el frame ejecuta en orden hasta agotar el presupuesto. El trabajo que
+  no cabe queda PENDIENTE y su contador de aplazamientos sube —
+  O(trabajos activos), nada se recorre para reaccionar.
+- **Reducción** (`GJ_Reduce`): se llama en orden de declaración y solo
+  con los trabajos EJECUTADOS — nunca en orden de terminación. Mismo
+  resultado que single-hilo.
+- **Salida de un trabajo**: `work` escribe su parcial en `*out`
+  (NULL = sin parcial); `GJ_Output(id)` lo consulta O(1).
+
+## Verificación
+
+- Oráculo: `make test` — 37 checks (orden de ejecución, reduce en orden
+  fijo, prereq base 1, presupuesto con aplazos contables, hijos de
+  aplazados aplazados, mundos gemelos memcmp, FULL/ARG/not-found,
+  defecto 256, nombres). ASAN+UBSAN limpio.
+- Golden: `make golden` — la captura de la demo es byte a byte
+  `tests/golden/captura_v1.txt`.
+- Demo: `make demo` — 4 fases headless (presupuesto que aplaza,
+  presupuesto justo, prereq aplazado con el padre, mundos gemelos).
+- Coste medido: 0.0007 ms/frame con 256 trabajos (2000 frames; contrato
+  ≤ 0.05 ms, ~70× de margen).
+
+## Dependencias
+
+NINGUNA. Núcleo y oráculo C99 puro sin librerías. La capa de hilos
+(futura) irá ENCIMA de este núcleo: el orden de observación ya está
+fijado por el contrato, así que paralelizar la ejecución no cambia el
+resultado visible.
+
+## Documentación
+
+- `docs/MOTOR.md` — dos mundos (fases de la era clásica × job systems
+  modernos: Unity/Unreal/enkiTS), fusión, descartes y coste declarado.
