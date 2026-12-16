@@ -250,7 +250,8 @@ typedef struct FP_Sim {
 
 void FP_SimInit(FP_Sim* s, uint32_t seed);
 /* mapa por código: 0 = plaza (default), 1 = "dust" (mid + cajas),
- * 2 = "oficina" (dos salas + pasillo central).
+ * 2 = "oficina" (dos salas + pasillo central), 3 = "cruce" (plaza en
+ * cruz), 4 = "tuneles" (3 carriles + 2 conectores).
  * Llamar ANTES de FP_SimAddBot (recoloca spawns y nav). */
 void FP_SimMap(FP_Sim* s, int layout);
 

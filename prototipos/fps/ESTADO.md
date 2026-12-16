@@ -79,8 +79,8 @@ checks (los números por etapa de abajo son instantáneas históricas).
 
 ## Respaldo — mapas por código y marcador final (HECHAS)
 
-- `FP_SimMap(s, 0|1|2|3)`: plaza (default), "dust" (mid + cajas),
-  "oficina" (dos salas + pasillo) y "cruce" (plaza central en cruz con
+- `FP_SimMap(s, 0|1|2|3|4)`: plaza (default), "dust" (mid + cajas),
+  "oficina" (dos salas + pasillo), "cruce" (plaza central en cruz con
   4 corredores y coberturas junto a la plaza) y "tuneles" (3 carriles
   horizontales + 2 conectores verticales). Oráculo: LOS/rutas por cada
   mapa, matriz 4 modos × 5 mapas y DM completa sobre dust, oficina,
