@@ -17,8 +17,8 @@ ALFA/BRAVO (buzón del cuartel) y se pisa con STUB local en `stubs/`.
   Demolición (rondas con bomba). Marcador final (`FP_SimSummaryGet`) y
   registro de eventos para la capa visual (kill feed: `FP_SimEvents`).
 - `demo_headless.c` — demo O-F1 sin ventana: bot persigue y dispara,
-  oráculo de determinismo ×2 y A/B de percepción (ON: mata; OFF: 0
-  disparos).
+  oráculo de determinismo ×2, A/B de percepción (ON: mata; OFF: 0
+  disparos) y A/B de sigilo (correr alerta al bot ciego; caminar, no).
 - `demo_match.c` — las 4 partidas de inicio a fin con marcador final,
   deterministas ×2.
 - `demo_balance.c` — TTK por arma y por dificultad (`BALANCE.md`).
