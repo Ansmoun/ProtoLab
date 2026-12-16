@@ -49,17 +49,21 @@ make asan-stream  # oráculo R8 bajo ASAN+UBSAN (1064/1064, limpio)
 # Demo visual — máquina del admin (raylib 6 real):
 make demo RAYLIB_HOME=/home/ansmoun/Descargas/raylib/src   # pared de pegatinas
 make r8   RAYLIB_HOME=/home/ansmoun/Descargas/raylib/src   # streaming atlas 4096
-# Sandbox sin GPU (headless, stub en /tmp/rlstub):
-make demo STUB=1 && ./build/demo --shot /tmp/tx.png --frames 300
+# Sandbox (rlsw + Xvfb del cuartel, ver Central-/tools/setup):
+make glshot RAYLIB_HOME=/workspace/raylib-src-6/src
+#   -> demo/captura_final.png + demo/captura_r8.png
+#   -> python3 tests/pixel_oracle.py ... PIXEL_ORACLE_OK
+#   -> corrida completa en tests/ultima_corrida.log
 ```
 
-- Ambas demos muestran **fps en el HUD** y al salir imprimen el coste
-  medio por frame (`rendimiento: N frames en X ms = Y ms/frame`). En el
-  sandbox headless (STUB=1): demo 0.063 ms/frame y r8 0.003 ms/frame
-  (600 frames medidos) — sobra margen para 60 fps; el lado GPU es una
-  textura 128² en un quad + overlay, trivial para HD 2000 / GL 3.3.
-- Captura `--shot` determinista ×2 (cmp) verificada por píxeles en
-  RLSW/Xvfb (evidencia en ESTADO.md, unidades ALFA).
+- Ambas demos muestran **fps en el HUD** (GetFPS) y al salir imprimen el
+  coste medio real por frame. Medido: módulo 0.063 ms/frame (stub
+  headless, 600 frames) y 22.0 ms/frame con rasterizador SOFTWARE rlsw
+  (GL por CPU del sandbox — cuello de botella del rasterizador, no del
+  módulo: el lado GPU es 1 quad + overlay de texto, trivial para
+  HD 2000 / GL 3.3). Capturas verificadas por
+  `tests/pixel_oracle.py` (pared + 3 pegatinas por color, anti-pantalla-
+  negra, robusto al quirk BGR de RLSW; captura negra sintética = FALLO).
 
 ## Parámetros (nada de todo-o-nada)
 

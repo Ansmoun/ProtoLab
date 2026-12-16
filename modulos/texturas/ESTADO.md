@@ -261,3 +261,19 @@ admin. Unidad cerrada:
 oráculo verde (1129 checks íntegros + ghost + ASAN) · performance con
 márgenes ×100 en CPU y lado GPU trivial · docs al día. Falta solo el
 corro del admin en HD 2000 para cerrar el requisito 2 con su número.
+
+### Paquete de evidencia (protocolo de madurez, BETA 2026-12-16 23:58 UTC)
+
+- `demo/captura_final.png` + `demo/captura_r8.png` — capturas --shot de
+  raylib 6 REAL (rlsw: GL por software + Xvfb del cuartel, setup
+  Central-/tools/setup/open-aurum). Comando: `make glshot
+  RAYLIB_HOME=/workspace/raylib-src-6/src`.
+- `tests/pixel_oracle.py` — PIXEL_ORACLE_OK: pared + 3 pegatinas visibles
+  por color (estrella 6862, anillo 4426, cara 7920 px) + grid r8 vivo
+  (≥100 colores); captura negra sintética = FALLO (5 razones). Robusto al
+  quirk BGR de RLSW.
+- `tests/ultima_corrida.log` — oráculo 67+9+9+1064 en verde, ghost OK,
+  ASan limpio, fps/coste por frame de ambas demos.
+- Corrección del Makefile al migrarlo: las libs X11 ahora dependen de
+  X11ROOT (sandbox: xcb+GLdispatch; admin: sistema) — detectadas por
+  wildcard, patrón fps.

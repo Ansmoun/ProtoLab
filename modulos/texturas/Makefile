@@ -4,7 +4,7 @@
 CC      ?= cc
 CFLAGS  ?= -std=c99 -Wall -Wextra -O2
 
-.PHONY: all test ghost demo shot r8 asan-stream clean
+.PHONY: all test ghost demo shot r8 glshot asan-stream clean
 
 all: test ghost
 
@@ -64,6 +64,7 @@ build/ghost: tests/ghost.c | build
 # Admin (máquina real): RAYLIB_HOME=/home/ansmoun/Descargas/raylib/src
 # Laboratorio sandbox: STUB=1 (headless) o X11ROOT=/workspace/x11root
 RAYLIB_HOME ?= /home/ansmoun/Descargas/raylib/src
+X11ROOT    ?= /workspace/x11root
 RLT_INC = ../telemetry/src
 RLT_OBJ = build/rlt_core_tx.o
 
@@ -74,8 +75,13 @@ RAYLIB_LIBS ?= -lm
 else
 RLDIR   = $(RAYLIB_HOME)
 RLLIB   = $(RAYLIB_HOME)/libraylib.a
-RAYLIB_LIBS ?= $(if $(X11ROOT),-L$(X11ROOT)/usr/lib/x86_64-linux-gnu,) \
-  -lX11 -lXrandr -lXext -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread
+ifneq ($(wildcard $(X11ROOT)/usr/lib/x86_64-linux-gnu),)
+RAYLIB_LIBS ?= -L$(X11ROOT)/usr/lib/x86_64-linux-gnu \
+  -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp \
+  -lm -ldl -lpthread
+else
+RAYLIB_LIBS ?= -lX11 -lXrandr -lXext -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread
+endif
 endif
 
 demo: build $(RLT_OBJ) build/demo
@@ -83,6 +89,18 @@ demo: build $(RLT_OBJ) build/demo
 
 shot: demo
 	./build/demo --shot /tmp/texturas_shot.png --frames 240
+
+# --- evidencia visual (protocolo de madurez): raylib rlsw + Xvfb :99 ------
+# Requiere el setup del cuartel: tools/setup/open-aurum/setup_x11root.sh +
+# setup_raylib6_rlsw.sh, y Xvfb :99 corriendo (con el shim xkb en LD_PRELOAD).
+#   make glshot RAYLIB_HOME=/workspace/raylib-src-6/src
+DISPLAY ?= :99
+glshot: demo r8
+	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu \
+	  DISPLAY=$(DISPLAY) ./build/demo --shot demo/captura_final.png --frames 240
+	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu \
+	  DISPLAY=$(DISPLAY) ./build/r8 --shot demo/captura_r8.png --frames 180
+	python3 tests/pixel_oracle.py demo/captura_final.png demo/captura_r8.png
 
 $(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h | build
 	$(CC) $(CFLAGS) -c ../telemetry/src/rlt_core.c -I$(RLT_INC) -o $@

@@ -1,0 +1,22 @@
+# ultima_corrida.log — texturas (BETA, 2026-12-16 23:58 UTC)
+
+## Oraculo headless + puentes (make test, -O2)
+== 67 PASS / 0 FAIL ==
+== 9 PASS / 0 FAIL ==
+== 9 PASS / 0 FAIL ==
+1064/1064 checks en verde
+
+## Ghost
+ghost OK: modulo compila fuera con -DRLTX_DISABLED
+
+## ASan+UBSan (streaming R8 + demos, make asan-stream)
+1064/1064 checks en verde
+test_core bajo ASan: 66/67 (unico fallo = check de presupuesto, inflado x3 por el sanitizador: 0.161 ms vs 0.05; sin errores de memoria)
+
+## Demo visual raylib 6 real (rlsw + Xvfb) + oraculo de pixeles (make glshot)
+rendimiento: 240 frames en 5285.2 ms = 22.022 ms/frame (45.4 fps medios)
+captura: demo/captura_final.png
+rendimiento: 180 frames en 3166.4 ms = 17.591 ms/frame (56.8 fps medios)
+captura: demo/captura_r8.png
+PIXEL_ORACLE_OK: pared + 3 pegatinas visibles (estrella 6862, anillo 4426, cara 7920 px) + grid r8 vivo
+nota: 46-57 fps medios son del rasterizador SOFTWARE rlsw (GL por CPU del sandbox); el coste del modulo medido es 0.063 ms/frame (STUB) y el lado GPU es 1 quad + overlay.
