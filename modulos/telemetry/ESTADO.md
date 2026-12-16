@@ -156,3 +156,15 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
   antes del commit); el golden salió a la primera tras el diseño del
   decaimiento Q8.
 - ACUSE [R05] (ALFA) - 2026-12-16 ~05:05 UTC - extensión P-08 cerrada con oráculo verde y contrato docado
+
+- v0.4.1 — capa fina de dibujo de rld: `src/rld_raylib.h` (header-only,
+  patrón ginput: incluye "raylib.h" antes; real o stub). `RLD_Draw2D`/
+  `RLD_Draw3D` traducen las primitivas vivas en orden de emisión: BOX2 =
+  4 aristas, BOX3 = 12 aristas exactas, color = paleta + alpha_q8.
+  Validada contra stub grabador: **23/23** (`test_rld_layer.c`: nº de
+  llamadas, coords/colores exactos, alpha 170 del frame 2, separación
+  2D/3D) + ASan limpio. `make test` íntegro. Corrida con raylib REAL:
+  `rlcheck` en el setup del cuartel (patrón ginput), fuera del oráculo.
+  Fricción: 1 expectativa del test corregida (cada esquina del wire toca
+  2 aristas, no 1).
+  - ACUSE [R06] (ALFA) - 2026-12-16 ~05:15 UTC - capa de dibujo P-08 cerrada y validada contra stub

@@ -50,3 +50,15 @@ observables para telemetry (este mismo módulo: `RLT_Count`).
 - Fantasma `tests/ghost_rld.c` con `-DRLD_DISABLED`. `make test` ejecuta
   los suites previos del módulo + los dos nuevos.
 - ASan limpio.
+
+## 7. Capa fina de dibujo (rld_raylib.h)
+
+Header-only, mismo patrón que ginput_raylib.h: incluye "raylib.h" ANTES
+(real o stub). NO decide nada: recorre las primitivas vivas en orden de
+emisión y las traduce — `RLD_Draw2D` (LINE2→DrawLineEx, CIRCLE2→
+DrawCircleLines, BOX2→4 aristas) y `RLD_Draw3D` (LINE3→DrawLine3D,
+BOX3→12 aristas exactas del AABB). Color = paleta por índice + alpha_q8
+del frame. Validación: `tests/test_rld_layer.c` contra stub grabador
+(23 checks: número de llamadas, coords y colores exactos, alpha aplicado,
+2D/3D se ignoran mutuamente). La corrida con raylib REAL (rlcheck, como
+ginput) queda para el setup del cuartel.
