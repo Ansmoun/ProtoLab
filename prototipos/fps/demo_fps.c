@@ -46,7 +46,7 @@ static bool  g_model_ok = false;
 static bool  g_audio_ok = false;
 static Sound g_snd_disparo, g_snd_recarga, g_snd_explosion, g_snd_paso,
              g_snd_hit, g_snd_cambio, g_snd_rebote, g_snd_salto,
-             g_snd_melee;
+             g_snd_melee, g_snd_dolor;
 
 typedef struct {
     FpsMap   map;
@@ -181,6 +181,12 @@ static Wave snd_wave(int ms, int tipo) {
             out = (e1 + e2) * v * 0.4f;
         } else if (tipo == 4) {   /* tick de hit: seno agudo muy corto */
             out = sinf(6.2831853f * 1150.0f * t) * expf(-t * 140.0f) * 0.5f;
+        } else if (tipo == 9) {   /* dolor: dos golpes graves bajos */
+            float g1 = sinf(6.2831853f * 95.0f * t) * expf(-t * 30.0f) * 0.8f;
+            float g2 = sinf(6.2831853f * 75.0f * t)
+                       * expf(-fmaxf(t - 0.07f, 0.0f) * 35.0f)
+                       * (t >= 0.07f ? 0.9f : 0.0f);
+            out = g1 + g2;
         } else if (tipo == 8) {   /* cuchillo: silbido + impacto corto */
             float silbido = v * sinf(6.2831853f * (900.0f + 2500.0f * t) * t)
                             * expf(-t * 35.0f) * 0.25f;
@@ -236,6 +242,7 @@ static void snd_init(void) {
     Wave wb = snd_wave(60, 6);
     Wave ws = snd_wave(80, 7);
     Wave wm = snd_wave(90, 8);
+    Wave wd2 = snd_wave(140, 9);
     g_snd_disparo = LoadSoundFromWave(wd);
     g_snd_recarga = LoadSoundFromWave(wr);
     g_snd_explosion = LoadSoundFromWave(we);
@@ -245,6 +252,7 @@ static void snd_init(void) {
     g_snd_rebote = LoadSoundFromWave(wb);
     g_snd_salto = LoadSoundFromWave(ws);
     g_snd_melee = LoadSoundFromWave(wm);
+    g_snd_dolor = LoadSoundFromWave(wd2);
     UnloadWave(wd); UnloadWave(wr); UnloadWave(we); UnloadWave(wp);
     UnloadWave(wh);
     g_audio_ok = true;
@@ -543,7 +551,10 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     /* B-F28: la vida que cae enciende la viñeta de daño */
     {
         static int prev_vida = -1;
-        if (prev_vida >= 0 && j->stats.vida < prev_vida) j->dano_ttl = 0.5f;
+        if (prev_vida >= 0 && j->stats.vida < prev_vida) {
+            j->dano_ttl = 0.5f;
+            snd_play(g_snd_dolor);   /* B-F41 */
+        }
         prev_vida = j->stats.vida;
     }
     if (j->dano_ttl > 0.0f) {
@@ -1045,6 +1056,7 @@ int main(void) {
     if (g_audio_ok) {
         UnloadSound(g_snd_paso); UnloadSound(g_snd_hit); UnloadSound(g_snd_cambio);
         UnloadSound(g_snd_rebote); UnloadSound(g_snd_salto); UnloadSound(g_snd_melee);
+        UnloadSound(g_snd_dolor);
     UnloadSound(g_snd_disparo); UnloadSound(g_snd_recarga);
         UnloadSound(g_snd_explosion);
         CloseAudioDevice();

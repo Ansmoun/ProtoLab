@@ -627,3 +627,13 @@ crecen de 0.25 a 0.75 m y se apagan (alpha 150→0).
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por captura FPS_SHOT: f120 (explosión en f114) =
 píxeles grises neutrales en escena; f60 (pre-explosión) = 0.
+
+## 2026-12-16 — B-F41 v0.1.0 (gruñido de dolor al recibir daño)
+
+**Qué:** synth tipo 9 (dos golpes graves: 95 Hz con decaimiento 30/s y
+75 Hz a t=70 ms, 140 ms) que suena junto a la viñeta cuando la vida cae
+(mismo borde `prev_vida` de B-F28).
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings (disparador compartido con la viñeta, verificado por captura en
+B-F28).
