@@ -1036,3 +1036,14 @@ tras 30 unidades de demo.
 
 **Oráculo:** 84 checks VERDE + golden intacto × 3 carreras idénticas +
 0 warnings + ASan/UBSan limpio.
+
+## 2026-12-16 — B-F82 v0.1.0 (marcador de rondas W/L)
+
+**Qué:** HUD muestra "W<n> L<n>" sobre el cronómetro. Cada ronda
+cerrada suma a ganadas o perdidas; el marcador persiste entre
+reinicios con ESPACIO porque ronda_reset() no lo toca — solo
+fps_load() lo inicializa a 0.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Verificación por DBG temporal (quitado antes del
+commit): W=1 tras cerrar la ronda con FPS_RONDA y sigue W=1 en f200.

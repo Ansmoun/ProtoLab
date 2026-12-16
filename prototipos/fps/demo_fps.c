@@ -79,6 +79,7 @@ typedef struct {
     float     dmg_ttl;             /* ttl del indicador de dano */
     float     bob_prev;            /* pisada: cruce de fase del bob (B-F18) */
     float     ronda_t;             /* B-F22: temporizador de ronda */
+    int       rondas_ok, rondas_perd;  /* B-F82: marcador entre rondas */
     float     latido_t;            /* B-F60: cadencia del latido */
     int       rafaga;              /* B-F61: disparos seguidos */
     bool      fire_prev;           /* B-F61: gatillo del frame previo */
@@ -379,6 +380,8 @@ static void ronda_reset(void) {
 static void fps_load(GMotor *m, void *ud) {
     (void)m; (void)ud;
     ronda_reset();
+    g_j.rondas_ok = 0;
+    g_j.rondas_perd = 0;
     enlazar_input(&g_j);
     if (getenv("FPS_RONDA") != NULL) {
         for (int i = 0; i < g_j.rango.count; i++) g_j.rango.targets[i].vivo = false;
@@ -886,12 +889,18 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     /* ronda (B-F22): cronometro y estado */
     if (!j->ronda_ok && !j->ronda_perdida) {
         j->ronda_t += (float)dt;
-        if (!j->stats.viva) j->ronda_perdida = true;
+        if (!j->stats.viva) {
+            if (!j->ronda_perdida) j->rondas_perd++;
+            j->ronda_perdida = true;
+        }
         else if (j->rango.count > 0) {
             bool vivos = false;
             for (int i = 0; i < j->rango.count && !vivos; i++)
                 vivos = j->rango.targets[i].vivo;
-            if (!vivos) j->ronda_ok = true;
+            if (!vivos) {
+                if (!j->ronda_ok) j->rondas_ok++;
+                j->ronda_ok = true;
+            }
         }
     }
     /* B-F54: los blancos de la galeria se levantan a los 4 s (practica
@@ -1329,6 +1338,8 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     /* marcador arriba-derecha (kills) */
     hud_text(TextFormat("KILLS %d", j->stats.kills), ww - 130, 14, 20, hud);
     /* ronda (B-F22): cronometro arriba-centro y banner de estado */
+    hud_text(TextFormat("W%d L%d", j->rondas_ok, j->rondas_perd),
+             ww - 130, 40, 16, (Color){ 180, 200, 190, 220 });
     hud_text(TextFormat("%d:%02d", (int)j->ronda_t / 60, (int)j->ronda_t % 60),
              ww / 2 - 20, 14, 20, hud);
     if (j->ronda_ok)
