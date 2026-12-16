@@ -47,9 +47,21 @@ typedef struct {
     int selected;
 } GED_State;
 
-static GED_State S;
+/* --- multi-documento: pool estático; la API global opera sobre el activo --- */
+static GED_State g_pool[GED_MAX_DOCS];
+static unsigned char g_open[GED_MAX_DOCS]; /* doc 0: principal, siempre abierto */
+static int g_active = 0;
+
+#define S (g_pool[g_active])
 
 static const GED_Value V0;
+
+static void doc_reset(GED_State* d)
+{
+    memset(d, 0, sizeof *d);
+    for (int i = 0; i < GED_MAX_ENTITIES; i++) d->e[i].ent = -1;
+    d->selected = -1;
+}
 
 static int find_prop(const GED_Schema* sc, const char* prop)
 {
@@ -151,9 +163,47 @@ static bool edit(int ent, int schema_id, const char* prop,
 
 void GED_Init(void)
 {
-    memset(&S, 0, sizeof S);
-    for (int i = 0; i < GED_MAX_ENTITIES; i++) S.e[i].ent = -1;
-    S.selected = -1;
+    doc_reset(&g_pool[g_active]);
+}
+
+/* --- multi-documento ------------------------------------------------------- */
+
+int GED_DocOpen(void)
+{
+    for (int i = 1; i < GED_MAX_DOCS; i++) {
+        if (!g_open[i]) {
+            g_open[i] = 1;
+            doc_reset(&g_pool[i]);
+            g_active = i;
+            return i;
+        }
+    }
+    return -1;
+}
+
+bool GED_DocClose(int doc)
+{
+    if (doc <= 0 || doc >= GED_MAX_DOCS || !g_open[doc]) return false;
+    g_open[doc] = 0;
+    if (g_active == doc) g_active = 0;
+    return true;
+}
+
+bool GED_DocActivate(int doc)
+{
+    if (doc < 0 || doc >= GED_MAX_DOCS || (doc != 0 && !g_open[doc])) return false;
+    g_active = doc;
+    return true;
+}
+
+int GED_DocActive(void) { return g_active; }
+
+int GED_DocCount(void)
+{
+    int n = 1; /* el documento 0 está siempre abierto */
+    for (int i = 1; i < GED_MAX_DOCS; i++)
+        if (g_open[i]) n++;
+    return n;
 }
 
 /* --- schema ---------------------------------------------------------------- */

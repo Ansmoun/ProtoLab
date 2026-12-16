@@ -100,3 +100,30 @@ comillas; enum por índice). Reglas T4 heredadas:
   (semántica del dump binario de gconf).
 - Validación final de ciclos de parent tras la carga (defensa en
   profundidad; SetParent ya los impide en edición).
+
+## 12. Multi-documento (v0.4.0, B11 §orden 3)
+
+Pool estático de `GED_MAX_DOCS` documentos (4 por defecto, configurable).
+Cada documento es un `GED_State` completo: entidades, schemas, valores,
+undo/redo, selección y dirty son POR documento.
+
+- El documento 0 es el PRINCIPAL: existe desde el arranque y no se cierra
+  (`GED_DocClose(0)` = false). `GED_DocCount()` nunca baja de 1.
+- `GED_DocOpen()` abre la ranura libre más baja (determinista), la deja
+  LIMPIA (sin schemas, sin entidades, historias vacías) y la ACTIVA;
+  devuelve su handle o -1 si el pool está lleno (el activo no cambia).
+- Toda la API global (entidades, schemas, edición, undo/redo, save/load,
+  selección, dirty) opera sobre el documento ACTIVO: compatibilidad total
+  con el código de v0.1.0-v0.3.0 (un solo documento = el principal).
+- `GED_DocClose(doc)` libera la ranura; si era el activo, vuelve al 0.
+  Cerrar un documento descarta su historia de undo (semántica de editor).
+- Los schemas son POR documento: cada doc registra los suyos. `GED_LoadText`
+  reemplaza los schemas del documento ACTIVO (carga atómica, sin tocar
+  los demás).
+- `GED_Init()` reinicia SOLO el documento activo.
+- El merge de arrastre no cruza entre documentos: el objetivo (ent, schema,
+  prop) se compara dentro de la historia del doc activo.
+- Coste: ~0,35 MB estáticos por documento (BSS, cero malloc en runtime).
+
+Verificación: oráculo multi-doc (148 checks) + oráculo histórico (161)
++ modo fantasma, todos verdes con ASan/UBSan limpio.

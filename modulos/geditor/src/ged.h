@@ -13,7 +13,7 @@
 #ifndef GED_H
 #define GED_H
 
-#define GED_VERSION "ged v0.1.0 (S5-inspector)"
+#define GED_VERSION "ged v0.4.0 (S5-inspector+multi-doc)"
 
 #include <stdbool.h>
 
@@ -38,6 +38,9 @@ extern "C" {
 #endif
 #ifndef GED_MAX_OPS
 #define GED_MAX_OPS 256
+#endif
+#ifndef GED_MAX_DOCS
+#define GED_MAX_DOCS 4
 #endif
 #ifndef GED_MAX_NAME
 #define GED_MAX_NAME 32
@@ -72,7 +75,21 @@ typedef union {
 } GED_Value;
 
 /* --- ciclo de vida ------------------------------------------------------- */
+/* GED_Init reinicia el documento ACTIVO (no toca los demás). */
 void GED_Init(void);
+
+/* --- multi-documento (S5 §2: una historia de undo POR documento) ---------- */
+/* Pool estático de GED_MAX_DOCS documentos. El documento 0 es el principal:
+ * existe desde el arranque y NO se cierra (GED_DocClose(0) = false).
+ * Toda la API global (entidades, schemas, edición, undo/redo, save/load,
+ * selección, dirty) opera sobre el documento ACTIVO.
+ * GED_DocOpen activa el documento que abre; cerrar el activo vuelve al 0.
+ * Los schemas son POR documento: cada doc registra los suyos. */
+int  GED_DocOpen(void);         /* abre y activa: handle, o -1 si el pool está lleno */
+bool GED_DocClose(int doc);     /* libera la ranura (no el 0); activo→0 si era él */
+bool GED_DocActivate(int doc);  /* cambia el documento activo */
+int  GED_DocActive(void);       /* handle del documento activo */
+int  GED_DocCount(void);        /* documentos abiertos (>= 1) */
 
 /* --- schema (registro previo; el orden de registro = id) ------------------ */
 int  GED_RegisterSchema(const GED_Schema* s); /* id o -1 si inválido/lleno */
@@ -152,6 +169,11 @@ int  GED_Undone(void); /* operaciones en la pila de redo */
 
 typedef int GED_SchemaGhost;
 static inline void GED_Init(void) {}
+static inline int GED_DocOpen(void) { return -1; }
+static inline bool GED_DocClose(int d) { (void)d; return false; }
+static inline bool GED_DocActivate(int d) { (void)d; return false; }
+static inline int GED_DocActive(void) { return 0; }
+static inline int GED_DocCount(void) { return 0; }
 static inline int GED_RegisterSchema(const void* s) { (void)s; return -1; }
 static inline int GED_SchemaCount(void) { return 0; }
 static inline const void* GED_SchemaOf(int i) { (void)i; return 0; }

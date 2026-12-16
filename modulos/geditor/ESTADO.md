@@ -58,3 +58,4 @@
     diseño (la carga debe colocar en la ranura EXACTA del id, no en la
     primera libre: los huecos de entidades borradas desalinearían).
   - ACUSE [R08] (ALFA) - 2026-12-16 ~05:45 UTC - unidad B11/3 cerrada con oráculo verde
+- ACUSE [R10] (ALFA) - 2026-12-16 ~06:10 UTC - B11 orden 3 (multi-documento) CERRADA: pool estático GED_MAX_DOCS=4, doc 0 principal no cerrable, API global sobre el doc activo (back-compat 161/0), oráculo nuevo 148/0, ASan/UBSan limpio. Fricción: 3 expectativas mías corregidas (merge restaura el ORIGINAL, AddComp marca dirty, doc vacío al salvar) + sed que rompió un comentario.
