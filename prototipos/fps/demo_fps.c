@@ -1031,6 +1031,17 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
             DrawCircle(rcx + (int)(mx * escala), rcy_draw - (int)(my * escala),
                        3.0f, blip);
         }
+        /* B-F45: blip amarillo de granadas en vuelo */
+        for (int gi = 0; gi < FPS_MAX_GRANADAS; gi++) {
+            const FpsGranada *gr = &j->granaderas.g[gi];
+            if (!gr->activa) continue;
+            float gdx = gr->x - ex, gdz = gr->z - ez;
+            float gmx = gdx * rx + gdz * rz;
+            float gmy = -(gdx * fx + gdz * fz);
+            if (gmx * gmx + gmy * gmy > (float)rr * (float)rr) continue;
+            DrawCircle(rcx + (int)(gmx * escala), rcy_draw - (int)(gmy * escala),
+                       2.0f, (Color){ 230, 200, 60, 255 });
+        }
         /* blip del jugador (centro) */
         DrawCircle(rcx, rcy_draw, 2.0f, (Color){ 230, 220, 200, 255 });
     }

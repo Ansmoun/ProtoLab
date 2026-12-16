@@ -672,3 +672,12 @@ fuera. Estado por bot en Juego (bot_paso_t/bot_prev_*).
 dos bots patrullando disparan pasos cada 26 frames (=0.42 s) con dist>16 →
 vol=0 (gating correcto); la fórmula de volumen es la misma lineal
 verificada en los demás sonidos.
+
+## 2026-12-16 — B-F45 v0.1.0 (blip de granadas en el radar)
+
+**Qué:** las granadas en vuelo aparecen como blips amarillos (radio 2,
+misma proyección relativa al yaw que los targets) dentro del radar.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por captura FPS_SHOT: f20 (granada lanzada en f6)
+= 12 px amarillos en el radar; f5 (pre-lanzamiento) = 0.
