@@ -175,3 +175,12 @@ Verificación: oráculo brush 80/0 (cubos axiales exactos, prisma 2x1x3,
 cap de planos, dependientes, save/load) + fantasmas, ASan/UBSan limpio.
 Con esto la ficha S5 queda COMPLETA: inspector + jerarquía + multi-doc +
 save epairs + dock de assets + brush por planos.
+
+## 15. Demo headless de la sesión de edición
+
+`build/demo_geditor` (o `make demo-ged`): una sesión en 5 fases
+deterministas — documento (schema+2 entidades+selección), edición con
+arrastre (3 sets = 1 op), undo/redo, save/load con roundtrip byte a
+byte, y dock de assets con sync de recarga + brush por planos con
+AABB. Captura dorada: `tests/golden/geditor_demo_v1.txt`
+(`make golden-ged` la regenera solo ante cambio de contrato).

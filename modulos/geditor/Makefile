@@ -5,7 +5,7 @@
 CC      ?= cc
 CFLAGS  ?= -std=c99 -Wall -Wextra -O2
 
-.PHONY: all test ghost clean
+.PHONY: all test ghost demo-ged golden-ged clean
 
 all: test ghost
 
@@ -56,3 +56,14 @@ build/ghost: tests/ghost.c
 
 clean:
 	rm -rf build
+
+# Demo headless de la sesión de edición (sin Nuklear): make demo-ged
+build/demo_geditor: demo/demo_geditor.c build/ged_core.o build/ged_dock_core.o build/ged_brush_core.o build/gassets_core.o
+	$(CC) $(CFLAGS) -Isrc -I../gassets/src demo/demo_geditor.c build/ged_core.o build/ged_dock_core.o build/ged_brush_core.o build/gassets_core.o -lm -o $@
+
+demo-ged: build/demo_geditor
+	build/demo_geditor
+
+golden-ged: build/demo_geditor
+	build/demo_geditor > tests/golden/geditor_demo_v1.txt
+	@echo "golden actualizado: tests/golden/geditor_demo_v1.txt"

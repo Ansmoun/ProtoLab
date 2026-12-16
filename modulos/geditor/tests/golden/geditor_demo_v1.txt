@@ -1,0 +1,18 @@
+== fase 1: documento ==
+   schema=0
+   pared=0 suelo=1 seleccion=0
+   doc=0 schemas=1 entidades=2 ops=0 undone=0 dirty=2
+== fase 2: edicion ==
+   shader=tex_muro opacidad=1.0 ops=2 (arrastre=1)
+   doc=0 schemas=1 entidades=2 ops=2 undone=0 dirty=2
+== fase 3: undo/redo ==
+   undo: opacidad=0.0 undone=1
+   redo: opacidad=1.0 undone=0
+   doc=0 schemas=1 entidades=2 ops=2 undone=0 dirty=2
+== fase 4: save/load ==
+   save=269 bytes
+   doc=0 schemas=1 entidades=2 ops=0 undone=0 dirty=0
+   roundtrip=byte a byte
+== fase 5: dock+brush ==
+   bind=0 sync=1 (recarga detectada)
+   brush: planos=6 aabb=(0,0,0)-(2,2,2)
