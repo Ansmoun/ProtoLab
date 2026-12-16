@@ -617,3 +617,13 @@ f32); captura f33 muestra latón en escena (f20 no).
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings (comportamiento visual; el color ya era rojo, el pulso es el
 mismo patrón senoidal verificado en B-F28).
+
+## 2026-12-16 — B-F40 v0.1.0 (humo de la explosión)
+
+**Qué:** `efecto_push_ttl` generaliza el push de efectos (ttl y humo); la
+explosión genera 6 cubos grises (offsets deterministas, ttl 1.4 s) que
+crecen de 0.25 a 0.75 m y se apagan (alpha 150→0).
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por captura FPS_SHOT: f120 (explosión en f114) =
+píxeles grises neutrales en escena; f60 (pre-explosión) = 0.

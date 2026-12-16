@@ -33,6 +33,7 @@ typedef struct {
     float   ttl;
     bool    blanco;
     Vector3 vel;   /* B-F38: velocidad (solo casquillos) */
+    bool    humo;  /* B-F40: nube gris que crece */
 } Efecto;
 
 #define MAX_EFECTOS 64
@@ -137,11 +138,18 @@ static void enlazar_input(Juego *j) {
     GI_Bind(j->acc_crouch, kb, KEY_C, false);
 }
 
+static void efecto_push_ttl(Juego *j, Vector3 pos, bool blanco, float ttl,
+                            bool humo);
+
 static void efecto_push(Juego *j, Vector3 pos, bool blanco) {
+    efecto_push_ttl(j, pos, blanco, blanco ? 0.25f : 0.08f, false);
+}
+
+static void efecto_push_ttl(Juego *j, Vector3 pos, bool blanco, float ttl,
+                            bool humo) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
-    j->efectos[idx] = (Efecto){ pos, blanco ? 0.25f : 0.08f, blanco,
-                                (Vector3){ 0, 0, 0 } };
+    j->efectos[idx] = (Efecto){ pos, ttl, blanco, (Vector3){ 0, 0, 0 }, humo };
     j->n_efectos++;
 }
 
@@ -449,6 +457,15 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         efecto_push(j, (Vector3){ j->granaderas.boom[0], j->granaderas.boom[1],
                                   j->granaderas.boom[2] }, false);
         snd_play(g_snd_explosion);
+        /* B-F40: nube de humo en el punto de la explosión */
+        for (int s = 0; s < 6; s++) {
+            float ox = (float)((s * 37) % 11 - 5) * 0.12f;
+            float oz = (float)((s * 53) % 11 - 5) * 0.12f;
+            efecto_push_ttl(j, (Vector3){ j->granaderas.boom[0] + ox,
+                                          j->granaderas.boom[1] + 0.2f,
+                                          j->granaderas.boom[2] + oz },
+                            false, 1.4f, true);
+        }
         /* B-F37: explosión cerca destella la pantalla */
         {
             float dx = j->granaderas.boom[0] - j->player.x;
@@ -735,7 +752,13 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
                                        : (Color){ 255, 220, 120, 255 };
         float s = j->efectos[i].blanco ? 0.12f : 0.06f;
         /* B-F38: casquillo = cubo alargado dorado */
-        if (!j->efectos[i].blanco && j->efectos[i].vel.x != 0.0f)
+        if (j->efectos[i].humo) {
+            /* B-F40: nube gris que crece y se apaga */
+            Color gh = { 130, 130, 130,
+                         (unsigned char)(150.0f * (j->efectos[i].ttl / 1.4f)) };
+            float sh = 0.25f + (1.4f - j->efectos[i].ttl) * 0.5f;
+            DrawCube(j->efectos[i].pos, sh, sh, sh, gh);
+        } else if (!j->efectos[i].blanco && j->efectos[i].vel.x != 0.0f)
             DrawCube(j->efectos[i].pos, 0.03f, 0.03f, 0.08f, c);
         else
             DrawCube(j->efectos[i].pos, s, s, s, c);
