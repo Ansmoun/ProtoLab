@@ -43,7 +43,7 @@ static Model g_ak_w;          /* mallas de trabajo: vértices en espacio-mundo *
 static bool  g_model_ok = false;
 static bool  g_audio_ok = false;
 static Sound g_snd_disparo, g_snd_recarga, g_snd_explosion, g_snd_paso,
-             g_snd_hit, g_snd_cambio;
+             g_snd_hit, g_snd_cambio, g_snd_rebote;
 
 typedef struct {
     FpsMap   map;
@@ -168,6 +168,9 @@ static Wave snd_wave(int ms, int tipo) {
             out = (e1 + e2) * v * 0.4f;
         } else if (tipo == 4) {   /* tick de hit: seno agudo muy corto */
             out = sinf(6.2831853f * 1150.0f * t) * expf(-t * 140.0f) * 0.5f;
+        } else if (tipo == 6) {   /* rebote de granada: golpe seco grave */
+            out = sinf(6.2831853f * 170.0f * t) * expf(-t * 70.0f) * 0.9f
+                + v * expf(-t * 200.0f) * 0.15f;
         } else if (tipo == 5) {   /* cambio de arma: clac metalico doble */
             float e1 = expf(-fmaxf(t - 0.012f, 0.0f) * 160.0f) * (t >= 0.012f ? 1.0f : 0.0f);
             float e2 = expf(-fmaxf(t - 0.055f, 0.0f) * 130.0f) * (t >= 0.055f ? 1.0f : 0.0f);
@@ -206,12 +209,14 @@ static void snd_init(void) {
     Wave wp = snd_wave(60, 3);
     Wave wh = snd_wave(30, 4);
     Wave wc = snd_wave(110, 5);
+    Wave wb = snd_wave(60, 6);
     g_snd_disparo = LoadSoundFromWave(wd);
     g_snd_recarga = LoadSoundFromWave(wr);
     g_snd_explosion = LoadSoundFromWave(we);
     g_snd_paso = LoadSoundFromWave(wp);
     g_snd_hit = LoadSoundFromWave(wh);
     g_snd_cambio = LoadSoundFromWave(wc);
+    g_snd_rebote = LoadSoundFromWave(wb);
     UnloadWave(wd); UnloadWave(wr); UnloadWave(we); UnloadWave(wp);
     UnloadWave(wh);
     g_audio_ok = true;
@@ -377,6 +382,11 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         fps_granada_lanzar(&j->granaderas, &j->player);
     fps_granadas_update(&j->granaderas, &j->map, &j->rango, &j->stats,
                         &j->player, (float)dt);
+    /* B-F29: cada rebote fuerte de granada suena */
+    if (j->granaderas.rebotes_pend > 0) {
+        snd_play(g_snd_rebote);
+        j->granaderas.rebotes_pend = 0;
+    }
     fps_bots_update(&j->rango, &j->map, &j->player, &j->stats, (float)dt);
     /* B-F27: disparo de bot suena mas grave y lejano que el del jugador */
     {
@@ -883,6 +893,7 @@ int main(void) {
 
     if (g_audio_ok) {
         UnloadSound(g_snd_paso); UnloadSound(g_snd_hit); UnloadSound(g_snd_cambio);
+        UnloadSound(g_snd_rebote);
     UnloadSound(g_snd_disparo); UnloadSound(g_snd_recarga);
         UnloadSound(g_snd_explosion);
         CloseAudioDevice();

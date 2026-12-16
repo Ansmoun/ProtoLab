@@ -502,3 +502,14 @@ cuando la vida cae (patrón `prev_vida`), y pulso senoidal (0.10–0.40,
 0 warnings. Verificación por captura con caída de vida inyectada por DBG
 temporal (quitado antes del commit): f20 sin daño = 0 px rojos en la franja
 superior; f41 con daño = 1280 px (todo el ancho).
+
+## 2026-12-16 — B-F29 v0.1.0 (sonido de rebote de la granada)
+
+**Qué:** `FpsGranadas` gana `rebotes_pend`: el update de granadas cuenta un
+rebote cuando la velocidad de un eje invierte signo con |v| > 0.2; el demo
+reproduce un golpe seco grave (synth tipo 6: seno 170 Hz con decaimiento
+70/s + chasquido, 60 ms) y consume el contador cada paso.
+
+**Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
+0 warnings. Verificación por DBG temporal (quitado antes del commit):
+granada del modo shot rebota en f44, f68, f78 y f82 (n=1 por paso).

@@ -137,17 +137,23 @@ float fps_granadas_update(FpsGranadas *gs, const FpsMap *map,
         g->vy -= GRAVEDAD * dt;
         /* integración eje por eje con rebote (mismo patrón que el jugador) */
         g->x += g->vx * dt;
-        for (int b = 0; b < map->count; b++)
-            g->vx = rebote_eje(&map->boxes[b], &g->vx, 'x', g->x, g->y, g->z,
-                               r, &g->x, &g->y, &g->z);
+        { float v0 = g->vx;
+          for (int b = 0; b < map->count; b++)
+              g->vx = rebote_eje(&map->boxes[b], &g->vx, 'x', g->x, g->y, g->z,
+                                 r, &g->x, &g->y, &g->z);
+          if (v0 * g->vx < 0.0f && fabsf(g->vx) > 0.2f) gs->rebotes_pend++; }
         g->y += g->vy * dt;
-        for (int b = 0; b < map->count; b++)
-            g->vy = rebote_eje(&map->boxes[b], &g->vy, 'y', g->x, g->y, g->z,
-                               r, &g->x, &g->y, &g->z);
+        { float v0 = g->vy;
+          for (int b = 0; b < map->count; b++)
+              g->vy = rebote_eje(&map->boxes[b], &g->vy, 'y', g->x, g->y, g->z,
+                                 r, &g->x, &g->y, &g->z);
+          if (v0 * g->vy < 0.0f && fabsf(g->vy) > 0.2f) gs->rebotes_pend++; }
         g->z += g->vz * dt;
-        for (int b = 0; b < map->count; b++)
-            g->vz = rebote_eje(&map->boxes[b], &g->vz, 'z', g->x, g->y, g->z,
-                               r, &g->x, &g->y, &g->z);
+        { float v0 = g->vz;
+          for (int b = 0; b < map->count; b++)
+              g->vz = rebote_eje(&map->boxes[b], &g->vz, 'z', g->x, g->y, g->z,
+                                 r, &g->x, &g->y, &g->z);
+          if (v0 * g->vz < 0.0f && fabsf(g->vz) > 0.2f) gs->rebotes_pend++; }
         /* reposo: rebotes residuales bajo umbral se apagan */
         if (fabsf(g->vx) < 0.05f) g->vx = 0.0f;
         if (fabsf(g->vz) < 0.05f) g->vz = 0.0f;

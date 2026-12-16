@@ -185,6 +185,7 @@ typedef struct FpsGranadas {
     FpsGranada g[FPS_MAX_GRANADAS];
     int   count;                  /* granadas activas */
     int   reserva;                /* granadas del jugador */
+    int   rebotes_pend;           /* B-F29: rebotes sonoros pendientes */
     float cd;                     /* cooldown de lanzamiento (s) */
     float boom[3];                /* centro de la última explosión de ESTE paso */
     bool  exploto;                /* hubo explosión en ESTE paso */
