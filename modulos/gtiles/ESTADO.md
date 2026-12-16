@@ -1,0 +1,38 @@
+# ESTADO — ProtoLab/gtiles (módulo 24, P-10 Tilemaps)
+
+## v0.1.0 — B5 (BACKLOG): capas + renderer + colisiones + autotile (2026-12-16)
+
+**Qué**: tilemaps en C99 puro — hasta 8 capas de celdas índice+máscara
+(flip H/V, rot90) sobre arrays planos, tileset de una fuente de atlas
+(margin/spacing/grid) con custom data, solid/one-way, terreno con patrones
+de 8 vecinos y autotile por consulta (empate: índice menor; fuera del mapa
+casa), animación por tile (frames+fps resueltos en el cull por tiempo
+inyectado), renderer por quads con culling por cámara en orden fila-fila,
+colisiones por rect (SolidRect + QuerySolids con AABBs), y rebatch por
+regiones sucias de 32×32 (bitmask por capa).
+
+**Bugs cazados por el oráculo y la demo (corregidos)**:
+1. Autotile: la puntuación de patrón comparaba máscaras sin popcount (un
+   pattern con más bits no era "mejor") — corregido con popcount de bits
+   iguales.
+2. Demo del jugador: aterrizaba en la plataforma flotante (fila 34), no en
+   el suelo — expectativa corregida; y se añadió velocidad terminal (480
+   px/s) para eliminar tunneling (el paso debe ser < 1 tile).
+3. Rect que TERMINA en el borde de un tile: el -0.001 del límite evita
+   colisiones fantasma con la fila siguiente.
+
+**Evidencia**:
+- Oráculo **93/93** checks, limpio bajo ASAN+UBSAN (incluye cull con cámara
+  fuera del mapa y negativa, buffer corto truncado sin desbordar, capas
+  inválidas, tiles no definidos, determinismo memcmp de quads entre mundos
+  gemelos).
+- Demo **8/8**: mapa de plataformas 256×64 con foso, autotile de coronación
+  (>200 celdas), agua animada 6×2 con frame exacto por tiempo, paseo de
+  cámara de 60 frames con checksum idéntico al repetirlo, jugador que cae y
+  aterriza en py exacto (530.0), one-way consultable, regiones sucias
+  (editar 1 celda = 1 región), cull completo del mapa 0.011 ms.
+- Fusión documentada de Godot G3 / Defold D3 / Phaser PH1 (fichas del
+  cuartel). Sin GPL: cero código externo.
+
+**Pendiente**: poligonales de física por tile (cuando gphys las pida),
+orientaciones isométrica/hex (estrategias de Phaser), loader de Tiled JSON.

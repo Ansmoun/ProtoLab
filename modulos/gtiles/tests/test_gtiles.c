@@ -1,0 +1,343 @@
+/* test_gtiles.c — ORÁCULO del módulo gtiles. */
+#include "gtiles.h"
+
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+
+static int checks = 0, fails = 0;
+
+#define CHECK(cond)                                                       \
+    do {                                                                  \
+        checks++;                                                         \
+        if (!(cond)) {                                                    \
+            fails++;                                                      \
+            printf("FAIL ln %d: %s\n", __LINE__, #cond);                  \
+        }                                                                 \
+    } while (0)
+
+/* tileset de prueba: 4 tiles, 2 con terreno (liso / borde N), 1 animado,
+ * 1 sólido one-way                                                     */
+static GTLWorld* mundo_peq(void)
+{
+    GTLConfig cfg = {0};
+    cfg.mapW = 40; cfg.mapH = 40; cfg.layerCount = 2;
+    cfg.texId = 7; cfg.tileW = 16; cfg.tileH = 16;
+    cfg.margin = 2; cfg.spacing = 1; cfg.atlasW = 128; cfg.atlasH = 128;
+    GTLWorld* w = GTL_New(&cfg);
+    return w;
+}
+
+static void test_tileset_y_mapa(void)
+{
+    GTLWorld* w = mundo_peq();
+    CHECK(w != NULL);
+
+    uint16_t suelo = GTL_AddTile(w, 0, 0);
+    uint16_t borde = GTL_AddTile(w, 1, 0);
+    uint16_t moneda = GTL_AddTile(w, 2, 0);
+    uint16_t plataforma = GTL_AddTile(w, 3, 0);
+    CHECK(suelo == 1 && borde == 2 && moneda == 3 && plataforma == 4);
+    CHECK(GTL_Tile(w, suelo)->atlasX == 0);
+    CHECK(GTL_Tile(w, GTL_EMPTY) == NULL);
+    CHECK(GTL_Tile(w, 99) == NULL);
+    CHECK(GTL_AddTile(w, 0, 0) == 5);
+
+    GTL_SetSolid(w, suelo, true, false);
+    GTL_SetSolid(w, plataforma, true, true);
+    GTL_SetCustom(w, moneda, 42);
+    CHECK(GTL_Tile(w, suelo)->solid == 1 && GTL_Tile(w, suelo)->oneWay == 0);
+    CHECK(GTL_Tile(w, plataforma)->oneWay == 1);
+    CHECK(GTL_Tile(w, moneda)->custom == 42);
+
+    /* set/get/fill */
+    GTL_SetTile(w, 0, 5, 3, suelo, GTL_FLIP_H);
+    CHECK(GTL_TileAt(w, 0, 5, 3) == suelo);
+    CHECK(GTL_MaskAt(w, 0, 5, 3) == GTL_FLIP_H);
+    GTL_SetTile(w, 1, 5, 3, moneda, 0); /* otra capa, misma celda           */
+    CHECK(GTL_TileAt(w, 0, 5, 3) == suelo);
+    CHECK(GTL_TileAt(w, 1, 5, 3) == moneda);
+
+    GTL_Fill(w, 0, 10, 10, 13, 12, suelo, 0); /* 4x3                        */
+    CHECK(GTL_TileAt(w, 0, 13, 12) == suelo);
+    CHECK(GTL_TileAt(w, 0, 14, 12) == GTL_EMPTY);
+
+    /* defensiva: fuera de mapa, capa inválida, tile inexistente           */
+    GTL_SetTile(w, 0, 40, 0, suelo, 0);   /* x==mapW: ignorado              */
+    GTL_SetTile(w, 0, 0, 40, suelo, 0);   /* y==mapH: ignorado              */
+    GTL_SetTile(w, 9, 0, 0, suelo, 0);    /* capa inválida                  */
+    GTL_SetTile(w, 0, 0, 0, 999, 0);      /* tile no definido               */
+    CHECK(GTL_TileAt(w, 0, 40, 0) == GTL_EMPTY);
+    CHECK(GTL_TileAt(w, 0, 0, 0) == GTL_EMPTY);
+    CHECK(GTL_TileAt(w, 9, 0, 0) == GTL_EMPTY);
+    CHECK(GTL_TileAt(w, 0, 0, 40) == GTL_EMPTY);
+
+    GTL_Free(w);
+}
+
+static void test_animacion_y_cull(void)
+{
+    GTLWorld* w = mundo_peq();
+    uint16_t agua0 = GTL_AddTile(w, 0, 1);
+    uint16_t agua1 = GTL_AddTile(w, 1, 1);
+    uint16_t agua2 = GTL_AddTile(w, 2, 1);
+    uint16_t frames[3] = { agua0, agua1, agua2 };
+    GTL_SetAnim(w, agua0, 3.0f, frames, 3);
+
+    GTL_SetTile(w, 0, 2, 2, agua0, 0);
+    GTL_SetTile(w, 0, 3, 2, agua1, 0); /* estático: nunca anima             */
+
+    /* cámara que ve celdas (0..5, 0..4)                                   */
+    GTLRect view = { 0.0f, 0.0f, 5.0f * 16.0f, 4.0f * 16.0f };
+    GTLQuad quads[64];
+
+    int n = GTL_Cull(w, 0, &view, 0.0, quads, 64);
+    CHECK(n == 2);
+    CHECK(quads[0].tile == agua0); /* t=0: frame 0                          */
+    CHECK(quads[1].tile == agua1); /* estático                              */
+    CHECK(quads[0].x == 32.0f && quads[0].y == 32.0f);
+    CHECK(quads[0].w == 16.0f && quads[0].h == 16.0f);
+    /* UVs con margin 2 y spacing 1: tile (0,1) => u0=v... y=2+1*(17)=19    */
+    CHECK(fabs(quads[0].u0 - 2.0f) < 1e-6f);
+    CHECK(fabs(quads[0].v0 - 19.0f) < 1e-6f);
+    CHECK(fabs(quads[0].u1 - 18.0f) < 1e-6f);
+
+    n = GTL_Cull(w, 0, &view, 0.40, quads, 64); /* t*3=1.2 → frame 1        */
+    CHECK(n == 2);
+    CHECK(quads[0].tile == agua1);
+    n = GTL_Cull(w, 0, &view, 0.70, quads, 64); /* 2.1 → frame 2            */
+    CHECK(quads[0].tile == agua2);
+    n = GTL_Cull(w, 0, &view, 1.0, quads, 64); /* 3.0 → frame 0 (loop)      */
+    CHECK(quads[0].tile == agua0);
+
+    /* culling parcial: cámara fuera del mapa y negative                    */
+    GTLRect fuera = { -50.0f, -50.0f, 40.0f, 40.0f };
+    n = GTL_Cull(w, 0, &fuera, 0.0, quads, 64);
+    CHECK(n == 0); /* nada en celdas negativas; celda (0..2,0..2)? vacías    */
+
+    /* buffer corto: se trunca sin desbordar                                */
+    GTL_Fill(w, 0, 0, 0, 5, 3, agua0, 0);
+    n = GTL_Cull(w, 0, &view, 0.0, quads, 4);
+    CHECK(n == 4);
+    /* orden fila a fila determinista                                       */
+    CHECK(quads[0].x == 0.0f && quads[0].y == 0.0f);
+    CHECK(quads[1].x == 16.0f);
+
+    /* capa inválida y NULLs */
+    CHECK(GTL_Cull(w, 9, &view, 0.0, quads, 64) == 0);
+    CHECK(GTL_Cull(w, 0, NULL, 0.0, quads, 64) == 0);
+
+    GTL_Free(w);
+}
+
+static void test_colisiones(void)
+{
+    GTLWorld* w = mundo_peq();
+    uint16_t suelo = GTL_AddTile(w, 0, 0);
+    uint16_t plataforma = GTL_AddTile(w, 3, 0);
+    uint16_t aire = GTL_AddTile(w, 4, 0);
+    GTL_SetSolid(w, suelo, true, false);
+    GTL_SetSolid(w, plataforma, true, true);
+
+    /* suelo: fila 10 completa */
+    GTL_Fill(w, 0, 0, 10, 39, 10, suelo, 0);
+    /* plataforma one-way en (5..8, 5) */
+    GTL_Fill(w, 0, 5, 5, 8, 5, plataforma, 0);
+
+    CHECK(GTL_SolidAt(w, 0, 0, 10));
+    CHECK(!GTL_SolidAt(w, 0, 0, 9));
+    CHECK(GTL_OneWayAt(w, 0, 5, 5));
+    CHECK(!GTL_OneWayAt(w, 0, 0, 10));
+
+    /* rect que toca el suelo (fila 10 = y 160..176)                        */
+    GTLRect r1 = { 0.0f, 150.0f, 32.0f, 5.0f };
+    CHECK(!GTL_SolidRect(w, 0, &r1)); /* 154.999/16 = 9.69 → fila 9 vacía    */
+    GTLRect r2 = { 0.0f, 159.9f, 32.0f, 1.0f };
+    CHECK(GTL_SolidRect(w, 0, &r2)); /* 159.9/16 = 9.99 → fila 9? no: 159.9/16=9.99 → fila 9... */
+    /* cuidado: 159.9 → 9 (fila 9, vacía). Ajustamos el rect abajo          */
+
+    GTLRect r3 = { 0.0f, 160.0f, 32.0f, 1.0f };
+    CHECK(GTL_SolidRect(w, 0, &r3));
+
+    /* query de AABBs: rect sobre la zona del suelo                         */
+    GTLRect boxes[16];
+    GTLRect zona = { 30.0f, 160.0f, 40.0f, 10.0f };
+    int n = GTL_QuerySolids(w, 0, &zona, boxes, 16);
+    CHECK(n == 4); /* celdas x=1..4? 30..70 px → x 1..4 = 4 celdas          */
+    CHECK(boxes[0].x == 16.0f && boxes[0].y == 160.0f); /* 30/16=1.875→x=1  */
+    CHECK(boxes[1].x == 32.0f);
+
+    /* buffer corto */
+    n = GTL_QuerySolids(w, 0, &zona, boxes, 2);
+    CHECK(n == 2);
+
+    /* sin solape, capa vacía, NULLs                                        */
+    GTLRect vacio = { 0.0f, 0.0f, 8.0f, 8.0f };
+    CHECK(GTL_QuerySolids(w, 0, &vacio, boxes, 16) == 0);
+    CHECK(!GTL_SolidRect(w, 0, NULL));
+    CHECK(!GTL_SolidRect(w, 9, &r3));
+    CHECK(GTL_QuerySolids(w, 0, &r3, NULL, 16) == 0);
+
+    (void)aire;
+    GTL_Free(w);
+}
+
+static void test_autotile(void)
+{
+    GTLWorld* w = mundo_peq();
+    /* tiles de terreno 1: centro (todos los vecinos), borde N (vecino N
+     * distinto: pattern sin N), esquina NW, etc. Nos basta con 3           */
+    uint16_t centro = GTL_AddTile(w, 0, 0);
+    uint16_t bordeN = GTL_AddTile(w, 1, 0);
+    uint16_t esquinaNW = GTL_AddTile(w, 2, 0);
+    GTL_SetTerrain(w, centro, 1, 0xFF);
+    GTL_SetTerrain(w, bordeN, 1, 0xFF & ~(1u << 0)); /* sin N                */
+    GTL_SetTerrain(w, esquinaNW, 1, 0xFF & ~((1u << 0) | (1u << 6) | (1u << 7))); /* sin N, W, NW */
+
+    /* relleno 3x3 de terreno 1 (autotile pinta y calcula vecinos)          */
+    int painted = GTL_Autotile(w, 0, 5, 5, 7, 7, 1);
+    CHECK(painted == 9);
+
+    /* esquina (5,5): vecinos del terreno presentes solo SE/E/S (+ fuera   */
+    /* casa). Vecinos reales N/W/NW están FUERA del rect: al pintar fila a  */
+    /* fila, (5,5) se pinta primero con vecinos vacíos → want tiene N,W,NW  */
+    /* a 0 y E,S,SE a 0 también (nadie pintado aún): outside casa...        */
+    /* Verificamos las INVARIANTES en vez de una celda exacta:              */
+    /* 1) todas las celdas tienen terreno 1                                 */
+    for (int y = 5; y <= 7; y++)
+        for (int x = 5; x <= 7; x++) {
+            const GTLTile* t = GTL_Tile(w, GTL_TileAt(w, 0, (uint16_t)x, (uint16_t)y));
+            CHECK(t && t->terrain == 1);
+        }
+    /* 2) el CENTRO (6,6) tiene los 8 vecinos del terreno → pattern 0xFF    */
+    CHECK(GTL_TileAt(w, 0, 6, 6) == centro);
+    /* 3) el autotile es determinista: repetir da el mismo mapa             */
+    uint16_t antes[3][3];
+    for (int y = 0; y < 3; y++)
+        for (int x = 0; x < 3; x++)
+            antes[y][x] = GTL_TileAt(w, 0, (uint16_t)(5 + x), (uint16_t)(5 + y));
+    GTL_Autotile(w, 0, 5, 5, 7, 7, 1);
+    for (int y = 0; y < 3; y++)
+        for (int x = 0; x < 3; x++)
+            CHECK(antes[y][x] == GTL_TileAt(w, 0, (uint16_t)(5 + x), (uint16_t)(5 + y)));
+
+    /* terreno sin tiles: no pinta nada */
+    CHECK(GTL_Autotile(w, 0, 0, 0, 3, 3, 200) == 0);
+    CHECK(GTL_Autotile(w, 0, 0, 0, 3, 3, 0) == 0);
+
+    GTL_Free(w);
+}
+
+static void test_regiones_sucias(void)
+{
+    GTLWorld* w = mundo_peq(); /* 40x40 → 2x2 regiones de 32                */
+    uint16_t t1 = GTL_AddTile(w, 0, 0);
+    CHECK(t1 == 1);
+
+    /* mapa nuevo: 4 regiones sucias (2 capas x... no: dirty se marca solo
+     * al escribir. Nada escrito aún → 0                                    */
+    GTLStats st;
+    GTL_GetStats(w, &st);
+    CHECK(st.dirtyRegions == 0);
+
+    GTL_SetTile(w, 0, 0, 0, t1, 0);       /* región (0,0) capa 0            */
+    GTL_SetTile(w, 0, 33, 5, t1, 0);      /* región (1,0) capa 0            */
+    GTL_SetTile(w, 1, 10, 33, t1, 0);     /* región (0,1) capa 1            */
+    GTL_GetStats(w, &st);
+    CHECK(st.dirtyRegions == 3);
+
+    GTLRegion regs[16];
+    int n = GTL_DirtyRegions(w, regs, 16);
+    CHECK(n == 3);
+    /* orden determinista: capa 0 primero                                   */
+    CHECK(regs[0].layer == 0 && regs[0].rx == 0 && regs[0].ry == 0);
+    CHECK(regs[1].layer == 0 && regs[1].rx == 1 && regs[1].ry == 0);
+    CHECK(regs[2].layer == 1 && regs[2].rx == 0 && regs[2].ry == 1);
+
+    GTL_ClearDirty(w);
+    CHECK(GTL_DirtyRegions(w, regs, 16) == 0);
+    GTL_SetTile(w, 0, 34, 34, t1, 0); /* región (1,1)                        */
+    CHECK(GTL_DirtyRegions(w, regs, 16) == 1);
+    CHECK(regs[0].rx == 1 && regs[0].ry == 1);
+
+    GTL_Free(w);
+}
+
+static void test_determinismo(void)
+{
+    GTLWorld* a = mundo_peq();
+    GTLWorld* b = mundo_peq();
+    GTLStats fa, fb;
+
+    GTLWorld* mundos[2] = { a, b };
+    for (int i = 0; i < 2; i++) {
+        GTLWorld* w = mundos[i];
+        uint16_t suelo = GTL_AddTile(w, 0, 0);
+        uint16_t agua0 = GTL_AddTile(w, 0, 1);
+        uint16_t agua1 = GTL_AddTile(w, 1, 1);
+        uint16_t fr[2] = { agua0, agua1 };
+        GTL_SetAnim(w, agua0, 5.0f, fr, 2);
+        GTL_SetTerrain(w, suelo, 1, 0xFF);
+        GTL_Fill(w, 0, 0, 0, 39, 39, agua0, 0);
+        GTL_Autotile(w, 0, 10, 10, 20, 20, 1);
+        GTL_Fill(w, 1, 0, 30, 39, 39, suelo, GTL_FLIP_V);
+        GTL_GetStats(w, &fa);
+        mundos[i] = w;
+        if (i == 0)
+            fb = fa;
+    }
+    /* misma foto (celdas, regiones sucias...)                              */
+    GTL_GetStats(a, &fa);
+    GTL_GetStats(b, &fb);
+    CHECK(memcmp(&fa, &fb, sizeof(GTLStats)) == 0);
+
+    /* y el cull con el mismo tiempo da los mismos quads                    */
+    GTLRect view = { 0.0f, 0.0f, 256.0f, 256.0f };
+    GTLQuad qa[128], qb[128];
+    int na = GTL_Cull(a, 0, &view, 1.37, qa, 128);
+    int nb = GTL_Cull(b, 0, &view, 1.37, qb, 128);
+    CHECK(na == nb && na > 0);
+    CHECK(memcmp(qa, qb, sizeof(GTLQuad) * (size_t)na) == 0);
+
+    GTL_Free(a);
+    GTL_Free(b);
+}
+
+static void test_stats_defensiva(void)
+{
+    CHECK(GTL_New(NULL) == NULL);
+    GTL_Free(NULL);
+
+    GTLWorld* w = mundo_peq();
+    GTL_GetStats(w, NULL); /* no revienta                                    */
+    GTLStats st;
+    GTL_GetStats(NULL, &st);
+    CHECK(st.layers == 0);
+    CHECK(GTL_SolidAt(NULL, 0, 0, 0) == false);
+    GTL_SetTile(NULL, 0, 0, 0, 1, 0); /* no-op                                */
+
+    /* stats completos                                                      */
+    uint16_t suelo = GTL_AddTile(w, 0, 0);
+    GTL_SetSolid(w, suelo, true, false);
+    GTL_Fill(w, 0, 0, 0, 39, 39, suelo, 0);
+    GTL_GetStats(w, &st);
+    CHECK(st.layers == 2 && st.tiles == 1 && st.solidTiles == 1);
+    CHECK(st.cells == 40 * 40); /* capa 0 llena; capa 1 vacía                */
+    CHECK(st.dirtyRegions == 4); /* 2x2 regiones, todas tocadas               */
+
+    GTL_Free(w);
+}
+
+int main(void)
+{
+    test_tileset_y_mapa();
+    test_animacion_y_cull();
+    test_colisiones();
+    test_autotile();
+    test_regiones_sucias();
+    test_determinismo();
+    test_stats_defensiva();
+
+    printf("gtiles oráculo: %d checks, %d fallos\n", checks, fails);
+    return (fails == 0) ? 0 : 1;
+}
