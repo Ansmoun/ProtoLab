@@ -1376,3 +1376,17 @@ f64 concentra 771 px de diferencia en la fila de blancos
 (x=720-960, y=160) — los bloques grises hundidos — frente al ruido
 run-to-run diseminado (483 px, propio del arma que respira con
 GetTime, B-F76).
+
+## 2026-12-16 — B-F109 v0.1.0 (cierre de fase 1: verificación integral)
+
+**Qué:** barrido de regresión de las unidades nuevas sobre el binario
+final: smoke en vivo sin FPS_SHOT (25 s, sin crash) y capturas f40 /
+f126 / f300 comparadas con las verificaciones originales.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
+ASan/UBSan limpio. Resultados: trazadora f40 = 13.734 px (original
+13.737-13.746), onda f126 = 112 (original 112), trazadora de bot
+f300 = 638 (original 638): sin deriva. Nota: una pasada del smoke
+salió rc=0 inmediato (evento de cierre espurio de Xvfb); repetida
+inmediatamente, corrió los 25 s normal (rc=124 por timeout). No
+reproducible, sin cambios de código.
