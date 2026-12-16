@@ -1,5 +1,19 @@
 # ESTADO — prototipos/fps (carril BETA)
 
+## 2026-12-16 — B-F120 v0.1.0 (destello al botar el casquillo)
+
+**Qué:** en el primer bote del casquillo (rama de rebote B-F67/B-F68,
+solo casquillos: los efectos chispa siguen en silencio), nacen 2 micro
+chispas naranjas (efecto B-F103, ttl 0.35 s) con vel determinista
+(±0.4, 1.2, ±0.3). Vincula el clink de audio con feedback visual.
+
+**Oráculo:** 84 checks VERDE + golden intacto + 0 warnings + ASan/UBSan
+limpio. Verificación por DBG temporal (retirado antes del commit): 2
+botes x 2 chispas = 4 spawns en 90 frames (el casquillo del disparo
+f31 bota en f80). A/B por píxeles descartado: los spawns reordenan el
+ring buffer (lección 5). Sin recursión: los destellos son chispa y la
+rama de bote la excluye.
+
 ## 2026-12-16 — B-F119 v0.1.0 (soplo de humo en la boca por disparo)
 
 **Qué:** cada disparo de arma de fuego (ev.golpe, no melee) suelta una

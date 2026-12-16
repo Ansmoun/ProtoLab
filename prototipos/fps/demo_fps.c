@@ -1144,6 +1144,21 @@ static void fps_update(GMotor *m, double dt, void *ud) {
                         SetSoundPitch(g_snd_clink,
                                       0.9f + 0.02f * (i * 37 % 10));
                         snd_play(g_snd_clink);
+                        /* B-F120: destello al botar (2 micro chispas) */
+                        for (int k = 0; k < 2; k++) {
+                            int idx = j->n_efectos < MAX_EFECTOS
+                                          ? j->n_efectos
+                                          : (j->n_efectos % MAX_EFECTOS);
+                            Efecto e = { j->efectos[i].pos, 0.35f, false,
+                                         (Vector3){ (k == 0 ? 0.4f : -0.4f),
+                                                    1.2f,
+                                                    (k == 0 ? 0.3f : -0.3f) },
+                                         false, false, false, false, false,
+                                         (Vector3){ 0, 0, 0 }, true, false,
+                                         false, 0 };
+                            j->efectos[idx] = e;
+                            j->n_efectos++;
+                        }
                     }
                 }
             }
