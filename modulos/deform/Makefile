@@ -60,6 +60,13 @@ build/demo: src/rldf_core.c src/rldf.h demo/demo.c $(RLT_OBJ) $(RLC_OBJ)
 	$(CC) $(CFLAGS) demo/demo.c src/rldf_core.c $(RLT_OBJ) $(RLC_OBJ) $(RLLIB) \
 	  -Isrc -I$(RLT_INC) -I../camera/src -I$(RLDIR) $(RAYLIB_LIBS) -o $@
 
+# sonda R9 del manifiesto: sprite wobble determinista (WAVE, fase por frame)
+r9: build build/r9_sonda
+	@./build/r9_sonda
+
+build/r9_sonda: src/rldf_core.c src/rldf.h demo/r9_sonda.c | build
+	$(CC) $(CFLAGS) demo/r9_sonda.c src/rldf_core.c -Isrc -lm -o $@
+
 clean:
 	rm -rf build
 

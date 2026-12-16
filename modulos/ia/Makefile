@@ -62,5 +62,13 @@ build/demo: src/rlia_core.c src/rlia.h src/rlia_raylib.h demo/demo.c $(RLT_OBJ)
 	$(CC) $(CFLAGS) demo/demo.c src/rlia_core.c $(RLT_OBJ) $(RLLIB) \
 	  -Isrc -I$(RLT_INC) -I$(RLDIR) $(RAYLIB_LIBS) -o $@
 
+# sonda F3 del manifiesto: NPC (RLIA FSM SEEK) persigue por waypoints A* (GNAV)
+f3: build build/f3_sonda
+	@./build/f3_sonda
+
+build/f3_sonda: src/rlia_core.c src/rlia.h ../gnav/src/gnav_core.c ../gnav/src/gnav.h demo/f3_sonda.c | build
+	$(CC) $(CFLAGS) demo/f3_sonda.c src/rlia_core.c ../gnav/src/gnav_core.c \
+	  -Isrc -I../gnav/src -lm -o $@
+
 clean:
 	rm -rf build
