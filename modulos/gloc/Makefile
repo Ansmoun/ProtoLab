@@ -36,16 +36,20 @@ demo: $(BUILD)/demo_gloc $(BUILD)/demo_gloc_gmotor
 RAYLIB_HOME ?= /workspace/raylib-src-6
 X11ROOT ?= /workspace/x11root
 DISPLAY ?= :99
+# libs X11/GL: fallback si X11ROOT no existe (-lGLdispatch solo alli)
+ifeq ($(wildcard $(X11ROOT)/usr/lib/x86_64-linux-gnu/libGLdispatch.so),)
+RL_LDFLAGS ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL
+else
 RL_LDFLAGS ?= -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
               -lxcb -lXau -lXdmcp
+endif
 
 $(BUILD)/demo_visual: demo/demo_visual.c src/gloc_core.c src/gloc.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(RAYLIB_HOME)/src $< src/gloc_core.c -o $@ \
-	  -L$(RAYLIB_HOME)/src -lraylib -L$(X11ROOT)/usr/lib/x86_64-linux-gnu \
-	  $(RL_LDFLAGS) -lm -ldl -lpthread
+	  -L$(RAYLIB_HOME)/src -lraylib $(RL_LDFLAGS) -lm -ldl -lpthread
 
 glshot: $(BUILD)/demo_visual
-	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) \
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
 	  $(BUILD)/demo_visual --shot demo/captura_final.png --frames 240
 	python3 tests/pixel_oracle.py demo/captura_final.png
 

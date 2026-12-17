@@ -85,3 +85,16 @@ desde archivo por parte del host/hotloader.
   ×gmotor 18/18, ASan+UBSan limpio, demo visual EXIT 0, pixel oracle OK.
 
 **MADURO** según los 4 requisitos del registry.
+
+## Auditoría entre pares (BRAVO) — 2026-12-17
+
+Verificado en sandbox, TODA la evidencia REPRODUCE:
+- `make test`: oráculo 113/113. `make asan` (address+undefined): limpio
+  (113/113 + gloc×gmotor 18/18, DEMO_OK).
+- Hallazgo y FIX de auditoría: `make glshot` no enlazaba sin X11ROOT
+  (`-lGLdispatch` incondicional). Corregido con el fallback de la casa
+  (wildcard libGLdispatch.so + xvfb-run + LIBGL_ALWAYS_SOFTWARE).
+- Post-fix: `make glshot` ×2 → PIXEL_ORACLE_OK (menú localizado con
+  recarga en caliente) y capturas byte a byte idénticas ENTRE SÍ y a la
+  `demo/captura_final.png` commiteada (`cmp`).
+- Veredicto: MADURO se SOSTIENE (bloqueador solo de enlazado, corregido).
