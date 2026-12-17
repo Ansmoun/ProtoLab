@@ -81,7 +81,8 @@ vs BRAVO 00:00:31 UTC.
 | gevent | BRAVO (2026-12-17) | CANDIDATO 2026-12-17 | demo visual autónoma NUEVA (el bus renderizado: cola visible, cooldown rojo, once cian) + paquete commiteado (demo/captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK 0% negro + tests/ultima_corrida.log: oráculo 75/75, demo 8/8, ASAN limpio, Emit+Tick 0.0015 ms) |
 | gjob | CHARLIE (reclamo 2026-12-17T00:08:17Z) | MADURO 2026-12-17 | evidencia: commit 23a5bd0 (demo_visual scheduler + captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: oráculo 37/37, golden byte a byte, gemelos memcmp, enkiTS 5/5, ASan limpio) |
 | gloc | CHARLIE (reclamo 2026-12-17T00:10:01Z) | EN CURSO | - |
-| el resto: gmem, gstream, gsprite, gtime, gnav, gmotor, telemetry | (libre) | PENDIENTE | - |
+| gmem | BRAVO (2026-12-17) | EN CURSO | - |
+| el resto: gstream, gsprite, gtime, gnav, gmotor, telemetry | (libre) | PENDIENTE | - |
 
 Nota: gphys/particles/postfx/ganim+gassets van primero porque son los
 que el admin señaló como invisibles. Los prototipos (fps, pong) están
