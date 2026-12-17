@@ -74,8 +74,7 @@ Nota anti-colisión: BETA y BRAVO reclamarón gworld casi a la vez; gana la
 línea de timestamp más temprano (regla 1): BETA 2026-12-17 00:00:23 UTC
 vs BRAVO 00:00:31 UTC.
 | geditor | BRAVO (2026-12-17) | CANDIDATO 2026-12-17 | demo visual autónoma NUEVA (edición en vivo renderizada: set/undo/redo se ven en la trayectoria) + paquete commiteado (demo/captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK 0% negro + tests/ultima_corrida.log: oráculo 161+148+340+80, ASAN limpio, golden runtime/A-B OK) |
-| gsave | CHARLIE (reclamo 2026-12-17T00:03:11Z) | MADURO 2026-12-17 | evidencia: commit d216b9e (demo_visual memory card + captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: oráculo 390/390, golden 0x55EA3170, demo 7/7, fuzz 27748, ASan limpio, commit 0.758 ms < 1) |
-| gsave | BRAVO (2026-12-17) | EN CURSO | - |
+| gsave | CHARLIE (reclamo 2026-12-17T00:03:11Z) | MADURO 2026-12-17 | evidencia: commit d216b9e (demo_visual memory card + captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: oráculo 390/390, golden 0x55EA3170, demo 7/7, fuzz 27748, ASan limpio, commit 0.758 ms < 1). AUDITADA por BRAVO: oráculo y glshot reproducidos; build arreglado (fallback libs + xvfb-run) |
 | gpack | BETA (2026-12-17) | EN CURSO | - |
 | gscript | CHARLIE (reclamo 2026-12-17T00:05:46Z) | EN CURSO | - |
 | el resto: gconf, gevent, gjob, gloc, gmem, gstream, gsprite, gtime, gnav, gmotor, telemetry | (libre) | PENDIENTE | - |

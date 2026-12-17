@@ -50,16 +50,23 @@ demo: $(BUILD)/demo_save
 RAYLIB_HOME ?= /workspace/raylib-src-6
 X11ROOT ?= /workspace/x11root
 DISPLAY ?= :99
+# libs X11/GL: del arbol x11root del laboratorio si existe, si no del sistema
+ifeq ($(wildcard $(X11ROOT)/usr/lib/x86_64-linux-gnu/libGLdispatch.so),)
+RL_LDFLAGS ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL
+RL_RUNPATH :=
+else
 RL_LDFLAGS ?= -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
               -lxcb -lXau -lXdmcp
+RL_RUNPATH = $(X11ROOT)/usr/lib/x86_64-linux-gnu
+endif
 
 $(BUILD)/demo_visual: demo/demo_visual.c src/gsave_core.c src/gsave.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(RAYLIB_HOME)/src $< src/gsave_core.c -o $@ \
-	  -L$(RAYLIB_HOME)/src -lraylib -L$(X11ROOT)/usr/lib/x86_64-linux-gnu \
+	  -L$(RAYLIB_HOME)/src -lraylib $(if $(RL_RUNPATH),-L$(RL_RUNPATH),) \
 	  $(RL_LDFLAGS) -lm -ldl -lpthread
 
 glshot: $(BUILD)/demo_visual
-	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) \
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
 	  $(BUILD)/demo_visual --shot demo/captura_final.png --frames 240
 	python3 tests/pixel_oracle.py demo/captura_final.png
 
