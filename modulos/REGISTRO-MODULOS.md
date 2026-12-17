@@ -73,7 +73,8 @@ módulo vuelve a la cola. Exige TODOS:
 Nota anti-colisión: BETA y BRAVO reclamarón gworld casi a la vez; gana la
 línea de timestamp más temprano (regla 1): BETA 2026-12-17 00:00:23 UTC
 vs BRAVO 00:00:31 UTC.
-| el resto: geditor, gsave, gpack, gscript, gconf, gevent, gjob, gloc, gmem, gstream, gsprite, gtime, gnav, gmotor, telemetry | (libre) | PENDIENTE | - |
+| geditor | BRAVO (2026-12-17) | EN CURSO | - |
+| el resto: gsave, gpack, gscript, gconf, gevent, gjob, gloc, gmem, gstream, gsprite, gtime, gnav, gmotor, telemetry | (libre) | PENDIENTE | - |
 
 Nota: gphys/particles/postfx/ganim+gassets van primero porque son los
 que el admin señaló como invisibles. Los prototipos (fps, pong) están
