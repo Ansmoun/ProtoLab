@@ -1,0 +1,30 @@
+# ultima_corrida.log — gscript (CHARLIE, 2026-12-17 UTC)
+
+## Oráculo headless (make test)
+gscript oracle: 36 pass, 0 fail
+
+## Demo hotfix en vivo (make demo)
+fase 2 (tras hotfix en vivo): aciertos=15/15
+A/B sin hotfix: aciertos=0 (distinto=1)
+determinismo x2: IDENTICO (memcmp)
+HOTFIX_SIN_RECOMPILAR: OK
+
+## Binding gworld×gscript (make testworld + demoworld)
+gscript_world oracle: 11 pass, 0 fail
+GSCRIPT_WORLD: OK (determinismo ×2 IDENTICO, A/B DISTINTO)
+
+## Demo LuaJIT base (make run)
+7/7 PASS, 0 fallos (estado usable tras error incluido)
+
+## ASan+UBSan (make asan)
+gscript oracle: 36 pass, 0 fail
+HOTFIX_SIN_RECOMPILAR: OK
+Sin fugas ni errores de sanitizador.
+
+## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
+captura: demo/captura_final.png
+gscript visual: do_ok=1 seguro=1 errores_capturados=1
+(8 entidades movidas por pos(i,t) del script Lua en el sandbox real;
+chunk roto en el tick 150: error capturado con traceback, estado
+recuperable, el script sigue moviendo las entidades)
+PIXEL_ORACLE_OK: entidades dirigidas por script Lua visibles

@@ -73,3 +73,34 @@ del sandbox.
 - `make demoworld` — 5 enemigos piensan EN SCRIPT cada tick (caminan
   hacia el jugador y se autodestruyen al llegar): capturas 5/5,
   mundo sin script 0 (A/B), traza ×2 IDÉNTICA.
+
+## Demo visual (madurez autónoma)
+
+8 entidades en pantalla cuyo movimiento lo calcula UN SCRIPT Lua en el
+sandbox real (`pos(i, t)` llamada con pcall + traceback cada frame): el
+host no mueve nada, solo dibuja lo que el script devuelve. En el tick 150
+se ejecuta un chunk roto a propósito: el error se captura con mensaje y el
+estado queda RECUPERABLE (banner rojo → el script sigue moviendo las
+entidades). El HUD muestra `seguro()` (io/os/math.random ausentes) y los
+`print` de Lua redirigidos al host.
+
+```sh
+make glshot   # corre 240 ticks, deja demo/captura_final.png y pasa
+              # tests/pixel_oracle.py (oráculo de píxeles, stdlib)
+```
+
+## Presupuesto de rendimiento
+
+JIT medido: 10M iteraciones en 0.036 s (benchmark del oráculo, margen
+sobrado dentro del presupuesto del frame). Coste por llamada del demo:
+8 llamadas pos(i,t) por frame vía GSCR_Call con pcall. Bajo ASan/UBSan
+(-O1 instrumentado) los presupuestos se certifican a -O2 nativo
+(precedente gconf/gphys).
+
+## Madurez autónoma
+
+Paquete de evidencia: `demo/captura_final.png` (corrida real raylib 6 con
+`make glshot`), `tests/pixel_oracle.py` (falla si pantalla negra o faltan
+las entidades del script / banner / HUD), `tests/ultima_corrida.log`
+(oráculo 36/36 + hotfix 15/15 + binding gworld 11/11 + demo LuaJIT 7/7 +
+ASan limpio, con fecha).

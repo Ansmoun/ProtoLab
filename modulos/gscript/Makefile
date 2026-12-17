@@ -38,6 +38,23 @@ testworld: build/test_gscript_world
 demoworld: build/demo_gscript_world
 	build/demo_gscript_world
 
+# captura commiteada + oráculo de píxeles (protocolo de madurez autónoma)
+RAYLIB_HOME ?= /workspace/raylib-src-6
+X11ROOT ?= /workspace/x11root
+DISPLAY ?= :99
+RL_LDFLAGS ?= -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
+              -lxcb -lXau -lXdmcp
+
+build/demo_visual: demo/demo_visual.c src/gscript_core.c src/gscript.h build/libluajit.a | build
+	$(CC) $(CFLAGS) $(INC) -I$(RAYLIB_HOME)/src $< src/gscript_core.c \
+	  build/libluajit.a -L$(RAYLIB_HOME)/src -lraylib \
+	  -L$(X11ROOT)/usr/lib/x86_64-linux-gnu $(RL_LDFLAGS) -lm -ldl -lpthread -o $@
+
+glshot: build/demo_visual
+	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) \
+	  build/demo_visual --shot demo/captura_final.png --frames 240
+	python3 tests/pixel_oracle.py demo/captura_final.png
+
 test: build/test_gscript
 	build/test_gscript
 
@@ -58,4 +75,4 @@ asan: build/libluajit.a | build
 clean:
 	rm -rf build
 
-.PHONY: all test demo run asan testworld demoworld clean
+.PHONY: all test demo run asan testworld demoworld glshot clean

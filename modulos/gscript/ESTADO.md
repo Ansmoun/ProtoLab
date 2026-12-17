@@ -59,3 +59,22 @@ tiene; el binding no lo duplica).
 - Save/load del estado de scripts vía gsave (serialización controlada).
 - Time-slice por frame (presupuesto de instrucciones) si el COORD lo
   pide (JIT medido: 10M iteraciones en 0.036 s, margen sobrado).
+
+## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 UTC) — protocolo de madurez autónoma
+
+**Paquete de evidencia (commiteado con esta declaración):**
+- `demo/demo_visual.c` — demo visual nueva contra raylib real: 8 entidades
+  movidas por UN script Lua del sandbox (pos(i,t) con pcall + traceback
+  cada frame); chunk roto en el tick 150 → error capturado, estado
+  RECUPERABLE; HUD con seguro() (sandbox: io/os/math.random ausentes) y
+  prints de Lua redirigidos al host.
+- `demo/captura_final.png` — captura real (240 frames, raylib 6.0 +
+  Xvfb/llvmpipe, EXIT 0; do_ok=1 seguro=1 errores_capturados=1). Comando
+  exacto en README (target `make glshot`).
+- `tests/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; entidades 627 px,
+  banner 2178 px, verdes 649 px, sandbox azul 160 px).
+- `tests/ultima_corrida.log` — corrida completa: oráculo 36/36, hotfix
+  en vivo 15/15 (A/B sin hotfix 0), binding gworld 11/11, demo LuaJIT
+  7/7, ASan+UBSan limpio, demo visual EXIT 0, pixel oracle OK.
+
+**MADURO** según los 4 requisitos del registry.
