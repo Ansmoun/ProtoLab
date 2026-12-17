@@ -11,7 +11,10 @@ src/gpack.h           API pública (builder, lector, búsqueda binaria, errores)
 src/gpack_core.c      núcleo: formato GPK1, builder ordenado, lector zero-copy
 tools/pack_tool.c     empaquetador de directorios (POSIX, recursivo)
 demo/demo_gpack.c     demo de 6 fases: export -> disco -> releer -> parche
+demo/demo_visual.c    demo visual: galería .gpk en memoria + --shot
 tests/test_gpack.c    ORÁCULO: 50 checks (bytes idénticos entre builds, etc.)
+tests/pixel_oracle.py oráculo de píxeles de la demo visual (solo stdlib)
+tests/ultima_corrida.log  evidencia de la última corrida completa
 docs/MOTOR.md         fusión Godot/Defold/LÖVE + hallazgos
 ESTADO.md             log por versión
 ```
@@ -41,4 +44,30 @@ make test      # oráculo: 83 + 62 checks (incluye test de carga gexport)
 make demo      # 6 fases; sale 0 solo si TODO pasó
 make asan      # oráculo bajo ASAN+UBSAN (ambos tests)
 make export-demo  # end-to-end gexport: fixture -> paquete jugable
+make glshot    # demo visual + captura + oráculo de píxeles (ver abajo)
 ```
+
+## Demo visual (protocolo de madurez)
+
+`demo/demo_visual.c` monta UN `.gpk` GPK2 construido en memoria (8
+entradas: 6 texturas RGBA 96×96 procedurales + 2 etiquetas de texto),
+lo verifica (`GPK_Verify`) y pinta la galería leyendo cada asset POR
+ID del paquete (`GPK_Find` + `GPK_Data`, zero-copy): un mosaico 12×12
+de `DrawRectangle` por textura (rlsw no rasteriza quads con textura
+RGBA). HUD con GPK_Count, bytes presupuestados y resultado de verify.
+
+```sh
+make glshot  # o, a mano:
+cc -O2 -std=c99 -D_GNU_SOURCE -Isrc -I$(RAYLIB_HOME)/src \
+    demo/demo_visual.c src/gpack_core.c -o build/demo_visual \
+    -L$(RAYLIB_HOME)/src -lraylib $(RLIBS)
+build/demo_visual --shot demo/captura_final.png --frames 240
+python3 tests/pixel_oracle.py demo/captura_final.png
+```
+
+El oráculo (`tests/pixel_oracle.py`, solo stdlib) decodifica el PNG y
+exige: no-pantalla-negra, fondo dominante (acepta el quirk BGR del
+rasterizador software), las 6 zonas de mosaico visibles (≥15 colores
+por zona, inmune al swap) y el HUD de stats. Evidencia de la última
+corrida: `tests/ultima_corrida.log`.
+

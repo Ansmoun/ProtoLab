@@ -1,0 +1,18 @@
+# gpack — última corrida de evidencia (BETA, 2026-12-17)
+
+- make test: oráculo 83/83 checks · test_export (S5 gexport end-to-end) 62/62 — TODO VERDE
+- make asan: ASan+UBSan sobre test_gpack + test_export, 0 errores, EXIT 0
+- make s1: sonda S1 (pak + lectura por id + corrupción detectable) OK, 0 fallos
+- make demo: DEMO_OK (headless, 6/6)
+- make glshot: demo visual autónoma demo_visual.c — UN .gpk GPK2 montado en
+  memoria (8 entradas: 6 texturas RGBA 96x96 procedurales + 2 etiquetas),
+  GPK_Verify integro, galería pintada por GPK_Find+GPK_Data como mosaicos
+  12x12 de DrawRectangle (rlsw no pinta quads con textura RGBA); HUD con
+  GPK_Count/bytes/verify; 240 frames headless (xvfb + RLSW software, GL 1.6),
+  EXIT 0 (49.5 fps medios); captura demo/captura_final.png (960x540)
+- tests/pixel_oracle.py demo/captura_final.png: PIXEL_ORACLE_OK — fondo
+  dominante (quirk BGR de RLSW aceptado) + 6 zonas de mosaico >=15 colores
+  c/u (116 colores totales) + HUD de stats. Captura negra sintética: 7 fallos
+  (anti-pantalla-negra validado). Comando exacto en README.
+
+Nota: los fps son del rasterizador software (RLSW), no de GPU.

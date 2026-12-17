@@ -109,3 +109,25 @@ inexistente = -1), y un paquete corrupto es DETECTABLE: 1 byte volteado
 en el blob → GPK_Verify señala la entrada corrupta (1) mientras la
 entrada sana sigue leyéndose byte a byte. Determinista ×2 (diff vacío),
 ASan+UBSan limpio, oráculo 83/83 + 62/62 intacto.
+
+- v0.4.0 — BETA (j5): MADURO — paquete de evidencia visual completo.
+  - `demo/demo_visual.c` (make visual → build/demo_visual): UN .gpk GPK2
+    construido en memoria (fmemopen; 8 entradas: 6 texturas RGBA 96×96
+    procedurales + 2 etiquetas), GPK_Mount + GPK_Verify integro, galería
+    pintada POR ID del paquete (GPK_Find + GPK_Data zero-copy) como
+    mosaicos 12×12 de DrawRectangle (rlsw no rasteriza quads con textura
+    RGBA), HUD con GPK_Count/bytes presupuestados/verify; --shot para
+    captura headless y --frames para bucle acotado.
+  - Makefile: target `glshot` (RAYLIB_HOME + libs X11 según X11ROOT,
+    mismo patrón que gworld/texturas) — compila, corre 240 frames y pasa
+    el oráculo de píxeles.
+  - `tests/pixel_oracle.py` (solo stdlib: zlib+struct): decodifica el PNG
+    y exige no-pantalla-negra, fondo dominante (ambas orientaciones del
+    quirk BGR de RLSW), las 6 zonas de mosaico ≥15 colores c/u (116
+    colores totales en la captura) y HUD de stats. Captura negra
+    sintética: 7 fallos (anti-negra validado).
+  - Corrida: 240 frames headless (xvfb + RLSW GL 1.6 software), EXIT 0,
+    49.5 fps medios, verify=0, 229648 bytes presupuestados; captura
+    `demo/captura_final.png` (960×540); log `tests/ultima_corrida.log`.
+  - Núcleo intacto: oráculo 83/83 + test_export 62/62, ASan+UBSan limpio,
+    sonda S1 OK, demo headless 6/6.
