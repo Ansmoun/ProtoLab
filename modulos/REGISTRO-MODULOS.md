@@ -68,7 +68,11 @@ módulo vuelve a la cola. Exige TODOS:
 | ganchos | CHARLIE | MADURO 2026-12-17 | evidencia: commit 6885cb1 (demo_visual + captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: oráculo 353/353, demo 7/7, ×gphys 26/26, ASan limpio, rlcheck OK) |
 | gtiles | BRAVO (2026-12-17) | CANDIDATO 2026-12-17 | demo visual autónoma NUEVA (el mapa headless renderizado) + paquete commiteado (demo/captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK 0% negro + tests/ultima_corrida.log: oráculo 128+47, golden GTLD1 byte a byte, demo 10/10, ASAN limpio, cull 0.011 ms) |
 | gnet | CHARLIE (2026-12-17) | EN CURSO | - |
-| gworld | BRAVO (2026-12-17) | EN CURSO | - |
+| gworld | BETA (2026-12-16) | EN CURSO | - |
+
+Nota anti-colisión: BETA y BRAVO reclamarón gworld casi a la vez; gana la
+línea de timestamp más temprano (regla 1): BETA 2026-12-17 00:00:23 UTC
+vs BRAVO 00:00:31 UTC.
 | el resto: geditor, gsave, gpack, gscript, gconf, gevent, gjob, gloc, gmem, gstream, gsprite, gtime, gnav, gmotor, telemetry | (libre) | PENDIENTE | - |
 
 Nota: gphys/particles/postfx/ganim+gassets van primero porque son los
