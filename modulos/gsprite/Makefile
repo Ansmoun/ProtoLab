@@ -9,7 +9,7 @@ RAYLIB_LIBS ?= -L$(RLDIR) -L/workspace/x11root/usr/lib/x86_64-linux-gnu \
   -lraylib -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
   -lxcb -lXau -lXdmcp -lm -ldl -lpthread
 
-.PHONY: all test ghost asan demo r1 clean
+.PHONY: all test ghost asan demo r1 glshot clean
 
 all: test ghost
 
@@ -39,6 +39,15 @@ asan: build
 # --- demo R1 (raylib): 5000 sprites en lotes, captura determinista ---
 demo: build build/demo
 	@echo "demo construida: ./build/demo (requiere display)"
+
+# captura commiteada + oráculo de píxeles (protocolo de madurez autónoma)
+X11ROOT ?= /workspace/x11root
+DISPLAY ?= :99
+
+glshot: build/demo
+	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) \
+	  ./build/demo --shot demo/captura_final.png --frames 120
+	python3 tests/pixel_oracle.py demo/captura_final.png
 
 build/demo: src/gsb_core.c src/gsb.h src/gsb_raylib.h demo/demo.c | build
 	$(CC) $(CFLAGS) demo/demo.c src/gsb_core.c $(RAYLIB_LIBS) \

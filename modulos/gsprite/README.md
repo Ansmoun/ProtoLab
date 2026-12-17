@@ -39,3 +39,23 @@ Begin + Add* + End con 5000 sprites <= **0.1 ms** por frame. Medido:
 cuantizados a rejilla de 8 px), HUD con nº de lotes. Teclas: `+`/`-`
 densidad, ESPACIO pausa. `--shot ruta --frames N` para captura
 determinista.
+
+## Presupuesto de rendimiento
+
+Begin + Add×5000 + End = **0.055 ms** (bench del oráculo; contrato <= 0.1
+ms). Sin malloc en el camino caliente; counting sort O(n). Bajo ASan/UBSan
+(-O1 instrumentado) los presupuestos se certifican a -O2 nativo
+(precedente gconf/gphys).
+
+## Demo visual (madurez autónoma)
+
+```sh
+make glshot   # 120 frames deterministas (paso fijo 60 Hz), deja
+              # demo/captura_final.png y pasa tests/pixel_oracle.py
+```
+
+Capturas consecutivas idénticas byte a byte (cmp ×2). El oráculo de
+píxeles falla si hay pantalla negra o no se ven los 5000 sprites de las
+3 texturas procedurales ni el HUD de lotes. Fix de evidencia: la captura
+se toma FUERA del bucle (dentro, antes del swap, este raylib devolvía
+solo el fondo).

@@ -1,0 +1,25 @@
+# ultima_corrida.log — gsprite (CHARLIE, 2026-12-17 UTC)
+
+## Oráculo headless (make test)
+18234/18234 checks en verde
+(orden estable, lotes = runs contiguos, recortes, vacío/lleno, idempotencia
+de End, ghost, coste 5000 sprites = 0.055 ms <= 0.1 ms)
+
+## Ghost (make ghost)
+ghost OK: módulo compila fuera con -DGSB_DISABLED
+
+## ASan+UBSan (make asan)
+18234/18234 checks en verde
+Sin fugas ni errores de sanitizador.
+
+## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
+captura: demo/captura_final.png
+DETERMINISTA ×2: capturas consecutivas idénticas byte a byte (cmp)
+PIXEL_ORACLE_OK: 5000 sprites en 3 texturas + HUD de lotes visible
+(tex0 4454 px, tex1 4356 px, tex2 4184 px, HUD 187 px)
+
+## Fix cazado por el oráculo
+TakeScreenshot estaba DENTRO del bucle (antes del swap): la captura salía
+solo con el fondo en este raylib (RLSW/llvmpipe). Movido fuera del bucle
+(patrón de las demás demos del motor); verificado con el oráculo de píxeles
+y con la captura ×2.

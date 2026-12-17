@@ -24,3 +24,19 @@
    posición (precisión float de su transform): la demo cuantiza el
    movimiento a rejilla de 8 px para captura verificable. En GPU real
    no ocurre.
+
+## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 UTC) — protocolo de madurez autónoma
+
+**Paquete de evidencia (commiteado con esta declaración):**
+- `demo/captura_final.png` — captura real (120 frames deterministas,
+  raylib 6.0 + Xvfb/llvmpipe, EXIT 0; captura ×2 idéntica byte a byte).
+  Comando exacto en README (target `make glshot`).
+- `tests/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; tex0 4454 px,
+  tex1 4356 px, tex2 4184 px, HUD 187 px).
+- `tests/ultima_corrida.log` — corrida completa: oráculo 18234/18234,
+  ghost OK, ASan limpio, coste 0.055 ms en contrato, demo visual EXIT 0.
+- Fix: `demo/demo.c` tomaba la captura DENTRO del bucle (antes del swap):
+  en este raylib salía solo el fondo. Movida fuera del bucle (patrón del
+  motor); verificado con el oráculo y con cmp ×2.
+
+**MADURO** según los 4 requisitos del registry.

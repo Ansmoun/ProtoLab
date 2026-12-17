@@ -86,10 +86,11 @@ int main(int argc, char **argv)
                  12, 12, 18, (Color){ 200, 220, 255, 255 });
         DrawText("+/- densidad   ESPACIO pausa", 12, 34, 16,
                  (Color){ 150, 160, 190, 255 });
-        if (shot && frame == frames - 1) TakeScreenshot(shotPath);
         EndDrawing();
         frame++;
     }
+
+    if (shot) TakeScreenshot(shotPath); /* fuera del bucle: buffer ya pintado */
 
     for (int t = 0; t < 3; t++) UnloadTexture(texs[t]);
     CloseWindow();
