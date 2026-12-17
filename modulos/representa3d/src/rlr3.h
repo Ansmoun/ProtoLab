@@ -55,6 +55,15 @@ int      RLR3_TerrainFromHeight(const float *heights, int w, int h,
 /* Igual, desde bytes 0..255 (una imagen grayscale SON estos datos). */
 int      RLR3_TerrainFromBytes(const uint8_t *bytes, int w, int h,
                                const RLR3_TerrainCfg *cfg);
+/* Heightmap PROCEDURAL determinista (value noise fBm, sin malloc, sin
+ * dependencias): llena heights (w*h floats, fila por fila) con ruido
+ * suave de 'octavas' capas. base + amp*[-1..1]. frec = celdas por nodo
+ * de la octava base (2 = muy grande, 8 = colinas). ridg != 0 crea
+ * crestas afiladas (1 - |2n-1|), tipo cordillera. Igual semilla ->
+ * mismo mapa, bit a bit. Devuelve 0 ok, -1 en argumentos malos. */
+int      RLR3_HeightmapProcedural(float *heights, int w, int h,
+                                  float base, float amp, float frec,
+                                  int octavas, int ridg, uint32_t seed);
 
 /* Consulta de la malla generada (buffers vivos). */
 const float *RLR3_MeshVerts(int meshId, int *count);

@@ -36,4 +36,10 @@ int fps_bots_ultimo_disparo(void);
 int  fps_bots_count(void);
 void fps_bots_reset(void);
 
+/* ronda 3 (feedback admin): dificultad por ronda, oído de disparos del
+ * jugador y rearme entre rondas */
+void fps_bots_dificultad(float mult);
+void fps_bots_ruido(const FpsRango *r, float x, float z, float radio);
+void fps_bots_rearmar(const FpsRango *r);
+
 #endif

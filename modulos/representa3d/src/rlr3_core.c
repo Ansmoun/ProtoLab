@@ -167,6 +167,57 @@ int RLR3_TerrainFromBytes(const uint8_t *bytes, int w, int h,
     return RLR3_TerrainFromHeight(hs, w, h, cfg);
 }
 
+/* ---- heightmap procedural (value noise fBm) -------------------------- */
+/* Hash entero -> [0,1) determinista (PCG-style, sin estado). */
+static float rlr3_hash01(uint32_t x, uint32_t y, uint32_t seed) {
+    uint32_t h = x * 374761393u + y * 668265263u + seed * 2147483647u;
+    h = (h ^ (h >> 13)) * 1274126177u;
+    h ^= h >> 16;
+    return (float)(h & 0xFFFFFFu) / (float)0xFFFFFFu;
+}
+
+static float rlr3_suave(float t) { return t * t * (3.0f - 2.0f * t); }
+
+/* Value noise bilinear suavizado en la rejilla de 'celdas' unidades. */
+static float rlr3_vnoise(float px, float pz, float celdas, uint32_t seed) {
+    float fx = px / celdas, fz = pz / celdas;
+    int x0 = (int)fx, z0 = (int)fz;
+    float tx = rlr3_suave(fx - (float)x0);
+    float tz = rlr3_suave(fz - (float)z0);
+    float n00 = rlr3_hash01((uint32_t)x0, (uint32_t)z0, seed);
+    float n10 = rlr3_hash01((uint32_t)x0 + 1u, (uint32_t)z0, seed);
+    float n01 = rlr3_hash01((uint32_t)x0, (uint32_t)z0 + 1u, seed);
+    float n11 = rlr3_hash01((uint32_t)x0 + 1u, (uint32_t)z0 + 1u, seed);
+    float a = n00 + (n10 - n00) * tx;
+    float b = n01 + (n11 - n01) * tx;
+    return a + (b - a) * tz;
+}
+
+int RLR3_HeightmapProcedural(float *heights, int w, int h,
+                             float base, float amp, float frec,
+                             int octavas, int ridg, uint32_t seed) {
+    if (!heights || w <= 0 || h <= 0 || frec < 1.0f) return -1;
+    if (octavas < 1) octavas = 1;
+    if (octavas > 8) octavas = 8;
+    for (int j = 0; j < h; j++) {
+        for (int i = 0; i < w; i++) {
+            float acum = 0.0f, norm = 0.0f, celdas = frec;
+            for (int o = 0; o < octavas; o++) {
+                float peso = 1.0f / (float)(1 << o);
+                float n = rlr3_vnoise((float)i, (float)j, celdas,
+                                      seed + (uint32_t)o * 7919u);
+                if (ridg) n = 1.0f - fabsf(2.0f * n - 1.0f);
+                acum += n * peso;
+                norm += peso;
+                celdas *= 2.0f;
+            }
+            float n = acum / norm;              /* [0,1] */
+            heights[j * w + i] = base + amp * (2.0f * n - 1.0f);
+        }
+    }
+    return 0;
+}
+
 const float *RLR3_MeshVerts(int meshId, int *count) {
     if (meshId < 0 || meshId >= rlr3_meshCount) {
         if (count) *count = 0;

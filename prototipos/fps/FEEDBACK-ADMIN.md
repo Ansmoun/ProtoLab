@@ -127,3 +127,58 @@ Pendiente de esta ronda (documentado, no oculto):
 
 Verificación: `make test` VERDE, `make asan` VERDE (golden espejo byte a
 byte sin cambios), demo compila con -Wall -Wextra 0 warnings.
+
+---
+
+## Ronda 3 (2026-12-17) — mapa decente, rondas/DM, armas, heightmaps, arranque
+
+Quejas del admin: IA sin resistencia, bots cuadrados, sin rondas, armas
+=cubo, escopeta de 1 bala, fogonazo pobre, sin mapa decente (heightmaps
+de representa3d), sin modos ni menú de opciones, sin docs de assets,
+todos los juegos tardan en abrir.
+
+1. **Mapa nuevo (plaza central)** — muro central con doble puerta (12 m),
+   sitios A/B con nidos de cajas y muretes, columnatas laterales (8
+   pilares) y torre con escalones conservada. Las calles de tiro desde
+   el spawn a los blancos de la galería quedan libres (verificado por
+   geometría: hueco x∈[-6,6] en z=0).
+2. **Rondas con progresión** — RONDA N: más bots (3→4) y dificultad
+   +8% por ronda; superar cura (vida 100 / armadura 50); ESPACIO pasa
+   de ronda; banner central RONDA N / SUPERADA / PERDIDA.
+3. **Modo DM A 10** — nuevo modo en el menú: primero a 10 bajas; los
+   bots reaparecen a los 4 s y el jugador a los 3 s (conserva kills);
+   VICTORIA/DERROTA a 10.
+4. **Menú principal** — JUGAR / MODO (alterna RONDA↔DM con flechas o
+   Enter) / OPCIONES / SALIR; opciones: sensibilidad 0.2–3.0, volumen
+   0–100 (SetMasterVolume), FOV 60–110.
+5. **IA de bots r3** — oído táctico: el disparo del jugador (radio 20 m)
+   y la explosión de granada (18 m) alertan a los bots (fps_bots_ruido);
+   reacción 0.30 s al primer avistamiento; strafe perpendicular senoidal
+   en combate a <5 m; persecución y cadencia escalan con dificultad.
+6. **Escopeta de abanico** — 8 trazadoras (espiral áurea, sin RNG) además
+   de la trazadora principal: se ve el cono de perdigones.
+7. **Fogonazo mejorado** — núcleo + dos aletas en cruz alineadas a la
+   vista, escala decae con el TTL (ya no un cubo plano).
+8. **Armas de bots modeladas** — cada soldado lleva rifle (cañón+culata,
+   draw_caja_rot) orientado a su objetivo; ya no manos vacías.
+9. **Heightmap procedural en representa3d** — RLR3_HeightmapProcedural:
+   value noise fBm determinista (hasta 8 octavas, modo ridged), sin
+   malloc ni dependencias; 10 checks nuevos en la suite (73/73 VERDE),
+   incl. determinismo bit a bit e integración TerrainFromHeight.
+10. **Arranque lento (todos los demos)** — el audio (ALSA tarda ~1 s en
+   dar el dispositivo) y el GLB se cargan en el frame 2 vía
+   recursos_diferidos; fps_load/pong quedan instantáneos. Aplicado a
+   FPS, pong2d y pong3d.
+11. **Docs de assets** — assets/README-ASSETS.md: qué hay, qué se puede
+   descargar de Sketchfab, y el mecanismo del token (vive en el cuartel
+   Central-, solo en memoria, jamás impreso).
+
+Pendiente de esta ronda (documentado, no oculto):
+- Worldmodel GLB completo de bots (soldado animado) — carril OMEGA (PR #3).
+- IA por evolución estilo antena NASA — ya existe en el pong
+  (evoluciona_ia); portar al FPS es la siguiente unidad.
+- Colisión del FPS contra terreno de altura (hoy mapa por bloques).
+
+Verificación: `make test` VERDE (golden espejo byte a byte), `make asan`
+VERDE, demo_fps.c -Wall -Wextra 0 warnings; representa3d `make test`
+73/73; pong2d/pong3d sintaxis limpia.

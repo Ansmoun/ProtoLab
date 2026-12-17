@@ -26,6 +26,7 @@
 #include "raymath.h"
 #include "stubs/fps_glb_stub.h"
 #include "stubs/fps_bots_stub.h"
+#include "stubs/fps_collide3d_stub.h"
 #include "src/fps_core.h"
 
 typedef struct {
@@ -133,14 +134,29 @@ static void mapa_construir(FpsMap *m) {
     fps_map_add(m, 0, 2.0f,  20, 20, 2, 0.5f);
     fps_map_add(m, -20, 2.0f, 0, 0.5f, 2, 20);
     fps_map_add(m,  20, 2.0f, 0, 0.5f, 2, 20);
-    /* cajas de cover (crates 2x2x2 y dobles) */
-    fps_map_add(m, -6, 1, -6, 1, 1, 1);
-    fps_map_add(m, -6, 1, -3.5f, 1, 1, 1);
-    fps_map_add(m, -6, 3, -6, 1, 1, 1);   /* apilada */
-    fps_map_add(m, 5, 1, -8, 1, 1, 1);
-    fps_map_add(m, 8, 1, 5, 1, 1, 1);
-    fps_map_add(m, 8, 1, 7.5f, 1, 1, 1);
+    /* muro central con doble puerta: hueco x en [-6,6] para que las calles
+     * de tiro desde el spawn (8,14) a los blancos de (0,-10) y (±3,-20)
+     * queden libres; segmentos al este y oeste */
+    fps_map_add(m, -13, 2.0f, 0, 7, 2, 0.5f);
+    fps_map_add(m,  13, 2.0f, 0, 7, 2, 0.5f);
+    /* site A (norte): nido de cajas + muret, lejos del carril central */
+    fps_map_add(m, -9, 1, -10, 1, 1, 1);
+    fps_map_add(m, -9, 1, -7.5f, 1, 1, 1);
+    fps_map_add(m, -9, 3, -10, 1, 1, 1);      /* apilada */
+    fps_map_add(m,  9, 1, -11, 1, 1, 1);
+    fps_map_add(m,  9, 1, -8.5f, 1, 1, 1);
+    fps_map_add(m, 0, 1.5f, -15, 3, 1.5f, 1); /* muret bajo al fondo */
+    /* site B (sur): cover simétrico junto al spawn */
+    fps_map_add(m, -10, 1, 10, 1, 1, 1);
+    fps_map_add(m, -10, 1, 7.5f, 1, 1, 1);
+    fps_map_add(m, 12, 1, 6, 1, 1, 1);
     fps_map_add(m, -10, 1.5f, 8, 3, 1.5f, 1);  /* muret bajo */
+    /* columnatas laterales: corredores este/oeste con pillar-hopping */
+    for (int i = 0; i < 4; i++) {
+        float z = -12.0f + i * 8.0f;
+        fps_map_add(m, -16, 2, z, 0.8f, 2, 0.8f);
+        fps_map_add(m,  16, 2, z, 0.8f, 2, 0.8f);
+    }
     fps_map_add(m, 0, 1, 12, 1, 1, 1);
     fps_map_add(m, 0, 3, 12, 1, 1, 1);
     fps_map_add(m, 0, 5, 12, 1, 1, 1);         /* torre de 3 */
@@ -405,8 +421,34 @@ static void snd_init(void) {
 }
 
 static bool g_mute = false;   /* B-F97: silencio con M */
-/* feedback admin r1: menú de bienvenida (antes arrancaba directo al juego) */
+/* feedback admin r1: menú de bienvenida (antes arrancaba directo al juego)
+ * feedback r3: menú PRINCIPAL con JUGAR/OPCIONES/SALIR y pantalla de
+ * opciones (sensibilidad, volumen, FOV); Escape en partida vuelve al menú */
 static bool g_en_menu = true;
+static int  g_menu_item = 0;        /* 0 JUGAR, 1 MODO, 2 OPCIONES, 3 SALIR */
+#define MENU_N_ITEMS 4
+static bool g_menu_opciones = false;
+static int  g_opc_item = 0;         /* 0 sens, 1 volumen, 2 FOV */
+static bool g_salir = false;
+static float g_sens = 1.0f;         /* multiplicador de sensibilidad */
+static float g_vol = 1.0f;          /* volumen maestro 0..1 */
+static float g_fov = 75.0f;         /* FOV base */
+/* ronda 3 admin: modos de juego — 0 RONDA (asalto progresivo), 1 DM A 10
+ * (deathmatch libre, primero a 10 bajas, todos reaparecen) */
+static int g_modo = 0;
+static int g_dm_muertes = 0;        /* veces que el jugador murió en DM */
+static float g_dm_respawn_j = 0.0f; /* temporizador de reaparición del jugador */
+/* feedback admin r3: RONDAS con progresión — contador, aviso en pantalla,
+ * curación al superar y bots más numerosos/rápidos cada ronda */
+static int g_ronda_n = 1;
+static float g_aviso_t = 0.0f;
+static char g_aviso_txt[64] = "";
+
+static void aviso(const char *t, float s) {
+    snprintf(g_aviso_txt, sizeof g_aviso_txt, "%s", t);
+    g_aviso_t = s;
+}
+
 static void snd_play(Sound s) { if (g_audio_ok && !g_mute) PlaySound(s); }
 
 /* B-F56: estado de ronda a cero (carga inicial y reinicio con ESPACIO) */
@@ -419,7 +461,21 @@ static void ronda_reset(void) {
     fps_rango_init(&g_j.rango);
     fps_stats_init(&g_j.stats);
     fps_bots_reset();
-    fps_bots_spawn(&g_j.rango, 3);   /* feedback admin r1: IA visible (3 bots) */
+    /* ronda 3 admin: más bots por ronda (3 -> 4 tope) y más agresivos;
+     * DM: plantilla fija de 3, dificultad media */
+    {
+        int nb = (g_modo == 1) ? 3 : 2 + g_ronda_n;
+        if (nb > FPS_MAX_BOTS) nb = FPS_MAX_BOTS;
+        fps_bots_spawn(&g_j.rango, nb);
+    }
+    fps_bots_dificultad((g_modo == 1) ? 1.0f
+                                      : 1.0f + 0.08f * (float)(g_ronda_n - 1));
+    {
+        char txt[48];
+        if (g_modo == 1) snprintf(txt, sizeof txt, "DM A 10");
+        else snprintf(txt, sizeof txt, "RONDA %d", g_ronda_n);
+        aviso(txt, 2.5f);
+    }
     for (int i = 0; i < FPS_MAX_TARGETS; i++) {
         g_j.respawn_def[i] = g_j.rango.targets[i];
         g_j.respawn_t[i] = 0.0f;
@@ -457,9 +513,16 @@ static void ronda_reset(void) {
     g_j.tajo_ttl = 0.0f;
     g_j.bajas_ronda = 0;
     g_j.ult_baja_t = -10.0f; g_j.racha = 0; g_j.max_racha = 0;
+    g_dm_muertes = 0;
+    g_dm_respawn_j = 0.0f;
 }
 
 /* ---- callbacks de la fachada gmotor ---- */
+/* feedback admin: arranque lento — audio (ALSA tarda ~1 s en dar el
+ * dispositivo) y el GLB del viewmodel se cargan en el frame 2, ya con la
+ * ventana y el menú en pantalla; fps_load queda instantáneo */
+static void recursos_diferidos(void);
+
 static void fps_load(GMotor *m, void *ud) {
     (void)m; (void)ud;
     ronda_reset();
@@ -469,6 +532,9 @@ static void fps_load(GMotor *m, void *ud) {
     if (getenv("FPS_RONDA") != NULL) {
         for (int i = 0; i < g_j.rango.count; i++) g_j.rango.targets[i].vivo = false;
     }
+}
+
+static void recursos_diferidos(void) {
     snd_init();
 
     /* B-F5: viewmodel Sketchfab vía stub gassets-GLB. La normalización
@@ -540,17 +606,79 @@ static void fps_load(GMotor *m, void *ud) {
     }
 }
 
+static bool g_recursos_listos = false;
+
 static void fps_update(GMotor *m, double dt, void *ud) {
     (void)m; (void)ud;
     Juego *j = &g_j;
-    /* menú de bienvenida: sin simulación hasta que el jugador entre */
+    /* frame 2: la ventana y el menú ya están en pantalla -> carga pesada */
+    if (!g_recursos_listos) {
+        static int frame_arranque = 0;
+        if (++frame_arranque >= 2) {
+            g_recursos_listos = true;
+            recursos_diferidos();
+        }
+    }
+    /* menú principal: navegación con flechas/W-S, Enter o clic */
     if (g_en_menu && !g_shot_mode) {
         memset(&j->input, 0, sizeof j->input);
-        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || IsKeyPressed(KEY_ENTER)
-            || IsKeyPressed(KEY_SPACE)) {
-            g_en_menu = false;
-            DisableCursor();
+        bool arriba = IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W);
+        bool abajo = IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S);
+        bool eleg = IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE)
+                    || IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+        if (g_menu_opciones) {
+            bool izq = IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_A);
+            bool der = IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_D);
+            if (arriba) g_opc_item = (g_opc_item + 2) % 3;
+            if (abajo) g_opc_item = (g_opc_item + 1) % 3;
+            if (izq && der) { /* ambas: nada */ }
+            else if (izq || der) {
+                float paso = der ? 1.0f : -1.0f;
+                if (g_opc_item == 0) g_sens += paso * 0.1f;
+                else if (g_opc_item == 1) g_vol += paso * 0.1f;
+                else g_fov += paso * 5.0f;
+                if (g_sens < 0.2f) g_sens = 0.2f;
+                if (g_sens > 3.0f) g_sens = 3.0f;
+                if (g_vol < 0.0f) g_vol = 0.0f;
+                if (g_vol > 1.0f) g_vol = 1.0f;
+                if (g_fov < 60.0f) g_fov = 60.0f;
+                if (g_fov > 110.0f) g_fov = 110.0f;
+                if (g_opc_item == 1) SetMasterVolume(g_vol);
+            }
+            if (IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_BACKSPACE)) {
+                g_menu_opciones = false;
+            } else if (eleg) {
+                g_menu_opciones = false;
+            }
+        } else {
+            bool izq = IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_A);
+            bool der = IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_D);
+            if (arriba) g_menu_item = (g_menu_item + MENU_N_ITEMS - 1) % MENU_N_ITEMS;
+            if (abajo) g_menu_item = (g_menu_item + 1) % MENU_N_ITEMS;
+            if (g_menu_item == 1 && (izq || der)) g_modo = 1 - g_modo;
+            if (eleg) {
+                if (g_menu_item == 0) {
+                    g_en_menu = false;
+                    g_ronda_n = 1;
+                    ronda_reset();
+                    DisableCursor();
+                } else if (g_menu_item == 1) {
+                    g_modo = 1 - g_modo;
+                } else if (g_menu_item == 2) {
+                    g_menu_opciones = true;
+                } else {
+                    g_salir = true;
+                }
+            }
         }
+        return;
+    }
+    /* Escape en partida: volver al menú principal */
+    if (IsKeyPressed(KEY_ESCAPE)) {
+        g_en_menu = true;
+        g_menu_item = 0;
+        EnableCursor();
+        memset(&j->input, 0, sizeof j->input);
         return;
     }
     /* B-F51: pausa con P — congela la simulación */
@@ -568,9 +696,10 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     j->input.jump   = GI_Down("saltar");
     j->input.sprint = GI_Down("correr");
     j->input.crouch = GI_Down("agachar");
-    /* ratón: delta crudo del frame (fuente "raton" pendiente en ginput) */
-    j->input.mdx = GetMouseDelta().x;
-    j->input.mdy = GetMouseDelta().y;
+    /* ratón: delta crudo del frame (fuente "raton" pendiente en ginput);
+     * opciones: sensibilidad configurable */
+    j->input.mdx = GetMouseDelta().x * g_sens;
+    j->input.mdy = GetMouseDelta().y * g_sens;
     /* B-F2: combate */
     j->input.cambiar_arma = false;
     if (g_shot_mode) {
@@ -755,6 +884,9 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         efecto_push(j, (Vector3){ j->granaderas.boom[0], j->granaderas.boom[1],
                                   j->granaderas.boom[2] }, false);
         snd_play(g_snd_explosion);
+        /* ronda 3: la explosión se OYE — bots cercanos se alertan */
+        fps_bots_ruido(&j->rango, j->granaderas.boom[0],
+                       j->granaderas.boom[2], 18.0f);
         /* B-F105: onda expansiva — wireframe que crece y se apaga */
         {
             int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
@@ -828,6 +960,35 @@ static void fps_update(GMotor *m, double dt, void *ud) {
             ev.punto[2] != 0.0f)
             efecto_traza(j, e->pos, (Vector3){ ev.punto[0], ev.punto[1],
                                                ev.punto[2] });
+        /* feedback admin r3: la escopeta VUELA un abanico — trazadora por
+         * perdigón (patrón fijo en espiral áurea, sin RNG de la demo) */
+        if (j->combat.actual == FPS_W_ESCOPETA) {
+            float cp = cosf(j->player.pitch), sp = sinf(j->player.pitch);
+            for (int k = 0; k < 8; k++) {
+                float ang = (float)k * 2.39996f;   /* espiral áurea */
+                float rr = 0.038f * sqrtf((float)(k + 1) / 8.0f);
+                float ox = cosf(ang) * rr, oy = sinf(ang) * rr;
+                /* dir = forward rotado (ox en el eje right, oy en up) */
+                float dfx = (-sinf(j->player.yaw) * cp
+                             + cosf(j->player.yaw) * ox
+                             - sinf(j->player.yaw) * sp * oy);
+                float dfy = (sp + cp * oy);
+                float dfz = (-cosf(j->player.yaw) * cp
+                             - sinf(j->player.yaw) * ox
+                             - cosf(j->player.yaw) * sp * oy);
+                float dl = sqrtf(dfx * dfx + dfy * dfy + dfz * dfz);
+                dfx /= dl; dfy /= dl; dfz /= dl;
+                float org[3] = { j->player.x, j->player.y + 1.55f,
+                                 j->player.z };
+                float d[3] = { dfx, dfy, dfz };
+                FpsRayHit hit = fps_stub_raycast(&j->map, org, d, 40.0f);
+                float tfin = hit.golpe ? hit.t : 40.0f;
+                efecto_traza(j, e->pos,
+                             (Vector3){ org[0] + dfx * tfin,
+                                        org[1] + dfy * tfin,
+                                        org[2] + dfz * tfin });
+            }
+        }
     }
     /* B-F119: soplo de humo en la boca en cada disparo (no melee) */
     if (ev.golpe && !fps_weapon_def(j->combat.actual)->melee) {
@@ -841,6 +1002,8 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     if (ev.golpe && !fps_weapon_def(j->combat.actual)->melee) {
         j->disparos++;
         if (ev.blanco) j->impactos++;
+        /* ronda 3: tu disparo se OYE — bots en 20 m se alertan */
+        fps_bots_ruido(&j->rango, j->player.x, j->player.z, 20.0f);
     }
     if (ev.golpe) {
         /* B-F35: el cuchillo suena distinto que las armas de fuego */
@@ -1114,11 +1277,42 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         }
         j->bob_prev = fase;
     }
-    /* ronda (B-F22): cronometro y estado */
-    if (!j->ronda_ok && !j->ronda_perdida) {
+    /* ronda (B-F22): cronometro y estado; DM A 10: primero a 10, todos
+     * reaparecen (bots a los 4 s como la galería, jugador a los 3 s) */
+    if (g_aviso_t > 0.0f) g_aviso_t -= (float)dt;
+    if (g_modo == 1) {
+        if (!j->ronda_ok && !j->ronda_perdida) {
+            if (j->stats.kills >= 10) {
+                j->ronda_ok = true;
+                aviso("VICTORIA", 4.0f);
+            } else if (g_dm_muertes >= 10) {
+                j->ronda_perdida = true;
+                aviso("DERROTA", 4.0f);
+            }
+        }
+        if (!j->stats.viva && g_dm_respawn_j <= 0.0f) {
+            g_dm_muertes++;
+            g_dm_respawn_j = 3.0f;
+        }
+        if (!j->stats.viva && g_dm_respawn_j > 0.0f) {
+            g_dm_respawn_j -= (float)dt;
+            if (g_dm_respawn_j <= 0.0f) {
+                int kills = j->stats.kills;
+                fps_stats_init(&j->stats);
+                j->stats.kills = kills;
+                fps_player_init(&j->player, 8.0f, 14.0f);
+                j->player.yaw = 0.3217f;
+                fps_weapons_init(&j->combat);
+                g_dm_respawn_j = 0.0f;
+            }
+        }
+    } else if (!j->ronda_ok && !j->ronda_perdida) {
         j->ronda_t += (float)dt;
         if (!j->stats.viva) {
-            if (!j->ronda_perdida) j->rondas_perd++;
+            if (!j->ronda_perdida) {
+                j->rondas_perd++;
+                aviso("RONDA PERDIDA", 3.0f);
+            }
             j->ronda_perdida = true;
         }
         else if (j->rango.count > 0) {
@@ -1126,24 +1320,36 @@ static void fps_update(GMotor *m, double dt, void *ud) {
             for (int i = 0; i < j->rango.count && !vivos; i++)
                 vivos = j->rango.targets[i].vivo;
             if (!vivos) {
-                if (!j->ronda_ok) j->rondas_ok++;
+                if (!j->ronda_ok) {
+                    j->rondas_ok++;
+                    /* ronda 3 admin: superar cura (vida + armadura) */
+                    j->stats.vida = 100;
+                    j->stats.armadura = 50;
+                    snprintf(g_aviso_txt, sizeof g_aviso_txt,
+                             "RONDA %d SUPERADA", g_ronda_n);
+                    g_aviso_t = 3.0f;
+                }
                 j->ronda_ok = true;
             }
         }
     }
     /* B-F54: los blancos de la galeria se levantan a los 4 s (practica
-     * infinita); la ronda cerrada (ronda_ok/perdida) ya no repone */
-    for (int i = 0; i < j->rango.n_estaticos && i < FPS_MAX_TARGETS; i++) {
-        if (j->ronda_ok || j->ronda_perdida) break;
-        if (j->rango.targets[i].vivo) {
-            j->respawn_t[i] = 0.0f;
-            continue;
-        }
-        j->respawn_t[i] += (float)dt;
-        if (j->respawn_t[i] >= 4.0f) {
-            j->rango.targets[i] = j->respawn_def[i];
-            j->respawn_t[i] = 0.0f;
-            j->spawn_flash[i] = 0.4f;  /* B-F110: destello de reaparición */
+     * infinita); la ronda cerrada (ronda_ok/perdida) ya no repone;
+     * DM: los bots también reaparecen */
+    {
+        int tope = (g_modo == 1) ? j->rango.count : j->rango.n_estaticos;
+        for (int i = 0; i < tope && i < FPS_MAX_TARGETS; i++) {
+            if (j->ronda_ok || j->ronda_perdida) break;
+            if (j->rango.targets[i].vivo) {
+                j->respawn_t[i] = 0.0f;
+                continue;
+            }
+            j->respawn_t[i] += (float)dt;
+            if (j->respawn_t[i] >= 4.0f) {
+                j->rango.targets[i] = j->respawn_def[i];
+                j->respawn_t[i] = 0.0f;
+                j->spawn_flash[i] = 0.4f;  /* B-F110: destello de reaparición */
+            }
         }
     }
     for (int i = 0; i < FPS_MAX_TARGETS; i++)
@@ -1194,9 +1400,12 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     if (j->flash > 0.0f) j->flash -= (float)dt;
     if (j->ping_ttl > 0.0f) j->ping_ttl -= (float)dt;
 
-    /* B-F56: ESPACIO reinicia la ronda terminada (estilo CS) */
-    if ((j->ronda_ok || j->ronda_perdida) && IsKeyPressed(KEY_SPACE))
+    /* B-F56: ESPACIO reinicia la ronda terminada (estilo CS); ronda 3
+     * admin: el contador avanza y los bots vuelven más fuertes */
+    if ((j->ronda_ok || j->ronda_perdida) && IsKeyPressed(KEY_SPACE)) {
+        if (j->ronda_ok && g_modo == 0) g_ronda_n++;
         ronda_reset();
+    }
 
     if (IsKeyPressed(KEY_ESCAPE)) GM_Quit(m, 0);
 }
@@ -1295,7 +1504,7 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     static float fov_kick = 0.0f;
     float kick_obj = (j->player.sprinting && j->player.grounded) ? 8.0f : 0.0f;
     fov_kick += (kick_obj - fov_kick) * 6.0f * (1.0f / 60.0f);
-    cam.fovy = 75.0f + fov_kick + (wdef->ads_fov - 75.0f) * ads_p;
+    cam.fovy = g_fov + fov_kick + (wdef->ads_fov - g_fov) * ads_p;
     cam.projection = CAMERA_PERSPECTIVE;
 
     BeginDrawing();
@@ -1309,7 +1518,7 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
             c = (Color){ 157, 140, 110, 255 };                  /* suelo arena */
         else if (b->hy == 1.0f && b->y == 1.0f)
             c = (Color){ 140, 100, 70, 255 };                   /* cajas madera */
-        else if (b->hy == 1.0f && b->y == 3.0f && b->x == -6.0f)
+        else if (b->hy == 1.0f && b->y == 3.0f)
             c = (Color){ 140, 100, 70, 255 };                   /* apilada */
         DrawCube((Vector3){ b->x, b->y, b->z },
                  b->hx * 2.0f, b->hy * 2.0f, b->hz * 2.0f, c);
@@ -1358,6 +1567,22 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
             draw_caja_rot((Vector3){ t->x, 1.47f + yh, t->z },
                           0.32f, 0.32f, 0.32f, 0.0f, 0.0f,
                           (Color){ 205, 165, 130, 255 });
+            /* ronda 3 admin: rifle en las manos, apuntando a su objetivo
+             * visual (el jugador); culata + cañón, ya no manos vacías */
+            {
+                float ryaw = atan2f(j->player.x - t->x,
+                                    j->player.z - t->z);
+                float rx = t->x + sinf(ryaw) * 0.34f;
+                float rz = t->z + cosf(ryaw) * 0.34f;
+                draw_caja_rot((Vector3){ rx, 1.08f + yh, rz },
+                              0.07f, 0.09f, 0.55f, ryaw, 0.0f,
+                              (Color){ 45, 42, 40, 255 });
+                draw_caja_rot((Vector3){ rx - sinf(ryaw) * 0.28f,
+                                         1.0f + yh,
+                                         rz - cosf(ryaw) * 0.28f },
+                              0.06f, 0.14f, 0.1f, ryaw, -0.4f,
+                              (Color){ 60, 40, 28, 255 });
+            }
         } else {
             DrawCube((Vector3){ t->x, t->y + yh, t->z },
                      t->hx * 2, t->hy * 2, t->hz * 2, c);
@@ -1513,10 +1738,19 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         if (j->combat.actual == FPS_W_ESCOPETA) { lz = 0.8f; cArma = (Color){ 80, 62, 45, 255 }; }
         if (j->combat.actual == FPS_W_LMG) { lz = 0.85f; cArma = (Color){ 58, 60, 55, 255 }; }
         if (d->melee) { lx = 0.04f; ly = 0.04f; lz = 0.35f; cArma = (Color){ 180, 180, 190, 255 }; }
-        if (j->flash > 0.0f && !d->melee)
-            DrawCube((Vector3){ base.x + fx * lz, base.y + fy2 * lz,
-                                base.z + fz * lz },
-                     0.14f, 0.14f, 0.14f, (Color){ 255, 240, 160, 255 });
+        if (j->flash > 0.0f && !d->melee) {
+            /* feedback admin r3: fogonazo menos "boxel" — núcleo + dos
+             * aletas en cruz alineadas con la vista, encogiéndose */
+            Vector3 boca = { base.x + fx * lz, base.y + fy2 * lz,
+                             base.z + fz * lz };
+            float fs = j->flash / 0.05f;   /* 1 -> 0 */
+            float n = 0.10f + 0.10f * fs;
+            DrawCube(boca, n, n, n, (Color){ 255, 240, 160, 255 });
+            draw_caja_rot(boca, 0.28f * fs + 0.06f, 0.035f, 0.035f,
+                          yaw, pitch, (Color){ 255, 200, 90, 255 });
+            draw_caja_rot(boca, 0.035f, 0.24f * fs + 0.06f, 0.035f,
+                          yaw, pitch, (Color){ 255, 200, 90, 255 });
+        }
         if (j->combat.actual == FPS_W_RIFLE && g_model_ok) {
             /* el AK apunta -Z: rotY(yaw)·rotX(pitch) alinea con la vista;
              * el giro extra muestra el costado (el modelo es fino en X) */
@@ -1793,6 +2027,15 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         hud_text("ESPACIO: nueva ronda", ww / 2 - 95, wh / 2 - 44, 16,
                  (Color){ 200, 200, 210, 220 });
 
+    /* ronda 3 admin: aviso central (RONDA N / SUPERADA / PERDIDA) */
+    if (g_aviso_t > 0.0f && !g_en_menu) {
+        int tw = (int)(strlen(g_aviso_txt) * 14.0f) + 20;
+        hud_rect(ww / 2 - tw / 2, wh / 2 - 130, tw, 34,
+                 (Color){ 10, 12, 16, 200 });
+        hud_text(g_aviso_txt, ww / 2 - tw / 2 + 10, wh / 2 - 124, 22,
+                 (Color){ 250, 220, 120, 255 });
+    }
+
     /* radar estilo CS 1.6 (B-F16): feedback admin r1 — mal posicionado y
      * con el mapeo mundo->radar invertido. Ahora: pantalla REAL de raylib,
      * arriba-izquierda, y un blanco DELANTE del jugador se dibuja ARRIBA
@@ -1889,25 +2132,49 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
                  ww / 2 - 230, wh - 90, 14, ch2);
     }
 
-    /* menú de bienvenida (feedback admin r1): tapa todo y pide entrada */
+    /* menú principal (feedback admin r1/r3): JUGAR / OPCIONES / SALIR */
     if (g_en_menu && !g_shot_mode) {
-        int mw = 560, mh = 260;
+        int mw = 560, mh = 300;
         int mx2 = ww / 2 - mw / 2, my2 = wh / 2 - mh / 2;
         hud_rect(0, 0, ww, wh, (Color){ 8, 10, 12, 160 });
         hud_rect(mx2, my2, mw, mh, (Color){ 12, 14, 18, 235 });
         hud_rect(mx2, my2, mw, 44, (Color){ 30, 34, 44, 240 });
-        hud_text("PROTOLAB FPS", mx2 + 20, my2 + 8, 26, RAYWHITE);
-        hud_text("WASD mover   RATON mirar   CLIC disparar   CLIC DER apuntar",
-                 mx2 + 20, my2 + 66, 16, hud);
-        hud_text("SHIFT correr   CTRL/C agachar   ESPACIO saltar   Q/E bordear",
-                 mx2 + 20, my2 + 96, 16, hud);
-        hud_text("R recargar   G granada   1-7 armas   TAB marcador",
-                 mx2 + 20, my2 + 126, 16, hud);
-        hud_text("P pausa   M silencio   3 bots enemigos patrullan y cazan",
-                 mx2 + 20, my2 + 156, 16, hud);
-        if ((g_frame / 30) % 2 == 0)
-            hud_text("CLIC o ENTER para jugar", mx2 + 20, my2 + 206, 22,
-                     (Color){ 250, 220, 120, 255 });
+        if (g_menu_opciones) {
+            hud_text("OPCIONES", mx2 + 20, my2 + 8, 26, RAYWHITE);
+            const char* filas[3] = { "Sensibilidad", "Volumen", "FOV" };
+            char val[3][32];
+            snprintf(val[0], sizeof val[0], "< %.1f >", g_sens);
+            snprintf(val[1], sizeof val[1], "< %d0%% >",
+                     (int)(g_vol * 10.0f));
+            snprintf(val[2], sizeof val[2], "< %.0f >", g_fov);
+            for (int i = 0; i < 3; i++) {
+                Color c = (g_opc_item == i) ? (Color){ 250, 220, 120, 255 }
+                                            : hud;
+                hud_text(filas[i], mx2 + 40, my2 + 80 + 40 * i, 20, c);
+                hud_text(val[i], mx2 + mw - 180, my2 + 80 + 40 * i, 20, c);
+            }
+            hud_text("flechas: mover y ajustar   ESC: volver",
+                     mx2 + 20, my2 + mh - 34, 15,
+                     (Color){ 150, 155, 165, 220 });
+        } else {
+            hud_text("PROTOLAB FPS", mx2 + 20, my2 + 8, 26, RAYWHITE);
+            const char* items[MENU_N_ITEMS] = {
+                "JUGAR",
+                (g_modo == 0) ? "MODO: RONDA" : "MODO: DM A 10",
+                "OPCIONES", "SALIR"
+            };
+            for (int i = 0; i < MENU_N_ITEMS; i++) {
+                Color c = (g_menu_item == i) ? (Color){ 250, 220, 120, 255 }
+                                             : hud;
+                hud_text(items[i], mx2 + 40, my2 + 76 + 40 * i, 22, c);
+            }
+            hud_text("WASD mover   RATON mirar   CLIC disparar",
+                     mx2 + 20, my2 + mh - 56, 15,
+                     (Color){ 150, 155, 165, 220 });
+            hud_text("flechas + ENTER (o clic): elegir   ESC en partida: menu",
+                     mx2 + 20, my2 + mh - 34, 15,
+                     (Color){ 150, 155, 165, 220 });
+        }
     }
 
     /* debug mínimo (B-F1) */
@@ -1949,7 +2216,7 @@ int main(void) {
 
     int frame = 0;
     /* LOOP REEMPLAZABLE: el juego manda (G2); la fachada pone el paso fijo */
-    while (!WindowShouldClose() && !GM_ShouldExit(&m) &&
+    while (!WindowShouldClose() && !g_salir && !GM_ShouldExit(&m) &&
            (!shotFrames || frame < shotFrames)) {
         float dt = shotFrames ? 1.0f / 60.0f : GetFrameTime();
         GI2_Poll();

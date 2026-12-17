@@ -15,7 +15,7 @@
 #include <math.h>
 #include <string.h>
 
-#define FPS_BOT_SPEED_CHASE 3.0f
+#define FPS_BOT_SPEED_CHASE 3.4f
 #define FPS_BOT_SPEED_PATROL 2.2f
 #define FPS_BOT_VIEW_DIST   22.0f
 #define FPS_BOT_STOP_DIST    5.0f
@@ -40,11 +40,15 @@ typedef struct BotAI {
     float cooldown;
     int   wp;              /* waypoint actual de patrulla */
     float alerta;          /* B-F20: persigue sin LOS durante N s tras un dano */
+    bool  veia;            /* ronda 3: reaccion al PRIMER avistamiento */
+    float strafe_t;        /* ronda 3: fase del strafe en combate */
 } BotAI;
 
 static BotAI g_ai[FPS_MAX_BOTS];
 static int   g_n_bots = 0;
 static int   g_ultimo_disparo = -1;   /* B-F27: bot que disparo este paso */
+static float g_mult = 1.0f;           /* ronda 3: dificultad por ronda */
+static float g_reloj = 0.0f;          /* ronda 3: strafe determinista */
 
 int fps_bots_spawn(FpsRango *r, int n) {
     for (int i = 0; i < n && r->count < FPS_MAX_TARGETS && g_n_bots < FPS_MAX_BOTS; i++) {
@@ -54,6 +58,7 @@ int fps_bots_spawn(FpsRango *r, int n) {
         *t = (FpsTarget){ wp[0], 0.9f, wp[1], 0.35f, 0.9f, 0.35f, 60, true };
         memset(&g_ai[g_n_bots], 0, sizeof g_ai[g_n_bots]);
         g_ai[g_n_bots].wp = (g_n_bots * 2 + 2) % 4;
+        g_ai[g_n_bots].cooldown = 0.35f + 0.15f * (float)g_n_bots;
         r->count++;
         g_n_bots++;
     }
@@ -84,6 +89,36 @@ bool fps_bots_alertado(const FpsRango *r, int blanco_id) {
 
 void fps_bots_reset(void) { g_n_bots = 0; g_ultimo_disparo = -1; }
 
+/* ronda 3 (feedback admin "la IA no opone resistencia"): dificultad por
+ * ronda — escala velocidad de persecución y cadencia de disparo */
+void fps_bots_dificultad(float mult) {
+    if (mult < 0.5f) mult = 0.5f;
+    if (mult > 1.6f) mult = 1.6f;
+    g_mult = mult;
+}
+
+/* ronda 3: OÍDO — un disparo/explosión en (x,z) alerta a los bots del
+ * radio (persiguen la posición aunque no tengan vista) */
+void fps_bots_ruido(const FpsRango *r, float x, float z, float radio) {
+    for (int i = 0; i < g_n_bots; i++) {
+        const FpsTarget *t = &r->targets[r->n_estaticos + i];
+        if (!t->vivo) continue;
+        float dx = t->x - x, dz = t->z - z;
+        if (dx * dx + dz * dz <= radio * radio) g_ai[i].alerta = 4.0f;
+    }
+}
+
+/* ronda 3: rearme entre rondas (cooldowns, alerta y strafe a cero) */
+void fps_bots_rearmar(const FpsRango *r) {
+    (void)r;
+    for (int i = 0; i < g_n_bots; i++) {
+        g_ai[i].cooldown = 0.35f + 0.15f * (float)i;
+        g_ai[i].alerta = 0.0f;
+        g_ai[i].veia = false;
+        g_ai[i].strafe_t = 0.0f;
+    }
+}
+
 static bool aabb_libre(const FpsMap *map, float x, float z) {
     for (int i = 0; i < map->count; i++) {
         const FpsBox *b = &map->boxes[i];
@@ -109,6 +144,7 @@ float fps_bots_update(FpsRango *r, const FpsMap *map, const FpsPlayer *p,
                       FpsStats *st, float dt) {
     float dano_total = 0.0f;
     float ojo_j[3] = { p->x, p->y + p->eye, p->z };
+    g_reloj += dt;   /* strafe determinista (pasos fijos) */
 
     for (int i = 0; i < g_n_bots; i++) {
         FpsTarget *t = &r->targets[r->n_estaticos + i];
@@ -119,18 +155,34 @@ float fps_bots_update(FpsRango *r, const FpsMap *map, const FpsPlayer *p,
         float dx = p->x - t->x, dz = p->z - t->z;
         float dist = sqrtf(dx * dx + dz * dz);
         if (ai->alerta > 0.0f) ai->alerta -= dt;
-        bool ve = (dist < FPS_BOT_VIEW_DIST && linea_vista(map, ojo_b, ojo_j))
-                  || ai->alerta > 0.0f;
+        bool los = dist < FPS_BOT_VIEW_DIST && linea_vista(map, ojo_b, ojo_j);
+        bool ve = los || ai->alerta > 0.0f;
+        /* ronda 3: reacción humana al PRIMER avistamiento (no dispara
+         * instantáneo al asomarte) */
+        if (los && !ai->veia) {
+            ai->veia = true;
+            if (ai->cooldown < 0.30f) ai->cooldown = 0.30f;
+        }
+        if (!los && ai->alerta <= 0.0f) ai->veia = false;
 
         float mvx = 0.0f, mvz = 0.0f;
         if (ve) {
             if (dist > FPS_BOT_STOP_DIST) {
-                mvx = dx / dist * FPS_BOT_SPEED_CHASE * dt;
-                mvz = dz / dist * FPS_BOT_SPEED_CHASE * dt;
+                mvx = dx / dist * FPS_BOT_SPEED_CHASE * g_mult * dt;
+                mvz = dz / dist * FPS_BOT_SPEED_CHASE * g_mult * dt;
+            } else {
+                /* ronda 3: strafe perpendicular en el rango ideal (duelo,
+                 * no blanco quieto); lado alterno por bot */
+                float inv = dist > 0.1f ? 1.0f / dist : 0.0f;
+                float perpx = -dz * inv, perpz = dx * inv;
+                float s = (i % 2 == 0 ? 1.0f : -1.0f)
+                          * sinf(g_reloj * 2.2f + 1.7f * (float)i);
+                mvx = perpx * s * FPS_BOT_SPEED_CHASE * 0.6f * g_mult * dt;
+                mvz = perpz * s * FPS_BOT_SPEED_CHASE * 0.6f * g_mult * dt;
             }
             ai->cooldown -= dt;
             if (ai->cooldown <= 0.0f) {
-                ai->cooldown = FPS_BOT_CADENCIA;
+                ai->cooldown = FPS_BOT_CADENCIA / g_mult;
                 g_ultimo_disparo = i + r->n_estaticos;   /* B-F27 */
                 /* disparo con jitter determinista: slab test contra el jugador */
                 float jx = (rng_uniform(&r->rng_bots) - 0.5f) * 2.0f * FPS_BOT_SPREAD * dist;

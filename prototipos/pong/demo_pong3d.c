@@ -399,6 +399,25 @@ static Camera3D* g_cam;
 static const char* g_shotPath;
 static int g_shot, g_frames;
 
+/* arranque lento: ALSA tarda ~1 s en dar el dispositivo; audio y WAV se
+ * cargan en el frame 2, ya con la ventana y el estadio en pantalla */
+static void cargar_audio_diferido(void)
+{
+    if (g_shot) return;
+    InitAudioDevice();
+    audioListo = IsAudioDeviceReady();
+    if (audioListo) {
+        for (int i = 0; i < 6; i++) {
+            sonidos[i] = LoadSound(rutasSonido[i]);
+            if (!IsSoundValid(sonidos[i]))
+                TraceLog(LOG_WARNING, "no cargo %s (corre desde pong/ tras make assets)",
+                         rutasSonido[i]);
+        }
+    } else {
+        printf("[pong3d] sin dispositivo de audio: corre en silencio\n");
+    }
+}
+
 static double rl_clock(void* ud) { (void)ud; return GetTime(); }
 
 static void rl_sleep(void* ud, double ms) { (void)ud; WaitTime(ms / 1000.0); }
@@ -406,6 +425,8 @@ static void rl_sleep(void* ud, double ms) { (void)ud; WaitTime(ms / 1000.0); }
 static void cb_update(GMotor* m, double dt, void* ud)
 {
     (void)ud;
+    static int frame_arranque = 0;
+    if (frame_arranque < 2 && ++frame_arranque == 2) cargar_audio_diferido();
     if (!g_shot && (WindowShouldClose() || P.salir)) { GM_Quit(m, 0); return; }
 
     if (!g_shot) {
@@ -494,20 +515,6 @@ int main(int argc, char** argv)
     if (getenv("PONG_AUTO")) PONG_NuevaPartida();
 
     audioListo = false;
-    if (!shot) {
-        InitAudioDevice();
-        audioListo = IsAudioDeviceReady();
-    }
-    if (audioListo) {
-        for (int i = 0; i < 6; i++) {
-            sonidos[i] = LoadSound(rutasSonido[i]);
-            if (!IsSoundValid(sonidos[i]))
-                TraceLog(LOG_WARNING, "no cargo %s (corre desde pong/ tras make assets)",
-                         rutasSonido[i]);
-        }
-    } else {
-        nota("sin dispositivo de audio: corre en silencio");
-    }
 
     RLPP_Load();
     RLTO_SetQuality(0);
