@@ -27,6 +27,13 @@ asan: | $(BUILD)
 golden: | $(BUILD)
 	GT_UPDATE_GOLDEN=1 $(BUILD)/test_gtest
 
+# regresión del bug "dirección de puntero en el reporte": la salida de
+# dos corridas debe ser byte a byte idéntica (roadmap §4.2 determinismo)
+determinista: $(BUILD)/test_gtest
+	$(BUILD)/test_gtest > $(BUILD)/run1.txt
+	$(BUILD)/test_gtest > $(BUILD)/run2.txt
+	cmp $(BUILD)/run1.txt $(BUILD)/run2.txt && echo "DETERMINISTA: salida byte a byte"
+
 clean:
 	rm -rf $(BUILD)
 
