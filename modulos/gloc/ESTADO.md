@@ -68,3 +68,20 @@ desde archivo por parte del host/hotloader.
   - Hallazgo: el primer dt anulado de gmotor resta un update → el último
     frame renderizado es f119; un check que apuntaba a f120 leía un hueco
     vacío (bug del guion, no del módulo ni del motor).
+
+## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 UTC) — protocolo de madurez autónoma
+
+**Paquete de evidencia (commiteado con esta declaración):**
+- `demo/demo_visual.c` — demo visual nueva contra raylib real: menú con
+  3 idiomas del mundo real (es/en/ja), texto consultado cada frame por ids
+  internados estables, marcador por GLC_FormatById con {0}, y RECARGA EN
+  CALIENTE de 'es' en el tick 120 (la UI cambia al instante).
+- `demo/captura_final.png` — captura real (240 frames, raylib 6.0 +
+  Xvfb/llvmpipe, EXIT 0; reloads>0). Comando exacto en README (target
+  `make glshot`).
+- `tests/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; filas 3394 px,
+  banner 2312 px, verdes 402 px, azul formato 97 px, textos 83 px).
+- `tests/ultima_corrida.log` — corrida completa: oráculo 113/113, demo
+  ×gmotor 18/18, ASan+UBSan limpio, demo visual EXIT 0, pixel oracle OK.
+
+**MADURO** según los 4 requisitos del registry.

@@ -63,3 +63,31 @@ la recarga y mundos gemelos byte a byte (memcmp). ASAN+UBSAN limpio.
 ```sh
 make demo_gloc_gmotor
 ```
+
+## Demo visual (madurez autónoma)
+
+Menú de juego con los textos del mundo REAL de gloc (3 idiomas: es/en/ja,
+consulta CADA frame por ids internados estables). El marcador pasa por
+`GLC_FormatById` con token `{0}`. En el tick 120 se RECARGA "es" en
+caliente (buffer v2 con textos cambiados): la UI cambia al instante sin
+invalidar a nadie, y el contador de recargas sube en el HUD.
+
+```sh
+make glshot   # corre 240 frames, deja demo/captura_final.png y pasa
+              # tests/pixel_oracle.py (oráculo de píxeles, stdlib)
+```
+
+## Presupuesto de rendimiento
+
+Sin malloc por consulta (texto servido de la tabla; formato en el buffer
+DEL HOST, un pase determinista). La recarga en caliente sustituye valores
+in situ: O(entradas del idioma) al recargar, cero coste para los
+consumidores. Bajo ASan/UBSan (-O1 instrumentado) los presupuestos se
+certifican a -O2 nativo (precedente gconf/gphys).
+
+## Madurez autónoma
+
+Paquete de evidencia: `demo/captura_final.png` (corrida real raylib 6 con
+`make glshot`), `tests/pixel_oracle.py` (falla si pantalla negra o falta
+el menú localizado / banner de recarga), `tests/ultima_corrida.log`
+(oráculo 113/113 + demo ×gmotor 18/18 + ASan limpio, con fecha).

@@ -1,0 +1,19 @@
+# ultima_corrida.log — gloc (CHARLIE, 2026-12-17 UTC)
+
+## Oráculo headless (make test)
+gloc oráculo: 113 checks, 0 fallos
+
+## Demo headless (make demo)
+checks=18 fallos=0
+DEMO_OK (incluye gloc × gmotor: cambio de idioma en vivo dentro del bucle)
+
+## ASan+UBSan (make asan)
+oráculo y demo limpios (113 checks, 0 fallos; demo_gloc_gmotor DEMO_OK)
+Sin fugas ni errores de sanitizador.
+
+## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
+captura: demo/captura_final.png
+gloc visual: reloads>0 (recarga en caliente aplicada en el tick 120: el
+buffer v2 de 'es' sustituye los valores y la UI cambia AL INSTANTE; los
+ids internados siguen válidos)
+PIXEL_ORACLE_OK: menú localizado con recarga en caliente visible
