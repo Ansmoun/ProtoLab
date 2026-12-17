@@ -46,9 +46,40 @@ de los dos mundos: [docs/MOTOR.md](docs/MOTOR.md).
 ## Compilar y verificar
 
 ```sh
-make test      # oráculo: 94 checks + golden determinista (debe estar verde)
+make test      # oráculo: 390 checks + golden determinista (debe estar verde)
 make demo      # demo de 7 fases; sale 0 solo si TODO pasó
+make glshot    # demo visual raylib 6: memory card con corrupción + espejo
 ```
+
+## Demo visual (madurez autónoma)
+
+Pantalla de memory card estilo PSX sobre el contenedor REAL (CRC32 +
+espejo `.bak`): el juego avanza (xp, nivel, bloque de progreso en órbita)
+y comitea cada 45 ticks. En el tick 150 se corrompe un byte del archivo EN
+DISCO (corte de luz): el CRC deja de casar y en el tick 155 `GSv_Load`
+recupera del espejo y repara solo (banner RECUPERADO DEL ESPEJO, contador
+`recoveries` en verde). Todo determinista.
+
+```sh
+make glshot   # corre 240 ticks, deja demo/captura_final.png y pasa
+              # tests/pixel_oracle.py (oráculo de píxeles, stdlib)
+```
+
+## Presupuesto de rendimiento
+
+Commit medio (4 KB + KV + espejo): 0.758 ms sin fsync (contrato < 1 ms);
+1.361 ms con fsync (I/O de disco, durabilidad máxima). Defrag: 27 ns/KB
+(65 KB vivos en ~1.7 µs). Bajo ASan/UBSan los presupuestos corren a -O1
+instrumentado: los contratos se certifican a -O2 nativo (precedente
+gconf/gphys).
+
+## Madurez autónoma
+
+Paquete de evidencia: `demo/captura_final.png` (corrida real raylib 6 con
+`make glshot`), `tests/pixel_oracle.py` (falla si pantalla negra o falta
+la memory card / banner de recuperación), `tests/ultima_corrida.log`
+(oráculo 390/390 + golden 0x55EA3170 + demo 7/7 + fuzz 27748 + ASan
+limpio + costes, con fecha).
 
 ## Garantías (verificadas por el oráculo)
 

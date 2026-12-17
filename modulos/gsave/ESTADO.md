@@ -129,3 +129,23 @@ completa verificada, y ciclo commit→apagón→load que reproduce la sombra
 EXACTA (mirror). **27 748/27 748** checks, nativo y ASAN limpio; oráculo
 390/390 y golden intactos. Cero bugs destapados: el núcleo aguanta el
 bombardeo — la madurez medida, no asumida.
+
+## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 UTC) — protocolo de madurez autónoma
+
+**Paquete de evidencia (commiteado con esta declaración):**
+- `demo/demo_visual.c` — demo visual nueva contra raylib real: memory card
+  estilo PSX sobre el contenedor REAL (CRC32 + espejo .bak). Juego que
+  avanza (xp/nivel/bloque), commit cada 45 ticks; byte 60 del archivo
+  EN DISCO corrompido en el tick 150 (corte de luz) y recuperación por
+  espejo en el 155: `recoveries=1`, banner RECUPERADO DEL ESPEJO.
+- `demo/captura_final.png` — captura real (240 frames, raylib 6.0 +
+  Xvfb/llvmpipe, EXIT 0; commits=7 cargas=1 recuperaciones=1). Comando
+  exacto en README (target `make glshot`).
+- `tests/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; filas 4049 px,
+  banner 2194 px, acentos verdes 388 px, azul CRC 166 px, iconos 55 px).
+- `tests/ultima_corrida.log` — corrida completa: oráculo 390/390, golden
+  0x55EA3170, demo 7/7, fuzz 27748/27748 (nativo y ASan), ASan+UBSan
+  limpio, costes a -O2 en contrato (commit 0.758 ms sin fsync < 1),
+  demo visual EXIT 0, pixel oracle OK.
+
+**MADURO** según los 4 requisitos del registry.
