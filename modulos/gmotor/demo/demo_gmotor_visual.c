@@ -10,8 +10,14 @@
  *   f40-42  : dt=4.5 pasos → multi-update visible (4 updates)
  *   f80     : dt=8.5 pasos → espiral cortada en el techo 5, deuda
  *             descartada (callback error, columna roja)
+ *   f100    : GM_Snapshot del motor (104 B, punto de retorno)
+ *   f120    : GM_Restore bit-exacto → el host rebobina su mundo y la
+ *             tira marca en violeta los 20 frames deshechos (F0, H2)
  *   f150/180: GM_Quit VETADO por el callback (contado, el motor sigue)
  *   resto   : dt = 1 paso normal, bola rebotando interpolada por alpha
+ *
+ * Servicios declarativos (F0): 2 servicios corren 1×/Tick tras los
+ * updates; el HUD muestra el contador stats.services.
  *
  * La captura (--shot) se toma tras el loop del último frame: la tira
  * conserva TODA la historia de 240 frames y el registro de eventos es
@@ -40,7 +46,17 @@ typedef struct {
     /* historia por frame (tira) */
     int    upd[HIST_FRAMES];
     int    espiral[HIST_FRAMES];
+    int    revertido[HIST_FRAMES];
     int    n_hist;
+
+    /* F0: snapshot/restore del motor + estado propio del host */
+    unsigned char snap[128];
+    double snap_x, snap_v;
+    int    f_snap, f_restore;
+
+    /* servicios declarativos (F0): llamadas acumuladas del host */
+    long long svc_llamadas;
+    int       svc_n;
 
     /* registro de eventos permanente */
     char   ev[8][96];
@@ -60,6 +76,20 @@ static void ev_push(Mundo* w, const char* txt, Color c)
         w->ev_color[w->n_ev] = c;
         w->n_ev++;
     }
+}
+
+/* Servicios F0 (orden = declaración): corren 1×/Tick tras los updates,
+ * también con 0 updates. Solo observan: el estado del juego es del host. */
+static void svc_telemetria(GMotor* m, int updates, void* ud)
+{
+    (void)m; (void)updates;
+    ((Mundo*)ud)->svc_llamadas++;
+}
+
+static void svc_guardia(GMotor* m, int updates, void* ud)
+{
+    (void)m; (void)updates;
+    ((Mundo*)ud)->svc_llamadas++;
 }
 
 static void juego_update(GMotor* m, double dt, void* ud)
@@ -123,13 +153,15 @@ static void capa_hud(int idx, void* ud)
     DrawRectangle(x0, base_y + 2, 840, 2, (Color){ 52, 58, 74, 255 });
     for (int f = 0; f < w->n_hist; f++) {
         float cx = x0 + f * colw;
-        Color c = (w->espiral[f]) ? (Color){ 200, 80, 80, 255 }
+        Color c = (w->revertido[f]) ? (Color){ 190, 130, 230, 255 }
+                : (w->espiral[f]) ? (Color){ 200, 80, 80, 255 }
                 : (w->upd[f] > 0) ? (Color){ 90, 200, 120, 255 }
                                   : (Color){ 52, 58, 74, 255 };
         float h = 4.0f + w->upd[f] * 9.0f;
         DrawRectangleRec((Rectangle){ cx, base_y - h, colw - 0.5f, h }, c);
     }
-    DrawText("240 frames: altura = updates/paso fijo · rojo = techo anti-espiral",
+    DrawText("240 frames: altura = updates/paso fijo · rojo = techo anti-espiral"
+             " · violeta = frames deshechos por GM_Restore",
              60, 310, 14, (Color){ 130, 140, 160, 255 });
 
     /* acumulador + marcador de alpha */
@@ -149,6 +181,11 @@ static void capa_hud(int idx, void* ud)
                                            : (Color){ 200, 80, 80, 255 });
         DrawText(nombres[i], cx + 10, 366, 14, (Color){ 200, 220, 255, 255 });
     }
+    /* servicios F0: contador visible (orden = declaración, 1×/Tick) */
+    char svctxt[96];
+    snprintf(svctxt, sizeof svctxt, "servicios F0: %d · llamadas: %lld",
+             w->svc_n, w->svc_llamadas);
+    DrawText(svctxt, 620, 410, 14, (Color){ 190, 130, 230, 255 });
     DrawText("plan GMF (orden declarativo)", 620, 390, 14,
              (Color){ 130, 140, 160, 255 });
 }
@@ -192,6 +229,13 @@ int main(int argc, char** argv)
     GMotor m;
     GMResult r = GM_Init(&m, &cfg, &cbs, &w);
 
+    /* F0: servicios declarados ANTES del primer Tick (orden = declaración) */
+    GMServiceDef svcs[2] = {
+        { "telemetria", svc_telemetria },
+        { "guardia",    svc_guardia },
+    };
+    w.svc_n = (GM_SetServices(&m, svcs, 2) == GM_OK) ? 2 : 0;
+
     GMFPlan plan;
     GMF_Init(&plan);
     GMF_Declara(&plan, "juego", capa_juego);
@@ -222,6 +266,24 @@ int main(int argc, char** argv)
         if (frame == 41)
             ev_push(&w, "f41: dt=4.5 pasos → 4 updates en un frame (multi-update)",
                     (Color){ 90, 200, 120, 255 });
+        if (frame == 100) {
+            /* F0: punto de retorno. El motor se serializa bit-exacto; el
+             * mundo es estado del HOST y este guarda su propia copia. */
+            GM_Snapshot(&m, w.snap, sizeof w.snap);
+            w.snap_x = w.x; w.snap_v = w.v; w.f_snap = frame;
+            ev_push(&w, "f100: GM_Snapshot del motor (104 B) — punto de retorno",
+                    (Color){ 190, 130, 230, 255 });
+        }
+        if (frame == 120) {
+            /* F0: restore bit-exacto del motor + rebobinado del mundo por
+             * el host. La tira marca los frames deshechos en violeta. */
+            GM_Restore(&m, w.snap, sizeof w.snap);
+            w.x = w.snap_x; w.v = w.snap_v; w.f_restore = frame;
+            for (int f = w.f_snap; f < frame && f < HIST_FRAMES; f++)
+                w.revertido[f] = 1;
+            ev_push(&w, "f120: GM_Restore bit-exacto → vuelta a f100 (20 frames)",
+                    (Color){ 190, 130, 230, 255 });
+        }
         if (frame == 150) {
             GM_Quit(&m, 0);
             ev_push(&w, "f150: GM_Quit pedido → VETADO por callback (contado)",
@@ -238,7 +300,7 @@ int main(int argc, char** argv)
 
         BeginDrawing();
         ClearBackground((Color){ 22, 24, 32, 255 });
-        DrawText("gmotor — loop de paso fijo, espiral acotada, quit vetable",
+        DrawText("gmotor — loop de paso fijo, espiral acotada, quit vetable, snapshot/restore",
                  60, 24, 24, (Color){ 200, 220, 255, 255 });
         GMF_Run(&plan, &w);
         EndDrawing();
@@ -247,8 +309,10 @@ int main(int argc, char** argv)
     if (shot) TakeScreenshot(shot_path);
     CloseWindow();
     if (shot)
-        printf("captura: %s (updates %llu draws %llu vetos %d alpha %.3f)\n",
+        printf("captura: %s (updates %llu draws %llu servicios %d llamadas %lld "
+               "restore f%d→f%d vetos %d alpha %.3f)\n",
                shot_path, (unsigned long long)m.stats.updates,
-               (unsigned long long)m.stats.draws, w.vetos, w.alpha_last);
+               (unsigned long long)m.stats.draws, w.svc_n, w.svc_llamadas,
+               w.f_snap, w.f_restore, w.vetos, w.alpha_last);
     return 0;
 }

@@ -68,6 +68,8 @@ def main():
                 cls['bola'] += 1
             elif 225 <= r <= 255 and 185 <= g <= 215 and 55 <= b <= 85:
                 cls['alpha_veto'] += 1
+            elif 170 <= r <= 210 and 110 <= g <= 150 and 210 <= b <= 250:
+                cls['restore'] += 1
             elif r > 185 and g > 200 and b > 235:
                 cls['overlay'] += 1
     total = sum(cls.values())
@@ -76,7 +78,7 @@ def main():
           f'fondo={cls["fondo"]} base={cls["base"]} '
           f'updates={cls["updates"]} espiral={cls["espiral"]} '
           f'bola={cls["bola"]} alpha_veto={cls["alpha_veto"]} '
-          f'overlay={cls["overlay"]}')
+          f'restore={cls["restore"]} overlay={cls["overlay"]}')
     ok = (w == 960 and h == 540
           and frac('negro') < 0.01
           and frac('fondo') > 0.55
@@ -85,11 +87,12 @@ def main():
           and cls['espiral'] >= 3
           and cls['bola'] >= 5
           and cls['alpha_veto'] >= 20
+          and cls['restore'] >= 10
           and cls['overlay'] >= 100)
     if not ok:
         sys.exit('FALLO: el loop del motor no es visible '
                  '(captura rota o vacia)')
     print('PIXEL_ORACLE_OK: motor visible '
-          '(tira + updates + espiral + bola + alpha)')
+          '(tira + updates + espiral + bola + alpha + restore)')
 
 main()
