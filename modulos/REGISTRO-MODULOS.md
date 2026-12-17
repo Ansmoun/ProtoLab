@@ -75,6 +75,7 @@ línea de timestamp más temprano (regla 1): BETA 2026-12-17 00:00:23 UTC
 vs BRAVO 00:00:31 UTC.
 | geditor | BRAVO (2026-12-17) | CANDIDATO 2026-12-17 | demo visual autónoma NUEVA (edición en vivo renderizada: set/undo/redo se ven en la trayectoria) + paquete commiteado (demo/captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK 0% negro + tests/ultima_corrida.log: oráculo 161+148+340+80, ASAN limpio, golden runtime/A-B OK) |
 | gsave | CHARLIE (reclamo 2026-12-17T00:03:11Z) | EN CURSO | - |
+| gsave | BRAVO (2026-12-17) | EN CURSO | - |
 | el resto: gpack, gscript, gconf, gevent, gjob, gloc, gmem, gstream, gsprite, gtime, gnav, gmotor, telemetry | (libre) | PENDIENTE | - |
 
 Nota: gphys/particles/postfx/ganim+gassets van primero porque son los
