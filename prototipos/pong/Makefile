@@ -38,7 +38,7 @@ MOD_INC = -Isrc -I../../modulos/gmotor/src -I../../modulos/ginput/src -I../../mo
   -I../../modulos/gsave/src -I../../modulos/telemetry/src -I../../modulos/texturas/src -I../../modulos/ganchos/src -I../../modulos/ia/src \
   -I../../modulos/procedural/src -I../../modulos/representa3d/src -I../../modulos/rlight/src -I$(RLDIR)
 
-.PHONY: all assets shot2d shot3d oraculo export export-test clean
+.PHONY: all assets shot2d shot3d oraculo evoluciona export export-test clean
 
 all: assets build/pong2d build/pong3d
 
@@ -103,5 +103,11 @@ ORACLE_SRC = src/pong_core.c \
 oraculo: build/test_oraculo
 	./build/test_oraculo
 
+evoluciona: build/evoluciona_ia
+	./build/evoluciona_ia
+
 build/test_oraculo: tools/test_oraculo.c $(ORACLE_SRC) | build
 	$(CC) $(CFLAGS) -Isrc $(MOD_INC) tools/test_oraculo.c $(ORACLE_SRC) -lm -o $@
+
+build/evoluciona_ia: tools/evoluciona_ia.c $(ORACLE_SRC) | build
+	$(CC) $(CFLAGS) -Isrc $(MOD_INC) tools/evoluciona_ia.c $(ORACLE_SRC) -lm -o $@

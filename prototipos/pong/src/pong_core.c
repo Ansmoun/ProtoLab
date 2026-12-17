@@ -414,6 +414,22 @@ void PONG_SetViewport(float w, float h)
     P.viewportH = h;
 }
 
+/* --- genoma IA (evolucion estilo antena ST5 de la NASA) -----------------
+ * 6 genes por nivel: [0]=maxSpeed [1]=turnRate [2]=error [3]=reacc
+ * [4]=muerto [5]=arriveRadius. Por defecto mandan las tablas horneadas;
+ * el harness headless tools/evoluciona_ia.c evoluciona contra fitness
+ * medido (tasa de devolucion objetivo) y fija otros valores. */
+#define PONG_IA_GEN_N 18
+static float iaGen[PONG_IA_GEN_N];
+static int   iaGenOn = 0;
+
+void PONG_SetIaGenoma(const float g[PONG_IA_GEN_N])
+{
+    if (!g) { iaGenOn = 0; return; }
+    memcpy(iaGen, g, sizeof(iaGen));
+    iaGenOn = 1;
+}
+
 static void PONG_aplicarNivelIA(void)
 {
     if (agenteIA < 0) return;
@@ -423,8 +439,14 @@ static void PONG_aplicarNivelIA(void)
     static const float vel[3] = { 300.0f, 400.0f, 520.0f };
     static const float giro[3] = { 2.2f, 3.4f, 5.0f };
     static const float zigzag[3] = { 0.04f, 0.04f, 0.02f };
-    ia.maxSpeed = vel[nivel]; ia.turnRate = giro[nivel];
-    ia.arriveRadius = 30.0f;
+    float ms = vel[nivel], tr = giro[nivel], ar = 30.0f;
+    if (iaGenOn) {
+        ms = iaGen[nivel * 6 + 0];
+        tr = iaGen[nivel * 6 + 1];
+        ar = iaGen[nivel * 6 + 5];
+    }
+    ia.maxSpeed = ms; ia.turnRate = tr;
+    ia.arriveRadius = ar;
     ia.seeRange = 3000.0f; ia.seeFovDeg = 180.0f; ia.panicRange = 0.0f;
     ia.wanderAmp = zigzag[nivel]; ia.wanderFreq = 0.55f;
     ia.seekEnabled = true; ia.plane = RLIA_PLANE_2D;
@@ -1068,6 +1090,12 @@ static void logica_jugando(float dt)
         static const float error[3] = { 160.0f, 60.0f, 14.0f };
         static const float reacc[3] = { 0.38f, 0.20f, 0.07f };
         static const float muerto[3] = { 70.0f, 42.0f, 18.0f };
+        float err = error[nivel], re = reacc[nivel], mu = muerto[nivel];
+        if (iaGenOn) {
+            err = iaGen[nivel * 6 + 2];
+            re  = iaGen[nivel * 6 + 3];
+            mu  = iaGen[nivel * 6 + 4];
+        }
         float ty;
         if (bolaBody->vx > 60.0f) {
             float t = (P.der.x - bolaBody->x) / bolaBody->vx;
@@ -1079,7 +1107,7 @@ static void logica_jugando(float dt)
             if (py > per) py = 2.0f * per - py;
             py += BOLA_R;
             iaRetarget -= dt;
-            if (!iaPaseValido || fabsf(py - iaObjY) > muerto[nivel] ||
+            if (!iaPaseValido || fabsf(py - iaObjY) > mu ||
                 iaRetarget <= 0.0f) {
                 /* error proporcional a distancia y velocidad de la bola */
                 float dist = fabsf(py - P.der.y);
@@ -1089,9 +1117,9 @@ static void logica_jugando(float dt)
                 if (velEsc < 0.7f) velEsc = 0.7f;
                 if (velEsc > 1.5f) velEsc = 1.5f;
                 iaObjY = py + (RLPG_NextFloat(&rngIA) * 2.0f - 1.0f) *
-                               error[nivel] * esc * velEsc;
+                               err * esc * velEsc;
                 iaPaseValido = true;
-                iaRetarget = reacc[nivel];
+                iaRetarget = re;
             }
             ty = iaObjY;
         } else {

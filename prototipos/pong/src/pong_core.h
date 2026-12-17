@@ -126,4 +126,10 @@ void PONG_TestInyectarBola(float x, float y, float vx, float vy);
 void PONG_TestForzarPowerup(int tipo);               /* PONG_PW_* para ultimoGolpe */
 void PONG_TestSet(int setIdx);                       /* fuerza el estadio del set */
 
+/* --- genoma IA (evolucion headless, tools/evoluciona_ia.c) -------------- */
+/* 6 genes x 3 niveles: [0]=maxSpeed [1]=turnRate [2]=error [3]=reacc
+ * [4]=muerto [5]=arriveRadius. g=NULL vuelve a las tablas horneadas. */
+#define PONG_IA_GEN_N 18
+void PONG_SetIaGenoma(const float g[PONG_IA_GEN_N]);
+
 #endif /* PONG_CORE_H */
