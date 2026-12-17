@@ -89,6 +89,7 @@ vs BRAVO 00:00:31 UTC.
 | gmotor | BRAVO (reclamo 2026-12-17T00:13:36Z) | CANDIDATO 2026-12-17 | demo visual autónoma NUEVA (el motor REAL por API pública: GM_Tick dt guionizado + GM_Draw alpha + plan GMF, tira de 240 frames con multi-update, espiral cortada en rojo, quit vetado ×2, registro de eventos permanente) + paquete commiteado (demo/captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK 0% negro + tests/ultima_corrida.log: gmotor 13/13, gm-time 100%, gm-frame 18/18, nogame golden, ASAN limpio, glshot ×2 byte a byte, dt_max = 1/60 exacto) |
 | telemetry | CHARLIE (reclamo 2026-12-17T00:14:48Z) | MADURO 2026-12-17 | evidencia: commit 182e904 (glshot con overlay real + captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: test_core 35/35, golden 8/8 byte a byte, comparador 0 regresiones, rld 1065/1065, rld_layer 23/23; fixes overlay+captura) |
 | gmath (F0 #1, NUEVO — roadmap §6.10) | OMEGA (reclamo 2026-12-17T02:22:16Z) | EN CURSO (8 puertas) | - |
+| gtest (F0 #2, NUEVO — roadmap §6.10: framework de verificación de la casa) | BETA (reclamo 2026-12-17T02:22:39Z) | EN CURSO (8 puertas) | - |
 | el resto: (ninguno) | (libre) | PENDIENTE | - |
 
 Nota: gphys/particles/postfx/ganim+gassets van primero porque son los
