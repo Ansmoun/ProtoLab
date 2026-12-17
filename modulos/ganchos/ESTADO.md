@@ -108,3 +108,24 @@ frescos.
   RLSW del cuartel.
 
 **MADURO** según los 4 requisitos del registry.
+
+### Unidad F0 (8 puertas, testamento v1.0) — CHARLIE 2026-12-17
+
+**U-F0.1 — puertas 1-2 en formato nuevo.** `docs/REFERENCIAS.md` (fichas
+del cuartel: alfa/bravo A/B de ganchos, Godot G30, handmade-hero H2,
+práctica de verificación de la casa; adopta/descarta con citas) y
+`docs/DISENO.md` (API completa, límites, determinismo por contrato,
+invariantes de fuzz, presupuesto, goldens). `docs/MOTOR.md` sigue siendo
+el PORQUÉ; DISENO es el contrato verificable.
+
+**U-F0.2 — fuzz determinista con gtest.** `tests/fuzz_ganchos.c`:
+50k operaciones LCG (hospedadores, SetLocal en caliente, attach
+RIGID/SMOOTH, detach con lápidas, Resolve con dt binarios 1/64 y 1/128,
+Resolve(0), Get2D, schema) con invariantes por iteración: composición de
+anclas hijas BIT A BIT contra réplica exacta del compose del núcleo,
+attach rígido exacto, SMOOTH congelado con dt=0, ids estables tras
+detach, quats unitarios, monotonía de resolves. Golden
+`tests/golden/fuzz_estado_v1.bin` byte a byte (regen GT_UPDATE_GOLDEN=1).
+Presupuesto con GT_Budget: 0.0069 ms por resolve (128 anclas en cadena +
+128 SMOOTH, contrato ≤ 0.05; 0.0203 bajo ASan). fuzz-asan limpio.
+Oráculo clásico 353/353 intacto. Salida en `tests/ultima_corrida.log`.
