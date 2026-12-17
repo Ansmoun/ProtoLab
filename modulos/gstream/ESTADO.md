@@ -40,3 +40,20 @@ cambiar la API.
 
 ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
 Verificacion 1: oraculo 912/912; GST_Tick de 512 secciones 0.0021 ms <= 0.05. | Verificacion 2: demo 8/8 fases (0.0022 ms), determinismo misma camara = mismas listas. Relectura API-vs-doc: 12/12 simbolos docados (seccion "API publica completa" anadida). Modulo headless C99 puro por diseno (entrega listas, no renderiza).
+
+## v0.2.0 — Paquete de evidencia de madurez (2026-12-17, OMEGA)
+
+**Qué**: demo visual raylib 6 real "el director en pantalla"
+(`demo/demo_visual.c` + `make glshot`) — las 32 secciones vistas desde
+arriba con su estado real del tick (visible por LOD, cargada, en cola,
+recién cargada/descargada), cámara-dato con cuña de frustum y HUD de
+contadores. Trayectoria determinista: dos corridas misma `--frames` =
+capturas byte a byte idénticas (cmp).
+
+**Evidencia** (commit de este paquete):
+- Oráculo 919/919 nativo y bajo ASan+UBSan limpio (`tests/ultima_corrida.log`).
+- `demo/captura_final.png` verificado por `tests/pixel_oracle.py`
+  (PIXEL_ORACLE_OK: 3 LODs presentes, cargadas, cámara, HUD; anti-negra).
+- Presupuesto en README: GST_Tick 512 secciones = 0.0021 ms (<= 0.05).
+- Referencias (docs/MOTOR.md §2): celdas presupuestadas World Partition,
+  frustum p-vertex, LOD discreto, conteo de instancias.

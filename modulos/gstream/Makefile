@@ -26,6 +26,23 @@ test: $(BUILD)/test_gstream
 demo: $(BUILD)/demo_gstream
 	$(BUILD)/demo_gstream
 
+# captura commiteada + oráculo de píxeles (protocolo de madurez autónoma)
+RAYLIB_HOME ?= /workspace/raylib-src-6
+X11ROOT ?= /workspace/x11root
+DISPLAY ?= :99
+RL_LDFLAGS ?= -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
+              -lxcb -lXau -lXdmcp
+
+$(BUILD)/demo_visual: demo/demo_visual.c src/gstream_core.c src/gstream.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -I$(RAYLIB_HOME)/src $< src/gstream_core.c -o $@ \
+	  -L$(RAYLIB_HOME)/src -lraylib -L$(X11ROOT)/usr/lib/x86_64-linux-gnu \
+	  $(RL_LDFLAGS) -lm -ldl -lpthread
+
+glshot: $(BUILD)/demo_visual
+	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) \
+	  $(BUILD)/demo_visual --shot demo/captura_final.png --frames 240
+	python3 tests/pixel_oracle.py demo/captura_final.png
+
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gstream.c src/gstream_core.c -o $(BUILD)/test_gstream_asan $(LDLIBS)

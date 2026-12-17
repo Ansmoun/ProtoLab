@@ -46,10 +46,27 @@ dicen QUÉ cargar/librar este tick — el dueño del recurso decide CÓMO.
 ## Compilar y verificar
 
 ```sh
-make test      # oráculo: 912 checks (debe estar verde)
+make test      # oráculo: 919 checks (debe estar verde)
 make demo      # demo de 8 fases; sale 0 solo si TODO pasó
 make asan      # oráculo bajo ASAN+UBSAN, fugas incluidas
+make glshot    # demo VISUAL --shot + oráculo de píxeles (raylib real)
 ```
+
+### Demo visual: "el director en pantalla"
+
+```sh
+make glshot    # o: ./build/demo_visual --shot demo/captura_final.png --frames 240
+```
+
+Las 32 secciones (8×4 en XZ) vistas desde arriba, cada una pintada con su
+ESTADO real del tick: visible por LOD (verde/ámbar/naranja), cargada no
+visible (pizarra), contorno tenue si descargada, flash magenta al cargar y
+rojo al descargar, cámara-dato con su cuña de frustum en cian y HUD con los
+contadores. Trayectoria de cámara determinista (el frame manda): dos
+corridas con la misma `--frames` dejan capturas byte a byte idénticas
+(verificado con `cmp`). El oráculo de píxeles (`tests/pixel_oracle.py`,
+solo stdlib, robusto al quirk BGR del backend software) falla si la captura
+es negra o falta alguno de los estados.
 
 Diseño y fusión de los dos mundos: [docs/MOTOR.md](docs/MOTOR.md).
 

@@ -1,0 +1,32 @@
+# ultima_corrida.log — gstream (OMEGA, 2026-12-17 00:11 UTC)
+
+## Oráculo headless (make test)
+gstream oráculo: 919 pasan, 0 fallan
+(determinismo de 60 frames incluido; misma cámara = mismas listas)
+
+## ASan+UBSan (make asan)
+gstream oráculo: 919 pasan, 0 fallan
+limpio: sin fugas, sin UB.
+
+## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
+comando: LD_LIBRARY_PATH=.../x11root/... DISPLAY=:99 ./build/demo_visual
+         --shot demo/captura_final.png --frames 240
+EXIT 0 (240 frames, ventana 800x480, RLSW/Xvfb)
+captura: demo/captura_final.png
+
+python3 tests/pixel_oracle.py demo/captura_final.png
+LOD0 visible (verde)          6478 muestras (min 500)
+LOD1 visible (ambar)          9410 muestras (min 300)
+LOD2 visible (naranja)       16212 muestras (min 200)
+cargada no visible           41896 muestras (min 500)
+camara + frustum (cian)        980 muestras (min 3)
+texto del HUD                 8038 muestras (min 300)
+panel del director visible: fondo 293547/384000, 3 LODs + cargadas + camara presentes
+PIXEL_ORACLE_OK
+
+## Determinismo de la captura
+dos corridas de ./build/demo_visual --shot --frames 240:
+cmp captura_a captura_b -> byte a byte idénticas.
+
+## Coste a -O2 (contrato del README)
+GST_Tick de 512 secciones = 0.0021 ms (contrato <= 0.05 ms); sin malloc por tick.
