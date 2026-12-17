@@ -8,6 +8,8 @@ BUILD = build
 
 all: $(BUILD)/test_gjob $(BUILD)/demo_gjob
 
+.PHONY: all test demo golden glshot asan clean
+
 $(BUILD):
 	mkdir -p $(BUILD)
 
@@ -23,6 +25,23 @@ test: $(BUILD)/test_gjob
 
 demo: $(BUILD)/demo_gjob
 	$(BUILD)/demo_gjob
+
+# captura commiteada + oráculo de píxeles (protocolo de madurez autónoma)
+RAYLIB_HOME ?= /workspace/raylib-src-6
+X11ROOT ?= /workspace/x11root
+DISPLAY ?= :99
+RL_LDFLAGS ?= -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
+              -lxcb -lXau -lXdmcp
+
+$(BUILD)/demo_visual: demo/demo_visual.c src/gjob_core.c src/gjob.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -I$(RAYLIB_HOME)/src $< src/gjob_core.c -o $@ \
+	  -L$(RAYLIB_HOME)/src -lraylib -L$(X11ROOT)/usr/lib/x86_64-linux-gnu \
+	  $(RL_LDFLAGS) -lm -ldl -lpthread
+
+glshot: $(BUILD)/demo_visual
+	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) \
+	  $(BUILD)/demo_visual --shot demo/captura_final.png --frames 240
+	python3 tests/pixel_oracle.py demo/captura_final.png
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \

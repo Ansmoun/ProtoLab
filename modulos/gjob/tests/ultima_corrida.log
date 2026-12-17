@@ -1,0 +1,24 @@
+# ultima_corrida.log — gjob (CHARLIE, 2026-12-17 UTC)
+
+## Oráculo headless (make test)
+gjob oráculo: 37/37 checks ok
+
+## Demo headless (make demo)
+DEMO_OK — mundos gemelos IDÉNTICOS (memcmp)
+
+## Golden (make golden)
+GOLDEN: captura = captura_v1 (byte a byte)
+
+## Base adoptada (make demo_enkits, enkiTS vendored)
+PASS: paralelismo real (>= 2 hilos ejecutaron tareas) — 0 fallos
+
+## ASan+UBSan (make asan)
+gjob oráculo: 37/37 checks ok
+Sin fugas ni errores de sanitizador.
+
+## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
+captura: demo/captura_final.png
+gjob visual: ran=3 deferred=5 coste=8
+(8 trabajos, presupuesto 8/frame: el coste muerde y 5 trabajos quedan
+APLAZADOS con contador; reducción en orden de declaración)
+PIXEL_ORACLE_OK: scheduler con presupuesto y aplazos visibles

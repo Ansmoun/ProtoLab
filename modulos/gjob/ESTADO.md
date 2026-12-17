@@ -20,3 +20,22 @@
     heredaba el setup de la fase anterior (divergencia falsa de memcmp).
 - Pendiente (siguiente unidad): capa de hilos OPCIONAL encima (el orden
   de observación ya es contrato), jobs con coste medido por telemetry.
+
+## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 UTC) — protocolo de madurez autónoma
+
+**Paquete de evidencia (commiteado con esta declaración):**
+- `demo/demo_visual.c` — demo visual nueva contra raylib real: el
+  scheduler real con 8 trabajos y presupuesto 8/frame; tabla en orden de
+  declaración con dependencia real (fisica→ia), estados EJECUTADO/APLAZADO
+  con contador acumulado, barra de presupuesto y reducción en orden de
+  declaración.
+- `demo/captura_final.png` — captura real (240 frames, raylib 6.0 +
+  Xvfb/llvmpipe, EXIT 0; ran=3 deferred=5 coste=8 — el presupuesto muerde).
+  Comando exacto en README (target `make glshot`).
+- `tests/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; filas 8357 px,
+  banner 2113 px, verdes 901 px, aplazados 929 px, presupuesto 838 px).
+- `tests/ultima_corrida.log` — corrida completa: oráculo 37/37, golden
+  byte a byte, demo headless DEMO_OK (gemelos memcmp), base enkiTS 5/5,
+  ASan+UBSan limpio, demo visual EXIT 0, pixel oracle OK.
+
+**MADURO** según los 4 requisitos del registry.

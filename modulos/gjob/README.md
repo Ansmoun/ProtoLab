@@ -72,3 +72,33 @@ Evaluación de adopción de **enkiTS** (zlib, `vendor/`) con demo de
 aceptación (`make demo_enkits`, 5/5: 4 task-threads, reducción determinista
 x3). La implementación propia de `src/` sigue siendo el módulo vivo;
 `CREDITS.md` (raíz) indexa la atribución.
+
+## Demo visual (madurez autónoma)
+
+El scheduler REAL con 8 trabajos y presupuesto 8/frame: tabla en orden de
+declaración (padres antes que hijos: "fisica" requiere "ia"), cada trabajo
+con su coste y estado — verde EJECUTADO o amarillo APLAZADO con contador
+acumulado (`GJ_DeferredCount`) —, barra de presupuesto gastado y banner de
+orden fijo con la reducción en orden de declaración (mismo resultado que
+single-hilo).
+
+```sh
+make glshot   # corre 240 frames, deja demo/captura_final.png y pasa
+              # tests/pixel_oracle.py (oráculo de píxeles, stdlib)
+```
+
+## Presupuesto de rendimiento
+
+Cero malloc tras `Init`, cero reloj del sistema, reacción a aplazos en
+O(trabajos activos). El oráculo y el golden son deterministas (la demo
+headless compara mundos gemelos byte a byte). Bajo ASan/UBSan (-O1
+instrumentado) los presupuestos se certifican a -O2 nativo (precedente
+gconf/gphys).
+
+## Madurez autónoma
+
+Paquete de evidencia: `demo/captura_final.png` (corrida real raylib 6 con
+`make glshot`), `tests/pixel_oracle.py` (falla si pantalla negra o faltan
+la tabla / estados EJECUTADO-APLAZADO / barra de presupuesto), 
+`tests/ultima_corrida.log` (oráculo 37/37 + golden byte a byte + demo
+gemelos IDÉNTICOS + enkiTS 5/5 + ASan limpio, con fecha).
