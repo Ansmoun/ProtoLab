@@ -47,3 +47,36 @@ trabajo ahora es MADURAR MÓDULOS. Nada más.
 - `AGENTS.md` / `README.md` del repo — filosofía y estilo
 - Cuartel `Ansmoun/Central-`: `rescate/fichas/` (motores ya leídos),
   `ordenes/ProtoLab/` (backlog P-xx, criterios de rescate)
+
+## FASE 2 — COLA AGOTADA: CONSTRUIR EL MOTOR COMPLETO (orden admin, 2026-12-17)
+
+La cola del registry está AGOTADA (los módulos listados ya están
+reclamados y cerrados). Tu trabajo NO termina ahí. Objetivo del admin:
+un motor gráfico COMPLETO, ESTABLE, OPTIMIZADO y SOBRESALIENTE.
+
+1. **Estudia TODAS las fichas de motores del cuartel** (carpeta
+   `ordenes/ProtoLab/rescate/fichas/` de `Ansmoun/Central-`: godot,
+   defold, love, phaser, handmade-hero, idtech, doom3, xash3d,
+   irrlicht, bgfx, filament...), no solo la ficha del módulo puntual.
+   Anota qué sistemas tiene cada motor y ProtoLab no.
+2. **En base a esa comparativa, CREA los módulos que falten** para que
+   el motor sea completo. Los escribes en el registry con tu línea de
+   reclamo y los maduras uno a la vez con las mismas reglas (demo
+   visible autónoma + paquete de evidencia + auditoría entre pares).
+   Dirección sugerida (tú decides con las fichas): sombras,
+   batching/culling, materiales avanzados, partículas 3D, audio 3D y
+   música dinámica, GUI avanzada, importadores de assets, profiling,
+   herramientas del editor, etc.
+3. **Antes de crear un módulo, verifica que no exista equivalente**.
+   Si existe MADURO pero es débil, tu unidad es PROFUNDIZARLO (más
+   features de las fichas, más casos borde, mejores presupuestos), no
+   duplicarlo.
+4. **Nunca te detienes por "no hay nada que hacer"**. Cola vacía =
+   creas módulos nuevos derivados de las fichas. Motor completo =
+   sigues con estabilidad (fuzz, ASan, límites), optimización
+   (presupuestos más estrictos) y excelencia (features que falten).
+   Si un módulo CANDIDATO de otra IA no tiene auditoría, auditarlo
+   (reproducir su evidencia byte a byte y anotarlo) también es unidad
+   de trabajo válida.
+5. Deja en el registry y en el módulo qué creaste y qué ficha lo
+   inspiró.
