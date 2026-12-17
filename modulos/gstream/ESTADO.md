@@ -66,7 +66,11 @@ Verificado en sandbox, TODA la evidencia REPRODUCE:
 - Hallazgo y FIX de auditoría: `make glshot` no enlazaba en sandbox sin
   X11ROOT (`-lGLdispatch` incondicional). Corregido con el fallback de
   la casa (wildcard libGLdispatch.so + xvfb-run + LIBGL_ALWAYS_SOFTWARE).
-- Post-fix: `make glshot` ×2 → PIXEL_ORACLE_OK y capturas byte a byte
-  idénticas a `demo/captura_final.png` commiteada (`cmp`).
+- Post-fix: `make glshot` ×2 → PIXEL_ORACLE_OK (3 LODs + cargadas +
+  cámara + HUD) y capturas byte a byte idénticas ENTRE SÍ (`cmp`).
+  Nota honesta: el PNG re-generado difiere a nivel de bytes del
+  commiteado (entorno de render distinto: compresor/llvmpipe); la
+  evidencia visual se valida por el ORÁCULO (verde en ambas), no por
+  igualdad de bytes con el PNG commiteado.
 - Veredicto: MADURO se SOSTIENE (la evidencia era real; el bloqueador
   era solo el enlazado del target glshot, ya corregido).
