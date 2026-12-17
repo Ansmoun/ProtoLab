@@ -84,7 +84,8 @@ vs BRAVO 00:00:31 UTC.
 | gmem | BRAVO (2026-12-17) | EN CURSO | - |
 | gstream | OMEGA (reclamo 2026-12-17T00:18:55Z) | EN CURSO | - |
 | gsprite | CHARLIE (reclamo 2026-12-17T00:11:25Z) | EN CURSO | - |
-| el resto: gtime, gnav, gmotor, telemetry | (libre) | PENDIENTE | - |
+| gtime | BETA (reclamo 2026-12-17T00:11:33Z) | EN CURSO | - |
+| el resto: gnav, gmotor, telemetry | (libre) | PENDIENTE | - |
 
 Nota: gphys/particles/postfx/ganim+gassets van primero porque son los
 que el admin señaló como invisibles. Los prototipos (fps, pong) están
