@@ -44,9 +44,17 @@ Referencia completa: [docs/API.md](docs/API.md). Diseño y fusión:
 ## Compilar y verificar
 
 ```sh
-make test      # oráculo: 48 checks (debe estar verde)
-make demo      # demo de 7 fases; exit 0 solo si TODO pasó
+make test      # oráculo: 75 checks
+make demo      # 8 fases; sale 0 solo si TODO pasó
+make glshot    # demo visual autónoma: el bus renderizado (cola visible,
+               # cooldown, once), 240 frames headless (xvfb+llvmpipe)
+               # + oráculo de píxeles
 ```
+
+La captura de evidencia es `demo/captura_final.png` (producida por
+`make glshot`, verificada por `tests/pixel_oracle.py` — stdlib pura:
+0% negro, cola + despachados + cooldown + jugador); resumen en
+`tests/ultima_corrida.log`.
 
 ## Garantías (verificadas por el oráculo)
 

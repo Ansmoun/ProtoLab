@@ -1,0 +1,20 @@
+# gevent — última corrida de evidencia (BRAVO, 2026-12-17)
+
+- make test: gevent oráculo 75/75 checks ok — TODO VERDE
+- make demo: 8/8 fases ok — EL MUNDO REACCIONA EN ORDEN
+- make asan: ASan+UBSan, 0 errores, EXIT 0
+- Coste (README): Emit+Tick con 32 suscriptores = 0.0015 ms (contrato
+  <= 0.05 ms); oráculo mide 0.001674 ms
+- make glshot (nuevo): demo visual autónoma demo_gevent_visual.c —
+  el bus RENDERIZADO con su contrato entero: encolar (cuadrito amarillo
+  en la cola, pendientes=1 al capturar) vs despachar en el punto fijo
+  (GEV_Tick), salto con arco, dano con cooldown (3 emitidos, 1
+  despachado, 2 bloqueados en rojo), logro ONCE (cian), barra de vida.
+  240 frames headless (xvfb + llvmpipe, GL 3.3 software), EXIT 0;
+  captura demo/captura_final.png (960x540)
+- tests/pixel_oracle.py demo/captura_final.png: PIXEL_ORACLE_OK —
+  negro 0.0000 · fondo 55865 px · despachado 671 px · cooldown 127 px ·
+  jugador 158 px · cola 36 px.
+  Dos corridas glshot: conteos idénticos (determinista).
+  Lección: la captura toma el ÚLTIMO frame dibujado — el evento pendiente
+  para ver la cola hay que emitirlo DESPUÉS del Tick del último frame.

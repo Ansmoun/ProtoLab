@@ -88,3 +88,28 @@ instante) — y se compara de forma incremental tras cada op.
 **40 977/40 977** checks, nativo y ASAN limpio; oráculo 75/75, demo 8/8
 y gesto 12/12 intactos. El contrato FIFO + presupuesto + drop está
 hormigonado con números.
+
+## 2026-12-17 — Demo visual autónoma + paquete de evidencia (BRAVO)
+
+- Protocolo de madurez (commit 410eb70): demo visual que corre sola +
+  captura verificada por oráculo de píxeles + oráculo/ASan verdes + log
+  de corrida. Hecho para gevent.
+- `demo/demo_gevent_visual.c` (nueva) + `make glshot`: el bus
+  RENDERIZADO con el contrato entero — encolar (cuadrito amarillo en la
+  cola; pendientes=1 al capturar, emitido DESPUÉS del Tick del último
+  frame) vs despachar en el punto fijo (GEV_Tick); salto con arco, dano
+  con cooldown (3 emitidos, 1 despachado, 2 bloqueados en rojo), logro
+  ONCE (cian), barra de vida que solo baja con lo despachado. Estado
+  real por API (GEV_Emit/Tick/OnOnce/SetCooldown/Pending).
+  Makefile con fallback de libs X11/GL.
+- `tests/pixel_oracle.py` (stdlib pura): 960x540, negro 0.0000, fondo
+  55865 px, despachado 671 px, cooldown 127 px, jugador 158 px,
+  cola 36 px. Dos corridas: conteos idénticos (determinista).
+- Lección de la corrida: la captura toma el ÚLTIMO frame dibujado; para
+  VER la cola con un evento pendiente, el Emit va después del Tick del
+  último frame (documentado en el log y en el código).
+- Suite intacta: oráculo 75/75, demo headless 8/8, ASan+UBSan limpio.
+  Presupuesto: Emit+Tick 32 suscriptores 0.0015 ms (≤ 0.05).
+- README: bloque de verificación obsoleto (48 checks / 7 fases, resto de
+  otro módulo) reemplazado por el actual (75/8 + glshot).
+- Estado: **CANDIDATO a MADURO** (a la espera de validación del COORD).
