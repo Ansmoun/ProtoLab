@@ -15,6 +15,28 @@ Arena de frame + pool de bloques. Base de la regla transversal
 - `GMemStats` en ambos: allocs/frees/ooms/bytes_used/peak — lectura
   directa para telemetry (12).
 
+## F0: tracking por sistema (etiquetas, v0.3.0)
+
+Atribución del presupuesto por SISTEMA al nivel del allocator (T7
+DOOM-3: memory tags), sin headers por bloque y con cero malloc:
+
+```c
+int fis = GMEM_ArenaTag(&a, "fisica");       /* id estable; repetido  */
+void* p = GMEM_ArenaAllocT(&a, 64, 8, fis);  /* = mismo id (interning)*/
+const GMemTagStats* s = GMEM_ArenaTagStats(&a, fis);
+/* s->allocs: acumulado; s->bytes: servidos desde el último Reset;
+ * s->peak: máximo histórico por frame (presupuesto/sistema) */
+```
+
+- Máximo 8 etiquetas por allocator, nombre ≤ 15 chars; tabla llena /
+  NULL / nombre largo = `GMEM_ERR_ARG`. Ídem `GMEM_PoolTag` /
+  `GMEM_PoolAllocT` / `GMEM_PoolTagStats`.
+- Semántica SERVIDO documentada: Rollback y PoolFree NO descuentan
+  etiquetas (el global bytes_used/peak sí es vivo). `Reset` pone
+  bytes a 0 por etiqueta y conserva peak y allocs.
+- Diseño completo: `docs/DISENO.md`; referencias con fichas de cuartel
+  en `docs/REFERENCIAS.md`.
+
 ## Decisiones (docs/MOTOR.md tiene la fusión)
 
 1. Highwater de primera clase (T7 DOOM-3: memoryHighwater; G22 Godot:
@@ -59,7 +81,12 @@ byte en corridas repetidas (verificado con `cmp`).
 
 ## Presupuesto de rendimiento
 
+Medido 2026-12-17 (cc -O2, sandbox; sonda 100000 allocs ×5, mediana):
+
 - Arena: ~1.6 ns/op (bump + alineación 16), sandbox O2.
 - Pool: ~2.1 ns/op (freelist en sitio), sandbox O2.
+- Overhead de `AllocT` con etiqueta vs `Alloc`: **< 1 ns** medible
+  (por debajo de la resolución del reloj del sandbox; presupuesto
+  ≤ 5 ns — `GT_Budget` en verde en el oráculo F0).
 - 0 mallocs del módulo por frame: buffer del host; agotarse es OOM
   contado, nunca malloc silencioso.

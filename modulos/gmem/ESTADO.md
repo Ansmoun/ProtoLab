@@ -1,8 +1,28 @@
 # ESTADO.md — gmem (módulo 23, P-18, ALFA)
 
-## Versión: v0.2.0 — núcleo + marcas de sub-frame, oráculo, golden y bench en verde
+## Versión: v0.3.0 — F0 tracking por sistema sobre núcleo v0.2.0
 
 ### Unidades cerradas
+
+**U6 — F0: tracking por sistema (etiquetas) (v0.3.0, contrato
+aditivo).** Atribución del presupuesto por SISTEMA al nivel del
+allocator (T7 DOOM-3 memory tags, G22 Godot, B4 bgfx — fichas en
+`docs/REFERENCIAS.md`, diseño ANTES de código en `docs/DISENO.md`):
+`GMEM_ArenaTag/PoolTag` registran hasta 8 etiquetas de nombre ≤15 en
+tabla fija (cero malloc; interning: nombre repetido = mismo id; llena/
+NULL/largo = `GMEM_ERR_ARG`), `GMEM_ArenaAllocT/PoolAllocT` sirven con
+atribución a `GMemTagStats {allocs, bytes, peak}` — allocs acumulados,
+bytes SERVIDOS desde el último Reset (semántica SERVIDO documentada:
+Rollback y PoolFree no descuentan; el global bytes_used/peak sí es
+vivo), peak = máximo por frame que sobrevive al Reset (presupuesto por
+sistema). Oráculo `tests/test_gmem_f0.c` (gtest): **39/0** — ids en
+orden, interning, llenado secuencial + rechazo, nombre largo/NULL,
+global Y etiqueta, rollback-servido con caso explícito, reset
+(conserva peak/allocs), pool con frees, presupuesto `GT_Budget`
+(overhead AllocT vs Alloc ≤ 5 ns: medido < 1 ns, bajo la resolución
+del reloj, 2026-12-17). Suite completa en verde: 32/0 + 0-mallocs
+19/0-equivalente + F0 39/0; ASan/UBSan limpio; golden del contrato
+previo SIN cambios.
 
 **U5 — M1-2 (G5): oráculo de presupuesto, CERO mallocs por frame
 (v0.1.1, contrato intacto).** `tests/test_gmem_nomalloc.c` + target

@@ -9,7 +9,7 @@ CFLAGS   ?= -O2 -std=c99 -Wall -Wextra
 
 BUILD = build
 
-all: $(BUILD)/test_gmem $(BUILD)/test_gmem_nomalloc $(BUILD)/demo_gmem
+all: $(BUILD)/test_gmem $(BUILD)/test_gmem_nomalloc $(BUILD)/test_gmem_f0 $(BUILD)/demo_gmem
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -27,10 +27,18 @@ $(BUILD)/test_gmem_nomalloc: tests/test_gmem_nomalloc.c src/gmem_core.c src/gmem
 $(BUILD)/demo_gmem: demo/demo_gmem.c src/gmem_core.c src/gmem.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gmem_core.c -o $@
 
+# F0: tracking por sistema (etiquetas) — oráculo con gtest.
+GTI = -Isrc -I../gtest/src
+GTS = src/gmem_core.c ../gtest/src/gtest_core.c
+
+$(BUILD)/test_gmem_f0: tests/test_gmem_f0.c src/gmem.h ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) $(GTI) tests/test_gmem_f0.c $(GTS) -o $@
+
 # Oráculo: nada entra a main sin esta suite en verde.
-test: $(BUILD)/test_gmem $(BUILD)/test_gmem_nomalloc
+test: $(BUILD)/test_gmem $(BUILD)/test_gmem_nomalloc $(BUILD)/test_gmem_f0
 	$(BUILD)/test_gmem
 	$(BUILD)/test_gmem_nomalloc
+	$(BUILD)/test_gmem_f0
 
 demo: $(BUILD)/demo_gmem
 	$(BUILD)/demo_gmem
@@ -45,6 +53,9 @@ asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gmem.c src/gmem_core.c -o $(BUILD)/test_gmem_asan
 	$(BUILD)/test_gmem_asan
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined $(GTI) \
+		tests/test_gmem_f0.c $(GTS) -o $(BUILD)/test_gmem_f0_asan
+	$(BUILD)/test_gmem_f0_asan
 
 # demo visual autonoma con oraculo de pixeles (protocolo de madurez)
 RAYLIB_HOME ?= /workspace/raylib-src-6

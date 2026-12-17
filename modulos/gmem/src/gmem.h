@@ -14,7 +14,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define GMEM_VERSION "gmem v0.2.0"
+#define GMEM_VERSION "gmem v0.3.0"
 
 #ifdef __cplusplus
 extern "C" {
@@ -34,6 +34,20 @@ typedef struct GMemStats {
     size_t   peak;          /* highwater (arena) o máximo simultáneo (pool) */
 } GMemStats;
 
+/* ---------------- F0: tracking por sistema (etiquetas) ------------------ */
+
+#define GMEM_TAGS_MAX 8
+#define GMEM_TAG_NOMBRE 16
+
+typedef struct GMemTagStats {
+    uint64_t allocs;        /* servidas con esta etiqueta desde Init */
+    size_t   bytes;         /* bytes SERVIDOS desde el último Reset/Init
+                               (semántica SERVIDO: Rollback no descuenta;
+                               el global bytes_used/peak sí es vivo) */
+    size_t   peak;          /* máximo histórico de bytes en un frame;
+                               sobrevive al Reset (presupuesto/sistema) */
+} GMemTagStats;
+
 /* ---------------- arena de frame --------------------------------------- */
 
 typedef struct GMemArena {
@@ -41,6 +55,10 @@ typedef struct GMemArena {
     size_t         cap;
     size_t         off;
     GMemStats      stats;
+    /* F0: etiquetas (tabla fija, cero malloc) */
+    char           tag_nombres[GMEM_TAGS_MAX][GMEM_TAG_NOMBRE];
+    GMemTagStats   tag_stats[GMEM_TAGS_MAX];
+    int            n_tags;
 } GMemArena;
 
 /* El buffer es del host y debe vivir más que la arena. */
@@ -61,6 +79,16 @@ typedef struct { size_t off; } GMemMark;
 GMemMark GMEM_ArenaMark(const GMemArena* a);
 void GMEM_ArenaRollback(GMemArena* a, GMemMark m);
 
+/* F0: registra la etiqueta (id estable; nombre repetido = mismo id;
+ * tabla llena / NULL / nombre >= 16 = GMEM_ERR_ARG). */
+int GMEM_ArenaTag(GMemArena* a, const char* nombre);
+
+/* Bump con atribución a la etiqueta (stats global + etiqueta). */
+void* GMEM_ArenaAllocT(GMemArena* a, size_t size, size_t align, int tag);
+
+/* Stats de la etiqueta; tag inválido = NULL. */
+const GMemTagStats* GMEM_ArenaTagStats(const GMemArena* a, int tag);
+
 /* ---------------- pool de bloques --------------------------------------- */
 
 typedef struct GMemPool {
@@ -69,6 +97,10 @@ typedef struct GMemPool {
     size_t         block;      /* tamaño efectivo por bloque (alineado) */
     void*          free_head;  /* freelist enlazada dentro del buffer */
     GMemStats      stats;
+    /* F0: etiquetas (tabla fija, cero malloc) */
+    char           tag_nombres[GMEM_TAGS_MAX][GMEM_TAG_NOMBRE];
+    GMemTagStats   tag_stats[GMEM_TAGS_MAX];
+    int            n_tags;
 } GMemPool;
 
 GMemResult GMEM_PoolInit(GMemPool* p, void* buf, size_t cap,
@@ -80,6 +112,16 @@ void* GMEM_PoolAlloc(GMemPool* p);
 /* Devuelve el bloque a la freelist. false si el puntero no es de este
  * pool (rechazo honesto, sin corromper). */
 bool GMEM_PoolFree(GMemPool* p, void* ptr);
+
+/* F0: registra la etiqueta (id estable; nombre repetido = mismo id;
+ * tabla llena / NULL / nombre >= 16 = GMEM_ERR_ARG). */
+int GMEM_PoolTag(GMemPool* p, const char* nombre);
+
+/* Alloc con atribución a la etiqueta (stats global + etiqueta). */
+void* GMEM_PoolAllocT(GMemPool* p, int tag);
+
+/* Stats de la etiqueta; tag inválido = NULL. */
+const GMemTagStats* GMEM_PoolTagStats(const GMemPool* p, int tag);
 
 #ifdef __cplusplus
 }
