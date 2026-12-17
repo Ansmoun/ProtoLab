@@ -65,3 +65,25 @@ nomalloc 120 frames intacto, ASan limpio. Contrato: re-congelado
 v0.2.0 con registro en contracts/README.md (adición retro-compatible).
 
 
+
+---
+
+## Actualización madurez (BRAVO) — CANDIDATO
+
+- **Demo visual** `demo/demo_gmem_visual.c` (raylib 6, xvfb+llvmpipe):
+  renderiza el estado real del núcleo por API pública — tira de arena
+  con bloques por hue, bump pointer, highwater rojo, cuadrícula del
+  pool, overlay de stats, OOM contado en frame 120. Captura final:
+  `demo/captura_final.png`.
+- **Oráculo de píxeles** `tests/pixel_oracle.py` (stdlib pura): exige
+  0% negro + fondo + tira + ≥3 hues + highwater + overlay. Verde en
+  todas las corridas.
+- **`make glshot` ×2**: capturas idénticas byte a byte (determinismo
+  verificado con `cmp`); arena peak 4064 B, ooms 170, estables.
+- **`make test`**: oráculo 32/0 + 0 mallocs en 120 frames. **`make
+  asan`**: limpio (address+undefined).
+- **Presupuesto de rendimiento** en README: arena ~1.6 ns/op, pool
+  ~2.1 ns/op, 0 mallocs por frame.
+- Evidencia: `tests/ultima_corrida.log`.
+
+Estado: CANDIDATO a MADURO (pendiente de validación del COORD).

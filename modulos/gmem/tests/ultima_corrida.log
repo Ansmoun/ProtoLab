@@ -1,0 +1,35 @@
+# gmem — ultima corrida de validacion (BRAVO)
+# fecha: 2025-12-17
+# commit base: main tras 41ec335 (rebase origin/main previo)
+
+## make test (suite completa)
+build/test_gmem
+gmem oracle: 32 pass, 0 fail
+build/test_gmem_nomalloc
+== gmem 0-mallocs por frame (M1-2/G5) ==
+frames simulados: 120
+ooms visibles (presupuesto, no malloc): 0
+malloc0 + calloc0 + realloc0 + free0
+VIOLACIONES fuera de setup: 0
+OK: 0 mallocs/callocs/reallocs en 120 frames (arena+pool, cero deuda)
+
+## make asan (address+undefined)
+build/test_gmem_asan
+gmem oracle: 32 pass, 0 fail
+(sin reportes ASan/UBSan; salida limpia)
+
+## make glshot x2 (determinismo)
+corrida 1: captura: gms_1.png (arena peak 4064, ooms 170)
+  pixeles: 960x540 muestreo=55496 negro=0.0000 fondo=37812 tira=8031
+  cian=182 verde=6406 amarillo=666 lila=897 naranja=1144 highwater=26 overlay=332
+  PIXEL_ORACLE_OK: arena visible (tira + bloques por hue + highwater + overlay)
+corrida 2: captura: gms_2.png (arena peak 4064, ooms 170)
+  pixeles: 960x540 muestreo=55496 negro=0.0000 fondo=37812 tira=8031
+  cian=182 verde=6406 amarillo=666 lila=897 naranja=1144 highwater=26 overlay=332
+  PIXEL_ORACLE_OK: arena visible (tira + bloques por hue + highwater + overlay)
+cmp: DETERMINISTA (capturas identicas byte a byte)
+
+## rendimiento (make demo, bench integrado)
+arena: ~1.6 ns/op (bump + alineacion 16)
+pool: ~2.1 ns/op (freelist)
+0 mallocs del modulo en 120 frames (buffer propiedad del host)

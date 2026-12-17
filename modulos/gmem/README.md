@@ -35,3 +35,31 @@ trabajo es fijo (100k ops); el reloj solo mide, nunca decide.
   la traza de offsets/stats (`tests/golden/gmem_trace.golden`).
 - Pendiente v0.2: allocador de frame "con marca" (marcar/retroceder en
   la arena para sub-frames), y gancho para el presupuesto de gjob.
+
+## Demo visual + glshot (madurez BRAVO)
+
+`make glshot` — corre la demo visual bajo xvfb+llvmpipe (raylib 6 real,
+GL 3.3 software) y valida la captura con `tests/pixel_oracle.py`
+(stdlib pura). La demo (`demo/demo_gmem_visual.c`) renderiza el estado
+REAL del núcleo por API pública:
+
+- Tira de la arena (4096 B → 840 px) con bloques coloreados por hue de
+  asignación (cian/verde/amarillo/lila/naranja), bump pointer en
+  amarillo y highwater en línea roja (no baja con los resets).
+- Cuadrícula del pool (64 celdas): verde = ocupada, gris = libre.
+- Overlay de stats en vivo (allocs/ooms/used/PEAK de arena y pool) y
+  avisos: `ArenaReset` cada 60 frames, OOM contado en el frame 120
+  (8192 B > 4096 B de presupuesto).
+- En captura (`--shot`), el último frame asigna en vez de resetear:
+  los bloques quedan visibles en la foto (la captura es del último
+  frame dibujado).
+
+Determinista: paso fijo, guion por frames, capturas idénticas byte a
+byte en corridas repetidas (verificado con `cmp`).
+
+## Presupuesto de rendimiento
+
+- Arena: ~1.6 ns/op (bump + alineación 16), sandbox O2.
+- Pool: ~2.1 ns/op (freelist en sitio), sandbox O2.
+- 0 mallocs del módulo por frame: buffer del host; agotarse es OOM
+  contado, nunca malloc silencioso.
