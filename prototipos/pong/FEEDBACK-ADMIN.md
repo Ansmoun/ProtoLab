@@ -139,3 +139,30 @@ Rama `vibe/pong-pulido-145b7d`, commits posteriores al pulido:
    2 y 4 semillas de train; sobreajuste hacia "devolver todo"). Las tablas
    actuales quedan VALIDADAS como óptimo local de la arquitectura; el genoma
    no se hornea y el harness queda como herramienta re-ejecutable.
+
+## Resolución COORD — ronda 2 de feedback (jugada en máquina del admin)
+
+1. **Arranque en partido en vez de menú**: el clic con el que se enfoca la
+   ventana caía sobre JUGAR del menú. Fix: gracia de input de 0.45 s tras
+   `PONG_Init`; el primer clic ya no arranca nada (T8/infra del oráculo).
+2. **Portal ping-pong en CAOS**: el anti-reentrada era un timer fijo (0.4 s)
+   y con bocas cercanas o bola rápida se re-armaba dentro del radio →
+   A->B->A->B. Fix: tras cada teleport el portal se DESARMA y solo se
+   re-arma cuando la bola se aleja de su punto de salida una distancia >=
+   la separación entre bocas (seguro máximo 2.5 s). Oráculo T7.
+3. **Pala "se teletransporta" al tocar la bola**: el clamp anti-cruce de
+   `pala_mover` se disparaba aunque la bola YA estuviera en contacto
+   (solapada), pateando la pala al borde de la bola. Fix: el anti-cruce
+   solo aplica sin contacto previo; en contacto manda el solver. Oráculo T9.
+4. **3D: el partido seguía durante la cinemática**: ahora el replay
+   CONGELA la lógica (ni saque ni física ni obstáculos) y al terminar la
+   animación continúa el saque del perdedor. Oráculo T8.
+5. **Rendimiento** (CPU descartada: `PONG_Update` = 0.005 ms/frame medido):
+   - 3D: fuera MSAA x4 (en HD 2000 a 1280x800 costaba la mitad del frame).
+   - postfx: render target a MEDIA RESOLUCIÓN (0.5) — cada pase fullscreen
+     cuesta 4x menos; look retro intacto. Override: env `PONG_FXSCALE`
+     (0.25..1.0, 1.0 = como antes).
+   - FPS counter siempre visible en el HUD de 2D y 3D (verde/ámbar/rojo).
+   - Si aun así hay caídas: `F` apaga postfx al vuelo (se persiste).
+
+Oráculo: VERDE 9/9 (T1-T9), ASan+UBSan limpio.

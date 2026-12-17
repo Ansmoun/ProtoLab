@@ -390,6 +390,12 @@ static void hud(void)
     DrawText("W/S o clic mover · ESPACIO sacar · P pausa · F postfx · R reiniciar · F1 telemetria",
              (int)ay.x, (int)ay.y, 16, neon(0.55f, 0.65f, 0.8f, 0.85f));
 
+    /* FPS siempre visible: el rendimiento se mide, no se adivina */
+    DrawText(TextFormat("%d FPS", GetFPS()), GetScreenWidth() - 90, 8, 18,
+             GetFPS() >= 55 ? neon(0.4f, 1.0f, 0.6f, 0.9f)
+                            : GetFPS() >= 40 ? neon(1.0f, 0.8f, 0.3f, 0.9f)
+                                             : neon(1.0f, 0.35f, 0.35f, 0.9f));
+
     if (P.estado == PONG_MENU) {
         float t = (float)g_frame / 60.0f;   /* reloj del motor: captura determinista */
         const char* titulo = "PONG NEON";
@@ -502,7 +508,8 @@ int main(int argc, char** argv)
         else if (!strcmp(argv[i], "--frames") && i + 1 < argc) frames = atoi(argv[++i]);
     }
 
-    SetConfigFlags(FLAG_MSAA_4X_HINT);
+    /* SIN MSAA: 4x en 1280x800 deja una HD 2000 en ~25 fps y el neón no lo
+     * necesita. El rendimiento se recupera entero (feedback admin). */
     /* ventana adaptable: 1280x800 base escalada al monitor (capped), redim. */
     int winW = ANCHO, winH = ALTO;
     {

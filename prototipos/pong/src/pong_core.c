@@ -43,6 +43,9 @@ static int agenteIA = -1;
 static int vozEstela = -1, anclaCola = -1, anclaMorroI = -1, anclaMorroD = -1;
 static int hostBola = -1, hostIzq = -1, hostDer = -1;
 static int shotJuego = -1, shotCine = -1;
+/* gracia de input tras PONG_Init: el clic con el que se enfoca la ventana
+ * cae dentro y el menu lo toma como JUGAR (partido fantasma al abrir) */
+static float inputGrace = 0.0f;
 static int texLogo = -1, decalLogo = -1;
 static int confFxOn = -1, confFxInt = -1, confIaNivel = -1, confVol = -1;
 static int confVel = -1, confCal = -1, confIdioma = -1, confModo = -1;
@@ -592,10 +595,24 @@ static void estadio_construir(void)
 }
 
 /* teletransporte con conservación de velocidad (feedback 8) */
+/* anti-loop de portales (feedback admin): tras cada teleport el portal se
+ * DESARMA y no vuelve a armar hasta que la bola se aleja de su punto de
+ * salida una distancia >= la separacion entre las dos bocas (o seguro de
+ * 2.5 s). Asi A->B->A->B sin tocar nada es imposible da igual la
+ * geometria del estadio. */
+static bool portalArmed = true;
+static float portalExitX, portalExitY, portalArmDist;
+
 static void portales_tick(float dt)
 {
-    if (P.portalCool > 0.0f) P.portalCool -= dt;
-    if (portalesN == 0 || P.portalCool > 0.0f) return;
+    if (portalesN == 0) return;
+    if (!portalArmed) {
+        P.portalCool -= dt;
+        float dx = bolaBody->x - portalExitX, dy = bolaBody->y - portalExitY;
+        if (dx * dx + dy * dy >= portalArmDist * portalArmDist || P.portalCool <= 0.0f)
+            portalArmed = true;
+        if (!portalArmed) return;
+    }
     for (int i = 0; i < portalesN; i++) {
         const PongPortalI* p = &portales[i];
         const float pares[2][2] = { { p->ax, p->ay }, { p->bx, p->by } };
@@ -610,7 +627,11 @@ static void portales_tick(float dt)
             bolaBody->y = sale[1] + bolaBody->vy / m * (p->r + 6.0f);
             if (bolaBody->y < BOLA_R) bolaBody->y = BOLA_R;
             if (bolaBody->y > CAMPO_H - BOLA_R) bolaBody->y = CAMPO_H - BOLA_R;
-            P.portalCool = 0.4f;
+            portalArmed = false;
+            portalExitX = bolaBody->x; portalExitY = bolaBody->y;
+            float sx = pares[0][0] - pares[1][0], sy = pares[0][1] - pares[1][1];
+            portalArmDist = sqrtf(sx * sx + sy * sy) + 2.0f * p->r + 12.0f;
+            P.portalCool = 2.5f;
             prevVx = bolaBody->vx; prevVy = bolaBody->vy;
             GEV_Emit("portal", fx_reservar(sale[0], sale[1], -1, 0), 0);
             return;
@@ -741,6 +762,7 @@ void PONG_NuevaPartida(void)
     obstaculo_quitar_todos();
     P.obsProximo = 9.0f;
     P.portalCool = 0.0f;
+    portalArmed = true;          /* nueva partida: portal listo */
     estadio_construir();
     P.estado = PONG_SACANDO;
     P.sacaT = 1.0f;
@@ -898,6 +920,7 @@ void PONG_Init(uint64_t semilla, const char* savePath, bool demo3d)
 
     PONG_NuevaPartida();
     P.estado = PONG_MENU;    /* la demo decide saltarlo (PONG_AUTO) */
+    inputGrace = 0.45f;      /* el clic de foco no arranca un partido */
 }
 
 /* ------------------------------------------------------------------ */
@@ -940,8 +963,13 @@ static void pala_mover(PongPala* p, GPBody* b, float dy, float dt)
     if (p->y < mitad) p->y = mitad;
     if (p->y > CAMPO_H - mitad) p->y = CAMPO_H - mitad;
     /* la pala NUNCA cruza la bola entre frames: si se la salta, el solver
-     * invierte la normal de contacto y la expulsa por el otro lado */
-    if (fabsf(bolaBody->x - p->x) < p->w * 0.5f + bolaBody->hx + 4.0f) {
+     * invierte la normal de contacto y la expulsa por el otro lado.
+     * PERO si la bola YA esta en contacto (solapada con la pala), el
+     * clamp la patea: la pala "se teletransporta" al borde de la bola.
+     * En contacto manda el solver (la rebota); el guard es solo para
+     * aproximaciones sin contacto. */
+    if (fabsf(bolaBody->x - p->x) < p->w * 0.5f + bolaBody->hx + 4.0f &&
+        fabsf(bolaBody->y - antes) >= mitad + bolaBody->hy) {
         float margen = mitad + bolaBody->hx + 2.0f;
         float d0 = bolaBody->y - antes, d1 = bolaBody->y - p->y;
         if (d0 > 0.0f && d1 < 0.0f) p->y = bolaBody->y - margen;
@@ -1201,6 +1229,7 @@ static void logica_jugando(float dt)
         P.sacaT = 1.0f;
         obstaculo_quitar_todos();   /* el timer NO se reinicia: el obstaculo
                                      * vuelve cuando toque, aunque se anote */
+        portalArmed = true;         /* tras un gol, el portal vuelve a armar */
         GEV_Emit("punto", fx_reservar(CAMPO_W * 0.5f, CAMPO_H * 0.5f, lado, 0), 0);
     }
 }
@@ -1237,7 +1266,9 @@ static void gui_menu(float dt)
     GUI_Tick(dt);
     if (enMenu) {
         if (P.estado == PONG_MENU) {
-            if (GUI_Clicked("menu.reanudar") || GI_Pressed("lanzar")) PONG_NuevaPartida();
+            if (inputGrace <= 0.0f &&
+                (GUI_Clicked("menu.reanudar") || GI_Pressed("lanzar")))
+                PONG_NuevaPartida();
         } else if (GUI_Clicked("menu.reanudar")) {
             P.estado = P.sacaT > 0.0f ? PONG_SACANDO : PONG_JUGANDO;
         }
@@ -1268,6 +1299,7 @@ void PONG_Update(float dt)
         else if (P.estado == PONG_SACANDO || P.estado == PONG_JUGANDO)
             P.estado = PONG_PAUSA;
     }
+    if (inputGrace > 0.0f) inputGrace -= dt;
     if (GI_Pressed("fx"))
         GC_SetBool(confFxOn, !GC_GetBool(confFxOn, false));
     if (GI_Pressed("reiniciar") && P.estado != PONG_MENU) PONG_NuevaPartida();
@@ -1292,12 +1324,18 @@ void PONG_Update(float dt)
             RLC_Go(shotJuego, 0.7f);
     }
 
-    if (P.estado == PONG_SACANDO) {
-        RLT_SCOPE(zs, "tick.saque");
-        logica_sacando(dt);
-        RLT_ENDZ(zs);
-    } else if (P.estado == PONG_JUGANDO) {
-        logica_jugando(dt);
+    /* feedback admin (3D): durante la cinemática del replay el partido está
+     * CONGELADO (ni saque ni física): la animación de punto manda y al
+     * terminar continúa el juego en su estado (saca el perdedor) */
+    bool enCine = P.demo3d && P.cineT > 0.0f;
+    if (!enCine) {
+        if (P.estado == PONG_SACANDO) {
+            RLT_SCOPE(zs, "tick.saque");
+            logica_sacando(dt);
+            RLT_ENDZ(zs);
+        } else if (P.estado == PONG_JUGANDO) {
+            logica_jugando(dt);
+        }
     }
 
     /* ganchos -> estela anclada a la bola */

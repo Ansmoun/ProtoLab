@@ -282,6 +282,12 @@ static void hud(void)
     DrawText("W/S o clic mover · ESPACIO sacar · P pausa · F postfx · R reiniciar · F1 telemetria",
              (int)ay.x, (int)ay.y, 16, neon(0.55f, 0.65f, 0.8f, 0.85f));
 
+    /* FPS siempre visible: el rendimiento se mide, no se adivina */
+    DrawText(TextFormat("%d FPS", GetFPS()), GetScreenWidth() - 90, 8, 18,
+             GetFPS() >= 55 ? neon(0.4f, 1.0f, 0.6f, 0.9f)
+                            : GetFPS() >= 40 ? neon(1.0f, 0.8f, 0.3f, 0.9f)
+                                             : neon(1.0f, 0.35f, 0.35f, 0.9f));
+
     if (P.estado == PONG_MENU) {
         float t = g_reloj;   /* reloj del motor (paso fijo): captura determinista */
         const char* titulo = "PONG NEON";

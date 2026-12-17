@@ -18,6 +18,7 @@
 
 #include "raylib.h"
 #include "rlp.h"
+#include <stdlib.h>
 
 // shader estandar de raylib 330 con UV (el default no pasa uv al fragmento).
 // OJO: el uniforme MVP se llama "mvp" — es el nombre que rlgl busca para
@@ -90,6 +91,7 @@ typedef struct {
     Shader quantize, dither, palette, scanline, vignette;
     RenderTexture2D rt[2];
     int loaded, rtW, rtH;
+    float escala;               /* resolucion de RT relativa a la ventana */
 } RLPP;
 
 static RLPP RLPP_S = { 0 };
@@ -99,13 +101,33 @@ static inline Shader RLPP_LoadFS(const char *fs)
     return LoadShaderFromMemory(RLPP_VS, fs);
 }
 
+/* Media resolucion por defecto (0.5): cada pase fullscreen cuesta 4x menos
+ * fill-rate y el look retro del neon lo admite bien. Override con la
+ * variable de entorno PONG_FXSCALE (0.25..1.0). */
+static inline float RLPP_Escala(void)
+{
+    if (RLPP_S.escala > 0.0f) return RLPP_S.escala;
+    float e = 0.5f;
+    const char* env = getenv("PONG_FXSCALE");
+    if (env) {
+        float v = (float)atof(env);
+        if (v >= 0.25f && v <= 1.0f) e = v;
+    }
+    RLPP_S.escala = e;
+    return e;
+}
+
 static inline void RLPP_EnsureRT(int w, int h)
 {
-    if (RLPP_S.loaded && RLPP_S.rtW == w && RLPP_S.rtH == h) return;
+    float e = RLPP_Escala();
+    int sw = (int)(w * e), sh = (int)(h * e);
+    if (sw < 160) sw = 160;
+    if (sh < 100) sh = 100;
+    if (RLPP_S.loaded && RLPP_S.rtW == sw && RLPP_S.rtH == sh) return;
     if (RLPP_S.loaded) { UnloadRenderTexture(RLPP_S.rt[0]); UnloadRenderTexture(RLPP_S.rt[1]); }
-    RLPP_S.rt[0] = LoadRenderTexture(w, h);
-    RLPP_S.rt[1] = LoadRenderTexture(w, h);
-    RLPP_S.rtW = w; RLPP_S.rtH = h;
+    RLPP_S.rt[0] = LoadRenderTexture(sw, sh);
+    RLPP_S.rt[1] = LoadRenderTexture(sw, sh);
+    RLPP_S.rtW = sw; RLPP_S.rtH = sh;
     RLPP_S.loaded = 1;
 }
 

@@ -196,6 +196,99 @@ static void t6_saque_perdedor(void)
     PONG_Shutdown();
 }
 
+/* T7: anti-loop de portales (feedback admin): tras teleportar A->B, una bola
+ * vuelta a meter en la boca B NO re-teleporta hasta recorrer la separacion
+ * entre bocas (o el seguro de 2.5 s). A->B->A->B sin tocar nada = imposible. */
+static void t7_portal_antiloop(void)
+{
+    printf("T7 portal anti-loop\n");
+    PONG_Init(4242, "/tmp/pong_oraculo.save", false);
+    PONG_TestSet(1);                     /* set 2: par de portales */
+    PONG_NuevaPartida();
+    P.estado = PONG_JUGANDO;
+    float ax, ay, bx, by, pr;
+    PONG_Portal(0, &ax, &ay, &bx, &by, &pr);
+    float medio = (ax + bx) * 0.5f;
+    /* 1. entrar por A -> aparece junto a B */
+    PONG_TestInyectarBola(ax, ay, 420.0f, 0.0f);
+    paso(3);
+    CHECK(P.bola.x > medio, "teleport A->B funciona");
+    /* 2. bola quieta DENTRO de la boca B: NO re-teleporta (desarmado);
+     * si el portal la devolviera a A cruzaria el medio del campo */
+    PONG_TestInyectarBola(bx, by, 0.0f, 0.0f);
+    int reloop = 0;
+    for (int i = 0; i < 120; i++) {      /* 2 s < seguro 2.5 s */
+        paso(1);
+        if (P.bola.x < medio) { reloop = 1; break; }
+    }
+    CHECK(!reloop, "sin re-arme: B no devuelve a A (anti-loop)");
+    /* 3. bola lejos del punto de salida: re-armado por distancia, A->B otra vez */
+    {
+        float sx = ax - bx, sy = ay - by;
+        float sep = sqrtf(sx * sx + sy * sy);
+        float ex = P.bola.x, ey = P.bola.y;
+        float dx = PONG_CAMPO_W * 0.5f - ex;
+        float dy = PONG_CAMPO_H * 0.5f - ey;
+        float m = sqrtf(dx * dx + dy * dy);
+        if (m < 1.0f) m = 1.0f;
+        float d = sep + 2.0f * pr + 100.0f;   /* > portalArmDist */
+        float px = ex + dx / m * d, py = ey + dy / m * d;
+        if (px < 30.0f) px = 30.0f;
+        if (px > PONG_CAMPO_W - 30.0f) px = PONG_CAMPO_W - 30.0f;
+        if (py < 30.0f) py = 30.0f;
+        if (py > PONG_CAMPO_H - 30.0f) py = PONG_CAMPO_H - 30.0f;
+        PONG_TestInyectarBola(px, py, 420.0f, 0.0f);
+        paso(2);
+        PONG_TestInyectarBola(ax, ay, 420.0f, 0.0f);
+        paso(3);
+        CHECK(P.bola.x > medio, "re-armado por distancia: A->B de nuevo");
+    }
+    PONG_Shutdown();
+}
+
+/* T8: durante la cinemática del replay (3D) el partido está CONGELADO;
+ * al terminar la animación continúa (feedback admin). */
+static void t8_cine_congela(void)
+{
+    printf("T8 cine congela el partido (3D)\n");
+    PONG_Init(909, "/tmp/pong_oraculo.save", true);
+    PONG_NuevaPartida();
+    P.estado = PONG_JUGANDO;
+    PONG_TestInyectarBola(8.0f, PONG_CAMPO_H * 0.5f, -600.0f, 0.0f);
+    paso(30);
+    CHECK(P.estado == PONG_SACANDO, "gol: estado SACANDO con cine activo");
+    float sacaT0 = P.sacaT, bolaX0 = P.bola.x;
+    paso(40);
+    CHECK(P.cineT > 0.0f, "la ventana de replay sigue activa");
+    CHECK(P.sacaT == sacaT0 && P.bola.x == bolaX0,
+          "congelado: sacaT y bola no avanzan durante el replay");
+    paso(100);
+    CHECK(P.cineT <= 0.0f, "el replay termina");
+    CHECK(P.sacaT < sacaT0, "al terminar la animacion el saque continua");
+    PONG_Shutdown();
+}
+
+/* T9: pala en CONTACTO con la bola no se teletransporta (feedback admin):
+ * arrastrando la pala a un objetivo lejano atraviesa la bola (el solver
+ * la rebota) y ALCANZA el objetivo; el clamp anti-cruce ya no la patea. */
+static void t9_pala_sin_teleport(void)
+{
+    printf("T9 pala sin teleport en contacto\n");
+    PONG_Init(31337, "/tmp/pong_oraculo.save", false);
+    PONG_NuevaPartida();
+    P.estado = PONG_JUGANDO;
+    PONG_TestInyectarBola(P.izq.x, P.izq.y, -20.0f, 0.0f);
+    float objetivo = P.izq.y + 260.0f;
+    if (objetivo > PONG_CAMPO_H - 50.0f) objetivo = PONG_CAMPO_H - 50.0f;
+    PONG_Arrastrar(objetivo, true);
+    paso(30);
+    float diff = P.izq.y - objetivo;
+    if (diff < 0.0f) diff = -diff;
+    CHECK(diff < 25.0f, "la pala llega a su objetivo pese al contacto");
+    PONG_Arrastrar(0.0f, false);
+    PONG_Shutdown();
+}
+
 int main(void)
 {
     printf("== oraculo pong (headless, núcleo C99 sin raylib) ==\n");
@@ -205,6 +298,9 @@ int main(void)
     t4_portales_estadio();
     t5_camara_3d();
     t6_saque_perdedor();
+    t7_portal_antiloop();
+    t8_cine_congela();
+    t9_pala_sin_teleport();
     printf("\n== %s: %d fallo(s) ==\n", fallos == 0 ? "VERDE" : "ROJO", fallos);
     return fallos == 0 ? 0 : 1;
 }
