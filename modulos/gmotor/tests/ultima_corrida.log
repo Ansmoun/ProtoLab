@@ -1,29 +1,31 @@
-# gmotor — ultima corrida de validacion (BRAVO)
-# fecha: 2025-12-17
-# commit base: main (rebase origin/main previo)
+# gmotor v0.2.0 — ultima_corrida.log (F0: servicios + snapshot/restore)
+# fecha UTC: 2026-12-17T02:47:26Z
 
-## make test (suite completa)
+== make test ==
 gmotor oracle: 13 pass, 0 fail
+== gmotor v0.2.0 / gm-time v0.1.0 (P17xP19) ==
 OK: test_gmotor_time 100%
+gmotor-f0: 38 checks, 0 fallos
+gm-frame: capas=5 bytes=248 hash=14dd3614227fe705
 gm-frame oracle: 18 pass, 0 fail
 nogame golden OK (M1-4/G3)
 
-## make asan (address+undefined)
+== make asan (address+undefined) ==
 gmotor oracle: 13 pass, 0 fail
+== gmotor v0.2.0 / gm-time v0.1.0 (P17xP19) ==
 OK: test_gmotor_time 100%
+gm-frame: capas=5 bytes=248 hash=14dd3614227fe705
 gm-frame oracle: 18 pass, 0 fail
-(sin reportes ASan/UBSan; salida limpia)
+gmotor-f0: 38 checks, 0 fallos
 
-## make demo (headless determinista)
-fin: updates=118 draws=120 dt_max=0.016667 (s) = exactamente 1/60
+== glshot x2 (determinismo) ==
+pixeles: 960x540 muestreo=57100 negro=0.0000 fondo=53033 base=1783 updates=1074 espiral=109 bola=49 alpha_veto=27 restore=376 overlay=649
+PIXEL_ORACLE_OK: motor visible (tira + updates + espiral + bola + alpha + restore)
+pixeles: 960x540 muestreo=57100 negro=0.0000 fondo=53033 base=1783 updates=1074 espiral=109 bola=49 alpha_veto=27 restore=376 overlay=649
+PIXEL_ORACLE_OK: motor visible (tira + updates + espiral + bola + alpha + restore)
+cmp: IDENTICAS byte a byte
 
-## make glshot x2 (determinismo)
-corrida 1: captura: gms_1.png (updates 253 draws 240 vetos 2 alpha 0.000)
-  pixeles: 960x540 muestreo=57206 negro=0.0000 fondo=53427 base=1783
-  updates=1154 espiral=109 bola=49 alpha_veto=192 overlay=492
-  PIXEL_ORACLE_OK: motor visible (tira + updates + espiral + bola + alpha)
-corrida 2: captura: gms_2.png (updates 253 draws 240 vetos 2 alpha 0.000)
-  pixeles: 960x540 muestreo=57206 negro=0.0000 fondo=53427 base=1783
-  updates=1154 espiral=109 bola=49 alpha_veto=192 overlay=492
-  PIXEL_ORACLE_OK: motor visible (tira + updates + espiral + bola + alpha)
-cmp: DETERMINISTA (capturas identicas byte a byte)
+== presupuesto medido (sonda 10000 it x5, mediana, cc -O2, 2026-12-17) ==
+par snapshot+restore: mediana 0.000085 ms  min 0.000084 ms  (presupuesto 0.05)
+Tick con 8 servicios: mediana 0.000014 ms  min 0.000013 ms  (presupuesto 0.01)
+(presupuestos: par <= 0.05 ms, 8 servicios/Tick <= 0.01 ms — GT_Budget en verde dentro del oraculo F0)

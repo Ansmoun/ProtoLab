@@ -1,8 +1,35 @@
 # ESTADO.md — gmotor (módulo 22, P-17, ALFA)
 
-## Versión: v0.1.0 — núcleo completo, oráculo y demo en verde
+## Versión: v0.2.0 — F0 (servicios + snapshot/restore) sobre núcleo v0.1.0
 
 ### Unidades cerradas
+
+**U6 — F0: servicios declarativos + snapshot/restore (v0.2.0,
+contrato aditivo).** Servicios: `GM_SetServices` (máx 16, copia a
+buffer fijo sin malloc; duplicado/NULL/fn NULL/nombre ≥32/n>16 =
+`GM_ERR_ARG`; solo ANTES del primer Tick — congelados después), corren
+1×/Tick tras los updates (también con 0 updates, semántica LÖVE), cada
+uno recibe los updates del Tick, contador `stats.services`.
+Snapshot/Restore bit-exacto (handmade-hero H2): 104 B de layout fijo
+LE ('GMSN' + versión u32 + bytes + doubles como bits vía memcpy — sin
+aliasing UB — + flags empaquetados + stats + hash FNV-1a de los
+nombres de servicios); Restore exige Init previo y hash de servicios
+igual (`GM_ERR_ARG` como valor, fail-visible). Oráculo
+`tests/test_gmotor_f0.c` (gtest): **38/0** — gemelas A/B memcmp de
+`sizeof(GMotor)` tras 20 Ticks con dt variable, idempotencia pura
+`snapshot(restore(s)) == s`, rechazo de magic/versión/cap/hash,
+presupuestos `GT_Budget` (par ≤ 0.05 ms: 0.0001 ms; 8 servicios ≤
+0.01 ms: 0.000014 ms; medido 2026-12-17). **BUG cazado por la puerta
+4 y fijado**: la versión del snapshot se escribía como u64 en p+4 y
+el campo bytes como u64 en p+8 — se pisaban 4 bytes y ningún restore
+podía aceptar un snapshot válido; ahora versión u32 en 4..7 según
+`docs/DISENO.md`, con test de regresión (corromper solo 4..7).
+ASan+UBSan limpio. Demo visual (puerta 7): f100 `GM_Snapshot` / f120
+`GM_Restore` con rebobinado del mundo por el host y 20 frames marcados
+en violeta en la tira; servicios visibles en HUD; glshot ×2
+byte-identico; pixel_oracle con clase `restore` obligatoria. Docs:
+`docs/REFERENCIAS.md` (handmade-hero H2, godot G13, love L8/L1,
+gtest) y `docs/DISENO.md` ANTES de código (puerta 2).
 
 **U5 — M2-6 (R10): orden de frame DECLARATIVO (v0.1.0, contrato
 intacto).** Capa fina `src/gmotor_frame.h` (header-only, patrón

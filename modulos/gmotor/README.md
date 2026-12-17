@@ -39,6 +39,38 @@ GM_Init(&m, &cfg, &cbs, NULL);
 GM_Run(&m, mi_reloj, NULL, mi_sleep, NULL, 1.0);
 ```
 
+## F0: servicios declarativos + snapshot/restore (v0.2.0)
+
+**Servicios** (orden = declaración, como el plan GMF): se declaran
+ANTES del primer Tick, corren 1×/Tick tras los updates (también con 0
+updates), máximo 16, duplicado/NULL/nombre ≥32 = `GM_ERR_ARG`,
+congelados tras el primer Tick. Cada servicio recibe los updates del
+Tick; `stats.services` los cuenta.
+
+```c
+GMServiceDef svcs[2] = { { "telemetria", fn_tel }, { "guardia", fn_grd } };
+GM_SetServices(&m, svcs, 2);   /* antes del primer GM_Tick */
+```
+
+**Snapshot/Restore** (handmade-hero H2, bit-exacto): 104 bytes de
+layout fijo little-endian (`GMSN` + versión u32 + bytes + doubles como
+sus bits + hash FNV-1a de los nombres de servicios). El motor NO
+serializa callbacks ni ud: el host guarda su propio estado y restaura
+con `GM_Init` previo. Si la lista de servicios declarada no coincide
+con la del snapshot, `GM_Restore` devuelve `GM_ERR_ARG` (fail-visible).
+
+```c
+unsigned char snap[GM_SnapshotSize()];
+GM_Snapshot(&m, snap, sizeof snap);        /* punto de retorno */
+/* ... el juego avanza ... */
+GM_Restore(&m, snap, sizeof snap);         /* vuelta bit-exacta */
+```
+
+Oráculo F0 (`make test` → `build/test_gmotor_f0`, gtest de la casa):
+38 checks — gemelas A/B memcmp tras 20 Ticks con dt variable,
+idempotencia `snapshot(restore(s)) == s`, rechazo de
+magic/versión/cap/hash, y presupuestos con `GT_Budget`.
+
 ## Estado
 
 - Oráculo en verde (13 pass, 0 fail, también bajo ASan/UBSan) con
@@ -74,8 +106,16 @@ a byte en corridas repetidas (verificado con `cmp`).
 
 ## Presupuesto de rendimiento
 
+Medido 2026-12-17 (cc -O2, sandbox; sonda 10000 iteraciones ×5,
+mediana; oráculo `build/test_gmotor_f0` con GT_Budget en verde):
+
+- Par `GM_Snapshot`+`GM_Restore` (104 B): **0.0001 ms** mediano
+  (presupuesto ≤ 0.05 ms — margen ~500×).
+- `GM_Tick` con 8 servicios vacíos: **0.000014 ms** mediano
+  (presupuesto ≤ 0.01 ms por Tick — margen ~700×).
 - dt_max observado = 1/60 exacto (0.016667 s): el acumulador nunca
   hereda deuda salvo corte de espiral explícito y visible.
 - Headless 120 frames: updates=118 (primer dt anulado), draws=120.
-- 240 frames visuales: 253 updates, 240 draws, 2 vetos de quit —
-  coste por frame acotado por el techo anti-espiral (5 updates max).
+- 240 frames visuales: 253 updates, 240 draws, 2 vetos de quit,
+  480 llamadas a servicios (2 × 240 Ticks) — coste por frame acotado
+  por el techo anti-espiral (5 updates max).
