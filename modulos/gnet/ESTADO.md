@@ -116,3 +116,22 @@ Capacidad nueva sobre los canales existentes, sin tocar su contrato:
 **Siguiente**: demo-oráculo del manifiesto (2 peers, pérdida inyectada,
 tabla tick-a-tick) si COORD pide A4 en modo demo; transporte socket sigue
 siendo el único pendiente declarado del módulo.
+
+## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 UTC) — protocolo de madurez autónoma
+
+**Paquete de evidencia (commiteado con esta declaración):**
+- `demo/demo_visual.c` — demo visual nueva contra raylib real: dos peers
+  del núcleo enlazados con el cable defectuoso determinista (latencia 1,
+  pérdida 1/7), HOST publica 4 ids en órbitas, CLIENTE replica con
+  FULL/DELTA + resync; barras lado a lado, banner CONVERGIDO y stats del
+  cable.
+- `demo/captura_final.png` — captura real (240 frames, raylib 6.0 +
+  Xvfb/llvmpipe, EXIT 0). Comando exacto en README (target `make glshot`).
+- `tests/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; barras host 710
+  px, cliente 643 px, banner 2183 px, HUD 241 px, pie 104 px).
+- `tests/ultima_corrida.log` — corrida completa: oráculo 219/219, snapshot
+  A4 245/245, fragmenta 37/37, demo headless 8/8, ASan+UBSan limpio en
+  las tres suites, coste 0.0002–0.0003 ms (contrato <= 0.05), demo visual
+  EXIT 0, pixel oracle OK.
+
+**MADURO** según los 4 requisitos del registry.

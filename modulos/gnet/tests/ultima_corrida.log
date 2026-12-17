@@ -1,0 +1,30 @@
+# ultima_corrida.log — gnet (CHARLIE, 2026-12-17 UTC)
+
+## Oráculo headless (make test)
+gnet oráculo: 219 pasan, 0 fallan
+gnet A4 oráculo (snapshot): 245 pasan, 0 fallan
+
+## Fragmentación sobre canal fiable (make fragmenta)
+fragmentación: 37/37 checks ok
+
+## Demo headless de 8 fases (make demo)
+8/8 fases en verde
+(gemelos byte a byte de la grabación de sesión: IDÉNTICOS)
+
+## ASan+UBSan (make asan + fragmenta-asan)
+gnet oráculo: 219 pasan, 0 fallan
+gnet A4 oráculo: 245 pasan, 0 fallan
+fragmentación: 37/37 checks ok
+Sin fugas ni errores de sanitizador. Los presupuestos bajo ASan/UBSan
+corren a -O1 con instrumentación (precedente gconf/gphys): los contratos
+se certifican a -O2 nativo, línea siguiente.
+
+## Coste (make test a -O2 nativo, 3 corridas)
+tick de 2 peers con 64 fiables en vuelo = 0.0002 / 0.0002 / 0.0003 ms
+(contrato <= 0.05 ms; demo headless midió 0.0004, ASan 0.0006)
+
+## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
+captura: demo/captura_final.png
+PIXEL_ORACLE_OK: replicación host/cliente convergida visible
+(banner CONVERGIDO en verde: los 4 ids del cliente == host, seq
+sincronizadas tras el cable defectuoso latencia 1 / pérdida 1/7)

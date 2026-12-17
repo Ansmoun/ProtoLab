@@ -122,3 +122,31 @@ eventos internos; un payload de aplicación que empiece por 1 o 2 se
 interpreta mal. Prefija siempre con 0). Loopback simétrico por defecto; un
 transporte de verdad necesita su propia cola de sockets. Detalles:
 docs/MOTOR.md.
+
+## Demo visual (madurez autónoma)
+
+Dos peers reales del núcleo enlazados con el cable de defectos
+deterministas (latencia 1, pérdida 1/7): el HOST publica 4 ids en órbitas,
+el CLIENTE replica con FULL/DELTA + resync por `GNET_SnapClientTick`. La
+ventana dibuja ambos estados lado a lado (barras verdes = verdad del host,
+azules = réplica del cliente), el banner CONVERGIDO (los 4 ids iguales y
+seq sincronizadas) y los contadores del cable (`GNET_Stats`).
+
+```sh
+make glshot   # corre 240 ticks deterministas, deja demo/captura_final.png
+              # y pasa tests/pixel_oracle.py (oráculo de píxeles, stdlib)
+```
+
+## Presupuesto de rendimiento
+
+Tick de 2 peers con 64 fiables en vuelo: 0.0002–0.0004 ms a -O2 nativo
+(contrato <= 0.05 ms). Cero malloc por tick tras `New`/`Start`. Bajo
+ASan/UBSan (-O1 instrumentado) el mismo tick mide ~0.0006 ms: los
+contratos se certifican a -O2 nativo (precedente gconf/gphys).
+
+## Madurez autónoma
+
+Paquete de evidencia: `demo/captura_final.png` (corrida real raylib 6 con
+`make glshot`), `tests/pixel_oracle.py` (falla si pantalla negra o falta
+el render esperado), `tests/ultima_corrida.log` (oráculo 219 + snapshot
+245 + fragmenta 37/37 + demo 8/8 + ASan limpio + coste, con fecha).

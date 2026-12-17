@@ -34,6 +34,23 @@ $(BUILD)/demo_gnet: demo/demo_gnet.c src/gnet_core.c src/gnet.h \
 	$(CC) $(CFLAGS) -Isrc -I$(GSAVE) $< src/gnet_core.c \
 		$(GSAVE)/gsave_core.c -o $@ $(LDLIBS)
 
+# captura commiteada + oráculo de píxeles (protocolo de madurez autónoma)
+RAYLIB_HOME ?= /workspace/raylib-src-6
+X11ROOT ?= /workspace/x11root
+DISPLAY ?= :99
+RL_LDFLAGS ?= -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
+              -lxcb -lXau -lXdmcp
+
+$(BUILD)/demo_visual: demo/demo_visual.c src/gnet_core.c src/gnet.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -I$(RAYLIB_HOME)/src $< src/gnet_core.c -o $@ \
+	  -L$(RAYLIB_HOME)/src -lraylib -L$(X11ROOT)/usr/lib/x86_64-linux-gnu \
+	  $(RL_LDFLAGS) -lm -ldl -lpthread
+
+glshot: $(BUILD)/demo_visual
+	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) \
+	  $(BUILD)/demo_visual --shot demo/captura_final.png --frames 240
+	python3 tests/pixel_oracle.py demo/captura_final.png
+
 # Oráculo: nada entra a main sin esta suite en verde.
 test: $(BUILD)/test_gnet $(BUILD)/test_gnet_snap
 	$(BUILD)/test_gnet
@@ -66,4 +83,4 @@ asan: | $(BUILD)
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all test fragmenta fragmenta-asan demo asan clean
+.PHONY: all test fragmenta fragmenta-asan demo glshot asan clean
