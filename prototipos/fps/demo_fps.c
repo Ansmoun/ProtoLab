@@ -151,6 +151,10 @@ static void mapa_construir(FpsMap *m) {
 }
 
 static void enlazar_input(Juego *j) {
+    /* feedback admin r1 (2026-12-16): faltaba GI_Init — ginput seguia sin
+     * inicializar, GI_AddAction devolvia -1 y WASD no llegaba al nucleo
+     * (solo el raton crudo de raylib funcionaba: "solo inclina la cabeza") */
+    GI_Init(NULL);
     GI2_ConnectKeyboard();
     j->acc_fwd    = GI_AddAction("adelante");
     j->acc_back   = GI_AddAction("atras");
@@ -341,6 +345,17 @@ static Wave snd_wave(int ms, int tipo) {
         datos[i] = (short)(out * 30000.0f);
     }
     free(ruido);
+    /* feedback admin r2: granada/explosion/paso saturaban (recorte duro).
+     * Normalizamos el pico a 85%: mismo volumen percibido, sin distorsion */
+    float pico = 0.0f;
+    for (int i = 0; i < n; i++) {
+        float a = fabsf((float)datos[i]);
+        if (a > pico) pico = a;
+    }
+    if (pico > 30600.0f) {
+        float g = 27800.0f / pico;   /* 0.85 * 32767 */
+        for (int i = 0; i < n; i++) datos[i] = (short)((float)datos[i] * g);
+    }
     Wave w = { 0 };
     w.data = datos;
     w.frameCount = n;
@@ -390,6 +405,8 @@ static void snd_init(void) {
 }
 
 static bool g_mute = false;   /* B-F97: silencio con M */
+/* feedback admin r1: menú de bienvenida (antes arrancaba directo al juego) */
+static bool g_en_menu = true;
 static void snd_play(Sound s) { if (g_audio_ok && !g_mute) PlaySound(s); }
 
 /* B-F56: estado de ronda a cero (carga inicial y reinicio con ESPACIO) */
@@ -402,7 +419,7 @@ static void ronda_reset(void) {
     fps_rango_init(&g_j.rango);
     fps_stats_init(&g_j.stats);
     fps_bots_reset();
-    fps_bots_spawn(&g_j.rango, 2);   /* B-F11: bots STUB (espera modulos/ia) */
+    fps_bots_spawn(&g_j.rango, 3);   /* feedback admin r1: IA visible (3 bots) */
     for (int i = 0; i < FPS_MAX_TARGETS; i++) {
         g_j.respawn_def[i] = g_j.rango.targets[i];
         g_j.respawn_t[i] = 0.0f;
@@ -526,6 +543,16 @@ static void fps_load(GMotor *m, void *ud) {
 static void fps_update(GMotor *m, double dt, void *ud) {
     (void)m; (void)ud;
     Juego *j = &g_j;
+    /* menú de bienvenida: sin simulación hasta que el jugador entre */
+    if (g_en_menu && !g_shot_mode) {
+        memset(&j->input, 0, sizeof j->input);
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || IsKeyPressed(KEY_ENTER)
+            || IsKeyPressed(KEY_SPACE)) {
+            g_en_menu = false;
+            DisableCursor();
+        }
+        return;
+    }
     /* B-F51: pausa con P — congela la simulación */
     if (IsKeyPressed(KEY_P)) j->pausa = !j->pausa;
     if (j->pausa) {
@@ -1203,6 +1230,28 @@ static bool mira_sobre_blanco(const Juego *j, float ex, float ey, float ez,
     return false;
 }
 
+/* caja rotada yaw/pitch: 8 vertices horneados + 6 caras con DrawTriangle3D
+ * (RLSW ignora matrices por-draw; el admin usa raylib real, ambos OK) */
+static void draw_caja_rot(Vector3 base, float lx, float ly, float lz,
+                          float yaw, float pitch, Color c) {
+    static const int caras[6][4] = { { 0, 1, 3, 2 }, { 4, 6, 7, 5 },
+                                     { 0, 2, 6, 4 }, { 1, 5, 7, 3 },
+                                     { 0, 4, 5, 1 }, { 2, 3, 7, 6 } };
+    float hx = lx * 0.5f, hy = ly * 0.5f, hz = lz * 0.5f;
+    Vector3 loc[8] = {
+        { -hx, -hy, -hz }, { hx, -hy, -hz }, { -hx, hy, -hz }, { hx, hy, -hz },
+        { -hx, -hy,  hz }, { hx, -hy,  hz }, { -hx, hy,  hz }, { hx, hy,  hz }
+    };
+    Matrix rot = MatrixMultiply(MatrixRotateY(yaw), MatrixRotateX(pitch));
+    Vector3 w[8];
+    for (int i = 0; i < 8; i++)
+        w[i] = Vector3Add(Vector3Transform(loc[i], rot), base);
+    for (int f = 0; f < 6; f++) {
+        DrawTriangle3D(w[caras[f][0]], w[caras[f][1]], w[caras[f][2]], c);
+        DrawTriangle3D(w[caras[f][0]], w[caras[f][2]], w[caras[f][3]], c);
+    }
+}
+
 static void fps_render(GMotor *m, double alpha, void *ud) {
     (void)m; (void)ud;
     Juego *j = &g_j;
@@ -1299,8 +1348,20 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         /* B-F110: el recién reaparecido destella en blanco 0.4 s */
         if (t->vivo && j->spawn_flash[i] > 0.0f)
             c = (Color){ 250, 250, 250, 255 };
-        DrawCube((Vector3){ t->x, t->y + yh, t->z },
-                 t->hx * 2, t->hy * 2, t->hz * 2, c);
+        if (i >= j->rango.n_estaticos && t->vivo
+            && j->spawn_flash[i] <= 0.0f) {
+            /* feedback admin r1: los bots se leen como SOLDADOS (cuerpo +
+             * cabeza), no como bloques; la galería sigue siendo bloques */
+            draw_caja_rot((Vector3){ t->x, 0.65f + yh, t->z },
+                          0.55f, 1.3f, 0.35f, 0.0f, 0.0f,
+                          (Color){ 150, 45, 38, 255 });
+            draw_caja_rot((Vector3){ t->x, 1.47f + yh, t->z },
+                          0.32f, 0.32f, 0.32f, 0.0f, 0.0f,
+                          (Color){ 205, 165, 130, 255 });
+        } else {
+            DrawCube((Vector3){ t->x, t->y + yh, t->z },
+                     t->hx * 2, t->hy * 2, t->hz * 2, c);
+        }
         /* B-F86: sombra de contacto bajo cada blanco o bot vivo */
         if (t->vivo)
             DrawCube((Vector3){ t->x, 0.02f, t->z },
@@ -1482,7 +1543,11 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
                                                      : 0],
                          MatrixIdentity());
         } else {
-            DrawCube(base, lx, ly, lz, cArma);
+            /* feedback admin r2: el arma low-poly no acompanaba a la camara
+             * (DrawCube no rota). Horneado CPU-side, misma leccion RLSW del
+             * AK: rot = rotY(yaw)·rotX(pitch) alinea el cañón (-Z) con la
+             * vista. */
+            draw_caja_rot(base, lx, ly, lz, yaw, pitch, cArma);
         }
     }
     EndMode3D();
@@ -1728,12 +1793,14 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         hud_text("ESPACIO: nueva ronda", ww / 2 - 95, wh / 2 - 44, 16,
                  (Color){ 200, 200, 210, 220 });
 
-    /* radar estilo CS 1.6 (B-F16): arriba-izquierda, blips de targets vivos */
+    /* radar estilo CS 1.6 (B-F16): feedback admin r1 — mal posicionado y
+     * con el mapeo mundo->radar invertido. Ahora: pantalla REAL de raylib,
+     * arriba-izquierda, y un blanco DELANTE del jugador se dibuja ARRIBA
+     * del centro (antes: abajo-izquierda con blips en espejo). */
     {
         int rcx = 100, rcy = 100, rr = 80;
-        int rcy_draw = wh - rcy;   /* pre-flip RLSW */
-        DrawCircle(rcx, rcy_draw, (float)rr, (Color){ 10, 12, 10, 170 });
-        DrawCircleLines(rcx, rcy_draw, (float)rr, (Color){ 60, 80, 60, 255 });
+        DrawCircle(rcx, rcy, (float)rr, (Color){ 10, 12, 10, 170 });
+        DrawCircleLines(rcx, rcy, (float)rr, (Color){ 60, 80, 60, 255 });
         float fx = -sinf(yaw), fz = -cosf(yaw);
         float rx = cosf(yaw), rz = -sinf(yaw);
         float escala = (float)rr / 25.0f;
@@ -1742,8 +1809,8 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
             if (!t->vivo) continue;
             float dx = t->x - ex, dz = t->z - ez;
             float mx = dx * rx + dz * rz;
-            float my = -(dx * fx + dz * fz);
-            if (mx * mx + my * my > (float)rr * (float)rr) continue;
+            float mf = dx * fx + dz * fz;
+            if (mx * mx + mf * mf > (float)rr * (float)rr) continue;
             Color blip = i < j->rango.n_estaticos
                              ? (Color){ 80, 200, 90, 255 }
                              : (Color){ 230, 60, 50, 255 };
@@ -1751,7 +1818,7 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
                 && fps_bots_alertado(&j->rango, i)
                 && (g_frame / 10) % 2 == 0)
                 continue;
-            DrawCircle(rcx + (int)(mx * escala), rcy_draw - (int)(my * escala),
+            DrawCircle(rcx + (int)(mx * escala), rcy - (int)(mf * escala),
                        3.0f, blip);
         }
         /* B-F45: blip amarillo de granadas en vuelo */
@@ -1760,27 +1827,21 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
             if (!gr->activa) continue;
             float gdx = gr->x - ex, gdz = gr->z - ez;
             float gmx = gdx * rx + gdz * rz;
-            float gmy = -(gdx * fx + gdz * fz);
-            if (gmx * gmx + gmy * gmy > (float)rr * (float)rr) continue;
-            DrawCircle(rcx + (int)(gmx * escala), rcy_draw - (int)(gmy * escala),
+            float gmf = gdx * fx + gdz * fz;
+            if (gmx * gmx + gmf * gmf > (float)rr * (float)rr) continue;
+            DrawCircle(rcx + (int)(gmx * escala), rcy - (int)(gmf * escala),
                        2.0f, (Color){ 230, 200, 60, 255 });
         }
-        /* blip del jugador (centro) + B-F95: cono de direccion */
-        DrawCircle(rcx, rcy_draw, 2.0f, (Color){ 230, 220, 200, 255 });
-        {
-            float dfx = -sinf(yaw), dfz = -cosf(yaw);
-            float fmx = dfx * rx + dfz * rz;
-            float fmy = -(dfx * fx + dfz * fz);
-            DrawLine(rcx, rcy_draw,
-                     rcx + (int)(fmx * 16.0f), rcy_draw - (int)(fmy * 16.0f),
-                     (Color){ 230, 220, 200, 255 });
-        }
-        /* B-F74: ping rojo en el borde hacia el bot que dispara */
+        /* blip del jugador (centro) + B-F95: cono de direccion (hacia arriba) */
+        DrawCircle(rcx, rcy, 2.0f, (Color){ 230, 220, 200, 255 });
+        DrawLine(rcx, rcy, rcx, rcy - 16, (Color){ 230, 220, 200, 200 });
+        /* B-F74: ping rojo en el borde hacia el bot que dispara
+         * (ping_my llega con el signo viejo: -componente frontal) */
         if (j->ping_ttl > 0.0f) {
             Color cp = { 240, 70, 55,
                          (unsigned char)(255.0f * (j->ping_ttl / 0.6f)) };
             DrawCircle(rcx + (int)(j->ping_mx * (rr - 6)),
-                       rcy_draw - (int)(j->ping_my * (rr - 6)), 3.0f, cp);
+                       rcy + (int)(j->ping_my * (rr - 6)), 3.0f, cp);
         }
     }
 
@@ -1828,6 +1889,27 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
                  ww / 2 - 230, wh - 90, 14, ch2);
     }
 
+    /* menú de bienvenida (feedback admin r1): tapa todo y pide entrada */
+    if (g_en_menu && !g_shot_mode) {
+        int mw = 560, mh = 260;
+        int mx2 = ww / 2 - mw / 2, my2 = wh / 2 - mh / 2;
+        hud_rect(0, 0, ww, wh, (Color){ 8, 10, 12, 160 });
+        hud_rect(mx2, my2, mw, mh, (Color){ 12, 14, 18, 235 });
+        hud_rect(mx2, my2, mw, 44, (Color){ 30, 34, 44, 240 });
+        hud_text("PROTOLAB FPS", mx2 + 20, my2 + 8, 26, RAYWHITE);
+        hud_text("WASD mover   RATON mirar   CLIC disparar   CLIC DER apuntar",
+                 mx2 + 20, my2 + 66, 16, hud);
+        hud_text("SHIFT correr   CTRL/C agachar   ESPACIO saltar   Q/E bordear",
+                 mx2 + 20, my2 + 96, 16, hud);
+        hud_text("R recargar   G granada   1-7 armas   TAB marcador",
+                 mx2 + 20, my2 + 126, 16, hud);
+        hud_text("P pausa   M silencio   3 bots enemigos patrullan y cazan",
+                 mx2 + 20, my2 + 156, 16, hud);
+        if ((g_frame / 30) % 2 == 0)
+            hud_text("CLIC o ENTER para jugar", mx2 + 20, my2 + 206, 22,
+                     (Color){ 250, 220, 120, 255 });
+    }
+
     /* debug mínimo (B-F1) */
     hud_text(TextFormat("pos %.1f %.1f %.1f", ex, ey, ez), 10, 32, 14, LIME);
     DrawFPS(ww - 70, wh - 64);
@@ -1848,7 +1930,9 @@ int main(void) {
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitWindow(winW, winH, "ProtoLab FPS - B-F1 (gmotor)");
     SetTargetFPS(60);
-    DisableCursor();
+    /* menú de bienvenida: el cursor queda libre hasta entrar al juego
+     * (capturas headless: entra directo, sin menú) */
+    if (g_shot_mode) DisableCursor();
 
     GMCfg cfg = GM_DefaultCfg();
     GMCbs cbs;

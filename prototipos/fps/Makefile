@@ -20,7 +20,7 @@ CORE_SRC = src/fps_core.c src/fps_combat.c src/fps_grenade.c src/fps_bots.c stub
 DEMO_SRC  = stubs/fps_glb_stub.c
 CORE_INC = -Isrc -Istubs -I../../modulos/gmotor/src -I../../modulos/ginput/src
 
-.PHONY: all test asan golden clean
+.PHONY: all test asan golden humo clean
 
 all: build/fps_demo test
 
@@ -47,6 +47,15 @@ build/test_fps_asan: $(CORE_SRC) tests/test_fps_core.c | build
 shot: build/fps_demo
 	FPS_SHOT=/tmp/fps_shot.png:120 LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu \
 	  DISPLAY=:99 ./build/fps_demo
+
+# humo (feedback admin r2, acción A-111): los checks verdes prueban el
+# NÚCLEO, no el ensamblaje. Este target compila+enlaza el BINARIO de la
+# demo (input -> core -> render cableados) y, si hay display, corre 90
+# frames headless y deja la captura en build/humo.png.
+humo: build/fps_demo
+	@echo "== humo fps: binario de la demo enlazado con todos los modulos =="
+	FPS_SHOT=build/humo.png:90 LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu \
+	  DISPLAY=:99 ./build/fps_demo && echo "humo OK: 90 frames sin colgar"
 
 clean:
 	rm -rf build

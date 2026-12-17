@@ -76,3 +76,54 @@ lo que juega el admin refleje los tests.
   de demo_fps como prerrequisito, viewmodel acoplado a cámara, IA por
   evolución como línea futura (no sustituye arreglar el movimiento),
   auditoría de audio (limitador/normalización en sfx de granada y explosión).
+
+---
+
+## Resolución COORD (2026-12-17) — ronda 1 y 2 sobre el binario de la demo
+
+Rama: `vibe/fps-fix-admin-145b7d` (desde main). Los fixes atacan la DEMO
+(`demo_fps.c`), no el núcleo: los tests del core seguían verdes en todo
+momento (golden espejo byte a byte intacto).
+
+1. **Movimiento WASD (causa raíz hallada)** — `demo_fps.c` NUNCA llamaba
+   `GI_Init`: ginput quedaba sin inicializar, `GI_AddAction` devolvía -1,
+   los bindings apuntaban a la acción -1 y `GI_Down("adelante")` era
+   siempre false. El ratón funcionaba por ser raylib crudo. Por eso el
+   admin "solo inclinaba la cabeza" y los 84 checks del núcleo no lo
+   vieron (el núcleo se prueba con su propio GI_Init). Fix: `GI_Init(NULL)`
+   en `enlazar_input`.
+2. **Minimapa/radar** — se dibujaba con doble flip (posicionado abajo-
+   izquierda en raylib real y blips en espejo: lo DELANTE quedaba ABAJO,
+   el cono apuntaba para abajo). Fix: pantalla real, radar arriba-
+   izquierda, blanco delante = arriba del centro; granadas y ping con el
+   mapeo corregido.
+3. **Viewmodel desacoplado** — el arma low-poly se dibujaba con DrawCube
+   (axis-aligned): posición correcta pero CERO rotación con la cámara.
+   Fix: `draw_caja_rot()` hornea los 8 vértices con rotY(yaw)·rotX(pitch)
+   (misma lección RLSW del AK) y pinta las 6 caras: el arma acompaña a la
+   cámara en yaw y pitch.
+4. **Menú de bienvenida** — ahora arranca en menú (título, controles,
+   "CLIC o ENTER para jugar"); el cursor queda libre hasta entrar y
+   DisableCursor ocurre al empezar. Las capturas headless (FPS_SHOT)
+   siguen entrando directo, sin menú.
+5. **Bots en juego y legibles** — 3 bots (antes 2) y render de soldado
+   (cuerpo + cabeza) en vez de bloque: se lee como enemigo. La IA por
+   evolución (estilo antena NASA) queda como línea futura acordada; no
+   sustituye a tener el juego caminando.
+6. **Audio saturado** — los sonidos procedurales superaban amplitud 1.0 y
+   se recortaban con clamp duro (paso ×1.6, whoosh de granada ×1.5,
+   aterrizaje ×1.1, explosión ×2.2 = distorsión). Fix: normalización de
+   pico a 85% por onda; sin recorte audible.
+7. **Smoke test de integración (acción A-111)** — target `make humo`:
+   compila y ENLAZA el binario de la demo (verifica el cableado
+   input->core->render que los tests del núcleo no cubren) y, con
+   display, corre 90 frames headless dejando build/humo.png.
+
+Pendiente de esta ronda (documentado, no oculto):
+- **Assets**: el soldado_tactico.glb sigue sin cargarse en la demo (el
+  stub gassets-GLB carga el AK del viewmodel; integrar el personaje con
+  animaciones es la unidad OMEGA pendiente).
+- **IA por evolución**: línea futura (decisión de la ronda 2).
+
+Verificación: `make test` VERDE, `make asan` VERDE (golden espejo byte a
+byte sin cambios), demo compila con -Wall -Wextra 0 warnings.
