@@ -38,7 +38,7 @@
 #define ESCALA 0.0125f          /* px de mundo 2D -> unidades 3D */
 
 static Sound sonidos[8];
-static bool audioListo = false;
+static volatile bool audioListo = false;
 static int curW = ANCHO, curH = ALTO;
 static const char* const rutasSonido[8] = {
     "assets/pala.wav", "assets/muro.wav", "assets/punto.wav",
@@ -499,6 +499,38 @@ static void cb_render(GMotor* m, double alpha, void* ud)
     if (g_shot && g_frame == g_frames - 1) TakeScreenshot(g_shotPath);
 }
 
+
+/* ronda 6 admin: ALSA puede tardar varios segundos (i3 sin audio); el
+ * dispositivo y los WAV se cargan en un HILO aparte: el juego abre al
+ * instante y el sonido entra cuando entra */
+#include <pthread.h>
+static void *audio_hilo_fn(void *arg)
+{
+    (void)arg;
+    InitAudioDevice();
+    audioListo = IsAudioDeviceReady();
+    if (audioListo) {
+        for (int i = 0; i < 8; i++) {
+            sonidos[i] = LoadSound(rutasSonido[i]);
+            if (!IsSoundValid(sonidos[i]))
+                TraceLog(LOG_WARNING, "no cargo %s (corre desde pong/ tras make assets)",
+                         rutasSonido[i]);
+        }
+    } else {
+        printf("[pong3d] sin dispositivo de audio: corre en silencio");
+    }
+    pthread_detach(pthread_self());
+    return NULL;
+}
+
+static void audio_arrancar(void)
+{
+    static pthread_t hilo;
+    static volatile int dado = 0;
+    if (__sync_bool_compare_and_swap(&dado, 0, 1))
+        pthread_create(&hilo, NULL, audio_hilo_fn, NULL);
+}
+
 int main(int argc, char** argv)
 {
     int shot = 0, frames = 300;
@@ -542,20 +574,7 @@ int main(int argc, char** argv)
     if (getenv("PONG_AUTO")) PONG_NuevaPartida();
 
     audioListo = false;
-    if (!shot) {
-        InitAudioDevice();
-        audioListo = IsAudioDeviceReady();
-    }
-    if (audioListo) {
-        for (int i = 0; i < 8; i++) {
-            sonidos[i] = LoadSound(rutasSonido[i]);
-            if (!IsSoundValid(sonidos[i]))
-                TraceLog(LOG_WARNING, "no cargo %s (corre desde pong/ tras make assets)",
-                         rutasSonido[i]);
-        }
-    } else {
-        nota("sin dispositivo de audio: corre en silencio");
-    }
+    if (!shot) audio_arrancar();   /* hilo: nunca bloquea el arranque */
 
     RLPP_Load();
     RLTO_SetQuality(0);
