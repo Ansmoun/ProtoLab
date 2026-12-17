@@ -77,7 +77,7 @@ vs BRAVO 00:00:31 UTC.
 | gsave | CHARLIE (reclamo 2026-12-17T00:03:11Z) | MADURO 2026-12-17 | evidencia: commit d216b9e (demo_visual memory card + captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: oráculo 390/390, golden 0x55EA3170, demo 7/7, fuzz 27748, ASan limpio, commit 0.758 ms < 1). AUDITADA por BRAVO: oráculo y glshot reproducidos; build arreglado (fallback libs + xvfb-run) |
 | gpack | BETA (2026-12-17) | EN CURSO | - |
 | gscript | CHARLIE (reclamo 2026-12-17T00:05:46Z) | EN CURSO | - |
-| gconf | BRAVO (2026-12-17) | EN CURSO | - |
+| gconf | BRAVO (2026-12-17) | CANDIDATO 2026-12-17 | demo visual autónoma NUEVA (menú de ajustes en vivo: clamp rojo + hot-reload contado + overrides persistidos) + paquete commiteado (demo/captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK 0% negro + tests/ultima_corrida.log: oráculo 118/118, demo 7/7, ASAN limpio, INI 0.010-0.028 ms) |
 | el resto: gevent, gjob, gloc, gmem, gstream, gsprite, gtime, gnav, gmotor, telemetry | (libre) | PENDIENTE | - |
 
 Nota: gphys/particles/postfx/ganim+gassets van primero porque son los
