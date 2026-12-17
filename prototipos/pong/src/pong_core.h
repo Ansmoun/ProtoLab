@@ -12,6 +12,11 @@
 #define PONG_CAMPO_W 1280.0f
 #define PONG_CAMPO_H 800.0f
 
+/* límites de los sistemas del estadio */
+#define PONG_MAX_MUROS 8
+#define PONG_MAX_OBS 3
+#define PONG_MAX_PORTALES 2
+
 typedef enum PongEstado {
     PONG_MENU = 0,
     PONG_SACANDO = 1,
@@ -19,6 +24,11 @@ typedef enum PongEstado {
     PONG_PAUSA = 3,
     PONG_FIN = 4
 } PongEstado;
+
+typedef enum PongModo {
+    PONG_MODO_CLASICO = 0,   /* rectángulo puro, 1 obstáculo */
+    PONG_MODO_CAOS = 1       /* estadio variable + portales + 2 obstáculos + oscilación */
+} PongModo;
 
 typedef enum PongPowerup {
     PONG_PW_NADA = 0,
@@ -52,6 +62,7 @@ typedef enum PongObstEstado {
 
 typedef struct Pong {
     PongEstado estado;
+    PongModo modo;
     PongPala izq, der;
     PongBola bola;
     PongPower power;
@@ -66,18 +77,17 @@ typedef struct Pong {
     bool dragActivo;
     uint64_t semilla;
     float viewportW, viewportH;
-    /* obstaculo dinamico (aparece a mitad de partido para variar el juego) */
-    PongObstEstado obsEstado;
-    float obsX, obsY, obsW, obsH;  /* centro y tamaño en unidades de mundo */
-    float obsT, obsAviso;          /* vida restante / cuenta atras del aviso */
-    float obsFase;                 /* animacion de nacida/muerte (0..1) */
-    float obsProximo;              /* segundos para el proximo obstaculo */
+    float reloj;              /* tiempo de juego acumulado (paso fijo) */
+    int setIdx;               /* set actual = victorias acumuladas: elige el estadio */
+    int sacaLado;             /* quién saca: 0 = izq, 1 = der (el perdedor del punto/set) */
+    float portalCool;         /* anti-reentrada inmediata del portal */
+    float obsProximo;         /* segundos para el próximo obstáculo */
 } Pong;
 
 extern Pong P;
 
 /* ganancia por índice de sonido: 0 pala, 1 muro, 2 punto, 3 powerup, 4 victoria,
- * 5 obstaculo */
+ * 5 obstaculo, 6 portal, 7 musica (loop, la dispara el núcleo una vez) */
 typedef void (*PongSonidoFn)(int voz, int idx, float x, float y);
 typedef void (*PongNotaFn)(const char* linea);
 
@@ -98,6 +108,22 @@ int PONG_ConfFxIntensidad(void);
 int PONG_ConfIaNivel(void);
 int PONG_Ancla(const char* nombre); /* id de ganchos para GA_Get2D en la demo */
 void PONG_SetFx(bool on);           /* conmuta postfx desde la demo/CLI */
-void PONG_Obstaculo(float* x, float* y, float* w, float* h); /* estado actual */
+
+/* --- estadio variable / caos: lectura para el render ------------------- */
+int PONG_Modo(void);
+void PONG_SetModo(int modo);       /* efectivo en la próxima partida */
+int PONG_MurosN(void);             /* paredes interiores del set actual */
+void PONG_Muro(int i, float* x, float* y, float* w, float* h);
+int PONG_ObstaculosN(void);
+int PONG_ObstaculoEstado(int i);
+void PONG_ObstaculoN(int i, float* x, float* y, float* w, float* h, float* fase);
+int PONG_PortalesN(void);
+void PONG_Portal(int i, float* ax, float* ay, float* bx, float* by, float* r);
+
+/* --- inyección para el oráculo headless (tools/test_oraculo.c) --------- */
+void PONG_TestSacar(int lado);                       /* estado SACANDO, saca `lado` */
+void PONG_TestInyectarBola(float x, float y, float vx, float vy);
+void PONG_TestForzarPowerup(int tipo);               /* PONG_PW_* para ultimoGolpe */
+void PONG_TestSet(int setIdx);                       /* fuerza el estadio del set */
 
 #endif /* PONG_CORE_H */

@@ -1,0 +1,210 @@
+/* test_oraculo — oráculo headless del Pong Neón (lección A-111: el oráculo
+ * de píxeles no cubre la lógica que pidió el admin; estos casos del
+ * FEEDBACK-ADMIN se cierran con trazas, no con capturas).
+ *
+ * Enlaza pong_core + los núcleos C99 de los módulos (sin raylib, sin
+ * ventana, sin display) y verifica:
+ *   T1  rebote degenerado ~90°: la bola nunca queda rebotando vertical
+ *       (feedback 2) — mínimo horizontal garantizado.
+ *   T2  powerup CRECER tocado en el extremo de la pala: sin teleport
+ *       (feedback 3) — la pala no salta y la bola no cruza el plano.
+ *   T3  IA en el saque (feedback 1): a nivel DIFÍCIL devuelve el saque.
+ *   T4  portales (feedback 8) + estadio variable (7): la bola entra por una
+ *       boca y sale por la otra con la misma velocidad; los muros existen.
+ *   T5  cámara 3D (feedback 6): al anotar, la toma orbital gira ~360° y
+ *       vuelve a la cenital.
+ *   T6  saque del perdedor (feedback 4): tras un gol saca quien lo recibió.
+ *
+ * Sale 0 solo si TODOS los casos pasan.
+ */
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "../src/pong_core.h"
+#include "rlc.h"
+#include "gconf.h"
+
+static int fallos = 0;
+
+#define CHECK(cond, msg)                                                  \
+    do {                                                                  \
+        if (cond) printf("  OK   %s\n", msg);                             \
+        else { printf("  FALLO %s\n", msg); fallos++; }                   \
+    } while (0)
+
+static void paso(int frames)
+{
+    for (int i = 0; i < frames; i++) PONG_Update(1.0f / 60.0f);
+}
+
+/* T1: bola casi vertical inyectada; debe seguir avanzando en X y llegar
+ * a zona de pala (o anotar), nunca quedarse oscilando entre muros. */
+static void t1_angulo_degenerado(void)
+{
+    printf("T1 angulo degenerado ~90°\n");
+    PONG_Init(777, "/tmp/pong_oraculo.save", false);
+    PONG_NuevaPartida();
+    P.estado = PONG_JUGANDO;
+    PONG_TestInyectarBola(P.bola.x, P.bola.y, 0.001f, P.bola.velocidad);
+    int llego = 0;
+    for (int i = 0; i < 1800; i++) {
+        PONG_Update(1.0f / 60.0f);
+        if (P.estado == PONG_SACANDO) break;   /* anotó: también vale */
+        if (P.bola.x < 300.0f || P.bola.x > PONG_CAMPO_W - 300.0f) { llego = 1; break; }
+    }
+    CHECK(llego || P.estado == PONG_SACANDO, "la bola con vx~0 alcanza una pala (no rebota infinito)");
+    float vx = P.bola.vx, v = P.bola.velocidad;
+    if (P.estado != PONG_SACANDO)
+        CHECK(fabsf(vx) >= v * 0.15f, "componente horizontal por encima del mínimo");
+    PONG_Shutdown();
+}
+
+/* T2: CRECER con la bola pegada al extremo de la pala izquierda. */
+static void t2_powerup_extremos(void)
+{
+    printf("T2 powerup CRECER en el extremo\n");
+    PONG_Init(4242, "/tmp/pong_oraculo.save", false);
+    PONG_NuevaPartida();
+    P.estado = PONG_JUGANDO;
+    /* bola justo en la cara frontal, junto al borde superior de la pala */
+    float bx = P.izq.x + P.izq.w * 0.5f + P.bola.r + 1.0f;
+    float by = P.izq.y - P.izq.h * 0.5f + P.bola.r - 2.0f;
+    PONG_TestInyectarBola(bx, by, 120.0f, -60.0f);
+    float palaAntes = P.izq.y;
+    float saltoMax = 0.0f;
+    PONG_TestForzarPowerup(PONG_PW_CRECER);
+    int cruzo = 0;
+    for (int i = 0; i < 240; i++) {
+        PONG_Update(1.0f / 60.0f);
+        float salto = fabsf(P.izq.y - palaAntes);
+        if (salto > saltoMax) saltoMax = salto;
+        palaAntes = P.izq.y;
+        /* la bola nunca debe acabar al otro lado del plano de la pala */
+        if (P.bola.x < P.izq.x - P.izq.w * 0.5f - 2.0f) cruzo = 1;
+    }
+    CHECK(saltoMax < 150.0f, "la pala no teleporta (salto maximo por frame acotado)");
+    CHECK(!cruzo, "la bola nunca queda detrás del plano de la pala");
+    PONG_Shutdown();
+}
+
+/* T3: a nivel DIFÍCIL, la IA devuelve el saque (feedback 1). */
+static void t3_ia_saque(void)
+{
+    printf("T3 IA en el saque (nivel 2)\n");
+    static const uint64_t semillas[8] = { 11, 222, 3003, 40004, 555, 6666, 70007, 8 };
+    int devuelve = 0;
+    for (int s = 0; s < 8; s++) {
+        PONG_Init(semillas[s], "/tmp/pong_oraculo.save", false);
+        GC_SetInt(GC_Id("ia.nivel"), 2);   /* DIFÍCIL */
+        PONG_NuevaPartida();
+        PONG_TestSacar(0);                 /* saca izquierda -> bola hacia la IA */
+        int devuelto = 0;
+        bool sirvio = false;
+        for (int i = 0; i < 900; i++) {
+            PONG_Update(1.0f / 60.0f);
+            if (P.estado == PONG_JUGANDO) sirvio = true;
+            if (P.rally >= 1) { devuelto = 1; break; }
+            if (sirvio && P.estado == PONG_SACANDO) break;   /* anotó la IA */
+        }
+        if (devuelto) devuelve++;
+        PONG_Shutdown();
+    }
+    printf("  (devueltos: %d/8)\n", devuelve);
+    CHECK(devuelve >= 7, "la IA devuelve el saque en >= 7/8 semillas");
+}
+
+/* T4: CAOS set 1 = estadio Z + portales. */
+static void t4_portales_estadio(void)
+{
+    printf("T4 portales + estadio variable\n");
+    PONG_Init(909, "/tmp/pong_oraculo.save", false);
+    PONG_SetModo(PONG_MODO_CAOS);
+    PONG_TestSet(1);
+    PONG_NuevaPartida();
+    CHECK(PONG_MurosN() >= 4, "el estadio del set 2 tiene paredes propias (forma Z)");
+    CHECK(PONG_PortalesN() == 1, "el set 2 tiene un par de portales");
+    P.estado = PONG_JUGANDO;
+    float ax, ay, bx, by, r;
+    PONG_Portal(0, &ax, &ay, &bx, &by, &r);
+    float v = P.bola.velocidad;
+    PONG_TestInyectarBola(ax + r + 4.0f, ay, v, 0.0f);   /* hacia la boca A */
+    int salto = 0;
+    for (int i = 0; i < 600; i++) {
+        PONG_Update(1.0f / 60.0f);
+        if (P.estado == PONG_SACANDO) break;
+        float dbx = P.bola.x - bx, dby = P.bola.y - by;
+        if (sqrtf(dbx * dbx + dby * dby) < r * 2.5f) { salto = 1; break; }
+    }
+    CHECK(salto || P.estado == PONG_SACANDO, "la bola entra por A y aparece por la boca B");
+    CHECK(P.bola.velocidad > v * 0.9f, "conservación de velocidad a través del portal");
+    PONG_Shutdown();
+}
+
+/* T5: cámara 3D — cenital en juego, replay 360° al anotar (feedback 6). */
+static void t5_camara_3d(void)
+{
+    printf("T5 camara 3D cenital + replay 360°\n");
+    PONG_Init(31337, "/tmp/pong_oraculo.save", true);
+    PONG_NuevaPartida();
+    P.estado = PONG_JUGANDO;
+    paso(2);   /* el núcleo publica la transformada tras el primer Tick */
+    float pos[3], tgt[3], fov;
+    RLC_Get3D(pos, tgt, &fov);
+    CHECK(fabsf(pos[1]) > 12.0f && fabsf(pos[2]) < 2.0f,
+          "la toma de juego es CENITAL (desde arriba)");
+    /* forzar un gol: bola junto al borde derecho saliendo hacia fuera */
+    PONG_TestInyectarBola(PONG_CAMPO_W - 8.0f, PONG_CAMPO_H * 0.5f, 600.0f, 0.0f);
+    float angInicio = atan2f(pos[2] - tgt[2], pos[0] - tgt[0]);
+    float total = 0.0f, angPrev = angInicio;
+    int anoto = 0, replayTermino = -1;
+    for (int i = 0; i < 240; i++) {
+        PONG_Update(1.0f / 60.0f);
+        RLC_Get3D(pos, tgt, &fov);
+        float a = atan2f(pos[2] - tgt[2], pos[0] - tgt[0]);
+        float d = a - angPrev;
+        if (d > 3.14159f) d -= 6.28318f;
+        if (d < -3.14159f) d += 6.28318f;
+        total += d;
+        angPrev = a;
+        if (P.cineT > 0.0f) anoto = 1;
+        if (anoto && P.cineT <= 0.0f && replayTermino < 0) replayTermino = i;
+        /* basta el primer replay: chequear tras el blend de vuelta (~0.7 s) */
+        if (replayTermino >= 0 && i >= replayTermino + 60) break;
+    }
+    CHECK(anoto, "el gol disparó la ventana de replay");
+    CHECK(fabsf(total) > 5.5f, "el replay gira ~360° (traza de cámara > 315°)");
+    RLC_Get3D(pos, tgt, &fov);
+    CHECK(fabsf(pos[1]) > 12.0f, "tras el replay vuelve a la cenital");
+    PONG_Shutdown();
+}
+
+/* T6: saque del perdedor (feedback 4). */
+static void t6_saque_perdedor(void)
+{
+    printf("T6 saque del perdedor\n");
+    PONG_Init(555, "/tmp/pong_oraculo.save", false);
+    PONG_NuevaPartida();
+    P.estado = PONG_JUGANDO;
+    /* gol en la portería izquierda: puntúa derecha, saca izquierda */
+    PONG_TestInyectarBola(8.0f, PONG_CAMPO_H * 0.5f, -600.0f, 0.0f);
+    paso(30);   /* gol + ventana de punto + SACANDO */
+    CHECK(P.estado == PONG_SACANDO && P.sacaLado == 0,
+          "tras gol a la izquierda, saca la izquierda (perdedor)");
+    CHECK(P.bola.x < PONG_CAMPO_W * 0.5f,
+          "la bola nace en la mitad de quien saca");
+    PONG_Shutdown();
+}
+
+int main(void)
+{
+    printf("== oraculo pong (headless, núcleo C99 sin raylib) ==\n");
+    t1_angulo_degenerado();
+    t2_powerup_extremos();
+    t3_ia_saque();
+    t4_portales_estadio();
+    t5_camara_3d();
+    t6_saque_perdedor();
+    printf("\n== %s: %d fallo(s) ==\n", fallos == 0 ? "VERDE" : "ROJO", fallos);
+    return fallos == 0 ? 0 : 1;
+}

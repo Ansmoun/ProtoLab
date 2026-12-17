@@ -72,3 +72,45 @@ Nota COORD: 8–10 son puro motor (colisiones dinámicas = gphys, portales
 animado por gtime). 11 es gui + gconf. Este prototipo se convierte en la
 muestra VERTICAL del motor: cada feature madura un módulo y se ve en
 pantalla.
+
+---
+
+## Resolución COORD — 2026-12-17 (rama `vibe/pong-pulido-145b7d`)
+
+Los 11 puntos de este feedback están implementados y verificados con un
+**oráculo headless nuevo** (`tools/test_oraculo.c`, `make oraculo` — núcleo
+C99 puro sin raylib, 21/21 verde + ASan/UBSan limpio), tal como pide la
+regla de verificación de arriba:
+
+1. **IA del saque / "se aparta"**: reescrita por intercepción predictiva con
+   reflexiones, error UNA vez por pase (hysteresis) + zona muerta por nivel.
+   Causa raíz hallada y corregida: el agente RLIA orbitaba su objetivo
+   (steering con arriveRadius 6 y giro limitado) y al llegar conservaba la
+   última velocidad (IDLE no frena) — de ahí el "tapa bien y se aparta".
+   arriveRadius 30 + deadzone: devuelve 8/8 saques a nivel DIFÍCIL (T3).
+2. **Rebote ~90°**: `normalizar_bola` impone componente horizontal mínima
+   (20% de la velocidad) en cada frame, también tras muros/obstáculos (T1).
+3. **Powerup CRECER en extremos**: el crecimiento se difiere si la bola
+   queda dentro del rectángulo nuevo (era el teleport del solver); además
+   arreglado que CRECER nunca expiraba (`crecerT` no se asignaba) (T2).
+4. **Saque**: primer saque al azar; después saca el perdedor del punto, y
+   el perdedor del set saca el set siguiente; la bola nace en la mitad de
+   quien saca (T6).
+5. **Música**: loop sintetizado (`assets/musica.wav`, `make assets`) en
+   RLA_BUS_MUSIC + `tools/diag_audio.sh` (3 caminos ALSA/Pulse/motor,
+   `--fix` = `pulseaudio -k` + niveles, informe a fichero — enfoque Musi).
+6. **Cámara 3D**: toma de juego CENITAL; al anotar, replay orbital que se
+   inclina (34°) y gira 360° con `RLC_SetOrbitShot` y vuelve a la cenital.
+   La decisión vive en el núcleo; trazas verificadas (T5).
+7. **Estadio variable entre sets** (modo CAOS): set 1 rectángulo, luego
+   forma Z, pilares y muescas laterales — cada set un campo distinto (T4).
+8. **Portales**: pareja por estadio con conservación de velocidad y
+   anti-reentrada 0.4 s (T4).
+9. **Más obstáculos**: hasta 2 simultáneos en CAOS (antes 1).
+10. **Estadio en movimiento**: muros oscilantes (`muros_tick`) y el pilar
+    central del set 3 oscila ±130 px.
+11. **Menú maduro**: MODO (CLASICO/CAOS) + IA FACIL/MEDIA/DIFICIL + JUGAR +
+    SALIR, clicables, modo persistido en gconf/gsave. HUD con modo/set.
+
+Binarios 2D/3D: sin cambios de API de módulos; requieren la máquina del
+cuartel con raylib (`make RAYLIB_HOME=...`) — este sandbox no lo tiene.

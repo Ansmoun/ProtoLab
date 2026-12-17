@@ -31,12 +31,13 @@
 #define ANCHO 1280
 #define ALTO 800
 
-static Sound sonidos[6];
+static Sound sonidos[8];
 static bool audioListo = false;
 static int curW = ANCHO, curH = ALTO;   /* tamaño de ventana actual */
-static const char* const rutasSonido[6] = {
+static const char* const rutasSonido[8] = {
     "assets/pala.wav", "assets/muro.wav", "assets/punto.wav",
-    "assets/powerup.wav", "assets/victoria.wav", "assets/obstaculo.wav"
+    "assets/powerup.wav", "assets/victoria.wav", "assets/obstaculo.wav",
+    "assets/portal.wav", "assets/musica.wav"
 };
 
 static void nota(const char* linea) { printf("[pong] %s\n", linea); }
@@ -44,7 +45,7 @@ static void nota(const char* linea) { printf("[pong] %s\n", linea); }
 static void aplicar_sonido(int voz, int idx, float x, float y)
 {
     (void)x; (void)y;
-    if (voz < 0 || idx < 0 || idx > 5) return;
+    if (voz < 0 || idx < 0 || idx > 7) return;
     if (!audioListo) return;
     RLAB_Bind(voz, sonidos[idx]);
     RLAB_Play(voz);
@@ -166,6 +167,30 @@ static void escena(Camera2D* cam, float t)
                              1.0f, neon(0.4f, 0.6f, 1.0f, 0.35f));
     }
 
+    /* estadio variable: paredes interiores del set (la oscilante vibra) */
+    for (int i = 0; i < PONG_MurosN(); i++) {
+        float mx, my, mw, mh;
+        PONG_Muro(i, &mx, &my, &mw, &mh);
+        Rectangle mr = { mx - mw * 0.5f, my - mh * 0.5f, mw, mh };
+        DrawRectangleRec(mr, neon(0.55f, 0.35f, 1.0f, 0.30f));
+        DrawRectangleLinesEx(mr, 2.0f, neon(0.7f, 0.5f, 1.0f, 0.9f));
+    }
+
+    /* portales: anillo doble en cada boca */
+    for (int i = 0; i < PONG_PortalesN(); i++) {
+        float ax, ay, bx, by, pr;
+        PONG_Portal(i, &ax, &ay, &bx, &by, &pr);
+        const float bocas[2] = { ax, bx };
+        const float bocasY[2] = { ay, by };
+        for (int e = 0; e < 2; e++) {
+            float pulso = 1.0f + 0.10f * sinf(t * 4.0f + (float)(i * 2 + e));
+            DrawCircleLines((int)bocas[e], (int)bocasY[e], pr * pulso,
+                            neon(0.45f, 1.0f, 0.75f, 0.9f));
+            DrawCircleLines((int)bocas[e], (int)bocasY[e], pr * 0.55f * pulso,
+                            neon(0.2f, 0.85f, 0.55f, 0.6f));
+        }
+    }
+
     /* partículas aditivas (estela + chispas) */
     if (!(skip & 8)) RLPT_Draw2D(1);
 
@@ -192,20 +217,23 @@ static void escena(Camera2D* cam, float t)
     DrawRectangleRec((Rectangle){ P.der.x - P.der.w * 0.5f, P.der.y - P.der.h * 0.5f,
                                   P.der.w, P.der.h }, neon(1.0f, 0.45f, 0.75f, 0.95f));
 
-    /* obstaculo dinamico: aviso en el suelo -> pilar -> parpadeo final */
-    if (P.obsEstado != PONG_OBS_NADA) {
-        Rectangle ob = { P.obsX - P.obsW * 0.5f, P.obsY - P.obsH * 0.5f,
-                         P.obsW, P.obsH };
-        if (P.obsEstado == PONG_OBS_AVISO) {
-            float blink = 0.35f + 0.65f * fabsf(sinf(P.obsFase * 9.0f));
+    /* obstaculos dinamicos: aviso en el suelo -> pilar -> parpadeo final */
+    for (int i = 0; i < PONG_ObstaculosN(); i++) {
+        int est = PONG_ObstaculoEstado(i);
+        if (est == PONG_OBS_NADA) continue;
+        float ox, oy, ow, oh, of;
+        PONG_ObstaculoN(i, &ox, &oy, &ow, &oh, &of);
+        Rectangle ob = { ox - ow * 0.5f, oy - oh * 0.5f, ow, oh };
+        if (est == PONG_OBS_AVISO) {
+            float blink = 0.35f + 0.65f * fabsf(sinf(of * 9.0f));
             DrawRectangleLinesEx(ob, 2.0f, neon(1.0f, 0.75f, 0.2f, blink));
             DrawLine((int)ob.x, (int)ob.y, (int)(ob.x + ob.width),
                      (int)(ob.y + ob.height), neon(1.0f, 0.75f, 0.2f, blink * 0.5f));
             DrawLine((int)(ob.x + ob.width), (int)ob.y, (int)ob.x,
                      (int)(ob.y + ob.height), neon(1.0f, 0.75f, 0.2f, blink * 0.5f));
         } else {
-            bool blinkOut = P.obsEstado == PONG_OBS_MURIENDO &&
-                            sinf(P.obsFase * 12.0f) < 0.0f;
+            bool blinkOut = est == PONG_OBS_MURIENDO &&
+                            sinf(of * 12.0f) < 0.0f;
             if (!blinkOut) {
                 DrawRectangleRec(ob, neon(1.0f, 0.75f, 0.2f, 0.28f));
                 DrawRectangleLinesEx(ob, 2.5f, neon(1.0f, 0.85f, 0.3f, 0.95f));
@@ -236,9 +264,11 @@ static void hud(void)
     texto_centrado(r2(GUI_Rect(GUI_Id("hud.marcador"))), marcador, 46,
                    neon(0.85f, 0.95f, 1.0f, 0.95f));
 
-    char ia[48];
-    snprintf(ia, sizeof ia, "IA nivel %d   rally %d (max %d)",
-             PONG_ConfIaNivel(), P.rally, P.maxRally);
+    char ia[64];
+    const char* modos[2] = { "CLASICO", "CAOS" };
+    snprintf(ia, sizeof ia, "%s · set %d · IA %d · rally %d (max %d)",
+             modos[PONG_Modo()], P.setIdx + 1, PONG_ConfIaNivel(),
+             P.rally, P.maxRally);
     Rectangle r = r2(GUI_Rect(GUI_Id("hud.ia")));
     DrawText(ia, (int)r.x, (int)r.y, 18, neon(0.6f, 0.8f, 1.0f, 0.8f));
 
@@ -275,18 +305,20 @@ static void hud(void)
         Rectangle panel = r2(GUI_Rect(GUI_Id("menu.panel")));
         DrawRectangleRec(panel, (Color){ 10, 14, 26, 230 });
         DrawRectangleLinesEx(panel, 2.0f, neon(0.3f, 0.9f, 1.0f, 0.9f));
-        const char* filas[3] = { "menu.reanudar", "menu.ianivel", "menu.salir" };
+        const char* filas[4] = { "menu.reanudar", "menu.modo", "menu.ianivel", "menu.salir" };
         static const char* const niveles[3] = { "IA: FACIL", "IA: MEDIA", "IA: DIFICIL" };
-        for (int i = 0; i < 3; i++) {
+        static const char* const modosLbl[2] = { "MODO: CLASICO", "MODO: CAOS (estadios + portales)" };
+        for (int i = 0; i < 4; i++) {
             Rectangle b = r2(GUI_Rect(GUI_Id(filas[i])));
             bool hover = GUI_Hover(filas[i]);
             DrawRectangleRec(b, hover ? neon(0.2f, 0.6f, 0.9f, 0.55f)
                                       : neon(0.15f, 0.3f, 0.5f, 0.35f));
             DrawRectangleLinesEx(b, 1.5f, hover ? neon(0.5f, 1, 1, 1) : neon(0.3f, 0.6f, 1, 0.7f));
-            const char* etq = i == 0 && P.estado == PONG_MENU
-                                  ? "JUGAR  (ESPACIO)"
-                                  : (i == 1 ? niveles[PONG_ConfIaNivel()]
-                                            : GUI_Loc(filas[i]));
+            const char* etq;
+            if (i == 0 && P.estado == PONG_MENU) etq = "JUGAR  (ESPACIO)";
+            else if (i == 1) etq = modosLbl[PONG_Modo()];
+            else if (i == 2) etq = niveles[PONG_ConfIaNivel()];
+            else etq = GUI_Loc(filas[i]);
             texto_centrado(b, etq, 24,
                            hover ? WHITE : neon(0.8f, 0.9f, 1.0f, 0.9f));
         }
@@ -425,7 +457,7 @@ int main(int argc, char** argv)
         audioListo = IsAudioDeviceReady();
     }
     if (audioListo) {
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 8; i++) {
             sonidos[i] = LoadSound(rutasSonido[i]);
             if (!IsSoundValid(sonidos[i]))
                 TraceLog(LOG_WARNING, "no cargo %s (corre desde pong/ tras make assets)",
@@ -466,7 +498,7 @@ int main(int argc, char** argv)
         GM_Run(&motor, rl_clock, NULL, rl_sleep, NULL, 1000.0 / 60.0);
     }
 
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < 8; i++) {
         if (audioListo && IsSoundValid(sonidos[i])) UnloadSound(sonidos[i]);
     }
     if (audioListo) CloseAudioDevice();
