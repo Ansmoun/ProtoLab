@@ -86,7 +86,7 @@ vs BRAVO 00:00:31 UTC.
 | gsprite | CHARLIE (reclamo 2026-12-17T00:11:25Z) | MADURO 2026-12-17 | evidencia: commit 2bd075f (glshot + captura_final.png ×2 idéntica + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: oráculo 18234/18234, ghost OK, ASan limpio, coste 0.055 ms; fix TakeScreenshot fuera del bucle) |
 | gtime | BETA (reclamo 2026-12-17T00:11:33Z) | EN CURSO | - |
 | gnav | CHARLIE (reclamo 2026-12-17T00:13:16Z) | MADURO 2026-12-17 | evidencia: commit 49e7bc0 (demo_visual A* + captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: oráculo 27/27, traza ×2 memcmp, A/B muro, ASan limpio) |
-| gmotor | BRAVO (reclamo 2026-12-17T00:13:36Z) | EN CURSO | - |
+| gmotor | BRAVO (reclamo 2026-12-17T00:13:36Z) | CANDIDATO 2026-12-17 | demo visual autónoma NUEVA (el motor REAL por API pública: GM_Tick dt guionizado + GM_Draw alpha + plan GMF, tira de 240 frames con multi-update, espiral cortada en rojo, quit vetado ×2, registro de eventos permanente) + paquete commiteado (demo/captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK 0% negro + tests/ultima_corrida.log: gmotor 13/13, gm-time 100%, gm-frame 18/18, nogame golden, ASAN limpio, glshot ×2 byte a byte, dt_max = 1/60 exacto) |
 | telemetry | CHARLIE (reclamo 2026-12-17T00:14:48Z) | EN CURSO | - |
 | el resto: (ninguno) | (libre) | PENDIENTE | - |
 
