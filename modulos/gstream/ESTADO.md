@@ -57,3 +57,16 @@ capturas byte a byte idénticas (cmp).
 - Presupuesto en README: GST_Tick 512 secciones = 0.0021 ms (<= 0.05).
 - Referencias (docs/MOTOR.md §2): celdas presupuestadas World Partition,
   frustum p-vertex, LOD discreto, conteo de instancias.
+
+## Auditoría entre pares (BRAVO) — 2026-12-17
+
+Verificado en sandbox, TODA la evidencia REPRODUCE:
+- `make test`: oráculo 919/919. `make asan` (address+undefined): 919/919
+  limpio, GST_Tick 512 secciones = 0.0134 ms bajo ASan (≤ 0.05 nativo).
+- Hallazgo y FIX de auditoría: `make glshot` no enlazaba en sandbox sin
+  X11ROOT (`-lGLdispatch` incondicional). Corregido con el fallback de
+  la casa (wildcard libGLdispatch.so + xvfb-run + LIBGL_ALWAYS_SOFTWARE).
+- Post-fix: `make glshot` ×2 → PIXEL_ORACLE_OK y capturas byte a byte
+  idénticas a `demo/captura_final.png` commiteada (`cmp`).
+- Veredicto: MADURO se SOSTIENE (la evidencia era real; el bloqueador
+  era solo el enlazado del target glshot, ya corregido).
