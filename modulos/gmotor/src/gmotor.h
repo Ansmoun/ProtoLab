@@ -16,7 +16,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define GMOTOR_VERSION "gmotor v0.1.0"
+#define GMOTOR_VERSION "gmotor v0.2.0"
+
+/* F0: servicios declarativos + snapshot/restore (docs/DISENO.md). */
+#define GM_MAX_SERVICIOS 16
+#define GM_SERVICIO_NOMBRE 32
+#define GM_SNAPSHOT_VERSION 1u
 
 #ifdef __cplusplus
 extern "C" {
@@ -43,6 +48,15 @@ typedef struct GMCfg {
 
 typedef struct GMotor GMotor;
 
+/* ---- F0: servicios declarativos ------------------------------------- */
+
+typedef void (*GM_ServiceFn)(GMotor* m, int updates, void* ud);
+
+typedef struct GMServiceDef {
+    const char*  nombre;   /* id único (duplicado = GM_ERR_ARG) */
+    GM_ServiceFn fn;
+} GMServiceDef;
+
 typedef struct GMCbs {
     void (*load)(GMotor* m, void* ud);                 /* opcional */
     bool (*quit)(GMotor* m, int exit_code, void* ud);  /* opcional:
@@ -58,6 +72,7 @@ typedef struct GMStats {
     uint64_t ticks;        /* Tick() ejecutados */
     uint64_t updates;      /* callbacks update */
     uint64_t draws;        /* callbacks render */
+    uint64_t services;     /* llamadas a servicios (F0) */
     double   dt_max;       /* mayor dt visto (presupuesto) */
 } GMStats;
 
@@ -81,7 +96,29 @@ struct GMotor {
     /* observables (telemetry) */
     GMStats stats;
     double alpha;          /* último alpha calculado por Tick */
+
+    /* F0: servicios declarativos (orden = declaración, como GMF) */
+    struct GM_ServiceSlot {
+        char        nombre[GM_SERVICIO_NOMBRE];
+        GM_ServiceFn fn;
+    } svcs[GM_MAX_SERVICIOS];
+    int  n_svcs;
+    bool svcs_frozen;      /* true tras el primer Tick con dt>0 */
 };
+
+/* Congela la lista (copia a buffer fijo, sin malloc). Solo ANTES del
+ * primer Tick. n > GM_MAX_SERVICIOS, NULL, fn NULL, nombre NULL o
+ * duplicado = GM_ERR_ARG. */
+GMResult GM_SetServices(GMotor* m, const GMServiceDef* svcs, int n);
+
+/* ---- F0: snapshot/restore bit-exacto (handmade-hero H2) -------------- */
+
+/* Tamaño fijo del snapshot (~104 bytes). Restore exige exactamente este
+ * tamaño. Los callbacks/ud del host NO se serializan: Restore exige
+ * GM_Init previo. */
+size_t   GM_SnapshotSize(void);
+GMResult GM_Snapshot(const GMotor* m, void* buf, size_t cap);
+GMResult GM_Restore(GMotor* m, const void* buf, size_t cap);
 
 /* Config por defecto: 60 Hz, techo 5, primer dt anulado. */
 GMCfg GM_DefaultCfg(void);
