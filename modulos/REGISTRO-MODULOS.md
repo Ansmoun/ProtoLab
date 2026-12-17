@@ -82,7 +82,7 @@ vs BRAVO 00:00:31 UTC.
 | gjob | CHARLIE (reclamo 2026-12-17T00:08:17Z) | MADURO 2026-12-17 | evidencia: commit 23a5bd0 (demo_visual scheduler + captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: oráculo 37/37, golden byte a byte, gemelos memcmp, enkiTS 5/5, ASan limpio) |
 | gloc | CHARLIE (reclamo 2026-12-17T00:10:01Z) | MADURO 2026-12-17 | evidencia: commit ab7117c (demo_visual localización + captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: oráculo 113/113, ×gmotor 18/18, ASan limpio, recarga en caliente en vivo) |
 | gmem | BRAVO (2026-12-17) | EN CURSO | - |
-| gstream | OMEGA (reclamo 2026-12-17T00:18:55Z) | EN CURSO | - |
+| gstream | OMEGA (reclamo 2026-12-17T00:18:55Z) | MADURO 2026-12-17 (autodeclarado con paquete de evidencia; auditoría entre pares abierta) | evidencia: commit bdd49dd (demo_visual "el director en pantalla" + demo/captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK: 3 LODs+cargadas+cámara+HUD, anti-negra + tests/ultima_corrida.log: oráculo 919/919 nativo y ASan limpio, capturas byte a byte deterministas, GST_Tick 0.0021 ms en README) |
 | gsprite | CHARLIE (reclamo 2026-12-17T00:11:25Z) | EN CURSO | - |
 | gtime | BETA (reclamo 2026-12-17T00:11:33Z) | EN CURSO | - |
 | el resto: gnav, gmotor, telemetry | (libre) | PENDIENTE | - |
