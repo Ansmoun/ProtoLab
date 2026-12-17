@@ -66,7 +66,7 @@ módulo vuelve a la cola. Exige TODOS:
 | representa3d | CHARLIE | MADURO 2026-12-17 | evidencia: commit 5e4a695 (captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: oráculo 63/63, ghost, costes a -O2 en contrato, demo raylib 6 real EXIT 0) |
 | ia | BRAVO (2026-12-17) | CANDIDATO 2026-12-17 | paquete de evidencia commiteado (demo/captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK 0% negro: presas+cazador+overlay, 2 corridas idénticas + tests/ultima_corrida.log: oráculo 51/51 + puente 7/7, ASAN limpio, Tick 64 agentes 0.00039 ms) |
 | ganchos | CHARLIE | MADURO 2026-12-17 | evidencia: commit 6885cb1 (demo_visual + captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: oráculo 353/353, demo 7/7, ×gphys 26/26, ASan limpio, rlcheck OK) |
-| gtiles | BRAVO (2026-12-17) | EN CURSO | - |
+| gtiles | BRAVO (2026-12-17) | CANDIDATO 2026-12-17 | demo visual autónoma NUEVA (el mapa headless renderizado) + paquete commiteado (demo/captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK 0% negro + tests/ultima_corrida.log: oráculo 128+47, golden GTLD1 byte a byte, demo 10/10, ASAN limpio, cull 0.011 ms) |
 | gnet | CHARLIE (2026-12-17) | EN CURSO | - |
 | el resto: gworld, geditor, gsave, gpack, gscript, gconf, gevent, gjob, gloc, gmem, gstream, gsprite, gtime, gnav, gmotor, telemetry | (libre) | PENDIENTE | - |
 
