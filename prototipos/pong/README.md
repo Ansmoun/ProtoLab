@@ -47,9 +47,45 @@ La ventana es redimensionable y arranca ajustada al monitor (escala
 letterbox, el HUD se re-resuelve con el módulo gui). `PONG_WIN=960x600`
 fuerza el tamaño inicial (útil para probar).
 
-A 7 puntos se gana. La CPU usa el módulo `ia` (ANTICIPACIÓN: proyecta la
-trayectoria de la bola con rebotes en muros, más retardo de reacción y
-fallo deliberado parametrizados por `ia.nivel`; se elige en el título).
+A 7 puntos se gana. La pala CPU es una IA por **intercepción predictiva**
+(proyecta la bola con reflexiones en muros, error proporcional a distancia
+y velocidad, zona muerta + hysteresis por pase; nivel en el menú).
+El **primer saque es al azar**; después **saca el perdedor** del punto (y el
+perdedor del set saca el siguiente), con la bola naciendo en su mitad.
+
+## Modos de juego (menú de título)
+
+- **CLASICO**: rectángulo puro, un obstáculo dinámico por rachas.
+- **CAOS**: estadio variable entre sets (Z, pilares, muescas), **portales**
+  con conservación de velocidad, hasta 2 obstáculos y muros oscilantes.
+  El look neón + partículas es el mismo; el modo se elige en el menú y
+  persiste en gconf/gsave.
+
+## Cámara (3D)
+
+La toma de juego es **CENITAL** (recta y quieta); al completarse un punto la
+cámara se inclina y gira 360° (replay orbital del módulo camera) y vuelve a
+la cenital. La decisión vive en pong_core y se verifica con trazas.
+
+## Audio
+
+`make assets` genera los WAV en `assets/` (correr desde `pong/`), incluida
+la **música** (loop sintetizado en el bus MUSIC). Un sonido que no cargue
+avisa por TraceLog, nunca falla en silencio. Si no suena nada en la máquina
+real: `sh tools/diag_audio.sh` (diagnóstico de 3 caminos ALSA/Pulse/motor;
+`--fix` aplica el quick fix `pulseaudio -k` + niveles, enfoque del fix de
+audio de Musi).
+
+## Oráculo headless (lección A-111)
+
+```sh
+make oraculo   # tools/test_oraculo.c — núcleo C99 puro, sin raylib ni display
+```
+Verifica los casos del FEEDBACK-ADMIN: ángulo degenerado ~90°, powerup
+CRECER en extremos de pala, IA en el saque (8/8 a nivel DIFÍCIL), portales
++ estadio variable, trazas de cámara 3D (cenital + replay 360°) y saque del
+perdedor. Verde + ASan/UBSan limpio es la condición de cierre de estas
+unidades.
 
 Arranca en la **pantalla de título** (JUGAR / IA: nivel / SALIR, clicable
 o con ESPACIO). `PONG_AUTO=1` salta el menú y saca directo (capturas).
@@ -129,7 +165,9 @@ pong/
   src/pong_core.c/.h   lógica y orquestación de módulos (sin raylib)
   demo_pong2d.c        ventana, render 2D, audio-aplicación, capturas
   demo_pong3d.c        ídem + cámara 3D, terreno, billboards
-  assets/gen_wav.c     generador de los beeps (make assets)
+  assets/gen_wav.c     generador de los beeps y la música (make assets)
+  tools/test_oraculo.c oráculo headless de lógica (make oraculo)
+  tools/diag_audio.sh  diagnóstico de audio en la máquina real
 ```
 
 ## Uso

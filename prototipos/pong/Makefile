@@ -38,7 +38,7 @@ MOD_INC = -Isrc -I../../modulos/gmotor/src -I../../modulos/ginput/src -I../../mo
   -I../../modulos/gsave/src -I../../modulos/telemetry/src -I../../modulos/texturas/src -I../../modulos/ganchos/src -I../../modulos/ia/src \
   -I../../modulos/procedural/src -I../../modulos/representa3d/src -I../../modulos/rlight/src -I$(RLDIR)
 
-.PHONY: all assets shot2d shot3d export export-test clean
+.PHONY: all assets shot2d shot3d oraculo evoluciona export export-test clean
 
 all: assets build/pong2d build/pong3d
 
@@ -46,10 +46,11 @@ build:
 	@mkdir -p build
 
 assets: build assets/pala.wav assets/muro.wav assets/punto.wav \
-        assets/powerup.wav assets/victoria.wav assets/obstaculo.wav
+        assets/powerup.wav assets/victoria.wav assets/obstaculo.wav \
+        assets/portal.wav assets/musica.wav
 
 assets/pala.wav assets/muro.wav assets/punto.wav assets/powerup.wav \
-assets/victoria.wav assets/obstaculo.wav: assets/gen_wav.c | build
+assets/victoria.wav assets/obstaculo.wav assets/portal.wav assets/musica.wav: assets/gen_wav.c | build
 	$(CC) $(CFLAGS) assets/gen_wav.c -lm -o build/gen_wav
 	./build/gen_wav
 
@@ -86,3 +87,27 @@ build/test_carga: tools/test_carga.c $(GPACK)/src/gpack_core.c $(GPACK)/src/gpac
 
 export-test: export build/test_carga
 	./build/test_carga build/juego.gpk build/pkg
+
+# --- oráculo headless (lección A-111): núcleo puro C99, sin raylib -------
+# Prueba los casos del FEEDBACK-ADMIN: ángulo degenerado ~90°, colisión del
+# powerup CRECER en los extremos, IA en el saque, portales/estadio y trazas
+# de cámara 3D. No necesita ventana ni display.
+ORACLE_SRC = src/pong_core.c \
+  ../../modulos/ginput/src/ginput_core.c ../../modulos/gphys/src/gphys_core.c ../../modulos/gevent/src/gevent_core.c \
+  ../../modulos/gui/src/gui_core.c ../../modulos/particles/src/rlpt_core.c ../../modulos/camera/src/rlc_core.c \
+  ../../modulos/postfx/src/rlp_core.c ../../modulos/audio/src/rla_core.c ../../modulos/gconf/src/gconf_core.c \
+  ../../modulos/gsave/src/gsave_core.c ../../modulos/telemetry/src/rlt_core.c ../../modulos/texturas/src/rltx_core.c \
+  ../../modulos/ganchos/src/ganchos_core.c ../../modulos/ia/src/rlia_core.c ../../modulos/procedural/src/rlpg_core.c \
+  ../../modulos/representa3d/src/rlr3_core.c
+
+oraculo: build/test_oraculo
+	./build/test_oraculo
+
+evoluciona: build/evoluciona_ia
+	./build/evoluciona_ia
+
+build/test_oraculo: tools/test_oraculo.c $(ORACLE_SRC) | build
+	$(CC) $(CFLAGS) -Isrc $(MOD_INC) tools/test_oraculo.c $(ORACLE_SRC) -lm -o $@
+
+build/evoluciona_ia: tools/evoluciona_ia.c $(ORACLE_SRC) | build
+	$(CC) $(CFLAGS) -Isrc $(MOD_INC) tools/evoluciona_ia.c $(ORACLE_SRC) -lm -o $@

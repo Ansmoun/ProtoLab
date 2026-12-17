@@ -19,6 +19,41 @@ static double now_ms(void)
 
 int main(void)
 {
+    // ---- v0.4.1: transformada valida ANTES del primer Tick ----
+    {
+        RLC_Init();
+        float pa[3] = {1, 2, 3}, ta[3] = {4, 5, 6};
+        int s = RLC_AddShot3D("pre", pa, ta, 55.0f);
+        RLC_Go(s, 0);                       // sin Tick
+        float fp[3], ft[3], fov;
+        RLC_Get3D(fp, ft, &fov);
+        CHECK(FEQ(fp[0], 1.0f) && FEQ(fp[1], 2.0f) && FEQ(fp[2], 3.0f));
+        CHECK(FEQ(ft[0], 4.0f) && FEQ(ft[1], 5.0f) && FEQ(ft[2], 6.0f));
+        CHECK(FEQ(fov, 55.0f));
+
+        // blend: antes del primer Tick se ve la toma PREVIA (arranque del blend)
+        float pb[3] = {10, 20, 30}, tb[3] = {0, 0, 0};
+        int s2 = RLC_AddShot3D("post", pb, tb, 70.0f);
+        RLC_Go(s2, 1.0f);                   // sin Tick
+        RLC_Get3D(fp, ft, &fov);
+        CHECK(FEQ(fp[0], 1.0f) && FEQ(fov, 55.0f));   // = previa
+        RLC_Tick(1.0f);                     // y el blend termina igual que antes
+        RLC_Get3D(fp, ft, &fov);
+        CHECK(FEQ(fp[0], 10.0f) && FEQ(fov, 70.0f));
+
+        // orbit: SetOrbitShot consulta sin Tick tambien publica
+        RLC_Init();
+        RLC_Orbit o = {0};
+        o.target[0] = 0; o.target[1] = 0; o.target[2] = 0;
+        o.radius = 10.0f; o.azimuthDeg = 0.0f; o.elevationDeg = 0.0f;
+        o.fov = 60.0f;
+        int orb = RLC_SetOrbitShot("orb", &o);
+        CHECK(orb >= 0);
+        RLC_Get3D(fp, ft, &fov);            // sin Tick
+        CHECK(FEQ(fp[0], 10.0f) && FEQ(fp[1], 0.0f));
+        CHECK(FEQ(ft[0], 0.0f) && FEQ(fov, 60.0f));
+    }
+
     // ---- corte seco y blend con smoothstep exacto ----
     RLC_Init();
     int wide  = RLC_AddShot2D("wide",  0.0f, 0.0f, 1.0f, 0.0f);

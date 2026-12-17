@@ -10,6 +10,9 @@
 #ifndef RLC_DISABLED
 
 static const RLC_Env *rlc_env_defecto(void);   // v0.3.0: Init aplica el entorno por defecto
+static void rlc_copy_shot(const RLC_Shot *s, float *pos, float *tgt, float *fov,
+                          float *zoom, float *rot);
+static void rlc_copy_off(const RLC_Shot *s, float *ox, float *oy);
 
 static RLC_Shot S[RLC_MAX_SHOTS];
 static int S_n;
@@ -125,6 +128,9 @@ void RLC_Go(int id, float blendSeconds)
     if (S_active < 0 || blendSeconds <= 0.0f) {
         S_active = id;                 // corte seco (Resident Evil)
         S_blending = 0;
+        // publicar YA: Get2D/Get3D deben ser validos antes del primer Tick
+        rlc_copy_shot(s, F_pos, F_target, &F_fov, &F_zoom, &F_rotDeg);
+        rlc_copy_off(s, &F_offX, &F_offY);
         return;
     }
     S_prev = S_active;                 // blend Cinemachine
@@ -132,6 +138,13 @@ void RLC_Go(int id, float blendSeconds)
     S_blendDur = blendSeconds;
     S_blendT = 0.0f;
     S_blending = 1;
+    // el blend arranca en la toma previa: publicar su transformada para
+    // que una consulta antes del primer Tick no vea basura de la anterior
+    RLC_Shot *p = rlc_at(S_prev);
+    if (p) {
+        rlc_copy_shot(p, F_pos, F_target, &F_fov, &F_zoom, &F_rotDeg);
+        rlc_copy_off(p, &F_offX, &F_offY);
+    }
 }
 
 void RLC_Trauma(float amount)

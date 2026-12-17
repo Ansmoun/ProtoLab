@@ -68,6 +68,10 @@ void     RLIA_SetTarget(int id, const float pos[3]);
 void     RLIA_SetThreat(int id, const float pos[3]);
 void     RLIA_SetThreatActive(int id, bool active);
 void     RLIA_SetParams(int id, const RLIA_AgentCfg *cfg); /* re-parametrizar */
+/* Colocar el agente en pos (teleport) y anular su velocidad y separacion
+ * pendiente. Para reposicionar tras un reset o nacimiento: sin esto, el
+ * agente conserva la velocidad vieja y el consumidor ve un salto. */
+void     RLIA_SetPos(int id, const float pos[3]);
 void     RLIA_SetQuality(int q);                /* 0..3: decide cada 1,2,4,8 ticks */
 
 /* ---- tick ---------------------------------------------------------- */

@@ -143,6 +143,15 @@ void RLIA_SetParams(int id, const RLIA_AgentCfg *cfg) {
     a->wanderEnabled= cfg->wanderEnabled;
 }
 
+void RLIA_SetPos(int id, const float pos[3]) {
+    if (id < 0 || id >= rlia_count || !pos) return;
+    RLIA_Agent *a = &g_agents[id];
+    memcpy(a->pos, pos, sizeof(a->pos));
+    a->vel[0] = a->vel[1] = a->vel[2] = 0.0f;
+    a->sepPush[0] = a->sepPush[1] = a->sepPush[2] = 0.0f;
+    a->sepStrength = 0.0f;
+}
+
 void RLIA_SetQuality(int q) {
     if (q < 0) q = 0;
     if (q > 3) q = 3;
@@ -363,6 +372,15 @@ void RLIA_Tick(float dt) {
             /* arrive: frena al acercarse */
             float scale = dist3 < (a->arriveRadius * 4.0f)
                         ? dist3 / (a->arriveRadius * 4.0f) : 1.0f;
+            /* anti-orbita: dentro del radio de giro (v/w) el agente no
+             * puede apuntar al objetivo y lo orbita para siempre; freno
+             * cuadratico encoge el radio de giro por debajo de dist y
+             * la orbita se vuelve espiral hacia dentro. */
+            float turnR = (a->turnRate > 0.0f) ? a->maxSpeed / a->turnRate : 0.0f;
+            if (turnR > 0.0f && dist3 < turnR) {
+                float s2 = (dist3 / turnR) * (dist3 / turnR);
+                if (s2 < scale) scale = s2;
+            }
             rlia_steer(a, dir, dt, scale);
             if (a->plane == RLIA_PLANE_3D) {
                 /* deriva vertical amortiguada hacia la altura del objetivo */
@@ -380,7 +398,16 @@ void RLIA_Tick(float dt) {
             rlia_steer(a, a->heading + jitter, dt, 1.0f);
             break;
         }
-        default: break;
+        default: {
+            /* IDLE: frenado exponencial. Sin esto el agente conserva la
+             * ultima velocidad del estado anterior y sale disparado. */
+            float d = 1.0f - 8.0f * dt;
+            if (d < 0.0f) d = 0.0f;
+            a->vel[0] *= d;
+            a->vel[1] *= d;
+            if (a->plane == RLIA_PLANE_3D) a->vel[2] *= d;
+            break;
+        }
         }
         /* separacion: empuje de velocidad con clamp, luego se limpia */
         if (a->sepStrength > 0.0f) {
@@ -409,6 +436,7 @@ void     RLIA_SetTarget(int id, const float pos[3]) { (void)id; (void)pos; }
 void     RLIA_SetThreat(int id, const float pos[3]) { (void)id; (void)pos; }
 void     RLIA_SetThreatActive(int id, bool active) { (void)id; (void)active; }
 void     RLIA_SetParams(int id, const RLIA_AgentCfg *cfg) { (void)id; (void)cfg; }
+void     RLIA_SetPos(int id, const float pos[3]) { (void)id; (void)pos; }
 void     RLIA_SetQuality(int q) { (void)q; }
 void     RLIA_Separate(int id, const int *o, int n, float r, float s) { (void)id;(void)o;(void)n;(void)r;(void)s; }
 void     RLIA_SetAlarm(int originId, const int *h, int n, float r, float s) { (void)originId;(void)h;(void)n;(void)r;(void)s; }

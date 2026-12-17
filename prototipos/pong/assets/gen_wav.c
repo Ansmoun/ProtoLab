@@ -1,5 +1,7 @@
 /* gen_wav — genera los beeps del Pong (WAV PCM16 mono 22050 Hz).
  * Sintesis minima de la era: onda cuadrada/senoidal + envolvente exponencial.
+ * Feedback 5: incluye la MUSICA — loop de arpegio neon (2 compases) con
+ * bajo, generado con la misma sintesis (sin dependencias).
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -81,7 +83,42 @@ int main(void)
     tono(m, SR / 5, ONDA_CUAD, 150, 88, 0.9f, 14.0f);
     wav_escribir("assets/obstaculo.wav", m, SR / 5);
 
+    /* portal: barrido ascendente-cortante (la bola entra y sale) */
+    tono(m, SR / 5, ONDA_SIN, 220, 1400, 0.8f, 11.0f);
+    wav_escribir("assets/portal.wav", m, SR / 5);
+
+    /* musica (feedback 5): loop de 8 pasos, arpegio menor + bajo pulsante.
+     * ~7.3 s a 22050 Hz; el núcleo la dispara en RLA_BUS_MUSIC con loop. */
+    {
+        enum { PASOS = 8, SP = SR / 4 };   /* 0.25 s por paso (120 bpm) */
+        static const float notas[PASOS] = {
+            220.0f, 261.63f, 329.63f, 261.63f,
+            174.61f, 220.0f, 261.63f, 196.0f
+        };
+        uint32_t n = PASOS * SP;
+        int16_t* mus = malloc(sizeof(int16_t) * n);
+        if (!mus) return 1;
+        for (uint32_t i = 0; i < n; i++) {
+            uint32_t paso = i / SP;
+            float tp = (float)(i % SP) / (float)SR;
+            float f = notas[paso];
+            /* arpegio: senoidal con quintilla una octava arriba al final */
+            float ar = sinf(2.0f * M_PI * f * tp) +
+                       0.35f * sinf(2.0f * M_PI * f * 2.0f * tp);
+            float envA = expf(-6.5f * tp);
+            /* bajo: la fundamental dos octavas abajo, pulsante */
+            float bajo = (paso % 2 == 0 ? 1.0f : 0.55f) *
+                         sinf(2.0f * M_PI * f * 0.25f * tp) * expf(-3.0f * tp);
+            float s = (ar * envA * 0.55f + bajo * 0.75f) * 0.42f;
+            if (s > 1.0f) s = 1.0f;
+            if (s < -1.0f) s = -1.0f;
+            mus[i] = (int16_t)(s * 32000.0f);
+        }
+        wav_escribir("assets/musica.wav", mus, n);
+        free(mus);
+    }
+
     free(m);
-    printf("assets: pala muro punto powerup victoria obstaculo (22050 Hz PCM16)\n");
+    printf("assets: pala muro punto powerup victoria obstaculo portal musica (22050 Hz PCM16)\n");
     return 0;
 }

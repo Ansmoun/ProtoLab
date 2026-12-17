@@ -47,6 +47,8 @@ static inline int RLA_Play(int bus, int priority, int loop, float gain) { (void)
 static inline int RLA_PlayAt(int bus, int priority, int loop, float gain, float x, float y, float z)
     { (void)bus; (void)priority; (void)loop; (void)gain; (void)x; (void)y; (void)z; return -1; }
 static inline void RLA_Stop(int voice) { (void)voice; }
+static inline int RLA_VoiceAlive(int voice) { (void)voice; return 0; }
+static inline void RLA_StopBus(int bus) { (void)bus; }
 static inline void RLA_SetVoiceGain(int voice, float g) { (void)voice; (void)g; }
 static inline void RLA_SetVoicePos(int voice, float x, float y, float z) { (void)voice; (void)x; (void)y; (void)z; }
 static inline void RLA_Duck(int fromBus, int toBus, float amount, float attackS, float releaseS)
@@ -113,6 +115,10 @@ int  RLA_PlayAt(int bus, int priority, int loop, float gain,
                 float x, float y, float z);                          // espacial
 void RLA_Stop(int voice);
 int  RLA_VoiceAlive(int voice);
+// para TODAS las voces vivas de un bus de golpe (pausar musica/SFX). Un
+// bus invalido es no-op. Las voces en buses enrutados a este NO se tocan:
+// solo el bus exacto.
+void RLA_StopBus(int bus);
 void RLA_SetVoiceGain(int voice, float gain);
 void RLA_SetVoicePos(int voice, float x, float y, float z);
 // resultado del tick: el backend APLICA esto (gain 0..1, pan -1..1)
