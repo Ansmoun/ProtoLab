@@ -102,3 +102,24 @@
   (ged/dock/brush sin regresión). Hallazgo documentado: un Set al MISMO
   valor no empuja op de undo (5 ops al cerrar, no 6).
 - **Makefile**: targets `demo-gmotor` y `asan-demo-gmotor`.
+
+## 2026-12-17 — Demo visual autónoma + paquete de evidencia (BRAVO)
+
+- Protocolo de madurez (commit 410eb70): demo visual que corre sola +
+  captura verificada por oráculo de píxeles + oráculo/ASan verdes + log
+  de corrida. Hecho para geditor.
+- `demo/demo_geditor_visual.c` (nueva) + `make glshot`: la sesión de
+  edición EN VIVO del demo-oráculo S4, RENDERIZADA — el jugador
+  patrulla/persegue según lo que el inspector manda cada frame
+  (GED_SetFloat f30/f90, GED_SetEnum f60, GED_Undo f120, GED_Redo f150);
+  la estela pinta cada frame según el modo vigente (azul=patrulla,
+  verde=perseguir) así el efecto de CADA edición se ve en la trayectoria
+  (rebote en el muro rojo, oscilación al objetivo verde). Panel
+  inspector con los valores que el núcleo sostiene. dt=1.0, sin reloj
+  del sistema; Makefile con fallback de libs X11/GL.
+- `tests/pixel_oracle.py` (stdlib pura): 960x540, negro 0.0000, fondo
+  56784 px, jugador 53 px, muro 27 px, objetivo 21 px, pista 226 px,
+  overlay 426 px, estela 63 px. Dos corridas: conteos idénticos.
+- Suite intacta: ged 161/0 + docs 148/0 + dock 340/0 + brush 80/0 +
+  fantasmas + runtime golden/A-B OK; ASan+UBSan limpio en los 4 oráculos.
+- Estado: **CANDIDATO a MADURO** (a la espera de validación del COORD).

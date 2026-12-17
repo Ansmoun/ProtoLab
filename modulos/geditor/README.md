@@ -8,3 +8,9 @@ determinista); la capa Nuklear llega en la unidad 2.
 - Estado: `ESTADO.md`
 - Oráculo: `make test` (84 checks + golden espejo + modo fantasma)
 - Compile-out: `-DGED_DISABLED`
+- Demo visual autónoma: `make glshot` — la sesión de edición EN VIVO
+  renderizada (patrulla/perseguir según lo que el inspector manda,
+  undo/redo visibles en la trayectoria), 180 frames headless
+  (xvfb+llvmpipe), verificada por `tests/pixel_oracle.py` (stdlib pura:
+  0% negro). Captura de evidencia: `demo/captura_final.png`; resumen en
+  `tests/ultima_corrida.log`.
