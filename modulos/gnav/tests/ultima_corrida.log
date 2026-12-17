@@ -1,0 +1,21 @@
+# ultima_corrida.log — gnav (CHARLIE, 2026-12-17 UTC)
+
+## Oráculo headless (make test)
+gnav oracle: 27 pass, 0 fail
+(recta, rodeo de muro, esquina sin cortar, 4-dir, desempate ×2 memcmp,
+inalcanzable con presupuesto 8 → hit_budget, buffer corto ERR_CAP)
+
+## Demo headless (make demo)
+traza ×2 IDÉNTICA byte a byte (determinismo)
+A/B muro: la ruta con muro DIFERE de la libre y NINGÚN waypoint pisa muro
+
+## ASan+UBSan (make asan)
+gnav oracle: 27 pass, 0 fail
+Sin fugas ni errores de sanitizador.
+
+## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
+captura: demo/captura_final.png
+gnav visual: replans=8 hit_budget=0 (presupuesto 64 nodos, grid 24×13)
+(cazador verde persigue objetivo azul patrullando; replan cada 30 ticks;
+camino restante en amarillo; stats del A* en el HUD)
+PIXEL_ORACLE_OK: grid con A* (cazador→objetivo) visible

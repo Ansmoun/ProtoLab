@@ -54,3 +54,21 @@ en test y demo (`make asan`).
   de época) — pendiente de elegir fuente (id Tech: SOLO concepto GPL).
 - Integración con gedit/gmotor: sistema de navegación registrado en el
   editor (marcar celdas sólidas en runtime).
+
+## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 UTC) — protocolo de madurez autónoma
+
+**Paquete de evidencia (commiteado con esta declaración):**
+- `demo/demo_visual.c` — demo visual nueva contra raylib real: el A* real
+  sobre grid 24×13 con muros; objetivo en patrulla determinista, cazador
+  que replanifica cada 30 ticks (presupuesto 64) y avanza por los
+  waypoints; camino restante amarillo, stats del A* en el HUD.
+- `demo/captura_final.png` — captura real (240 frames, raylib 6.0 +
+  Xvfb/llvmpipe, EXIT 0; replans=8 hit_budget=0). Comando exacto en README
+  (target `make glshot`).
+- `tests/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; muros 5013 px,
+  rejilla 2689 px, banner 2145 px, cazador verde 414 px, objetivo azul).
+- `tests/ultima_corrida.log` — corrida completa: oráculo 27/27, traza ×2
+  idéntica, A/B muro DIFERENTE sin pisar sólidos, ASan+UBSan limpio,
+  demo visual EXIT 0, pixel oracle OK.
+
+**MADURO** según los 4 requisitos del registry.

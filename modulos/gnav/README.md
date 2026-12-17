@@ -39,3 +39,31 @@ producen el mismo camino byte a byte.
   libre (memcmp) y NINGÚN waypoint pisa el muro.
 
 Fusión de los dos mundos documentada en `docs/MOTOR.md`.
+
+## Demo visual (madurez autónoma)
+
+El A* REAL de gnav sobre un grid 24×13 con muros: el objetivo patrulla un
+patrón determinista, el cazador replanifica cada 30 ticks con presupuesto
+de 64 nodos y avanza por los waypoints. Se dibujan el grid, los muros, el
+camino restante (amarillo), cazador (verde) y objetivo (azul), con las
+stats de la última búsqueda (expandidos/presupuesto, hit_budget).
+
+```sh
+make glshot   # corre 240 ticks, deja demo/captura_final.png y pasa
+              # tests/pixel_oracle.py (oráculo de píxeles, stdlib)
+```
+
+## Presupuesto de rendimiento
+
+Cero malloc (workspace del host, `GNAV_WORK_BYTES`), cero floats, cero
+reloj, desempate fijo. La búsqueda nunca congela el frame: agotar el
+presupuesto es un fail VISIBLE (`hit_budget`). Bajo ASan/UBSan (-O1
+instrumentado) los presupuestos se certifican a -O2 nativo (precedente
+gconf/gphys).
+
+## Madurez autónoma
+
+Paquete de evidencia: `demo/captura_final.png` (corrida real raylib 6 con
+`make glshot`), `tests/pixel_oracle.py` (falla si pantalla negra o falta
+el grid con muros / cazador / objetivo / stats), `tests/ultima_corrida.log`
+(oráculo 27/27 + traza ×2 idéntica + A/B muro + ASan limpio, con fecha).
