@@ -35,6 +35,12 @@ Presupuesto parametrizable: `maxEntries` (0 = 64 ajustes).
 - Demo: `make demo` — 7/7 fases, incluida persistencia real con gsave (13):
   los overrides sobreviven a un reinicio del proceso vía bloque versionado
   `GSv_PutBlock("config", ...)`.
+- Demo visual autónoma: `make glshot` — el menú de ajustes jugado en vivo
+  (SETs que validan, CLAMP en rojo, hot-reload contado, overrides
+  persistidos y recargados en cian), 240 frames headless (xvfb+llvmpipe),
+  verificada por `tests/pixel_oracle.py` (stdlib pura: 0% negro). Captura
+  de evidencia: `demo/captura_final.png`; resumen en
+  `tests/ultima_corrida.log`.
 - Coste medido (oráculo y demo, `-O2`): dump+reload INI de 64 ajustes =
   0.010–0.028 ms; vía binaria = 0.017–0.024 ms. Contrato: ≤ 0.05 ms.
 

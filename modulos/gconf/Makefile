@@ -42,6 +42,25 @@ asan: | $(BUILD)
 		tests/test_gconf.c src/gconf_core.c -o $(BUILD)/test_gconf_asan
 	$(BUILD)/test_gconf_asan
 
+# demo visual autonoma con oraculo de pixeles (protocolo de madurez)
+RAYLIB_HOME ?= /workspace/raylib-src-6
+ifeq ($(strip $(X11ROOT)),)
+RL_LIBS ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread
+else ifeq ($(wildcard $(X11ROOT)/usr/lib/x86_64-linux-gnu),)
+RL_LIBS ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread
+else
+RL_LIBS ?= -L$(X11ROOT)/usr/lib/x86_64-linux-gnu -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp -lm -ldl -lpthread
+endif
+
+$(BUILD)/demo_gconf_visual: demo/demo_gconf_visual.c src/gconf_core.c src/gconf.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -I$(RAYLIB_HOME)/src $< src/gconf_core.c -o $@ \
+		-L$(RAYLIB_HOME)/src -lraylib $(RL_LIBS)
+
+glshot: $(BUILD)/demo_gconf_visual
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
+		$(BUILD)/demo_gconf_visual --shot glshot.png --frames 240
+	python3 tests/pixel_oracle.py glshot.png
+
 clean:
 	rm -rf $(BUILD)
 

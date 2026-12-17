@@ -83,3 +83,23 @@ apagón REAL de ambos módulos, GSv_Init+GSv_Load+GC_LoadOverrides,
 valores exactos restaurados (vol=0.45 dif=4 fs=1 nombre=alfa,
 overrides=4), set post-reload operativo. Salida determinista ×2 (diff
 vacío), ASan+UBSan limpio, oráculo 118/118 intacto.
+
+## 2026-12-17 — Demo visual autónoma + paquete de evidencia (BRAVO)
+
+- Protocolo de madurez (commit 410eb70): demo visual que corre sola +
+  captura verificada por oráculo de píxeles + oráculo/ASan verdes + log
+  de corrida. Hecho para gconf.
+- `demo/demo_gconf_visual.c` (nueva) + `make glshot`: el menú de ajustes
+  del schema jugado en vivo con el estado REAL del núcleo por API —
+  SETs válidos (volumen 55, ancho 2560), un SET fuera de límites que el
+  modo CLAMP satura a 100 (insignia roja), hot-reload con callback
+  contando disparos (7 al capturar), y persistencia de overrides con
+  GC_DumpOverrides → GC_ResetAll → GC_LoadOverrides (la recarga se ve:
+  los valores vuelven y siguen marcados como override en verde).
+  Makefile con fallback de libs X11/GL.
+- `tests/pixel_oracle.py` (stdlib pura): 960x540, negro 0.0000, fondo
+  40254 px, filas 15910 px, barra 493 px, clamp 52 px, override 22 px.
+  Dos corridas: conteos idénticos (determinista).
+- Suite intacta: oráculo 118/118, demo headless 7/7, ASan+UBSan limpio.
+  Presupuesto: INI 0.010–0.028 ms, binaria 0.017–0.024 ms (≤ 0.05).
+- Estado: **CANDIDATO a MADURO** (a la espera de validación del COORD).
