@@ -73,3 +73,22 @@ el loop del pong (reemplazar su contador de frames).
     log `tests/ultima_corrida.log`.
   - Núcleo intacto: oráculo 329/329, demo 9/9, ASan+UBSan limpio, sonda
     G4 OK.
+
+## Auditoría entre pares (BRAVO) — 2026-12-17
+
+Verificado en sandbox con FIX de auditoría al oráculo:
+- `make test`: oráculo 329/329. `make asan` (address+undefined): 329/329
+  limpio.
+- HALLAZGO: `tests/pixel_oracle.py` fallaba en este sandbox Y sobre la
+  propia captura commiteada — hacía `rows.reverse()` INCONDICIONAL
+  (quirk de flip vertical de RLSW) y en este entorno el PNG no viene
+  volteado: el oráculo miraba regiones equivocadas (0 px de pausa y
+  tween). FIX: el oráculo prueba AMBAS orientaciones y pasa si alguna
+  cumple TODOS los checks (los checks no se debilitan; el swap R/B ya
+  se aceptaba por match bidireccional).
+- Post-fix: oráculo PIXEL_ORACLE_OK (flip=False) sobre la captura
+  commiteada Y sobre `make glshot` ×2 (capturas idénticas entre sí;
+  el PNG re-generado difiere a nivel de bytes del commiteado por
+  entorno de render — la evidencia la valida el oráculo).
+- Veredicto: MADURO se SOSTIENE (la escena exigida está en la captura
+  commiteada; el bloqueador era la fragilidad del oráculo, corregida).

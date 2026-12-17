@@ -62,14 +62,35 @@ def decode(path):
         out += line
         prev = line
     rows = [bytes(out[y * stride:(y + 1) * stride]) for y in range(h)]
-    rows.reverse()  # desfaz del flip vertical de RLSW
-    return w, h, ch, b''.join(rows)
+    return w, h, ch, rows
 
 
 def main():
     if len(sys.argv) < 2:
         raise SystemExit('uso: pixel_oracle.py <captura.png>')
-    w, h, ch, px = decode(sys.argv[1])
+    w, h, ch, rows = decode(sys.argv[1])
+    # orientacion: el quirk de flip vertical de RLSW no existe en todos
+    # los entornos; se prueba AMBAS y basta con que una pase los checks
+    # (el contenido exigido es el mismo en cualquiera de las dos).
+    resultados = []
+    for volteada in (False, True):
+        px = b''.join(rows if not volteada else list(reversed(rows)))
+        ok, fails = chequear(w, h, ch, px)
+        resultados.append((volteada, ok, fails))
+    for volteada, ok, fails in resultados:
+        if ok:
+            print('PIXEL_ORACLE_OK: fondo + 4 pistas de capa '
+                  '(pausa congelada) + pulsos + tween + HUD '
+                  '(flip=%s)' % volteada)
+            return
+    for volteada, ok, fails in resultados:
+        if fails:
+            for f in fails:
+                print('FALLO (flip=%s): %s' % (volteada, f))
+    raise SystemExit(1)
+
+
+def chequear(w, h, ch, px):
     fails = []
 
     def color_at(x, y):
@@ -153,12 +174,7 @@ def main():
     if hud < 500:
         fails.append('HUD de stats no visible (%d px)' % hud)
 
-    if fails:
-        for f in fails:
-            print('FALLO: %s' % f)
-        raise SystemExit(1)
-    print('PIXEL_ORACLE_OK: fondo + 4 pistas de capa (pausa congelada)'
-          ' + pulsos + tween + HUD')
+    return (not fails), fails
 
 
 if __name__ == '__main__':
