@@ -187,3 +187,19 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
   Ambos corregidos en demo/demo.c y verificados con el oráculo.
 
 **MADURO** según los 4 requisitos del registry.
+
+## Auditoría entre pares (BRAVO) — 2026-12-17
+
+Verificado en sandbox con FIX de auditoría al Makefile:
+- `make test`: test_core 35/35 + golden 8/8 + comparador 0 regresiones +
+  rld 1065/1065 + rld_layer 23/23 (sin cambios).
+- `make asan` (NUEVO en el Makefile, no existía): 35/35 limpio bajo
+  address+undefined.
+- HALLAZGO y FIX de auditoría: los targets demo/shot/glshot no
+  enlazaban sin X11ROOT (`-lGLdispatch` incondicional + LD_LIBRARY_PATH
+  de un root inexistente). Corregido con el fallback de la casa
+  (wildcard libGLdispatch.so + xvfb-run + LIBGL_ALWAYS_SOFTWARE).
+- Post-fix: `make glshot` ×2 → PIXEL_ORACLE_OK (fábrica con overlay de
+  telemetría) y capturas byte a byte idénticas ENTRE SÍ y a la
+  `demo/captura_final.png` commiteada (`cmp`).
+- Veredicto: MADURO se SOSTIENE (bloqueador solo de enlazado, corregido).

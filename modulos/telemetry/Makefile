@@ -11,8 +11,13 @@ DISPLAY     ?= :0
 CC       ?= cc
 CFLAGS   ?= -O2 -std=c99 -Wall -Wextra
 INCLUDES  = -Isrc -I$(RAYLIB_HOME)/src -I$(X11ROOT)/usr/include
-LIBDIRS   = -L$(RAYLIB_HOME)/src -L$(X11ROOT)/usr/lib/x86_64-linux-gnu
+# libs X11/GL: fallback si X11ROOT no existe (-lGLdispatch solo alli)
+ifeq ($(wildcard $(X11ROOT)/usr/lib/x86_64-linux-gnu/libGLdispatch.so),)
+LDLIBS    = -lraylib -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread
+else
 LDLIBS    = -lraylib -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp -lm -ldl -lpthread
+endif
+LIBDIRS   = -L$(RAYLIB_HOME)/src
 
 BUILD = build
 
@@ -82,19 +87,24 @@ $(BUILD)/demo: $(BUILD)/demo.o $(BUILD)/rlt_core.o
 	$(CC) $^ -o $@ $(LIBDIRS) $(LDLIBS)
 
 demo: $(BUILD)/demo
-	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) $(BUILD)/demo
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" $(BUILD)/demo
 
 # captura determinista del demo (sin GPU la estetica cambia; la captura del
 # oraculo del modulo es la headless de arriba)
 shot: $(BUILD)/demo
-	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) \
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
 		$(BUILD)/demo --shot /tmp/telemetry_demo.png --frames 240
 
 # captura commiteada + oráculo de píxeles (protocolo de madurez autónoma)
 glshot: $(BUILD)/demo
-	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=:99 \
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
 		$(BUILD)/demo --shot demo/captura_final.png --frames 240
 	python3 tests/pixel_oracle.py demo/captura_final.png
+
+asan:
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+		tests/test_core.c src/rlt_core.c -o $(BUILD)/test_core_asan
+	$(BUILD)/test_core_asan
 
 golden-update: $(BUILD)/oracle
 	$(BUILD)/oracle tests/golden/captura_v1.txt
