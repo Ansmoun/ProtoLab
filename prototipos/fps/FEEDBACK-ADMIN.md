@@ -306,3 +306,45 @@ Verificación: `make evoluciona` determinista, `make test` VERDE,
 ### Verificación
 - `make test` y `make asan` VERDE, golden byte a byte intacto.
 - `make evoluciona` determinista (mismo genoma horneado).
+
+## 2026-12-17 — ronda 8: 7 armas + 7 personajes IQM de Red Eclipse (fin de las cajas)
+
+**Pedido:** "saca 7 armas y 7 personajes de un motor con todo y sus
+animaciones y veamos si esto tiene futuro" / "todo sigue siendo cajas".
+
+**Origen (referencia, no fabricado):** Red Eclipse — `github.com/redeclipse/actors`
+y `github.com/redeclipse/weapons` (media del juego, CC-BY-SA 4.0+). Sus
+mapas viven en `redeclipse/maps` (sin modelos); los DDS/normal maps se
+descartaron y los PNG quedaron a 512 px (paquete: 12 MB).
+
+**Integración:**
+- `stubs/fps_iqm.h` (nuevo): loader fino IQM v2 — LoadModel +
+  LoadModelAnimations + UpdateModelAnimation + horneado CPU-side/DrawMesh
+  (mismo patrón RLSW del AK). raylib 6 carga IQM v2 de RE de serie;
+  verificado contra `rmodels.c` de raylib 6.1-dev (anim files con
+  num_joints=0/num_poses=N: boneCount=num_poses) y contra el `iqm.h` del
+  motor de RE. Los 63 IQM del paquete validados con parser propio (78
+  joints player, esqueletos consistentes mesh↔anims).
+- Bots: cada bot usa 1 de 7 actores (soldado/bailarín/conserje/roller/
+  sentría/dron/torreta) con anim por estado (idle/correr/disparar/morir);
+  la galería estática sigue en cubos.
+- Viewmodel: las 7 armas del juego (pistola→corroder, rifle, smg, sniper→
+  plasma, escopeta→zapper, lmg→minigun, cuchillo→claw) con anim de
+  disparo/recarga cuando el arma la trae. El AK de Sketchfab queda como
+  fallback (y se corrigió su ruta rota: `ak103.glb` → `arma_ak47.glb`).
+- Granada en vuelo: modelo IQM en vez de cubo.
+- Escalas normalizadas por bounding box (las mallas RE vienen en unidades
+  inconsistentes: soldado 15 u, sentría 1.5 u).
+- Créditos: `CREDITS.md` + `assets/README-ASSETS.md` +
+  `assets/re/LICENSE-CC-BY-SA.txt`.
+
+**Verificación:** `make test` y `make asan` VERDE, golden byte a byte
+intacto; `demo_fps.c` compila limpio (-Wall -Wextra) contra stub. En tu
+máquina: `make RAYLIB_HOME=... && ./build/fps_demo` — los bots salen como
+personajes animados y el arma actual es un modelo real.
+
+**Qué mirar tú (tuning de una sola constante si algo desentona):**
+- Orientación de modelos: apliqué convención Cube Engine (+X → extra yaw
+  -90°). Si algún modelo mira de lado, es el parámetro `yaw_extra` en las
+  3 llamadas a `fps_iqm_dibujar` de demo_fps.c.
+- Si el viewmodel queda grande/pequeño: `g_arma_mult` (0.75 m de largo).

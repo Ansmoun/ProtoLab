@@ -40,3 +40,43 @@ sh assets/descargar.sh /ruta/al/cuartel
 ```
 
 El script es idempotente: si el `.glb` ya existe, no re-descarga.
+
+## Paquete Red Eclipse (`assets/re/`, ronda 8) — 7 actores + 7 armas + granada
+
+Origen: GitHub `redeclipse/actors` y `redeclipse/weapons` (submódulos de
+media del juego Red Eclipse, github.com/redeclipse/base). Licencia
+CC-BY-SA 4.0+ (copia en `re/LICENSE-CC-BY-SA.txt`; el rifle de Viktor Hahn
+/Q009 es CC-BY-SA 3.0, ver `re/weapons/rifle` upstream). Aligerado para el
+repo (12 MB total):
+- Solo `.iqm` (malla) + `.iqm` de animación + diffuse PNG; se descartaron
+  DDS, máscaras, normal maps, LODs, ammo/proj/hwep/vwep/item.
+- PNG reescalados a máx 512 px (original arriba en upstream).
+
+| Actor | Malla | Animaciones cargadas |
+|---|---|---|
+| soldado (player) | `actors/player/RE_Player_male.iqm` | idle, runcycle0, gun_fire, dead |
+| bailarín (dancer) | `actors/dancer/dancer.iqm` | walk, sprint, jump |
+| conserje (janitor) | `actors/janitor/janitor.iqm` | idle, arm-shoot |
+| roller | `actors/roller/roller.iqm` | roller-idle, roller-forward, roller-explode |
+| sentría | `actors/sentry/drone.iqm` | idle, forward, death |
+| dron | `actors/drone/drone.iqm` | — (flota) |
+| torreta | `actors/turret/turret_sphere.iqm` | — (gira hacia el jugador) |
+
+| Arma (FPS_W_*) | Modelo IQM | Animaciones |
+|---|---|---|
+| PISTOLA | corroder | idle, shoot1, reload |
+| RIFLE | rifle | idle, shoot, reload |
+| SMG | smg | smg_fire, smg_reload |
+| SNIPER | plasma | idle, primary, reload |
+| ESCOPETA | zapper | reload |
+| LMG | minigun | idle |
+| CUCHILLO | claw | — |
+
+Granada en vuelo: `weapons/grenade/grenade.iqm`.
+
+Formato: IQM v2 de Red Eclipse (su `src/engine/iqm.h`), que raylib 5+/6
+carga de serie (malla: `LoadModel`; anims: archivos con num_joints=0 y
+num_poses=N — raylib usa boneCount=num_poses, verificado en `rmodels.c`).
+Loader fino del demo: `stubs/fps_iqm.h` (horneado CPU-side + DrawMesh,
+patrón RLSW del AK). Orientación: convención Cube Engine (+X), extra yaw
+-90° ya aplicado en `demo_fps.c`.

@@ -25,6 +25,7 @@
 #include <math.h>
 #include "raymath.h"
 #include "stubs/fps_glb_stub.h"
+#include "stubs/fps_iqm.h"
 #include "stubs/fps_bots_stub.h"
 #include "stubs/fps_collide3d_stub.h"
 #include "src/fps_core.h"
@@ -54,6 +55,19 @@ static int  g_frame = 0;
 static Model g_model_rifle;
 static Model g_ak_w;          /* mallas de trabajo: vértices en espacio-mundo */
 static bool  g_model_ok = false;
+/* actores/armas IQM vendrados de Red Eclipse (CC-BY-SA 4.0, ver
+ * assets/re/LICENSE-CC-BY-SA.txt): 7 tipos de bot + 7 armas + granada */
+typedef struct {
+    FpsIqm iqm;
+    float  clock;
+    float  px, pz;            /* pos previa del bot: detectar movimiento */
+} FpsActor;
+static FpsActor g_actores[7];
+static FpsIqm  g_armas_iqm[FPS_W_COUNT];
+static int     g_arma_anim[FPS_W_COUNT][3];   /* idle, disparo, recarga */
+static float   g_arma_mult[FPS_W_COUNT];      /* normaliza largo a 0.75 m */
+static FpsIqm  g_granada_iqm;
+static float   g_granada_clock = 0.0f;
 static bool  g_audio_ok = false;
 static Sound g_snd_disparo, g_snd_recarga, g_snd_explosion, g_snd_paso,
              g_snd_hit, g_snd_cambio, g_snd_rebote, g_snd_salto,
@@ -633,7 +647,7 @@ static void recursos_diferidos(void) {
     /* B-F5: viewmodel Sketchfab vía stub gassets-GLB. La normalización
      * (centrar + escalar a 0.75 m) se hornea en los vértices: el backend
      * RLSW no rasteriza mallas con matrices de escala pequeña. */
-    g_model_rifle = fps_stub_cargar_glb("assets/ak103.glb");
+    g_model_rifle = fps_stub_cargar_glb("assets/arma_ak47.glb");
     g_model_ok = g_model_rifle.meshCount > 0;
     if (g_model_ok) {
         BoundingBox bb = GetModelBoundingBox(g_model_rifle);
@@ -696,6 +710,123 @@ static void recursos_diferidos(void) {
                 }
             }
         }
+    }
+
+    /* actores IQM de Red Eclipse: 7 tipos de bot con animaciones de
+     * esqueleto (idle/correr/disparar/morir según cada uno tiene) */
+    {
+        static const char *an_player[] = {
+            "assets/re/actors/player/anims/idle.iqm",
+            "assets/re/actors/player/anims/runcycle0.iqm",
+            "assets/re/actors/player/anims/gun_fire.iqm",
+            "assets/re/actors/player/anims/dead.iqm",
+        };
+        fps_iqm_cargar(&g_actores[0].iqm,
+                       "assets/re/actors/player/RE_Player_male.iqm",
+                       "assets/re/actors/player/diffuse.png",
+                       an_player, 4, 1.8f);
+        static const char *an_dancer[] = {
+            "assets/re/actors/dancer/walk.iqm",
+            "assets/re/actors/dancer/sprint.iqm",
+            "assets/re/actors/dancer/jump.iqm",
+        };
+        fps_iqm_cargar(&g_actores[1].iqm,
+                       "assets/re/actors/dancer/dancer.iqm",
+                       "assets/re/actors/dancer/dancer_d.png",
+                       an_dancer, 3, 1.9f);
+        static const char *an_janitor[] = {
+            "assets/re/actors/janitor/idle.iqm",
+            "assets/re/actors/janitor/arm-shoot.iqm",
+        };
+        fps_iqm_cargar(&g_actores[2].iqm,
+                       "assets/re/actors/janitor/janitor.iqm",
+                       "assets/re/actors/janitor/diffuse.png",
+                       an_janitor, 2, 1.9f);
+        static const char *an_roller[] = {
+            "assets/re/actors/roller/roller-idle.iqm",
+            "assets/re/actors/roller/roller-forward.iqm",
+            "assets/re/actors/roller/roller-explode.iqm",
+        };
+        fps_iqm_cargar(&g_actores[3].iqm,
+                       "assets/re/actors/roller/roller.iqm",
+                       "assets/re/actors/roller/roller_uv4.png",
+                       an_roller, 3, 1.4f);
+        static const char *an_sentry[] = {
+            "assets/re/actors/sentry/idle.iqm",
+            "assets/re/actors/sentry/forward.iqm",
+            "assets/re/actors/sentry/death.iqm",
+        };
+        fps_iqm_cargar(&g_actores[4].iqm,
+                       "assets/re/actors/sentry/drone.iqm",
+                       "assets/re/actors/sentry/simple0_c.png",
+                       an_sentry, 3, 1.6f);
+        fps_iqm_cargar(&g_actores[5].iqm, "assets/re/actors/drone/drone.iqm",
+                       "assets/re/actors/drone/diffuse.png", NULL, 0, 1.2f);
+        fps_iqm_cargar(&g_actores[6].iqm,
+                       "assets/re/actors/turret/turret_sphere.iqm",
+                       "assets/re/actors/turret/diffuse.png", NULL, 0, 1.6f);
+    }
+
+    /* 7 armas IQM, mapeadas a FPS_W_*; anims en orden idle/disparo/recarga
+     * (-1 cuando el arma no tiene esa animación) */
+    {
+        struct { const char *dir, *mesh, *tex;
+                 const char *a_idle, *a_fire, *a_reload; } armas[] = {
+            { "assets/re/weapons/corroder", "corroder.iqm", "d.png",
+              "idle.iqm", "shoot1.iqm", "reload.iqm" },
+            { "assets/re/weapons/rifle", "rifle.iqm", "diffuse.png",
+              "idle.iqm", "shoot.iqm", "reload.iqm" },
+            { "assets/re/weapons/smg", "smg.iqm", "diffuse.png",
+              NULL, "smg_fire.iqm", "smg_reload.iqm" },
+            { "assets/re/weapons/plasma", "plasma_gun.iqm", "plasma_skin.png",
+              "plasma_gun_idle.iqm", "plasma_gun_primary.iqm",
+              "plasma_gun_reload.iqm" },
+            { "assets/re/weapons/zapper", "zapper.iqm", "skin.png",
+              NULL, NULL, "reload.iqm" },
+            { "assets/re/weapons/minigun", "minigun.iqm", "d.png",
+              "idle.iqm", NULL, NULL },
+            { "assets/re/weapons", "claw.iqm", "claw_Albedo.png",
+              NULL, NULL, NULL },
+        };
+        const int orden[FPS_W_COUNT] = {
+            0, 1, 2, 3, 4, 5, 6   /* pistola, rifle, smg, sniper,
+                                     escopeta, lmg, cuchillo */
+        };
+        for (int w = 0; w < FPS_W_COUNT; w++) {
+            const int k = orden[w];
+            char ruta[256];
+            snprintf(ruta, sizeof ruta, "%s/%s",
+                     armas[k].dir, armas[k].mesh);
+            const char *anims[3];
+            int nanims = 0;
+            g_arma_anim[w][0] = g_arma_anim[w][1] = g_arma_anim[w][2] = -1;
+            if (armas[k].a_idle) {
+                anims[nanims] = armas[k].a_idle;
+                g_arma_anim[w][0] = nanims++;
+            }
+            if (armas[k].a_fire) {
+                anims[nanims] = armas[k].a_fire;
+                g_arma_anim[w][1] = nanims++;
+            }
+            if (armas[k].a_reload) {
+                anims[nanims] = armas[k].a_reload;
+                g_arma_anim[w][2] = nanims++;
+            }
+            char tex[256];
+            snprintf(tex, sizeof tex, "%s/%s", armas[k].dir, armas[k].tex);
+            fps_iqm_cargar(&g_armas_iqm[w], ruta, tex, anims, nanims, 0.0f);
+            g_arma_mult[w] = 1.0f;
+            if (g_armas_iqm[w].ok) {
+                BoundingBox wb =
+                    GetModelBoundingBox(g_armas_iqm[w].modelo);
+                float wx = wb.max.x - wb.min.x, wz = wb.max.z - wb.min.z;
+                float largo_w = wx > wz ? wx : wz;
+                if (largo_w > 0.01f) g_arma_mult[w] = 0.75f / largo_w;
+            }
+        }
+        fps_iqm_cargar(&g_granada_iqm,
+                       "assets/re/weapons/grenade/grenade.iqm",
+                       "assets/re/weapons/grenade/diffuse.png", NULL, 0, 0.0f);
     }
 }
 
@@ -1668,8 +1799,15 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         if (g->y > 0.0f && g->y < 6.0f)
             DrawCube((Vector3){ g->x, 0.02f, g->z }, 0.5f, 0.02f, 0.5f,
                      (Color){ 26, 23, 20, 255 });
-        DrawCube((Vector3){ g->x, g->y, g->z }, 0.18f, 0.18f, 0.18f,
-                 (Color){ 60, 70, 40, 255 });
+        if (g_granada_iqm.ok)
+            fps_iqm_dibujar(&g_granada_iqm, -1, &g_granada_clock,
+                            1.0f / 60.0f,
+                            (Vector3){ g->x, g->y, g->z },
+                            (float)g_frame * 0.15f, 0.0f, 0.0f, 0.32f,
+                            false);
+        else
+            DrawCube((Vector3){ g->x, g->y, g->z }, 0.18f, 0.18f, 0.18f,
+                     (Color){ 60, 70, 40, 255 });
         /* B-F85: mecha parpadeante — el ritmo se acelera al agotarse */
         {
             float fr = g->mecha / FPS_GRANADA_MECHA;
@@ -1691,8 +1829,35 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         /* B-F110: el recién reaparecido destella en blanco 0.4 s */
         if (t->vivo && j->spawn_flash[i] > 0.0f)
             c = (Color){ 250, 250, 250, 255 };
-        if (i >= j->rango.n_estaticos && t->vivo
-            && j->spawn_flash[i] <= 0.0f) {
+        if (i >= j->rango.n_estaticos && j->spawn_flash[i] <= 0.0f) {
+            /* actores IQM de Red Eclipse: cada bot usa uno de los 7 tipos
+             * (soldado, bailarín, conserje, roller, sentría, dron, torreta)
+             * con animación de esqueleto según su estado */
+            FpsActor *act = &g_actores[i % 7];
+            if (act->iqm.ok) {
+                float dpl = sqrtf((j->player.x - t->x) * (j->player.x - t->x)
+                                + (j->player.z - t->z) * (j->player.z - t->z));
+                float yaw = atan2f(j->player.x - t->x,
+                                   j->player.z - t->z);
+                float dx = t->x - act->px, dz = t->z - act->pz;
+                bool moviendo = dx * dx + dz * dz > 0.0004f;
+                act->px = t->x; act->pz = t->z;
+                /* tablas por tipo de actor: idle / correr / disparo / muerte
+                 * (-1 = ese actor no tiene la animación: pose de bind) */
+                static const int a_idle[7] = { 0,  0,  0,  0,  0, -1, -1 };
+                static const int a_run[7]  = { 1,  1, -1,  1,  1, -1, -1 };
+                static const int a_fire[7] = { 2, -1,  1, -1, -1, -1, -1 };
+                static const int a_dead[7] = { 3, -1, -1,  2,  2, -1, -1 };
+                int anim;
+                if (!t->vivo) anim = a_dead[i % 7];
+                else if (moviendo) anim = a_run[i % 7];
+                else if (a_fire[i % 7] >= 0 && dpl < 14.0f)
+                    anim = a_fire[i % 7];
+                else anim = a_idle[i % 7];
+                Vector3 pb = { t->x, t->vivo ? 0.0f : yh + 0.45f, t->z };
+                fps_iqm_dibujar(&act->iqm, anim, &act->clock, 1.0f / 60.0f,
+                                pb, yaw, 0.0f, 0.0f, 1.0f, true);
+            } else {
             /* feedback admin r1: los bots se leen como SOLDADOS (cuerpo +
              * cabeza), no como bloques; la galería sigue siendo bloques */
             draw_caja_rot((Vector3){ t->x, 0.65f + yh, t->z },
@@ -1716,6 +1881,7 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
                                          rz - cosf(ryaw) * 0.28f },
                               0.06f, 0.14f, 0.1f, ryaw, -0.4f,
                               (Color){ 60, 40, 28, 255 });
+            }
             }
         } else {
             DrawCube((Vector3){ t->x, t->y + yh, t->z },
@@ -1885,7 +2051,26 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
             draw_caja_rot(boca, 0.035f, 0.24f * fs + 0.06f, 0.035f,
                           yaw, pitch, (Color){ 255, 200, 90, 255 });
         }
-        if (j->combat.actual == FPS_W_RIFLE && g_model_ok) {
+        /* armas IQM de Red Eclipse: modelo real del arma actual con anim
+         * de disparo/recarga; -90°: convención Cube Engine (el modelo mira
+         * +X, nuestro yaw 0 mira +Z) */
+        {
+            int wid = j->combat.actual;
+            FpsIqm *wq = &g_armas_iqm[wid];
+            if (wq->ok) {
+                static float clk[FPS_W_COUNT];
+                int anim = -1;
+                if (j->combat.armas[wid].recargando > 0.0f
+                    && g_arma_anim[wid][2] >= 0)
+                    anim = g_arma_anim[wid][2];
+                else if (j->flash > 0.0f && g_arma_anim[wid][1] >= 0)
+                    anim = g_arma_anim[wid][1];
+                else if (g_arma_anim[wid][0] >= 0)
+                    anim = g_arma_anim[wid][0];
+                fps_iqm_dibujar(wq, anim, &clk[wid], 1.0f / 60.0f, base,
+                                yaw, pitch, -1.5707963f, g_arma_mult[wid],
+                                false);
+            } else if (j->combat.actual == FPS_W_RIFLE && g_model_ok) {
             /* el AK apunta -Z: rotY(yaw)·rotX(pitch) alinea con la vista;
              * el giro extra muestra el costado (el modelo es fino en X) */
             Matrix rot = MatrixMultiply(MatrixMultiply(MatrixRotateY(yaw),
@@ -1916,6 +2101,7 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
              * AK: rot = rotY(yaw)·rotX(pitch) alinea el cañón (-Z) con la
              * vista. */
             draw_caja_rot(base, lx, ly, lz, yaw, pitch, cArma);
+        }
         }
     }
     EndMode3D();
