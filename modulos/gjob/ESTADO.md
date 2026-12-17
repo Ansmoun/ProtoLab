@@ -39,3 +39,16 @@
   ASan+UBSan limpio, demo visual EXIT 0, pixel oracle OK.
 
 **MADURO** según los 4 requisitos del registry.
+
+## Auditoría entre pares (BRAVO) — 2026-12-17
+
+Verificado en sandbox con FIX de auditoría al Makefile:
+- `make test`: oráculo 37/37. `make asan` (address+undefined): 37/37
+  limpio.
+- HALLAZGO y FIX de auditoría: `make glshot` no enlazaba sin X11ROOT
+  (`-lGLdispatch` incondicional). Corregido con el fallback de la casa
+  (wildcard libGLdispatch.so + xvfb-run + LIBGL_ALWAYS_SOFTWARE).
+- Post-fix: `make glshot` ×2 → PIXEL_ORACLE_OK (scheduler con
+  presupuesto y aplazos) y capturas byte a byte idénticas ENTRE SÍ y a
+  la `demo/captura_final.png` commiteada (`cmp`).
+- Veredicto: MADURO se SOSTIENE (bloqueador solo de enlazado, corregido).
