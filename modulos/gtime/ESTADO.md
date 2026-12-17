@@ -92,3 +92,25 @@ Verificado en sandbox con FIX de auditoría al oráculo:
   entorno de render — la evidencia la valida el oráculo).
 - Veredicto: MADURO se SOSTIENE (la escena exigida está en la captura
   commiteada; el bloqueador era la fragilidad del oráculo, corregida).
+
+- Unidad F0 (BETA, 2026-12-17): puertas 1-2 firmadas + fuzz gtest 50k.
+  - docs/REFERENCIAS.md (fichas cuartel: godot/defold/phaser/handmade-hero/
+    verificación-cruzada; descartes justificados) y docs/DISENO.md (API
+    contrato completa, límites, invariantes de fuzz) — commiteados ANTES
+    de la unidad de verificación.
+  - tests/fuzz_gtime.c (make fuzz): 50k operaciones LCG (determinista)
+    sobre un mundo real — ticks con dt binarios 1/64 y 1/128, pausas,
+    cambios de escala, timers, cancels, tweens (13 easings), alarms —
+    verificando EN CADA iteración: delta de capa == dt*escala (eps 1e-9),
+    capa pausada congelada, Time == TickCount*FixedDt, handles
+    activo/cancelado al instante, alarma nunca fuera de [-1, inf).
+  - Golden byte a byte del estado final de contadores
+    (tests/golden/fuzz_estado_v1.bin) + presupuesto medido con límite
+    duro (gtest GT_Budget): 0.0002 ms por tick con 8 timers + 2 tweens
+    (contrato <= 0.05 ms), medido 2026-12-17.
+  - ASan+UBSan limpio en fuzz (make fuzz-asan); salida determinista
+    byte a byte; oráculo clásico 329/329 intacto.
+  - Bugs cazados por el fuzz en la unidad (del harness, no del núcleo):
+    AddLayer devuelve la capa EXISTENTE sin cambiar su escala (alias de
+    nombre); LayerTime de master es CONTINUO (el paso fijo es GTM_Time).
+    Ambos documentados en DISEÑO.

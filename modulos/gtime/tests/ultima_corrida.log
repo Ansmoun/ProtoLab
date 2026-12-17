@@ -20,4 +20,10 @@
   negra sintética: 8 fallos (anti-pantalla-negra validado). Dos corridas:
   conteos de color idénticos (determinista). Comando exacto en README.
 
+- make fuzz (NUEVO, gtest): fuzz 50k determinista — 3/3 checks (invariantes
+  + golden fuzz_estado_v1.bin byte a byte + presupuesto 0.0002 ms/tick
+  <= 0.05), ASan limpio (make fuzz-asan), dos corridas byte a byte.
+- Puertas 1-2 firmadas: docs/REFERENCIAS.md + docs/DISENO.md (commit
+  previo a la unidad de fuzz).
+
 Nota: los fps del HUD son del rasterizador software (RLSW), no de GPU.

@@ -44,6 +44,20 @@ g4-asan:
 		demo/g4_sonda.c src/gtime_core.c -o $(BUILD)/g4_sonda_asan $(LDLIBS)
 	$(BUILD)/g4_sonda_asan
 
+# fuzz determinista con gtest (50k ops + golden + presupuesto duro)
+$(BUILD)/fuzz_gtime: tests/fuzz_gtime.c src/gtime_core.c src/gtime.h                      ../gtest/src/gtest_core.c ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -I../gtest/src $< src/gtime_core.c \
+		../gtest/src/gtest_core.c -o $@ $(LDLIBS)
+
+fuzz: $(BUILD)/fuzz_gtime
+	$(BUILD)/fuzz_gtime
+
+fuzz-asan: | $(BUILD)
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src \
+		tests/fuzz_gtime.c src/gtime_core.c ../gtest/src/gtest_core.c \
+		-o $(BUILD)/fuzz_gtime_asan $(LDLIBS)
+	$(BUILD)/fuzz_gtime_asan
+
 # demo visual autónoma con oráculo de píxeles (protocolo de madurez)
 RAYLIB_HOME ?= /workspace/raylib-src-6
 ifeq ($(strip $(X11ROOT)),)
