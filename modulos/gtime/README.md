@@ -42,11 +42,39 @@ efectos y la UI siguen la escala de su capa sin cuantizar.
 ## Compilar y verificar
 
 ```sh
-make test      # oráculo: 313 checks (debe estar verde)
-make demo      # demo de 8 fases; sale 0 solo si TODO pasó
+make test      # oráculo: 329 checks (debe estar verde)
+make demo      # demo de 9 fases; sale 0 solo si TODO pasó
 make asan      # mismo oráculo bajo ASAN+UBSAN
+make g4        # sonda G4: 2 escalas simultáneas + pausa por capa
+make glshot    # demo visual + captura + oráculo de píxeles (ver abajo)
 ```
+
+## Demo visual (protocolo de madurez)
+
+`demo/demo_visual.c` pinta el reloj en vivo con dt de entrada FIJO
+(1/60, captura determinista): 4 pistas de capa (ui x2, fx x0.5, lenta
+x0.25 y pausa x1 CONGELADA — su barra queda vacía y atenuada), 8
+pulsos del timer infinito de 1 s, alarma de 2.5 s que destella el
+marco y un tween BACK_OUT en bucle en la pista inferior. HUD con
+pasos fijos, tiempo de juego, alpha y fps.
+
+```sh
+make glshot  # o, a mano:
+cc -O2 -std=c99 -D_GNU_SOURCE -Isrc -I$(RAYLIB_HOME)/src \
+    demo/demo_visual.c src/gtime_core.c -o build/demo_visual \
+    -L$(RAYLIB_HOME)/src -lraylib $(RLIBS)
+build/demo_visual --shot demo/captura_final.png --frames 240
+python3 tests/pixel_oracle.py demo/captura_final.png
+```
+
+El oráculo (`tests/pixel_oracle.py`, solo stdlib) decodifica el PNG y
+exige: no-pantalla-negra, fondo dominante, las 4 pistas (llenado
+proporcional a la escala de cada capa; la capa pausada SIN llenado),
+pulsos del timer, bloque del tween y HUD. Acepta los dos quirks del
+rasterizador software (RLSW) documentados: R/B intercambiado e imagen
+volteada verticalmente. Evidencia de la última corrida:
+`tests/ultima_corrida.log`.
 
 ## Estado
 
-v0.1.0 — ver `ESTADO.md`.
+v0.2.0 — ver `ESTADO.md`.

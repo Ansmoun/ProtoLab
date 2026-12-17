@@ -43,3 +43,22 @@ g4-asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		demo/g4_sonda.c src/gtime_core.c -o $(BUILD)/g4_sonda_asan $(LDLIBS)
 	$(BUILD)/g4_sonda_asan
+
+# demo visual autónoma con oráculo de píxeles (protocolo de madurez)
+RAYLIB_HOME ?= /workspace/raylib-src-6
+ifeq ($(strip $(X11ROOT)),)
+RL_LIBS ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread
+else ifeq ($(wildcard $(X11ROOT)/usr/lib/x86_64-linux-gnu),)
+RL_LIBS ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread
+else
+RL_LIBS ?= -L$(X11ROOT)/usr/lib/x86_64-linux-gnu -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp -lm -ldl -lpthread
+endif
+
+$(BUILD)/demo_visual: demo/demo_visual.c src/gtime_core.c src/gtime.h | $(BUILD)
+	$(CC) $(CFLAGS) -D_GNU_SOURCE -Isrc -I$(RAYLIB_HOME)/src $< src/gtime_core.c -o $@ \
+		-L$(RAYLIB_HOME)/src -lraylib $(RL_LIBS) $(LDLIBS)
+
+glshot: $(BUILD)/demo_visual
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
+		$(BUILD)/demo_visual --shot demo/captura_final.png --frames 240
+	python3 tests/pixel_oracle.py demo/captura_final.png

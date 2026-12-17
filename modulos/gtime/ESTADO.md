@@ -51,3 +51,25 @@ el loop del pong (reemplazar su contador de frames).
     capas pausadas — timers/alarms/tweens ya consumen delta de capa, así
     que la pausa los congela sin tocar su código.
   - Oráculo 329/329 (antes 313), ASAN+UBSAN limpio, demo fase 9.
+
+- v0.3.0 — BETA (j5): MADURO — paquete de evidencia visual completo.
+  - `demo/demo_visual.c` (make glshot): el reloj pintado en vivo con dt de
+    entrada FIJO (1/60 → captura determinista): 4 pistas de capa (ui x2,
+    fx x0.5, lenta x0.25, pausa x1 CONGELADA — barra vacía y atenuada),
+    8 pulsos del timer infinito de 1 s, alarma de 2.5 s (destello del
+    marco) y tween BACK_OUT en bucle; HUD con pasos fijos/tiempo/alpha/fps;
+    --shot y --frames para corrida headless acotada.
+  - Makefile: target `glshot` (RAYLIB_HOME + libs X11 según X11ROOT, mismo
+    patrón que gworld/texturas/gpack).
+  - `tests/pixel_oracle.py` (solo stdlib): exige no-pantalla-negra, fondo
+    dominante, las 4 pistas (llenado proporcional a la escala; pausa sin
+    llenado), pulsos, tween y HUD. Documenta y acepta los DOS quirks de
+    RLSW detectados en este módulo: R/B intercambiado E imagen volteada
+    verticalmente (el oráculo trabaja en coordenadas de dibujo). Captura
+    negra sintética: 8 fallos.
+  - Corrida: 240 frames headless (xvfb + RLSW), EXIT 0; tick medio del
+    mundo 0.0036 ms (contrato <= 0.05); dos corridas con conteos de color
+    idénticos (determinista); captura `demo/captura_final.png` (960×540);
+    log `tests/ultima_corrida.log`.
+  - Núcleo intacto: oráculo 329/329, demo 9/9, ASan+UBSan limpio, sonda
+    G4 OK.
