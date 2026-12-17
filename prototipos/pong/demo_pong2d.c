@@ -32,7 +32,7 @@
 #define ALTO 800
 
 static Sound sonidos[6];
-static bool audioListo = false;
+static volatile bool audioListo = false;
 static int curW = ANCHO, curH = ALTO;   /* tamaño de ventana actual */
 static const char* const rutasSonido[6] = {
     "assets/pala.wav", "assets/muro.wav", "assets/punto.wav",
@@ -301,8 +301,10 @@ static Camera2D* g_cam;
 static const char* g_shotPath;
 static int g_shot, g_frames, g_frame, g_skip;
 
-/* arranque lento: ALSA tarda ~1 s en dar el dispositivo; audio y WAV se
- * cargan en el frame 2, ya con la ventana y el menú en pantalla */
+/* arranque lento: ALSA tarda ~1 s (o varios, si está mal configurado)
+ * en dar el dispositivo; audio y WAV se cargan en un HILO aparte desde
+ * el frame 2: el juego nunca se bloquea, el sonido entra cuando entra */
+#include <pthread.h>
 static void cargar_audio_diferido(void)
 {
     if (g_shot) return;
@@ -319,6 +321,22 @@ static void cargar_audio_diferido(void)
         nota("sin dispositivo de audio: corre en silencio");
     }
 }
+
+static void *audio_hilo_fn(void *arg)
+{
+    (void)arg;
+    cargar_audio_diferido();
+    pthread_detach(pthread_self());
+    return NULL;
+}
+
+static void audio_arrancar(void)
+{
+    static pthread_t hilo;
+    static volatile int dado = 0;
+    if (__sync_bool_compare_and_swap(&dado, 0, 1))
+        pthread_create(&hilo, NULL, audio_hilo_fn, NULL);
+}
 static float g_reloj;
 
 static double rl_clock(void* ud) { (void)ud; return GetTime(); }
@@ -330,7 +348,7 @@ static void cb_update(GMotor* m, double dt, void* ud)
     /* arranque lento: ALSA tarda ~1 s en dar el dispositivo; audio y WAV
      * se cargan en el frame 2, ya con la ventana y el menú en pantalla */
     static int frame_arranque = 0;
-    if (frame_arranque < 2 && ++frame_arranque == 2) cargar_audio_diferido();
+    if (frame_arranque < 2 && ++frame_arranque == 2) audio_arrancar();   /* hilo: nunca bloquea */
     if (!g_shot && (WindowShouldClose() || P.salir)) { GM_Quit(m, 0); return; }
     g_reloj += (float)dt;
 
@@ -442,7 +460,7 @@ int main(int argc, char** argv)
     cancha_init();
     if (getenv("PONG_AUTO")) PONG_NuevaPartida();
 
-    audioListo = false;
+    audioListo = false;   /* hilo puede estar cargando: solo silencio */
 
     RLPP_Load();
     RLTO_SetQuality(0);

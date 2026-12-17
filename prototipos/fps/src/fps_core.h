@@ -162,6 +162,9 @@ typedef struct FpsStats {
     int  vida, armadura;             /* 0..100 */
     int  kills;
     bool viva;
+    /* ronda 6 (feedback admin): proteccion de spawn — mientras > 0, los
+     * bots y las granadas NO hacen dano al jugador */
+    float invuln_t;
 } FpsStats;
 
 /* ---- B-F6: granadas (STUB: espera gphys-3D, proyectiles balísticos) ---- */

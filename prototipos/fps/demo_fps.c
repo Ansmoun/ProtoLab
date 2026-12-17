@@ -479,7 +479,7 @@ static void snd_init(void) {
     UnloadWave(wd); UnloadWave(wr); UnloadWave(we); UnloadWave(wp);
     UnloadWave(wh); UnloadWave(wl); UnloadWave(wlb); UnloadWave(wcl);
     UnloadWave(wwn); UnloadWave(wls2); UnloadWave(wx);
-    g_audio_ok = true;
+    __atomic_store_n(&g_audio_ok, true, __ATOMIC_RELEASE);
 }
 
 static bool g_mute = false;   /* B-F97: silencio con M */
@@ -511,12 +511,29 @@ static void aviso(const char *t, float s) {
     g_aviso_t = s;
 }
 
-static void snd_play(Sound s) { if (g_audio_ok && !g_mute) PlaySound(s); }
+static void snd_play(Sound s) { if (__atomic_load_n(&g_audio_ok, __ATOMIC_ACQUIRE) && !g_mute) PlaySound(s); }
 /* Sin dispositivo de audio (i3 sin ALSA, p.ej.) los Sound quedan vacíos:
  * tocarlos con SetSoundVolume/Pitch crudo revienta el proceso. Todo el
  * ajuste pasa por aquí. */
-static void snd_vol(Sound s, float v) { if (g_audio_ok) snd_vol(s, v); }
-static void snd_pitch(Sound s, float p) { if (g_audio_ok) snd_pitch(s, p); }
+static void snd_vol(Sound s, float v) { if (__atomic_load_n(&g_audio_ok, __ATOMIC_ACQUIRE)) SetSoundVolume(s, v); }
+static void snd_pitch(Sound s, float p) { if (__atomic_load_n(&g_audio_ok, __ATOMIC_ACQUIRE)) SetSoundPitch(s, p); }
+
+/* arranque: el audio se inicializa en un HILO aparte — con ALSA mal
+ * configurado InitAudioDevice bloquea varios segundos y congelaba el
+ * primer frame; ahora el juego corre ya y el audio entra cuando entra */
+#include <pthread.h>
+static pthread_t g_hilo_audio;
+static volatile int g_hilo_audio_dado = 0;
+static void *audio_hilo_fn(void *arg) {
+    (void)arg;
+    snd_init();
+    pthread_detach(pthread_self());
+    return NULL;
+}
+static void audio_arrancar(void) {
+    if (__sync_bool_compare_and_swap(&g_hilo_audio_dado, 0, 1))
+        pthread_create(&g_hilo_audio, NULL, audio_hilo_fn, NULL);
+}
 
 /* B-F56: estado de ronda a cero (carga inicial y reinicio con ESPACIO) */
 static void ronda_reset(void) {
@@ -529,15 +546,16 @@ static void ronda_reset(void) {
     fps_stats_init(&g_j.stats);
     fps_bots_navegar(&g_j.map);   /* ronda 5: nav antes de spawn */
     fps_bots_reset();
-    /* ronda 3 admin: más bots por ronda (3 -> 4 tope) y más agresivos;
-     * DM: plantilla fija de 3, dificultad media */
+    /* ronda 6 admin: arranque menos letal — ronda 1 con 2 bots, curva
+     * suave, nacen LEJOS del jugador y con cooldown de disparo largo */
     {
-        int nb = (g_modo == 1) ? 3 : 2 + g_ronda_n;
-        if (nb > FPS_MAX_BOTS) nb = FPS_MAX_BOTS;
-        fps_bots_spawn(&g_j.rango, nb);
+        int nb = (g_modo == 1) ? 3 : (1 + g_ronda_n < FPS_MAX_BOTS
+                                          ? 1 + g_ronda_n : FPS_MAX_BOTS);
+        fps_bots_spawn_en(&g_j.rango, nb, g_j.player.x, g_j.player.z);
+        fps_bots_dificultad((g_modo == 1) ? 1.0f
+                                          : 0.85f + 0.08f * (float)(g_ronda_n - 1));
+        g_j.stats.invuln_t = 2.5f;   /* proteccion de spawn */
     }
-    fps_bots_dificultad((g_modo == 1) ? 1.0f
-                                      : 1.0f + 0.08f * (float)(g_ronda_n - 1));
     {
         char txt[48];
         if (g_modo == 1) snprintf(txt, sizeof txt, "DM A 10");
@@ -604,7 +622,7 @@ static void fps_load(GMotor *m, void *ud) {
 }
 
 static void recursos_diferidos(void) {
-    snd_init();
+    audio_arrancar();   /* en hilo: nunca bloquea el render */
 
     /* B-F5: viewmodel Sketchfab vía stub gassets-GLB. La normalización
      * (centrar + escalar a 0.75 m) se hornea en los vértices: el backend
@@ -1385,6 +1403,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
                 int kills = j->stats.kills;
                 fps_stats_init(&j->stats);
                 j->stats.kills = kills;
+                j->stats.invuln_t = 2.5f;   /* proteccion de respawn */
                 fps_player_init(&j->player, 8.0f, 14.0f);
                 j->player.yaw = 0.3217f;
                 fps_weapons_init(&j->combat);
@@ -2091,6 +2110,10 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     }
     /* marcador arriba-derecha (kills) */
     hud_text(TextFormat("KILLS %d", j->stats.kills), ww - 130, 14, 20, hud);
+    /* ronda 6: proteccion de spawn activa (aviso bajo el cronometro) */
+    if (j->stats.invuln_t > 0.0f)
+        hud_text(TextFormat("PROTECCION %.1f", (double)j->stats.invuln_t),
+                 ww / 2 - 62, 64, 16, (Color){ 120, 220, 255, 230 });
     /* ronda (B-F22): cronometro arriba-centro y banner de estado */
     hud_text(TextFormat("W%d L%d", j->rondas_ok, j->rondas_perd),
              ww - 130, 40, 16, (Color){ 180, 200, 190, 220 });
@@ -2336,7 +2359,7 @@ int main(void) {
     }
     if (shotFrames && frame == shotFrames) TakeScreenshot(shotPath);
 
-    if (g_audio_ok) {
+    if (__atomic_load_n(&g_audio_ok, __ATOMIC_ACQUIRE)) {
         UnloadSound(g_snd_paso); UnloadSound(g_snd_hit); UnloadSound(g_snd_cambio);
         UnloadSound(g_snd_rebote); UnloadSound(g_snd_salto); UnloadSound(g_snd_melee);
         UnloadSound(g_snd_dolor); UnloadSound(g_snd_lanzar);

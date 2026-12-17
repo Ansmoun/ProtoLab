@@ -259,3 +259,32 @@ Pendiente (documentado, no oculto):
 
 Verificación: `make evoluciona` determinista, `make test` VERDE,
 `make asan` VERDE, demo -Wall -Wextra 0 warnings.
+
+## Ronda 6 — arranque instantáneo + anti-wallhack (2026-12-17)
+
+### Quejas atendidas
+1. **"Los juegos tardan muchísimo en arrancar"** — el bloqueo restante era
+   `InitAudioDevice` (ALSA de tu i3, sin audio configurado, tarda varios
+   segundos). Ahora **el audio arranca en un hilo aparte** (pthread) en los
+   tres juegos (fps, pong2d, pong3d): el primer frame sale inmediato y el
+   sonido entra cuando entra, sin bloquear nunca el render.
+2. **"4 contra 1 me matan apenas spawneo y siempre saben mi posición"** —
+   tenías razón, era wallhack: la caza recalculaba camino hacia tu celda
+   VIVA cada 0.5 s. Cambios:
+   - **Last-known position**: el bot caza tu última posición CONOCIDA
+     (vista propia o ruido oído). Al llegar y no encontrar nada, la alerta
+     caduca y vuelve a patrullar. Test nuevo: ruido en (0,0), jugador
+     huye a (19,19) → el bot va a (0,0), no a tu celda viva.
+   - **Spawn lejos de ti**: `fps_bots_spawn_en` nace los bots en las
+     esquinas más lejanas a tu posición, ordenadas por distancia.
+   - **Cooldown de primer disparo** subido de 0.35 s a 1.2 s (+0.3 por bot).
+   - **Protección de spawn**: 2.5 s de invulnerabilidad al aparecer (ronda
+     y respawn DM); los disparos y granadas no hacen nada; HUD muestra
+     "PROTECCION x.x". Expira sola.
+   - **Curva más suave**: ronda 1 con 2 bots y dificultad 0.85
+     (antes 3 bots a 1.0); sube 0.08 por ronda igual que antes.
+
+### Verificación
+- `make test` VERDE (0 fallos), golden byte a byte intacto (491 B).
+- `make asan` VERDE.
+- `make evoluciona` determinista: fitness 294.0, genoma horneado sin cambios.

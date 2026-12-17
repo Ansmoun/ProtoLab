@@ -15,6 +15,9 @@
 /* añade n bots vivos al rango (targets[n_estaticos..count)) y devuelve el
  * total de bots activos */
 int fps_bots_spawn(FpsRango *r, int n);
+/* ronda 6 (feedback admin): n bots en las esquinas MAS LEJANAS a (px,pz),
+ * con cooldown de primer disparo largo. Devuelve el total de bots */
+int fps_bots_spawn_en(FpsRango *r, int n, float px, float pz);
 
 /* un paso fijo: percepción (línea de vista), patrulla/persecución con
  * colisión eje por eje, y disparo hitscan con jitter determinista.

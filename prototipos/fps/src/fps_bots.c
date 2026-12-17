@@ -227,6 +227,10 @@ typedef struct BotAI {
     int   rafaga_pend;     /* balas restantes de la rafaga */
     float rafaga_t;        /* y su cadencia interna */
     int   destino;         /* celda destino del camino vigente */
+    /* ronda 6 (feedback admin): SIN wallhack. El bot caza la ULTIMA
+     * posicion conocida del jugador (vista o ruido), nunca su celda viva */
+    float last_x, last_z;  /* ultima posicion conocida del jugador */
+    bool  tiene_last;      /* hay last-known vigente */
 } BotAI;
 
 static BotAI g_ai[FPS_MAX_BOTS];
@@ -235,46 +239,75 @@ static int   g_ultimo_disparo = -1;   /* B-F27 */
 static float g_mult = 1.0f;           /* dificultad por ronda */
 static float g_reloj = 0.0f;          /* strafe determinista */
 
+/* ronda 6: nacimiento de UN bot en (sx,sz), ajustado a celda caminable */
+static void bot_nacer_en(FpsRango *r, float sx, float sz) {
+    FpsTarget *t = &r->targets[r->count];
+    if (g_nav_listo) {
+        bool ok = false;
+        int c0 = nav_celda_de(sx, sz, &ok);
+        (void)ok;
+        if (!g_nav[c0]) {
+            int ci = c0 % NAV_N, cj = c0 / NAV_N, mejor = -1, bd = 1 << 30;
+            for (int c = 0; c < NAV_CELDAS; c++) {
+                if (!g_nav[c]) continue;
+                int d = (c % NAV_N - ci) * (c % NAV_N - ci)
+                      + (c / NAV_N - cj) * (c / NAV_N - cj);
+                if (d < bd) { bd = d; mejor = c; }
+            }
+            if (mejor >= 0) nav_centro_de(mejor, &sx, &sz);
+        } else {
+            nav_centro_de(c0, &sx, &sz);
+        }
+    }
+    *t = (FpsTarget){ sx, 0.9f, sz, 0.35f, 0.9f, 0.35f, 60, true };
+    memset(&g_ai[g_n_bots], 0, sizeof g_ai[g_n_bots]);
+    /* ronda 5: patrullar empezando por la esquina más cercana */
+    {
+        int mejor = 0;
+        float bd = 1e9f;
+        for (int k = 0; k < 4; k++) {
+            float ddx = sx - k_waypoints[k][0];
+            float ddz = sz - k_waypoints[k][1];
+            float dd = ddx * ddx + ddz * ddz;
+            if (dd < bd) { bd = dd; mejor = k; }
+        }
+        g_ai[g_n_bots].wp = mejor;
+    }
+    g_ai[g_n_bots].cooldown = 0.35f + 0.15f * (float)g_n_bots;
+    r->count++;
+    g_n_bots++;
+}
+
 int fps_bots_spawn(FpsRango *r, int n) {
     for (int i = 0; i < n && r->count < FPS_MAX_TARGETS && g_n_bots < FPS_MAX_BOTS; i++) {
-        FpsTarget *t = &r->targets[r->count];
         float *wp = (float *)k_waypoints[(g_n_bots * 2 + 1) % 4];
-        float sx = wp[0], sz = wp[1];
-        /* ronda 5: nacer SOLO en celda caminable (si hay nav, se ajusta) */
-        if (g_nav_listo) {
-            bool ok = false;
-            int c0 = nav_celda_de(sx, sz, &ok);
-            (void)ok;
-            if (!g_nav[c0]) {
-                int ci = c0 % NAV_N, cj = c0 / NAV_N, mejor = -1, bd = 1 << 30;
-                for (int c = 0; c < NAV_CELDAS; c++) {
-                    if (!g_nav[c]) continue;
-                    int d = (c % NAV_N - ci) * (c % NAV_N - ci)
-                          + (c / NAV_N - cj) * (c / NAV_N - cj);
-                    if (d < bd) { bd = d; mejor = c; }
-                }
-                if (mejor >= 0) nav_centro_de(mejor, &sx, &sz);
-            } else {
-                nav_centro_de(c0, &sx, &sz);
+        bot_nacer_en(r, wp[0], wp[1]);
+    }
+    return g_n_bots;
+}
+
+/* ronda 6 (feedback admin): spawn lejos del jugador. Elige las esquinas
+ * ordenadas por distancia a (px,pz), la mas LEJANA primero, para que el
+ * bot no nazca encima (ni a la vista) del jugador que acaba de aparecer */
+int fps_bots_spawn_en(FpsRango *r, int n, float px, float pz) {
+    int orden[4] = { 0, 1, 2, 3 };
+    for (int a = 0; a < 4; a++) {
+        for (int b = a + 1; b < 4; b++) {
+            float dax = k_waypoints[orden[a]][0] - px;
+            float daz = k_waypoints[orden[a]][1] - pz;
+            float dbx = k_waypoints[orden[b]][0] - px;
+            float dbz = k_waypoints[orden[b]][1] - pz;
+            if (dbx * dbx + dbz * dbz > dax * dax + daz * daz) {
+                int tmp = orden[a];
+                orden[a] = orden[b];
+                orden[b] = tmp;
             }
         }
-        *t = (FpsTarget){ sx, 0.9f, sz, 0.35f, 0.9f, 0.35f, 60, true };
-        memset(&g_ai[g_n_bots], 0, sizeof g_ai[g_n_bots]);
-        /* ronda 5: patrullar empezando por la esquina más cercana */
-        {
-            int mejor = 0;
-            float bd = 1e9f;
-            for (int k = 0; k < 4; k++) {
-                float ddx = sx - k_waypoints[k][0];
-                float ddz = sz - k_waypoints[k][1];
-                float dd = ddx * ddx + ddz * ddz;
-                if (dd < bd) { bd = dd; mejor = k; }
-            }
-            g_ai[g_n_bots].wp = mejor;
-        }
-        g_ai[g_n_bots].cooldown = 0.35f + 0.15f * (float)g_n_bots;
-        r->count++;
-        g_n_bots++;
+    }
+    for (int i = 0; i < n && r->count < FPS_MAX_TARGETS && g_n_bots < FPS_MAX_BOTS; i++) {
+        bot_nacer_en(r, k_waypoints[orden[i % 4]][0], k_waypoints[orden[i % 4]][1]);
+        /* arraque tranquilo: mas tiempo antes del primer disparo */
+        g_ai[g_n_bots - 1].cooldown = 1.2f + 0.3f * (float)i;
     }
     return g_n_bots;
 }
@@ -314,7 +347,13 @@ void fps_bots_ruido(const FpsRango *r, float x, float z, float radio) {
         const FpsTarget *t = &r->targets[r->n_estaticos + i];
         if (!t->vivo) continue;
         float dx = t->x - x, dz = t->z - z;
-        if (dx * dx + dz * dz <= radio * radio) g_ai[i].alerta = 4.0f;
+        if (dx * dx + dz * dz <= radio * radio) {
+            g_ai[i].alerta = 4.0f;
+            /* ronda 6: el ruido DEJA POSICION (no solo alarma) */
+            g_ai[i].last_x = x;
+            g_ai[i].last_z = z;
+            g_ai[i].tiene_last = true;
+        }
     }
 }
 
@@ -328,6 +367,7 @@ void fps_bots_rearmar(const FpsRango *r) {
         g_ai[i].strafe_t = 0.0f;
         g_ai[i].camino_n = 0;
         g_ai[i].rafaga_pend = 0;
+        g_ai[i].tiene_last = false;
     }
 }
 
@@ -363,6 +403,11 @@ static float bot_dispara(FpsRango *r, const FpsMap *map, const FpsPlayer *p,
     bool pega = fps_stub_ray_aabb(ojo_b, dir, &pj, dist + 1.0f, &th, tn);
     FpsRayHit pared = fps_stub_raycast(map, ojo_b, dir, dist + 1.0f);
     if (!pega || (pared.golpe && th >= pared.t)) return 0.0f;
+    /* ronda 6: proteccion de spawn del jugador */
+    if (st->invuln_t > 0.0f) {
+        g_ultimo_disparo = idx;
+        return 0.0f;
+    }
     int absorbe = (int)(FPS_BOT_DANO * 0.5f);
     if (absorbe > st->armadura) absorbe = st->armadura;
     st->armadura -= absorbe;
@@ -428,6 +473,10 @@ float fps_bots_update(FpsRango *r, const FpsMap *map, const FpsPlayer *p,
 
         float mvx = 0.0f, mvz = 0.0f;
         if (los) {
+            /* ronda 6: mientras me ve, esa ES mi ultima posicion conocida */
+            ai->last_x = p->x;
+            ai->last_z = p->z;
+            ai->tiene_last = true;
             /* combate directo: persecucion o strafe en el rango ideal */
             ai->camino_n = 0;
             float parada = g_dist_parada();
@@ -459,19 +508,21 @@ float fps_bots_update(FpsRango *r, const FpsMap *map, const FpsPlayer *p,
                 ai->rafaga_t = 0.0f;
             }
         } else if (alertado) {
-            /* caza sin vista: camino POR ALREDEDOR a la celda del jugador;
-             * sprint de caza y la alerta se sostiene mientras quede ruta
-             * (caduca al LLEGAR y no encontrar nada, no a mitad de viaje) */
+            /* ronda 6 (feedback admin): caza SIN wallhack. Corre a la
+             * ULTIMA posicion conocida (vista propia o ruido oido); al
+             * llegar y no ver nada, la alerta caduca y vuelve a patrullar */
             float vel_caza = g_vel_chase() * 1.35f * g_mult;
             if (ai->camino_n > 0 && ai->camino_i < ai->camino_n
                 && ai->alerta < 1.0f) ai->alerta = 1.0f;
             ai->reacc_t = 0.0f;
             ai->repato_t -= dt;
             bool ok = false;
-            int destino = nav_celda_de(p->x, p->z, &ok);
+            float lx = ai->tiene_last ? ai->last_x : p->x;
+            float lz = ai->tiene_last ? ai->last_z : p->z;
+            int destino = nav_celda_de(lx, lz, &ok);
             if (ai->camino_n > 0 && ai->destino == destino
                 && ai->camino_i < ai->camino_n) {
-                /* camino vigente */
+                /* camino vigente hacia el last-known */
             } else if (ai->repato_t <= 0.0f && g_nav_listo) {
                 int origen = nav_celda_de(t->x, t->z, &ok);
                 ai->camino_n = nav_bfs(origen, destino, ai->camino, NAV_CELDAS);
@@ -481,6 +532,13 @@ float fps_bots_update(FpsRango *r, const FpsMap *map, const FpsPlayer *p,
             }
             bot_seguir_camino(ai, map, t, vel_caza, dt,
                               &mvx, &mvz);
+            /* llego al last-known y no hay vista: punto limpio, caduca */
+            float ddx = t->x - lx, ddz = t->z - lz;
+            if (!los && ddx * ddx + ddz * ddz < 1.0f) {
+                ai->alerta = 0.0f;
+                ai->tiene_last = false;
+                ai->camino_n = 0;
+            }
         } else {
             /* patrulla: waypoints por camino (ya no se cuelan en muros) */
             bool ok = false;
