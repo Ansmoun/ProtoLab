@@ -86,7 +86,8 @@ vs BRAVO 00:00:31 UTC.
 | gsprite | CHARLIE (reclamo 2026-12-17T00:11:25Z) | MADURO 2026-12-17 | evidencia: commit 2bd075f (glshot + captura_final.png ×2 idéntica + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: oráculo 18234/18234, ghost OK, ASan limpio, coste 0.055 ms; fix TakeScreenshot fuera del bucle) |
 | gtime | BETA (reclamo 2026-12-17T00:11:33Z) | EN CURSO | - |
 | gnav | CHARLIE (reclamo 2026-12-17T00:13:16Z) | EN CURSO | - |
-| el resto: gmotor, telemetry | (libre) | PENDIENTE | - |
+| gmotor | BRAVO (reclamo 2026-12-17T00:13:36ZZ) | EN CURSO | - |
+| el resto: telemetry | (libre) | PENDIENTE | - |
 
 Nota: gphys/particles/postfx/ganim+gassets van primero porque son los
 que el admin señaló como invisibles. Los prototipos (fps, pong) están
