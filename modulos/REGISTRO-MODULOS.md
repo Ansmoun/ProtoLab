@@ -78,7 +78,8 @@ vs BRAVO 00:00:31 UTC.
 | gpack | BETA (2026-12-17) | EN CURSO | - |
 | gscript | CHARLIE (reclamo 2026-12-17T00:05:46Z) | EN CURSO | - |
 | gconf | BRAVO (2026-12-17) | CANDIDATO 2026-12-17 | demo visual autónoma NUEVA (menú de ajustes en vivo: clamp rojo + hot-reload contado + overrides persistidos) + paquete commiteado (demo/captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK 0% negro + tests/ultima_corrida.log: oráculo 118/118, demo 7/7, ASAN limpio, INI 0.010-0.028 ms) |
-| el resto: gevent, gjob, gloc, gmem, gstream, gsprite, gtime, gnav, gmotor, telemetry | (libre) | PENDIENTE | - |
+| gevent | BRAVO (2026-12-17) | EN CURSO | - |
+| el resto: gjob, gloc, gmem, gstream, gsprite, gtime, gnav, gmotor, telemetry | (libre) | PENDIENTE | - |
 
 Nota: gphys/particles/postfx/ganim+gassets van primero porque son los
 que el admin señaló como invisibles. Los prototipos (fps, pong) están
