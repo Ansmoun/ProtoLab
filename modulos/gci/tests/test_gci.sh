@@ -1,0 +1,102 @@
+#!/bin/sh
+# test_gci — oráculo de gci (puerta 4 del roadmap).
+#
+# 1. Árbol FALSO con módulos ok/fail/asan (GCI_RAIZ): reporte byte a
+#    byte contra golden, exit codes (0 verde, 1 fallo, 2 uso), --solo,
+#    --asan y orden declarado (F0 primero, resto alfabético).
+# 2. Repo REAL: dos corridas → reportes idénticos byte a byte
+#    (determinismo) y salida 0.
+#
+# Fuzz: NO APLICA por diseño — gci no parsea entrada de datos (sus
+# entradas son flags con 3 valores posibles y un glob de Makefiles);
+# la superficie de fallo es la máquina de estados 2-columna, cubierta
+# exacta aquí (roadmap puerta 4: "10k iteraciones o justificación").
+
+set -u
+cd "$(dirname "$0")/.." || exit 2   # modulos/gci
+
+fails=0
+check() { # check <cond (0=ok)> <descripcion>
+    if [ "$1" -eq 0 ]; then echo "  ok  $2"
+    else echo "  FAIL $2"; fails=$((fails + 1)); fi
+}
+
+S=$(mktemp -d)
+trap 'rm -rf "$S"' EXIT
+mkdir -p "$S/repo/modulos"/{mok,mfail,masan_ok,masan_fail,mnoasan} "$S/repo/build"
+
+mkmod() { # mkmod <dir> <test_exit> <tiene_asan(0|1)> <asan_exit>
+    d="$1"; te="$2"; ta="$3"; aa="$4"
+    mkdir -p "$S/repo/modulos/$d"
+    { echo "test:"
+      echo "	[ $te -eq 0 ]"
+      if [ "$ta" = 1 ]; then
+          echo "asan:"
+          echo "	[ $aa -eq 0 ]"
+      fi
+    } > "$S/repo/modulos/$d/Makefile"
+}
+mkmod mok       0 0 0
+mkmod mfail     1 0 0
+mkmod masan_ok  0 1 0
+mkmod masan_fail 0 1 1
+mkmod mnoasan   0 0 0
+
+GCI="$S/repo/modulos/gci"
+mkdir -p "$GCI" "$GCI/build"
+cp verify.sh "$GCI/verify.sh"
+cp tests/golden/reporte_falso.golden "$GCI/build/golden.txt"
+
+# --- 1. tree falso: reporte determinista ---------------------------------
+GCI_RAIZ="$S/repo" sh "$GCI/verify.sh" > "$S/stdout1.txt" 2>/dev/null
+rc1=$?
+check $([ $rc1 -eq 1 ] && echo 0 || echo 1) "exit=1 con un modulo fail"
+cmp -s "$S/repo/build/gci/reporte.txt" "$GCI/build/golden.txt"
+check $? "reporte == golden byte a byte (arbol falso)"
+
+# --- 2. determinismo: segunda corrida identica ---------------------------
+GCI_RAIZ="$S/repo" sh "$GCI/verify.sh" > /dev/null 2>&1
+cmp -s "$S/repo/build/gci/reporte.txt" "$GCI/build/golden.txt"
+check $? "segunda corrida: mismo reporte byte a byte"
+
+# --- 3. --solo ------------------------------------------------------------
+GCI_RAIZ="$S/repo" sh "$GCI/verify.sh" --solo mok > /dev/null 2>&1
+check $? "--solo mok: exit 0"
+grep -q "^mfail" "$S/repo/build/gci/reporte.txt"
+check $([ $? -ne 0 ] && echo 0 || echo 1) "--solo excluye los demas"
+
+# --- 4. --solo inexistente y flag invalido: exit 2 -----------------------
+GCI_RAIZ="$S/repo" sh "$GCI/verify.sh" --solo inexistente > /dev/null 2>&1
+check $([ $? -eq 2 ] && echo 0 || echo 1) "--solo inexistente: exit 2"
+GCI_RAIZ="$S/repo" sh "$GCI/verify.sh --badflag" > /dev/null 2>&1
+check $([ $? -eq 2 ] && echo 0 || echo 1) "flag invalido: exit 2"
+
+# --- 5. --asan: columna con OK/FALLO y contador --------------------------
+GCI_RAIZ="$S/repo" sh "$GCI/verify.sh" --asan > /dev/null 2>&1
+grep -q "^masan_ok *OK *OK" "$S/repo/build/gci/reporte.txt"
+check $? "--asan: masan_ok OK/OK"
+grep -q "^masan_fail *OK *FALLO" "$S/repo/build/gci/reporte.txt"
+check $? "--asan: masan_fail OK/FALLO"
+grep -q "^mnoasan *OK *-$" "$S/repo/build/gci/reporte.txt"
+check $? "--asan: sin asan = '-'"
+
+# --- 6. orden declarado: sin F0 en el arbol falso -> alfabetico ----------
+head -3 "$S/repo/build/gci/reporte.txt" | tail -1 | grep -q "^masan_fail"
+check $? "sin F0 en el arbol falso: alfabetico (masan_fail primero)"
+
+# --- 7. repo real: determinismo + verde (GCI_NO_SELF: sin recursion) -----
+GCI_NO_SELF=1 sh ./verify.sh --solo gmotor > "$S/real1.txt" 2>/dev/null; r1=$?
+cp ../../build/gci/reporte.txt "$S/real_report1.txt"
+GCI_NO_SELF=1 sh ./verify.sh --solo gmotor > "$S/real2.txt" 2>/dev/null; r2=$?
+check $([ $r1 -eq 0 ] && echo 0 || echo 1) "repo real: exit 0 (corrida 1)"
+check $([ $r2 -eq 0 ] && echo 0 || echo 1) "repo real: exit 0 (corrida 2)"
+cmp -s "$S/real_report1.txt" ../../build/gci/reporte.txt
+check $? "repo real: reportes identicos byte a byte"
+
+echo
+if [ $fails -eq 0 ]; then
+    echo "GCI ORACLE: TODO OK"
+    exit 0
+fi
+echo "GCI ORACLE: $fails fallos"
+exit 1

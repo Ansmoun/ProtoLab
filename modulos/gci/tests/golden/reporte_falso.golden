@@ -1,0 +1,8 @@
+GCI VERIFY — ProtoLab (F0)
+modulo         test  asan
+masan_fail     OK    -
+masan_ok       OK    -
+mfail          FALLO -
+mnoasan        OK    -
+mok            OK    -
+TOTAL          4/5 verdes

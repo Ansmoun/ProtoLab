@@ -1346,9 +1346,11 @@ static void raster_floor_shadows(RLLight *l, float eff, float radius)
 
 static void wall_free(RLWall *w)
 {
-    UnloadMaterial(w->mat);
-    UnloadMesh(w->quad);
-    UnloadTexture(w->tex);
+    if (IsWindowReady()) {
+        UnloadMaterial(w->mat);
+        UnloadMesh(w->quad);
+        UnloadTexture(w->tex);
+    }
     RLC_FreeGrid(&w->grid);
     free(w->rgba);
     free(w->shadowF);
@@ -1401,10 +1403,16 @@ void RL3D_AddWall(Vector3 a, Vector3 b, float h)
         .data = w->rgba, .width = w->cu, .height = w->cv,
         .mipmaps = 1, .format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8
     };
-    w->tex = LoadTextureFromImage(img);
-    SetTextureFilter(w->tex, TEXTURE_FILTER_BILINEAR);
-    w->quad = GenMeshPlane(len, h, 1, 1);
-    w->mat = LoadMaterialDefault();
+    // headless-safe (tests sin ventana): la GPU se toca solo si hay ventana
+    w->tex = (Texture2D){ 0 };
+    w->quad = (Mesh){ 0 };
+    memset(&w->mat, 0, sizeof(w->mat));
+    if (IsWindowReady()) {
+        w->tex = LoadTextureFromImage(img);
+        SetTextureFilter(w->tex, TEXTURE_FILTER_BILINEAR);
+        w->quad = GenMeshPlane(len, h, 1, 1);
+        w->mat = LoadMaterialDefault();
+    }
 
     // local: plano en XZ (x = largo, z = alto invertido) -> vertical en XY.
     // el quad se despega RL3D_WALL_EPS hacia el lado iluminado para ganar el
@@ -1751,6 +1759,7 @@ void RL3D_VertexLight(Mesh *mesh, Matrix transform)
 void RL3D_ApplyWalls(void)
 {
     if (nWalls == 0) return;
+    if (!IsWindowReady()) return; // headless (tests): la GPU no se toca
     float t = rl_now();
     budget_frame(); // mismo LOD que el suelo (tabla ya calculada este frame)
 

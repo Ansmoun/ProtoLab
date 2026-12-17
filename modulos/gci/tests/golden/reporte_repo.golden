@@ -1,0 +1,26 @@
+GCI VERIFY — ProtoLab (F0)
+modulo         test  asan
+gmotor         OK    -
+TOTAL          1/1 verdes
+gci            OK    -
+geditor        OK    -
+gloc           OK    -
+gmat           OK    -
+gnav           OK    -
+gnet           OK    -
+gphys          OK    -
+gsave          OK    -
+gscript        OK    -
+gsprite        OK    -
+gstream        OK    -
+gtiles         OK    -
+gui            OK    -
+gworld         OK    -
+ia             OK    -
+particles      OK    -
+postfx         OK    -
+procedural     OK    -
+representa3d   OK    -
+rlight         OK    -
+texturas       OK    -
+TOTAL          38/38 verdes

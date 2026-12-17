@@ -5,13 +5,19 @@
 
 RAYLIB_HOME ?= /workspace/raylib-src-6
 X11ROOT     ?= /workspace/x11root
+# libs X11/GL: fallback si X11ROOT no existe (-lGLdispatch solo alli)
+ifeq ($(wildcard $(X11ROOT)/usr/lib/x86_64-linux-gnu/libGLdispatch.so),)
+RL_X11      ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL
+else
+RL_X11      ?= -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp
+endif
 DISPLAY     ?= :0
 
 CC       ?= cc
 CFLAGS   ?= -O3 -std=c99 -Wall -Wextra
 INCLUDES  = -Isrc -I$(RAYLIB_HOME)/src -I$(X11ROOT)/usr/include
 LIBDIRS   = -L$(RAYLIB_HOME)/src -L$(X11ROOT)/usr/lib/x86_64-linux-gnu
-LDLIBS    = -lraylib -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp -lm
+LDLIBS    = -lraylib $(RL_X11) -lm
 
 BUILD = build
 CORE = $(BUILD)/rlight_core.o
@@ -52,7 +58,7 @@ $(BUILD)/golden_diff: tests/golden_diff.c
 
 test: $(BUILD)/test_core $(BUILD)/test3d
 	$(BUILD)/test_core
-	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu $(BUILD)/test3d
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" $(BUILD)/test3d
 
 # tests de oro con GPU (FASE 2): captura determinista + diff por pixel.
 # Puerta de toda fusion: si rompe, el cambio altero la salida visual.
