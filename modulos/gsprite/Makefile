@@ -5,9 +5,16 @@ CC      ?= cc
 CFLAGS  ?= -std=c99 -Wall -Wextra -O2
 
 RLDIR   ?= /workspace/raylib-src-6/src
-RAYLIB_LIBS ?= -L$(RLDIR) -L/workspace/x11root/usr/lib/x86_64-linux-gnu \
+X11ROOT ?= /workspace/x11root
+# libs X11/GL: fallback si X11ROOT no existe (-lGLdispatch solo alli)
+ifeq ($(wildcard $(X11ROOT)/usr/lib/x86_64-linux-gnu/libGLdispatch.so),)
+RAYLIB_LIBS ?= -L$(RLDIR) -lraylib -lX11 -lXrandr -lXi -lXcursor \
+  -lXinerama -lGL -lm -ldl -lpthread
+else
+RAYLIB_LIBS ?= -L$(RLDIR) -L$(X11ROOT)/usr/lib/x86_64-linux-gnu \
   -lraylib -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
   -lxcb -lXau -lXdmcp -lm -ldl -lpthread
+endif
 
 .PHONY: all test ghost asan demo r1 glshot clean
 
@@ -45,7 +52,7 @@ X11ROOT ?= /workspace/x11root
 DISPLAY ?= :99
 
 glshot: build/demo
-	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) \
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
 	  ./build/demo --shot demo/captura_final.png --frames 120
 	python3 tests/pixel_oracle.py demo/captura_final.png
 

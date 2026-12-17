@@ -40,3 +40,15 @@
   motor); verificado con el oráculo y con cmp ×2.
 
 **MADURO** según los 4 requisitos del registry.
+
+## Auditoría entre pares (BRAVO) — 2026-12-17
+
+Verificado en sandbox, TODA la evidencia REPRODUCE:
+- `make test`: 18234/18234 checks. `make asan`: 18234/18234 limpio.
+- Hallazgo y FIX de auditoría: `make glshot` no enlazaba sin X11ROOT
+  (`-lGLdispatch` incondicional). Corregido con el fallback de la casa
+  (wildcard libGLdispatch.so + xvfb-run + LIBGL_ALWAYS_SOFTWARE).
+- Post-fix: `make glshot` ×2 → PIXEL_ORACLE_OK (5000 sprites, 3
+  texturas, HUD de lotes) y capturas byte a byte idénticas a la
+  `demo/captura_final.png` commiteada (`cmp`).
+- Veredicto: MADURO se SOSTIENE (bloqueador solo de enlazado, corregido).
