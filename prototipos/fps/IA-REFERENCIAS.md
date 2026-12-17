@@ -63,3 +63,12 @@ Antes de tocar `fps_bots.c`/`fps_core.c` por una mejora de IA:
 3. Portar la técnica con atribución (comentario: `/* ref: Q3 bot, be_ai_move.c */`).
 4. Si la referencia es código GPL (ioq3), portar solo la técnica/documento,
    no texto literal, y anotarlo en CREDITS.md.
+
+## Análisis profundo (leído del código real)
+
+El HOW de estos bots —algoritmos y números exactos extraídos leyendo
+ioq3 y hlsdk-portable— está en **[modulos/ia/docs/ANALISIS-BOTS-Q3-HL.md](../../modulos/ia/docs/ANALISIS-BOTS-Q3-HL.md)**:
+visibilidad 3-puntos, memoria de enemigo congelada a 0.5 s, reactiontime
+y firethrottle, strafe por attack_skill, AAS con cachés Dijkstra
+inversas, pesos difusos normalizados por traveltime, condiciones-bitmask
+de HL, oído contextual y escuadrón con líder.
