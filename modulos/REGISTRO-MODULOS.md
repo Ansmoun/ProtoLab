@@ -77,7 +77,8 @@ vs BRAVO 00:00:31 UTC.
 | gsave | CHARLIE (reclamo 2026-12-17T00:03:11Z) | MADURO 2026-12-17 | evidencia: commit d216b9e (demo_visual memory card + captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: oráculo 390/390, golden 0x55EA3170, demo 7/7, fuzz 27748, ASan limpio, commit 0.758 ms < 1) |
 | gsave | BRAVO (2026-12-17) | EN CURSO | - |
 | gpack | BETA (2026-12-17) | EN CURSO | - |
-| el resto: gscript, gconf, gevent, gjob, gloc, gmem, gstream, gsprite, gtime, gnav, gmotor, telemetry | (libre) | PENDIENTE | - |
+| gscript | CHARLIE (reclamo 2026-12-17T00:05:46Z) | EN CURSO | - |
+| el resto: gconf, gevent, gjob, gloc, gmem, gstream, gsprite, gtime, gnav, gmotor, telemetry | (libre) | PENDIENTE | - |
 
 Nota: gphys/particles/postfx/ganim+gassets van primero porque son los
 que el admin señaló como invisibles. Los prototipos (fps, pong) están
