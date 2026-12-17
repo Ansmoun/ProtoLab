@@ -1,5 +1,32 @@
 # ESTADO — ProtoLab/gevent (módulo 10, Eventos)
 
+## v0.2.0 — F0: filtro por tag + tráfico del bus (2026-12-17)
+
+**Contrato aditivo sobre v0.1.1** (docs/DISENO-F0.md ANTES de código;
+referencias con fichas en docs/REFERENCIAS-F0.md):
+
+- `GEV_OnTag(evento, fn, ud, prioridad, tag, mask)`: suscripción con
+  filtro `(ev->tag & mask) == tag`; mask 0 = sin filtro (GEV_On/OnOnce
+  son casos particulares). El filtrado NO es skip (parte de la
+  suscripción, como el nombre del canal); la prioridad y el FIFO se
+  evalúan solo entre los que pasan.
+- `GEVTraffic` por evento (tabla fija de 16 nombres en orden de
+  primera aparición, resetea con Init): emitted/dispatched/skipped/
+  drops contados en el BUS (emit_common y el pase de despacho, misma
+  fuente de verdad que el global). Llena = deja de rastrear, el global
+  sigue contando.
+
+**Oráculo** `tests/test_gevent_f0.c` (gtest): **32/0** — filtro exacto
+pasa/bloquea, orden por prioridad solo entre los que pasan, desconexión
+segura de suscriptor filtrado, filtro≠skip, tráfico por evento con
+cooldown/drops, orden de primera aparición, Init resetea, tabla llena,
+globales coherentes; **fuzz GT_Fuzz 20k iters** con réplica del modelo
+(desq. esperados por filtro == observados) sobre 16 suscriptores con
+máscaras variadas; presupuesto `GT_Budget` Emit+Tick medio con 64 subs
+con filtro ≤ 0.05 ms (contrato de la casa de test_gevent.c). Suite
+previa INTACTA: 75/75 + fuzz 40977 + gestos 12/12; ASan/UBSan limpio;
+demo visual + pixel_oracle + glshot ×2 byte a byte re-verificados.
+
 ## v0.1.0 — primera unidad verde (2026-12-15)
 
 **Qué es**: bus de eventos con contrato de temporización — "ocurre" (Emit,

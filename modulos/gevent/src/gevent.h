@@ -14,8 +14,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define GEVENT_VERSION "gevent v0.1.1"
+#define GEVENT_VERSION "gevent v0.2.0"
 #define GEV_MAX_NAME 31 /* bytes, sin NUL */
+
+/* F0: tráfico por evento (tabla fija, orden de primera aparición) */
+#define GEV_TRAFFIC_MAX 16
 
 #ifdef __cplusplus
 extern "C" {
@@ -64,6 +67,11 @@ int GEV_On(const char* evento, GEVCallback fn, void* userData,
            int prioridad);
 int GEV_OnOnce(const char* evento, GEVCallback fn, void* userData,
                int prioridad);
+/* F0: suscripción con filtro por tag: SOLO recibe eventos con
+ * (ev->tag & mask) == tag. mask == 0 = sin filtro (como GEV_On).
+ * Un evento filtrado NO cuenta como skip (docs/DISENO-F0.md). */
+int GEV_OnTag(const char* evento, GEVCallback fn, void* userData,
+              int prioridad, uint32_t tag, uint32_t mask);
 GEVResult GEV_SetCooldown(int id, float ms);
 GEVResult GEV_Off(int id);
 int GEV_Find(const char* evento); /* primer suscriptor activo del evento */
@@ -96,6 +104,20 @@ uint32_t GEV_TriggerCount(void);
 void GEV_Tick(float deltaMs);
 
 const GEVStats* GEV_GetStats(void);
+
+/* F0: tráfico del bus POR EVENTO (tabla fija de GEV_TRAFFIC_MAX
+ * nombres en orden de primera aparición; llena = los nuevos no se
+ * rastrean, el global sigue contando todo). Resetea con Init. */
+typedef struct GEVTraffic {
+    char     nombre[GEV_MAX_NAME + 1];
+    uint32_t emitted;    /* emisiones vistas (cola + EmitNow) */
+    uint32_t dispatched; /* despachos a suscriptores */
+    uint32_t skipped;    /* saltos por cooldown */
+    uint32_t drops;      /* cola llena */
+} GEVTraffic;
+
+uint32_t GEV_TrafficCount(void);
+const GEVTraffic* GEV_TrafficAt(uint32_t indice); /* NULL fuera de rango */
 
 #ifdef __cplusplus
 }

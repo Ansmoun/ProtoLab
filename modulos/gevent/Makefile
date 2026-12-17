@@ -39,9 +39,17 @@ fuzz-asan:
 		tests/test_fuzz.c src/gevent_core.c -o $(BUILD)/test_fuzz_asan $(LDLIBS)
 	$(BUILD)/test_fuzz_asan
 
+# F0: filtro por tag + tráfico del bus — oráculo con gtest.
+GTI = -Isrc -I../gtest/src
+GTS = src/gevent_core.c ../gtest/src/gtest_core.c
+
+$(BUILD)/test_gevent_f0: tests/test_gevent_f0.c src/gevent.h ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) $(GTI) tests/test_gevent_f0.c $(GTS) -o $@
+
 # Oráculo: nada entra a main sin esta suite en verde.
-test: $(BUILD)/test_gevent
+test: $(BUILD)/test_gevent $(BUILD)/test_gevent_f0
 	$(BUILD)/test_gevent
+	$(BUILD)/test_gevent_f0
 
 gesto: $(BUILD)/test_gestos
 	$(BUILD)/test_gestos
@@ -59,6 +67,9 @@ asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gevent.c src/gevent_core.c -o $(BUILD)/test_gevent_asan
 	$(BUILD)/test_gevent_asan
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined $(GTI) \
+		tests/test_gevent_f0.c $(GTS) -o $(BUILD)/test_gevent_f0_asan
+	$(BUILD)/test_gevent_f0_asan
 
 # demo visual autonoma con oraculo de pixeles (protocolo de madurez)
 RAYLIB_HOME ?= /workspace/raylib-src-6

@@ -41,6 +41,32 @@ GEV_Tick(frameTime * 1000.0f);               // punto fijo del frame
 Referencia completa: [docs/API.md](docs/API.md). Diseño y fusión:
 [docs/MOTOR.md](docs/MOTOR.md).
 
+## F0: filtro por tag + tráfico del bus (v0.2.0)
+
+**Suscripción con filtro** — el suscriptor declara qué tags acepta
+(parte de la suscripción, no un if del callback):
+
+```c
+/* solo golpes del jugador: (tag & 0xF) == 1 */
+int id = GEV_OnTag("danio", fn, ud, prioridad, 1, 0xF);
+/* mask == 0 = sin filtro (GEV_On es exactamente esto) */
+```
+
+Un evento filtrado NO cuenta como skip; la prioridad se evalúa solo
+entre los que pasan. **Tráfico por evento** — tabla fija de 16 nombres
+en orden de primera aparición, contada en el bus (no en los clientes):
+
+```c
+for (uint32_t i = 0; i < GEV_TrafficCount(); i++) {
+    const GEVTraffic* tr = GEV_TrafficAt(i);
+    /* tr->nombre + emitted/dispatched/skipped/drops */
+}
+```
+
+`Init` resetea el tráfico; tabla llena = deja de rastrear (el global
+sigue contando todo). Diseño: `docs/DISENO-F0.md` + referencias en
+`docs/REFERENCIAS-F0.md`.
+
 ## Compilar y verificar
 
 ```sh

@@ -21,6 +21,8 @@ typedef struct {
     bool active;
     uint32_t generation;
     uint32_t lastMsg; /* marca: ya disparó en el mensaje actual */
+    uint32_t tagFilter; /* F0: solo pasa (tag & mask) == tagFilter */
+    uint32_t tagMask;   /* 0 = sin filtro (pasa todo) */
 } GevSub;
 
 typedef struct {
@@ -67,6 +69,21 @@ static uint32_t g_nowDepth;
 static uint32_t g_msgCounter; /* identificador del despacho en curso */
 static GEVStats g_stats;
 
+/* F0: tráfico por evento (tabla fija, primera aparición) */
+static GEVTraffic g_traffic[GEV_TRAFFIC_MAX];
+static uint32_t g_trafficCount;
+
+static GEVTraffic* traffic_slot(const char* evento) {
+    for (uint32_t i = 0; i < g_trafficCount; i++) {
+        if (strcmp(g_traffic[i].nombre, evento) == 0) return &g_traffic[i];
+    }
+    if (g_trafficCount >= GEV_TRAFFIC_MAX) return NULL; /* llena: no rastrea */
+    GEVTraffic* t = &g_traffic[g_trafficCount++];
+    memset(t, 0, sizeof *t);
+    strcpy(t->nombre, evento);
+    return t;
+}
+
 static bool name_valid(const char* n) {
     if (!n || n[0] == '\0') return false;
     return strlen(n) <= GEV_MAX_NAME;
@@ -103,6 +120,8 @@ GEVResult GEV_Init(const GEVConfig* cfg) {
     g_inited = true;
     g_nowDepth = 0;
     memset(&g_stats, 0, sizeof g_stats);
+    memset(g_traffic, 0, sizeof g_traffic);
+    g_trafficCount = 0;
     return GEV_OK;
 }
 
@@ -131,10 +150,21 @@ const GEVStats* GEV_GetStats(void) {
     return &g_stats;
 }
 
+/* ---------------- F0: tráfico por evento -------------------------------- */
+
+uint32_t GEV_TrafficCount(void) {
+    return g_trafficCount;
+}
+
+const GEVTraffic* GEV_TrafficAt(uint32_t indice) {
+    if (indice >= g_trafficCount) return NULL;
+    return &g_traffic[indice];
+}
+
 /* ---------------- suscripción ------------------------------------------ */
 
 static int sub_add(const char* evento, GEVCallback fn, void* userData,
-                   int prioridad, bool once) {
+                   int prioridad, bool once, uint32_t tag, uint32_t mask) {
     if (!g_inited) return -1;
     if (!name_valid(evento) || !fn) return -1;
     if (g_subCount >= g_subCap) return -1;
@@ -145,6 +175,8 @@ static int sub_add(const char* evento, GEVCallback fn, void* userData,
     s->userData = userData;
     s->prioridad = prioridad;
     s->once = once;
+    s->tagFilter = tag;
+    s->tagMask = mask;
     s->active = true;
     s->generation = 1;
     return (int)g_subCount++;
@@ -152,12 +184,17 @@ static int sub_add(const char* evento, GEVCallback fn, void* userData,
 
 int GEV_On(const char* evento, GEVCallback fn, void* userData,
            int prioridad) {
-    return sub_add(evento, fn, userData, prioridad, false);
+    return sub_add(evento, fn, userData, prioridad, false, 0, 0);
 }
 
 int GEV_OnOnce(const char* evento, GEVCallback fn, void* userData,
                int prioridad) {
-    return sub_add(evento, fn, userData, prioridad, true);
+    return sub_add(evento, fn, userData, prioridad, true, 0, 0);
+}
+
+int GEV_OnTag(const char* evento, GEVCallback fn, void* userData,
+              int prioridad, uint32_t tag, uint32_t mask) {
+    return sub_add(evento, fn, userData, prioridad, false, tag, mask);
 }
 
 GEVResult GEV_SetCooldown(int id, float ms) {
@@ -211,9 +248,12 @@ static void dispatch_to_subs(const char* evento, void* payload,
     ev.nombre = evento;
     ev.payload = payload;
     ev.tag = tag;
+    GEVTraffic* tr = traffic_slot(evento);
     /* pase por prioridad descendente; a igualdad, FIFO (índice de
      * suscripción). Selección por escaneo: O(subs) por evento, sin
-     * estructuras dinámicas — presupuesto de la era. */
+     * estructuras dinámicas — presupuesto de la era. El filtro por
+     * tag (F0) es parte de la suscripción: quien no pasa NO es un
+     * skip, simplemente no es candidato. */
     for (;;) {
         GevSub* best = NULL;
         for (uint32_t i = 0; i < g_subCount; i++) {
@@ -221,8 +261,10 @@ static void dispatch_to_subs(const char* evento, void* payload,
             if (!s->active) continue;
             if (s->lastMsg == msgId) continue; /* ya disparó en este mensaje */
             if (strcmp(s->evento, evento) != 0) continue;
+            if (s->tagMask && (tag & s->tagMask) != s->tagFilter) continue;
             if (s->restanteMs > 0.0f) { /* cooldown: salta sin consumir */
                 g_stats.skipped++;
+                if (tr) tr->skipped++;
                 continue;
             }
             if (!best) {
@@ -239,6 +281,7 @@ static void dispatch_to_subs(const char* evento, void* payload,
             g_stats.subscribers--;
         }
         g_stats.dispatched++;
+        if (tr) tr->dispatched++;
         best->fn(&ev, best->userData);
     }
 }
@@ -248,6 +291,8 @@ static GEVResult emit_common(const char* evento, void* payload, uint32_t tag,
     if (!g_inited) return GEV_ERR_STATE;
     if (!name_valid(evento)) return GEV_ERR_ARG;
     g_stats.emitted++;
+    GEVTraffic* tr = traffic_slot(evento);
+    if (tr) tr->emitted++;
     if (now && g_nowDepth < g_maxDepth) {
         g_nowDepth++;
         dispatch_to_subs(evento, payload, tag);
@@ -257,6 +302,7 @@ static GEVResult emit_common(const char* evento, void* payload, uint32_t tag,
     GevMsg* m = queue_push();
     if (!m) {
         g_stats.drops++;
+        if (tr) tr->drops++;
         return GEV_ERR_FULL;
     }
     strcpy(m->evento, evento);
