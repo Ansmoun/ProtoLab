@@ -105,7 +105,7 @@ static void explotar(FpsGranadas *gs, const FpsGranada *g,
         float cx = p->x, cy = p->y + p->height * 0.5f, cz = p->z;
         float d = sqrtf((g->x - cx) * (g->x - cx) + (g->y - cy) * (g->y - cy) +
                         (g->z - cz) * (g->z - cz));
-        if (d < FPS_GRANADA_RADIO) {
+        if (d < FPS_GRANADA_RADIO && st->invuln_t <= 0.0f) {
             float dano = FPS_GRANADA_DANO * (1.0f - d / FPS_GRANADA_RADIO);
             int absorbe = (int)(dano * 0.5f);
             if (absorbe > st->armadura) absorbe = st->armadura;

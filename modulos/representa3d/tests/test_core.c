@@ -424,6 +424,43 @@ int main(void) {
         RLR3_Shutdown();
     }
 
+    /* ---- heightmap procedural (ronda 3 admin: heightmaps maduros) ---- */
+    {
+        CHECK(RLR3_Init(77) == 0, "proc: init", "%s", "ok");
+        float hs[64 * 64];
+        int r = RLR3_HeightmapProcedural(hs, 64, 64, 10.0f, 8.0f, 6.0f, 4, 0, 42u);
+        CHECK(r == 0, "proc: genera 64x64 sin error", "r=%d", r);
+        float mn = 1e9f, mx = -1e9f;
+        for (int i = 0; i < 64 * 64; i++) {
+            if (hs[i] < mn) mn = hs[i];
+            if (hs[i] > mx) mx = hs[i];
+        }
+        CHECK(mn >= 2.0f && mx <= 18.0f, "proc: alturas dentro de base±amp",
+              "[%.2f, %.2f]", mn, mx);
+        CHECK(mx - mn > 1.0f, "proc: relieve no plano", "rango=%.2f", mx - mn);
+        float hs2[64 * 64];
+        RLR3_HeightmapProcedural(hs2, 64, 64, 10.0f, 8.0f, 6.0f, 4, 0, 42u);
+        CHECK(memcmp(hs, hs2, sizeof hs) == 0,
+              "proc: determinista bit a bit (misma semilla)", "%s", "ok");
+        RLR3_HeightmapProcedural(hs2, 64, 64, 10.0f, 8.0f, 6.0f, 4, 0, 43u);
+        CHECK(memcmp(hs, hs2, sizeof hs) != 0,
+              "proc: semilla distinta cambia el mapa", "%s", "ok");
+        CHECK(RLR3_HeightmapProcedural(0, 8, 8, 0, 1, 4, 2, 0, 1u) == -1,
+              "proc: puntero nulo rechazado", "%s", "ok");
+        CHECK(RLR3_HeightmapProcedural(hs, 8, 8, 0, 1, 0.5f, 2, 0, 1u) == -1,
+              "proc: frecuencia < 1 rechazada", "%s", "ok");
+        {
+            RLR3_TerrainCfg cfg = { 1.0f, 2.0f, 2, -63.0f, -63.0f };
+            int mid = RLR3_TerrainFromHeight(hs, 64, 64, &cfg);
+            CHECK(mid >= 0, "proc: terreno generado desde heightmap procedural",
+                  "meshId=%d", mid);
+            const uint32_t *idx = 0;
+            int ni = RLR3_MeshIndices(mid, &idx);
+            CHECK(ni > 0 && idx != 0, "proc: indices presentes", "ni=%d", ni);
+        }
+        RLR3_Shutdown();
+    }
+
     printf("\n== %d PASS / %d FAIL ==\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }
