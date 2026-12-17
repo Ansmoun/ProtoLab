@@ -542,7 +542,13 @@ static void ronda_reset(void) {
     g_j.player.yaw = 0.3217f; /* mirando a la galería de blancos (esquina) */
     memset(&g_j.input, 0, sizeof g_j.input);
     fps_weapons_init(&g_j.combat);
+    /* ronda 6 admin: fuera los 4 blancos-pilar de la galería (z=-20 y
+     * z=-35 quedaban DETRÁS del muro norte, fuera del mapa: no se movían,
+     * no atacaban, reaparecían cada 4 s y contaban como enemigos). El
+     * combate es solo contra bots. */
     fps_rango_init(&g_j.rango);
+    g_j.rango.count = 0;
+    g_j.rango.n_estaticos = 0;
     fps_stats_init(&g_j.stats);
     fps_bots_navegar(&g_j.map);   /* ronda 5: nav antes de spawn */
     fps_bots_reset();

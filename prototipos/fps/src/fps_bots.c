@@ -76,8 +76,10 @@ static bool g_nav_listo = false;
 static int  g_nav_fp_count = -1;
 static float g_nav_fp_a = 0.0f, g_nav_fp_b = 0.0f;
 
+/* ronda 6: esquinas DENTRO de la plaza plana (r<12); antes patrolaban
+ * la falda de las colinas y parecian estar fuera del mapa */
 static const float k_waypoints[4][2] = {
-    { -15.0f, -15.0f }, { 15.0f, -15.0f }, { 15.0f, 15.0f }, { -15.0f, 15.0f }
+    { -10.0f, -10.0f }, { 10.0f, -10.0f }, { 10.0f, 10.0f }, { -10.0f, 10.0f }
 };
 
 static uint32_t rng_next(uint32_t *s) {

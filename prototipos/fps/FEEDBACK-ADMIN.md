@@ -288,3 +288,21 @@ Verificación: `make evoluciona` determinista, `make test` VERDE,
 - `make test` VERDE (0 fallos), golden byte a byte intacto (491 B).
 - `make asan` VERDE.
 - `make evoluciona` determinista: fitness 294.0, genoma horneado sin cambios.
+
+## Ronda 6b — enemigos fantasma eliminados (2026-12-17)
+
+### Quejas atendidas
+1. **"Enemigos que se spawnean fuera del mapa"** — eran los 4 blancos de la
+   galería: 2 en z=-20 (encima del muro norte) y 1 en z=-35 (detrás del
+   muro, en el vacío). **Eliminados del combate**: el rango nace vacío y
+   solo contienen bots. El contador "ENEMIGOS" y la condición de ronda
+   ahora solo miran bots.
+2. **"Enemigo tipo pilar que respawnea y nunca se mueve ni ataca"** — el
+   mismo blanco de galería (bloque rojo estático que reaparecía cada 4 s).
+   Fuera. Además los waypoints de patrulla/spawn pasan de ±15 a ±10: los
+   bots ya no patrullan la falda de las colinas (parecía que estaban
+   fuera del mapa); se quedan en la plaza plana.
+
+### Verificación
+- `make test` y `make asan` VERDE, golden byte a byte intacto.
+- `make evoluciona` determinista (mismo genoma horneado).
