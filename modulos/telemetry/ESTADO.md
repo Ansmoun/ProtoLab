@@ -169,3 +169,21 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
   2 aristas, no 1).
   - ACUSE [R06] (ALFA) - 2026-12-16 ~05:15 UTC - capa de dibujo P-08 cerrada y validada contra stub
 - ACUSE [R11] (ALFA) - 2026-12-16 ~06:25 UTC - demo headless de rld CERRADA: 4 fases deterministas (escena/persistencia/presupuesto/resumen), golden tests/golden/rld_demo_v1.txt byte a byte, ASan/UBSan limpio, targets demo-rld y golden-rld. Fricción: 2 fallos míos de guion (índice de la línea roja 8 no 7; RLD_Count() reevaluado en la condición del bucle) — el nucleo no necesitó cambios.
+
+## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 UTC) — protocolo de madurez autónoma
+
+**Paquete de evidencia (commiteado con esta declaración):**
+- `demo/captura_final.png` — captura real (240 frames, raylib 6.0 +
+  Xvfb/llvmpipe, EXIT 0) con el overlay REAL encendido (escalón 2).
+  Comando exacto en README (target `make glshot`).
+- `tests/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; panel 1896 px,
+  barras 122 px, over rojo 283 px, cabecera 106 px, canales 134 px).
+- `tests/ultima_corrida.log` — corrida completa: test_core 35/35, golden
+  8/8 frames byte a byte, comparador 0 regresiones ×2, rld 1065/1065,
+  rld_layer 23/23, modo fantasma ok, demo visual EXIT 0.
+- Fixes cazados por el oráculo: (1) la demo apagaba el overlay en modo
+  --shot — la evidencia salía sin el producto visual; (2) TakeScreenshot
+  dentro del bucle (antes del swap) capturaba sin el frame pintado.
+  Ambos corregidos en demo/demo.c y verificados con el oráculo.
+
+**MADURO** según los 4 requisitos del registry.

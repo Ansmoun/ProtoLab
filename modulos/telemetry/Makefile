@@ -90,13 +90,19 @@ shot: $(BUILD)/demo
 	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) \
 		$(BUILD)/demo --shot /tmp/telemetry_demo.png --frames 240
 
+# captura commiteada + oráculo de píxeles (protocolo de madurez autónoma)
+glshot: $(BUILD)/demo
+	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=:99 \
+		$(BUILD)/demo --shot demo/captura_final.png --frames 240
+	python3 tests/pixel_oracle.py demo/captura_final.png
+
 golden-update: $(BUILD)/oracle
 	$(BUILD)/oracle tests/golden/captura_v1.txt
 
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: test demo-rld golden-rld demo shot golden-update clean
+.PHONY: test demo-rld golden-rld demo shot glshot golden-update clean
 
 # Demo headless de rld (sin raylib): make demo-rld; golden: make golden-rld
 $(BUILD)/demo_rld: demo/demo_rld.c $(BUILD)/rld_core.o

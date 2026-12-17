@@ -78,3 +78,36 @@ Fases hasta v1.0: [docs/ROADMAP.md](docs/ROADMAP.md)
 Dependencias: ninguna (núcleo C99 puro). Sin dependencias de otros módulos
 de ProtoLab; rlight ya usa un tablón propio (demo/telemetry.h) que este
 módulo sustituye cuando sus demos migren.
+
+## Demo visual (madurez autónoma)
+
+"La fábrica": escena falsa con subsistemas (input/ia/fisica/render) cuyo
+coste real pasa por scopes de telemetría, con el overlay REAL de
+`rlt_raylib.h` encendido (escalón 2): cabecera, línea de frame con
+presupuesto, canales ordenados por coste con barras y avisos de over en
+rojo, contadores y gauges.
+
+```sh
+make glshot   # 240 frames, deja demo/captura_final.png y pasa
+              # tests/pixel_oracle.py (oráculo de píxeles, stdlib)
+```
+
+El oráculo falla si hay pantalla negra, si falta la cinta de cajas o si el
+overlay no está (panel, barras, over en rojo). Fix de evidencia: la demo
+apagaba el overlay en modo `--shot` y tomaba la captura dentro del bucle
+(antes del swap): ambos corregidos.
+
+## Presupuesto de rendimiento
+
+Núcleo sin malloc, sin raylib, reloj INYECTABLE (el oráculo es
+determinista byte a byte contra `tests/golden/captura_v1.txt`). Modo
+fantasma `-DRLT_DISABLED`: 0 canales, 0 checksum, 0 coste (verificado).
+Bajo ASan/UBSan (-O1 instrumentado) los presupuestos se certifican a -O2
+nativo (precedente gconf/gphys).
+
+## Madurez autónoma
+
+Paquete de evidencia: `demo/captura_final.png` (corrida real raylib 6 con
+`make glshot`), `tests/pixel_oracle.py` (falla si pantalla negra o falta
+la fábrica / el overlay), `tests/ultima_corrida.log` (35/35 + golden 8/8 +
+comparador 0 regresiones + rld 1065/1065 + rld_layer 23/23, con fecha).

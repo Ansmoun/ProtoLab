@@ -64,7 +64,7 @@ int main(int argc, char **argv)
 
     InitWindow(1024, 600, "ProtoLab telemetry — " DEMO_VERSION " (la fabrica)");
     SetTargetFPS(60);
-    RLTO_SetQuality(shot ? 0 : 2);
+    RLTO_SetQuality(2); /* overlay SIEMPRE encendido: es la evidencia visual */
     RLTO_SetScale(8.0f);
 
     FILE *capFile = NULL;
@@ -119,9 +119,10 @@ int main(int argc, char **argv)
         RLT_Count("npcs", spike ? 24 : 9);
         RLT_Gauge("memoria_kb", 8192.0 + (frame % 60) * 4.0);
         RLT_FrameEnd();
-        if (shot && frame == frames - 1) TakeScreenshot(shotPath);
         frame++;
     }
+
+    if (shot) TakeScreenshot(shotPath); /* fuera del bucle: overlay ya pintado */
 
     if (capFile) { RLT_CaptureStop(); fclose(capFile); }
     RLT_Shutdown();

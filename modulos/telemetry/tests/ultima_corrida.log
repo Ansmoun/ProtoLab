@@ -1,0 +1,28 @@
+# ultima_corrida.log — telemetry (CHARLIE, 2026-12-17 UTC)
+
+## Oráculo headless (make test)
+modo fantasma: ok (0 canales, 0 checksum, 0 coste)
+test_core: 35/35 checks ok
+ORACULO: captura 8/8 frames = golden (byte a byte)
+COMPARADOR: dos corridas del oráculo, 0 regresiones (tol 0)
+COMPARADOR: golden vs corrida nueva, 0 regresiones (tol 0)
+ghost_rld: ok
+rld oracle: 1065 pass, 0 fail
+rld_layer: 23 pass, 0 fail
+
+## Demo headless rld (make demo-rld)
+checksum=32133 (golden del render diferido)
+
+## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
+captura: demo/captura_final.png
+PIXEL_ORACLE_OK: fábrica con overlay de telemetría visible
+(panel 1896 px, barras 122 px, over en rojo 283 px, cabecera 106 px,
+canales 134 px, cinta de cajas 2758 px)
+
+## Fix cazado por el oráculo
+1. demo.c apagaba el overlay en modo --shot (RLTO_SetQuality(shot ? 0 : 2)):
+   la evidencia salía SIN el overlay (el producto visual del módulo).
+   Ahora el overlay queda SIEMPRE encendido en la captura.
+2. TakeScreenshot estaba DENTRO del bucle (antes del swap): captura sin el
+   frame pintado en este raylib (RLSW/llvmpipe). Movido fuera del bucle
+   (patrón del motor).
