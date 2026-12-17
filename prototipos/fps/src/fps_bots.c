@@ -19,7 +19,12 @@
 #include <math.h>
 #include <string.h>
 
-#define FPS_BOT_VIEW_DIST   22.0f
+/* ref: Q3 ai_dmq3.c BotFindEnemy — radio de vista por alerta
+ * (900 + alertness*4000 unidades ≈ 27-148 m). Aqui: 30 m en calma y
+ * 80 m (todo el mapa) cuando esta alertado o el jugador esta en combate;
+ * el corte duro de 22 m hacia a los bots ciegos a media arena */
+#define FPS_BOT_VISTA_BASE  30.0f
+#define FPS_BOT_VISTA_ALTA  80.0f
 #define FPS_BOT_DANO        10.0f
 
 /* ---- genoma horneado (evoluciona_bots.c lo recalcula) ---------------- */
@@ -462,7 +467,10 @@ float fps_bots_update(FpsRango *r, const FpsMap *map, const FpsPlayer *p,
         float dx = p->x - t->x, dz = p->z - t->z;
         float dist = sqrtf(dx * dx + dz * dz);
         if (ai->alerta > 0.0f) ai->alerta -= dt;
-        bool los = dist < FPS_BOT_VIEW_DIST && linea_vista(map, ojo_b, ojo_j);
+        /* ref Q3: la vista se ABRE con la alerta (daño oido/disparos) */
+        float vista = (ai->alerta > 0.0f) ? FPS_BOT_VISTA_ALTA
+                                          : FPS_BOT_VISTA_BASE;
+        bool los = dist < vista && linea_vista(map, ojo_b, ojo_j);
         bool alertado = ai->alerta > 0.0f;
 
         /* reaccion humana al PRIMER avistamiento */

@@ -31,3 +31,29 @@ NORMAL si apunta bien; HARD (4.06 s) castiga el error.
 Cualquier cambio de dmg/cadencia/aimError/reactSec/hitProb se mide aquí
 antes de pushear: `make balance` debe seguir en verde y esta tabla se
 actualiza en el mismo commit.
+
+## Ronda 7 — alcance y vista (2026-12-17)
+
+Diagnóstico: el hitscan del jugador NUNCA estuvo corto (verificado con
+harness headless: pistola/rifle/LMG pegan a 95 m, sniper a 130, sobre un
+mapa de 40x40). Lo que se sentía como "alcance corto" era
+`FPS_BOT_VIEW_DIST = 22 m`: los bots quedaban ciegos a media arena (no
+ven, no cazan, no disparan más allá) — la mitad del mapa era zona muerta.
+
+Referencias (leídas del código, ver modulos/ia/docs/ANALISIS-BOTS-Q3-HL.md):
+- Quake 3 `BotFindEnemy`: radio de vista `900 + alertness*4000` unidades
+  (≈27-148 m) — la vista se ABRE cuando hay combate.
+- Quake 3 y AssaultCube NO usan corte duro de alcance de arma: el alcance
+  efectivo emerge del spread angular y del enganche visual de los bots.
+
+Cambios:
+- Vista de bots: 30 m en calma, 80 m (toda la arena) cuando está
+  alertado — porte del modelo Q3 de radio por alerta.
+- SMG 80→110 m, escopeta 30→45 m (sin corte duro perceptible; el spread
+  ya limita el alcance efectivo).
+- Test anti-wallhack rehecho con muro completo (la vista 80 m hacía
+  visible al jugador en el mapa abierto anterior).
+
+Verificación: `make test` y `make asan` VERDE, golden intacto,
+`evoluciona` determinista (genoma sin cambios). Harness: bot a 30 m con
+LOS ahora compromete (vida 100→45 en 6 s).

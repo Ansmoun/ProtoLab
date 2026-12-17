@@ -32,7 +32,7 @@ static const FpsWeaponDef k_defs[FPS_W_COUNT] = {
     },
     [FPS_W_SMG] = {
         "SMG", 26.0f, 12.5f, 0.010f, 0.040f, 0.070f, 2.6f, 30, 120,
-        80.0f, true, false, 60.0f, 0.7f, 9.0f,
+        110.0f, true, false, 60.0f, 0.7f, 9.0f,
         8, { { 0.006f, 0.000f }, { 0.007f, 0.004f }, { 0.008f, -0.004f },
              { 0.009f, 0.010f }, { 0.009f, -0.012f }, { 0.010f, 0.012f },
              { 0.010f, -0.012f }, { 0.011f, 0.010f } },
@@ -46,7 +46,7 @@ static const FpsWeaponDef k_defs[FPS_W_COUNT] = {
     },
     [FPS_W_ESCOPETA] = {
         "ESCOPETA", 12.0f, 1.1f, 0.045f, 0.020f, 0.040f, 3.5f, 8, 32,
-        30.0f, false, false, 70.0f, 0.85f, 6.0f,
+        45.0f, false, false, 70.0f, 0.85f, 6.0f,
         2, { { 0.045f, 0.004f }, { 0.050f, -0.006f } },
         0.8f,
         8 /* perdigones */

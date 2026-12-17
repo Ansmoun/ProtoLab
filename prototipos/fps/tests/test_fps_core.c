@@ -606,14 +606,16 @@ int main(int argc, char **argv) {
           "ronda 5: la patrulla CON linea de vista tambien combate "
           "(el bot ya no es ciego sin alerta)");
 
-    /* ronda 6 (feedback admin): SIN wallhack. Un ruido en (0,0) deja
-     * last-known: el bot corre ALLA aunque el jugador se teletransporte
-     * a (19,19) en el mismo instante. Si cazara la celda viva, iria a
-     * (19,19) y jamas se acercaria a (0,0). */
+    /* ronda 6 (feedback admin): SIN wallhack. Un ruido en (0,-5) deja
+     * last-known; el jugador se esconde DETRAS de un muro de lado a lado
+     * (z=0, en (0,19)). El bot con last-known corre recto al ruido y se
+     * detiene alli; un bot con wallhack iria a la celda viva (inalcanzable
+     * por nav) y jamas se acercaria. */
     {
         FpsMap mw;
         fps_map_clear(&mw);
         fps_map_add(&mw, 0, -0.5f, 0, 20, 0.5f, 20);    /* suelo */
+        fps_map_add(&mw, 0, 1.5f, 0, 20.5f, 1.5f, 0.5f); /* muro completo z=0 */
         FpsRango rw;
         FpsStats sw;
         FpsPlayer pw;
@@ -627,21 +629,22 @@ int main(int argc, char **argv) {
         fps_bots_spawn(&rw, 1);
         rw.targets[0].x = 0.0f;
         rw.targets[0].z = -25.0f;
-        fps_bots_ruido(&rw, 0.0f, 0.0f, 40.0f);   /* oye algo en (0,0) */
-        pw.x = 19.0f;                             /* el jugador huye ya */
-        pw.z = 19.0f;
+        fps_bots_ruido(&rw, 0.0f, -5.0f, 40.0f);  /* oye algo en (0,-5) */
+        pw.x = 0.0f;
+        pw.z = 19.0f;                              /* tras el muro, ya */
         float d2_min = 1e9f;
         for (int i = 0; i < 720; i++) {           /* 12 s */
             fps_bots_update(&rw, &mw, &pw, &sw, 1.0f / 60.0f);
-            float ddx = rw.targets[0].x, ddz = rw.targets[0].z;
-            float d2 = ddx * ddx + ddz * ddz;     /* dist del bot a (0,0) */
+            float ddx = rw.targets[0].x;
+            float ddz = rw.targets[0].z + 5.0f;   /* dist del bot a (0,-5) */
+            float d2 = ddx * ddx + ddz * ddz;
             if (d2 < d2_min) d2_min = d2;
-            pw.x = 19.0f;
-            pw.z = 19.0f;                          /* nunca deja de huir */
+            pw.x = 0.0f;
+            pw.z = 19.0f;
         }
         CHECK(d2_min < 9.0f,
               "ronda 6: el bot caza la ultima posicion conocida "
-              "(ruido en 0,0), no la celda viva del jugador");
+              "(ruido en 0,-5), no la celda viva del jugador");
     }
 
     /* ronda 6 (feedback admin): proteccion de spawn. Con invuln_t > 0
