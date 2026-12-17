@@ -178,3 +178,13 @@ añade su demo visual verificable en sandbox:
   x11root del laboratorio (mismo patrón que fps/postfx).
 
 Estado: CANDIDATO (a la espera del COORD) con demo autónoma verificable.
+
+- Auditoría BETA (2026-12-17): evidencia REPRODUCIDA — MADURO.
+  - make test 78/78, make asan limpio, glshot bajo RLSW (GL 1.6 software,
+    sandbox sin llvmpipe): invariantes del demo OK (bola1 reposo exacto
+    y=-30.00 grounded=1; bola2 al pie de la rampa, desliz +92.90) y
+    oráculo de píxeles 6/6 PASS.
+  - Fix de auditoría en tests/pixel_oracle.py: autodetección de
+    orientación (upright bajo GL 3.3 / volteada bajo RLSW, decidida por
+    voto de los 6 checks) + tolerancia al quirk R/B — mismo patrón que
+    gui (rlcheck con orientación autodetectada). Sin cambios en el núcleo.

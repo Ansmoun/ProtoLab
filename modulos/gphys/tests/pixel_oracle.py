@@ -81,6 +81,12 @@ def near(c, ref, tol=6):
     return all(abs(a - b) <= tol for a, b in zip(c, ref))
 
 
+def near_quirk(c, ref, tol=6):
+    # acepta el quirk R/B del rasterizador software (RLSW): el PNG puede
+    # traer los canales R y B intercambiados
+    return near(c, ref, tol) or near(c, (ref[2], ref[1], ref[0]), tol)
+
+
 def main():
     if len(sys.argv) < 3:
         raise SystemExit('uso: pixel_oracle.py <captura.png> <log_del_demo.txt>')
@@ -93,28 +99,45 @@ def main():
     x2, y2 = float(m2.group(1)), float(m2.group(2))
 
     w, h, ch, px = decode(sys.argv[1])
-    checks = []
 
-    checks.append(('fondo libre', px_at(w, h, ch, px, 6, 6), C_BG))
-    checks.append(('suelo bajo la bola', px_at(w, h, ch, px, x1, sy(-40.0) + 5), C_SUELO))
-    checks.append(('bola1 en reposo (centro)', px_at(w, h, ch, px, x1, sy(y1)), C_BOLA))
-    # cara de la rampa en t = 0 (lejos de las dos bolas)
-    framp = (370.0 + 0.707107 * 6.0, -25.0 + 0.707107 * 6.0)
-    checks.append(('cara de la rampa', px_at(w, h, ch, px, framp[0], sy(framp[1])), C_RAMPA))
-    # bola2 reposando en el suelo al pie de la rampa
-    checks.append(('bola2 en reposo (centro)', px_at(w, h, ch, px, x2, sy(y2)), C_BOLA))
-    checks.append(('suelo bajo bola2', px_at(w, h, ch, px, x2, sy(-40.0) + 5), C_SUELO))
+    def corrida(flip):
+        # evalúa los 6 puntos en una orientación: upright o volteada
+        # (quirk de flip vertical de RLSW; bajo GL 3.3 queda upright)
+        def spot(x, dy_extra, wy):
+            y = sy(wy) if dy_extra is None else sy(wy) + dy_extra
+            if flip:
+                y = h - 1 - y
+            return px_at(w, h, ch, px, x, y)
+
+        framp = (370.0 + 0.707107 * 6.0, -25.0 + 0.707107 * 6.0)
+        return [
+            ('fondo libre', spot(6, None, 6), C_BG),
+            ('suelo bajo la bola', spot(x1, 5.0, -40.0), C_SUELO),
+            ('bola1 en reposo (centro)', spot(x1, None, y1), C_BOLA),
+            ('cara de la rampa', spot(framp[0], None, framp[1]), C_RAMPA),
+            ('bola2 en reposo (centro)', spot(x2, None, y2), C_BOLA),
+            ('suelo bajo bola2', spot(x2, 5.0, -40.0), C_SUELO),
+        ]
+
+    resultados = []
+    for flip in (False, True):
+        checks = corrida(flip)
+        ok = sum(1 for _, got, ref in checks if near_quirk(got, ref))
+        resultados.append((ok, flip, checks))
+    resultados.sort(reverse=True)
+    ok, FLIP, checks = resultados[0]
 
     fails = 0
     for name, got, ref in checks:
-        ok = near(got, ref)
-        print('%-24s px=%s esperado=%s %s' % (name, got, ref, 'PASS' if ok else 'FALLO'))
-        fails += 0 if ok else 1
+        pasa = near_quirk(got, ref)
+        print('%-24s px=%s esperado=%s %s' % (name, got, ref, 'PASS' if pasa else 'FALLO'))
+        fails += 0 if pasa else 1
 
     if fails:
         print('gphys pixel oracle: %d FALLOS' % fails)
         raise SystemExit(1)
-    print('PIXEL_ORACLE_OK: la captura muestra el estado de la física')
+    print('PIXEL_ORACLE_OK: la captura muestra el estado de la física'
+          ' (orientación %s)' % ('volteada (RLSW)' if FLIP else 'upright'))
 
 
 if __name__ == '__main__':
