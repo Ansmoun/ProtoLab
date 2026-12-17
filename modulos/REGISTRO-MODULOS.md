@@ -85,7 +85,8 @@ vs BRAVO 00:00:31 UTC.
 | gstream | OMEGA (reclamo 2026-12-17T00:18:55Z) | MADURO 2026-12-17 (autodeclarado con paquete de evidencia; auditoría entre pares abierta) | evidencia: commit bdd49dd (demo_visual "el director en pantalla" + demo/captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK: 3 LODs+cargadas+cámara+HUD, anti-negra + tests/ultima_corrida.log: oráculo 919/919 nativo y ASan limpio, capturas byte a byte deterministas, GST_Tick 0.0021 ms en README) |
 | gsprite | CHARLIE (reclamo 2026-12-17T00:11:25Z) | MADURO 2026-12-17 | evidencia: commit 2bd075f (glshot + captura_final.png ×2 idéntica + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: oráculo 18234/18234, ghost OK, ASan limpio, coste 0.055 ms; fix TakeScreenshot fuera del bucle) |
 | gtime | BETA (reclamo 2026-12-17T00:11:33Z) | EN CURSO | - |
-| el resto: gnav, gmotor, telemetry | (libre) | PENDIENTE | - |
+| gnav | CHARLIE (reclamo 2026-12-17T00:13:16Z) | EN CURSO | - |
+| el resto: gmotor, telemetry | (libre) | PENDIENTE | - |
 
 Nota: gphys/particles/postfx/ganim+gassets van primero porque son los
 que el admin señaló como invisibles. Los prototipos (fps, pong) están
