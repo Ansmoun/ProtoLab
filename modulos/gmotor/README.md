@@ -49,3 +49,33 @@ GM_Run(&m, mi_reloj, NULL, mi_sleep, NULL, 1.0);
 - Pendiente v0.2: integrar el pump de eventos del host como callback
   (`pump`) entre dt y update; presupuesto de memoria de frame (T7)
   cuando exista gmem (P-18).
+
+## Demo visual + glshot (madurez BRAVO)
+
+`make glshot` — corre la demo visual bajo xvfb+llvmpipe (raylib 6 real,
+GL 3.3 software) y valida la captura con `tests/pixel_oracle.py`
+(stdlib pura). La demo (`demo/demo_gmotor_visual.c`) usa SOLO la API
+pública del motor real:
+
+- `GM_Tick` con dt del host guionizado (loop por defecto REEMPLAZADO a
+  mano) y `GM_Draw` con alpha; el frame se compone con el plan
+  declarativo `GMF_Run` (capas juego/hud/log en orden de declaración,
+  `GMF_OrdenFiel` en verde).
+- Tira de los 240 frames: altura = updates con paso fijo; multi-update
+  (dt=4.5 pasos, f40-42) en columnas altas; espiral cortada en el
+  techo 5 con deuda descartada (f80) en rojo.
+- Bola rebotando interpolada por alpha + marcador amarillo del
+  acumulador.
+- `GM_Quit` VETADO dos veces (f150, f180) — contado, el motor sigue.
+- Registro de eventos permanente: todo el guion queda en la captura.
+
+Determinista: paso fijo 60 Hz, dt guionizado, capturas idénticas byte
+a byte en corridas repetidas (verificado con `cmp`).
+
+## Presupuesto de rendimiento
+
+- dt_max observado = 1/60 exacto (0.016667 s): el acumulador nunca
+  hereda deuda salvo corte de espiral explícito y visible.
+- Headless 120 frames: updates=118 (primer dt anulado), draws=120.
+- 240 frames visuales: 253 updates, 240 draws, 2 vetos de quit —
+  coste por frame acotado por el techo anti-espiral (5 updates max).

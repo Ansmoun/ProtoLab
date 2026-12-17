@@ -74,3 +74,25 @@ muestra loop manual y contadores. Sin raylib (el núcleo no lo pide).
   abra la composición de la fachada (P-17 spec completa).
 - Presupuesto de memoria de frame (T7) cuando exista gmem (P-18).
 - 04:10 gm-time v0.1.0: capa fina gmotor_time.h (P17×P19), oráculo test_gmotor_time.c 100%, ASan/UBSan limpio, sección en docs/MOTOR.md. Núcleo intacto (sin dependencias).
+
+---
+
+## Actualización madurez (BRAVO) — CANDIDATO
+
+- **Demo visual** `demo/demo_gmotor_visual.c` (raylib 6, xvfb+llvmpipe):
+  el motor REAL por API pública — GM_Tick con dt guionizado, GM_Draw
+  con alpha, frame compuesto por plan GMF, tira de 240 frames con
+  multi-update, espiral cortada (rojo) y quit vetado ×2, registro de
+  eventos permanente. Captura final: `demo/captura_final.png`.
+- **Oráculo de píxeles** `tests/pixel_oracle.py` (stdlib pura): exige
+  0% negro + fondo + tira + columnas de updates + espiral + bola +
+  marcador de alpha + overlay. Verde en todas las corridas.
+- **`make glshot` ×2**: capturas idénticas byte a byte (determinismo
+  verificado con `cmp`); updates 253 / draws 240 / vetos 2, estables.
+- **`make test`**: gmotor 13/0 + gm-time 100% + gm-frame 18/0 + nogame
+  golden. **`make asan`**: limpio (address+undefined).
+- **Presupuesto de rendimiento** en README: dt_max = 1/60 exacto,
+  coste por frame acotado por el techo anti-espiral.
+- Evidencia: `tests/ultima_corrida.log`.
+
+Estado: CANDIDATO a MADURO (pendiente de validación del COORD).

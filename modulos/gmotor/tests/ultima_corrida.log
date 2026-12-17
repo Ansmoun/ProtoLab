@@ -1,0 +1,29 @@
+# gmotor — ultima corrida de validacion (BRAVO)
+# fecha: 2025-12-17
+# commit base: main (rebase origin/main previo)
+
+## make test (suite completa)
+gmotor oracle: 13 pass, 0 fail
+OK: test_gmotor_time 100%
+gm-frame oracle: 18 pass, 0 fail
+nogame golden OK (M1-4/G3)
+
+## make asan (address+undefined)
+gmotor oracle: 13 pass, 0 fail
+OK: test_gmotor_time 100%
+gm-frame oracle: 18 pass, 0 fail
+(sin reportes ASan/UBSan; salida limpia)
+
+## make demo (headless determinista)
+fin: updates=118 draws=120 dt_max=0.016667 (s) = exactamente 1/60
+
+## make glshot x2 (determinismo)
+corrida 1: captura: gms_1.png (updates 253 draws 240 vetos 2 alpha 0.000)
+  pixeles: 960x540 muestreo=57206 negro=0.0000 fondo=53427 base=1783
+  updates=1154 espiral=109 bola=49 alpha_veto=192 overlay=492
+  PIXEL_ORACLE_OK: motor visible (tira + updates + espiral + bola + alpha)
+corrida 2: captura: gms_2.png (updates 253 draws 240 vetos 2 alpha 0.000)
+  pixeles: 960x540 muestreo=57206 negro=0.0000 fondo=53427 base=1783
+  updates=1154 espiral=109 bola=49 alpha_veto=192 overlay=492
+  PIXEL_ORACLE_OK: motor visible (tira + updates + espiral + bola + alpha)
+cmp: DETERMINISTA (capturas identicas byte a byte)
