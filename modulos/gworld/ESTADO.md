@@ -68,3 +68,24 @@ fuera de rango con cualquier tipo de `maxSlots < maxEntities`. Fix: techo
 por tipo (`ty_lim = min(maxSlots, nextFree)`) en las 4 queries y guarda en
 Destroy. Regresión nueva en el oráculo (bloque 13): 193/193 + puente 169/0
 + golden byte a byte INTACTOS. Save/Load ya acotaban por maxSlots.
+
+## 2026-12-17 — Demo visual autónoma + paquete de evidencia (BRAVO)
+
+- Protocolo de madurez (commit 410eb70): demo visual que corre sola +
+  captura verificada por oráculo de píxeles + presupuesto en README +
+  oráculo/ASan verdes + log de corrida. Hecho para gworld.
+- `demo/demo_gworld_visual.c` (nueva) + `make glshot`: la colonia de la
+  demo headless jugada en VIVO — 48 entidades con wander 3-senos
+  determinista, plagas cada 45 frames (GW_Destroy = lápida, GW_Spawn =
+  reuso LIFO de ranura con gen+1); veteranos pintados en azul, los
+  nacidos de ranura reusada en DORADO (la generación se VE). Overlay
+  con stats del mundo (vivos / nacidos / lápidas / genMax). Paso fijo
+  60 Hz; --shot tras EndDrawing. Makefile con fallback de libs X11/GL.
+- `tests/pixel_oracle.py` (stdlib pura): 960x540, negro 0.0000, fondo
+  56511 px, veteranos 551 px, recién nacidos 68 px, overlay 207 px.
+  Dos corridas glshot: conteos idénticos (determinista). Al capturar,
+  genMax=11: la lápida generacional quedó demostrada EN IMAGEN.
+- Suite intacta: oráculo 193/193, puente BRAVO 169 checks fail=0,
+  golden byte a byte, demo headless DEMO_OK, ASan+UBSan limpio
+  (oráculo + puente). Presupuesto: 0.0174 ms/tick 4096 entidades.
+- Estado: **CANDIDATO a MADURO** (a la espera de validación del COORD).

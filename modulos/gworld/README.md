@@ -55,6 +55,12 @@ GW_Query2First(tPos, tIA);                     /* intersección de dos tipos */
   preservada).
 - Coste medido: tick completo (query+get+mutar 4096 entidades) =
   0.0174 ms (contrato ≤ 0.05 ms).
+- Demo visual autónoma: `make glshot` — la colonia RENDERIZADA (48
+  entidades con plagas periódicas: lápida + reuso de ranura; veteranos
+  azules, recién nacidos dorados), 240 frames headless (xvfb+llvmpipe),
+  verificada por `tests/pixel_oracle.py` (stdlib pura: 0% negro). La
+  captura de evidencia es `demo/captura_final.png`; resumen en
+  `tests/ultima_corrida.log`.
 
 ## Dependencias
 

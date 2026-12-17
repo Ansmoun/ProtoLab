@@ -1,0 +1,17 @@
+# gworld — última corrida de evidencia (BRAVO, 2026-12-17)
+
+- make test: oráculo 193/193 checks ok · puente BRAVO (gtime+gloc+gtiles+
+  gpack+gjob+gworld+gassets) checks=169 fail=0 — TODO VERDE
+- make golden: captura = captura_v1 (byte a byte) · make demo: DEMO_OK
+- make asan + asan_bridge: ASan+UBSan, 0 errores, EXIT 0
+- Coste (de ESTADO/README): tick completo query+get+mutar 4096 entidades
+  = 0.0174 ms (contrato <= 0.05 ms)
+- make glshot (nuevo): demo visual autónoma demo_gworld_visual.c —
+  colonia de 48 entidades con wander 3-senos y plagas cada 45 frames
+  (GW_Destroy lápida + GW_Spawn reuso de ranura, gen+1); veteranos en
+  azul, recién nacidos en dorado; 240 frames headless (xvfb + llvmpipe,
+  GL 3.3 software), EXIT 0 (genMax 11 al capturar); captura
+  demo/captura_final.png (960x540)
+- tests/pixel_oracle.py demo/captura_final.png: PIXEL_ORACLE_OK —
+  negro 0.0000 · fondo 56511 px · veteranos 551 px · recién nacidos
+  68 px · overlay 207 px. Dos corridas: conteos idénticos (determinista).
