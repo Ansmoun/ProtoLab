@@ -78,7 +78,7 @@ vs BRAVO 00:00:31 UTC.
 | gpack | BETA (2026-12-17) | MADURO 2026-12-17 | evidencia: commit 609863f (demo_visual .gpk GPK2 en memoria + galería por id GPK_Find+GPK_Data + demo/captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK anti-negra validada + tests/ultima_corrida.log: oráculo 83/83 + test_export 62/62, sonda S1 OK, ASan limpio, glshot 240 frames EXIT 0) |
 | gscript | CHARLIE (reclamo 2026-12-17T00:05:46Z) | MADURO 2026-12-17 | evidencia: commit e4109bd (demo_visual script-Lua + captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK + tests/ultima_corrida.log: oráculo 36/36, hotfix 15/15, ×gworld 11/11, demo LuaJIT 7/7, ASan limpio) |
 | gconf | BRAVO (2026-12-17) | CANDIDATO 2026-12-17 | demo visual autónoma NUEVA (menú de ajustes en vivo: clamp rojo + hot-reload contado + overrides persistidos) + paquete commiteado (demo/captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK 0% negro + tests/ultima_corrida.log: oráculo 118/118, demo 7/7, ASAN limpio, INI 0.010-0.028 ms) |
-| gevent | BRAVO (2026-12-17) | EN CURSO | - |
+| gevent | BRAVO (2026-12-17) | CANDIDATO 2026-12-17 | demo visual autónoma NUEVA (el bus renderizado: cola visible, cooldown rojo, once cian) + paquete commiteado (demo/captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK 0% negro + tests/ultima_corrida.log: oráculo 75/75, demo 8/8, ASAN limpio, Emit+Tick 0.0015 ms) |
 | gjob | CHARLIE (reclamo 2026-12-17T00:08:17Z) | EN CURSO | - |
 | el resto: gloc, gmem, gstream, gsprite, gtime, gnav, gmotor, telemetry | (libre) | PENDIENTE | - |
 
