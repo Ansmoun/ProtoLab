@@ -150,6 +150,8 @@ static void banner(const char* texto, float seg)
     P.bannerT = seg;
 }
 
+static void estadio_construir(void);
+
 static void en_punto(const GEVEvent* ev, void* ud)
 {
     const PongFx* f = (const PongFx*)ev->payload;
@@ -167,6 +169,11 @@ static void en_punto(const GEVEvent* ev, void* ud)
     P.rally = 0;
     if (P.puntosI >= PUNTOS_GANAR || P.puntosD >= PUNTOS_GANAR) {
         GEV_Emit("partida.fin", fx_reservar(f->x, f->y, f->lado, 0), 0);
+    } else {
+        /* feedback admin r3: el estadio cambia en cada PUNTO anotado,
+         * no en cada partida */
+        P.setIdx = P.puntosI + P.puntosD;
+        estadio_construir();
     }
 }
 
@@ -522,7 +529,12 @@ static void obstaculo_tick(float dt)
         }
         o->t -= dt;
         o->fase += dt * 3.0f;
-        if (o->estado == PONG_OBS_VIVA && o->t <= 1.0f) o->estado = PONG_OBS_MURIENDO;
+        if (o->estado == PONG_OBS_VIVA && o->t <= 1.0f) {
+            o->estado = PONG_OBS_MURIENDO;
+            /* feedback admin r3: el parpadeo final NO colisiona; antes el
+             * cuerpo seguia vivo y era una pared invisible */
+            if (o->body) { GP_RemoveBody(fisica, o->body); o->body = NULL; }
+        }
         if (o->t <= 0.0f) {
             if (o->body) { GP_RemoveBody(fisica, o->body); o->body = NULL; }
             o->estado = PONG_OBS_NADA;
@@ -645,7 +657,16 @@ static void muros_tick(void)
     for (int i = 0; i < murosN; i++) {
         PongMuroI* m = &muros[i];
         if (m->oscAmp <= 0.0f) continue;
-        m->y = m->baseY + sinf(P.reloj * m->oscFreq * 6.2831f) * m->oscAmp;
+        float ny = m->baseY + sinf(P.reloj * m->oscFreq * 6.2831f) * m->oscAmp;
+        /* feedback admin r3: el pilar oscilante no avanza SOBRE la bola
+         * (una estatica que empuja expulsa la bola de golpe = rebote
+         * fantasma). Espera a que la bola salga de su barrido. */
+        if (bolaBody) {
+            float dx = fabsf(bolaBody->x - m->x) - (m->w * 0.5f + P.bola.r);
+            float dy = fabsf(bolaBody->y - ny) - (m->h * 0.5f + P.bola.r);
+            if (dx < 0.0f && dy < 0.0f) continue;
+        }
+        m->y = ny;
         if (muroBody[i]) muroBody[i]->y = m->y;
     }
 }
@@ -730,6 +751,15 @@ void PONG_TestSet(int setIdx)
     P.victoriasI = 0;
     P.victoriasD = setIdx;
 }
+
+void PONG_TestObstaculoMuriendo(void)
+{
+    /* oraculo r3: obstaculo que nace y entra directo a MURIENDO */
+    obstaculo_nacer();
+    for (int i = 0; i < PONG_MAX_OBS; i++)
+        if (obs[i].estado == PONG_OBS_AVISO) { obs[i].aviso = 0.0f; obs[i].t = 0.5f; }
+}
+
 int PONG_Ancla(const char* nombre) { return GA_Id(nombre); }
 void PONG_SetFx(bool on) { GC_SetBool(confFxOn, on); }
 

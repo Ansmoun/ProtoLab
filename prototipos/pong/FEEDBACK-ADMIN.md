@@ -166,3 +166,24 @@ Rama `vibe/pong-pulido-145b7d`, commits posteriores al pulido:
    - Si aun así hay caídas: `F` apaga postfx al vuelo (se persiste).
 
 Oráculo: VERDE 9/9 (T1-T9), ASan+UBSan limpio.
+
+## Ronda 3 (feedback admin tras probar ronda 2)
+
+1. **Paredes invisibles (sospecha: el cubo)** — DOS causas, ambas fijadas:
+   - El obstáculo en `MURIENDO` (último segundo, parpadeo) mantenía su
+     cuerpo físico VIVO hasta desaparecer: la bola rebotaba contra una
+     caja que a veces ni se veía. Fix: el cuerpo se remueve al ENTRAR en
+     MURIENDO; el parpadeo es solo despedida visual, ya no colisiona.
+     Oráculo T10 (la bola atraviesa el obstáculo moribundo).
+   - El pilar central oscilante (set de pilares) es un estático que se
+     MUEVE: si su barrido alcanzaba a la bola, el solver la expulsaba de
+     golpe (rebote fantasma). Fix: el pilar no avanza sobre la bola;
+     espera a que salga de su barrido.
+2. **El estadio cambia por PUNTO, no por partida** — al anotar (evento
+   `punto`, sin victoria) se recalcula `setIdx = puntosI + puntosD` y se
+   reconstruye el estadio: rectángulo -> Z -> pilares -> muescas, ciclo
+   continuo dentro de la misma partida. El `setIdx` por victorias se
+   conserva como semilla al iniciar cada partida. Oráculo T11.
+   Verificado que ningún muro nace sobre la bola de saque (W/2±180).
+
+Oráculo: VERDE 11/11 (T1-T11), ASan+UBSan limpio.

@@ -289,6 +289,56 @@ static void t9_pala_sin_teleport(void)
     PONG_Shutdown();
 }
 
+/* T10 (feedback admin r3): el obstaculo en MURIENDO ya NO colisiona:
+ * la bola lo atraviesa mientras parpadea (antes el cuerpo seguia vivo
+ * y era una pared invisible). */
+static void t10_obstaculo_muriendo_sin_cuerpo(void)
+{
+    printf("T10 obstaculo MURIENDO sin cuerpo\n");
+    PONG_Init(4711, "/tmp/pong_oraculo.save", false);
+    PONG_SetModo(PONG_MODO_CAOS);
+    PONG_NuevaPartida();
+    P.estado = PONG_JUGANDO;
+    PONG_TestObstaculoMuriendo();
+    paso(2);   /* aviso -> nace -> entra en MURIENDO */
+    int idx = -1;
+    for (int i = 0; i < PONG_ObstaculosN(); i++)
+        if (PONG_ObstaculoEstado(i) == PONG_OBS_MURIENDO) { idx = i; break; }
+    CHECK(idx >= 0, "hay un obstaculo en MURIENDO");
+    if (idx < 0) { PONG_Shutdown(); return; }
+    float ox, oy, ow, oh, of;
+    PONG_ObstaculoN(idx, &ox, &oy, &ow, &oh, &of);
+    PONG_TestInyectarBola(ox - ow * 0.5f - 12.0f, oy, 300.0f, 0.0f);
+    paso(24);
+    CHECK(P.bola.vx > 0.0f, "sin rebote contra pared invisible");
+    CHECK(P.bola.x > ox, "la bola atraviesa el obstaculo moribundo");
+    PONG_Shutdown();
+}
+
+/* T11 (feedback admin r3): el estadio cambia en cada PUNTO anotado, no
+ * en cada partida: 0->rectangulo, 1->Z, 2->pilares. */
+static void t11_estadio_por_punto(void)
+{
+    printf("T11 estadio cambia por punto\n");
+    PONG_Init(5150, "/tmp/pong_oraculo.save", false);
+    PONG_SetModo(PONG_MODO_CAOS);
+    PONG_TestSet(0);
+    PONG_NuevaPartida();
+    CHECK(PONG_MurosN() == 0, "set 0: rectangulo sin muros interiores");
+    P.estado = PONG_JUGANDO;
+    PONG_TestInyectarBola(40.0f, PONG_CAMPO_H * 0.5f, -300.0f, 0.0f);
+    paso(30);   /* gol -> punto 1 -> estadio Z */
+    CHECK(PONG_MurosN() == 4, "tras el punto 1 hay estadio Z (4 muros)");
+    CHECK(P.estado == PONG_SACANDO, "tras el gol toca sacar");
+    P.estado = PONG_JUGANDO;
+    PONG_TestInyectarBola(40.0f, PONG_CAMPO_H * 0.5f, -300.0f, 0.0f);
+    paso(30);   /* gol -> punto 2 -> pilares */
+    CHECK(PONG_MurosN() == 3, "tras el punto 2 hay estadio de pilares (3 muros)");
+    CHECK(P.bola.x > 300.0f && P.bola.x < PONG_CAMPO_W - 300.0f,
+          "la bola de saque no nace dentro de un muro");
+    PONG_Shutdown();
+}
+
 int main(void)
 {
     printf("== oraculo pong (headless, núcleo C99 sin raylib) ==\n");
@@ -301,6 +351,8 @@ int main(void)
     t7_portal_antiloop();
     t8_cine_congela();
     t9_pala_sin_teleport();
+    t10_obstaculo_muriendo_sin_cuerpo();
+    t11_estadio_por_punto();
     printf("\n== %s: %d fallo(s) ==\n", fallos == 0 ? "VERDE" : "ROJO", fallos);
     return fallos == 0 ? 0 : 1;
 }

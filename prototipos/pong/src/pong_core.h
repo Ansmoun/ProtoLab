@@ -125,6 +125,7 @@ void PONG_TestSacar(int lado);                       /* estado SACANDO, saca `la
 void PONG_TestInyectarBola(float x, float y, float vx, float vy);
 void PONG_TestForzarPowerup(int tipo);               /* PONG_PW_* para ultimoGolpe */
 void PONG_TestSet(int setIdx);                       /* fuerza el estadio del set */
+void PONG_TestObstaculoMuriendo(void);               /* obstaculo directo a MURIENDO */
 
 /* --- genoma IA (evolucion headless, tools/evoluciona_ia.c) -------------- */
 /* 6 genes x 3 niveles: [0]=maxSpeed [1]=turnRate [2]=error [3]=reacc
