@@ -709,6 +709,11 @@ void PONG_NuevaPartida(void)
     P.izq.w = PALA_W; P.der.w = PALA_W;
     P.bola.r = BOLA_R;
     P.izq.y = P.der.y = CAMPO_H * 0.5f;
+    if (agenteIA >= 0) {
+        const float p0[3] = { P.der.x, P.der.y, 0.0f };
+        RLIA_SetPos(agenteIA, p0);   /* sin esto la IA conserva la velocidad
+                                      * vieja y la pala salta tras el reset */
+    }
     P.curvaT = P.rapidaT = 0.0f;
     P.power.viva = false;
     obstaculo_quitar_todos();

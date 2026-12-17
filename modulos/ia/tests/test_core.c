@@ -591,6 +591,64 @@ int main(void) {
         RLIA_Shutdown();
     }
 
+    /* ---------- 14. v0.5: IDLE frena + RLIA_SetPos ------------------- */
+    {
+        /* IDLE: sin wander ni seek, el agente NO conserva velocidad */
+        RLIA_Init(7);
+        RLIA_AgentCfg cfg = {0};
+        float threat[3] = {0, 0, 0};
+        cfg.maxSpeed = 300.0f; cfg.turnRate = 5.0f;
+        cfg.panicRange = 50.0f; cfg.fleeEnabled = true;
+        int id = RLIA_AddAgent(&cfg);
+        RLIA_SetThreat(id, threat);
+        RLIA_SetThreatActive(id, true);
+        for (int i = 0; i < 5; i++) RLIA_Tick(1.0f/60.0f);
+        const float *v = RLIA_GetVel(id);
+        float v0 = sqrtf(v[0]*v[0] + v[1]*v[1]);
+        CHECK(RLIA_GetState(id) == RLIA_FLEE && v0 > 100.0f,
+              "v0.5: agente en FLEE se mueve de verdad",
+              "estado=%s vel=%.1f", RLIA_StateName(id), v0);
+        RLIA_SetThreatActive(id, false);
+        for (int i = 0; i < 90; i++) RLIA_Tick(1.0f/60.0f);
+        CHECK(RLIA_GetState(id) == RLIA_IDLE,
+              "v0.5: sin amenaza ni wander cae en IDLE",
+              "estado=%s", RLIA_StateName(id));
+        v = RLIA_GetVel(id);
+        float v1 = sqrtf(v[0]*v[0] + v[1]*v[1]);
+        CHECK(v1 < 1.0f, "v0.5: IDLE frena (vel ~ 0 en 1.5 s)",
+              "vel=%.4f < 1.0", v1);
+        RLIA_Shutdown();
+    }
+    {
+        /* SetPos: teleport + velocidad a cero + honestidad */
+        RLIA_Init(7);
+        RLIA_AgentCfg cfg = {0};
+        float tgt[3] = {500, 300, 0};
+        cfg.maxSpeed = 200.0f; cfg.turnRate = 8.0f;
+        cfg.seeRange = 5000.0f; cfg.seeFovDeg = 180.0f;
+        cfg.seekEnabled = true;
+        int id = RLIA_AddAgent(&cfg);
+        RLIA_SetTarget(id, tgt);
+        for (int i = 0; i < 120; i++) RLIA_Tick(1.0f/60.0f);
+        float nueva[3] = { 90.0f, 240.0f, 0.0f };
+        RLIA_SetPos(id, nueva);
+        const float *p = RLIA_GetPos(id);
+        CHECK(p[0] == nueva[0] && p[1] == nueva[1],
+              "v0.5: SetPos coloca al agente", "pos=(%.1f, %.1f)", p[0], p[1]);
+        const float *v = RLIA_GetVel(id);
+        CHECK(v[0] == 0.0f && v[1] == 0.0f,
+              "v0.5: SetPos anula la velocidad", "");
+        for (int i = 0; i < 600; i++) RLIA_Tick(1.0f/60.0f);
+        float d = dist2(RLIA_GetPos(id), tgt);
+        CHECK(d <= 1.0f, "v0.5: tras SetPos sigue llegando al objetivo",
+              "dist=%.3f", d);
+        RLIA_SetPos(-1, nueva);
+        RLIA_SetPos(id, 0);
+        RLIA_SetPos(9999, nueva);
+        CHECK(1, "v0.5: SetPos honesto sin crashear", "");
+        RLIA_Shutdown();
+    }
+
     /* ---------- 13. compile-out: RLIA_DISABLED ---------------------- */
     printf("  INFO compile-out RLIA_DISABLED verificado por make stub\n");
 
