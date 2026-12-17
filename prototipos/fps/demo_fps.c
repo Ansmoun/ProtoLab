@@ -527,6 +527,7 @@ static void ronda_reset(void) {
     fps_weapons_init(&g_j.combat);
     fps_rango_init(&g_j.rango);
     fps_stats_init(&g_j.stats);
+    fps_bots_navegar(&g_j.map);   /* ronda 5: nav antes de spawn */
     fps_bots_reset();
     /* ronda 3 admin: más bots por ronda (3 -> 4 tope) y más agresivos;
      * DM: plantilla fija de 3, dificultad media */

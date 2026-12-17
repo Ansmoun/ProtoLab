@@ -215,3 +215,47 @@ Pendiente (documentado, no oculto):
 
 Verificación: `make test` VERDE (golden byte a byte), `make asan`
 VERDE, demo_fps.c -Wall -Wextra 0 warnings.
+
+---
+
+## Ronda 5 (2026-12-17) — BOTS: navegación real (flanquean muros) + IA evolutiva
+
+Decisión del admin: prioridad bots; permitido promover cambios al núcleo;
+OMEGA (PR #3) revisado — NO estaba fusionado; se rescataron sus assets
+GLB (bot_soldado, armas_r2detta, props, brazos, ak47) y sus docs
+(ASSETS.md, BALANCE.md, INTEGRACION.md) a este carril.
+
+1. **Navegación por rejilla + BFS (núcleo promovido)** — rejilla de
+   celdas caminables de 1.25 m (32x32) derivada del mapa, BFS
+   determinista 4-dir, atajos por línea libre (sin zigzag). Los bots ya
+   NO se quedan pegados a las paredes: sin línea de vista trazan camino
+   POR ALREDEDOR (flanquean) hasta la celda del jugador; sprint de caza;
+   recalculan cada 0.5 s o al estancarse.
+2. **Bots nunca fuera de la arena** — clamp duro [-19.6, 19.6] y spawn
+   ajustado a la celda caminable más cercana (fps_bots_navegar antes de
+   spawn en el demo).
+3. **Genoma evolutivo (antena ST5 del FPS)** — FpsBotGen con 7 genes
+   (reacción, puntería, cadencia, ráfaga, agresión, strafe, velocidad);
+   `make evoluciona` (tools/evoluciona_bots.c) lo afina por
+   hill-climbing determinista sobre 3 escenarios headless (flanqueo,
+   duelo con strafe, presión 3 bots) CON restricción dura de balance
+   (un bot a 8 m no mata a plena vida en 10 s). Resultado hornado:
+   fitness 168 -> 294, puntería 3x mejor, cadencia x2, velocidad máx.
+4. **Ráfagas** — disparo en ráfaga (0.13 s entre balas) en vez de
+   tiros aislados; solo abren fuego con línea de vista real.
+5. **Patrulla con criterio** — primer waypoint = esquina más cercana al
+   spawn, ciclo de esquinas por caminos (ya no en línea recta contra
+   muros); la patrulla CON línea de vista combate (contrato nuevo: el
+   bot ya no es ciego sin alerta).
+6. **Tests** — nuevos: flanqueo real (cruza el plano del muro y hiere),
+   camino BFS sur->norte alrededor del muro central, patrulla con vista
+   combate. El test viejo que "aprobaba" un bot ESTANCADO pegado al
+   muro se reemplazó por el contrato de flanqueo. Golden espejo intacto.
+
+Pendiente (documentado, no oculto):
+- Worldmodel GLB de bots (bot_soldado.glb ya está en assets/) — unidad
+  siguiente, junto con presupuesto de FPS en tu máquina.
+- Colisión de balas contra el terreno de la ronda 4.
+
+Verificación: `make evoluciona` determinista, `make test` VERDE,
+`make asan` VERDE, demo -Wall -Wextra 0 warnings.

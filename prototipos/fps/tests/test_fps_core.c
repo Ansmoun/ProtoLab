@@ -553,7 +553,9 @@ int main(int argc, char **argv) {
     CHECK(dano_bots > 0.0f, "los bots infligen dano acumulado");
     CHECK(sc.vida > 0 && sc.viva, "un solo bot no mata en 10 s a plena vida");
 
-    /* B-F20: bot herido persigue sin linea de vista y la alerta expira */
+    /* B-F20 + ronda 5: el bot alertado FLANQUEA el muro (ya no se queda
+     * pegado a él): cruza el plano del muro, recupera vista y dispara.
+     * Sin alerta, patrulla lejos y no abre fuego. */
     FpsMap m20;
     fps_map_clear(&m20);
     fps_map_add(&m20, 0, -0.5f, 0, 20, 0.5f, 20);    /* suelo */
@@ -562,14 +564,18 @@ int main(int argc, char **argv) {
     FpsPlayer p20;
     fps_player_init(&p20, 0, 0);
     fps_stats_init(&s20);
-    float d2_a = 0.0f, d2_b = 0.0f, d2_fin = 0.0f;
+    float d2_a = 0.0f, d2_b = 0.0f, d2_fin_b = 0.0f;
+    int dano_caso0 = 0, dano_caso1 = 0;
+    bool flanqueo = false;
     for (int caso = 0; caso < 2; caso++) {
         FpsRango r20;
         memset(&r20, 0, sizeof r20);
         r20.n_estaticos = 0;
         r20.rng_bots = 0x1234567u;
         fps_player_init(&p20, 0, 0);
+        fps_stats_init(&s20);
         fps_bots_reset();
+        fps_bots_navegar(&m20);
         fps_bots_spawn(&r20, 1);
         r20.targets[0].x = 0.0f; r20.targets[0].z = -30.0f; /* tras el muro */
         if (caso == 0) fps_bots_alerta(&r20, 0);
@@ -580,14 +586,47 @@ int main(int argc, char **argv) {
             float d2 = ddx * ddx + ddz * ddz;
             if (i == 119) d2_2s = d2;
             if (i == 599) d2_10s = d2;
+            if (caso == 0 && r20.targets[0].z > -9.4f) flanqueo = true;
         }
-        if (caso == 0) { d2_a = d2_2s; d2_fin = d2_10s; }
-        else d2_b = d2_2s;
+        if (caso == 0) {
+            d2_a = d2_2s;
+            dano_caso0 = s20.vida;
+        } else {
+            d2_b = d2_2s;
+            d2_fin_b = d2_10s;
+            dano_caso1 = s20.vida;
+        }
     }
+    CHECK(flanqueo,
+          "el bot alertado flanquea el muro (cruza su plano en 10 s)");
+    CHECK(dano_caso0 < 100,
+          "tras flanquear, el bot recupera vista y hiere al jugador");
     CHECK(d2_a < d2_b, "el bot herido persigue sin linea de vista");
-    CHECK(d2_a < 850.0f, "la persecucion por alerta cierra distancia");
-    CHECK(d2_fin > 36.0f,
-          "la alerta expira: sin vista nunca se pega al jugador");
+    CHECK(dano_caso1 < 100,
+          "ronda 5: la patrulla CON linea de vista tambien combate "
+          "(el bot ya no es ciego sin alerta)");
+
+    /* ronda 5: la rejilla de navegación rodea el muro central del mapa
+     * del demo (sur -> norte hay camino por la puerta/flancos) */
+    {
+        FpsMap mdemo;
+        fps_map_clear(&mdemo);
+        fps_map_add(&mdemo, 0, -0.5f, 0, 20, 0.5f, 20);
+        fps_map_add(&mdemo, -13, 2.0f, 0, 7, 2, 0.5f);  /* muro central */
+        fps_map_add(&mdemo, 13, 2.0f, 0, 7, 2, 0.5f);
+        fps_map_add(&mdemo, -9, 1, -10, 1, 1, 1);       /* site A */
+        fps_map_add(&mdemo, 9, 1, -11, 1, 1, 1);
+        fps_bots_navegar(&mdemo);
+        bool ok = false;
+        int sur = fps_bots_nav_celda(0.0f, 15.0f, &ok);
+        int norte = fps_bots_nav_celda(0.0f, -15.0f, &ok);
+        int camino[NAV_MAX_CELDAS];
+        int largo = fps_bots_nav_camino(sur, norte, camino, NAV_MAX_CELDAS);
+        char msgnav[96];
+        snprintf(msgnav, sizeof msgnav,
+                 "nav: camino sur->norte alrededor del muro (largo=%d)", largo);
+        CHECK(largo > 0, msgnav);
+    }
 
     /* determinismo: dos carreras idénticas, misma vida final */
     FpsRango rd;

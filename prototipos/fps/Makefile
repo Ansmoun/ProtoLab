@@ -45,6 +45,17 @@ build/test_fps_asan: $(CORE_SRC) tests/test_fps_core.c | build
 	$(CC) -std=c99 -Wall -Wextra -g -fsanitize=address,undefined \
 	  tests/test_fps_core.c $(CORE_SRC) $(CORE_INC) -lm -o $@
 
+# ronda 5: evolución del genoma de bots (antena ST5 del FPS); imprime el
+# literal C para hornear en src/fps_bots.c
+evoluciona: build/evoluciona_bots | build
+	./build/evoluciona_bots
+
+build/evoluciona_bots: src/fps_core.c src/fps_combat.c src/fps_grenade.c \
+    src/fps_bots.c stubs/fps_collide3d_stub.c tools/evoluciona_bots.c | build
+	$(CC) $(CFLAGS) tools/evoluciona_bots.c src/fps_core.c src/fps_combat.c \
+	  src/fps_grenade.c src/fps_bots.c stubs/fps_collide3d_stub.c \
+	  $(CORE_INC) -lm -o $@
+
 shot: build/fps_demo
 	FPS_SHOT=/tmp/fps_shot.png:120 LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu \
 	  DISPLAY=:99 ./build/fps_demo

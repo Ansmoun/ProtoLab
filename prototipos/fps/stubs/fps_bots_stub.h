@@ -42,4 +42,33 @@ void fps_bots_dificultad(float mult);
 void fps_bots_ruido(const FpsRango *r, float x, float z, float radio);
 void fps_bots_rearmar(const FpsRango *r);
 
+/* ---- ronda 5: navegación + genoma evolutivo -------------------------- */
+#define NAV_MAX_CELDAS 1024          /* 32x32 celdas de 1.25 m */
+
+/* construye/actualiza la rejilla de celdas caminables del mapa (llamar
+ * tras construir el mapa y ANTES de spawn); si no se llama, el primer
+ * fps_bots_update la deriva solo */
+void fps_bots_navegar(const FpsMap *map);
+
+/* introspección de la rejilla (para tests y depuración): celda de una
+ * posición y camino BFS entre celdas (largo 0 si no hay ruta) */
+int fps_bots_nav_celda(float x, float z, bool *ok);
+int fps_bots_nav_camino(int desde, int hasta, int *camino, int max);
+
+/* genoma del bot (afinado por tools/evoluciona_bots.c, misma mecánica
+ * que la antena ST5 del pong): carácter, puntería y ferocidad */
+typedef struct FpsBotGen {
+    float reaccion;     /* s al primer avistamiento            */
+    float spread;       /* jitter de puntería (m a 10 m)       */
+    float cadencia;     /* s entre ráfagas                     */
+    float rafaga;       /* balas por ráfaga                    */
+    float agresion;     /* 0 torpe .. 1 feroz (dist. parada)   */
+    float strafe_amp;   /* amplitud del strafe en duelo        */
+    float velocidad;    /* multiplicador de velocidad          */
+} FpsBotGen;
+
+extern const FpsBotGen FPS_BOT_GEN_BASE;   /* horneado por la evolución */
+void fps_bots_genoma(const FpsBotGen *g);  /* NULL vuelve a la base     */
+const FpsBotGen *fps_bots_genoma_ver(void);
+
 #endif
