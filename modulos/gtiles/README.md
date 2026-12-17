@@ -42,7 +42,18 @@ GTL_Free(w);
 ## Compilar y verificar
 
 ```sh
-make test      # oráculo: 93 checks
-make demo      # 8 fases; sale 0 solo si TODO pasó
-make asan      # oráculo bajo ASAN+UBSAN
+make test      # oráculo: 128 checks + cargador Tiled: 47 checks
+make demo      # 10 fases; sale 0 solo si TODO pasó
+make golden    # GTLD1 byte a byte contra el blob de referencia
+make asan      # oráculos bajo ASAN+UBSAN
+make glshot    # demo visual autónoma: el mapa jugado RENDERIZADO, 240
+               # frames headless (xvfb+llvmpipe) + oráculo de píxeles
 ```
+
+Presupuesto de rendimiento: cull completo del mapa 256x64 con cámara =
+**0.011 ms** (la decisión de qué se ve cabe 90× en el frame de 60 fps).
+
+La captura de evidencia es `demo/captura_final.png` (producida por
+`make glshot`, verificada por `tests/pixel_oracle.py` — stdlib pura:
+0% negro, tierra + hierba de autotile + agua animada + jugador + overlay);
+resumen de la corrida en `tests/ultima_corrida.log`.

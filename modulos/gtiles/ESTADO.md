@@ -98,3 +98,29 @@ orientaciones isométrica/hex (estrategias de Phaser), loader de Tiled JSON.
     (aterrizaje y=128 exacto), determinismo (dos cargas → GTLD1 byte a
     byte), errores (NULL/truncado/no-objeto/sin tileset). Total 175 checks.
     ASAN+UBSAN limpio. Demo 10/10 y golden GTLD1 intactos.
+
+## 2026-12-17 — Demo visual autónoma + paquete de evidencia (BRAVO)
+
+- Protocolo de madurez (commit 410eb70): demo visual que corre sola +
+  captura verificada por oráculo de píxeles + presupuesto en README +
+  oráculo/ASan verdes + log de corrida. Hecho para gtiles.
+- `demo/demo_gtiles_visual.c` (nueva) + `make glshot`: el mapa de la
+  demo headless de 10 fases RENDERIZADO — suelo de tierra con coronación
+  de hierba por autotile (GTL_Autotile), plataforma flotante, foso con
+  agua animada (frames resueltos por tiempo inyectado en GTL_Cull) y
+  jugador apoyado (GTL_SolidRect); cada quad del cull se pinta por tile
+  (el módulo decide qué y dónde, la capa solo pinta). Cámara en paseo
+  lineal determinista, paso fijo 60 Hz, `--shot` tras EndDrawing.
+- Makefile: fallback de libs X11/GL cuando X11ROOT no existe; target
+  glshot con RAYLIB_HOME (raylib 6 real, GL 3.3 software / llvmpipe).
+- `tests/pixel_oracle.py` (stdlib pura): 960x540, negro 0.0000, fondo
+  51965 px, tierra 2880 px, hierba 2109 px, agua 320 px, jugador 16 px,
+  overlay 96 px. Dos corridas: conteos idénticos.
+- Hallazgo del oráculo: el primer intento FALLÓ — el jugador quedaba
+  fuera de la vista al final del paseo (la captura es del último frame).
+  Reubicado a x=34 tiles (visible en todo el paseo). El oráculo cazó un
+  error de composición que ningún check headless podía ver.
+- Suite intacta: oráculo 128/128 + Tiled 47/47, golden GTLD1 byte a
+  byte, demo headless 10/10, ASan+UBSan limpio. Presupuesto: cull
+  completo 0.011 ms (README).
+- Estado: **CANDIDATO a MADURO** (a la espera de validación del COORD).
