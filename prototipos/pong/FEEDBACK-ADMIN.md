@@ -114,3 +114,28 @@ regla de verificación de arriba:
 
 Binarios 2D/3D: sin cambios de API de módulos; requieren la máquina del
 cuartel con raylib (`make RAYLIB_HOME=...`) — este sandbox no lo tiene.
+
+## Resolución COORD — maduración de módulos (post-pulido)
+
+Rama `vibe/pong-pulido-145b7d`, commits posteriores al pulido:
+
+1. **ia (11) v0.5**: freno exponencial en IDLE (ya no conserva la última
+   velocidad), `RLIA_SetPos` (teleport con vel/sep a cero; el pong lo usa en
+   `PONG_NuevaPartida`: la pala derecha ya no salta tras un reset) y
+   anti-órbita en SEEK (freno cuadrático dentro del radio de giro v/ω —
+   causa raíz del "tapa y se aparta"). Oráculo 58+7 PASS, ghost OK.
+2. **camera (3) v0.4.1**: `RLC_Go` publica la transformada al instante
+   (corte seco: la toma activa; blend: la previa, que es lo que el primer
+   Tick produce con e=0). Antes `Get3D` devolvía ceros hasta el primer Tick.
+   46/46 core + suites intactas.
+3. **audio (5) v0.4.1**: `RLA_StopBus` (para todas las voces de un bus) y
+   stub compile-out completo (`RLA_VoiceAlive`/`RLA_StopBus` faltaban).
+   Oráculo + fantasma verdes.
+4. **IA evolutiva estilo antena ST5 (NASA)**: `PONG_SetIaGenoma` (6 genes ×
+   3 niveles) + `make evoluciona` (GA headless determinista que pone cada
+   candidato a jugar; fitness medido contra tasa objetivo F 0.65 / M 0.85 /
+   D máx; verificación con semillas de retención). **Resultado honesto: el
+   GA NO supera a las tablas horneadas** (retención difícil 0.89 vs 0.89 con
+   2 y 4 semillas de train; sobreajuste hacia "devolver todo"). Las tablas
+   actuales quedan VALIDADAS como óptimo local de la arquitectura; el genoma
+   no se hornea y el harness queda como herramienta re-ejecutable.

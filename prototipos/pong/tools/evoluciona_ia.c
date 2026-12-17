@@ -8,9 +8,18 @@
  * tasa de devolucion contra un objetivo por nivel (facil debe fallar a
  * proposito ~65%, medio ~85%, dificil maximiza) menos goles recibidos.
  *
- * Honestidad ST5: se evoluciona con semillas de entrenamiento {777, 4242}
- * y el mejor genoma se verifica con una semilla de retencion {90210} que
- * jamas vio el buscador. Sale 0 solo si la verificacion no empeora.
+ * Honestidad ST5: se evoluciona con semillas de entrenamiento y el mejor
+ * genoma se verifica con semillas de retencion que jamas vio el buscador.
+ *
+ * RESULTADO (sesion de maduracion): el GA NO supera a las tablas horneadas
+ * en retencion (dificil 0.89 vs 0.89, tanto con 2 como con 4 semillas de
+ * train; los genomas evolucionados sobreajustan hacia "devolver todo").
+ * Conclusion: las tablas actuales son un optimo local de esta arquitectura
+ * (la tasa maxima ~0.89 la pone el predictor + deadzone, no los
+ * parametros) y quedan VALIDADAS por el metodo, no reemplazadas. El
+ * genoma no se hornea; el harness queda como herramienta re-ejecutable
+ * para futuras arquitecturas de IA.
+ *
  *
  * Uso:  make evoluciona          (imprime el mejor genoma como C literal)
  */
