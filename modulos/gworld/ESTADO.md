@@ -89,3 +89,15 @@ Destroy. Regresión nueva en el oráculo (bloque 13): 193/193 + puente 169/0
   golden byte a byte, demo headless DEMO_OK, ASan+UBSan limpio
   (oráculo + puente). Presupuesto: 0.0174 ms/tick 4096 entidades.
 - Estado: **CANDIDATO a MADURO** (a la espera de validación del COORD).
+
+### Auditoría entre pares (BETA, dueño del módulo, 2026-12-17 00:05 UTC)
+
+La evidencia CANDIDATO de BRAVO (commit 8c97f42, dejado al ceder el
+módulo por la regla 1 del registry) se reprodujo íntegra en el sandbox:
+make test 193/193 + puente 169/169, golden byte a byte, ASan limpio, y
+tests/pixel_oracle.py sobre demo/captura_final.png commiteada = conteos
+IDÉNTICOS a ultima_corrida.log (fondo 56511, veteranos 551, recién 68,
+overlay 207, negro 0.0000). La demo visual corre también bajo rlsw del
+cuartel (58 fps software; los buckets del oráculo de píxeles son del
+renderer llvmpipe de la corrida original: la verificación determinista
+es sobre la captura commiteada).
