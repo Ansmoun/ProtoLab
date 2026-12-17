@@ -183,6 +183,13 @@ void RLA_Stop(int voice)
     if (voice >= 0 && voice < S.maxVoices) S.voice[voice].alive = 0;
 }
 
+void RLA_StopBus(int bus)
+{
+    if (bus < 0 || bus >= RLA_MAX_BUSES) return;
+    for (int i = 0; i < S.maxVoices; i++)
+        if (S.voice[i].alive && S.voice[i].bus == bus) S.voice[i].alive = 0;
+}
+
 int RLA_VoiceAlive(int voice)
 {
     return (voice >= 0 && voice < S.maxVoices) ? S.voice[voice].alive : 0;

@@ -129,6 +129,21 @@ int main(void)
     CHECK(NEAR(e.gain, 1.0f), "ducking: liberacion completa");
     RLA_Stop(mus);
 
+    // --- StopBus: para solo las voces del bus exacto ---------------------------
+    RLA_Shutdown();
+    RLA_Init(8);
+    int m1 = RLA_Play(RLA_BUS_MUSIC, 1, 1, 1.0f);
+    int m2 = RLA_Play(RLA_BUS_MUSIC, 1, 1, 1.0f);
+    int s1 = RLA_Play(RLA_BUS_SFX, 1, 0, 1.0f);
+    RLA_StopBus(RLA_BUS_MUSIC);
+    CHECK(!RLA_VoiceAlive(m1) && !RLA_VoiceAlive(m2),
+          "StopBus: las voces del bus mueren");
+    CHECK(RLA_VoiceAlive(s1), "StopBus: otros buses intactos");
+    RLA_StopBus(-1); RLA_StopBus(99);         // honestidad
+    CHECK(RLA_VoiceAlive(s1), "StopBus: bus invalido = no-op");
+    RLA_StopBus(RLA_BUS_SFX);
+    CHECK(!RLA_VoiceAlive(s1), "StopBus: segunda llamada sobre el otro bus");
+
     // --- cuantizacion retro opcional ------------------------------------------
     RLA_SetQuantize(16);                          // PSG de 8-bit: 16 niveles
     int q = RLA_Play(RLA_BUS_SFX, 1, 0, 0.37f);
