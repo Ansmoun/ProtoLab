@@ -182,3 +182,36 @@ Pendiente de esta ronda (documentado, no oculto):
 Verificación: `make test` VERDE (golden espejo byte a byte), `make asan`
 VERDE, demo_fps.c -Wall -Wextra 0 warnings; representa3d `make test`
 73/73; pong2d/pong3d sintaxis limpia.
+
+---
+
+## Ronda 4 (2026-12-17) — cuelge sin audio arreglado + mapa real con terreno
+
+Reporte del admin: renderiza un frame, se queda trabado y se cierra; i3
+sin audio configurado (WARNING: Failed to initialize playback device).
+
+1. **Cuelge sin dispositivo de audio (causa raíz)** — snd_init ya
+   protegía la CARGA con IsAudioDeviceReady, pero 33 llamadas sueltas a
+   SetSoundVolume/SetSoundPitch (pisadas, arma, salto, latido...) iban
+   directas: sobre un Sound vacío (sin buffer) revientan el proceso.
+   Primera pisada = cuelge. Todo el ajuste pasa ahora por snd_vol/
+   snd_pitch, que no tocan nada si g_audio_ok es falso. El bloqueo de
+   unos ms de InitAudioDevice con ALSA roto queda (es de miniaudio),
+   pero ya no mata la demo: corre en silencio.
+2. **Mapa real con altura y profundidad** — terreno procedural vía
+   rlr3 (nuevo: RLR3_HeightmapProcedural, value noise fBm): colinas de
+   hasta ~2.6 m alrededor de una plaza central plana (r<12 m, falda
+   suave hasta 26 m); discos planos bajo los blancos de la galería.
+   - La malla (LOD 2, ~2k tris) se dibuja con DrawTriangle3D y
+     sombreado por altura (arena/hierba/roca); las baldosas del suelo
+     ya no se pintan (siguen en el mapa para raycast y suelo físico).
+   - El jugador se ancla a la altura del terreno (aterriza y camina
+     por las laderas); los bots también (su y sigue al terreno).
+
+Pendiente (documentado, no oculto):
+- Balas y granadas no intersectan la ladera (solo cajas): la colisión
+  exacta contra el terreno es la unidad siguiente del núcleo.
+- IA por evolución estilo antena NASA portada del pong al FPS.
+
+Verificación: `make test` VERDE (golden byte a byte), `make asan`
+VERDE, demo_fps.c -Wall -Wextra 0 warnings.

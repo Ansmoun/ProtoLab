@@ -16,9 +16,10 @@ endif
 
 # núcleos de los módulos consumidos SOLO por API pública
 CORE_SRC = src/fps_core.c src/fps_combat.c src/fps_grenade.c src/fps_bots.c stubs/fps_collide3d_stub.c \
-  ../../modulos/gmotor/src/gmotor_core.c ../../modulos/ginput/src/ginput_core.c
+  ../../modulos/gmotor/src/gmotor_core.c ../../modulos/ginput/src/ginput_core.c \
+  ../../modulos/representa3d/src/rlr3_core.c
 DEMO_SRC  = stubs/fps_glb_stub.c
-CORE_INC = -Isrc -Istubs -I../../modulos/gmotor/src -I../../modulos/ginput/src
+CORE_INC = -Isrc -Istubs -I../../modulos/gmotor/src -I../../modulos/ginput/src -I../../modulos/representa3d/src
 
 .PHONY: all test asan golden humo clean
 

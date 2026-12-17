@@ -28,6 +28,7 @@
 #include "stubs/fps_bots_stub.h"
 #include "stubs/fps_collide3d_stub.h"
 #include "src/fps_core.h"
+#include "../../modulos/representa3d/src/rlr3.h"
 
 typedef struct {
     Vector3 pos;
@@ -164,6 +165,67 @@ static void mapa_construir(FpsMap *m) {
     fps_map_add(m, -3.5f, 0.25f, 12, 0.5f, 0.25f, 1);
     fps_map_add(m, -2.5f, 0.5f, 12, 0.5f, 0.5f, 1);
     fps_map_add(m, -1.5f, 0.75f, 12, 0.5f, 0.75f, 1);
+}
+
+/* ---- terreno real (ronda 4 admin): colinas alrededor de la plaza ----
+ * rlr3 heightmap procedural (value noise fBm determinista) + malla con
+ * LOD; la plaza central (r<12 m) queda plana para el combate y las
+ * cajas, la falda sube suave hasta los muros (profundidad y altura). */
+#define TER_N 65
+#define TER_PASO 0.625f          /* (TER_N-1)*PASO = 40 m de mapa */
+static float g_ter[TER_N * TER_N];
+static int   g_ter_mesh = -1;
+
+static float ter_altura(float x, float z) {
+    float fx = (x + 20.0f) / TER_PASO;
+    float fz = (z + 20.0f) / TER_PASO;
+    int x0 = (int)fx, z0 = (int)fz;
+    if (x0 < 0) x0 = 0;
+    if (x0 > TER_N - 2) x0 = TER_N - 2;
+    if (z0 < 0) z0 = 0;
+    if (z0 > TER_N - 2) z0 = TER_N - 2;
+    float tx = fx - (float)x0, tz = fz - (float)z0;
+    float h00 = g_ter[z0 * TER_N + x0];
+    float h10 = g_ter[z0 * TER_N + x0 + 1];
+    float h01 = g_ter[(z0 + 1) * TER_N + x0];
+    float h11 = g_ter[(z0 + 1) * TER_N + x0 + 1];
+    float a = h00 + (h10 - h00) * tx;
+    float b = h01 + (h11 - h01) * tx;
+    return a + (b - a) * tz;
+}
+
+static void terreno_construir(void) {
+    if (g_ter_mesh >= 0) return;   /* el terreno es fijo: una sola vez */
+    RLR3_Init(1u);
+    RLR3_HeightmapProcedural(g_ter, TER_N, TER_N, 0.0f, 2.6f, 5.0f, 4, 0,
+                             777u);
+    for (int j = 0; j < TER_N; j++) {
+        for (int i = 0; i < TER_N; i++) {
+            float x = -20.0f + (float)i * TER_PASO;
+            float z = -20.0f + (float)j * TER_PASO;
+            float d = sqrtf(x * x + z * z);
+            float m = (d - 12.0f) / 14.0f;
+            if (m < 0.0f) m = 0.0f;
+            if (m > 1.0f) m = 1.0f;
+            m = m * m * (3.0f - 2.0f * m);
+            g_ter[j * TER_N + i] *= m;
+            /* los blancos de la galería quedan en terreno plano */
+            static const float blanco[3][2] = {
+                { 0.0f, -10.0f }, { -3.0f, -20.0f }, { 3.0f, -20.0f }
+            };
+            for (int k = 0; k < 3; k++) {
+                float dx = x - blanco[k][0], dz = z - blanco[k][1];
+                float db = sqrtf(dx * dx + dz * dz);
+                float mb = (db - 2.5f) / 3.0f;
+                if (mb < 0.0f) mb = 0.0f;
+                if (mb > 1.0f) mb = 1.0f;
+                mb = mb * mb * (3.0f - 2.0f * mb);
+                g_ter[j * TER_N + i] *= mb;
+            }
+        }
+    }
+    RLR3_TerrainCfg cfg = { 1.0f, TER_PASO, 2, -20.0f, -20.0f };
+    g_ter_mesh = RLR3_TerrainFromHeight(g_ter, TER_N, TER_N, &cfg);
 }
 
 static void enlazar_input(Juego *j) {
@@ -450,6 +512,11 @@ static void aviso(const char *t, float s) {
 }
 
 static void snd_play(Sound s) { if (g_audio_ok && !g_mute) PlaySound(s); }
+/* Sin dispositivo de audio (i3 sin ALSA, p.ej.) los Sound quedan vacíos:
+ * tocarlos con SetSoundVolume/Pitch crudo revienta el proceso. Todo el
+ * ajuste pasa por aquí. */
+static void snd_vol(Sound s, float v) { if (g_audio_ok) snd_vol(s, v); }
+static void snd_pitch(Sound s, float p) { if (g_audio_ok) snd_pitch(s, p); }
 
 /* B-F56: estado de ronda a cero (carga inicial y reinicio con ESPACIO) */
 static void ronda_reset(void) {
@@ -525,6 +592,7 @@ static void recursos_diferidos(void);
 
 static void fps_load(GMotor *m, void *ud) {
     (void)m; (void)ud;
+    terreno_construir();
     ronda_reset();
     g_j.rondas_ok = 0;
     g_j.rondas_perd = 0;
@@ -756,11 +824,11 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         if (j->input.fire && !prev_fire && w->municion == 0
             && !fps_weapon_def(j->combat.actual)->melee
             && w->recargando <= 0.0f) {
-            SetSoundVolume(g_snd_cambio, 0.5f);
-            SetSoundPitch(g_snd_cambio, 1.4f);
+            snd_vol(g_snd_cambio, 0.5f);
+            snd_pitch(g_snd_cambio, 1.4f);
             snd_play(g_snd_cambio);
-            SetSoundVolume(g_snd_cambio, 1.0f);
-            SetSoundPitch(g_snd_cambio, 1.0f);
+            snd_vol(g_snd_cambio, 1.0f);
+            snd_pitch(g_snd_cambio, 1.0f);
         }
         prev_fire = j->input.fire;
     }
@@ -796,6 +864,15 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         j->input.vel_mult = mult;
     }
     fps_player_update(&j->player, &j->map, &j->input, &j->stats, (float)dt);
+    /* terreno (ronda 4): anclar al jugador a la altura de la colina */
+    if (g_ter_mesh >= 0) {
+        float ht = ter_altura(j->player.x, j->player.z);
+        if (j->player.y < ht) {
+            j->player.y = ht;
+            if (j->player.vy < 0.0f) j->player.vy = 0.0f;
+            j->player.grounded = true;
+        }
+    }
     FpsHitEvent ev = fps_combat_update(&j->combat, &j->player, &j->map,
                                        &j->rango, &j->stats, &j->input, (float)dt);
     if (j->input.granada) {
@@ -820,6 +897,13 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         j->granaderas.rebotes_pend = 0;
     }
     fps_bots_update(&j->rango, &j->map, &j->player, &j->stats, (float)dt);
+    /* terreno (ronda 4): los bots pisan la altura del terreno */
+    if (g_ter_mesh >= 0) {
+        for (int i = j->rango.n_estaticos; i < j->rango.count; i++) {
+            FpsTarget *tb = &j->rango.targets[i];
+            if (tb->vivo) tb->y = ter_altura(tb->x, tb->z);
+        }
+    }
     /* B-F44: pisadas de bots, más fuertes cuanto más cerca */
     for (int b = j->rango.n_estaticos; b < j->rango.count && b < j->rango.n_estaticos + 4; b++) {
         const FpsTarget *t = &j->rango.targets[b];
@@ -836,11 +920,11 @@ static void fps_update(GMotor *m, double dt, void *ud) {
             float dist = sqrtf(px * px + pz * pz);
             float vol = dist < 16.0f ? 0.7f * (1.0f - dist / 16.0f) : 0.0f;
             if (vol > 0.02f) {
-                SetSoundVolume(g_snd_paso, vol * 0.8f);
-                SetSoundPitch(g_snd_paso, 0.8f);
+                snd_vol(g_snd_paso, vol * 0.8f);
+                snd_pitch(g_snd_paso, 0.8f);
                 snd_play(g_snd_paso);
-                SetSoundVolume(g_snd_paso, 1.0f);
-                SetSoundPitch(g_snd_paso, 1.0f);
+                snd_vol(g_snd_paso, 1.0f);
+                snd_pitch(g_snd_paso, 1.0f);
             }
             j->bot_paso_t[k] = 0.42f;
         }
@@ -855,11 +939,11 @@ static void fps_update(GMotor *m, double dt, void *ud) {
             float dist = sqrtf(bx * bx + bz * bz);
             float vol = dist < 40.0f ? 0.55f * (1.0f - dist / 40.0f) + 0.05f : 0.0f;
             if (vol > 0.02f) {
-                SetSoundVolume(g_snd_disparo, vol);
-                SetSoundPitch(g_snd_disparo, 0.7f);
+                snd_vol(g_snd_disparo, vol);
+                snd_pitch(g_snd_disparo, 0.7f);
                 snd_play(g_snd_disparo);
-                SetSoundVolume(g_snd_disparo, 1.0f);
-                SetSoundPitch(g_snd_disparo, 1.0f);
+                snd_vol(g_snd_disparo, 1.0f);
+                snd_pitch(g_snd_disparo, 1.0f);
             }
             /* B-F74: ping de radar hacia el tirador (muera lejos o cerca) */
             {
@@ -1008,9 +1092,9 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     if (ev.golpe) {
         /* B-F35: el cuchillo suena distinto que las armas de fuego */
         if (fps_weapon_def(j->combat.actual)->melee) {
-            SetSoundVolume(g_snd_melee, 0.9f);
+            snd_vol(g_snd_melee, 0.9f);
             snd_play(g_snd_melee);
-            SetSoundVolume(g_snd_melee, 1.0f);
+            snd_vol(g_snd_melee, 1.0f);
         } else {
             snd_play(g_snd_disparo);
         }
@@ -1030,11 +1114,11 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         if (rec > 0.0f && prev_rec <= 0.0f) snd_play(g_snd_recarga);
         /* B-F48: la recarga terminada cierra con un clac seco */
         if (rec <= 0.0f && prev_rec > 0.0f) {
-            SetSoundVolume(g_snd_cambio, 0.7f);
-            SetSoundPitch(g_snd_cambio, 0.9f);
+            snd_vol(g_snd_cambio, 0.7f);
+            snd_pitch(g_snd_cambio, 0.9f);
             snd_play(g_snd_cambio);
-            SetSoundVolume(g_snd_cambio, 1.0f);
-            SetSoundPitch(g_snd_cambio, 1.0f);
+            snd_vol(g_snd_cambio, 1.0f);
+            snd_pitch(g_snd_cambio, 1.0f);
         }
         prev_rec = rec;
     }
@@ -1055,8 +1139,8 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     {
         static bool prev_grounded = true;
         if (j->player.grounded && !prev_grounded) {
-            SetSoundVolume(g_snd_salto, 0.8f);
-            SetSoundPitch(g_snd_salto, 0.9f);
+            snd_vol(g_snd_salto, 0.8f);
+            snd_pitch(g_snd_salto, 0.9f);
             snd_play(g_snd_salto);
             /* B-F116: polvo al aterrizar (más duradero que el del paso) */
             {
@@ -1072,12 +1156,12 @@ static void fps_update(GMotor *m, double dt, void *ud) {
                 j->n_efectos++;
             }
         } else if (!j->player.grounded && prev_grounded && j->input.jump) {
-            SetSoundVolume(g_snd_salto, 0.35f);
-            SetSoundPitch(g_snd_salto, 1.5f);
+            snd_vol(g_snd_salto, 0.35f);
+            snd_pitch(g_snd_salto, 1.5f);
             snd_play(g_snd_salto);
         }
-        SetSoundVolume(g_snd_salto, 1.0f);
-        SetSoundPitch(g_snd_salto, 1.0f);
+        snd_vol(g_snd_salto, 1.0f);
+        snd_pitch(g_snd_salto, 1.0f);
         prev_grounded = j->player.grounded;
     }
     /* B-F28: la vida que cae enciende la viñeta de daño */
@@ -1129,7 +1213,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     if (j->stats.viva && j->stats.vida < 25) {
         j->latido_t -= (float)dt;
         if (j->latido_t <= 0.0f) {
-            SetSoundVolume(g_snd_latido, 0.7f);
+            snd_vol(g_snd_latido, 0.7f);
             snd_play(g_snd_latido);
             j->latido_t = 0.9f;
         }
@@ -1161,14 +1245,14 @@ static void fps_update(GMotor *m, double dt, void *ud) {
                                         0.04f,
                                         j->rango.targets[ev.blanco_id].z });
             /* B-F77: el blanco cae con un golpe sordo */
-            SetSoundPitch(g_snd_salto, 0.55f);
-            SetSoundVolume(g_snd_salto, 0.8f);
+            snd_pitch(g_snd_salto, 0.55f);
+            snd_vol(g_snd_salto, 0.8f);
             snd_play(g_snd_salto);
-            SetSoundPitch(g_snd_salto, 1.0f);
-            SetSoundVolume(g_snd_salto, 1.0f);
+            snd_pitch(g_snd_salto, 1.0f);
+            snd_vol(g_snd_salto, 1.0f);
         }
         fps_bots_alerta(&j->rango, ev.blanco_id);
-        SetSoundVolume(g_snd_hit, j->hitkill ? 1.0f : 0.6f);
+        snd_vol(g_snd_hit, j->hitkill ? 1.0f : 0.6f);
         snd_play(g_snd_hit);
     }
     {
@@ -1258,7 +1342,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         if (j->bob_prev != 0.0f && fase > j->bob_prev
             && (int)(fase / 3.14159265f) > (int)(j->bob_prev / 3.14159265f)
             && j->player.bob_amp > 0.2f && !j->sigilo) {
-            SetSoundVolume(g_snd_paso, j->player.crouching ? 0.25f
+            snd_vol(g_snd_paso, j->player.crouching ? 0.25f
                                  : (j->player.sprinting ? 0.9f : 0.5f));
             snd_play(g_snd_paso);
             /* B-F115: polvo en cada paso al esprintar */
@@ -1373,8 +1457,8 @@ static void fps_update(GMotor *m, double dt, void *ud) {
                     /* B-F68: el casquillo suena al botar
                      * (B-F103: la chispa rebota en silencio) */
                     if (!j->efectos[i].chispa) {
-                        SetSoundVolume(g_snd_clink, 0.5f);
-                        SetSoundPitch(g_snd_clink,
+                        snd_vol(g_snd_clink, 0.5f);
+                        snd_pitch(g_snd_clink,
                                       0.9f + 0.02f * (i * 37 % 10));
                         snd_play(g_snd_clink);
                         /* B-F120: destello al botar (2 micro chispas) */
@@ -1511,8 +1595,32 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     ClearBackground((Color){ 110, 130, 150, 255 }); /* cielo gris-azulado 1.6 */
 
     BeginMode3D(cam);
+    /* terreno (ronda 4): malla procedural sombreada por altura; las
+     * baldosas del suelo ya no se dibujan (siguen en el mapa para el
+     * raycast de balas y para resolver el suelo del núcleo) */
+    if (g_ter_mesh >= 0) {
+        int nv = 0;
+        const float *v = RLR3_MeshVerts(g_ter_mesh, &nv);
+        const uint32_t *ix = 0;
+        int ni = RLR3_MeshIndices(g_ter_mesh, &ix);
+        if (v && ix && ni > 0) {
+            for (int t = 0; t + 2 < ni; t += 3) {
+                const float *a = v + ix[t] * 3;
+                const float *b = v + ix[t + 1] * 3;
+                const float *c = v + ix[t + 2] * 3;
+                float havg = (a[1] + b[1] + c[1]) / 3.0f;
+                Color ct = (havg > 1.2f) ? (Color){ 96, 116, 84, 255 }
+                         : (havg > 0.35f) ? (Color){ 134, 128, 96, 255 }
+                                          : (Color){ 157, 140, 110, 255 };
+                DrawTriangle3D((Vector3){ a[0], a[1], a[2] },
+                               (Vector3){ b[0], b[1], b[2] },
+                               (Vector3){ c[0], c[1], c[2] }, ct);
+            }
+        }
+    }
     for (int i = 0; i < j->map.count; i++) {
         const FpsBox *b = &j->map.boxes[i];
+        if (b->hy == 0.5f && b->y == -0.5f) continue;   /* suelo = terreno */
         Color c = (Color){ 130, 125, 115, 255 };                /* bloques gris */
         if (b->hy == 0.5f && b->y == -0.5f)
             c = (Color){ 157, 140, 110, 255 };                  /* suelo arena */
