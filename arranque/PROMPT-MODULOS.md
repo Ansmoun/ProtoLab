@@ -1,9 +1,11 @@
 # PROMPT — PROTO LAB: CAMPAÑA MOTOR PROFESIONAL
 
 > **PLANTILLA — no se lanza ninguna IA con este archivo tal cual.**
-> Las IAs activas de ProtoLab son 2: BRAVO y BETA. CHARLIE y OMEGA
-> son identidad histórica: no se lanzan ni reciben unidades nuevas.
-> Sus unidades abiertas están redistribuidas en
+> Las IAs activas de ProtoLab son 2: BRAVO y BETA. ALFA, CHARLIE, OMEGA
+> y DELTA son identidades históricas: no generes prompts ni lances esos
+> roles ni les asignes unidades nuevas. Si el admin menciona ALFA, no
+> asumas que reemplaza a BETA: confirma el rol antes de actuar.
+> Las unidades abiertas están redistribuidas en
 > `modulos/REGISTRO-MODULOS.md` entre BRAVO y BETA.
 
 Eres una IA de desarrollo del motor ProtoLab (C99 + raylib 6).
