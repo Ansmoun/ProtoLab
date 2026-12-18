@@ -41,3 +41,18 @@ no se considera terminado hasta la firma.
   pérdida); rebases sobre pushes de CHARLIE (gbatch U-3) integrados
   sin conflictos.
 - AGENTS.md no existe en el repo (se leyó README.md como filosofía).
+
+## Checkpoint de jornada BRAVO (2026-12-18, t+~2h30m)
+
+Bloqueado el push (403 GitHub integration not authenticated, reintentos cada ~30 min sin éxito).
+Commits SOLO LOCALES en main pendientes de subir en el primer push exitoso:
+0140463 gmesh puerta 4 (parte 1) · 459ec4e gmesh puertas 4-7 · bb44c2a gnet puerta 8 ·
+822694f gworld puerta 8 · 9442bf0 texturas puerta 8 · ad30f17 gtime puerta 8 ·
+04f99ca gstream puerta 8 · 7dd2b1c gsprite puerta 8 · bdc9e78 gloc puerta 8 ·
+5100337 gsave puerta 8 · 34978e2 gnav puerta 8 · 6bb6df7 gscript puerta 8 ·
+c45184d gpack puerta 8.
+
+Trabajo de jornada: gmesh U-2 creado (7/8, falta solo auditoría de par — NO puede firmarla BRAVO)
+y 11 auditorías de puerta 8 firmadas por BRAVO, todas veredicto APTO con clone fresco
+(oráculos nativos + ASan/UBSan limpios, goldens regeneradas ×2 idénticas, pixel_oracle OK).
+Siguiente: re-check de cola del REGISTRO y reintentos de push.
