@@ -103,3 +103,28 @@ vacío), ASan+UBSan limpio, oráculo 118/118 intacto.
 - Suite intacta: oráculo 118/118, demo headless 7/7, ASan+UBSan limpio.
   Presupuesto: INI 0.010–0.028 ms, binaria 0.017–0.024 ms (≤ 0.05).
 - Estado: **CANDIDATO a MADURO** (a la espera de validación del COORD).
+
+## Pase F0 (2026-12-18, BRAVO): presupuestos con límite duro + fix de callbacks
+
+- Línea F0 del roadmap ("INI + hot-reload") ya cubierta por el núcleo
+  v0.1.0 (+ capa TOML): el pase F0 la FORMALIZA contra la ficha
+  bravo-S1 — docs/REFERENCIAS.md (schema como ley G34, Result+conteo D25,
+  hot-reload explícito SUPERIOR a los tres motores de la ficha que no lo
+  tienen, persistencia fuera del módulo via gsave; descarta cascada
+  pack/CLI/features para el techo, Variant map, formatos ajenos, watcher
+  de FS) y docs/DISENO.md (API, invariantes I1-I5, presupuestos).
+- BUG cazado por el oráculo F0 y corregido en el núcleo: un Set con el
+  MISMO valor ya aplicado disparaba los callbacks de cambio. Ahora notify
+  solo corre si el valor vigente cambia o la entrada pasa de default a
+  override (la autoridad SÍ cambia). Suite previa 118/118 intacta y demo
+  7/7 (sus sets siempre cambian el valor).
+- tests/test_f0.c NUEVO: 25 checks — invariantes (schema manda, clamp
+  satura, callbacks 2/0/1 con OffChange, INI roundtrip 64/64, overrides
+  roundtrip 64/64, dump determinista) y PRESUPUESTOS con límite duro
+  (ciclo INI 64 ajustes 0.011 ms ≤ 0.05, ciclo binario 0.005 ≤ 0.05,
+  GetInt 0.000001 ms/op ≤ 0.001, SetInt con 4 oyentes 0.000090 ≤ 0.001;
+  holgura ASan x10).
+- Golden de invariantes SIN timings: tests/golden/gconf_f0_trace.golden
+  (FNV 3470440936; 3 corridas idénticas e idéntico bajo ASan/UBSan).
+  make test íntegro con test_f0; make asan ampliado.
+- Estado: **F0 CERRADO 8/8** (auditoría entre pares abierta).

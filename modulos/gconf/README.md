@@ -104,3 +104,21 @@ structs (un ajuste = un escalar). Sin persistencia propia: gsave (13) ya da
 atomicidad, CRC y espejo — no se duplica. INI plano sin secciones
 (clave = valor). Un solo hilo, un solo bus (singleton como todo el
 laboratorio). Detalles: docs/MOTOR.md.
+
+## Presupuesto (pase F0, medido 2026-12-18, -O2, límite duro en
+## tests/test_f0.c; bajo ASan los límites van x10)
+
+- Ciclo INI completo (GC_DumpText + GC_ReloadText, 64 ajustes):
+  **0.011 ms** (límite 0.05).
+- Ciclo binario (GC_DumpOverrides + GC_LoadOverrides, 64 ajustes):
+  **0.005 ms** (límite 0.05).
+- GC_GetInt (lectura O(1)): **0.000001 ms/op** (límite 0.001; 1M lecturas).
+- GC_SetInt con 4 oyentes registrados: **0.000090 ms/op** (límite 0.001;
+  1M sets con callbacks).
+
+Oráculo F0: 25 checks + golden de invariantes SIN timings (FNV
+3470440936, 3 corridas idénticas, idéntico bajo ASan/UBSan); suite
+íntegra 118 checks + demo 7/7. Corrección del pase: un Set idéntico ya
+aplicado ya NO dispara callbacks de cambio (notify solo si el valor
+vigente cambia o pasa de default a override). Referencias y diseño:
+docs/REFERENCIAS.md, docs/DISENO.md.

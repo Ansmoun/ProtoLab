@@ -31,8 +31,12 @@ $(BUILD)/demo_gconf: demo/demo_gconf.c src/gconf_core.c $(GSAVE_DIR)/gsave_core.
 	$(CC) $(CFLAGS) -Isrc -I$(GSAVE_DIR) $< src/gconf_core.c $(GSAVE_DIR)/gsave_core.c -o $@
 
 # Oráculo: nada entra a main sin esta suite en verde.
-test: $(BUILD)/test_gconf
+test: $(BUILD)/test_gconf $(BUILD)/test_f0
 	$(BUILD)/test_gconf
+	$(BUILD)/test_f0
+
+$(BUILD)/test_f0: tests/test_f0.c src/gconf_core.c src/gconf.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gconf_core.c -o $@
 
 demo: $(BUILD)/demo_gconf
 	cd . && $(BUILD)/demo_gconf
@@ -41,6 +45,9 @@ asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gconf.c src/gconf_core.c -o $(BUILD)/test_gconf_asan
 	$(BUILD)/test_gconf_asan
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+		tests/test_f0.c src/gconf_core.c -o $(BUILD)/test_f0_asan
+	$(BUILD)/test_f0_asan
 
 # demo visual autonoma con oraculo de pixeles (protocolo de madurez)
 RAYLIB_HOME ?= /workspace/raylib-src-6

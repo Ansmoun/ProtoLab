@@ -1,0 +1,2 @@
+invariantes: schema manda, clamp, callbacks 2/0/1, roundtrips 64/64
+presupuesto: limites duros OK (ini/overrides/get/set)

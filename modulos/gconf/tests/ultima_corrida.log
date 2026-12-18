@@ -1,19 +1,56 @@
-# gconf — última corrida de evidencia (BRAVO, 2026-12-17)
+== gconf pase F0 — 2026-12-18 (BRAVO) ==
 
-- make test: gconf oráculo 118/118 checks — TODO VERDE
-- make demo: 7/7 fases en verde (persistencia con gsave por API)
-- make asan: ASan+UBSan, 0 errores, EXIT 0
-- Coste (README, -O2): dump+reload INI 64 ajustes 0.010–0.028 ms; vía
-  binaria 0.017–0.024 ms (contrato <= 0.05 ms)
-- make glshot (nuevo): demo visual autónoma demo_gconf_visual.c —
-  el menú de ajustes del schema jugado en vivo con el estado REAL del
-  núcleo: SETs válidos (f30 volumen 55, f70 ancho 2560), valor fuera de
-  límites CLAMPEADO a 100 con insignia roja (f110), hot-reload con
-  callback contando disparos (7), y persistencia de overrides con
-  GC_DumpOverrides/ResetAll/GC_LoadOverrides (f150, cian). 240 frames
-  headless (xvfb + llvmpipe, GL 3.3 software), EXIT 0; captura
-  demo/captura_final.png (960x540)
-- tests/pixel_oracle.py demo/captura_final.png: PIXEL_ORACLE_OK —
-  negro 0.0000 · fondo 40254 px · filas 15910 px · barra 493 px ·
-  clamp 52 px · override 22 px.
-  Dos corridas glshot: conteos idénticos (determinista).
+-- suite íntegra (make test) --
+build/test_gconf
+coste 64 ajustes: INI dump+reload = 0.0258 ms, binario = 0.0136 ms
+
+gconf oráculo: 118 pasan, 0 fallan
+build/test_f0
+== gconf test_f0 (presupuestos F0) ==
+  PASS inv: init ok                                   
+  PASS inv: 64 ajustes definidos                      
+  PASS inv: schema = 64                               n=64
+  PASS inv: id estable                                
+  PASS inv: set no declarado rechazado                
+  PASS inv: overrides basura = error                  
+  PASS inv: clamp satura al máximo                   v=1000
+  PASS inv: 2 oyentes registrados                     
+  PASS inv: cambio=2 callbacks, idéntico=0           n=2
+  PASS inv: callback nombra la clave                  
+  PASS inv: OffChange desconecta uno                  n=1
+  PASS inv: dump INI escribe                          bytes=1024
+  PASS inv: dump INI determinista                     
+  PASS inv: reload del dump                           
+  PASS inv: INI roundtrip exacto (64/64)              n=64
+  PASS inv: overrides escribe solo no-default         bytes=1156
+  PASS inv: load overrides                            
+  PASS inv: overrides roundtrip exacto (64/64)        n=64
+invariantes: ok
+  PASS presupuesto: 100 ciclos INI completos          ok=100
+  PASS presupuesto: dump+reload 64 ajustes <= 0.05 ms 0.00967 ms
+  PASS presupuesto: dump+load overrides <= 0.05 ms    0.00443 ms
+  PASS presupuesto: lectura O(1) correcta             acc=107000000
+  PASS presupuesto: GetInt <= 1 us/op                 0.000001 ms
+  PASS presupuesto: SetInt con 4 oyentes <= 1 us/op   0.000088 ms
+presupuesto: ok
+  golden no existe, se genera (primera corrida)
+  PASS golden: primera corrida                        
+== 25 checks, 0 fallos ==
+trace FNV-1a: 3470440936
+
+-- demo gsave --
+7/7 fases en verde
+
+-- presupuesto F0 (nativo -O2) --
+== gconf test_f0 (presupuestos F0) ==
+  PASS presupuesto: 100 ciclos INI completos          ok=100
+  PASS presupuesto: dump+reload 64 ajustes <= 0.05 ms 0.01562 ms
+  PASS presupuesto: dump+load overrides <= 0.05 ms    0.00565 ms
+  PASS presupuesto: lectura O(1) correcta             acc=107000000
+  PASS presupuesto: GetInt <= 1 us/op                 0.000001 ms
+  PASS presupuesto: SetInt con 4 oyentes <= 1 us/op   0.000089 ms
+presupuesto: ok
+
+-- ASan+UBSan (límites x10) --
+== 25 checks, 0 fallos ==
+trace FNV-1a: 3470440936

@@ -160,10 +160,13 @@ static GCResult apply_num(GcEntry* e, double v) {
     GCResult r = GC_OK;
     double c = clamp_range(e, v, &r);
     if (g_mode == GC_MODE_STRICT && c != v) return GC_ERR_REJECT;
+    bool cambia = (e->tipo == GC_INT)
+        ? ((int64_t)c != e->valInt || !e->overridden)
+        : (c != e->valFloat || !e->overridden);
     if (e->tipo == GC_INT) e->valInt = (int64_t)c;
     else e->valFloat = c;
     e->overridden = true;
-    notify(e);
+    if (cambia) notify(e);
     return GC_OK;
 }
 
@@ -185,9 +188,10 @@ GCResult GC_SetBool(int id, bool v) {
     GcEntry* e = entry_at(id);
     if (!e) return GC_ERR_NOT_FOUND;
     if (e->tipo != GC_BOOL) return GC_ERR_TYPE;
+    bool cambia = (v != e->valBool) || !e->overridden;
     e->valBool = v;
     e->overridden = true;
-    notify(e);
+    if (cambia) notify(e);
     return GC_OK;
 }
 
@@ -197,9 +201,10 @@ GCResult GC_SetStr(int id, const char* v) {
     if (e->tipo != GC_STR) return GC_ERR_TYPE;
     if (!v) return GC_ERR_ARG;
     if (strlen(v) > GC_MAX_STR) return GC_ERR_REJECT;
+    bool cambia = (strcmp(v, e->valStr) != 0) || !e->overridden;
     strcpy(e->valStr, v);
     e->overridden = true;
-    notify(e);
+    if (cambia) notify(e);
     return GC_OK;
 }
 
