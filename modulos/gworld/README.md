@@ -45,10 +45,12 @@ GW_Query2First(tPos, tIA);                     /* intersección de dos tipos */
 
 ## Verificación
 
-- Oráculo: `make test` — 62 checks (lápida generacional, no-resurrección,
-  componentes con datos/flags, limpieza en lápida, queries con muertos,
-  mundos gemelos memcmp, FULL/ARG/NOT_FOUND, defectos 4096/16).
-  ASAN+UBSAN limpio.
+- Oráculo gtest: `make test` — 198 checks + 2 goldens GWLD en disco
+  (lápida generacional, no-resurrección, componentes con datos/flags,
+  limpieza en lápida, queries por tipo/2/máscara con muertos, mundos
+  gemelos memcmp, jerarquía con cascada, FULL/ARG/NOT_FOUND, defectos
+  4096/16) + puente BRAVO (169 checks) + FUZZ 12k ops con modelo de
+  estado e invariantes por iteración. ASAN+UBSAN limpio.
 - Golden: `make golden` — captura de la demo byte a byte.
 - Demo: `make demo` — 5 fases (colonia, tick por fases, plaga con
   lápidas y reuso, gemelos memcmp, salvar/cargar GWLD1 con lápida

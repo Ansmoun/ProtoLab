@@ -101,3 +101,33 @@ overlay 207, negro 0.0000). La demo visual corre también bajo rlsw del
 cuartel (58 fps software; los buckets del oráculo de píxeles son del
 renderer llvmpipe de la corrida original: la verificación determinista
 es sobre la captura commiteada).
+
+## F0 — Migración al oráculo gtest + fuzz con modelo de estado (BETA 2026-12-19)
+
+- Puertas 1-2 (docs/REFERENCIAS.md con fichas X1/G18/D11/G30/ia/H2 +
+  docs/DISENO.md con el CONTRATO DE HANDLES generacionales)
+  commiteadas antes de la unidad de verificación.
+- Oráculo migrado a gtest (`tests/test_gworld.c`, 198 checks, 0
+  fallos) con el patrón GTS/GTI de la casa; `make test` = oráculo +
+  puente BRAVO + fuzz; `make asan` cubre oráculo + fuzz.
+- NUEVOS goldens en disco: gwld1_escena_v1.bin + gwld2_jerarquia_v1.bin
+  (oráculo) y fuzz_gwld_v1.bin + fuzz_estado_v1.bin (fuzz). Cuatro
+  corridas byte a byte idénticas.
+- **Fuzz gtest NUEVO** (`tests/fuzz_gworld.c`): 12k ops LCG
+  (spawn/destroy CON CASCADA/attach/detach/setparent/roundtrip GWLD)
+  con modelo de estado espejo e invariantes por iteración: ningún
+  handle muerto visible, queries en índice ascendente, stats cuadrando
+  con el modelo, roundtrip bit-exacto con handles estables.
+- HALLAZGOS (tests/ultima_corrida.log): (1) bug del modelo propio
+  (swap sin migrar arrays paralelos — compactación corregida);
+  (2) CONTRATO CONFIRMADO del motor: los slots se indexan por índice
+  de entidad (FULL por índice >= maxSlots, no por conteo) —
+  documentado en docs/DISENO.md; (3) disciplina de goldens: structs
+  volcados con memset (padding sin inicializar = golden flaky).
+- Presupuestos: ciclo ×100 = 0.00002 ms nativo ≤ 0.05; query 4096
+  lleno = 0.014 ms nativo ≤ 0.50 (ASan 0.24, penalización ×17 del
+  escaneo byte a byte — holgura documentada en DISENO).
+- ASan+UBSan: oráculo + fuzz 0 errores. make demo DEMO_OK +
+  pixel_oracle PIXEL_ORACLE_OK sobre la captura del paquete de
+  madurez (la demo GPU no es reproducible en este sandbox; la demo
+  headless de texto SÍ corrió: DEMO_OK + golden byte a byte).

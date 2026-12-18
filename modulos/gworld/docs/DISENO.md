@@ -69,12 +69,14 @@ firma). Resumen de semántica de error:
 
 ## Presupuesto (verificado con límite duro en el oráculo)
 
-- Spawn+Destroy+Attach+Detach (ciclo completo) ×100 ≤ 0.05 ms.
-- Query de tipo sobre mundo lleno (4096 entidades) ≤ 0.10 ms por
-  recorrido completo.
-- Los límites se miden con GT_Budget (límite duro, holgura ~2x ASan)
-  en la unidad de verificación; los números medidos quedan en
-  tests/ultima_corrida.log.
+- Spawn+Destroy+Attach+Detach (ciclo completo) ×100 ≤ 0.05 ms
+  (GT_Budget; nativo 0.00002 ms, ASan 0.00006 ms — ×3000 de margen).
+- Query de tipo sobre mundo lleno (4096 entidades) ≤ 0.50 ms por
+  recorrido completo (GT_Budget; nativo 0.014 ms, ASan 0.24 ms — la
+  query escanea celdas byte a byte y ASan penaliza ×17 el acceso a
+  memoria: el límite cubre ASan con ~2x de holgura; el contrato real
+  en nativo es 0.014 ms medido 2026-12-19, ver ultima_corrida.log).
+- Los números medidos quedan en tests/ultima_corrida.log.
 
 ## Verificación (puerta 4)
 

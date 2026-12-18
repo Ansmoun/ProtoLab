@@ -6,29 +6,41 @@ LDLIBS    = -lm
 
 BUILD = build
 
+# F0: el oráculo corre sobre gtest (framework de verificación de la casa);
+# test = oráculo + puente bravo + fuzz. asan cubre los tres.
+GTS = ../gtest/src/gtest_core.c
+GTI = -I../gtest/src
+
 all: $(BUILD)/test_gworld $(BUILD)/demo_gworld
 
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/test_gworld: tests/test_gworld.c src/gworld_core.c src/gworld.h | $(BUILD)
-	$(CC) $(CFLAGS) -Isrc $< src/gworld_core.c -o $@ $(LDLIBS)
+$(BUILD)/test_gworld: tests/test_gworld.c src/gworld_core.c src/gworld.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gworld_core.c $(GTS) -o $@ $(LDLIBS)
+
+$(BUILD)/fuzz_gworld: tests/fuzz_gworld.c src/gworld_core.c src/gworld.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gworld_core.c $(GTS) -o $@ $(LDLIBS)
 
 $(BUILD)/demo_gworld: demo/demo_gworld.c src/gworld_core.c src/gworld.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gworld_core.c -o $@ $(LDLIBS)
 
 # Oráculo: nada entra a main sin esta suite en verde.
-test: $(BUILD)/test_gworld $(BUILD)/test_bridge_bravo
+test: $(BUILD)/test_gworld $(BUILD)/test_bridge_bravo $(BUILD)/fuzz_gworld
 	$(BUILD)/test_gworld
 	$(BUILD)/test_bridge_bravo
+	$(BUILD)/fuzz_gworld
 
 demo: $(BUILD)/demo_gworld
 	$(BUILD)/demo_gworld
 
 asan: | $(BUILD)
-	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		tests/test_gworld.c src/gworld_core.c -o $(BUILD)/test_gworld_asan $(LDLIBS)
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
+		tests/test_gworld.c src/gworld_core.c $(GTS) -o $(BUILD)/test_gworld_asan $(LDLIBS)
 	$(BUILD)/test_gworld_asan
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
+		tests/fuzz_gworld.c src/gworld_core.c $(GTS) -o $(BUILD)/fuzz_gworld_asan $(LDLIBS)
+	$(BUILD)/fuzz_gworld_asan
 
 # Golden: la captura de la demo debe ser byte a byte la archivada.
 golden: $(BUILD)/demo_gworld
