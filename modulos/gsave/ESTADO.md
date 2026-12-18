@@ -149,3 +149,22 @@ bombardeo — la madurez medida, no asumida.
   demo visual EXIT 0, pixel oracle OK.
 
 **MADURO** según los 4 requisitos del registry.
+
+## Unidad F0 (CHARLIE, 2026-12-18 01:50 UTC) — oráculo y fuzz bajo gtest
+
+- `tests/test_gsave.c`: oráculo clásico MIGRADO 1:1 a gtest (390 checks,
+  13 secciones intactas; golden CRC del formato 0x55EA3170 como check
+  gtest; CLI --golden/--golden-update conservado). Cero cambios en `src/`.
+- `tests/fuzz_gsave.c` NUEVO (reemplaza test_fuzz.c): `GT_Fuzz` 100k
+  iteraciones (techo F0 módulos críticos), semilla 0x65A17E; ops set(5
+  tipos)/delete/verificar contra sombra clave a clave, defrag periódico
+  con verificación total; al final commit→apagón→load con sombra EXACTA.
+  Golden byte a byte del archivo final `tests/golden/fuzz_archivo_v1.bin`
+  (magic GSV1; regen ×2 sha256 idéntico ff058e7f…).
+- Presupuesto duro `GT_Budget`: Commit fuzz 64 claves (MIRROR, sin fsync)
+  ≤ 1.0 ms — mismo contrato "< 1 ms" de la madurez (0.758 ms). El commit
+  CON fsync es I/O del anfitrión: reportado, sin contrato.
+- Makefile: test = oráculo + fuzz en un comando; asan = ambos
+  instrumentados (ASan+UBSan limpio).
+- Evidencia: tests/ultima_corrida.log (2026-12-18); demo 7/7 +
+  pixel_oracle OK; formato SIN cambios (golden CRC intacto).

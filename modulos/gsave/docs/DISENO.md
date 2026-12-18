@@ -76,10 +76,12 @@ formato), `GSV_ERR_NO_ARCHIVE` (primera partida, sin archivo).
 
 ## Presupuesto (puerta 5, límite duro en el oráculo)
 
-- `GSv_Commit` del dataset del fuzz (64 claves mixtas, MIRROR+RLE
-  según cfg) ≤ 1.0 ms (GT_Budget; baseline previa 0.758 ms). El commit
-  es por evento (guardar partida), no por frame: fuera del presupuesto
-  de frame de §5.
+- `GSv_Commit` del dataset del fuzz (64 claves mixtas, MIRROR, SIN
+  fsync) ≤ 1.0 ms (GT_Budget; baseline previa 0.758 ms — mismo
+  contrato). El commit con fsync (defecto de producción) mide I/O de
+  disco del anfitrión: se reporta, no se hace contrato. El commit es
+  por evento (guardar partida), no por frame: fuera del presupuesto de
+  frame de §5.
 
 ## Verificación (puerta 4 de esta unidad)
 

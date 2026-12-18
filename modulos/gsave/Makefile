@@ -7,6 +7,10 @@ CFLAGS   ?= -O2 -std=c99 -Wall -Wextra
 
 BUILD = build
 
+# F0: oráculo y fuzz corren sobre gtest (framework de verificación de la casa)
+GTS = ../gtest/src/gtest_core.c
+GTI = -I../gtest/src
+
 all: $(BUILD)/test_gsave $(BUILD)/demo_save
 
 $(BUILD):
@@ -15,16 +19,16 @@ $(BUILD):
 $(BUILD)/gsave_core.o: src/gsave_core.c src/gsave.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -c $< -o $@
 
-$(BUILD)/test_gsave: tests/test_gsave.c src/gsave_core.c src/gsave.h | $(BUILD)
-	$(CC) $(CFLAGS) -Isrc $< src/gsave_core.c -o $@
+$(BUILD)/test_gsave: tests/test_gsave.c src/gsave_core.c src/gsave.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gsave_core.c $(GTS) -o $@
 
 $(BUILD)/demo_save: demo/demo_save.c src/gsave_core.c src/gsave.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gsave_core.c -o $@
 
 # Fuzz determinista del núcleo clave-valor (semilla fija, sin rand()).
 # OPCIONAL, fuera del oráculo: es una hormigonadora, no una puerta.
-$(BUILD)/test_fuzz: tests/test_fuzz.c src/gsave_core.c src/gsave.h | $(BUILD)
-	$(CC) $(CFLAGS) -Isrc $< src/gsave_core.c -o $@ $(LDLIBS)
+$(BUILD)/test_fuzz: tests/fuzz_gsave.c src/gsave_core.c src/gsave.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gsave_core.c $(GTS) -o $@ $(LDLIBS)
 
 fuzz: $(BUILD)/test_fuzz
 	$(BUILD)/test_fuzz
@@ -37,8 +41,9 @@ fuzz-asan:
 # Oráculo: nada entra a main sin esta suite en verde.
 #   make test               -> oráculo completo (incluye golden determinista)
 #   make golden-update      -> regenera el golden A PROPÓSITO (cambio de formato declarado)
-test: $(BUILD)/test_gsave
+test: $(BUILD)/test_gsave $(BUILD)/test_fuzz
 	$(BUILD)/test_gsave
+	$(BUILD)/test_fuzz
 
 golden-update: $(BUILD)/test_gsave
 	sh tests/golden.sh update
@@ -70,10 +75,17 @@ glshot: $(BUILD)/demo_visual
 	  $(BUILD)/demo_visual --shot demo/captura_final.png --frames 240
 	python3 tests/pixel_oracle.py demo/captura_final.png
 
-asan: | $(BUILD)
-	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		tests/test_gsave.c src/gsave_core.c -o $(BUILD)/test_gsave_asan $(LDLIBS)
+asan: $(BUILD)/test_gsave_asan $(BUILD)/test_fuzz_asan
+
+$(BUILD)/test_gsave_asan: | $(BUILD)
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
+		tests/test_gsave.c src/gsave_core.c $(GTS) -o $(BUILD)/test_gsave_asan $(LDLIBS)
 	$(BUILD)/test_gsave_asan
+
+$(BUILD)/test_fuzz_asan: | $(BUILD)
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
+		tests/fuzz_gsave.c src/gsave_core.c $(GTS) -o $(BUILD)/test_fuzz_asan $(LDLIBS)
+	$(BUILD)/test_fuzz_asan
 
 clean:
 	rm -rf $(BUILD)

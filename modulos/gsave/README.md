@@ -46,7 +46,7 @@ de los dos mundos: [docs/MOTOR.md](docs/MOTOR.md).
 ## Compilar y verificar
 
 ```sh
-make test      # oráculo: 390 checks + golden determinista (debe estar verde)
+make test      # oráculo gtest: 390 checks + golden determinista + fuzz gtest 100k
 make demo      # demo de 7 fases; sale 0 solo si TODO pasó
 make glshot    # demo visual raylib 6: memory card con corrupción + espejo
 ```
@@ -78,8 +78,9 @@ gconf/gphys).
 Paquete de evidencia: `demo/captura_final.png` (corrida real raylib 6 con
 `make glshot`), `tests/pixel_oracle.py` (falla si pantalla negra o falta
 la memory card / banner de recuperación), `tests/ultima_corrida.log`
-(oráculo 390/390 + golden 0x55EA3170 + demo 7/7 + fuzz 27748 + ASan
-limpio + costes, con fecha).
+(oráculo gtest 390/390 + golden CRC 0x55EA3170 + fuzz gtest 100k + demo
+7/7 + ASan limpio + presupuesto del commit, con fecha; unidad F0
+2026-12-18).
 
 ## Garantías (verificadas por el oráculo)
 
@@ -127,6 +128,9 @@ completan la superficie (referencia canónica: `src/gsave.h`):
 | `GSv_KeyAt` | iteración de claves en orden de inserción (volcado/diagnóstico); NULL fuera de rango |
 | `GSv_Defrag` | compacta la arena a lo vivo exacto (O(bytes), en sitio, sin cambiar contenido ni dirty); devuelve lo reclamado |
 | `GSv_Crc32` | CRC32 IEEE 0xEDB88320 expuesto: el oráculo y los consumidores verifican integridad sin reimplementarlo |
-- Fuzz determinista: `make fuzz` / `make fuzz-asan` (OPCIONAL, fuera del
-  oráculo) — 20k ops con semilla fija contra sombra, defrag periódico y
-  commit→apagón→load exacto. 27 748 checks en verde.
+- Fuzz bajo gtest (`make fuzz`, PARTE del oráculo desde F0): `GT_Fuzz`
+  100k iteraciones (techo F0 módulos críticos), semilla 0x65A17E, ops
+  set(5 tipos)/delete/verificar contra sombra clave a clave + defrag
+  periódico + commit→apagón→load EXACTO; golden byte a byte del archivo
+  final (`tests/golden/fuzz_archivo_v1.bin`, regen estable) y presupuesto
+  duro `GT_Budget` del commit sin fsync ≤ 1 ms.

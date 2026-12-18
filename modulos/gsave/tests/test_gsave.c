@@ -21,19 +21,13 @@
 
 #include "gsave.h"
 #include "golden.h"
+#include "../../gtest/src/gtest.h"
 
-static int g_pass;
-static int g_fail;
+/* F0: oráculo bajo gtest (framework de la casa). Cada check se
+ * CONTABILIZA; jamás exit() implícito. */
+static GTTester* g_t;
 
-#define CHECK(cond)                                                        \
-    do {                                                                   \
-        if (cond) {                                                        \
-            g_pass++;                                                      \
-        } else {                                                           \
-            g_fail++;                                                      \
-            printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond);         \
-        }                                                                  \
-    } while (0)
+#define CHECK(cond) GT_Check(g_t, !!(cond), #cond)
 
 #define WORKDIR "/tmp/gsave_oracle"
 #define PATH1 WORKDIR "/partida.bin"
@@ -512,20 +506,11 @@ static void test_golden_determinista(void) {
     /* el mismo dataset dos veces -> bytes idénticos */
     uint32_t crc2 = canonical_crc();
     CHECK(crc2 == crc);
-    if (g_fail == 0) {
-        if (crc == GSV_GOLDEN_CRC) {
-            g_pass++;
-            printf("golden determinista: CRC32 archivo = 0x%08X (esperado)\n",
-                   crc);
-        } else {
-            g_fail++;
-            printf(
-                "GOLDEN DISTINTO: 0x%08X != 0x%08X. Si el cambio de formato "
-                "es INTENCIONAL, regenera con `make golden-update` y decláralo "
-                "en ESTADO.md. Si no: regresión.\n",
-                crc, GSV_GOLDEN_CRC);
-        }
-    }
+    GT_Check(g_t, crc == GSV_GOLDEN_CRC,
+             "golden determinista: CRC32 archivo 0x%08X == 0x%08X "
+             "(si el cambio de formato es INTENCIONAL: make golden-update y "
+             "declararlo en ESTADO.md; si no: regresión)",
+             crc, GSV_GOLDEN_CRC);
 }
 
 /* ------------------------------------------------------------------ */
@@ -687,6 +672,7 @@ int main(int argc, char** argv) {
     }
 
     rm_rf_workdir();
+    g_t = GT_New("gsave oráculo");
     test_crc32();
     test_kv_roundtrip();
     test_persistencia();
@@ -700,7 +686,6 @@ int main(int argc, char** argv) {
     test_iteracion_defrag();
     test_stream_primitivas();
     test_golden_determinista();
-
-    printf("gsave oráculo: %d/%d checks ok\n", g_pass, g_pass + g_fail);
-    return g_fail == 0 ? 0 : 1;
+    GT_Summary(g_t);
+    return GT_ExitCode(g_t);
 }
