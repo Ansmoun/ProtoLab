@@ -15,12 +15,13 @@ all: test ghost
 build:
 	@mkdir -p build
 
-test: build build/test_core build/test_bridge build/test_cam2d build/ghost_cam2d build/test_frustum
+test: build build/test_core build/test_bridge build/test_cam2d build/ghost_cam2d build/test_frustum build/test_f0
 	@./build/test_core
 	@./build/test_bridge
 	@./build/ghost_cam2d
 	@./build/test_cam2d
 	@./build/test_frustum
+	@./build/test_f0
 
 build/rlc2_core.o: src/rlc2_core.c src/rlc2.h | build
 	$(CC) $(CFLAGS) -c $< -o $@
@@ -53,6 +54,18 @@ ghost: build build/ghost
 
 build/ghost: tests/ghost.c | build
 	$(CC) $(CFLAGS) -DRLC_DISABLED tests/ghost.c -Isrc -o $@
+
+# --- f0: oráculo v0.4.0 (follow + frustum + stacking) ---
+f0: build build/test_f0
+	@./build/test_f0
+
+build/test_f0: tests/test_f0.c src/rlc_core.c src/rlc.h | build
+	$(CC) $(CFLAGS) -Isrc tests/test_f0.c src/rlc_core.c -lm -o $@
+
+f0-asan: | build
+	$(CC) -O1 -g -std=c99 -fsanitize=address -Isrc \
+		tests/test_f0.c src/rlc_core.c -lm -o build/test_f0_asan
+	@./build/test_f0_asan
 
 # --- demo (requiere raylib y X11/display) ---
 RLT_INC = ../telemetry/src

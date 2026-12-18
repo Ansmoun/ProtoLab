@@ -185,3 +185,33 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
 - Coste re-verificado: 0.00007 ms/tick con 16 tomas activas (contrato
   <= 0.01 ms/tick), documentado en README.
 - Estado: **CANDIDATO a MADURO** (a la espera de validación del COORD).
+
+## 2026-12-18 — Pase F0 v0.4.0: follow 3D + frustum + stacking (BRAVO)
+
+- Ficha catálogo §1.1 de camera cerrada (puertas 1-2: docs/REFERENCIAS.md +
+  docs/DISENO.md; commit 2086d51) y núcleo implementado (commit nucleo):
+  tres features del hueco §1.1.
+- **Follow 3D** (`RLC_Follow3D`): persecución exponencial por velocidad
+  `p += (t-p)*(1-exp(-speed*dt))` por eje sobre la POSICIÓN de la toma
+  activa, ANTES del blend/shake; id -1 apaga, no-op en 2D e inactivas.
+- **Frustum** (`RLC_Frustum`, `RLC_FrustumSphere`): 6 planos analíticos de
+  la transformada FINAL (post blend/shake/handheld), |n|=1, aspecto 4:3,
+  near RLC_NEAR 0.1 / far RLC_FAR 100; esferas 1/0/-1; frustum-offset no
+  altera planos (documentado); mirando vertical puro => 0 planos.
+- **Stacking** (`RLC_Stack*`): vistas ordenadas Q8 con inserción estable
+  por `orden`, tope RLC_MAX_STACK 8, validación de shot y rect.
+- Stubs -DRLC_DISABLED actualizados (ghost verde).
+- Oráculo `tests/test_f0.c`: **85 checks / 0 fallos** con golden de traza
+  byte a byte (FNV-1a 2797657721, 3 corridas idénticas) y presupuestos
+  duros (Tick+follow 0.00001 ≤ 0.0005, Sphere 0.00004 ≤ 0.0002, Push
+  0.00000 ≤ 0.0001; holgura ASan ×10 documentada como audio/gworld).
+- Suite previa intacta: 38+26+11+41+7 + ghosts rlc/rlc2 — TODO VERDE;
+  ASan limpio.
+- Demo "el plato" extendida: tecla 4 (o `--mode3d`) activa la toma cine3d
+  con follow de grúa del actor, stack declarado cada frame y culling real
+  de columnas por `RLC_FrustumSphere`; captura 2D por defecto SIN CAMBIOS
+  (md5 idéntico a la evidencia commiteada) y PIXEL_ORACLE_OK; 3 corridas
+  byte a byte idénticas; ruta 3D verificada headless (0% negro, actor y
+  HUD v0.4.0 visibles).
+- Estado: **F0 CERRADO** (8/8 puertas), ficha catálogo §1.1 completa;
+  auditoría entre pares abierta.

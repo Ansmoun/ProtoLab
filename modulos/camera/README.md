@@ -24,15 +24,30 @@ RLC_Apply2D(&cam);          // capa raylib (rlc_raylib.h)
 ## Construir y probar
 
 ```bash
-make test    # oraculo determinista (38/38 checks + coste medido)
+make test    # oraculo determinista (38+26+11+41+7 + F0 85 checks + coste)
 make ghost   # compila el modulo fuera con -DRLC_DISABLED
 make demo    # requiere raylib + display (en laboratorio)
 make glshot  # demo visual autonoma: corre 240 frames headless (xvfb+llvmpipe),
              # captura glshot.png y la verifica con el oraculo de pixeles
 ```
 
-Presupuesto de rendimiento: **0.00007 ms/tick** con las 16 tomas activas
-(trauma + handheld incluidos); contrato declarado <= 0.01 ms/tick.
+Presupuesto de rendimiento (medido 2026-12-18, gcc -O2, límites duros del
+oráculo F0): **0.00001 ms/tick** con follow 3D activo (contrato general
+<= 0.01 ms/tick con 16 tomas), **FrustumSphere 0.00004 ms** (<= 0.0002) y
+**StackPush 0.00000 ms** (<= 0.0001); holgura ASan x10 documentada.
+
+## v0.4.0 (pase F0): follow 3D + frustum + stacking
+
+- **Follow 3D exponencial** (`RLC_Follow3D`): la toma persigue un objetivo
+  con `p += (t-p)*(1-exp(-speed*dt))` por eje ANTES del blend/shake; id -1
+  apaga, no-op en tomas 2D y en tomas inactivas (estilo Cinemachine Body).
+- **Frustum completo** (`RLC_Frustum`/`RLC_FrustumSphere`): 6 planos
+  analíticos [a,b,c,d] con |n|=1 de la toma 3D ACTIVA (transformada final
+  tras blend/shake/handheld, aspecto 4:3, near 0.1 / far 100); clasificación
+  de esferas 1 dentro / 0 interseca / -1 fuera; 2D activo => 0 planos.
+- **Stacking** (`RLC_StackPush/Count/At/Clear`): N vistas ordenadas del
+  mismo frame con viewport Q8, inserción estable por `orden` (empates
+  conservan orden de push), tope 8, rechaza id inexistente y rect vacío.
 
 El oraculo de pixeles (`tests/pixel_oracle.py`, stdlib pura: decodificador
 PNG con zlib+struct) exige escena visible: fondo del cielo, actor dorado,
@@ -50,6 +65,7 @@ ella misma con el oraculo); resumen en `tests/ultima_corrida.log`.
 | ESPACIO | trauma +0.8 (shake proporcional a trauma²)    |
 | H       | handheld on/off de la toma activa             |
 | WASD    | mueve la toma activa                          |
+| 4       | toma 3D cine3d: follow del actor + stack + culling por frustum (también `--mode3d`) |
 | F1      | escalon de calidad del overlay de Telemetria  |
 
 ## Dependencias declaradas

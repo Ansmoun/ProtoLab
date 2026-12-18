@@ -324,8 +324,9 @@ int RLC_Frustum(float out[6][4])
     float fl = sqrtf(fx * fx + fy * fy + fz * fz);
     if (fl < 1e-6f) return 0;
     fx /= fl; fy /= fl; fz /= fl;
-    // right = forward x world-up, up = right x forward (lookAt de la época)
-    float rx = fz, ry = 0.0f, rz = -fx;
+    // right = forward x world-up, up = right x forward (lookAt de la época,
+    // misma quiralidad que la capa raylib: mirando -Z, right es +X)
+    float rx = -fz, ry = 0.0f, rz = fx;
     float rl = sqrtf(rx * rx + ry * ry + rz * rz);
     if (rl < 1e-6f) return 0;                 // mirando vertical puro
     rx /= rl; ry /= rl; rz /= rl;
@@ -335,29 +336,28 @@ int RLC_Frustum(float out[6][4])
     float fovr = F_fov * 3.14159265f / 180.0f;
     float hv = tanf(fovr * 0.5f);
     float hh = hv * 0.75f;                    // aspecto 4:3 (1280x960 lógico)
-    // planos laterales: n = right ± hh*forward; arriba/abajo: up ± hv*forward
-    // d = -n·pos (distancia firmada d = n·p + d, normalizada |n|=1)
+    // planos con normal INTERIOR (|n|=1, dentro => d = n·p + d0 >= 0):
+    //   izq  n = hh*f + r     der    n = hh*f - r
+    //   abajo n = hv*f + u    arriba n = hv*f - u
+    //   near  n = f, d0 = -n·pos - NEAR     far  n = -f, d0 = -n·pos + FAR
+    // (frustum-offset NO altera los planos: documenta la toma sin offset)
+    float il = 1.0f / sqrtf(1.0f + hh * hh);
+    float iv = 1.0f / sqrtf(1.0f + hv * hv);
+    out[0][0] = (hh * fx + rx) * il; out[0][1] = (hh * fy + ry) * il;
+    out[0][2] = (hh * fz + rz) * il;
+    out[1][0] = (hh * fx - rx) * il; out[1][1] = (hh * fy - ry) * il;
+    out[1][2] = (hh * fz - rz) * il;
+    out[2][0] = (hv * fx + ux) * iv; out[2][1] = (hv * fy + uy) * iv;
+    out[2][2] = (hv * fz + uz) * iv;
+    out[3][0] = (hv * fx - ux) * iv; out[3][1] = (hv * fy - uy) * iv;
+    out[3][2] = (hv * fz - uz) * iv;
     const float px = F_pos[0], py = F_pos[1], pz = F_pos[2];
-    // izq: n = -(hh*f) - right  ... der: n = -(hh*f) + right
-    float l = 1.0f / sqrtf(1.0f + hh * hh);
-    out[0][0] = (-hh * fx - rx) * l; out[0][1] = (-hh * fy - ry) * l;
-    out[0][2] = (-hh * fz - rz) * l;
-    out[1][0] = (-hh * fx + rx) * l; out[1][1] = (-hh * fy + ry) * l;
-    out[1][2] = (-hh * fz + rz) * l;
-    float v = 1.0f / sqrtf(1.0f + hv * hv);
-    out[2][0] = (-hv * fy - ux) * v; out[2][1] = (-hv * fy - uy) * v;
-    out[2][2] = (-hv * fz - uz) * v;
-    out[3][0] = (-hv * fy + ux) * v; out[3][1] = (-hv * fy + uy) * v;
-    out[3][2] = (-hv * fz + uz) * v;
-    // normalizar |n| de laterales (sqrt(hh^2+1) ya dividido l/v arriba? no:
-    // laterales llevan l, arriba/abajo v) — falta el |up|=1 implicito, ok.
-    // near/far: n = ±forward, d = -n·pos ∓ dist
+    for (int i = 0; i < 4; i++)
+        out[i][3] = -(out[i][0] * px + out[i][1] * py + out[i][2] * pz);
     out[4][0] = fx; out[4][1] = fy; out[4][2] = fz;
     out[4][3] = -(fx * px + fy * py + fz * pz) - RLC_NEAR;
     out[5][0] = -fx; out[5][1] = -fy; out[5][2] = -fz;
     out[5][3] = (fx * px + fy * py + fz * pz) + RLC_FAR;
-    for (int i = 0; i < 4; i++)
-        out[i][3] = -(out[i][0] * px + out[i][1] * py + out[i][2] * pz);
     return 6;
 }
 

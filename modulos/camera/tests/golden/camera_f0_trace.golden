@@ -1,0 +1,20 @@
+follow paso1: 5.0000 10.0000 15.0000
+follow paso2: 7.5000 15.0000 22.5000
+follow converge: 10.0000 20.0000 30.0000
+follow speed<=0: ignorado
+follow NULL: origen
+follow id -1: apagado
+follow 2D: no-op
+follow shot inactivo: no aplica
+follow id 99: ignorado
+frustum 2D: 0 planos
+frustum fov90: izq(0.8,0,-0.6) near-0.1 far100
+frustum sphere: 1/0/-1 en 10 casos
+frustum sigue transformada final
+frustum vertical: 0 planos
+frustum fov60: ny 0.5774 norm
+stack estable: s3,s1,s2 (empate 5 conserva push)
+stack rechaza id99 y rect vacio
+stack tope 8: novena rechazada
+stack clear y reuso ok
+presupuesto: limite duro OK (tick+follow/sphere/push)
