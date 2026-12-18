@@ -1,0 +1,45 @@
+=== gmesh ultima_corrida — 2026-12-18T12:08:45Z — BRAVO U-2 ===
+
+--- make test (nativo, gcc -O2) ---
+presupuesto build 1024v+3060i: 0.176236 ms <= 0.50
+presupuesto SelectLOD: 0.000006 ms <= 0.0005
+presupuesto LoadGLB 512v: 0.180233 ms <= 1.00
+gmesh: 186 checks, 0 fallos
+gmesh-fuzz: 1 checks, 0 fallos
+
+--- make demo (headless --auto) ---
+FASE 1 escena construida (3 LODs + GLB): OK
+FASE 2 slices exactos (4v/6i stride 32; GLB 6v/9i re-basado): OK
+FASE 3 GLB primitives re-basados y u32→u16: OK
+FASE 4 SelectLOD determinista (0.5→0, 0.51→1, 8→2, 100→2): OK
+FASE 5 errores como valores (LOCKED/ARG sin corromper): OK
+FASE 6 stats (2 mallas, 14 verts, 21 índices, 1 GLB): OK
+FASE 7 H2 ×2: dos corridas byte a byte idénticas: OK
+FASE 8 reset post-Init + reconstrucción desde cero: OK
+gmesh demo: 8/8 fases OK
+GME_Stats: mallas=2 verts=14 indices=21 glb=1
+
+--- make asan (ASan+UBSan) ---
+	tests/test_gmesh.c src/gmesh_core.c ../gtest/src/gtest_core.c -lm -o build/test_gmesh_asan
+presupuesto build 1024v+3060i: 0.213220 ms <= 0.50
+presupuesto SelectLOD: 0.000017 ms <= 0.0005
+presupuesto LoadGLB 512v: 0.204819 ms <= 1.00
+gmesh: 186 checks, 0 fallos
+	tests/fuzz_gmesh.c src/gmesh_core.c ../gtest/src/gtest_core.c -lm -o build/fuzz_gmesh_asan
+gmesh-fuzz: 1 checks, 0 fallos
+	demo/demo_gmesh.c src/gmesh_core.c -lm -o build/demo_gmesh_asan
+FASE 1 escena construida (3 LODs + GLB): OK
+FASE 2 slices exactos (4v/6i stride 32; GLB 6v/9i re-basado): OK
+FASE 3 GLB primitives re-basados y u32→u16: OK
+FASE 4 SelectLOD determinista (0.5→0, 0.51→1, 8→2, 100→2): OK
+FASE 5 errores como valores (LOCKED/ARG sin corromper): OK
+FASE 6 stats (2 mallas, 14 verts, 21 índices, 1 GLB): OK
+FASE 7 H2 ×2: dos corridas byte a byte idénticas: OK
+FASE 8 reset post-Init + reconstrucción desde cero: OK
+gmesh demo: 8/8 fases OK
+GME_Stats: mallas=2 verts=14 indices=21 glb=1
+
+--- presupuesto (método casa: GT_NowMs, 200/20000/100 muestras) ---
+presupuesto build 1024v+3060i: 0.151043 ms <= 0.50
+presupuesto SelectLOD: 0.000006 ms <= 0.0005
+presupuesto LoadGLB 512v: 0.149988 ms <= 1.00
