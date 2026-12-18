@@ -1,45 +1,64 @@
-# gprofile — ProtoLab módulo N (ficha catálogo §6.10 #7, F2): profiler de zonas
+# gprofile — ProtoLab F2 #7: profiler de zonas (BETA, U-4)
+# Uso: make test | fuzz | asan | compileout | demo | shot | clean
 
-CC       ?= cc
-CFLAGS   ?= -O2 -std=c99 -Wall -Wextra
-LDLIBS    = -lm
+CC      ?= cc
+CFLAGS  ?= -std=c99 -Wall -Wextra -O2
 
-BUILD = build
+.PHONY: all test fuzz asan compileout demo shot clean
 
+all: test
+
+build:
+	@mkdir -p build
+
+# El oráculo corre sobre gtest (framework de la casa);
+# test = oráculo + fuzz. asan cubre los dos.
 GTS = ../gtest/src/gtest_core.c
 GTI = -I../gtest/src
 
-all: $(BUILD)/test_gprofile $(BUILD)/fuzz_gprofile
+test: build build/test_gprofile build/fuzz_gprofile
+	@./build/test_gprofile
+	@./build/fuzz_gprofile
 
-$(BUILD):
-	mkdir -p $(BUILD)
+build/test_gprofile: src/gprofile_core.c src/gprofile.h tests/test_gprofile.c $(GTS) ../gtest/src/gtest.h | build
+	$(CC) $(CFLAGS) -Isrc $(GTI) tests/test_gprofile.c src/gprofile_core.c $(GTS) -lm -o $@
 
-$(BUILD)/test_gprofile: tests/test_gprofile.c src/gprofile_core.c src/gprofile.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
-	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gprofile_core.c $(GTS) -o $@ $(LDLIBS)
+build/fuzz_gprofile: src/gprofile_core.c src/gprofile.h tests/fuzz_gprofile.c $(GTS) ../gtest/src/gtest.h | build
+	$(CC) $(CFLAGS) -Isrc $(GTI) tests/fuzz_gprofile.c src/gprofile_core.c $(GTS) -lm -o $@
 
-$(BUILD)/fuzz_gprofile: tests/fuzz_gprofile.c src/gprofile_core.c src/gprofile.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
-	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gprofile_core.c $(GTS) -o $@ $(LDLIBS)
+fuzz: build build/fuzz_gprofile
+	@./build/fuzz_gprofile
 
-# Oráculo: nada entra a main sin esta suite en verde.
-test: $(BUILD)/test_gprofile $(BUILD)/fuzz_gprofile
-	$(BUILD)/test_gprofile
-	$(BUILD)/fuzz_gprofile
+# compile-out: -DGPR_DISABLED convierte la instrumentación en no-ops
+build/test_gprofile_co: src/gprofile.h tests/test_gprofile_co.c | build
+	$(CC) $(CFLAGS) -DGPR_DISABLED -Isrc $(GTI) tests/test_gprofile_co.c $(GTS) -lm -o $@
 
-$(BUILD)/demo_gprofile: demo/demo_gprofile.c src/gprofile_core.c src/gprofile.h | $(BUILD)
-	$(CC) $(CFLAGS) -Isrc $< src/gprofile_core.c -o $@ $(LDLIBS)
+compileout: build/test_gprofile_co
+	@./build/test_gprofile_co
 
-demo: $(BUILD)/demo_gprofile
-	$(BUILD)/demo_gprofile --auto
-
-asan: | $(BUILD)
+asan: | build
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
-		tests/test_gprofile.c src/gprofile_core.c $(GTS) -o $(BUILD)/test_gprofile_asan $(LDLIBS)
-	GT_ASAN=1 $(BUILD)/test_gprofile_asan
+		tests/test_gprofile.c src/gprofile_core.c $(GTS) -lm -o build/test_gprofile_asan
+	@./build/test_gprofile_asan
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
-		tests/fuzz_gprofile.c src/gprofile_core.c $(GTS) -o $(BUILD)/fuzz_gprofile_asan $(LDLIBS)
-	$(BUILD)/fuzz_gprofile_asan
+		tests/fuzz_gprofile.c src/gprofile_core.c $(GTS) -lm -o build/fuzz_gprofile_asan
+	@./build/fuzz_gprofile_asan
+
+# demo headless de 9 fases (corre en cualquier sandbox, sin ventana)
+build/demo_gprofile: demo/demo_gprofile.c src/gprofile_core.c src/gprofile.h | build
+	$(CC) $(CFLAGS) -Isrc $< src/gprofile_core.c -lm -o $@
+
+demo: build/demo_gprofile
+	@./build/demo_gprofile
+
+# demo visual AUTÓNOMA (rasterizador software propio, sin raylib/X11):
+# captura PNG + oráculo de píxeles. Evidencia reproducible en este sandbox.
+build/demo_gprofile_visual: demo/demo_gprofile_visual.c src/gprofile_core.c src/gprofile.h | build
+	$(CC) $(CFLAGS) -Isrc $< src/gprofile_core.c -lm -o $@
+
+shot: build/demo_gprofile_visual
+	@./build/demo_gprofile_visual --shot demo/captura_final.png
+	python3 tests/pixel_oracle.py demo/captura_final.png
 
 clean:
-	rm -rf $(BUILD)
-
-.PHONY: all test demo asan clean
+	rm -rf build

@@ -4,7 +4,7 @@
 CC      ?= cc
 CFLAGS  ?= -std=c99 -Wall -Wextra -O2
 
-.PHONY: all test fuzz asan clean
+.PHONY: all test fuzz asan demo shot clean
 
 all: test
 
@@ -28,6 +28,15 @@ build/fuzz_gbatch: src/gbatch_core.c src/gbatch.h tests/fuzz_gbatch.c $(GTS) ../
 
 fuzz: build build/fuzz_gbatch
 	@./build/fuzz_gbatch
+
+build/demo_gbatch: src/gbatch_core.c src/gbatch.h demo/demo_gbatch.c | build
+	$(CC) $(CFLAGS) -Isrc demo/demo_gbatch.c src/gbatch_core.c -lm -o $@
+
+demo: build build/demo_gbatch
+	@./build/demo_gbatch --auto
+
+shot: build build/demo_gbatch
+	@./build/demo_gbatch --shot demo/captura_final.png
 
 asan: | build
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \

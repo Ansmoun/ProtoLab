@@ -1,92 +1,138 @@
-# gprofile — Diseño (puerta 2)
+# gprofile — DISEÑO (puerta 2, ficha de creación catálogo §6.10 #7)
 
-Ficha de creación completa ANTES de código (regla de la casa). Ficha catálogo
-§6.10 #7 (F2): mínimo = zonas jerárquicas con presupuesto, top-10, overlay;
-techo = flame graph textual, golden de perfil. Referencias adoptadas: B1
-(stats planas consultables, presupuesto barato), F1 (self vs total, presupuesto
-publicado), H2 (pila Begin/End, cero malloc, reporte texto golden-able), T2
-(volcado de estado como texto).
+Contrato verificable ANTES del código. Todo lo de aquí se prueba con
+números en la puerta 4 o se marca NO-objetivo.
 
-## 1. API pública (gprofile.h, v0.1.0)
+## Modelo
+
+- **Zonas nombradas con interning**: la primera llamada con un nombre
+  lo registra en una tabla FIJA (64 zonas, cero malloc); el id es un
+  índice estable para toda la sesión. Nombres > 31 chars se truncan
+  (contrato documentado) — nunca desbordan.
+- **Jerarquía por pila fija**: `GPR_ZoneBegin(id)` apila;
+  `GPR_ZoneEnd()` desapila y acumula. Profundidad máxima 64 —
+  `ZoneBegin` con la pila llena NO crashea: descarta con contador
+  (`stats.discardedBegins`) y `ZoneEnd` emparejado se ignora (el
+  emparejamiento se conserva exacto: por cada Begin descartado hay un
+  End que se descarta).
+- **Contabilidad por zona y por frame** (B1/B2):
+  - `calls`: cuántas veces se abrió la zona este frame.
+  - `totalNs`: coste TOTAL (con hijos) en nanosegundos Q32 (u64),
+    medido con el reloj inyectado (delta entre Begin y End).
+  - `selfNs`: total − suma de hijos directos (contabilidad EXACTA:
+    self = total − Σ(hijos del mismo anidamiento), verificado con
+    escenas de escenarios anidados con reloj falso).
+  - `maxNs`: peor instancia del frame.
+  - Totales de sesión (acumulativos): `totalCallsNs` etc. — fuera del
+    golden byte a byte (lección OMEGA), verificados con checks.
+- **Frame explícito**: `GPR_BeginFrame()` resetea las stats POR FRAME
+  (no los totales) y valida que la pila quedó vacía (zona sin cerrar →
+  se cierra automáticamente con el coste hasta el borde y se cuenta en
+  `stats.unclosed`; los begins sin apilar pendientes de emparejar
+  mueren con el frame). `GPR_EndFrame()` sella el frame: después de
+  EndFrame, ZoneBegin abre el frame siguiente (idempotencia: doble
+  EndFrame es no-op contado en `stats.badCalls`).
+- **Top-N determinista**: `GPR_Top(out, n)` ordena por `selfNs` DESC,
+  desempate por id ASC (orden estable, sin comparar punteros). Devuelve
+  cuántas escribió (min(n, zonas con calls>0)).
+- **Dump determinista**: `GPR_Dump(buf, cap)` escribe líneas
+  `zona selfNs totalNs calls maxNs depth` ordenadas por id ASC —
+  texto parseable (contrato telemetry), golden byte a byte con
+  GT_GoldenText.
+- **Reloj inyectado**: `GPR_SetClock(uint64_t (*fn)(void))` — unidad de
+  NANOSEGUNDOS. Sin setear: el profiler usa un reloj nulo (todo delta
+  0) y sigue siendo correcto (contabilidad exacta en ceros). Los tests
+  inyectan reloj falso LCG; la demo inyecta el reloj real. PROHIBIDO
+  llamar al reloj del muro dentro del núcleo.
+- **Compile-out**: `-DGPR_DISABLED` (patrón rld de telemetry): los
+  Begin/End se convierten en no-ops para instrumentar sin coste.
+
+## API pública (contrato — src/gprofile.h)
 
 ```c
-typedef struct GFPZoneStats {
-    const char* nombre;   /* nombre internado (apunta al registro, no copia) */
-    unsigned    llamadas; /* llamadas a Begin cerradas con End en el frame */
-    unsigned long long total_ns; /* tiempo inclusivo acumulado del frame */
-    unsigned long long self_ns;  /* total - hijos (exclusivo) */
-    unsigned long long max_ns;   /* peor inclusivo de una sola zona */
-} GFPZoneStats;
+typedef struct GPRZoneStats {
+    uint32_t calls;
+    uint64_t totalNs;   /* con hijos */
+    uint64_t selfNs;    /* total - hijos directos */
+    uint64_t maxNs;     /* peor instancia del frame */
+} GPRZoneStats;
 
-int  GFP_Init(void);              /* 0 ok; -1 si ya inicializado */
-int  GFP_Begin(const char* nom);  /* 0 ok; <0 error (NULL, tabla llena, sin Init) */
-int  GFP_End(void);               /* 0 ok; <0 si pila vacía o sin Init */
-int  GFP_FrameBegin(void);        /* 0 ok; <0 si pila no vacía (error, no UB) */
-int  GFP_FrameEnd(void);          /* cierra frame: calcula self, resetea pila; <0 si pila vacía permitido NO: error si sin Init */
-int  GFP_ZonaId(const char* nom); /* id estable del nombre internado; <0 si no existe */
-const GFPZoneStats* GFP_ZoneStats(int id); /* NULL si id inválido */
-int  GFP_Top(GFPZoneStats* out, int max);  /* top-10 pedido: orden DESC por self_ns; devuelve n escritos */
-long GFP_Report(char* buf, size_t cap);     /* overlay determinista; devuelve long Written (>=0) o -1 si cap insuficiente */
-void GFP_Reset(void);                       /* borra zonas, pila y reloj custom (vuelve al reloj de plataforma) */
-void GFP_SetClock(unsigned long long (*fn)(void*), void* ud); /* reloj inyectable (pruebas); NULL = plataforma */
-int  GFP_Profundo(void);            /* profundidad actual de la pila (overlay/diagnóstico) */
+int  GPR_Init(void);                    /* 0 ok; idempotente con Shutdown */
+void GPR_Shutdown(void);
+void GPR_SetClock(uint64_t (*fn)(void));/* nanosegundos; NULL = reloj nulo */
+
+int  GPR_Zone(const char *name);        /* id estable; -1 tabla llena */
+void GPR_ZoneBegin(int id);
+void GPR_ZoneEnd(void);
+
+void GPR_BeginFrame(void);
+void GPR_EndFrame(void);
+
+int  GPR_ZoneCount(void);
+const GPRZoneStats *GPR_Stats(int id);  /* NULL si id malo */
+int  GPR_Top(GPRZoneStats *out, int n); /* selfNs DESC, id ASC */
+const char *GPR_ZoneName(int id);       /* NULL si id malo */
+
+/* Totales de sesión (acumulativos): fuera del golden, verificados con
+ * checks separados (lección OMEGA). 0 ok; -1 id malo. */
+int  GPR_Session(int id, uint64_t *sumTotalNs, uint64_t *sumSelfNs,
+                 uint32_t *sumCalls);
+
+/* dump del frame: una línea por zona con calls>0, id ASC:
+ * "nombre self total calls max\n" (nanosegundos). Devuelve chars. */
+int  GPR_Dump(char *buf, int cap);
+
+typedef struct GPRGlobalStats {
+    uint64_t begins, ends, discardedBegins, unclosed, badCalls;
+    uint32_t depthMax;
+} GPRGlobalStats;
+const GPRGlobalStats *GPR_Global(void);
 ```
 
-Errores COMO VALORES: ninguna función hace UB ni aborta; los errores negativos
-se documentan por código (-1 sin Init, -2 NULL, -3 tabla llena, -4 pila vacía,
--5 anidamiento inválido).
+| Operación | Éxito | Fracaso documentado |
+|---|---|---|
+| `GPR_Zone` | id 0..63 | -1 (64 zonas ocupadas; nombre nulo = -1) |
+| `GPR_ZoneBegin` | apila | pila llena: descartado + contador |
+| `GPR_ZoneEnd` | desapila y acumula | pila vacía: contado en badCalls |
+| `GPR_Stats(id)` | stats del frame | NULL si id malo |
+| `GPR_Top(out,n)` | cuántas escribió | n≤0 → 0 |
+| `GPR_Dump` | chars escritos | truncado limpio (nunca desborda) |
 
-## 2. Límites (fijos, cero malloc)
+## Estructuras y límites (cero malloc tras Init)
 
-- GFP_MAX_ZONAS 64 (nombres internados únicos; Begin con nombre nuevo beyond 64 → -3).
-- GFP_MAX_PROFUNDA 32 (Begin beyond → -3; la pila es un array fijo).
-- GFP_MAX_FRAME_NS: sin techo artificial; u64 desde el reloj.
-- Sin hilos: el profiler es de UN hilo (el del juego), como el mínimo de la ficha.
+- 64 zonas × (nombre 32 + stats) — estático. Pila de 64 ids. Nada
+  dinámico en ninguna ruta (ni Init: tabla estática).
 
-## 3. Determinismo
+## Determinismo (contrato de la casa)
 
-- Reloj: por defecto el de plataforma; `GFP_SetClock` permite reloj falso
-  determinista en las pruebas (misma disciplina que el reloj falso de telemetry).
-  Con reloj falso, dos corridas idénticas producen `GFP_Report` byte a byte idéntico.
-- `GFP_Report` es PURO: no toca el reloj, no muta estado; ordena por
-  (self_ns DESC, nombre ASC) con desempate estable — mismo estado = mismo texto.
-- self_ns se calcula al cerrar frame: self = total - suma(total de hijos directos).
-  Aritmética entera u64, sin FP: sin deriva.
+- Mismo reloj inyectado + misma secuencia de llamadas → mismo dump
+  byte a byte. Sin globales ocultas más allá del estado del módulo
+  (contexto único, Init/Destroy explícitos). Sin tiempo de muro en la
+  lógica (solo el reloj inyectado).
 
-## 4. Presupuestos (GT_Budget, límites DUROS medidos a -O2)
+## Presupuesto (límite duro en el oráculo)
 
-- Begin+End emparejados (zona hoja): ≤ 0.0005 ms.
-- GFP_FrameEnd con 64 zonas: ≤ 0.002 ms.
-- GFP_Report top-10: ≤ 0.005 ms.
-- Holgura ASan documentada: ×10 en el carril ASan (método de la casa:
-  a -O1+ASan el check de presupuesto pasa a reporte o se certifica a -O2).
+- Par `ZoneBegin+ZoneEnd` (zona hoja ya registrada) ≤ 0.0002 ms por
+  par (medido, gcc -O2, método de la casa; holgura ASan documentada).
+- `GPR_Top(10)` sobre 64 zonas ≤ 0.002 ms.
+- Superarlo = bug de rendimiento con test de regresión.
 
-## 5. Goldens
+## Verificación (puerta 4)
 
-- tests/golden/perfil_reporte_v1.txt: reporte de una escena fija (3 zonas
-  anidadas + 2 hojas, reloj falso) byte a byte.
-- tests/golden/fuzz_estado_v1.bin: estado final del fuzz (12k ops con modelo
-  espejo) byte a byte.
+- Oráculo gtest: interning de nombres, jerarquía y self exactos con
+  reloj falso (escenarios anidados con números exactos), emparejamiento
+  Begin/End en todos los bordes (pila llena, End huérfano, zona sin
+  cerrar al BeginFrame), Top-N orden y desempates, Dump golden,
+  compile-out, presupuesto GT_Budget.
+- Golden: `tests/golden/perfil_frame_v1.txt` (dump de la escena fija).
+- Fuzz ≥ 20k ops con reloj falso LCG + modelo espejo (máquina de pila
+  que replica contabilidad self/total) + invariantes por iteración.
+- H2: la demo corre el escenario ×2 y compara el dump byte a byte;
+  totales acumulativos verificados aparte (lección OMEGA).
 
-## 6. Invariantes que el fuzz vigila
+## Qué NO hace gprofile
 
-- Begin/End emparejados: toda End cierra el Begin más reciente (LIFO);
-  GFP_Profundo vuelve a 0 tras cada frame.
-- id de zona estable: el mismo nombre devuelve el mismo id siempre.
-- self ≤ total en toda zona, siempre (enteros, sin underflow).
-- suma de self de las zonas raíz == total del frame (partición exacta).
-- Top ordenado: self DESC, nombre ASC en empate.
-- Report idempotente: dos llamadas seguidas sin cambios de estado = mismo buffer.
-- Errores como valores: NULL, tabla llena y pila vacía devuelven códigos, jamás tocan memoria.
-
-## 7. Overlay
-
-El mínimo de la ficha exige overlay: `GFP_Report` ES el overlay en texto
-(la capa fina de render es del consumidor; precedente gnet/gstream: el módulo
-entrega el dato, la demo lo pinta en HUD). La demo headless valida el overlay
-contra el reporte esperado.
-
-## 8. Techo (NO entra en estas 8 puertas)
-
-Flame graph textual (render de la pila completa con barras ASCII) y golden de
-perfil de una escena larga. Se apuntan como trabajo futuro del módulo.
+- No dibuja overlay (consumidor); no mide GPU; no muestrea; no
+  persiste perfiles entre sesiones (export a telemetry: unidad futura).
+- No registra más de 64 zonas ni más de 64 de profundidad (límites del
+  contrato, contados honestamente al superarlos).

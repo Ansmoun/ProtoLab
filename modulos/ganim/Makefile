@@ -11,13 +11,20 @@ NUCLEO = src/ganim_core.c src/ganim_glb.c
 # el visor del soldado consume gassets SOLO por API pública
 GASSETS_SRC = ../gassets/src/gassets_core.c ../gassets/src/gassets_host.c
 
-all: $(BUILD)/test_ganim $(BUILD)/test_ganim_glb $(BUILD)/demo_ganim
+all: $(BUILD)/test_ganim $(BUILD)/test_ganim_glb $(BUILD)/test_ganim_f0 $(BUILD)/demo_ganim
 
 $(BUILD):
 	mkdir -p $(BUILD)
 
 $(BUILD)/test_ganim: tests/test_ganim.c $(NUCLEO) src/ganim.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/ganim_core.c -o $@ $(LDLIBS)
+
+# Oráculo F0 (gtest de la casa): paleta/capas/IK/eventos + fuzz 20k +
+# goldens + presupuesto duro, un binario.
+$(BUILD)/test_ganim_f0: tests/test_ganim_f0.c src/ganim_core.c src/ganim.h \
+                        ../gtest/src/gtest_core.c ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -I../gtest/src $< src/ganim_core.c \
+		../gtest/src/gtest_core.c -o $@ $(LDLIBS)
 
 $(BUILD)/test_ganim_glb: tests/test_ganim_glb.c $(NUCLEO) src/ganim.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< $(NUCLEO) -o $@ $(LDLIBS)
@@ -29,23 +36,35 @@ $(BUILD)/demo_ganim: demo/demo_ganim.c $(NUCLEO) | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< $(NUCLEO) -o $@ $(LDLIBS)
 
 # Oráculo: nada entra a main sin esta suite en verde.
-test: $(BUILD)/test_ganim $(BUILD)/test_ganim_glb $(BUILD)/test_ganim_solidado
+test: $(BUILD)/test_ganim $(BUILD)/test_ganim_glb $(BUILD)/test_ganim_f0 $(BUILD)/test_ganim_solidado
 	$(BUILD)/test_ganim
 	$(BUILD)/test_ganim_glb
+	$(BUILD)/test_ganim_f0
 	$(BUILD)/test_ganim_solidado
 
 demo: $(BUILD)/demo_ganim
 	$(BUILD)/demo_ganim
 
+# Demo headless F0: guion de ticks que MUESTRA paleta/capas/IK/eventos.
+f0demo: $(BUILD)/demo_ganim_f0
+	$(BUILD)/demo_ganim_f0
+
+$(BUILD)/demo_ganim_f0: demo/demo_ganim_f0.c $(NUCLEO) src/ganim.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< $(NUCLEO) -o $@ $(LDLIBS)
+
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_ganim.c src/ganim_core.c -o $(BUILD)/test_ganim_asan $(LDLIBS)
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src \
+		tests/test_ganim_f0.c src/ganim_core.c ../gtest/src/gtest_core.c \
+		-o $(BUILD)/test_ganim_f0_asan $(LDLIBS)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_ganim_glb.c $(NUCLEO) -o $(BUILD)/test_glb_asan $(LDLIBS)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gassets/src \
 		tests/test_ganim_solidado.c $(NUCLEO) $(GASSETS_SRC) \
 		-o $(BUILD)/test_solidado_asan $(LDLIBS)
 	$(BUILD)/test_ganim_asan
+	$(BUILD)/test_ganim_f0_asan
 	$(BUILD)/test_glb_asan
 	$(BUILD)/test_solidado_asan
 

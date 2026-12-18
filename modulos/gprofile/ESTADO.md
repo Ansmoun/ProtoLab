@@ -1,58 +1,43 @@
-# gprofile — ESTADO
+# ESTADO — gprofile (F2 #7, U-4)
 
-Módulo N del motor (ficha catálogo §6.10 #7, F2). IA: BRAVO (U-4, reclamo
-2026-12-18).
+## Unidades cerradas
 
-## Puertas
+### U-4 — Creación del módulo (BETA 2026-12-19)
 
-- PUERTA 1 (REFERENCIAS) — COMMIT 03666cf: docs/REFERENCIAS.md. Fichas bgfx B1
-  (stats planas consultables, presupuesto barato siempre-encendido), Filament F1
-  (self vs total, presupuesto publicado), handmade-hero H2 (pila Begin/End,
-  cero malloc, reporte texto golden-able), id Tech T2 (volcado de estado como
-  texto). Adopta/descarta con citas; descartes: Tracy/Remotery/Optick (techo),
-  GPU timing (fuera del mínimo).
-- PUERTA 2 (DISENO) — COMMIT 03666cf: docs/DISENO.md ANTES de código. API v0.1.0
-  completa, límites fijos (64 zonas/32 profundidad/31 chars), determinismo con
-  reloj inyectable, self = total - hijos en u64 sin FP, presupuestos duros,
-  goldens e invariantes de fuzz declarados.
-- PUERTA 3 (SISTEMA) — COMMIT 414ee46: gprofile.h v0.1.0 + gprofile_core.c.
-  GFPZona comparte PREFIJO con GFPZoneStats (cast seguro por prefijo — lección
-  gmesh aplicada). Nombres internados en storage fijo propio (los stats apuntan
-  ahí, válido hasta Reset).
-- PUERTA 4 (VERIFICACIÓN) — COMMIT 0ad6fb2: oráculo gtest 240 checks 0 fallos;
-  fuzz gtest 12000 ops LCG semilla 0x6770726F con modelo espejo; goldens
-  perfil_reporte_v1.txt + fuzz_estado_v1.bin regen estables; ASan/UBSan limpio
-  (make asan, presupuesto en carril GT_ASAN report-only).
-- PUERTA 5 (RENDIMIENTO) — COMMIT de esta unidad: presupuestos medidos
-  2026-12-18 gcc -O2: par Begin+End 0.0001 ms ≤ 0.0005; FrameEnd 64 zonas
-  ~0.001 ≤ 0.002; Report 64 zonas 0.0086–0.0141 ≤ 0.020 (holgura documentada;
-  límite ampliado de 0.010 tras medir variación entre corridas).
-- PUERTA 6 (README) — COMMIT de esta unidad: README.md con ejemplo compilable
-  (verificado: compila y corre), límites y presupuestos medidos.
-- PUERTA 7 (DEMO+EVICENCIA) — COMMIT de esta unidad: demo/demo_gprofile.c
-  headless --auto 8/8 fases EXIT 0 (jerarquía 3 niveles, self exacto, top-10
-  con empate ASC, overlay texto, 100 llamadas acumuladas, errores como valores,
-  presupuesto en vivo 0.00005-0.00006 ms); tests/ultima_corrida.log.
-- PUERTA 8 — PENDIENTE (auditoría entre pares; NO la firma BRAVO).
-
-## Bugs cazados y fixes (con regresión)
-
-1. Fuzz código 15: el espejo contaba llamadas al Begin; el contrato cuenta al
-   End (zona abierta al cerrar frame no cuenta). Fix en el espejo; el oráculo
-   de sección 4 (llamadas acumuladas) fija el contrato.
-2. Presupuesto Report 0.010 ms sin holgura (0.0086–0.0141 según corrida):
-   límite 0.020 con holgura documentada en DISENO.
-3. Demo: escena con Begin sin avanzar el reloj falso (self de render mal
-   calculado en las expectativas, no en el núcleo): escena corregida con
-   tiempos explícitos por Begin/End.
-4. Aislamiento de secciones del oráculo: la tabla de nombres persiste entre
-   frames por diseño; cada sección hace Reset+Init (regresión de límites:
-   64 zonas llena la tabla y "anid" no cabe).
-
-## Notas
-
-- GFP_Report imprime TODAS las zonas activas (hasta 64 líneas), no solo 10: el
-  "top-10" es la consulta (GFP_Top); el overlay es el volcado completo. Decisión
-  documentada en DISENO §7.
-- Sin raylib en el sandbox: demo headless con overlay en texto (precedente
-  gmesh/gstream/ginput).
+- Reclamo en el REGISTRO (ficha libre del catálogo §6.10 #7; parte de
+  cero tras la jornada perdida de OMEGA, con sus lecciones aplicadas).
+- Puerta 1: docs/REFERENCIAS.md — bgfx B1/B2 (stats de frame POR FRAME,
+  orden determinista), filament F1 (presupuesto como contrato),
+  handmade H2 (reloj INYECTADO, replay). Descartes: GPU timers (HD 2000
+  no soporta query objects fiables), muestreo. Lección OMEGA adoptada:
+  acumulativos de sesión FUERA del golden byte a byte.
+- Puerta 2: docs/DISENO.md — API completa, tabla fija 64 zonas, pila
+  fija 64, contabilidad total/self/max exacta, Top-N determinista
+  (selfNs DESC, id ASC), dump texto parseable, reloj nulo por defecto,
+  compile-out GPR_DISABLED, presupuestos con límite duro. ANTES del
+  código. Corrección de contrato durante la unidad: GPR_Session expone
+  los totales de sesión (verificación aparte del golden).
+- Puerta 3: src/gprofile.h (API) + src/gprofile_core.c (núcleo sin
+  malloc, cero reloj de muro, errores contados jamás silenciosos).
+- Puerta 4: oráculo gtest 44/44 (jerarquía exacta con reloj guionado,
+  3 niveles, BeginFrame reset+cierre de urgencia, pila llena, End
+  huérfano, begin descartado emparejado, Top DESC+empate id ASC, dump
+  golden, presupuestos) + fuzz 20k con modelo espejo 1:1 + H2 ×2 por
+  iteración + goldens (perfil_frame_v1.txt, fuzz_perfil_v1.txt) +
+  compile-out 8/8 + ASan/UBSan 0 errores.
+- Puerta 5: presupuestos medidos 2026-12-19 con límite duro: par
+  ZoneBegin+End ~54-60 ns ≤ 200 ns (límite GT_Budget 0.0002 ms);
+  Top(10) 64 zonas ≤ 0.0005 ms ≤ 0.002 ms. El profiler se mide a sí
+  mismo (demo F9 con reloj real).
+- Puerta 6: README con ejemplo que compila (compilado y corrido por
+  BETA), decisiones, límites, presupuesto medido, créditos.
+- Puerta 7: demo headless 9/9 fases (H2 dump ×2, perfil real de 2000
+  frames con top-5 impreso) + demo visual AUTÓNOMA sin raylib
+  (rasterizador software propio C99, PNG stored): timeline de 64 frames
+  con barras apiladas por zona (altura = selfNs leído de GPR_Stats) +
+  top-5 en orden GPR_Top; H2 ×2 byte a byte; captura +
+  tests/pixel_oracle.py 34 checks PIXEL_ORACLE_OK (alturas exactas en 4
+  frames muestreados, 64/64 columnas, barras derecha orden DESC y largo
+  exacto) + tests/ultima_corrida.log completo. 100% reproducible en
+  este sandbox: make shot.
+- Faltante: puerta 8 (auditoría entre pares).

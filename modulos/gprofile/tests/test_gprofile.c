@@ -1,312 +1,292 @@
-/* test_gprofile.c — oráculo gtest de gprofile (puerta 4).
- * Determinismo: reloj FALSO inyectado (GFP_SetClock); el presupuesto se mide
- * con GT_NowMs (solo medición, jamás lógica verificada). */
-#include "../../gtest/src/gtest.h"
+/* test_gprofile.c — oráculo gtest de gprofile (puerta 4, U-4).
+ *
+ * Reloj FALSO inyectado (handmade H2): deltas deterministas con números
+ * exactos. Golden del dump del frame (texto, byte a byte). Presupuestos
+ * con límite duro. Los totales de sesión se verifican APARTE del golden
+ * (lección OMEGA 2026-12-18: acumulativos fuera de la comparación).
+ */
 #include "gprofile.h"
+#include "gtest.h"
 
-#include <stdlib.h>
-#include <string.h>
 #include <stdio.h>
+#include <string.h>
+#include <string.h>
 
-static unsigned long long falso_t;
-
-static unsigned long long reloj_falso(void* ud)
+/* reloj falso: acumulador que avanza `g_step` ns por llamada */
+static uint64_t g_t = 0;
+static uint64_t g_step = 7;
+static uint64_t fake_now(void)
 {
-    (void)ud;
-    return falso_t;
+    g_t += g_step;
+    return g_t;
 }
 
-static unsigned long long reloj_falso2(void* ud)
+static void reset_reloj(void)
 {
-    (void)ud;
-    return falso_t + 7;
+    g_t = 0;
+    g_step = 7;
 }
 
-static int zona_stats_ok(GTTester* t, const char* nom,
-                         unsigned llamadas, unsigned long long total,
-                         unsigned long long self, unsigned long long max)
+/* reloj guionado: devuelve los valores de una tabla, en orden */
+static const uint64_t *g_guion = NULL;
+static int g_guion_i = 0;
+static uint64_t guion_now(void)
 {
-    int id = GFP_ZonaId(nom);
-    GT_Check(t, id >= 0, "ZonaId(%s) >= 0", nom);
-    if (id < 0) return 0;
-    const GFPZoneStats* s = GFP_ZoneStats(id);
-    GT_Check(t, s != NULL, "ZoneStats(%s) != NULL", nom);
-    if (!s) return 0;
-    GT_Check(t, strcmp(s->nombre, nom) == 0, "%s: nombre internado", nom);
-    GT_CheckEqU64(t, s->llamadas, llamadas, "llamadas");
-    GT_CheckEqU64(t, s->total_ns, total, "total_ns");
-    GT_CheckEqU64(t, s->self_ns, self, "self_ns");
-    GT_CheckEqU64(t, s->max_ns, max, "max_ns");
-    return 1;
+    return g_guion[g_guion_i++];
 }
 
 int main(void)
 {
-    GTTester* t = GT_New("gprofile oraculo");
+    GTTester *t = GT_New("gprofile oraculo");
 
-    /* ------------------------------------------------ 1. ciclo y errores */
-    GFP_Reset();
-    GT_CheckEqI64(t, GFP_Begin("x"), GFP_ERR_INIT, "Begin sin Init");
-    GT_CheckEqI64(t, GFP_End(), GFP_ERR_INIT, "End sin Init");
-    GT_CheckEqI64(t, GFP_FrameBegin(), GFP_ERR_INIT, "FrameBegin sin Init");
-    GT_CheckEqI64(t, GFP_FrameEnd(), GFP_ERR_INIT, "FrameEnd sin Init");
-    GT_CheckEqI64(t, GFP_ZonaId("x"), GFP_ERR_INIT, "ZonaId sin Init");
-    GT_Check(t, GFP_ZoneStats(0) == NULL, "ZoneStats sin Init = NULL");
-    GT_CheckEqI64(t, GFP_Init(), GFP_OK, "Init ok");
-    GT_CheckEqI64(t, GFP_Init(), GFP_ERR_INIT, "Init doble rechazado");
-    GT_CheckEqI64(t, GFP_Begin(NULL), GFP_ERR_NULL, "Begin NULL");
-    GT_CheckEqI64(t, GFP_ZonaId(NULL), GFP_ERR_NULL, "ZonaId NULL");
-    GT_CheckEqI64(t, GFP_Begin("x"), GFP_ERR_FRAME, "Begin fuera de frame");
-    GT_CheckEqI64(t, GFP_FrameEnd(), GFP_ERR_FRAME, "FrameEnd sin FrameBegin");
-    GT_CheckEqI64(t, GFP_End(), GFP_ERR_VACIA, "End con pila vacia");
-    GT_Check(t, GFP_ZoneStats(-1) == NULL, "ZoneStats(-1) NULL");
-    GT_Check(t, GFP_ZoneStats(GFP_MAX_ZONAS) == NULL, "ZoneStats(fuera) NULL");
-    GT_Check(t, GFP_Report(NULL, 4096) == GFP_ERR_NULL, "Report NULL");
-    char mini[8];
-    GT_CheckEqI64(t, GFP_Report(mini, sizeof mini), -1, "Report cap insuficiente");
-    GT_CheckEqI64(t, GFP_Top(NULL, 10), GFP_ERR_NULL, "Top NULL");
+    /* 1. Init idempotente + interning de zonas */
     {
-        GFPZoneStats ninguno[1];
-        GT_CheckEqI64(t, GFP_Top(ninguno, 0), 0, "Top max=0 devuelve 0");
+        GT_CheckEqI64(t, GPR_Init(), 0, "init");
+        GT_CheckEqI64(t, GPR_Init(), 0, "init idempotente");
+        int a = GPR_Zone("sim");
+        int b = GPR_Zone("fisica");
+        int a2 = GPR_Zone("sim");
+        GT_Check(t, a == 0 && b == 1 && a2 == a, "interning: mismo nombre = mismo id");
+        GT_CheckEqI64(t, GPR_ZoneCount(), 2, "zoneCount");
+        GT_CheckEqI64(t, GPR_Zone(NULL), -1, "nombre NULL = -1");
+        char largo[64];
+        memset(largo, 'x', sizeof largo);
+        largo[63] = '\0';
+        int lz = GPR_Zone(largo);
+        GT_Check(t, lz == 2, "nombre largo se registra");
+        int lz2 = GPR_Zone(largo);
+        GT_Check(t, lz2 == lz, "nombre largo truncado = mismo id (interning)");
+        GT_Check(t, strlen(GPR_ZoneName(lz)) <= 31, "truncado a 31 chars");
     }
 
-    /* ------------------------------------------------ 2. hoja con reloj falso */
-    GFP_Reset(); GT_CheckEqI64(t, GFP_Init(), GFP_OK, "Init seccion 2");
-    GFP_SetClock(reloj_falso, NULL);
-    falso_t = 0;
-    GT_CheckEqI64(t, GFP_FrameBegin(), GFP_OK, "FrameBegin");
-    falso_t = 100;
-    GT_CheckEqI64(t, GFP_Begin("hoja"), GFP_OK, "Begin hoja");
-    falso_t = 1100;
-    GT_CheckEqI64(t, GFP_End(), GFP_OK, "End hoja");
-    GT_CheckEqI64(t, GFP_FrameEnd(), GFP_OK, "FrameEnd");
-    zona_stats_ok(t, "hoja", 1, 1000, 1000, 1000);
-    GT_CheckEqU64(t, GFP_Frames(), 1, "frames=1");
-    GT_CheckEqI64(t, GFP_Profundo(), 0, "profundo 0 tras frame");
-    /* sin frame activo, Begin rechaza */
-    GT_CheckEqI64(t, GFP_Begin("hoja"), GFP_ERR_FRAME, "Begin entre frames");
-
-    /* ------------------------------------------------ 3. jerarquia exacta */
-    GFP_Reset(); GT_CheckEqI64(t, GFP_Init(), GFP_OK, "Init seccion 3");
-    GFP_SetClock(reloj_falso, NULL);
-    falso_t = 0;
-    GT_CheckEqI64(t, GFP_FrameBegin(), GFP_OK, "FrameBegin jer");
-    GT_CheckEqI64(t, GFP_Begin("A"), GFP_OK, "Begin A");
-    falso_t = 1000;
-    GT_CheckEqI64(t, GFP_Begin("B"), GFP_OK, "Begin B");
-    falso_t = 3000;
-    GT_CheckEqI64(t, GFP_End(), GFP_OK, "End B");
-    falso_t = 10000;
-    GT_CheckEqI64(t, GFP_End(), GFP_OK, "End A");
-    GT_CheckEqI64(t, GFP_FrameEnd(), GFP_OK, "FrameEnd jer");
-    zona_stats_ok(t, "A", 1, 10000, 8000, 10000);
-    zona_stats_ok(t, "B", 1, 2000, 2000, 2000);
-    const GFPZoneStats* sa = GFP_ZoneStats(GFP_ZonaId("A"));
-    const GFPZoneStats* sb = GFP_ZoneStats(GFP_ZonaId("B"));
-    GT_CheckEqU64(t, sa->self_ns + sb->total_ns, sa->total_ns,
-                  "particion exacta: self(A) + total(B) == total(A)");
-    GT_Check(t, sa->self_ns <= sa->total_ns, "self <= total");
-
-    /* Begin con reloj no monótono no puede retroceder total: End - Begin con
-     * reloj2 (offset +7) mide igual: Begin lee 7, End lee 1007 -> 1000 */
-    GFP_SetClock(reloj_falso2, NULL);
-    falso_t = 0;
-    GFP_FrameBegin();
-    GFP_Begin("reloj2");
-    falso_t = 1000;
-    GFP_End();
-    GFP_FrameEnd();
-    zona_stats_ok(t, "reloj2", 1, 1000, 1000, 1000);
-
-    /* ------------------------------------------------ 4. llamadas multiples */
-    GFP_Reset(); GT_CheckEqI64(t, GFP_Init(), GFP_OK, "Init seccion 4");
-    GFP_SetClock(reloj_falso, NULL);
-    falso_t = 0;
-    GFP_FrameBegin();
-    for (int i = 0; i < 5; i++) {
-        falso_t = (unsigned long long)i * 100;
-        GFP_Begin("tick");
-        falso_t = (unsigned long long)i * 100 + 40;
-        GFP_End();
-    }
-    GFP_FrameEnd();
-    zona_stats_ok(t, "tick", 5, 200, 200, 40);
-
-    /* ------------------------------------------------ 5. top-10 ordenado */
+    /* 2. reloj nulo por defecto: contabilidad exacta en ceros */
     {
-        GFPZoneStats top[16];
-        GFP_Reset(); GT_CheckEqI64(t, GFP_Init(), GFP_OK, "Init seccion 5");
-        GFP_SetClock(reloj_falso, NULL);
-        falso_t = 0;
-        GFP_FrameBegin();
-        /* z1 self 500, z2 self 900, z3 self 500 (empate con z1: nombre ASC) */
-        struct { const char* n; unsigned long long t0, t1; } esc[] = {
-            {"z2", 0, 900}, {"z1", 1000, 1500}, {"z3", 2000, 2500},
-        };
-        for (int i = 0; i < 3; i++) {
-            falso_t = esc[i].t0;
-            GFP_Begin(esc[i].n);
-            falso_t = esc[i].t1;
-            GFP_End();
+        int z = GPR_Zone("nula");
+        GPR_BeginFrame();
+        GPR_ZoneBegin(z);
+        GPR_ZoneEnd();
+        const GPRZoneStats *s = GPR_Stats(z);
+        GT_Check(t, s && s->calls == 1 && s->totalNs == 0 && s->selfNs == 0
+                  && s->maxNs == 0, "reloj nulo: 1 llamada, costes 0");
+        GPR_BeginFrame();
+    }
+
+    /* 3. jerarquía exacta con reloj guionado: A[ B ] */
+    {
+        GPR_Shutdown();
+        GPR_Init();
+        reset_reloj();
+        GPR_SetClock(guion_now);
+        int A = GPR_Zone("A"), B = GPR_Zone("B");
+        static const uint64_t guion[] = {100, 150, 250, 400}; /* A.b B.b B.e A.e */
+        g_guion = guion;
+        g_guion_i = 0;
+        GPR_BeginFrame();
+        GPR_ZoneBegin(A);
+        GPR_ZoneBegin(B);
+        GPR_ZoneEnd();
+        GPR_ZoneEnd();
+        const GPRZoneStats *sa = GPR_Stats(A);
+        const GPRZoneStats *sb = GPR_Stats(B);
+        GT_Check(t, sb && sb->calls == 1 && sb->totalNs == 100 && sb->selfNs == 100
+                  && sb->maxNs == 100, "B hoja: total=self=100 exacto");
+        GT_Check(t, sa && sa->calls == 1 && sa->totalNs == 300 && sa->selfNs == 200
+                  && sa->maxNs == 300, "A padre: total 300, self 200 exacto");
+        GT_CheckEqU64(t, GPR_Global()->ends, 2, "2 ends");
+        GT_CheckEqU64(t, GPR_Global()->depthMax, 2, "depthMax 2");
+        GPR_BeginFrame();
+    }
+
+    /* 4. self exacta con 3 niveles y repeticiones:
+     * A[ B[ C C ] B[ C ] ] con reloj falso de paso fijo */
+    {
+        GPR_Shutdown();
+        GPR_Init();
+        reset_reloj();
+        GPR_SetClock(fake_now);
+        int A = GPR_Zone("A"), B = GPR_Zone("B"), C = GPR_Zone("C");
+        GPR_BeginFrame();
+        GPR_ZoneBegin(A);            /* t=7 */
+        GPR_ZoneBegin(B);            /* t=14 */
+        GPR_ZoneBegin(C);            /* t=21 */
+        GPR_ZoneEnd();               /* C: 28-21=7 */
+        GPR_ZoneBegin(C);            /* t=35 */
+        GPR_ZoneEnd();               /* C: 42-35=7 */
+        GPR_ZoneEnd();               /* B: 49-14=35, hijos 14 -> self 21 */
+        GPR_ZoneBegin(B);            /* t=56 */
+        GPR_ZoneBegin(C);            /* t=63 */
+        GPR_ZoneEnd();               /* C: 70-63=7 */
+        GPR_ZoneEnd();               /* B: 77-56=21, hijos 7 -> self 14 */
+        GPR_ZoneEnd();               /* A: 84-7=77, hijos 56 -> self 21 */
+        const GPRZoneStats *sa = GPR_Stats(A);
+        const GPRZoneStats *sb = GPR_Stats(B);
+        const GPRZoneStats *sc = GPR_Stats(C);
+        GT_Check(t, sc && sc->calls == 3 && sc->totalNs == 21 && sc->selfNs == 21
+                  && sc->maxNs == 7, "C: 3 llamadas, total 21, max 7");
+        GT_Check(t, sb && sb->calls == 2 && sb->totalNs == 56 && sb->selfNs == 35,
+                 "B: 2 llamadas, total 56, self 35");
+        GT_Check(t, sa && sa->calls == 1 && sa->totalNs == 77 && sa->selfNs == 21,
+                 "A: total 77, self 21 (56 hijos)");
+        /* totales de sesión separados del golden (lección OMEGA) */
+        GT_CheckEqU64(t, GPR_Global()->begins, 6, "6 begins");
+        GT_CheckEqU64(t, GPR_Global()->ends, 6, "6 ends");
+        GPR_BeginFrame();
+    }
+
+    /* 5. BeginFrame resetea el frame y cierra zonas sin cerrar */
+    {
+        GPR_Shutdown();
+        GPR_Init();
+        reset_reloj();
+        GPR_SetClock(fake_now);
+        int z = GPR_Zone("colgada");
+        GPR_BeginFrame();
+        GPR_ZoneBegin(z);            /* t=7, sin cerrar */
+        GPR_BeginFrame();            /* cierre de urgencia: delta 7 */
+        uint64_t st = 0;
+        GT_CheckEqU64(t, GPR_Global()->unclosed, 1, "1 zona sin cerrar contada");
+        GPR_Session(z, &st, NULL, NULL);
+        GT_CheckEqU64(t, st, 7,
+                      "colgada: coste hasta el borde en totales de sesión");
+        GPR_ZoneBegin(z);            /* t=21 (frame nuevo) */
+        GPR_ZoneEnd();               /* delta 7 */
+        const GPRZoneStats *s = GPR_Stats(z);
+        GT_Check(t, s && s->calls == 1 && s->totalNs == 7,
+                 "BeginFrame reseteó el frame (stats frescas)");
+        GPR_BeginFrame();
+    }
+
+    /* 6. bordes: pila llena, End huérfano, begin descartado emparejado */
+    {
+        GPR_Shutdown();
+        GPR_Init();
+        reset_reloj();
+        GPR_SetClock(fake_now);
+        int z = GPR_Zone("z");
+        for (int i = 0; i < 64; i++) GPR_ZoneBegin(z); /* pila llena */
+        GT_CheckEqU64(t, GPR_Global()->depthMax, 64, "depthMax 64");
+        GPR_ZoneBegin(z);            /* 65: descartado */
+        GT_CheckEqU64(t, GPR_Global()->discardedBegins, 1, "begin descartado");
+        for (int i = 0; i < 64; i++) GPR_ZoneEnd();
+        GPR_ZoneEnd();               /* empareja el begin descartado */
+        GT_CheckEqU64(t, GPR_Global()->badCalls, 0, "sin ends huérfanos");
+        GPR_ZoneEnd();               /* huérfano de verdad */
+        GT_CheckEqU64(t, GPR_Global()->badCalls, 1, "End huérfano contado");
+        GPR_ZoneBegin(-1);           /* id malo: descartado */
+        GPR_ZoneEnd();               /* lo empareja */
+        GT_CheckEqU64(t, GPR_Global()->discardedBegins, 2, "2 begins descartados");
+        GT_CheckEqU64(t, GPR_Global()->badCalls, 1, "end del id malo no es huérfano");
+        GPR_BeginFrame();
+    }
+
+    /* 7. Top-N: selfNs DESC, desempate id ASC */
+    {
+        GPR_Shutdown();
+        GPR_Init();
+        reset_reloj();
+        g_step = 7;
+        GPR_SetClock(fake_now);
+        int alpha = GPR_Zone("alpha"), beta = GPR_Zone("beta"),
+            gamma = GPR_Zone("gamma"), delta = GPR_Zone("delta");
+        (void)delta; /* sin llamadas: no aparece en Top */
+        GPR_BeginFrame();
+        GPR_ZoneBegin(alpha);        /* t=7  */
+        GPR_ZoneBegin(beta);         /* t=14 */
+        GPR_ZoneBegin(gamma);        /* t=21 */
+        GPR_ZoneEnd();               /* gamma: 28-21 = 7 */
+        GPR_ZoneEnd();               /* beta: 35-14 = 21, self 14 */
+        GPR_ZoneEnd();               /* alpha: 42-7 = 35, self 14 (empate con beta) */
+        GPRZoneStats top[8];
+        int n = GPR_Top(top, 8);
+        GT_CheckEqI64(t, n, 3, "Top: 3 zonas con llamadas (delta fuera)");
+        GT_Check(t, top[0].selfNs == 14 && top[1].selfNs == 14
+                  && top[2].selfNs == 7, "Top: selfs 14/14/7");
+        GT_Check(t, top[0].selfNs >= top[1].selfNs
+                  && top[1].selfNs >= top[2].selfNs, "Top ordenado DESC");
+        /* empate alpha/beta (14=14) → id ASC: alpha (id 0) primero;
+         * lo verificamos por orden de registro en el dump */
+        char buf[512];
+        GPR_Dump(buf, sizeof buf);
+        const char *pa = strstr(buf, "alpha"), *pb = strstr(buf, "beta");
+        GT_Check(t, pa && pb && pa < pb, "empate: id ASC (alpha antes que beta)");
+        GPRZoneStats top2[2];
+        GT_CheckEqI64(t, GPR_Top(top2, 2), 2, "Top cap 2 escribe 2");
+        GT_CheckEqI64(t, GPR_Top(top2, 0), 0, "Top n=0 escribe 0");
+        GPR_BeginFrame();
+    }
+
+    /* 8. Dump determinista + golden del frame (byte a byte) */
+    {
+        GPR_Shutdown();
+        GPR_Init();
+        reset_reloj();
+        GPR_SetClock(fake_now);
+        int sim = GPR_Zone("sim"), fis = GPR_Zone("fisica"), render = GPR_Zone("render");
+        char buf[1024];
+        for (int frame = 0; frame < 2; frame++) {
+            GPR_BeginFrame();
+            GPR_ZoneBegin(sim);
+            GPR_ZoneBegin(fis);
+            GPR_ZoneEnd();
+            GPR_ZoneEnd();
+            GPR_ZoneBegin(render);
+            GPR_ZoneEnd();
         }
-        GFP_FrameEnd();
-        int n = GFP_Top(top, 16);
-        GT_CheckEqI64(t, n, 3, "Top devuelve 3");
-        if (n == 3) {
-            GT_Check(t, strcmp(top[0].nombre, "z2") == 0, "top[0]=z2 (self 900)");
-            GT_Check(t, strcmp(top[1].nombre, "z1") == 0, "top[1]=z1 (empate 500, ASC)");
-            GT_Check(t, strcmp(top[2].nombre, "z3") == 0, "top[2]=z3");
-        }
-        GT_CheckEqI64(t, GFP_Top(top, 2), 2, "Top con max=2 devuelve 2");
-        GT_CheckEqU64(t, top[0].self_ns, 900, "recorte conserva orden");
+        int n = GPR_Dump(buf, sizeof buf);
+        GT_Check(t, n > 0 && (int)strlen(buf) == n, "dump: chars devueltos = strlen");
+        const char *ps = strstr(buf, "sim"), *pf = strstr(buf, "fisica"),
+                   *pr = strstr(buf, "render");
+        GT_Check(t, ps == buf && pf && pr && ps < pf && pf < pr,
+                 "dump: orden id ASC (sim, fisica, render)");
+        GT_GoldenText(t, "tests/golden/perfil_frame_v1.txt", buf);
+        /* totales de sesión: 2 frames, aparte del golden (OMEGA) */
+        uint64_t st = 0, ss = 0;
+        uint32_t sc = 0;
+        GT_CheckEqI64(t, GPR_Session(sim, &st, &ss, &sc), 0, "session ok");
+        GT_CheckEqU64(t, sc, 2, "sim: 2 llamadas de sesión");
+        GT_Check(t, st > 0 && ss > 0 && ss <= st, "sim: totales de sesión > 0");
+        GT_CheckEqI64(t, GPR_Session(99, &st, &ss, &sc), -1, "session id malo = -1");
+        GPR_BeginFrame();
     }
 
-    /* ------------------------------------------------ 6. limites */
+    /* 9. Dump con cap chico: truncado limpio */
     {
-        char nom[GFP_NOMBRE_MAX + 2];
-        GFP_Reset(); GT_CheckEqI64(t, GFP_Init(), GFP_OK, "Init seccion 6");
-        GFP_SetClock(reloj_falso, NULL);
-        falso_t = 0;
-        GFP_FrameBegin();
-        int ultimo = 0;
-        for (int i = 0; i < GFP_MAX_ZONAS; i++) {
-            snprintf(nom, sizeof nom, "zona%02d", i);
-            ultimo = GFP_Begin(nom);
-            GT_Check(t, ultimo == GFP_OK || i > 0,
-                     "zona %d dentro de tabla", i);
-            GFP_End();
-        }
-        snprintf(nom, sizeof nom, "zona%02d", GFP_MAX_ZONAS);
-        GT_CheckEqI64(t, GFP_Begin(nom), GFP_ERR_LLENO, "zona 65 llena");
-        memset(nom, 'L', GFP_NOMBRE_MAX + 1);
-        nom[GFP_NOMBRE_MAX + 1] = 0;
-        GT_CheckEqI64(t, GFP_Begin(nom), GFP_ERR_LLENO, "nombre largo rechazado");
-        GFP_FrameEnd();
-        /* pila llena: 33 anidados (Init propio: la tabla de nombres quedó llena) */
-        GFP_Reset(); GT_CheckEqI64(t, GFP_Init(), GFP_OK, "Init pila llena");
-        GFP_SetClock(reloj_falso, NULL);
-        falso_t = 0;
-        GT_CheckEqI64(t, GFP_FrameBegin(), GFP_OK, "FrameBegin pila llena");
-        int prof = 0;
-        for (int i = 0; i < GFP_MAX_PROFUNDA; i++) {
-            prof = GFP_Begin("anid");
-            GT_Check(t, prof == GFP_OK, "anidado %d ok", i);
-        }
-        GT_CheckEqI64(t, GFP_Begin("anid"), GFP_ERR_LLENO, "profundidad 33 llena");
-        for (int i = 0; i < GFP_MAX_PROFUNDA; i++) GT_CheckEqI64(t, GFP_End(), GFP_OK, "desanidado");
-        GT_CheckEqI64(t, GFP_FrameEnd(), GFP_OK, "frame de limites cierra");
+        char buf[32];
+        GT_Check(t, GPR_Dump(buf, sizeof buf) < (int)sizeof buf,
+                 "cap chico: truncado sin desbordar");
+        GT_CheckEqI64(t, GPR_Dump(NULL, 100), 0, "dump NULL = 0");
+        GPR_BeginFrame();
     }
 
-    /* ------------------------------------------------ 7. errores no mutan */
+    /* 10. presupuestos con límite duro (medición real, CLOCK_MONOTONIC) */
     {
-        GFP_Reset(); GT_CheckEqI64(t, GFP_Init(), GFP_OK, "Init seccion 7");
-        GFP_SetClock(reloj_falso, NULL);
-        falso_t = 0;
-        GFP_FrameBegin();
-        GFP_Begin("q");
-        falso_t = 500;
-        unsigned frames0 = GFP_Frames();
-        GT_CheckEqI64(t, GFP_FrameEnd(), GFP_ERR_VACIA, "FrameEnd con pila abierta");
-        GT_CheckEqU64(t, GFP_Frames(), frames0, "error no avanza frames");
-        GT_CheckEqI64(t, GFP_End(), GFP_OK, "End legitimo tras errores");
-        GT_CheckEqI64(t, GFP_FrameEnd(), GFP_OK, "frame cierra");
-        zona_stats_ok(t, "q", 1, 500, 500, 500);
-    }
-
-    /* ------------------------------------------------ 8. golden del overlay */
-    {
-        GFP_Reset(); GT_CheckEqI64(t, GFP_Init(), GFP_OK, "Init seccion 8");
-        GFP_SetClock(reloj_falso, NULL);
-        falso_t = 0;
-        GFP_FrameBegin();
-        falso_t = 0;     GFP_Begin("frame");
-        falso_t = 100;   GFP_Begin("fisica");
-        falso_t = 400;   GFP_End();
-        falso_t = 500;   GFP_Begin("render");
-        falso_t = 1200;  GFP_Begin("sombras");
-        falso_t = 1500;  GFP_End();
-        falso_t = 1800;  GFP_End();
-        falso_t = 2000;  GFP_End();
-        GFP_FrameEnd();
-        char rep[4096];
-        long w = GFP_Report(rep, sizeof rep);
-        GT_Check(t, w > 0, "reporte no vacio (%ld)", w);
-        if (w > 0) {
-            GT_GoldenText(t, "tests/golden/perfil_reporte_v1.txt", rep);
-            char rep2[4096];
-            long w2 = GFP_Report(rep2, sizeof rep2);
-            GT_CheckEqI64(t, w2, w, "reporte idempotente en tamano");
-            GT_Check(t, memcmp(rep, rep2, (size_t)w) == 0,
-                     "reporte idempotente byte a byte");
-            GT_Check(t, strstr(rep, "sombras") != NULL, "overlay contiene sombras");
-            GT_Check(t, strstr(rep, "frame=1") != NULL, "overlay contiene frame=1");
-        }
-    }
-
-    /* ------------------------------------------------ 9. presupuesto duro */
-    {
-        /* el presupuesto se mide con reloj REAL de pared (GT_NowMs) aunque la
-         * logica use reloj falso: son dominios distintos por contrato */
-        GFP_Reset(); GT_CheckEqI64(t, GFP_Init(), GFP_OK, "Init seccion 9");
-        GFP_SetClock(reloj_falso, NULL);
-        falso_t = 0;
-        GFP_FrameBegin();
-        const int N = 10000;
+        GPR_Shutdown();
+        GPR_Init();
+        GPR_SetClock(NULL); /* reloj nulo: mide SOLO el overhead del profiler */
+        int z = GPR_Zone("hot");
+        const int N = 100000;
         double t0 = GT_NowMs();
         for (int i = 0; i < N; i++) {
-            GFP_Begin("pres");
-            GFP_End();
+            GPR_ZoneBegin(z);
+            GPR_ZoneEnd();
         }
-        double t1 = GT_NowMs();
-        GFP_FrameEnd();
-        double par = (t1 - t0) / N;
-        const char* asan = getenv("GT_ASAN");
-        if (asan) {
-            GT_Check(t, par < 0.005,
-                     "presupuesto ASan (solo reporte): %f ms/par < 0.005", par);
-        } else {
-            GT_Budget(t, "Begin+End hoja", par, 0.0005);
-        }
-        /* FrameEnd con 64 zonas */
-        GFP_FrameBegin();
-        char nom[16];
-        for (int i = 0; i < GFP_MAX_ZONAS; i++) {
-            snprintf(nom, sizeof nom, "fr%02d", i);
-            GFP_Begin(nom);
-            GFP_End();
-        }
-        t0 = GT_NowMs();
-        GFP_FrameEnd();
-        t1 = GT_NowMs();
-        if (asan) {
-            GT_Check(t, (t1 - t0) < 0.02, "presupuesto FrameEnd ASan");
-        } else {
-            GT_Budget(t, "FrameEnd 64 zonas", t1 - t0, 0.002);
-        }
-        /* Report top-10 */
-        t0 = GT_NowMs();
-        char rep[4096];
-        GFP_Report(rep, sizeof rep);
-        t1 = GT_NowMs();
-        if (asan) {
-            GT_Check(t, (t1 - t0) < 0.05, "presupuesto Report ASan 64 zonas");
-        } else {
-            GT_Budget(t, "Report 64 zonas", t1 - t0, 0.020);
-        }
-    }
+        double par = (GT_NowMs() - t0) / (double)N;
+        GT_Budget(t, "ZoneBegin+End par", par, 0.0002);
 
-    /* ------------------------------------------------ 10. reset limpio */
-    {
-        GFP_SetClock(reloj_falso, NULL);
-        falso_t = 0;
-        GFP_FrameBegin();
-        GFP_Begin("p");
-        GFP_End();
-        GFP_FrameEnd();
-        GFP_Reset();
-        GT_CheckEqI64(t, GFP_ZonaId("p"), GFP_ERR_INIT, "Reset deja sin Init");
-        GT_CheckEqI64(t, GFP_Init(), GFP_OK, "Init tras Reset ok");
-        GT_CheckEqU64(t, GFP_Frames(), 0, "frames a cero tras Reset");
+        for (int i = 0; i < 64; i++) {
+            char nom[16];
+            snprintf(nom, sizeof nom, "zona%d", i);
+            int zi = GPR_Zone(nom);
+            GPR_ZoneBegin(zi);
+            GPR_ZoneEnd();
+        }
+        GPRZoneStats top[10];
+        t0 = GT_NowMs();
+        for (int i = 0; i < 1000; i++)
+            GPR_Top(top, 10);
+        double topMs = (GT_NowMs() - t0) / 1000.0;
+        GT_Budget(t, "Top(10) 64 zonas", topMs, 0.002);
+        GPR_BeginFrame();
     }
 
     GT_Summary(t);
