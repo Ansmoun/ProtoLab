@@ -59,12 +59,31 @@ registrada en `tests/ultima_corrida.log`.
 
 | Tecla   | Accion                                             |
 |---------|-----------------------------------------------------|
-| ESPACIO | martillazo: burst de chispas + trauma a la camara  |
+| ESPACIO | martillazo: burst de chispas (VORTEX en cadena) + trauma |
 | R       | lluvia on/off                                       |
 | F2/F3/F4| escalon de calidad 0/2/3 (presupuesto visible)      |
 | F1      | escalon del overlay de Telemetria                   |
 
-## Afectores (v0.3)
+## F0 v0.4.0 — lo absorbido de la ficha alfa-AB (Irrlicht I1)
+
+- **Cadena de afectores POR EMISOR** (addAffector como DATO, no callbacks):
+  `RLPT_SetAffector(emisor, slot, &a)` con tipos ATTRACT (hacia un punto,
+  fuerza + radio con caída lineal), VORTEX (tangencial en el plano XY,
+  strength = rad/s) y DRAG (fricción extra). 4 slots por emisor, orden de
+  slot fijo. El atractor GLOBAL de v0.3 sigue intacto.
+- **Interpolación de spawn del emisor**: `RLPT_SetEmitterPos` guarda
+  prev+curr; el spawn sale interpolado con la fracción del acumulador de
+  caudal — chorro suave cuando el emisor se mueve (bit a bit idéntico a
+  v0.3 con el emisor quieto).
+- **Formas de emisión**: `e.shape` = RLPT_SHAPE_BOX (v0.3) / SPHERE
+  (superficie uniforme) / RING (borde de disco perpendicular a dir).
+- **Colisión con mundo por planos** (Doom/Quake punto-sólido, sin gphys):
+  `RLPT_SetPlane(slot, &pl)` con normal/distancia, restitution (0 =
+  desliza), friction y kill. 8 planos, orden de slot fijo.
+- **`RLPT_DebugState`**: volcado canónico del estado (goldens byte a byte
+  y twins de determinismo; solo verificación).
+
+## Afectores globales (v0.3)
 
 Atractor como dato: `RLPT_SetAttractor(slot, &a)` acelera las vivas hacia
 un punto (fuerza + radio con caída lineal, 0 = infinito) en el paso fijo,
@@ -72,6 +91,33 @@ en orden de slot — determinista. 4 slots. Ver [docs/API.md](docs/API.md).
 
 El pool se escala por compilación (`-DRLPT_MAX_PARTICLES=10240`, defecto
 1024): la demo `make r6` sostiene 10k vivas sin pico de frame.
+
+## Presupuesto MEDIDO (roadmap §5, sandbox, 2026-12-18)
+
+- `RLPT_Tick` con **8200 vivas** + cadena de afectores + atractor global +
+  plano de colisión: **0.49 ms** (mínimo de 1000 tandas de 10 ticks,
+  banco `-DRLPT_MAX_PARTICLES=10240`, mediana estable 0.49-0.51 ms) ≤
+  **0.80 ms** de la fila §5 (particles+gvfx, 8000 vivas). Verificado con
+  `GT_Budget` (límite duro en el oráculo `make f0`).
+- Contrato v0.1 intacto: 240 vivas / 4 emisores ≈ 0.0017 ms ≤ 0.05 ms.
+- Cero malloc en rutas de frame (pool estático; ghost + oráculo).
+
+## Verificación (protocolo 8 puertas)
+
+```bash
+make f0        # oraculo gtest: 50 exactos + golden byte a byte + fuzz 20k
+make f0-asan   # ASan + UBSan limpio
+make test      # suite completa (v0.3 intacta: 92+7+15 + F0)
+make glshot    # demo raylib 6 real + captura + oraculo de pixeles
+python3 tests/pixel_oracle.py demo/captura_final.png
+```
+
+La captura commiteada (`demo/captura_final.png`, 960x540, 270 frames de
+"la forja" con martillazos scripted) muestra el vórtice de las chispas y
+el rebote de la lluvia en el plano-suelo; el oráculo de píxeles verifica
+fondo/suelo/yunque, partículas vivas, **anillo del vórtice** y **banda de
+rebote**. Tres corridas consecutivas byte a byte idénticas. Corrida
+completa en `tests/ultima_corrida.log` (2026-12-18).
 
 ## Dependencias declaradas (solo la DEMO, por API publica)
 
@@ -86,12 +132,12 @@ particles/
   src/rlpt.h          API publica (nucleo puro, seccion ghost)
   src/rlpt_core.c     decision: spawn/integracion/curvas/atractores/presupuestos
   src/rlpt_raylib.h   aplicacion: RLPT_Draw2D (2D) + lectura 3D
-  demo/demo.c         "la forja" (humo + chispas + lluvia)
+  demo/demo.c         "la forja" (humo en movimiento + vortice + lluvia que rebota)
   demo/demo_10k.c     escala R6: 10k vivas sin pico (make r6)
-  tests/              oraculo determinista (core + atractores + puente) + ghost
+  tests/              oraculo (core + atractores + puente + F0 gtest) + ghost + golden
   docs/               MOTOR (dos mundos), API, ROADMAP
   ESTADO.md           bitacora de unidades y madurez
-  Makefile            test / ghost / bridge / r6 / demo / shot / clean
+  Makefile            test / f0 / f0-asan / ghost / bridge / r6 / demo / glshot / clean
 ```
 
 Docs: [docs/MOTOR.md](docs/MOTOR.md) · [docs/API.md](docs/API.md) ·

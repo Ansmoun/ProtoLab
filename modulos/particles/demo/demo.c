@@ -19,7 +19,7 @@
 #include <string.h>
 #include <math.h>
 
-#define DEMO_VERSION "particles v0.1.0"
+#define DEMO_VERSION "particles v0.4.0"
 
 int main(int argc, char **argv)
 {
@@ -65,6 +65,13 @@ int main(int argc, char **argv)
     sparks.drag = 1.5f;
     sparks.maxLive = 120;
     int idSparks = RLPT_AddEmitter(&sparks);
+    // F0 v0.4: cadena de afectores del emisor: el golpe REMOLINA
+    RLPT_Affector swirl;
+    memset(&swirl, 0, sizeof swirl);
+    swirl.type = RLPT_AFF_VORTEX;
+    swirl.pos[0] = 480.0f; swirl.pos[1] = 430.0f;
+    swirl.strength = 260.0f;
+    RLPT_SetAffector(idSparks, 0, &swirl);
 
     // lluvia de la nave: rayo recto hacia abajo, muere al "suelo"
     RLPT_Emitter rain;
@@ -78,8 +85,19 @@ int main(int argc, char **argv)
     rain.size0 = 2.0f; rain.size1 = 2.0f;
     rain.col0[0] = 0.5f; rain.col0[1] = 0.7f; rain.col0[2] = 1.0f; rain.col0[3] = 0.55f;
     rain.col1[0] = 0.5f; rain.col1[1] = 0.7f; rain.col1[2] = 1.0f; rain.col1[3] = 0.1f;
+    rain.gravity[1] = 300.0f;
     rain.maxLive = 130;
     int idRain = RLPT_AddEmitter(&rain);
+
+    // F0 v0.4: el suelo es un PLANO de colision (rebote 0.35 + friccion):
+    // la lluvia ya no muere al tocar: salpica en parabolas
+    RLPT_Plane floor;
+    memset(&floor, 0, sizeof floor);
+    floor.n[1] = -1.0f;                    // solido hacia +y (debajo)
+    floor.d = -500.0f;                     // superficie y = 500
+    floor.restitution = 0.35f;
+    floor.friction = 0.15f;
+    RLPT_SetPlane(0, &floor);
 
     // camara del laboratorio: plano fijo con trauma al martillazo
     RLC_Init();
@@ -100,15 +118,23 @@ int main(int argc, char **argv)
 
     long frame = 0;
     int rainOn = 1;
+    int smokeOff = 0;
     while (!WindowShouldClose() && (!shot || frame < frames)) {
         RLTO_Hotkeys();
-        if (IsKeyPressed(KEY_SPACE)) { RLPT_Burst(idSparks); RLC_Trauma(0.6f); }
+        if (IsKeyPressed(KEY_SPACE) || (shot && frame % 90 == 60)) {
+            RLPT_Burst(idSparks); RLC_Trauma(0.6f);
+        }
         if (IsKeyPressed(KEY_R)) rainOn = !rainOn;
-        if (IsKeyPressed(KEY_H)) { static int on = 1; on = !on; RLPT_SetEmitterPos(idSmoke, on ? (float[3]){480,400,0} : (float[3]){480,9999,0}); }
+        if (IsKeyPressed(KEY_H)) { static int on = 1; on = !on; smokeOff = !on; if (!on) RLPT_SetEmitterPos(idSmoke, (float[3]){480,9999,0}); }
         if (IsKeyPressed(KEY_F2)) RLPT_SetQuality(0);
         if (IsKeyPressed(KEY_F3)) RLPT_SetQuality(2);
         if (IsKeyPressed(KEY_F4)) RLPT_SetQuality(3);
         RLPT_SetEmitterPos(idRain, rainOn ? (float[3]){480,-20,0} : (float[3]){480,9999,0});
+        // humo con emisor EN MOVIMIENTO: interpolacion de spawn (v0.4)
+        if (shot || !smokeOff) {
+            float sx[3] = { 480.0f + 120.0f * sinf(frame * 0.02f), 400.0f, 0 };
+            RLPT_SetEmitterPos(idSmoke, sx);
+        }
 
         float dt = shot ? 1.0f / 60.0f : GetFrameTime();
 
@@ -136,10 +162,11 @@ int main(int argc, char **argv)
             RLPT_Draw2D(1);
         EndMode2D();
 
-        DrawText(TextFormat("vivas: %d   calidad: %d   lluvia: %s",
-                            RLPT_LiveCount(), RLPT_Quality(), rainOn ? "ON" : "OFF"),
+        DrawText(TextFormat("vivas: %d  calidad: %d  lluvia: %s  planos: %d",
+                            RLPT_LiveCount(), RLPT_Quality(), rainOn ? "ON" : "OFF",
+                            RLPT_PlaneCount()),
                  12, 12, 18, (Color){ 200, 220, 255, 255 });
-        DrawText("ESPACIO martillazo   R lluvia   F2/F3/F4 calidad",
+        DrawText("ESPACIO martillazo (vortice)   R lluvia (rebota)   F2/F3/F4 calidad",
                  12, 34, 16, (Color){ 150, 160, 190, 255 });
 
         RLTO_Draw();

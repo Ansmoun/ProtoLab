@@ -95,7 +95,7 @@ shot: demo
 X11ROOT ?= /workspace/x11root
 glshot: demo
 	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu:$${LD_LIBRARY_PATH} \
-	  ./build/demo --shot demo/captura_final.png --frames 300
+	  ./build/demo --shot demo/captura_final.png --frames 270
 	python3 tests/pixel_oracle.py demo/captura_final.png
 
 $(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h | build
