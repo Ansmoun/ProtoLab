@@ -1,0 +1,14 @@
+# gdraw F2#8 — ultima corrida (2026-12-18T10:41Z)
+
+## make test (nativo, gcc -O2)
+gdraw F2#8: 191 checks, 0 fallos
+## make asan (ASan+UBSan)
+  ../gtest/src/gtest_core.c -o build/test_gdraw_f0_asan -lm
+presupuesto ASan (solo reporte): frame 4096 segs = 0.2976 ms
+gdraw F2#8: 190 checks, 0 fallos
+## make demo
+demo_gdraw: 21/21 fases OK -> EXIT 0
+## golden SHA (3 corridas nativas)
+c2b26f26aeea8283b20b4af32d111b3b547aa562594c48d47b9f753e8f521a40  tests/golden/gdraw_f0_trace.golden
+c2b26f26aeea8283b20b4af32d111b3b547aa562594c48d47b9f753e8f521a40  tests/golden/gdraw_f0_trace.golden
+c2b26f26aeea8283b20b4af32d111b3b547aa562594c48d47b9f753e8f521a40  tests/golden/gdraw_f0_trace.golden
