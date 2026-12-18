@@ -11,23 +11,31 @@ all: $(BUILD)/test_gtime $(BUILD)/demo_gtime
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/test_gtime: tests/test_gtime.c src/gtime_core.c src/gtime.h | $(BUILD)
-	$(CC) $(CFLAGS) -Isrc $< src/gtime_core.c -o $@ $(LDLIBS)
-
 $(BUILD)/demo_gtime: demo/demo_gtime.c src/gtime_core.c src/gtime.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gtime_core.c -o $@ $(LDLIBS)
 
 # Oráculo: nada entra a main sin esta suite en verde.
-test: $(BUILD)/test_gtime
+# F0: el oráculo corre sobre gtest (framework de verificación de la casa).
+GTS = ../gtest/src/gtest_core.c
+GTI = -I../gtest/src
+
+$(BUILD)/test_gtime: tests/test_gtime.c src/gtime_core.c src/gtime.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gtime_core.c $(GTS) -o $@ $(LDLIBS)
+
+test: $(BUILD)/test_gtime $(BUILD)/fuzz_gtime
 	$(BUILD)/test_gtime
+	$(BUILD)/fuzz_gtime
 
 demo: $(BUILD)/demo_gtime
 	$(BUILD)/demo_gtime
 
 asan: | $(BUILD)
-	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		tests/test_gtime.c src/gtime_core.c -o $(BUILD)/test_gtime_asan $(LDLIBS)
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
+		tests/test_gtime.c src/gtime_core.c $(GTS) -o $(BUILD)/test_gtime_asan $(LDLIBS)
 	$(BUILD)/test_gtime_asan
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
+		tests/fuzz_gtime.c src/gtime_core.c $(GTS) -o $(BUILD)/fuzz_gtime_asan $(LDLIBS)
+	$(BUILD)/fuzz_gtime_asan
 
 clean:
 	rm -rf $(BUILD)

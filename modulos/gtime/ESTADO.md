@@ -114,3 +114,21 @@ Verificado en sandbox con FIX de auditoría al oráculo:
     AddLayer devuelve la capa EXISTENTE sin cambiar su escala (alias de
     nombre); LayerTime de master es CONTINUO (el paso fijo es GTM_Time).
     Ambos documentados en DISEÑO.
+
+- Unidad F0 (BETA, 2026-12-18): oráculo clásico MIGRADO a gtest.
+  - tests/test_gtime.c reescrito sobre la API GTTester (332 checks,
+    mismos escenarios que el oráculo de 329 + 3 nuevos: golden de
+    determinismo en disco, mundo NULL sin crash). Un fallo contabiliza,
+    jamás exit(); GT_ExitCode decide. Cero cambios en src/ (núcleo
+    intacto, demo visual y su evidencia siguen válidas).
+  - NUEVO golden: tests/golden/determinismo_v1.bin — el estado final de
+    la run de determinismo (gemelos memcmp) ahora también se compara
+    byte a byte contra disco (GT_Golden). Dos corridas: sin cambios.
+  - Makefile: test_gtime enlaza gtest_core.c (GTS/GTI); target test
+    corre oráculo + fuzz (suite completa en un comando); asan cubre
+    ambos. make verify (gci) sin cambios: sigue invocando make test.
+  - Evidencia 2026-12-18 (tests/ultima_corrida.log): oráculo gtest
+    332/332, fuzz 50k 3/3, ASan+UBSan limpio, demo 9/9, G4 OK,
+    presupuesto GT_Budget 0.0003 ms/tick <= 0.05 (límite duro),
+    pixel_oracle re-validado sobre la captura commiteada.
+  - Pendiente: solo puerta 8 (auditoría entre pares).
