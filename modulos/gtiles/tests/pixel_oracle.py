@@ -47,6 +47,7 @@ def decode_png(path):
 
 def main():
     path = sys.argv[1] if len(sys.argv) > 1 else 'glshot.png'
+    modo_wang = '--wang' in sys.argv
     w, h, px = decode_png(path)
     cls = Counter()
     for y in range(0, h, 3):
@@ -67,11 +68,18 @@ def main():
                 cls['jugador'] += 1
             elif r > 185 and g > 200 and b > 235:
                 cls['overlay'] += 1
+            elif r < 115 and 180 <= g <= 255 and 200 <= b <= 255:
+                cls['lago'] += 1
+            elif 145 <= r <= 165 and 140 <= g <= 160 and 130 <= b <= 150:
+                cls['roca'] += 1
+            elif 55 <= r <= 75 and 50 <= g <= 70 and 45 <= b <= 65:
+                cls['roca'] += 1
     total = sum(cls.values())
     frac = lambda k: cls[k] / total
     print(f'pixeles: {w}x{h} muestreo={total} negro={frac("negro"):.4f} '
           f'fondo={cls["fondo"]} tierra={cls["tierra"]} hierba={cls["hierba"]} '
-          f'agua={cls["agua"]} jugador={cls["jugador"]} overlay={cls["overlay"]}')
+          f'agua={cls["agua"]} jugador={cls["jugador"]} overlay={cls["overlay"]} '
+          f'lago={cls["lago"]} roca={cls["roca"]}')
     ok = (w == 960 and h == 540
           and frac('negro') < 0.01
           and frac('fondo') > 0.60
@@ -80,6 +88,12 @@ def main():
           and cls['agua'] >= 50
           and cls['jugador'] >= 2
           and cls['overlay'] >= 30)
+    if modo_wang:
+        ok = ok and cls['lago'] >= 400 and cls['roca'] >= 60
+        if not ok:
+            sys.exit('FALLO: el lago wang o las rocas no son visibles')
+        print('PIXEL_ORACLE_OK+WANG: lago wang y rocas weighted visibles')
+        return
     if not ok:
         sys.exit('FALLO: el mapa jugado no es visible (captura rota o vacía)')
     print('PIXEL_ORACLE_OK: mapa visible (tierra + hierba + agua + jugador)')

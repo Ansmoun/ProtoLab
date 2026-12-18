@@ -72,6 +72,12 @@ glshot: $(BUILD)/demo_gtiles_visual
 		$(BUILD)/demo_gtiles_visual --shot glshot.png --frames 240
 	python3 tests/pixel_oracle.py glshot.png
 
+# modo F0 --wang: lago por autotile wang + rocas weighted randomize
+glshot-wang: $(BUILD)/demo_gtiles_visual
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
+		$(BUILD)/demo_gtiles_visual --wang --shot glshot_wang.png --frames 240
+	python3 tests/pixel_oracle.py glshot_wang.png --wang
+
 clean:
 	rm -rf $(BUILD)
 

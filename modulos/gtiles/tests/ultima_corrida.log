@@ -1,20 +1,31 @@
-# gtiles — última corrida de evidencia (BRAVO, 2026-12-17)
+== gtiles F0 v0.5.0 — 2026-12-18 (BRAVO) ==
 
-- make test: gtiles oráculo 128/128 · gtiles_tiled 47/47 — TODO VERDE
-- make golden: gtld1 = gtld1_v1 byte a byte
-- make demo: 10/10 fases OK (mapa 256x64 jugado headless)
-- make asan: ambos oráculos bajo ASan+UBSan: 0 errores, EXIT 0
-- Presupuesto (de la demo headless, medido): cull completo del mapa
-  256x64 con cámara = 0.011 ms (contrato <= 1 ms/frame de render)
-- make glshot (nuevo): demo visual autónoma demo_gtiles_visual.c — el
-  mapa de la demo headless RENDERIZADO (tierra + autotile de hierba +
-  plataforma + foso con agua animada + jugador), cámara en paseo
-  determinista, 240 frames headless (xvfb + llvmpipe, GL 3.3 software),
-  EXIT 0; captura demo/captura_final.png (960x540)
-- tests/pixel_oracle.py demo/captura_final.png: PIXEL_ORACLE_OK —
-  negro 0.0000 · fondo 51965 px · tierra 2880 px · hierba 2109 px ·
-  agua 320 px · jugador 16 px · overlay 96 px.
-  Dos corridas glshot consecutivas: conteos idénticos (determinista).
-  Lección de la corrida: el primer intento falló el oráculo porque el
-  jugador quedaba FUERA de la vista al final del paseo de cámara
-  (la captura es del último frame) — reubicado dentro de la vista.
+gtiles oráculo: 128 checks, 0 fallos
+gtiles_tiled oráculo: 47 checks, 0 fallos
+== 49 checks, 0 fallos ==
+trace FNV-1a: 3653025949
+
+-- presupuesto (límite duro, nativo -O2) --
+  PASS presupuesto: 2 capas x 16384 celdas            last=32768
+  PASS presupuesto: 100 iteraciones completas         total=3276800
+  PASS presupuesto: cull mapa completo <= 0.10 ms     0.06238 ms
+  PASS presupuesto: cull vista 960x540 x2 <= 0.05 ms  0.00723 ms
+  PASS presupuesto: cull pad 2 <= 0.10 ms             0.00424 ms
+  PASS presupuesto: wang 64x64 pinta 4096-128 bordes  p=3968
+  PASS presupuesto: autotileWang 64x64 <= 2.0 ms      0.12799 ms
+  PASS presupuesto: weighted 64x64 <= 1.0 ms          0.06975 ms
+presupuesto: ok
+
+-- ASan+UBSan (límites x10) --
+== 49 checks, 0 fallos ==
+trace FNV-1a: 3653025949
+
+-- demo headless --
+gtiles demo: 10/10 fases OK
+
+-- golden GTLD1 --
+GOLDEN: gtld1 = gtld1_v1 (byte a byte)
+
+-- demo visual (xvfb + llvmpipe) --
+captura por defecto: md5 657e2dd5b7edef4699cec01f815c7192 = captura_final.png (SIN CAMBIOS)
+modo --wang: 3 corridas idénticas, lago=1188 roca=258, PIXEL_ORACLE_OK+WANG

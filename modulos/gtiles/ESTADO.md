@@ -124,3 +124,50 @@ orientaciones isométrica/hex (estrategias de Phaser), loader de Tiled JSON.
   byte, demo headless 10/10, ASan+UBSan limpio. Presupuesto: cull
   completo 0.011 ms (README).
 - Estado: **CANDIDATO a MADURO** (a la espera de validación del COORD).
+
+## v0.5.0 — pase F0 (2026-12-18, BRAVO): culling, capas, autotiling
+
+Cierre de la línea F0 del roadmap ("culling de tiles, capas animadas,
+autotiling") adoptando los extras de las fichas D3 (Defold), G3 (Godot) y
+PH1 (Phaser). Todo ADITIVO: campos al final de GTLTile/GTLWorld, la
+captura por defecto queda pixel a pixel igual (md5 verificado), golden
+GTLD1 y los 175 checks previos intactos.
+
+- **Visibilidad por capa** (D3: "capas... con visibilidad conmutable"):
+  `GTL_SetLayerVisible` con máscara de 8 bits en el mundo; cull de capa
+  invisible = 0 sin recorrer; la máscara es del mundo (persiste tras
+  Save/Load, no viaja en GTLD1).
+- **Cull padding** (PH1: "padding configurable (cullPaddingX/Y)"):
+  `GTL_SetCullPad(padX, padY)` agranda el rango de tiles del cull por
+  lado; 0 por defecto = quads idénticos a v0.4 (I1 verificado con memcmp);
+  nunca emite quads fuera del mapa; truncado por max intacto.
+- **Autotile por wang-ids** (PH1: "leer wang-ids por tile da autotiling
+  SIN inventar formato propio"; G3: autotile por CONSULTA): 8 colores de
+  peering por tile (0 = sin requisito). El color exigido en el bit i es
+  el que el vecino colocado exige en el bit opuesto (i+4)%8; vecino
+  vacío/fuera del mapa = color 0 exacto (un candidato que exija color
+  ahí NO vale); vecino sin wang = no restringe. Gana el candidato con
+  más restricciones satisfechas, empate = índice menor. Celda sin
+  candidato no se toca. Hallazgo del oráculo: el mapa 64x64 lleno de
+  wang deja 128 celdas sin pintar (los bordes E/O exigen color hacia
+  fuera del mapa) — comportamiento documentado, no bug.
+- **WeightedRandomize** (PH1): xorshift32 con estado DEL HOST
+  (*rngInOut): la aleatoriedad entra por parámetro — regla de
+  determinismo. Réplica exacta del algoritmo verificada celda a celda en
+  el oráculo; pesos 0 nunca aparecen; misma semilla = mapa idéntico.
+- **Oráculo test_f0**: 49 checks + golden de traza FNV 3653025949
+  (3 corridas idénticas, idéntico bajo ASan/UBSan). Presupuestos con
+  límite duro (ASan x10): cull vista 960x540 x2 = 0.007 ms (≤ 0.05),
+  cull mapa completo = 0.062 ms (≤ 0.10), pad 2 = 0.004 ms (≤ 0.10),
+  autotileWang 64x64 = 0.128 ms (≤ 2.0), weighted 64x64 = 0.070 ms
+  (≤ 1.0). Suite completa: 128 + 47 + 49 = 224 checks, 0 fallos;
+  demo headless 10/10; golden GTLD1 byte a byte.
+- **Demo --wang**: lago 10x4 resuelto por AutotileWang (centro + 4
+  bordes + 4 esquinas wang) y rocas por WeightedRandomize (pesos 1:3,
+  rng 20261218) en el suelo visible del paseo; captura por defecto
+  SIN CAMBIOS (md5 657e2dd5b7edef4699cec01f815c7192); captura_wang.png
+  con 3 corridas idénticas, oráculo de píxeles PIXEL_ORACLE_OK+WANG
+  (lago=1188, roca=258 muestras).
+- Estado: **F0 CERRADO 8/8** (auditoría entre pares abierta). Queda para
+  el techo: vecindario 16-bit iso/hex (G3), caras interesantes para
+  gphys (PH1), wangsets dentro del loader Tiled JSON.
