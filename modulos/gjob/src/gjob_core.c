@@ -40,6 +40,7 @@ int GJ_Init(const GJConfig *cfg)
     if (!g_slots || !g_names) { free(g_slots); free(g_names);
                                 g_slots = NULL; g_names = NULL; return -1; }
     g_nJobs = 0; g_err[0] = '\0'; g_depsOk = 1;
+    memset(&g_stats, 0, sizeof g_stats); /* re-Init sin estado rancio */
     g_inited = true; g_inFrame = false;
     return 0;
 }
@@ -99,11 +100,11 @@ int GJ_RunAll(void *ctx)
         GJSlot *s = &g_slots[i];
         if (s->def.prereq != 0 && !g_slots[s->def.prereq - 1].ranThisFrame) {
             /* prereq aplazado por presupuesto: el hijo se aplaza con él */
-            s->deferredTotal++; g_stats.deferred++;
+            s->deferredTotal++; g_stats.deferred++; g_stats.deferredTotal++;
             continue;
         }
         if (g_budget && s->def.cost > left) {
-            s->deferredTotal++; g_stats.deferred++;
+            s->deferredTotal++; g_stats.deferred++; g_stats.deferredTotal++;
             continue;
         }
         void *out = NULL;
