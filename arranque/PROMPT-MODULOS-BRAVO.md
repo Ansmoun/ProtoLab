@@ -17,6 +17,19 @@ Este archivo es tu manual operativo: `arranque/PROMPT-MODULOS-BRAVO.md`. Si el a
     §6.10 (bugs, contratos y presupuestos ya descubiertos ahí).
 3. `AGENTS.md` y `README.md` — filosofía y estilo del repo.
 
+## Reparto activo: solo BRAVO y BETA
+
+Las unidades abiertas antes asignadas a CHARLIE o OMEGA están
+redistribuidas en `modulos/REGISTRO-MODULOS.md`. Tus unidades heredadas son
+`modulos/ginput/`, `modulos/ganchos/`, `modulos/gjob/` y
+`modulos/telemetry/`; continúa desde su estado y evidencia actuales, sin
+reiniciar los módulos.
+
+Al tomar cualquier otra unidad, actualiza la columna IA del registro a
+tu nombre y usa la ruta `modulos/<módulo>/`. Las filas 8/8 cerradas
+conservan su historia; el trabajo nuevo sobre ellas se reclama como una
+unidad nueva con BRAVO o BETA.
+
 ## Verdad incómoda
 Todo lo que hoy dice "MADURO" en el registry es un PROTOTIPO con un
 paquete de evidencia: no es calidad profesional. Una sesión pasada
