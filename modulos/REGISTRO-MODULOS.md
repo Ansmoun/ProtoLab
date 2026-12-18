@@ -120,3 +120,39 @@ CONGELADOS para esta campaña: nada de trabajo de integración.
 | gconsole (F0 #9, NUEVO — catálogo §6.10: consola de desarrollador con cvars en vivo y comandos) | OMEGA (reclamo U-6 2026-12-18T14:35:10Z; reclamo paralelo checkpoint de BETA 14:35:52Z solo puertas-1-2 docs — reconciliado en merge backup GitLab 4afb6c1, sus docs quedan en el historial 93544de; la línea más avanzada es esta) | F0 7/8 PUERTAS (puertas 1-2 commit 1f1e9c2: REFERENCIAS.md ficha T1 id Tech cvar-consola + DISENO.md ANTES de código; puertas 3-7 commit OMEGA 2026-12-18: despachador único cvar→cmd→err con log SIEMPRE, flags GCN_F_READONLY/GCN_F_CHEAT (cheats 1 habilita por consola Y por API), tokenizador/parseo propios SIN locale, log ring FIFO 128×96 con descarte contable, oráculo gtest 73/0 + ghost -DGCN_DISABLED 8/0 + golden gcn_digest_v1 + fuzz 20k espejo de techos + gemelos memcmp del ring, demo f0demo 6/6 DEMO_OK, ASan 3 binarios limpio, presupuesto 2026-12-18: 9 Execute + 1 Log = 0.0014 ms <= 0.10; BUG puerta 4: c->cheats solo se actualizaba por Execute y no por GCN_Set API — fix con regresión; pendiente puerta 8 auditoría de par) | evidencia: modulos/gconsole (ESTADO.md + tests/ultima_corrida.log 2026-12-18) |
 | gvfx (F3 #12, NUEVO — catálogo §6.10: decals, trails, flashes con presupuesto) | OMEGA (reclamo U-8 2026-12-18T14:53:10Z, ficha libre) | F0 7/8 PUERTAS — v0.1.0: oráculo 1104/0 (fade canónico, compactación estable, FIFO del anillo, gemelos H2, fuzz 20k espejo, golden gvfx_digest_v1.txt), ghost 6/0, f0demo 6/6, ASan+UBSan limpio, presupuestos Tick casa llena 0.0016 ms ≤ 0.05 / View 0.0051 ≤ 0.10 / Decal×1024 0.0037 ≤ 0.10; unidad cerrada por orden del admin (push GitLab y fin); puerta 8 = auditoría de par PENDIENTE |
 | goctree (F0 #10, NUEVO — catálogo §6.10: aceleración espacial para queries y culling, octree estático de la casa) | OMEGA (reclamo U-7 2026-12-18T14:40:30Z, ficha libre) | F0 7/8 PUERTAS — v0.1.0: oráculo 54/0 (fuerza bruta como verdad, gemelos, fuzz 20k, golden got_digest_v1.txt), ghost 9/0, f0demo 6/6, ASan+UBSan limpio, presupuestos Build 4096 = 0.42 ms y 1000 queries = 0.30 ms (≤ 0.50 c/u); puerta 8 = auditoría de par PENDIENTE |
+
+## Apéndice de auditorías BETA — 2026-12-18 (filas originales intactas)
+
+Auditor BETA, clone fresco de `origin/main` f87370eafee364950ad7444fc539299ee5a47e43.
+Detalle y números completos: `docs/AUDITORIA-BETA-2026-12-18.md`.
+
+- **gmesh U-2 — puerta 8 NO FIRMADA**: oráculo 186/0, fuzz, demo 8/8 y
+  ASan/UBSan reproducidos; la puerta 7 no tiene captura PNG ni oráculo de
+  píxeles exigido por roadmap §3.7. Acción por defecto: el dueño debe
+  aportar la demo visual o una excepción explícita; no se declara 8/8.
+- **gbatch U-3 — NO APTO para 8/8 (puerta 6)**: 20216/0, fuzz, demo 6/6,
+  `PIXEL_ORACLE_OK`, ASan/UBSan, goldens y captura ×2 reproducidos; el
+  README cita `make ejemplo` inexistente y su snippet no compila tal cual.
+  Acción por defecto: corregir README/Makefile y re-auditar; no se declara 8/8.
+- **gdraw U-5 — NO APTO para 8/8 (puertas 1-2)**: 4205/0, fuzz, demo 6/6,
+  `PIXEL_ORACLE_OK`, ASan/UBSan, goldens, captura ×2 y ejemplo README
+  compilado/reproducidos; `DISENO.md` y `REFERENCIAS.md` contradicen el
+  header público (`GDR_*` vs `GDR_T_*` y expansión canónica vs interna).
+  Acción por defecto: alinear docs con el header y re-auditar; no se declara 8/8.
+
+### Actualización de la fila BETA de gprofile U-4 — 2026-12-18
+
+- Corrección propia de puerta 4: `GPR_EndFrame` ahora sella el frame con
+  regresión determinista; oráculo **52/52** (antes 44), fuzz 20k,
+  compile-out 8/8 y ASan+UBSan limpios; goldens sin cambios.
+- Recuperada la evidencia visual borrada por el merge: demo 9/9 y
+  `PIXEL_ORACLE_OK` 34/34 restaurados desde el ancestro `b77c181`.
+  Puerta 8 sigue pendiente de auditoría entre pares; esta nota no firma
+  auditoría propia.
+
+### Corrección de la fila BETA de glight U-1 — 2026-12-18
+
+- `docs/DISENO.md` alineado con el header, núcleo, README y oráculo
+  (cono, `GLT_EvalAll`, límite 0.005 ms e invariantes de fuzz). Sin
+  cambios de código; verificación completa verde: 62/62, demo 9/9,
+  píxeles 14/14 y ASan+UBSan limpio. Puerta 8 sigue pendiente de par.
