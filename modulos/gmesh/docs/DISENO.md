@@ -46,11 +46,30 @@ se marca NO-objetivo. Referencias: `docs/REFERENCIAS.md`.
   los slices de vértices/índices NO se compactan (hueco documentado
   hasta `GME_Init` — honesto, O(1), sin malloc). Un id muerto es
   rechazado por todas las operaciones (`GME_ERR_ARG`).
-- **Builder con estado por (malla, LOD)**: `GME_LODBegin` reserva el
-  techo declarado (`maxVerts`, `maxIndices`) contra los pools; si los
-  pools no alcanzan, `GME_ERR_FULL` ANTES de escribir nada (validación
-  honesta, jamás estado a medias). `GME_LODEnd` reduce el slice al
-  tamaño real y lo sella.
+- **Builder con estado por (malla, LOD) y UNO ABIERTO A LA VEZ en el
+  módulo**: `GME_LODBegin` reserva el techo declarado (`maxVerts`,
+  `maxIndices`) contra los pools bump-style; si los pools no alcanzan,
+  `GME_ERR_FULL` ANTES de escribir nada (validación honesta, jamás
+  estado a medias). Como la reserva es bump-style, abrir un segundo
+  builder con uno abierto invalidaría el reclaim del slice al sellar:
+  `GME_LODBegin`/`GME_LoadGLB` devuelven `GME_ERR_LOCKED` si ya hay un
+  builder abierto. `GME_LODEnd` reduce el slice al tamaño real (reclaim
+  exacto: `cursor = first + real`) y lo sella. Contrato adicional de
+  sellado: `vertCount >= 1`, `indexCount >= 3` e `indexCount % 3 == 0`
+  (triángulos) — si no, `GME_ERR_FMT` y el builder permanece abierto
+  (el llamador puede corregir o liberar con un LODEnd válido).
+- **Semántica de `vertFirst`**: es el OFFSET EN BYTES del slice dentro
+  del pool de vértices (`GME_VertexPtr == pool + vertFirst`); el
+  presupuesto de CANTIDAD de vértices (65536 totales) lo lleva un
+  cursor de conteo aparte — el pool tiene 65536 × 52 B (stride máximo).
+- **LODs cargados con `GME_LoadGLB`**: se sellan con `errPx = 0`
+  (umbral neutro; la política de selección por error es del LOD
+  construido a mano — documentado, SelectLOD sigue siendo pura). La
+  carga es ATÓMICA: pasada 1 valida TODO el GLB (accessors, bounds,
+  `totVerts`/`totIdx` con `totIdx % 3 == 0`, índices u32 ≤ 65535)
+  ANTES de abrir el builder; si la pasada 2 falla igualmente, se
+  aborta el builder, se reclama el pool y el LOD queda VACÍO —
+  jamás estado a medias visible.
 - **Validación honesta**: `GME_Index` rechaza índices >= vértices ya
   escritos en ese LOD (`GME_ERR_RANGE`); `GME_Vertex` exige LOD
   abierto y fmt declarado; cero escrituras fuera de slice posible.
@@ -74,7 +93,7 @@ int  GME_Tri(int mesh, int lod, uint16_t a, uint16_t b, uint16_t c);
 int  GME_LODEnd(int mesh, int lod, float errPx);   /* sella */
 
 uint32_t GME_Stride(uint32_t fmt);           /* bytes; 0 si fmt malo */
-const GME_LODInfo* GME_LODInfo(int mesh, int lod); /* NULL si malo */
+const GMELodInfo* GME_GetLODInfo(int mesh, int lod); /* NULL si malo */
 const void*     GME_VertexPtr(int mesh, int lod);  /* slice base */
 const uint16_t* GME_IndexPtr(int mesh, int lod);
 
@@ -87,13 +106,13 @@ int  GME_LoadGLB(int mesh, int lod, const void* data, size_t n);
             chunk JSON con longitud CON padding; valida TODO antes
             de escribir */
 
-const GME_Stats* GME_Stats(void);
+const GMEStats* GME_GetStats(void);
 const char* GME_GetError(void);
 ```
 
 `GME_VertexData` es un struct plano (pos[3], nrm[3], uv[2], tan[4],
 color[4]) — el núcleo copia SOLO los campos presentes en el fmt al
-stride correcto. `GME_LODInfo` expone `fmt, vertFirst, vertCount,
+stride correcto. `GMELodInfo` expone `fmt, vertFirst, vertCount,
 indexFirst, indexCount, stride, errPx, sealed`.
 
 | Operación | Éxito | Fracasos |
