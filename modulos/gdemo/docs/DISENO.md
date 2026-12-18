@@ -27,6 +27,10 @@ números en la puerta 4 o se marca NO-objetivo.
 - **Stats por run**: escenas registradas/ejecutadas, steps ejecutados,
   callbacks y errores. `GDM_Run` resetea stats de run y traza, pero conserva
   el registro; `GDM_Init` lo resetea todo.
+- **Perfil headless (techo F2)**: `GDM_Profile` emite texto determinista con
+  mode, registered/runScenes/runSteps/callbacks/errors/dropped y una línea por
+  escena en id ASC. La demo `--auto` lo imprime después de la traza; no incluye
+  acumulativos de sesión.
 
 ## API pública (contrato — src/gdemo.h)
 
@@ -86,6 +90,7 @@ const char *GDM_GetShotPath(void);
 int GDM_Run(void);
 int GDM_List(char *buf, int cap);
 int GDM_Log(char *buf, int cap);
+int GDM_Profile(char *buf, int cap);
 const GDMStats *GDM_GetStats(void);
 ```
 
@@ -124,7 +129,8 @@ const GDMStats *GDM_GetStats(void);
 - Oráculo gtest: registro, duplicados/truncado, límites, parseo de los 3
   modos, orden exacto de callbacks, error de callback, list/log golden,
   truncado de buffers y presupuestos GT_Budget.
-- Golden: `tests/golden/traza_v1.txt` (run compuesta fija).
+- Golden: `tests/golden/traza_v1.txt` (run compuesta fija) y
+  `tests/golden/perfil_v1.txt` (perfil headless).
 - Fuzz ≥ 12k ops con modelo espejo del registro/runner + invariantes por
   iteración + H2 ×2 por caso.
 - ASan+UBSan limpio; demo `--auto`/`--list`/`--shot` con evidencia.

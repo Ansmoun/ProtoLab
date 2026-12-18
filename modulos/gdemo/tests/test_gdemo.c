@@ -168,6 +168,18 @@ int main(void)
         GT_CheckEqI64(t, GDM_List(NULL, 10), 0, "list NULL = 0");
         GT_CheckEqI64(t, GDM_Log(NULL, 10), 0, "log NULL = 0");
     }
+    {
+        char *argsAuto[] = {"prog", "--auto"};
+        int n;
+        GT_CheckEqI64(t, GDM_ParseArgs(2, argsAuto), GDM_OK, "parse auto para perfil");
+        n = GDM_Profile(buf, sizeof buf);
+        GT_Check(t, n > 0 && (size_t)n == strlen(buf), "perfil devuelve strlen");
+        GT_GoldenText(t, "tests/golden/perfil_v1.txt", buf);
+        GT_CheckEqI64(t, GDM_Profile(NULL, 10), 0, "perfil NULL = 0");
+        memset(buf2, 0, sizeof buf2);
+        n = GDM_Profile(buf2, 16);
+        GT_Check(t, n >= 0 && n < 16 && buf2[n] == '\0', "perfil cap chico limpio");
+    }
 
     GDM_Shutdown();
     GDM_Init();

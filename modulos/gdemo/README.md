@@ -9,7 +9,7 @@ textual y estadísticas por run. No crea ventanas ni carga assets.
 
 ```sh
 make test   # oráculo gtest + fuzz 12k
-make demo   # run compuesta --auto con traza H2
+make demo   # run compuesta --auto con traza H2 + perfil headless
 make shot   # captura PNG + oráculo de píxeles
 make asan   # oráculo + fuzz + demos con ASan/UBSan
 ```
@@ -54,6 +54,8 @@ cc -std=c99 -Wall -Wextra -O2 -Isrc example.c src/gdemo_core.c -o example
 - Un error de callback detiene la run y devuelve `GDM_ERR_CALLBACK`.
 - `--shot <path>` guarda el path en el núcleo; la demo lo usa para escribir
   la captura con su canvas software.
+- `GDM_Profile` exporta perfil headless determinista; `--auto` lo imprime
+  después de la traza.
 - Límites: 8 escenas, 64 steps, path de 255 chars y traza de 16 KiB con
   truncado limpio por línea completa.
 
@@ -62,8 +64,8 @@ cc -std=c99 -Wall -Wextra -O2 -Isrc example.c src/gdemo_core.c -o example
 Medido 2026-12-18 con gcc -O2 y 1000 muestras por operación:
 
 - Run compuesta de 8 escenas × 64 steps con callback no-op:
-  **0.031972 ms ≤ 0.20 ms**.
-- `GDM_List` de 8 escenas: **0.000661 ms ≤ 0.02 ms**.
+  **0.034052 ms ≤ 0.20 ms**.
+- `GDM_List` de 8 escenas: **0.000645 ms ≤ 0.02 ms**.
 
 Los mismos límites duros están en el oráculo `GT_Budget`.
 
@@ -79,6 +81,6 @@ Los mismos límites duros están en el oráculo `GT_Budget`.
 
 - No dibuja ni gestiona ventanas por sí mismo; la demo inyecta un canvas.
 - No ejecuta escenas concurrentes ni reordena por prioridad.
-- No persiste trazas ni perfiles entre sesiones.
+- No persiste trazas ni perfiles entre sesiones; el perfil headless es por run.
 - Referencias y descartes: `docs/REFERENCIAS.md`; contrato completo:
   `docs/DISENO.md`.

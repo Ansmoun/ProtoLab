@@ -261,6 +261,46 @@ int GDM_Log(char *buf, int cap)
     return (int)used;
 }
 
+static void profile_line(char *buf, int cap, size_t *used, const char *fmt, ...)
+{
+    char line[256];
+    va_list ap;
+    int n;
+    va_start(ap, fmt);
+    n = vsnprintf(line, sizeof line, fmt, ap);
+    va_end(ap);
+    if (n < 0 || (size_t)n >= sizeof line) return;
+    if (*used + (size_t)n >= (size_t)cap) {
+        buf[*used] = '\0';
+        return;
+    }
+    memcpy(buf + *used, line, (size_t)n + 1);
+    *used += (size_t)n;
+}
+
+int GDM_Profile(char *buf, int cap)
+{
+    const char *mode = "auto";
+    size_t used = 0;
+    uint32_t i;
+    if (!g_inited || !buf || cap <= 0) return 0;
+    if (g_mode == GDM_MODE_LIST) mode = "list";
+    if (g_mode == GDM_MODE_SHOT) mode = "shot";
+    buf[0] = '\0';
+    profile_line(buf, cap, &used,
+                 "mode=%s registered=%u runScenes=%u runSteps=%u callbacks=%u errors=%u dropped=%u\n",
+                 mode, (unsigned)g_stats.scenesRegistered,
+                 (unsigned)g_stats.scenesRun, (unsigned)g_stats.stepsRun,
+                 (unsigned)g_stats.callbacks, (unsigned)g_stats.errors,
+                 (unsigned)g_stats.logDropped);
+    for (i = 0; i < g_sceneCount; i++) {
+        profile_line(buf, cap, &used, "scene=%u name=%s steps=%u\n",
+                     (unsigned)i, g_scenes[i].name, (unsigned)g_scenes[i].steps);
+    }
+    buf[used] = '\0';
+    return (int)used;
+}
+
 const GDMStats *GDM_GetStats(void)
 {
     return g_inited ? &g_stats : NULL;

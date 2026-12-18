@@ -1,0 +1,3 @@
+mode=auto registered=2 runScenes=2 runSteps=3 callbacks=4 errors=0 dropped=0
+scene=0 name=alpha steps=2
+scene=1 name=beta steps=1

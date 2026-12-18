@@ -86,7 +86,9 @@ static uint64_t run_case(uint32_t a, uint32_t b, int *error)
     Modelo expected;
     const GDMStats *actual;
     char log[GDM_LOG_CAP];
+    char profile[4096];
     int n;
+    int pn;
 
     *error = 0;
     GDM_Shutdown();
@@ -123,7 +125,9 @@ static uint64_t run_case(uint32_t a, uint32_t b, int *error)
     }
     n = GDM_Log(log, sizeof log);
     if (n < 0) *error = 3;
-    return GT_Hash(log, (size_t)n);
+    pn = GDM_Profile(profile, sizeof profile);
+    if (pn <= 0) *error = 5;
+    return GT_Hash(log, (size_t)n) ^ GT_Hash(profile, (size_t)pn);
 }
 
 static int fz_iter(uint32_t caso, uint32_t a, uint32_t b, void *ud)

@@ -241,6 +241,14 @@ int main(int argc, char **argv)
         GDM_Shutdown();
         return 4;
     }
+    if (GDM_GetMode() == GDM_MODE_AUTO) {
+        char profile[4096];
+        int pn = GDM_Profile(profile, sizeof profile);
+        if (pn > 0 && fwrite(profile, 1, (size_t)pn, stdout) != (size_t)pn) {
+            GDM_Shutdown();
+            return 4;
+        }
+    }
     GDM_Shutdown();
     return 0;
 }

@@ -64,6 +64,7 @@ const char *GDM_GetShotPath(void);
 int GDM_Run(void);
 int GDM_List(char *buf, int cap);
 int GDM_Log(char *buf, int cap);
+int GDM_Profile(char *buf, int cap);
 const GDMStats *GDM_GetStats(void);
 
 #ifdef __cplusplus
