@@ -5,7 +5,9 @@ Misión única y permanente: convertir ProtoLab en un motor gráfico
 COMPLETO, ESTABLE, OPTIMIZADO y SOBRESALIENTE, módulo a módulo, con
 calidad profesional de la industria.
 
-## Lee ANTES de tocar código, en este orden
+## Tu manual y qué leer ANTES de tocar código
+
+Este archivo es tu manual operativo: `arranque/PROMPT-MODULOS-OMEGA.md`. Si el admin lo actualiza, la versión del repo manda. Lee, en este orden:
 1. `roadmap/ROADMAP-MOTOR.md` — el testamento: estado real del motor,
    las 8 puertas de calidad, fases y catálogo de módulos. Es tu manual
    operativo y la fuente única de verdad.
