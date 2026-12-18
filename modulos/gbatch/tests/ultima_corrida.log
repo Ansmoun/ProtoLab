@@ -1,0 +1,18 @@
+# gbatch U-3 puerta 4 — corrida de evidencia 2026-12-18T12:05Z
+## make test (nativo, gcc -O2 -std=c99 -Wall -Wextra)
+presupuesto: Build 10k drawables (min de 1000) = 0.141560 ms (<= 1.00)
+presupuesto: BeginFrame = 0.000001 ms (<= 0.05)
+gbatch: 20216 checks, 0 fallos
+gbatch-fuzz: 4 checks, 0 fallos
+## make asan (ASan+UBSan, -O1)
+	tests/test_gbatch.c src/gbatch_core.c ../gtest/src/gtest_core.c -lm -o build/test_gbatch_asan
+nota ASan: limite relajado x4 bajo sanitizers (metodo de la casa, precedente goctree/texturas); medicion de ESTA corrida (ASan) = 1.068696 ms; el limite duro 1.00 ms §5 se mide nativo a -O2
+presupuesto: BeginFrame = 0.000065 ms (<= 0.05)
+gbatch: 20216 checks, 0 fallos
+	tests/fuzz_gbatch.c src/gbatch_core.c ../gtest/src/gtest_core.c -lm -o build/fuzz_gbatch_asan
+gbatch-fuzz: 4 checks, 0 fallos
+## golden regen x2
+f9e2503f8a61bea1d101cadb766acb604ff9676dff511bca29ebb8b24a1b67bf  tests/golden/frame_v1.bin
+f9e2503f8a61bea1d101cadb766acb604ff9676dff511bca29ebb8b24a1b67bf  tests/golden/frame_v1.bin
+80cc3dd095062ec93fa2e77f5d851a794a3f3a59074da46e01ba0be5f55cb087  tests/golden/fuzz_frame_v1.bin
+80cc3dd095062ec93fa2e77f5d851a794a3f3a59074da46e01ba0be5f55cb087  tests/golden/fuzz_frame_v1.bin
