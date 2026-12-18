@@ -1,0 +1,4 @@
+vis=8 desc=4 lotes=3
+lote 0: mat=1 primero=0 cuenta=4 usuarios=4,7,9,12,
+lote 1: mat=3 primero=4 cuenta=2 usuarios=5,8,
+lote 2: mat=7 primero=6 cuenta=2 usuarios=3,6,

@@ -42,9 +42,10 @@ const char* GBA_ResultStr(GBA_Result r);
 
 ## Semántica exacta
 
-- **Culling (I1)**: con r >= 0, el elemento pasa si para los 6 planos
-  dot(n,p) + d >= -r (esfera tras el plano = fuera con margen r);
-  r < 0 = NUNCA se culla (elemento omnipresente, p.ej. cielo).
+- **Culling (I1)**: una vez por elemento, en End, sobre la lista encolada
+  (T3: marcado una vez por frame). Con r >= 0, el elemento pasa si para los
+  6 planos dot(n,p) + d >= -r (esfera tras el plano = fuera con margen r);
+  r < 0 = NUNCA se cullea (elemento omnipresente, p.ej. cielo).
 - **Loteo (I2)**: counting-sort estable por material sobre los visibles;
   los lotes salen en orden CRECIENTE de material (sin huecos), y dentro de
   cada lote el orden de envío queda intacto (estabilidad).
@@ -64,7 +65,7 @@ const char* GBA_ResultStr(GBA_Result r);
 
 - Lotes monótonos y sin huecos; suma de cuentas = VisibleCount.
 - Estabilidad: para materiales iguales, el orden de VisibleAt == orden Push.
-- Culling == test directo plano a plano (espejo en el oráculo/fuzz).
+- Culling == test directo plano a plano (espejo en el oráculo/fuzz), una vez por elemento en End.
 - Descartados = Push OK - VisibleCount.
 - r < 0 jamás descartado; esfera tangente al plano (dist == -r) PASA
   (borde inclusivo documentado).
@@ -75,6 +76,6 @@ const char* GBA_ResultStr(GBA_Result r);
 
 | operación | límite |
 |---|---|
-| Push 4096 items (con culling) | ≤ 0.15 ms |
-| End (sort estable + lotes) 4096 visibles | ≤ 0.20 ms |
+| Push 4096 items (validación + encolado) | ≤ 0.05 ms |
+| End 4096 items (culling + radix estable + lotes) | ≤ 0.30 ms |
 | VisibleAt consultation media | ≤ 0.0005 ms |

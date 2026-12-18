@@ -1,0 +1,11 @@
+== gbatch ultima corrida 2026-12-18T09:22:51Z ==
+-- nativo --
+gbatch F1#5: 57 checks, 0 fallos
+-- asan+ubsan --
+  ../gtest/src/gtest_core.c -o build/test_gbatch_f0_asan -lm
+gbatch F1#5: 57 checks, 0 fallos
+-- demo --
+fase 10 Begin abre frame limpio                        OK
+== gbatch demo: 10/10 fases EXIT 0 ==
+-- golden --
+968a1918cd29d9a08f68e4e6fbfea4cf47e3af85  tests/golden/gbatch_f0_trace.golden
