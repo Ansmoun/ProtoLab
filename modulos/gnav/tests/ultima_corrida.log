@@ -1,21 +1,44 @@
-# ultima_corrida.log — gnav (CHARLIE, 2026-12-17 UTC)
+# ultima_corrida.log — gnav (CHARLIE, 2026-12-18T01:35Z, unidad F0)
 
-## Oráculo headless (make test)
-gnav oracle: 27 pass, 0 fail
-(recta, rodeo de muro, esquina sin cortar, 4-dir, desempate ×2 memcmp,
-inalcanzable con presupuesto 8 → hit_budget, buffer corto ERR_CAP)
+## Oráculo gtest (make test → build/test_gnav)
+gnav oráculo: 29 checks, 0 fallos
+(migración 1:1 del oráculo clásico: recta, rodeo de muro, esquina sin
+cortar, 4-dir, desempate ×2 memcmp, inalcanzable con presupuesto 8 →
+expanded==8/hit_budget/budget==8, buffer corto ERR_CAP, stats contables)
+
+## Presupuesto duro (GT_Budget, a -O2)
+coste: GNAV_Path 24x13 replan = 0.0015 ms (<= 0.05)
+(replan del cazador sobre el grid del demo, 20000 búsquedas promediadas;
+puro cómputo entero, cero I/O. Bajo ASan: 0.0078 ms SOLO reporte con
+GT_ASAN=1, método casa cf. gsprite/telemetry)
+
+## Fuzz gtest (make test → build/test_fuzz)
+gnav fuzz: 2 checks, 0 fallos
+GT_Fuzz 20000 iteraciones, semilla 0x6E47C1, modelo EXACTO BFS (misma
+vecindad y regla de esquinas): 0 códigos de fallo. Invariantes por op:
+ERR_ARG en sólidos, camino OK sin sólidos/pasos legales/sin cortar
+esquinas/extremo=destino/stats contables, determinismo ×2 memcmp,
+NOROUTE solo si no-alcanzable o hit_budget con expanded==budget.
+Hallazgo del modelo: origen==destino devuelve OK con n=0 (camino
+vacío) — estado legítimo, modelado como tal.
+
+## Golden byte a byte (GT_Golden)
+tests/golden/fuzz_lotes_v1.bin — digest FNV-1a 64 acumulado
+(resultado, n, waypoints, expanded, hit_budget) por iteración.
+Regen ×2 con GT_UPDATE_GOLDEN=1: sha256 IDÉNTICO
+6cfb6188771fb1b62d7f26ce861c64dad2ac943c78c51beb22a54a318d1c4c1e
 
 ## Demo headless (make demo)
-traza ×2 IDÉNTICA byte a byte (determinismo)
-A/B muro: la ruta con muro DIFERE de la libre y NINGÚN waypoint pisa muro
+determinismo ×2: IDENTICO
+A/B muro: con muro=10 wp, sin muro=10 wp (mismos=0, cruza_muro=0)
 
 ## ASan+UBSan (make asan)
-gnav oracle: 27 pass, 0 fail
-Sin fugas ni errores de sanitizador.
+gnav oráculo: 28 checks, 0 fallos (presupuesto SOLO reporte bajo ASan)
+gnav fuzz: 2 checks, 0 fallos
+demo_gnav_asan: traza íntegra, sin fugas ni errores de sanitizador.
 
-## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
-captura: demo/captura_final.png
-gnav visual: replans=8 hit_budget=0 (presupuesto 64 nodos, grid 24×13)
-(cazador verde persigue objetivo azul patrullando; replan cada 30 ticks;
-camino restante en amarillo; stats del A* en el HUD)
-PIXEL_ORACLE_OK: grid con A* (cazador→objetivo) visible
+## Demo visual (sin re-corrida)
+`make glshot` no re-corrido esta unidad: la captura commiteada
+demo/captura_final.png y su pixel_oracle (PIXEL_ORACLE_OK) siguen
+vigentes del cierre de madurez 2026-12-17 (commit 49e7bc0) y de la
+auditoría de BRAVO; gnav F0 NO tocó src/ ni demo_visual.

@@ -1,25 +1,24 @@
-/* test_gnav.c — oráculo de gnav (determinista, sin GPU, sin malloc).
+/* test_gnav.c — ORÁCULO del módulo gnav (F0: bajo gtest).
  *
+ * Migración 1:1 del oráculo clásico (27 checks) + presupuesto duro.
  * Cubre: args inválidos, origen/destino en sólido, camino recto y en L,
  * desvío por muro (el camino EVITA, con coste conocido), sin cortar
  * esquinas, 4-dir forzada, desempate determinista (×2 idéntico),
  * inalcanzable con presupuesto agotado (fail visible), buffer corto
- * (ERR_CAP), stats contables y golden espejo de la traza.
+ * (ERR_CAP), stats contables.
  */
+#include "gnav.h"
+#include "../../gtest/src/gtest.h"
+
 #include <stdio.h>
-#include <stdarg.h>
-#include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
-#include "gnav.h"
-
-static int g_pass, g_fail;
-#define CHECK(c) do { if (c) g_pass++; else { g_fail++; \
-    printf("FAIL %d: %s\n", __LINE__, #c); } } while (0)
+static GTTester* g_t;
+#define CHECK(cond) GT_Check(g_t, !!(cond), #cond)
 
 /* mapa 16x12: marco de muros + muro interior */
 static unsigned char mapa[16 * 12];
-static char traza[4096];
 
 static void pon_solid(int x, int y) { mapa[y * 16 + x] = 1; }
 
@@ -29,20 +28,8 @@ static void mapa_base(void) {
     for (int y = 0; y < 12; y++) { pon_solid(0, y); pon_solid(15, y); }
 }
 
-static void traza_add(const char* fmt, ...) {
-    char line[128];
-    va_list args;
-    va_start(args, fmt);
-    vsnprintf(line, sizeof line, fmt, args);
-    va_end(args);
-    size_t n = strlen(traza);
-    if (n + strlen(line) + 2 < sizeof traza) {
-        if (n > 0) traza[n++] = '\n';
-        strcpy(traza + n, line);
-    }
-}
-
 int main(void) {
+    g_t = GT_New("gnav oráculo");
     static unsigned char ws[GNAV_WORK_BYTES(16, 12)];
     int16_t path[512];
     int n = 0;
@@ -68,8 +55,6 @@ int main(void) {
     CHECK(GNAV_Path(&g, 1, 1, 10, 1, 1, path, 512, &n) == GNAV_OK);
     CHECK(n == 9);
     CHECK(path[2 * (n - 1)] == 10 && path[2 * (n - 1) + 1] == 1);
-    traza_add("recto: %d wp, fin=(%d,%d)", n, path[2 * (n - 1)],
-              path[2 * (n - 1) + 1]);
 
     /* desvío por muro: muro vertical en x=5 de y=1..5; (1,3)→(9,3) debe
      * rodear por ARRIBA o ABAJO — el desempate fijo elige SIEMPRE la misma */
@@ -82,7 +67,6 @@ int main(void) {
     for (int i = 0; i < n; i++)
         if (path[2 * i] == 5 && path[2 * i + 1] <= 5) atraviesa = true;
     CHECK(!atraviesa);   /* NINGÚN waypoint atraviesa el muro */
-    traza_add("rodeo: %d wp", n);
 
     /* sin cortar esquinas: (2,1) sólido bloquea la diagonal (1,1)->(2,2);
      * el camino debe rodear por (1,2), dos pasos rectos, nunca diagonal */
@@ -93,8 +77,6 @@ int main(void) {
     CHECK(n == 2);
     CHECK(path[0] == 1 && path[1] == 2);
     CHECK(path[2] == 2 && path[3] == 2);
-    traza_add("esquina: %d wp (%d,%d)->(%d,%d)", n,
-              path[0], path[1], path[2], path[3]);
 
     /* 4-dir: coste manhattan, sin diagonales en la traza */
     mapa_base();
@@ -108,7 +90,6 @@ int main(void) {
         if (dx != 0 && dy != 0) diag = true;
     }
     CHECK(!diag);
-    traza_add("4dir: %d wp", n);
 
     /* desempate determinista: dos búsquedas idénticas → mismo camino */
     int16_t path2[512];
@@ -126,8 +107,7 @@ int main(void) {
     CHECK(r == GNAV_ERR_NOROUTE);
     CHECK(g.stats.hit_budget == true);
     CHECK(g.stats.expanded == 8);
-    traza_add("inalcanzable: expanded=%u budget=%u",
-              g.stats.expanded, g.stats.budget);
+    CHECK(g.stats.budget == 8);
 
     /* buffer corto: max_out insuficiente → ERR_CAP (sin corromper) */
     mapa_base();
@@ -139,7 +119,41 @@ int main(void) {
     CHECK(g.stats.waypoints == (uint32_t)n);
     CHECK(g.stats.expanded >= (uint32_t)n);
 
-    printf("%s", traza);
-    printf("gnav oracle: %d pass, %d fail\n", g_pass, g_fail);
-    return g_fail ? 1 : 0;
+    /* presupuesto: replan del cazador sobre el grid del demo (24×13),
+     * puro cómputo entero — techo 0.05 ms por búsqueda (a -O2; bajo
+     * ASan solo se reporta, método casa cf. gsprite/telemetry) */
+    {
+        enum { DW = 24, DH = 13 };
+        static unsigned char dm[DW * DH];
+        static unsigned char dws[GNAV_WORK_BYTES(DW, DH)];
+        memset(dm, 0, sizeof dm);
+        for (int x = 0; x < DW; x++) { dm[x] = 1; dm[(DH - 1) * DW + x] = 1; }
+        for (int y = 0; y < DH; y++) { dm[y * DW] = 1; dm[y * DW + DW - 1] = 1; }
+        dm[6 * DW + 8] = 1; dm[7 * DW + 8] = 1; dm[8 * DW + 8] = 1;
+        dm[3 * DW + 15] = 1; dm[4 * DW + 15] = 1; dm[5 * DW + 15] = 1;
+        dm[9 * DW + 18] = 1; dm[10 * DW + 18] = 1;
+        GNavGrid dg;
+        GNAV_Init(&dg, DW, DH, dm, dws);
+        enum { NREP = 20000 };
+        volatile int hundir = 0;
+        double t0 = GT_NowMs();
+        for (int i = 0; i < NREP; i++) {
+            int tx = 1 + (i % (DW - 2)), ty = 1 + (i % (DH - 2));
+            if (dm[ty * DW + tx]) { tx = 1; ty = 1; }
+            hundir += GNAV_Path(&dg, 2, 2, tx, ty, 1, path, 512, &n) == GNAV_OK;
+        }
+        double msPorBusqueda = (GT_NowMs() - t0) / (double)NREP;
+        (void)hundir;
+        if (getenv("GT_ASAN")) {
+            printf("coste (ASan, SOLO reporte): GNAV_Path 24x13 = %.4f ms "
+                   "(certificado a -O2 <= 0.05)\n", msPorBusqueda);
+        } else {
+            printf("coste: GNAV_Path 24x13 replan = %.4f ms (<= 0.05)\n",
+                   msPorBusqueda);
+            GT_Budget(g_t, "GNAV_Path 24x13", msPorBusqueda, 0.05);
+        }
+    }
+
+    GT_Summary(g_t);
+    return GT_ExitCode(g_t);
 }

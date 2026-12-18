@@ -84,3 +84,34 @@ Verificado en sandbox, TODA la evidencia REPRODUCE:
 - Post-fix: `make glshot` ×2 → PIXEL_ORACLE_OK (grid con A* cazador→
   objetivo) y capturas byte a byte idénticas a la captura commiteada.
 - Veredicto: MADURO se SOSTIENE (bloqueador solo de enlazado, corregido).
+
+## Unidad F0 (CHARLIE, 2026-12-18 UTC) — verificación de la casa (puertas 3-7)
+
+Cola roadmap §3.1. CERO cambios en `src/` y `demo/`: la F0 verifica el
+código maduro, no lo rediseña.
+
+- **Puertas 1-2** (commit c646096): `docs/REFERENCIAS.md` (ficha
+  ia/alfa-AB-ia: la IA no existe como pieza de motor en ninguna
+  referencia — núcleo determinista sin malloc como contrato; ficha
+  godot bravo-G3-tilemap: navegación por celdas sobre bitmap del host)
+  y `docs/DISENO.md` (invariantes 1-8, modelo BFS exacto, golden,
+  presupuesto).
+- **Oráculo gtest** `tests/test_gnav.c` migrado 1:1: **29 checks,
+  0 fallos** (antes 27 sin framework; +budget==8 en NOROUTE y +stats
+  contables explícitos).
+- **Fuzz** `tests/fuzz_gnav.c` (NUEVO): GT_Fuzz **20000 iteraciones**,
+  semilla 0x6E47C1, grid aleatorio 6..20 por iteración, modelo EXACTO
+  BFS con la misma vecindad y regla de esquinas; invariantes por op
+  (códigos 1-11). **0 fallos.** Hallazgo del modelo: origen==destino
+  → OK con n=0, camino vacío legítimo (modelado, no bug).
+- **Golden** `tests/golden/fuzz_lotes_v1.bin`: digest FNV-1a 64 por
+  iteración; regen ×2 sha256 IDÉNTICO (6cfb6188…).
+- **Presupuesto** `GT_Budget`: GNAV_Path replan 24×13 = **0.0015 ms
+  <= 0.05 ms** (20000 replans; bajo ASan 0.0078 ms, SOLO reporte con
+  GT_ASAN=1 exportado por el target asan, método casa).
+- `make demo` intacto (traza ×2 IDÉNTICA, A/B muro sin pisar sólidos).
+- `make asan`: oráculo 28/0 + fuzz 2/0 + demo, limpio.
+- Evidencia: `tests/ultima_corrida.log` (2026-12-18T01:35Z).
+
+**Estado en REGISTRO: F0 EN CURSO 7/8 — pendiente puerta 8 (auditoría
+de par). NO se re-declara MADURO desde esta unidad.**

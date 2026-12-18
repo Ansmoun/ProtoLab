@@ -28,15 +28,25 @@ producen el mismo camino byte a byte.
 
 ## Verificación (números, no a ojo)
 
-- `make test` — oráculo 27/0: recta, rodeo de muro sin atravesarlo,
-  esquina sin cortar (camino exacto (1,2)→(2,2)), 4-dir manhattan,
-  desempate ×2 idéntico (memcmp), inalcanzable con presupuesto 8
-  (expanded==8, hit_budget), buffer corto (ERR_CAP).
-- `make asan` — test y demo limpios bajo ASan+UBSan.
+- `make test` — oráculo gtest 29/0 (migración 1:1 del oráculo clásico):
+  recta, rodeo de muro sin atravesarlo, esquina sin cortar (camino
+  exacto (1,2)→(2,2)), 4-dir manhattan, desempate ×2 idéntico (memcmp),
+  inalcanzable con presupuesto 8 (expanded==8, hit_budget), buffer
+  corto (ERR_CAP), stats contables — más el FUZZ determinista de la
+  casa (GT_Fuzz, 20000 iteraciones, semilla 0x6E47C1) con modelo EXACTO
+  BFS: 0 fallos, golden byte a byte `tests/golden/fuzz_lotes_v1.bin`
+  (regen ×2 sha256 idéntico 6cfb6188…).
+- `make asan` — oráculo + fuzz + demo limpios bajo ASan+UBSan.
 - `make demo` — perseguidor headless que replanifica cada 30 ticks
   hacia un objetivo en patrón determinista: traza ×2 IDÉNTICA byte a
   byte, y A/B con muro central: la ruta con muro DIFIERE de la ruta
   libre (memcmp) y NINGÚN waypoint pisa el muro.
+
+## Presupuesto (medido 2026-12-18, a -O2)
+
+- `GNAV_Path` replan 24×13 (grid del demo): 0.0015 ms <= 0.05 ms
+  (20000 búsquedas promediadas, `GT_Budget`). Bajo ASan 0.0078 ms,
+  SOLO reporte con `GT_ASAN=1` (método casa, cf. gsprite/telemetry).
 
 Fusión de los dos mundos documentada en `docs/MOTOR.md`.
 
