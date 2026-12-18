@@ -1,0 +1,41 @@
+# gbatch — ProtoLab F1 #5: batching + frustum culling + orden estable (CHARLIE, U-3)
+# Uso: make test | fuzz | asan | clean
+
+CC      ?= cc
+CFLAGS  ?= -std=c99 -Wall -Wextra -O2
+
+.PHONY: all test fuzz asan clean
+
+all: test
+
+build:
+	@mkdir -p build
+
+# El oráculo corre sobre gtest (framework de la casa);
+# test = oráculo + fuzz. asan cubre los dos.
+GTS = ../gtest/src/gtest_core.c
+GTI = -I../gtest/src
+
+test: build build/test_gbatch build/fuzz_gbatch
+	@./build/test_gbatch
+	@./build/fuzz_gbatch
+
+build/test_gbatch: src/gbatch_core.c src/gbatch.h tests/test_gbatch.c $(GTS) ../gtest/src/gtest.h | build
+	$(CC) $(CFLAGS) -Isrc $(GTI) tests/test_gbatch.c src/gbatch_core.c $(GTS) -lm -o $@
+
+build/fuzz_gbatch: src/gbatch_core.c src/gbatch.h tests/fuzz_gbatch.c $(GTS) ../gtest/src/gtest.h | build
+	$(CC) $(CFLAGS) -Isrc $(GTI) tests/fuzz_gbatch.c src/gbatch_core.c $(GTS) -lm -o $@
+
+fuzz: build build/fuzz_gbatch
+	@./build/fuzz_gbatch
+
+asan: | build
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
+		tests/test_gbatch.c src/gbatch_core.c $(GTS) -lm -o build/test_gbatch_asan
+	@./build/test_gbatch_asan
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
+		tests/fuzz_gbatch.c src/gbatch_core.c $(GTS) -lm -o build/fuzz_gbatch_asan
+	@./build/fuzz_gbatch_asan
+
+clean:
+	rm -rf build
