@@ -51,3 +51,9 @@ cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 	demo/demo_glight_visual.c src/glight_core.c -lm -o build/demo_glight_visual_asan
 DETERMINISMO OK (2 rasterizados byte a byte)
 stats: live=3 added=3 removed=0 evals=446403
+
+=== corrección de contrato DISENO — BETA 2026-12-18 ===
+make test: 62 checks, 0 fallos; fuzz 12k 3 checks, 0 fallos; EvalAll 0.000019 ms <= 0.005
+make demo: 9/9 fases OK
+make shot: DETERMINISMO OK; pixel_oracle 14/14 PIXEL_ORACLE_OK
+make asan: oraculo 62/62 + fuzz 3/3 + ambas demos, ASan+UBSan limpio

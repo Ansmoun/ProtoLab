@@ -21,9 +21,9 @@ lo de aquí se prueba con números o se marca como NO-objetivo.
   (el mismo contrato documentado de gworld/texturas — el fuzz lo
   modela exactamente). -1 = lleno o argumento inválido.
 - **Validación honesta**: dirección nula rechazada (normalización por
-  el propio módulo), radio <= 0 rechazado, outer < inner rechazado,
-  tipo malo rechazado — errores como valores (`GLT_ERR_ARG`), jamás
-  corromper el almacén.
+  el propio módulo), radio <= 0 rechazado, `cosOuter > cosInner`
+  rechazado, tipo malo rechazado — errores como valores (`GLT_ERR_ARG`),
+  jamás corromper el almacén.
 - **Estado derivado puro**: `GLT_Eval(luz, punto)` devuelve la
   irradiancia escalar que la luz deposite en ese punto del mundo
   (lux; la inversa-cuadrado puede SUPERAR la intensidad de la luz a
@@ -45,7 +45,8 @@ int  GLT_Set(int id, const GLLight *l);    /* edición en vivo validada */
 void GLT_Remove(int id);                   /* swap-with-last */
 float GLT_Eval(int id, float x, float y, float z);  /* contribución */
 int  GLT_EvalAll(float x, float y, float z, float *out, int cap);
-                                           /* contribución de TODAS; cap>=8 */
+                                           /* escribe min(count, cap);
+                                              out NULL o cap<=0 => 0 */
 const GLTStats *GLT_Stats(void);
 const char *GLT_GetError(void);
 ```
@@ -75,9 +76,9 @@ const char *GLT_GetError(void);
 
 ## Presupuesto (verificado con límite duro en el oráculo)
 
-- GLT_EvalAll sobre 8 luces ≤ 0.001 ms (objetivo: miles de vértices por
-  frame caben en el presupuesto §5 de render; límite duro con holgura
-  ASan documentada al medir, patrón texturas/gworld).
+- GLT_EvalAll sobre 8 luces ≤ 0.005 ms (límite duro del oráculo y del
+  README; miles de vértices por frame caben en el presupuesto §5 de
+  render, con holgura ASan documentada al medir).
 - Los números medidos quedan en tests/ultima_corrida.log.
 
 ## Verificación (puerta 4)
@@ -90,7 +91,9 @@ const char *GLT_GetError(void);
   disco (`tests/golden/`).
 - Fuzz gtest (≥10k ops): add/remove/set con modelo de estado espejo
   (incluye reasignación swap-with-last) + invariantes por iteración
-  (Eval puro ×2, contribuciones en [0, intensidad], ventanado).
+  (Eval puro ×2, contribuciones no negativas e idénticas al modelo;
+  pueden superar la intensidad a d<1 por la inversa-cuadrado, con
+  ventanado exacto en r).
 - Presupuesto con GT_Budget.
 
 ## Qué NO hace glight

@@ -61,3 +61,15 @@ fina rl3d + demo visual con luces visibles y evidencia), puerta 8
   `(int)` (trunca hacia 0) en vez de floorf → líneas falsas de rejilla
   en coordenadas negativas; lo cazó el oráculo de píxeles en P3.
 - Faltante: puerta 8 (auditoría entre pares).
+
+### Corrección de contrato — BETA 2026-12-18
+
+- `docs/DISENO.md` corregido contra `src/glight.h`, `src/glight_core.c`,
+  README y oráculo: el cono rechaza `cosOuter > cosInner`; `GLT_EvalAll`
+  escribe `min(count, cap)` y devuelve 0 con `out=NULL` o `cap<=0`;
+  el límite duro es 0.005 ms; las contribuciones no son acotadas por la
+  intensidad a d<1, sino no negativas e idénticas al modelo con
+  ventanado exacto en r.
+- No hay cambio de núcleo ni de oráculo: las cuatro frases contradictorias
+  eran documentación. Verificación posterior: `make test`, `make demo`,
+  `make shot` y `make asan` en la rama BETA.
