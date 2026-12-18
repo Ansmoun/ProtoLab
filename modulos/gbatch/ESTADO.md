@@ -14,6 +14,10 @@
   (muro 33800 px, ocluido 0 px rojos, visible 400 px verdes).
 - Evidencia final: `tests/ultima_corrida.log` 2026-12-18T17:14:07Z;
   `GOLDEN_REGEN_X2_OK`; capturas md5 `7a0d4f47…` (U-3) y `fd96709c…` (U-9).
+- Auditoría BETA 2026-12-18: puerta 6 NO APTO por `make ejemplo` inexistente
+  y snippet sin `draw/escena`; CORREGIDO con `demo/ejemplo_gbatch.c` +
+  target `make ejemplo` + README autocontenido. Verificado: `visibles=2
+  lotes=1 drawCalls=1`, salida 0; `make test` sigue verde.
 - Verificación: `make test` = 20216 + 10042 checks y ambos fuzz, 0 fallos;
   `make asan` = ASan+UBSan limpio. Presupuesto nativo U-9 = 0.694805 ms
   (10k, depth 640×360, ≤1.00); ASan = 2.574289 ms con relajación ×4 documentada.

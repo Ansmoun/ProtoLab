@@ -102,3 +102,6 @@ f9e2503f8a61bea1d101cadb766acb604ff9676dff511bca29ebb8b24a1b67bf  tests/golden/f
 ## capturas md5
 7a0d4f4722d2b0b09ad779f0461162f3  demo/captura_final.png
 fd96709c9547e3a574766fa44d665b03  demo/captura_occlusion.png
+
+## make ejemplo — corrección de auditoría BETA 2026-12-18T17:16:17Z
+visibles=2 lotes=1 drawCalls=1

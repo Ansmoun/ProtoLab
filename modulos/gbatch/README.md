@@ -18,37 +18,33 @@ C99 puro, cero malloc tras Init, determinista byte a byte.
 ```c
 #include "gbatch.h"
 
+#include <stdio.h>
+#include <string.h>
+
 int main(void)
 {
-    GBA_Init();
-
-    GBA_BeginFrame();                 /* presupuesto POR FRAME (T7) */
-    GBADrawable d = {0};
-    d.x = 0; d.y = 0; d.z = 0;        /* centro de la esfera envolvente */
-    d.radius = 1.0f;
-    d.material = 1; d.texture = 2; d.mesh = 7;
-    GBA_Add(&d);
-    d.x = 5; d.material = 1; d.texture = 2; d.mesh = 7;
-    GBA_Add(&d);
-    d.x = 20; d.material = 3; d.texture = 0; d.mesh = 1; /* fuera */
-    GBA_Add(&d);
-
-    float planes[GBA_PLANES][4] = {   /* camera::RLC_Frustum (|n|=1) */
-        { 1, 0, 0, 10}, {-1, 0, 0, 10}, { 0, 1, 0, 10},
-        { 0,-1, 0, 10}, { 0, 0, 1, 10}, { 0, 0,-1, 10}
+    if (GBA_Init() != GBA_OK) return 1;
+    GBA_BeginFrame();
+    GBADrawable d[3];
+    memset(d, 0, sizeof d);
+    d[0].radius = 1.0f; d[0].material = 1; d[0].texture = 2; d[0].mesh = 7;
+    d[1].x = 5.0f; d[1].radius = 1.0f; d[1].material = 1;
+    d[1].texture = 2; d[1].mesh = 7;
+    d[2].x = 20.0f; d[2].radius = 1.0f; d[2].material = 3; d[2].mesh = 1;
+    for (int i = 0; i < 3; i++)
+        if (GBA_Add(&d[i]) != i) return 2;
+    float planes[GBA_PLANES][4] = {
+        { 1, 0, 0, 10 }, { -1, 0, 0, 10 },
+        { 0, 1, 0, 10 }, { 0, -1, 0, 10 },
+        { 0, 0, 1, 10 }, { 0, 0, -1, 10 }
     };
-    GBA_Build(planes);
-
-    const uint32_t *ord = GBA_Order();  /* orden final estable */
-    for (int b = 0; b < GBA_BatchCount(); b++) {
-        GBABatch bt;
-        GBA_GetBatch(b, &bt);
-        /* bt.instanced: lote de UN mesh => 1 draw call con bt.count */
-        for (uint32_t k = 0; k < bt.count; k++)
-            draw(bt.material, bt.texture, escena[ord[bt.first + k]]);
-    }
+    if (GBA_Build(planes) != GBA_OK) return 3;
+    const GBAStats *s = GBA_Stats();
+    printf("visibles=%u lotes=%u drawCalls=%u\n",
+           s->visible, s->batches, s->drawCalls);
+    int ok = s->visible == 2 && s->batches == 1 && s->drawCalls == 1;
     GBA_Shutdown();
-    return 0;
+    return ok ? 0 : 4;
 }
 ```
 
@@ -76,11 +72,12 @@ celdas del bbox están delante. La oclusion requiere DOS frames consecutivos
 con el mismo id (`anti-flicker`) y `GBA_Build` permanece compatible.
 
 ```c
-GBAOcclusion occ = { depth, 640, 360, viewProj, 1 };
-GBA_BuildOccluded(planes, &occ);
-occ.frame = 2;                 /* mismo frame = idempotente */
-GBA_BuildOccluded(planes, &occ);
+int GBA_BuildOccluded(const float planes[GBA_PLANES][4],
+                      const GBAOcclusion *occ);
 ```
+
+`occ.frame` es la secuencia explícita: el mismo valor reutiliza la decisión
+del frame; un valor mayor avanza la historia anti-flicker.
 
 `GBAStats` añade `frustumCulled` y `occluded`; `culled` es la suma de ambos.
 Límites U-9: depth ≤1024×1024, grid ≤64×64, cero malloc en frame y sin GPU.

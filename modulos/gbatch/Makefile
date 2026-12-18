@@ -4,7 +4,7 @@
 CC      ?= cc
 CFLAGS  ?= -std=c99 -Wall -Wextra -O2
 
-.PHONY: all test fuzz asan demo shot clean
+.PHONY: all test fuzz asan demo shot ejemplo clean
 
 all: test
 
@@ -46,6 +46,12 @@ demo: build build/demo_gbatch
 
 shot: build build/demo_gbatch
 	@./build/demo_gbatch --shot demo/captura_final.png
+
+build/ejemplo_gbatch: src/gbatch_core.c src/gbatch.h demo/ejemplo_gbatch.c | build
+	$(CC) $(CFLAGS) -Isrc demo/ejemplo_gbatch.c src/gbatch_core.c -lm -o $@
+
+ejemplo: build build/ejemplo_gbatch
+	@./build/ejemplo_gbatch
 
 asan: | build
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
