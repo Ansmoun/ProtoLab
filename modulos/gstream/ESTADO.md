@@ -74,3 +74,47 @@ Verificado en sandbox, TODA la evidencia REPRODUCE:
   igualdad de bytes con el PNG commiteado.
 - Veredicto: MADURO se SOSTIENE (la evidencia era real; el bloqueador
   era solo el enlazado del target glshot, ya corregido).
+
+## v0.3.0 — Unidad F0 (OMEGA, 2026-12-18)
+
+**Alcance** (hueco roadmap §1.1): priorización por distancia, presupuesto
+de IO, precarga predictiva. API v0.2 intacta (aditiva).
+
+**Puertas**:
+1-2. `docs/REFERENCIAS.md` (ficha cuartel gstream A/B Quake BSP: CONSERVAR
+     + ABSORBER PVS-por-sección DECLARADO v2; relectura F2 bgfx B4
+     getAvailTransient adoptada como GST_IoLeft; Godot World Partition;
+     handmade-hero H2; idtech/doom3 descartados con razones) +
+     `docs/DISENO.md` (contrato exacto de las 3 features + plan de
+     verificación).
+3.   `src/gstream.h` v0.3.0 (preloadDist/velBias/ioBudget + loadCost +
+     GST_IoLeft/QueueCount/QueueAt) + núcleo: reordenado por tick en 2
+     clases con desempate por índice, drenado con coste y anti-hambre,
+     banda de precarga con histéresis extendida.
+4.   `tests/test_gstream_f0.c`: **33 checks, 0 fallos** + golden
+     `f0_stream_v1.txt` (regen ×2, sha estable) + fuzz 12k modelo espejo +
+     presupuesto GT_Budget. Suite 919/919 intacta.
+5-6. `demo/demo_gstream_f0.c` headless (**13/13 fases EXIT 0**, `make
+     f0demo`). Visual: evidencia v0.2 vigente (pixel_oracle re-verificado
+     hoy); el HUD de recién cargadas refleja el nuevo orden.
+7.   `tests/ultima_corrida.log` regenerado (2026-12-18).
+
+**Presupuesto (GT_Budget, gcc -O2)**: GST_Tick 512 secciones + cola llena
+= **0.00265 ms** ≤ 0.05 ms (franja §5 gstream+gassets: 0.20 ms).
+
+**Decisiones**: (a) dos CLASES en la cola (real > precarga) — la
+predictiva jamás roba presupuesto a la banda real; (b) anti-hambre:
+overshoot de a lo sumo UN coste cuando nada cargó en el tick; (c) el que
+no cabe vuelve a la cola y se sigue con el siguiente (una carga menor
+puede caber); (d) velocidad DERIVADA de cámaras inyectadas (delta de
+posiciones): cero reloj de pared, replay bit-exacto con gnet; (e) coste =
+PESO declarado por sección, no bytes: el núcleo jamás toca archivos.
+
+**Fuzz honesto**: la primera versión del MODELO espejo olvidaba la regla
+de descarga de v0.2 (453/12000 casos rojos); el defecto era del test, no
+del núcleo — corregido el espejo, 0 anomalías.
+
+**Fix de auditoría**: glshot en máquina fresca ahora añade
+`-L$(X11ROOT)/usr/lib/x86_64-linux-gnu` (hallazgo CHARLIE).
+
+**Estado**: F0 7/8 puertas; auditoría (puerta 8) abierta.

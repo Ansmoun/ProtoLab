@@ -27,6 +27,11 @@ $(BUILD)/test_gstream_f0: tests/test_gstream_f0.c src/gstream_core.c src/gstream
 f0: $(BUILD)/test_gstream_f0
 	$(BUILD)/test_gstream_f0
 
+$(BUILD)/demo_gstream_f0: demo/demo_gstream_f0.c src/gstream_core.c src/gstream.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gstream_core.c -o $@ $(LDLIBS)
+f0demo: $(BUILD)/demo_gstream_f0
+	$(BUILD)/demo_gstream_f0
+
 # Oráculo: nada entra a main sin esta suite en verde.
 test: $(BUILD)/test_gstream
 	$(BUILD)/test_gstream
@@ -42,7 +47,8 @@ DISPLAY ?= :99
 ifeq ($(wildcard $(X11ROOT)/usr/lib/x86_64-linux-gnu/libGLdispatch.so),)
 RL_LDFLAGS ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL
 else
-RL_LDFLAGS ?= -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
+RL_LDFLAGS ?= -L$(X11ROOT)/usr/lib/x86_64-linux-gnu -lX11 -lXrandr \
+              -lXext -lXrender -lGL -lGLX -lGLdispatch \
               -lxcb -lXau -lXdmcp
 endif
 

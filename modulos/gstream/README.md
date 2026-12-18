@@ -101,3 +101,43 @@ pendiente de proponer como escalón) ni GPU occlusion. AABB de sección
 alineado a ejes: una sección = una caja (sub-seccionar es tarea del
 generador). El módulo NO carga bytes ni renderiza: entrega listas al dueño
 del render y de los recursos. Detalles: docs/MOTOR.md §6-§7.
+
+## Pase F0 (v0.3.0 — OMEGA, 2026-12-18)
+
+Tres features del hueco de roadmap §1.1: **priorización por distancia**,
+**presupuesto de IO** y **precarga predictiva**. API v0.2 intacta (todo
+aditivo; la cola FIFO pasa a prioridad por distancia, que es el hueco
+declarado). Fuentes: `docs/REFERENCIAS.md` + `docs/DISENO.md`.
+
+- **Prioridad por distancia** (Godot World Partition): cada tick la cola
+  se reordena — banda REAL (dist ≤ loadDist) antes que PRECARGA, dentro
+  de la clase por distancia ASC, desempate por índice (determinismo con
+  gnet). Insertion sort estable sobre buffers del world: sin malloc.
+- **Presupuesto de IO por coste**: `GSTSectionDesc.loadCost` (0 = 1) +
+  `GSTConfig.ioBudget` (0 = sin techo). El tick raciona: el que no cabe
+  VUELVE a la cola (una más chica puede caber), anti-hambre garantizado
+  (si nada cargó, carga con overshoot ≤ 1 coste). `GST_IoLeft(w)` =
+  consulta del restante ANTES de pedir (estilo `getAvailTransient*` de
+  bgfx B4 — ficha cuartel gstream, relectura F2). Convive con
+  `loadBudget` (secciones/tick): corta el primero que se agote.
+- **Precarga predictiva**: `GSTConfig.preloadDist` (0 = OFF) encola la
+  banda (loadDist, preloadDist] en clase baja; sesgo por velocidad
+  (`velBias`, 0 = 0.25, clamp 0..0.95): `key = dist·(1−bias·dot)` con la
+  velocidad DERIVADA de las cámaras inyectadas (delta de posiciones, sin
+  reloj de pared) — lo que está EN la dirección de marcha se adelanta.
+- **Oráculo F0** (`make f0`): 33 checks — cercana-primero, clase real >
+  precarga, desempate por índice, racionado exacto con `GST_IoLeft`,
+  anti-hambre, ioBudget 0 = sin techo, sesgo con números exactos,
+  histéresis de banda, golden `tests/golden/f0_stream_v1.txt` (60 ticks,
+  regen estable ×2), fuzz 12k con modelo espejo (carga/descarga/orden de
+  cola/ioLeft), presupuesto GT_Budget duro.
+- **Presupuesto (medido 2026-12-18, GT_Budget, gcc -O2)**: `GST_Tick`
+  512 secciones + cola llena de precarga = **0.00265 ms** ≤ 0.05 ms
+  (franja compartida gstream+gassets §5: 0.20 ms).
+- **Demo headless** (`make f0demo`): 13/13 fases EXIT 0 — las 3 features
+  con números exactos + determinismo ×2 + regresión frustum/LOD.
+- **Fix de auditoría (CHARLIE)**: `make glshot` no enlazaba en máquina
+  fresca — ahora añade `-L$(X11ROOT)/usr/lib/x86_64-linux-gnu`.
+- **Evidencia visual v0.2 vigente**: captura + pixel_oracle re-verificados
+  2026-12-18 (PIXEL_ORACLE_OK: 3 LODs + cargadas + cámara + HUD); la cola
+  priorizada se refleja en el HUD existente (orden de recién cargadas).

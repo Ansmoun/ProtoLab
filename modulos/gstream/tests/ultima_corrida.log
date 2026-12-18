@@ -1,32 +1,55 @@
-# ultima_corrida.log — gstream (OMEGA, 2026-12-17 00:11 UTC)
+# ultima_corrida.log — gstream (OMEGA, 2026-12-18 03:20 UTC)
+# comandos: make test f0 f0demo asan · pixel_oracle.py demo/captura_final.png
+# unidad: F0 v0.3.0 (prioridad por distancia · presupuesto de IO · precarga predictiva)
 
-## Oráculo headless (make test)
+## make test (oráculo clásico, regresión)
 gstream oráculo: 919 pasan, 0 fallan
-(determinismo de 60 frames incluido; misma cámara = mismas listas)
+      (GST_Tick de 512 secciones = 0.0024 ms; contrato <= 0.05)
 
-## ASan+UBSan (make asan)
+## make f0 (oráculo F0: prioridad + IO + precarga + golden + fuzz + presupuesto)
+      GST_Tick 512 secciones + cola llena = 0.00265 ms (contrato <= 0.05)
+gstream_f0: 33 checks, 0 fallos
+golden f0_stream_v1.txt (60 ticks: L/Q/IO por tick): regen GT_UPDATE_GOLDEN=1 ·
+       sha 3fbbe1fd652363f7fc02e4ab853258191b55e470 estable ×2
+fuzz: 12.000 casos modelo espejo (carga/descarga/orden de cola/ioLeft,
+      semilla 0x65A2B3C4) · 0 anomalías
+      (hallazgo del propio fuzz: el espejo inicial olvidaba la REGLA DE
+       DESCARGA de v0.2 — fix del test, el núcleo estaba bien)
+
+## make f0demo (demo headless de las 3 features F0, sin raylib)
+== gstream F0: prioridad · presupuesto de IO · precarga ==
+PASS  la cola se REORDENA: la cercana carga primero (no FIFO)
+PASS  la lejana espera en cola, no se pierde
+PASS  la lejana carga al tick siguiente
+PASS  la banda REAL manda: carga antes que la precarga (que entró antes)
+PASS  el tick RACIONA por coste (ioBudget 5, costes 3)
+PASS  GST_IoLeft reporta lo que queda del tick (= 2)
+PASS  lo racionado carga con el presupuesto fresco del tick siguiente
+PASS  anti-hambre: coste > presupuesto carga igual si NADA cargó (overshoot)
+PASS  sin movimiento: desempate por índice
+PASS  sesgo por velocidad: la sección EN la dirección de marcha se adelanta
+PASS  fuera de la banda de precarga: ni se encola
+PASS  determinismo ×2: misma cámara = misma cola y mismas cargas
+PASS  regresión: frustum y LOD de v0.2 intactos
+gstream F0 demo: 13/13 fases  EXIT 0
+
+## make asan (AddressSanitizer + UndefinedBehaviorSanitizer)
 gstream oráculo: 919 pasan, 0 fallan
-limpio: sin fugas, sin UB.
+gstream_f0: 33 checks, 0 fallos
+(0× "ERROR:" / "runtime error" = limpio)
 
-## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
-comando: LD_LIBRARY_PATH=.../x11root/... DISPLAY=:99 ./build/demo_visual
-         --shot demo/captura_final.png --frames 240
-EXIT 0 (240 frames, ventana 800x480, RLSW/Xvfb)
-captura: demo/captura_final.png
-
+## pixel_oracle (captura visual v0.2 commiteada, re-verificada hoy)
 python3 tests/pixel_oracle.py demo/captura_final.png
-LOD0 visible (verde)          6478 muestras (min 500)
-LOD1 visible (ambar)          9410 muestras (min 300)
-LOD2 visible (naranja)       16212 muestras (min 200)
-cargada no visible           41896 muestras (min 500)
-camara + frustum (cian)        980 muestras (min 3)
-texto del HUD                 8038 muestras (min 300)
 panel del director visible: fondo 293547/384000, 3 LODs + cargadas + camara presentes
 PIXEL_ORACLE_OK
 
-## Determinismo de la captura
-dos corridas de ./build/demo_visual --shot --frames 240:
-cmp captura_a captura_b -> byte a byte idénticas.
+## presupuesto (roadmap §5: gstream+gassets <= 0.20 ms)
+GST_Tick 512 secciones + cola llena de precarga = 0.00265 ms <= 0.05 ms
+       (GT_Budget duro; insertion sort estable sin malloc: el reordenado
+        por prioridad NO mueve el contrato)
 
-## Coste a -O2 (contrato del README)
-GST_Tick de 512 secciones = 0.0021 ms (contrato <= 0.05 ms); sin malloc por tick.
+## fixes de auditoría incluidos en el pase
+- make glshot en máquina fresca: ahora añade -L$(X11ROOT)/usr/lib/x86_64-linux-gnu
+  (hallazgo CHARLIE 2026-12-17, corregido en el pase F0 como pide la ficha).
+- glshot no re-corrido en este sandbox (GLX del servidor sin FBConfigs sin
+  root); captura v0.2 commiteada intacta y re-verificada por pixel_oracle.
