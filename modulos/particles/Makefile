@@ -5,17 +5,45 @@
 CC      ?= cc
 CFLAGS  ?= -std=c99 -Wall -Wextra -O2
 
-.PHONY: all test ghost demo shot glshot clean
+.PHONY: all test f0 f0-asan ghost demo shot glshot clean
 
 all: test ghost
 
 build:
 	@mkdir -p build
 
-test: build build/test_core build/test_bridge build/test_attract
+test: build build/test_core build/test_bridge build/test_attract build/test_f0 build/test_f0_banco
 	@./build/test_core
 	@./build/test_bridge
 	@./build/test_attract
+	@./build/test_f0
+	@./build/test_f0_banco
+
+# oraculo F0 (gtest): afectores en cadena + interp de spawn + formas +
+# planos; exactos 50 + golden byte a byte + fuzz 20k con twin de
+# determinismo; el banco (pool 10240) mide el presupuesto §5 (0.80 ms)
+f0: build build/test_f0 build/test_f0_banco
+	@./build/test_f0
+	@./build/test_f0_banco
+
+build/test_f0: src/rlpt_core.c src/rlpt.h tests/test_f0.c \
+               ../gtest/src/gtest_core.c ../gtest/src/gtest.h | build
+	$(CC) $(CFLAGS) -Isrc -I../gtest/src tests/test_f0.c src/rlpt_core.c \
+	  ../gtest/src/gtest_core.c -lm -o $@
+
+build/test_f0_banco: src/rlpt_core.c src/rlpt.h tests/test_f0.c \
+               ../gtest/src/gtest_core.c ../gtest/src/gtest.h | build
+	$(CC) $(CFLAGS) -DRLPT_MAX_PARTICLES=10240 -Isrc -I../gtest/src \
+	  tests/test_f0.c src/rlpt_core.c ../gtest/src/gtest_core.c -lm -o $@
+
+f0-asan: build build/test_f0_asan
+	@./build/test_f0_asan
+
+build/test_f0_asan: src/rlpt_core.c src/rlpt.h tests/test_f0.c \
+               ../gtest/src/gtest_core.c ../gtest/src/gtest.h | build
+	$(CC) -O1 -g -std=c99 -Wall -Wextra -fsanitize=address,undefined \
+	  -Isrc -I../gtest/src tests/test_f0.c src/rlpt_core.c \
+	  ../gtest/src/gtest_core.c -lm -o $@
 
 r6: build build/demo_10k
 	@./build/demo_10k

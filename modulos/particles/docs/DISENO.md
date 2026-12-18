@@ -15,9 +15,9 @@ enum {                       /* type de RLPT_Affector */
     RLPT_AFF_NONE = 0,
     RLPT_AFF_ATTRACT,        /* acelera hacia pos; strength unid/s^2;
                                 radius>0 acota con caída lineal           */
-    RLPT_AFF_VORTEX,         /* tangencial alrededor del eje vertical que
-                                pasa por pos (en 2D: giro en el plano);
-                                strength = rad/s del giro                  */
+    RLPT_AFF_VORTEX,         /* tangencial alrededor del eje Z que pasa por
+                                pos (giro en el plano XY: 2D y vista cenital
+                                3D); strength = rad/s del giro             */
     RLPT_AFF_DRAG            /* fricción EXTRA: k *= 1/(1+strength*dt)     */
 };
 typedef struct {
@@ -68,7 +68,8 @@ v0.3 (bit a bit cuando prev==curr).
    e. fricción base (drag) — DESPUÉS de afectores, como v0.3.
    f. integración de posición.
    g. colisión: planos por orden de slot 0..7; contacto =
-      n·p < d + 0.5 → p se proyecta al plano, v_n *= -restitution,
+      n·p < d + 1e-3 (cruce o reposo) → p se proyecta al plano,
+      v_n = -v_n*restitution si entraba (si salía se conserva),
       v_t *= (1-friction); si kill, muere (swap-remove inmediato).
 3. El RNG (xorshift32, semilla inyectable) es el ÚNICO generador; el
    consumo por spawn queda idéntico a v0.3 salvo formas nuevas, que
@@ -76,7 +77,7 @@ v0.3 (bit a bit cuando prev==curr).
 
 Invariantes que el oráculo verifica cada iteración de fuzz: vivas ≤
 presupuesto; 0 ≤ age < life; sin NaN/inf (bit-pattern); tras el paso,
-n·p ≥ d para todo plano no-kill (tolerancia 0.5 de proyección); count
+n·p ≥ d para todo plano no-kill (la proyección deja distancia 0); count
 de afectores/planos consistente con los slots usados.
 
 ## 3. Estado y serialización para goldens

@@ -20,6 +20,12 @@ static float Acc;                      // acumulador de paso fijo
 static RLPT_Attractor A[RLPT_MAX_ATTRACTORS];
 static int A_used[RLPT_MAX_ATTRACTORS];
 static int A_n;
+static RLPT_Affector AF[RLPT_MAX_EMITTERS][RLPT_MAX_AFFECTORS];
+static int AF_used[RLPT_MAX_EMITTERS][RLPT_MAX_AFFECTORS];
+static RLPT_Plane PL[RLPT_MAX_PLANES];
+static int PL_used[RLPT_MAX_PLANES];
+static int PL_n;
+static float PP[RLPT_MAX_EMITTERS][3];   // pos previa del emisor (interp)
 
 static unsigned rlpt_rand(void)
 {
@@ -41,8 +47,63 @@ void RLPT_Init(unsigned seed)
     memset(A, 0, sizeof A);
     memset(A_used, 0, sizeof A_used);
     A_n = 0;
+    memset(AF, 0, sizeof AF);
+    memset(AF_used, 0, sizeof AF_used);
+    memset(PL, 0, sizeof PL);
+    memset(PL_used, 0, sizeof PL_used);
+    PL_n = 0;
+    memset(PP, 0, sizeof PP);
     Acc = 0.0f;
 }
+
+int RLPT_SetAffector(int emitter, int slot, const RLPT_Affector *a)
+{
+    if (emitter < 0 || emitter >= E_n || !E_used[emitter]) return -1;
+    if (slot < 0 || slot >= RLPT_MAX_AFFECTORS) return -1;
+    if (!a || a->type == RLPT_AFF_NONE) {
+        if (AF_used[emitter][slot]) {
+            AF_used[emitter][slot] = 0;
+            memset(&AF[emitter][slot], 0, sizeof(RLPT_Affector));
+        }
+        return 0;
+    }
+    AF_used[emitter][slot] = 1;
+    AF[emitter][slot] = *a;
+    AF[emitter][slot].type = a->type;
+    return 0;
+}
+
+int RLPT_AffectorCount(int emitter)
+{
+    if (emitter < 0 || emitter >= E_n || !E_used[emitter]) return -1;
+    int n = 0;
+    for (int s = 0; s < RLPT_MAX_AFFECTORS; s++)
+        if (AF_used[emitter][s]) n++;
+    return n;
+}
+
+int RLPT_SetPlane(int slot, const RLPT_Plane *pl)
+{
+    if (slot < 0 || slot >= RLPT_MAX_PLANES) return -1;
+    if (!pl) {
+        if (PL_used[slot]) { PL_used[slot] = 0; PL_n--; }
+        return 0;
+    }
+    float m = sqrtf(pl->n[0] * pl->n[0] + pl->n[1] * pl->n[1]
+                  + pl->n[2] * pl->n[2]);
+    if (m < 1e-6f) return -1;
+    if (!PL_used[slot]) { PL_used[slot] = 1; PL_n++; }
+    PL[slot] = *pl;
+    PL[slot].n[0] = pl->n[0] / m;
+    PL[slot].n[1] = pl->n[1] / m;
+    PL[slot].n[2] = pl->n[2] / m;
+    if (PL[slot].restitution < 0.0f) PL[slot].restitution = 0.0f;
+    if (PL[slot].friction < 0.0f) PL[slot].friction = 0.0f;
+    if (PL[slot].friction > 1.0f) PL[slot].friction = 1.0f;
+    return 0;
+}
+
+int RLPT_PlaneCount(void) { return PL_n; }
 
 int RLPT_SetAttractor(int slot, const RLPT_Attractor *a)
 {
@@ -91,6 +152,11 @@ int RLPT_AddEmitter(const RLPT_Emitter *e)
     E[id] = *e;
     E_used[id] = 1;
     E_acc[id] = 0.0f;
+    for (int s = 0; s < RLPT_MAX_AFFECTORS; s++) {
+        AF_used[id][s] = 0;
+        memset(&AF[id][s], 0, sizeof(RLPT_Affector));
+    }
+    PP[id][0] = E[id].pos[0]; PP[id][1] = E[id].pos[1]; PP[id][2] = E[id].pos[2];
     if (E[id].maxLive <= 0 || E[id].maxLive > RLPT_MAX_PARTICLES)
         E[id].maxLive = RLPT_MAX_PARTICLES;
     if (E[id].life1 < E[id].life0) E[id].life1 = E[id].life0;
@@ -117,6 +183,9 @@ int RLPT_EmitterCount(void)
 void RLPT_SetEmitterPos(int id, const float pos[3])
 {
     if (id < 0 || id >= E_n || !E_used[id] || !pos) return;
+    // interp de spawn: la posicion previa queda guardada; el spawn sale
+    // entre prev y curr segun la fraccion del acumulador de caudal.
+    PP[id][0] = E[id].pos[0]; PP[id][1] = E[id].pos[1]; PP[id][2] = E[id].pos[2];
     E[id].pos[0] = pos[0]; E[id].pos[1] = pos[1]; E[id].pos[2] = pos[2];
 }
 
@@ -146,9 +215,59 @@ static void rlpt_spawn(int id)
     RLPT_Particle *p = &P[P_n++];
     memset(p, 0, sizeof *p);
     p->emitter = id;
-    p->pos[0] = e->pos[0] + e->area[0] * rlpt_sym();
-    p->pos[1] = e->pos[1] + e->area[1] * rlpt_sym();
-    p->pos[2] = e->pos[2] + e->area[2] * rlpt_sym();
+
+    // base interpolada prev->curr (t = fraccion del acumulador de caudal;
+    // bursts y emisores quietos caen en t = 0, bit a bit como v0.3)
+    float t = E_acc[id] - 1.0f;
+    if (t < 0.0f) t = 0.0f;
+    if (t > 1.0f) t = 1.0f;
+    float bx = PP[id][0] + (e->pos[0] - PP[id][0]) * t;
+    float by = PP[id][1] + (e->pos[1] - PP[id][1]) * t;
+    float bz = PP[id][2] + (e->pos[2] - PP[id][2]) * t;
+
+    // offset por forma de emision (consumo de RNG en orden fijo)
+    if (e->shape == RLPT_SHAPE_SPHERE && e->area[0] > 0.0f) {
+        float z = rlpt_sym();
+        float r = sqrtf(1.0f - z * z);
+        float a = rlpt_rand01() * 6.2831853f;
+        bx += e->area[0] * (r * cosf(a));
+        by += e->area[0] * (r * sinf(a));
+        bz += e->area[0] * z;
+    } else if (e->shape == RLPT_SHAPE_RING && e->area[0] > 0.0f) {
+        // base ortonormal del plano perpendicular a dir (determinista:
+        // ref = eje menos alineado con dir)
+        const float *d3 = e->dir;
+        float ref[3] = { 1, 0, 0 };
+        float ax = d3[0] < 0 ? -d3[0] : d3[0];
+        float ay = d3[1] < 0 ? -d3[1] : d3[1];
+        float az = d3[2] < 0 ? -d3[2] : d3[2];
+        if (ay <= ax && ay <= az) { ref[0] = 0; ref[1] = 1; ref[2] = 0; }
+        else if (az <= ax && az <= ay) { ref[0] = 0; ref[1] = 0; ref[2] = 1; }
+        float u[3] = {
+            d3[1] * ref[2] - d3[2] * ref[1],
+            d3[2] * ref[0] - d3[0] * ref[2],
+            d3[0] * ref[1] - d3[1] * ref[0]
+        };
+        float um = sqrtf(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
+        if (um > 1e-6f) { u[0] /= um; u[1] /= um; u[2] /= um; }
+        else { u[0] = 1; u[1] = 0; u[2] = 0; }
+        float v[3] = {
+            d3[1] * u[2] - d3[2] * u[1],
+            d3[2] * u[0] - d3[0] * u[2],
+            d3[0] * u[1] - d3[1] * u[0]
+        };
+        float a = rlpt_rand01() * 6.2831853f;
+        float ca = cosf(a), sa = sinf(a);
+        bx += e->area[0] * (u[0] * ca + v[0] * sa);
+        by += e->area[0] * (u[1] * ca + v[1] * sa);
+        bz += e->area[0] * (u[2] * ca + v[2] * sa);
+    } else {
+        p->pos[0] = bx + e->area[0] * rlpt_sym();
+        p->pos[1] = by + e->area[1] * rlpt_sym();
+        p->pos[2] = bz + e->area[2] * rlpt_sym();
+        bx = p->pos[0]; by = p->pos[1]; bz = p->pos[2];
+    }
+    p->pos[0] = bx; p->pos[1] = by; p->pos[2] = bz;
 
     float sp = e->speed * (1.0f + (e->speedJitter > 0.0f ? e->speedJitter * rlpt_sym() : 0.0f));
     if (e->spread > 0.0f) {
@@ -227,10 +346,77 @@ static void rlpt_step(void)
             p->vel[1] += dy * inv * RLPT_FIXED_DT;
             p->vel[2] += dz * inv * RLPT_FIXED_DT;
         }
+        // cadena de afectores DEL EMISOR (v0.4, alfa-AB: addAffector como
+        // dato), orden de slot fijo
+        if (p->emitter >= 0 && p->emitter < E_n && E_used[p->emitter]) {
+            for (int s = 0; s < RLPT_MAX_AFFECTORS; s++) {
+                if (!AF_used[p->emitter][s]) continue;
+                const RLPT_Affector *af = &AF[p->emitter][s];
+                if (af->type == RLPT_AFF_ATTRACT) {
+                    float dx = af->pos[0] - p->pos[0];
+                    float dy = af->pos[1] - p->pos[1];
+                    float dz = af->pos[2] - p->pos[2];
+                    float r = sqrtf(dx * dx + dy * dy + dz * dz);
+                    if (r < 1e-6f) continue;
+                    float acc = af->strength;
+                    if (af->radius > 0.0f) {
+                        if (r >= af->radius) continue;
+                        acc *= 1.0f - r / af->radius;
+                    }
+                    float inv = acc / r;
+                    p->vel[0] += dx * inv * RLPT_FIXED_DT;
+                    p->vel[1] += dy * inv * RLPT_FIXED_DT;
+                    p->vel[2] += dz * inv * RLPT_FIXED_DT;
+                } else if (af->type == RLPT_AFF_VORTEX) {
+                    // giro en el plano XY alrededor del eje Z por pos:
+                    // tangencial = (-dy, dx, 0) / r
+                    float dx = p->pos[0] - af->pos[0];
+                    float dy = p->pos[1] - af->pos[1];
+                    float r = sqrtf(dx * dx + dy * dy);
+                    if (r < 1e-6f) continue;
+                    float acc = af->strength;
+                    if (af->radius > 0.0f) {
+                        if (r >= af->radius) continue;
+                        acc *= 1.0f - r / af->radius;
+                    }
+                    p->vel[0] += -dy / r * acc * RLPT_FIXED_DT;
+                    p->vel[1] +=  dx / r * acc * RLPT_FIXED_DT;
+                } else if (af->type == RLPT_AFF_DRAG) {
+                    float kd = 1.0f / (1.0f + af->strength * RLPT_FIXED_DT);
+                    p->vel[0] *= kd; p->vel[1] *= kd; p->vel[2] *= kd;
+                }
+            }
+        }
         p->vel[0] *= k; p->vel[1] *= k; p->vel[2] *= k;
         p->pos[0] += p->vel[0] * RLPT_FIXED_DT;
         p->pos[1] += p->vel[1] * RLPT_FIXED_DT;
         p->pos[2] += p->vel[2] * RLPT_FIXED_DT;
+        // colision con el mundo: planos como dato, orden de slot fijo
+        // (Doom/Quake: punto contra solido, barato y determinista)
+        for (int s = 0; s < RLPT_MAX_PLANES; s++) {
+            if (!PL_used[s]) continue;
+            const RLPT_Plane *pl = &PL[s];
+            float dist = pl->n[0] * p->pos[0] + pl->n[1] * p->pos[1]
+                       + pl->n[2] * p->pos[2] - pl->d;
+            if (dist >= 1e-3f) continue;
+            if (pl->kill) { P[i] = P[--P_n]; goto siguiente; }
+            // proyeccion al plano y respuesta de velocidad
+            p->pos[0] -= pl->n[0] * dist;
+            p->pos[1] -= pl->n[1] * dist;
+            p->pos[2] -= pl->n[2] * dist;
+            float vn = pl->n[0] * p->vel[0] + pl->n[1] * p->vel[1]
+                     + pl->n[2] * p->vel[2];
+            float tx = p->vel[0] - pl->n[0] * vn;
+            float ty = p->vel[1] - pl->n[1] * vn;
+            float tz = p->vel[2] - pl->n[2] * vn;
+            float ft = 1.0f - pl->friction;
+            float rn = vn;                       // ya saliendo: se conserva
+            if (vn < 0.0f) rn = -vn * pl->restitution;
+            p->vel[0] = tx * ft + pl->n[0] * rn;
+            p->vel[1] = ty * ft + pl->n[1] * rn;
+            p->vel[2] = tz * ft + pl->n[2] * rn;
+        }
+siguiente: ;
     }
 }
 
@@ -265,6 +451,105 @@ void RLPT_ParticleColor(const RLPT_Particle *p, float rgba[4])
     float t = p ? RLPT_ParticleT(p) : 0.0f;
     for (int i = 0; i < 4; i++)
         rgba[i] = p ? rlpt_lerp(p->col0[i], p->col1[i], t) : 0.0f;
+}
+
+// ---- volcado canonico (solo verificacion: goldens byte a byte) ----------
+#include <stdint.h>
+
+static void rlpt_put32(unsigned char **b, unsigned v)
+{
+    (*b)[0] = (unsigned char)(v & 0xFF);
+    (*b)[1] = (unsigned char)((v >> 8) & 0xFF);
+    (*b)[2] = (unsigned char)((v >> 16) & 0xFF);
+    (*b)[3] = (unsigned char)((v >> 24) & 0xFF);
+    *b += 4;
+}
+static void rlpt_putf(unsigned char **b, float f)
+{
+    unsigned v;
+    memcpy(&v, &f, 4);
+    rlpt_put32(b, v);
+}
+static void rlpt_puti(unsigned char **b, int v) { rlpt_put32(b, (unsigned)v); }
+
+int RLPT_DebugState(void *buf, int cap)
+{
+    if (!buf || cap < 0) return -1;
+    unsigned char *b = (unsigned char *)buf;
+    unsigned char *end = b + cap;
+    if (b + 4 > end) return -1;
+    rlpt_puti(&b, 0x54504C52);           // "RLPT" magic
+    rlpt_puti(&b, 4);                    // version del formato de volcado
+    if (b + 16 > end) return -1;
+    rlpt_puti(&b, P_n);
+    rlpt_puti(&b, E_n);
+    rlpt_puti(&b, A_n);
+    rlpt_puti(&b, PL_n);
+    for (int i = 0; i < RLPT_MAX_PARTICLES; i++) {
+        const RLPT_Particle *p = &P[i];
+        for (int c = 0; c < 3; c++) rlpt_putf(&b, p->pos[c]);
+        for (int c = 0; c < 3; c++) rlpt_putf(&b, p->vel[c]);
+        rlpt_putf(&b, p->age);
+        rlpt_putf(&b, p->life);
+        rlpt_putf(&b, p->size0);
+        rlpt_putf(&b, p->size1);
+        for (int c = 0; c < 4; c++) rlpt_putf(&b, p->col0[c]);
+        for (int c = 0; c < 4; c++) rlpt_putf(&b, p->col1[c]);
+        rlpt_putf(&b, p->drag);
+        rlpt_puti(&b, p->emitter);
+    }
+    for (int i = 0; i < RLPT_MAX_EMITTERS; i++) {
+        const RLPT_Emitter *e = &E[i];
+        for (int c = 0; c < 3; c++) rlpt_putf(&b, e->pos[c]);
+        for (int c = 0; c < 3; c++) rlpt_putf(&b, PP[i][c]);
+        for (int c = 0; c < 3; c++) rlpt_putf(&b, e->area[c]);
+        for (int c = 0; c < 3; c++) rlpt_putf(&b, e->dir[c]);
+        rlpt_putf(&b, e->spread);
+        rlpt_putf(&b, e->speed);
+        rlpt_putf(&b, e->speedJitter);
+        rlpt_putf(&b, e->rate);
+        rlpt_puti(&b, e->burst);
+        rlpt_putf(&b, e->life0);
+        rlpt_putf(&b, e->life1);
+        rlpt_putf(&b, e->size0);
+        rlpt_putf(&b, e->size1);
+        for (int c = 0; c < 4; c++) rlpt_putf(&b, e->col0[c]);
+        for (int c = 0; c < 4; c++) rlpt_putf(&b, e->col1[c]);
+        for (int c = 0; c < 3; c++) rlpt_putf(&b, e->gravity[c]);
+        rlpt_putf(&b, e->drag);
+        rlpt_puti(&b, e->maxLive);
+        rlpt_puti(&b, e->shape);
+        rlpt_puti(&b, E_used[i]);
+        rlpt_puti(&b, E_used[i] ? RLPT_AffectorCount(i) : 0);
+        rlpt_putf(&b, E_acc[i]);
+        for (int s = 0; s < RLPT_MAX_AFFECTORS; s++) {
+            const RLPT_Affector *af = &AF[i][s];
+            rlpt_puti(&b, AF_used[i][s] ? af->type : RLPT_AFF_NONE);
+            for (int c = 0; c < 3; c++) rlpt_putf(&b, af->pos[c]);
+            rlpt_putf(&b, af->strength);
+            rlpt_putf(&b, af->radius);
+        }
+    }
+    for (int s = 0; s < RLPT_MAX_ATTRACTORS; s++) {
+        rlpt_puti(&b, A_used[s]);
+        for (int c = 0; c < 3; c++) rlpt_putf(&b, A[s].pos[c]);
+        rlpt_putf(&b, A[s].strength);
+        rlpt_putf(&b, A[s].radius);
+    }
+    for (int s = 0; s < RLPT_MAX_PLANES; s++) {
+        rlpt_puti(&b, PL_used[s]);
+        for (int c = 0; c < 3; c++) rlpt_putf(&b, PL[s].n[c]);
+        rlpt_putf(&b, PL[s].d);
+        rlpt_putf(&b, PL[s].restitution);
+        rlpt_putf(&b, PL[s].friction);
+        rlpt_puti(&b, PL[s].kill);
+    }
+    rlpt_puti(&b, (unsigned)RNG);
+    rlpt_puti(&b, Q_quality);
+    rlpt_puti(&b, Q_dropped);
+    rlpt_puti(&b, Q_budgetSet);
+    rlpt_putf(&b, Acc);
+    return (int)(b - (unsigned char *)buf);
 }
 
 #endif // RLPT_DISABLED
