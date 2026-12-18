@@ -25,8 +25,12 @@ lo de aquí se prueba con números o se marca como NO-objetivo.
   tipo malo rechazado — errores como valores (`GLT_ERR_ARG`), jamás
   corromper el almacén.
 - **Estado derivado puro**: `GLT_Eval(luz, punto)` devuelve la
-  contribución escalar (0..intensidad) de UNA luz sobre UN punto del
-  mundo — función PURA del estado, base del oráculo y del fuzz.
+  irradiancia escalar que la luz deposite en ese punto del mundo
+  (lux; la inversa-cuadrado puede SUPERAR la intensidad de la luz a
+  distancias < 1 — es física, no bug; el ventanado la acota a 0 en el
+  radio) — función PURA del estado, base del oráculo y del fuzz.
+  El COLOR de la luz no entra en Eval (escalar por diseño): el
+  producto por color lo hace el consumidor (rl3d).
 - **Contadores** `GLT_Stats`: asignaciones, liberaciones, evaluaciones.
 
 ## API pública (contrato — src/glight.h)
@@ -50,7 +54,8 @@ const char *GLT_GetError(void);
 |---|---|---|
 | `GLT_Add` | índice 0..7 | -1 (lleno, ARG por validación) |
 | `GLT_Set` | 0 | ARG (id/valores) |
-| `GLT_Eval` | >= 0 | 0 si id malo (contribución nula documentada) |
+| `GLT_Eval` | irradiancia >= 0 | 0 si id malo (contribución nula documentada) |
+| `GLT_EvalAll` | cuántas escribió | escribe min(count, cap), jamás pasa de cap |
 
 ## Estructuras y límites (sin malloc tras Init)
 

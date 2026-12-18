@@ -1,0 +1,35 @@
+# glight — última corrida de evidencia (BETA, 2026-12-19)
+
+Unidad U-1 (primera unidad numerada del testamento v1.1): módulo NUEVO
+F1 #6 del catálogo §6.10 — forward 8 luces. Puertas 1-2 (REFERENCIAS
+con fichas filament F2 + doom3 D1 + bgfx B3/B2 + idtech T2, y DISEÑO
+ficha de creación completa) commiteadas ANTES del código.
+
+- make test: oráculo gtest 62/62 + fuzz 12k 3/3 — TODO VERDE. Tres
+  corridas: goldens sin cambios (determinista).
+- make asan: oráculo 62/62 + fuzz 3/3 bajo ASan+UBSan, 0 errores.
+- Goldens (tests/golden/): escena_luces_v1.bin (contribuciones de una
+  escena fija sol+bombilla+foco sobre 16 puntos, dos pasadas byte a
+  byte) + fuzz_luces_v1.bin + fuzz_estado_v1.bin (contadores del
+  modelo, memset de padding — disciplina de goldens).
+- HALLAZGO de la puerta 4 (BUG del núcleo cazado por el oráculo):
+  GLT_Add/GLT_Set desreferenciaban el puntero ANTES de validarlo —
+  GLT_Add(NULL) era SEGV (detectado por ASan en el check "luz nula").
+  Fix: null-check antes de copiar; el oráculo lo cubre como check.
+- Presupuestos medidos 2026-12-19 con GT_Budget (límite duro):
+  * EvalAll 8 luces: 0.000019-0.000022 ms nativo (0.000089 ASan)
+    <= 0.005 — ×56 de margen bajo ASan.
+
+## Semántica verificada con números (extracto)
+
+- direccional: lux constante en origen y a 100 m (sin atenuación).
+- point (r=2, 100 cd): E en d=r/2 = fórmula del contrato bit a bit;
+  VENTANADO exacto E(r)=0 y E(>r)=0; monótona decreciente;
+  E(d<1) > candela (inversa-cuadrado, física).
+- spot: sobre el eje > falloff intermedio > 0 fuera del cono; cono
+  escalón (inner==outer) exacto en el coseno.
+- validación: tipo malo, lux/candela negativos, dirección nula,
+  radio <= 0, outer > inner, luz nula y set de id malo = errores como
+  valores SIN corromper el almacén (count invariante tras rechazos).
+- contrato swap-with-last: remove(0) migra la luz del hueco 2 al 0;
+  id 2 invalidado (Get = NULL); remove de id malo = no-op contable.
