@@ -1,0 +1,39 @@
+gdemo U-9 + U-13 — evidencia de verification
+fecha UTC: 2026-12-18T22:04:45Z
+$ make test
+gdemo oraculo: 94 checks, 0 fallos
+gdemo fuzz: 1 checks, 0 fallos
+$ make demo
+scene=base event=init
+scene=base step=0
+scene=base step=1
+scene=base step=2
+scene=base step=3
+scene=base event=shutdown
+scene=overlay event=init
+scene=overlay step=0
+scene=overlay step=1
+scene=overlay step=2
+scene=overlay event=shutdown
+mode=auto registered=2 runScenes=2 runSteps=7 callbacks=11 errors=0 dropped=0
+scene=0 name=base steps=4
+scene=1 name=overlay steps=3
+$ make shot
+PIXEL_ORACLE_OK 160x120 pixeles exactos + fondo no negro
+$ make asan
+cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src tests/test_gdemo.c src/gdemo_core.c ../gtest/src/gtest_core.c -lm -o build/test_gdemo_asan
+gdemo oraculo: 94 checks, 0 fallos
+cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src tests/fuzz_gdemo.c src/gdemo_core.c ../gtest/src/gtest_core.c -lm -o build/fuzz_gdemo_asan
+gdemo fuzz: 1 checks, 0 fallos
+cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc demo/demo_gdemo.c src/gdemo_core.c -lm -o build/demo_gdemo_asan
+PIXEL_ORACLE_OK 160x120 pixeles exactos + fondo no negro
+$ /tmp/gdemo_bench
+run_8x64_ms=0.034052 list_8_ms=0.000645
+$ compilar y ejecutar ejemplo README
+EXAMPLE_OK
+$ make verify-solo m=gdemo
+sh modulos/gci/verify.sh --solo gdemo
+GCI VERIFY — ProtoLab (F0)
+modulo         test  asan
+gdemo          OK    -
+TOTAL          1/1 verdes

@@ -1,0 +1,7 @@
+scene=alpha event=init
+scene=alpha step=0
+scene=alpha step=1
+scene=alpha event=shutdown
+scene=beta event=init
+scene=beta step=0
+scene=beta event=shutdown
