@@ -11,10 +11,12 @@ typedef struct GMELODState {
     uint32_t vertCount;
     uint32_t indexFirst;  /* offset en ÍNDICES en el pool de índices */
     uint32_t indexCount;
-    uint32_t maxVerts;
-    uint32_t maxIndices;
+    uint32_t stride;
     float    errPx;
-    int      state;       /* 0 vacío, 1 en curso, 2 sellado */
+    int      sealed;      /* prefijo compatible con GMELodInfo */
+    uint32_t maxVerts;    /* solo mientras el LOD está en curso */
+    uint32_t maxIndices;
+    int      state;       /* interno: 0 vacío, 1 en curso, 2 sellado */
 } GMELODState;
 
 typedef struct GME_Mesh {
@@ -131,18 +133,18 @@ uint32_t GME_Stride(uint32_t fmt) {
 
 int GME_LODBegin(int mesh, int lod, uint32_t fmt,
                  uint32_t maxVerts, uint32_t maxIndices) {
+    if (gme_builder_busy()) { gme_set_error("builder ya abierto"); return GME_ERR_LOCKED; }
     if (!gme_mesh_ok(mesh) || !gme_lod_ok(lod)) {
         gme_set_error("id/lod malo"); return GME_ERR_ARG;
     }
-    if (gme_builder_busy()) { gme_set_error("builder ya abierto"); return GME_ERR_LOCKED; }
     GMELODState* L = &g_meshes[mesh].lods[lod];
-    if (L->state != 0) { gme_set_error("lod ocupado o sellado"); return GME_ERR_LOCKED; }
     uint32_t stride = GME_Stride(fmt);
     if (stride == 0) { gme_set_error("fmt invalido"); return GME_ERR_FMT; }
     if (maxVerts == 0u || maxVerts > GME_MAX_VERTICES ||
         maxIndices == 0u || maxIndices > GME_MAX_INDICES) {
         gme_set_error("techo invalido"); return GME_ERR_ARG;
     }
+    if (L->state != 0) { gme_set_error("lod ocupado o sellado"); return GME_ERR_LOCKED; }
     if ((uint64_t)g_vpoolVerts + maxVerts > GME_MAX_VERTICES ||
         (uint64_t)g_vpoolBytes + (uint64_t)maxVerts * stride > GME_VPOOL_BYTES ||
         (uint64_t)g_ipoolUsed + maxIndices > GME_MAX_INDICES) {
@@ -153,9 +155,11 @@ int GME_LODBegin(int mesh, int lod, uint32_t fmt,
     L->vertCount  = 0;
     L->indexFirst = g_ipoolUsed;
     L->indexCount = 0;
+    L->stride     = stride;
     L->maxVerts   = maxVerts;
     L->maxIndices = maxIndices;
     L->errPx      = 0.0f;
+    L->sealed     = 0;
     L->state      = 1;
     g_openMesh    = mesh;
     g_openLod     = lod;
@@ -187,7 +191,7 @@ int GME_Vertex(int mesh, int lod, const GME_VertexData* v) {
     if (!L) { gme_set_error("lod no abierto"); return GME_ERR_LOCKED; }
     if (!v) { gme_set_error("vertice NULL"); return GME_ERR_ARG; }
     if (L->vertCount >= L->maxVerts) { gme_set_error("maxVerts"); return GME_ERR_FULL; }
-    uint32_t stride = GME_Stride(L->fmt);
+    uint32_t stride = L->stride;
     uint8_t* p = g_vpool + L->vertFirst + (uint64_t)L->vertCount * stride;
     uint32_t off = 0;
     memcpy(p + off, v->pos, 12); off += 12;
@@ -231,10 +235,11 @@ int GME_LODEnd(int mesh, int lod, float errPx) {
         gme_set_error("LOD incompleto (verts>=1, indices>=3 y %3==0)");
         return GME_ERR_FMT;
     }
-    g_vpoolBytes = L->vertFirst + (uint64_t)L->vertCount * GME_Stride(L->fmt);
+    g_vpoolBytes = L->vertFirst + (uint64_t)L->vertCount * L->stride;
     g_ipoolUsed  = L->indexFirst + L->indexCount;
-    L->errPx  = errPx;
-    L->state  = 2;
+    L->errPx   = errPx;
+    L->sealed  = 1;
+    L->state   = 2;
     g_openMesh = -1;
     g_openLod  = -1;
     gme_set_error("ok");
@@ -605,6 +610,41 @@ int GME_LoadGLB(int mesh, int lod, const void* data, size_t n) {
         if (!gme_parse_view(vwv, &vPos)) { rc = GME_ERR_FMT; goto fail; }
         uint32_t pv = sPos.count;
 
+        AccSpec sNrm, sUv, sTan, sCol;
+        ViewSpec vNrm, vUv, vTan, vCol;
+        int hasNrm = 0, hasUv = 0, hasTan = 0, hasCol = 0;
+        JVal aA;
+        hasNrm = js_member(attrs.s, attrs.e, "NORMAL", &aA) &&
+                 js_int(&aA, &ai) && js_elem(&accessors, ai, &acc) &&
+                 gme_parse_acc(acc, &sNrm) && js_elem(&views, sNrm.view, &vwv) &&
+                 gme_parse_view(vwv, &vNrm);
+        if (js_member(attrs.s, attrs.e, "NORMAL", &aA) && !hasNrm) {
+            rc = GME_ERR_FMT; goto fail;
+        }
+        hasUv = js_member(attrs.s, attrs.e, "TEXCOORD_0", &aA) &&
+                js_int(&aA, &ai) && js_elem(&accessors, ai, &acc) &&
+                gme_parse_acc(acc, &sUv) && js_elem(&views, sUv.view, &vwv) &&
+                gme_parse_view(vwv, &vUv);
+        if (js_member(attrs.s, attrs.e, "TEXCOORD_0", &aA) && !hasUv) {
+            rc = GME_ERR_FMT; goto fail;
+        }
+        hasTan = js_member(attrs.s, attrs.e, "TANGENT", &aA) &&
+                 js_int(&aA, &ai) && js_elem(&accessors, ai, &acc) &&
+                 gme_parse_acc(acc, &sTan) && js_elem(&views, sTan.view, &vwv) &&
+                 gme_parse_view(vwv, &vTan);
+        if (js_member(attrs.s, attrs.e, "TANGENT", &aA) && !hasTan) {
+            rc = GME_ERR_FMT; goto fail;
+        }
+        hasCol = js_member(attrs.s, attrs.e, "COLOR_0", &aA) &&
+                 js_int(&aA, &ai) && js_elem(&accessors, ai, &acc) &&
+                 gme_parse_acc(acc, &sCol) && js_elem(&views, sCol.view, &vwv) &&
+                 gme_parse_view(vwv, &vCol);
+        if (js_member(attrs.s, attrs.e, "COLOR_0", &aA)) {
+            if (!hasCol || (sCol.compType != 5121u && sCol.compType != 5126u)) {
+                gme_set_error("COLOR componentType"); rc = GME_ERR_FMT; goto fail;
+            }
+        }
+
         GME_VertexData vd;
         memset(&vd, 0, sizeof(vd));
         for (uint32_t i = 0; i < pv; i++) {
@@ -613,69 +653,44 @@ int GME_LoadGLB(int mesh, int lod, const void* data, size_t n) {
                 !gme_read_f32(bin, &sPos, &vPos, i, 2, &vd.pos[2])) {
                 gme_set_error("POSITION fuera del buffer"); rc = GME_ERR_FMT; goto fail;
             }
-            if (fmt & GME_VF_NORMAL) {
-                JVal aA;
-                if (!js_member(attrs.s, attrs.e, "NORMAL", &aA) ||
-                    !js_int(&aA, &ai) || !js_elem(&accessors, ai, &acc) ||
-                    !gme_parse_acc(acc, &sPos) || !js_elem(&views, sPos.view, &vwv) ||
-                    !gme_parse_view(vwv, &vPos) ||
-                    !gme_read_f32(bin, &sPos, &vPos, i, 0, &vd.nrm[0]) ||
-                    !gme_read_f32(bin, &sPos, &vPos, i, 1, &vd.nrm[1]) ||
-                    !gme_read_f32(bin, &sPos, &vPos, i, 2, &vd.nrm[2])) {
-                    gme_set_error("NORMAL fuera del buffer"); rc = GME_ERR_FMT; goto fail;
-                }
+            if (hasNrm &&
+                (!gme_read_f32(bin, &sNrm, &vNrm, i, 0, &vd.nrm[0]) ||
+                 !gme_read_f32(bin, &sNrm, &vNrm, i, 1, &vd.nrm[1]) ||
+                 !gme_read_f32(bin, &sNrm, &vNrm, i, 2, &vd.nrm[2]))) {
+                gme_set_error("NORMAL fuera del buffer"); rc = GME_ERR_FMT; goto fail;
             }
-            if (fmt & GME_VF_UV) {
-                JVal aA;
-                if (!js_member(attrs.s, attrs.e, "TEXCOORD_0", &aA) ||
-                    !js_int(&aA, &ai) || !js_elem(&accessors, ai, &acc) ||
-                    !gme_parse_acc(acc, &sPos) || !js_elem(&views, sPos.view, &vwv) ||
-                    !gme_parse_view(vwv, &vPos) ||
-                    !gme_read_f32(bin, &sPos, &vPos, i, 0, &vd.uv[0]) ||
-                    !gme_read_f32(bin, &sPos, &vPos, i, 1, &vd.uv[1])) {
-                    gme_set_error("UV fuera del buffer"); rc = GME_ERR_FMT; goto fail;
-                }
+            if (hasUv &&
+                (!gme_read_f32(bin, &sUv, &vUv, i, 0, &vd.uv[0]) ||
+                 !gme_read_f32(bin, &sUv, &vUv, i, 1, &vd.uv[1]))) {
+                gme_set_error("UV fuera del buffer"); rc = GME_ERR_FMT; goto fail;
             }
-            if (fmt & GME_VF_TANGENT) {
-                JVal aA;
-                if (!js_member(attrs.s, attrs.e, "TANGENT", &aA) ||
-                    !js_int(&aA, &ai) || !js_elem(&accessors, ai, &acc) ||
-                    !gme_parse_acc(acc, &sPos) || !js_elem(&views, sPos.view, &vwv) ||
-                    !gme_parse_view(vwv, &vPos) ||
-                    !gme_read_f32(bin, &sPos, &vPos, i, 0, &vd.tan[0]) ||
-                    !gme_read_f32(bin, &sPos, &vPos, i, 1, &vd.tan[1]) ||
-                    !gme_read_f32(bin, &sPos, &vPos, i, 2, &vd.tan[2]) ||
-                    !gme_read_f32(bin, &sPos, &vPos, i, 3, &vd.tan[3])) {
-                    gme_set_error("TANGENT fuera del buffer"); rc = GME_ERR_FMT; goto fail;
-                }
+            if (hasTan &&
+                (!gme_read_f32(bin, &sTan, &vTan, i, 0, &vd.tan[0]) ||
+                 !gme_read_f32(bin, &sTan, &vTan, i, 1, &vd.tan[1]) ||
+                 !gme_read_f32(bin, &sTan, &vTan, i, 2, &vd.tan[2]) ||
+                 !gme_read_f32(bin, &sTan, &vTan, i, 3, &vd.tan[3]))) {
+                gme_set_error("TANGENT fuera del buffer"); rc = GME_ERR_FMT; goto fail;
             }
-            if (fmt & GME_VF_COLOR) {
-                JVal aA;
-                if (!js_member(attrs.s, attrs.e, "COLOR_0", &aA) ||
-                    !js_int(&aA, &ai) || !js_elem(&accessors, ai, &acc) ||
-                    !gme_parse_acc(acc, &sPos) || !js_elem(&views, sPos.view, &vwv) ||
-                    !gme_parse_view(vwv, &vPos)) { rc = GME_ERR_FMT; goto fail; }
-                uint32_t esz = gme_comp_size(sPos.compType) * sPos.elems;
+            if (hasCol) {
+                uint32_t esz = gme_comp_size(sCol.compType) * sCol.elems;
                 for (int k = 0; k < 4; k++) {
-                    if (sPos.compType == 5121u) {
-                        uint32_t st = vPos.stride ? vPos.stride : esz;
-                        uint64_t o = (uint64_t)vPos.offset + sPos.offset +
+                    if (sCol.compType == 5121u) {
+                        uint32_t st = vCol.stride ? vCol.stride : esz;
+                        uint64_t o = (uint64_t)vCol.offset + sCol.offset +
                                      (uint64_t)i * st + (uint32_t)k;
-                        if (o + 1u > (uint64_t)vPos.offset + vPos.length) {
+                        if (o + 1u > (uint64_t)vCol.offset + vCol.length) {
                             gme_set_error("COLOR fuera del buffer"); rc = GME_ERR_FMT; goto fail;
                         }
                         vd.color[k] = bin[o];
-                    } else if (sPos.compType == 5126u) {
+                    } else {
                         float f;
-                        if (!gme_read_f32(bin, &sPos, &vPos, i, (uint32_t)k, &f)) {
+                        if (!gme_read_f32(bin, &sCol, &vCol, i, (uint32_t)k, &f)) {
                             gme_set_error("COLOR fuera del buffer"); rc = GME_ERR_FMT; goto fail;
                         }
                         long c = (long)(f * 255.0f + 0.5f);
                         if (c < 0) c = 0;
                         if (c > 255) c = 255;
                         vd.color[k] = (uint8_t)c;
-                    } else {
-                        gme_set_error("COLOR componentType"); rc = GME_ERR_FMT; goto fail;
                     }
                 }
             }
