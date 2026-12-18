@@ -91,6 +91,55 @@ GA_DrainReloads(fn, user);              /* el juego consume los recargados */
   ASAN+UBSAN limpio, demo S2 con golden propio (captura_hot_v1).
 - Aviso por gevent: pendiente (v0.4).
 
+## F0 (v0.4.0) — handles con refs, bundles GAB1 y carga asíncrona
+
+Según `docs/DISENO-F0.md`: el consumidor referencia assets por HANDLE
+(GA_ERR_STALE si caducó), el mundo completo viaja en un bundle GAB1
+serializable y la carga diferida se resuelve sin hilos.
+
+```c
+GAConfig cfg = {0};
+GA_Init(&cfg);
+int tex = GA_Id("tex_ladrillo");
+GA_Handle h = GA_Acquire(tex);          /* refs++; 0 si id inexistente */
+GA_Publish(tex, "PNG...", 4);           /* versión++, gen++ */
+uint32_t sz; const void* b = GA_HandleBytes(h, &sz); /* NULL+STALE si el
+handle es de otra gen/versión: re-adquiere */
+GA_Release(h);                          /* refs-- con clamp; devuelve refs */
+
+/* bundle: ids desordenados → bytes en orden canónico id ASC (dedupe) */
+uint8_t buf[64*1024];
+uint32_t n = GA_BundleSerialize(ids, nIds, buf, sizeof buf);
+GA_BundleLoad(buf, n);                  /* carga atómica en 2 pasadas:
+validar TODO, luego registrar→aristas→publicar con versión exacta;
+causa ausente = arista omitida (política tolerante) */
+
+GA_Request(id); GA_Fulfill(id, bytes, n); GA_Cancel(id); /* cola FIFO sin
+hilos; Fulfill publica (versión++, suciedad transitiva); Cancel desencola */
+```
+
+Contratos: handle 0 jamás es válido (gen arranca en 1 al registrar);
+handle adquirido ANTES del primer publish no ve bytes (NULL + GA_OK, no
+STALE); un handle viejo tras publish = NULL + GA_ERR_STALE; bundle
+truncado/corrupto/con sobrantes se rechaza SIN aplicar nada (atómico);
+mismo orden de Fulfill = mismas versiones (determinista).
+
+Verificación F0 (oráculo gtest `make test`, binario `test_gassets_f0`):
+114 checks, 0 fallos — paleta de handles con STALE por publish, orden
+canónico ASC con dedupe, roundtrip completo (serialize → Shutdown →
+Init → load) idempotente byte a byte (golden `gab1_bundle_v1.bin`),
+truncado cada 7 bytes rechazado sin aplicar, causa ausente tolerante,
+FIFO de peticiones + determinismo ×2, fuzz 20k con modelo espejo de
+refs/pending/version + golden final (`gab1_fuzz_final_v1.bin`).
+Demo headless `make f0demo`: 7/7 fases DEMO_OK. ASan+UBSan limpio en
+los 4 binarios (el presupuesto corre con factor ×4 bajo sanitizers: el
+muro es la instrumentación, no el núcleo). Suite íntegra: 42+25+43+114.
+
+Presupuestos medidos (2026-12-18, GT_Budget, gcc -O2, 2000 muestras):
+BundleSerialize 64 assets = 0.011 ms (≤ 0.05); BundleLoad 64 assets
+con Shutdown+Init = 0.045 ms (≤ 0.10); Acquire+Release = 0.0000038 ms
+(≤ 0.0001).
+
 ## Documentación
 
 - `docs/MOTOR.md` — dos mundos (WAD/PK3/GRP con búsqueda por nombre

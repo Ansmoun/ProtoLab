@@ -61,3 +61,36 @@
   byte a byte, ASAN+UBSAN limpio. El host es consumido por el visor
   (modulos/ganim/demo/demo_ganim_solidado.c): camino
   disco→GA_HOST→publish v1→v2→DrainReloads→GAN_LoadGLB en verde.
+- v0.4.0 (OMEGA, 2026-12-18): F0 — handles con refs, bundles GAB1 y
+  carga asíncrona (misma unidad que ganim F0; la puerta 4 perdida en el
+  apagón se reconstruye aquí).
+  - `src/gassets.h` + `src/gassets_core.c`: GA_Acquire/Release/
+    HandleBytes/Refs (handle = id 20b | versión 24b | gen 20b, 0 jamás
+    válido), GA_GetErrorCode, GA_BundleSerialize/BundleLoad (formato
+    "GAB1" ver 1, orden canónico id ASC con dedupe, carga atómica en 2
+    pasadas con política tolerante a causa ausente), GA_Request/Pending/
+    Fulfill/Cancel (cola FIFO sin hilos, determinista). GAStats extended
+    (handlesLive, pendingNow, acquires, releases, requests, fulfills).
+  - Oráculo F0 (gtest) 114 checks, 0 fallos + goldens gab1_bundle_v1 y
+    gab1_fuzz_final_v1 + fuzz 20k con modelo espejo de refs/pending/
+    version verificado bit a bit. Suite íntegra 42+25+43+114.
+    ASan+UBSan limpio en 4 binarios. Demo f0demo 7/7 DEMO_OK.
+  - Presupuestos 2026-12-18 (GT_Budget, -O2, 2000 muestras): serialize
+    64 assets 0.011 ms ≤ 0.05; load 64 assets c/Shutdown+Init 0.045 ms
+    ≤ 0.10; Acquire+Release 0.0000038 ms ≤ 0.0001. Bajo sanitizers el
+    límite corre ×4 (instrumentación, no núcleo).
+  - BUGS cazados por el propio oráculo (puerta 4) antes del commit:
+    (1) GA_BundleLoad pasada 1 re-walk de deps con entry_dep REBOBINABA
+    r.pos a depPos tras entry_read (que ya consumió deps+payload) → la
+    entrada siguiente se leía desalineada y TODO load devolvía ARG con
+    el mundo a medio aplicar; fix: el walk redundante fuera.
+    (2) El mismo rebobinado en la pasada 2B dejaba el lector dentro de
+    la entrada y r.ok=false → la pasada 2C leía basura y NO publicaba
+    (load=3 pero versión 0 y sin bytes); fix: r.pos restaurado al fin
+    de la entrada (payloadPos+size) tras las aristas.
+    (3) pack_handle con id 0 + versión 0 + gen 0 daba handle 0, el
+    centinela → un acquire del primer asset devolvía "inválido"; fix:
+    gen arranca en 1 al registrar (handle 0 jamás válido).
+  - Contrato afinado por el oráculo: handle adquirido ANTES del primer
+    publish = NULL + GA_OK (aún sin bytes), NO GA_ERR_STALE; STALE solo
+    tras publish de otra gen/versión.

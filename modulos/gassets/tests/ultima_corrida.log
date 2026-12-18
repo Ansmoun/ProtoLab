@@ -1,0 +1,28 @@
+# ultima_corrida.log — gassets F0 (2026-12-18, OMEGA)
+
+== make test ==
+== 42/42 checks ok ==
+== 25/25 checks ok ==
+checks=43 fallos=0
+ORACULO_OK
+gassets-f0: 114 checks, 0 fallos
+test EXIT=0
+
+== make f0demo ==
+PASS  init
+PASS  1. handles refs + STALE por publish
+PASS  2. bundle GAB1 roundtrip idempotente
+PASS  3. suciedad transitiva al republish de la causa
+PASS  4. request/fulfill/cancel sin hilos
+PASS  5. determinismo x2 (mismas versiones)
+PASS  6. serialize+load de 64 assets en presupuesto
+== 7/7 fases DEMO_OK ==
+f0demo EXIT=0
+
+== make asan (ASan+UBSan) ==
+== 42/42 checks ok ==
+gassets-f0: 114 checks, 0 fallos
+== 25/25 checks ok ==
+checks=43 fallos=0
+ORACULO_OK
+asan EXIT=0

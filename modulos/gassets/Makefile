@@ -7,10 +7,18 @@ LDLIBS    =
 BUILD = build
 
 all: $(BUILD)/test_gassets $(BUILD)/demo_gassets $(BUILD)/test_gpk_bridge $(BUILD)/demo_gpk_bridge \
-	$(BUILD)/test_gassets_hotreload $(BUILD)/demo_gassets_hotreload
+	$(BUILD)/test_gassets_hotreload $(BUILD)/demo_gassets_hotreload \
+	$(BUILD)/test_gassets_f0 $(BUILD)/demo_gassets_f0
 
 $(BUILD):
 	mkdir -p $(BUILD)
+
+# Oráculo F0 (gtest de la casa): handles STALE + bundles GAB1 (orden
+# canónico ASC, carga atómica) + async + fuzz 20k + goldens + presupuesto.
+$(BUILD)/test_gassets_f0: tests/test_gassets_f0.c src/gassets_core.c src/gassets.h \
+                          ../gtest/src/gtest_core.c ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -I../gtest/src $< src/gassets_core.c \
+		../gtest/src/gtest_core.c -o $@ $(LDLIBS)
 
 $(BUILD)/test_gassets: tests/test_gassets.c src/gassets_core.c src/gassets.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gassets_core.c -o $@ $(LDLIBS)
@@ -37,20 +45,33 @@ $(BUILD)/test_gpk_bridge: tests/test_gpk_bridge.c src/gassets_gpk.c src/gassets_
 	$(CC) $(CFLAGS) -Isrc -I$(GPK_SRC) $< src/gassets_gpk.c src/gassets_core.c \
 		$(GPK_SRC)/gpack_core.c -o $@ $(LDLIBS)
 
-test: $(BUILD)/test_gassets $(BUILD)/test_gpk_bridge $(BUILD)/test_gassets_hotreload
+test: $(BUILD)/test_gassets $(BUILD)/test_gpk_bridge $(BUILD)/test_gassets_hotreload $(BUILD)/test_gassets_f0
 	$(BUILD)/test_gassets
 	$(BUILD)/test_gpk_bridge
 	$(BUILD)/test_gassets_hotreload
+	$(BUILD)/test_gassets_f0
 
-demo: $(BUILD)/demo_gassets $(BUILD)/demo_gpk_bridge $(BUILD)/demo_gassets_hotreload
+demo: $(BUILD)/demo_gassets $(BUILD)/demo_gpk_bridge $(BUILD)/demo_gassets_hotreload $(BUILD)/demo_gassets_f0
 	$(BUILD)/demo_gassets
 	$(BUILD)/demo_gpk_bridge
 	$(BUILD)/demo_gassets_hotreload
+	$(BUILD)/demo_gassets_f0
+
+# Demo headless F0: handles/bundle/async/determinismo/coste.
+f0demo: $(BUILD)/demo_gassets_f0
+	$(BUILD)/demo_gassets_f0
+
+$(BUILD)/demo_gassets_f0: demo/demo_gassets_f0.c src/gassets_core.c src/gassets.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gassets_core.c -o $@ $(LDLIBS)
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gassets.c src/gassets_core.c -o $(BUILD)/test_gassets_asan $(LDLIBS)
 	$(BUILD)/test_gassets_asan
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src \
+		tests/test_gassets_f0.c src/gassets_core.c ../gtest/src/gtest_core.c \
+		-o $(BUILD)/test_gassets_f0_asan $(LDLIBS)
+	$(BUILD)/test_gassets_f0_asan
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gpack/src \
 		tests/test_gpk_bridge.c src/gassets_gpk.c src/gassets_core.c \
 		../gpack/src/gpack_core.c -o $(BUILD)/test_gpk_bridge_asan $(LDLIBS)
