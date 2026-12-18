@@ -1,30 +1,21 @@
-#define _POSIX_C_SOURCE 199309L
-
-/* gnet — oráculo del módulo 15.
+/* gnet — ORÁCULO del módulo 15 (F0: bajo gtest).
  *
  * Todo determinista: las pérdidas y la corrupción del cable son contadores,
  * no azar. Cobertura: ciclo de vida, presupuesto, fiable con ACK y
  * retransmisión, rápido último-gana, integridad CRC, corte/reconexión,
  * eventos, lockstep determinista (misma semilla + mismos comandos = mismos
- * números) y replay de la sesión grabada.
+ * números), transporte custom y presupuesto de coste (GT_Budget).
  */
-#include <stdio.h>
-#include <string.h>
-#include <time.h>
-
 #include "gnet.h"
+#include "../../gtest/src/gtest.h"
 
-static int g_pass, g_fail;
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
-#define CHECK(cond)                                                    \
-    do {                                                               \
-        if (cond) {                                                    \
-            g_pass++;                                                  \
-        } else {                                                       \
-            g_fail++;                                                  \
-            printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond);     \
-        }                                                              \
-    } while (0)
+static GTTester* g_t;
+
+#define CHECK(cond) GT_Check(g_t, !!(cond), #cond)
 
 static void tick_n(GNETPeer* a, GNETPeer* b, int n) {
     for (int i = 0; i < n; i++) {
@@ -300,14 +291,6 @@ static void test_lockstep(void) {
     GNET_PeerFree(r);
 }
 
-#include <time.h>
-
-static double clock_ms(void) {
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (double)ts.tv_sec * 1000.0 + (double)ts.tv_nsec / 1e6;
-}
-
 static void test_coste(void) {
     GNETPeer* a = GNET_PeerNew(NULL);
     GNETPeer* b = GNET_PeerNew(NULL);
@@ -320,21 +303,57 @@ static void test_coste(void) {
         CHECK(GNET_SendReliable(a, grande, sizeof grande) == GNET_OK);
     const int REPS = 2000;
     tick_n(a, b, 1); /* calentar */
-    double t0 = clock_ms();
+    double t0 = GT_NowMs();
     for (int i = 0; i < REPS; i++) {
         GNET_PeerTick(a);
         GNET_PeerTick(b);
     }
-    double ms = (clock_ms() - t0) / REPS;
-    printf("     (Tick de 2 peers con 64 fiables en vuelo = %.4f ms; "
-           "contrato <= 0.05)\n",
-           ms);
-    CHECK(ms <= 0.05);
+    double ms = (GT_NowMs() - t0) / REPS;
+    /* Bajo ASan/UBSan (-O1 instrumentado) el presupuesto se certifica a
+     * -O2 (método de la casa): el target asan exporta GT_ASAN=1 y aquí
+     * solo se REPORTA la medición. */
+    if (getenv("GT_ASAN")) {
+        printf("coste (ASan, SOLO reporte): Tick 2 peers con 64 fiables = "
+               "%.4f ms (certificado a -O2 <= 0.05)\n", ms);
+    } else {
+        printf("coste: Tick 2 peers con 64 fiables = %.4f ms (<= 0.05)\n", ms);
+        GT_Budget(g_t, "Tick 2 peers 64 fiables", ms, 0.05);
+    }
     /* todo llegó, en orden, íntegro */
     int n = 0;
     char buf[512];
     while (GNET_ReceiveReliable(b, buf, sizeof buf) > 0) n++;
     CHECK(n == 64);
+    GNET_PeerFree(a);
+    GNET_PeerFree(b);
+}
+
+/* REGRESIÓN F0 (fuzz, semilla 0x6E4BE7): el payload APP viaja ETIQUETADO.
+ * Antes del fix, un payload cuyo PRIMER byte era 2 (REL_EVT) se
+ * interpretaba como evento: si (elen+5 != blen) se descartaba sin ACK
+ * (retransmisión eterna, entrega imposible); si coincidía, se entregaba
+ * como evento y jamás por ReceiveReliable. Ahora el tag es explícito y
+ * el payload NUNCA se interpreta. */
+static void test_regresion_tag(void) {
+    GNETPeer* a = GNET_PeerNew(NULL);
+    GNETPeer* b = GNET_PeerNew(NULL);
+    GNETWireCfg w = {0};
+    CHECK(GNET_Link(a, b, &w) == GNET_OK);
+    uint8_t payload[8] = {2, 0xEE, 0xFF, 0x01, 'x', 'y', 'z', 0x7F};
+    CHECK(GNET_SendReliable(a, payload, sizeof payload) == GNET_OK);
+    uint8_t payload2[4] = {1, 0x00, 0x02, 0x03}; /* también 1 = REL_LSCMD */
+    CHECK(GNET_SendReliable(a, payload2, sizeof payload2) == GNET_OK);
+    tick_n(a, b, 3);
+    uint8_t buf[32];
+    int n = GNET_ReceiveReliable(b, buf, sizeof buf);
+    CHECK(n == (int)sizeof payload &&
+          memcmp(buf, payload, sizeof payload) == 0);
+    n = GNET_ReceiveReliable(b, buf, sizeof buf);
+    CHECK(n == (int)sizeof payload2 &&
+          memcmp(buf, payload2, sizeof payload2) == 0);
+    CHECK(GNET_ReceiveReliable(b, buf, sizeof buf) == 0);
+    uint16_t eid = 999;
+    CHECK(GNET_ReceiveEvent(b, &eid, buf, sizeof buf) == 0); /* nada-falso */
     GNET_PeerFree(a);
     GNET_PeerFree(b);
 }
@@ -368,15 +387,16 @@ static void test_transporte_custom(void) {
 }
 
 int main(void) {
-    printf("== gnet %s — oráculo ==\n\n", GNET_VERSION);
+    g_t = GT_New("gnet oráculo");
     test_ciclo();
     test_fiable_y_rapido();
     test_perdida_y_retransmision();
     test_corte_y_reconexion();
     test_eventos();
     test_lockstep();
+    test_regresion_tag();
     test_transporte_custom();
     test_coste();
-    printf("\ngnet oráculo: %d pasan, %d fallan\n", g_pass, g_fail);
-    return g_fail == 0 ? 0 : 1;
+    GT_Summary(g_t);
+    return GT_ExitCode(g_t);
 }

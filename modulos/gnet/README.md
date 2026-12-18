@@ -99,8 +99,18 @@ muerto. DETERMINISMO: lockstep semilla+comandos con input delay (GGPO) y
 PRNG xorshift32 de sesión; la sesión grabada (seed + comandos en orden) da
 replay EXACTO vía gsave. Cable de defectos DETERMINISTAS (latencia,
 pérdida cada N, corrupción cada N: el oráculo reproduce cada pérdida).
-Coste: tick de 2 peers con 64 fiables en vuelo 0.0002 ms (<= 0.05).
-ASAN+UBSAN limpio, sin fugas (U3/U58).
+Coste: tick de 2 peers con 64 fiables en vuelo 0.0002 ms (<= 0.05,
+`GT_Budget` 2026-12-18). ASAN+UBSAN limpio, sin fugas (U3/U58 y F0).
+
+Verificación F0 (gtest, 2026-12-18): oráculo 226 checks + snapshot A4
+245 + fragmenta 37, todos en verde; FUZZ 100000 iteraciones (semilla
+0x6E4BE7) con 3 modos exactos (fiable bajo defectos = prefijo en orden
+byte a byte; rápido último-gana con wire calculado; lockstep con replay
+grabado exacto) y golden `tests/golden/fuzz_sesion_v1.bin` (regen ×2
+sha256 idéntico 755017c5…). El fuzz CAZÓ un bug real de protocolo
+(payload APP confundido con evento/lockstep por su primer byte) —
+corregido con tag explícito y regresión en el oráculo. Detalles en
+`tests/ultima_corrida.log`.
 
 Snapshot delta (v0.2.0): los snapshots viajan por tipos de paquete PROPIOS
 (PK_SNAP/PK_SNAPREQ, último-gana cada sentido) — no roban mensajes al canal
@@ -116,10 +126,11 @@ frame). Integridad por CRC, no seguridad: sin encriptación ni firma (tarea
 de la capa del proyecto). Transporte socket/NAT/descubrimiento de peers:
 tarea del proyecto vía `GNET_SetTransport` (la vtable no toca el núcleo).
 Mensajes de hasta `maxMsg` bytes (0 = 512): payloads mayores se fragmentan
-en la capa del proyecto (`make fragmenta` lo verifica; OJO: el PRIMER byte
-del body fiable es del protocolo — `0` = aplicación, `1`/`2` = lockstep/
-eventos internos; un payload de aplicación que empiece por 1 o 2 se
-interpreta mal. Prefija siempre con 0). Loopback simétrico por defecto; un
+en la capa del proyecto (`make fragmenta` lo verifica). El body fiable
+viaja ETIQUETADO por el módulo (`0` = aplicación, `1`/`2` = lockstep/
+eventos internos): el payload de aplicación puede EMPEZAR por cualquier
+byte y jamás se interpreta (fix F0 2026-12-18, antes se comía un payload
+que empezara por 1 o 2). Loopback simétrico por defecto; un
 transporte de verdad necesita su propia cola de sockets. Detalles:
 docs/MOTOR.md.
 

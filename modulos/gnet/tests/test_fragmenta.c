@@ -16,18 +16,11 @@
 #include <string.h>
 
 #include "gnet.h"
+#include "../../gtest/src/gtest.h"
 
-static int g_pass, g_fail;
+static GTTester* g_t;
 
-#define CHECK(cond)                                                    \
-    do {                                                               \
-        if (cond) {                                                    \
-            g_pass++;                                                  \
-        } else {                                                       \
-            g_fail++;                                                  \
-            printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond);     \
-        }                                                              \
-    } while (0)
+#define CHECK(cond) GT_Check(g_t, !!(cond), #cond)
 
 #define MAX_MSG 512 /* defecto del núcleo */
 /* Cabecera de la capa de proyecto: el PRIMER byte del body es REL_APP (0):
@@ -81,6 +74,7 @@ static uint32_t enviar_fragmentado(GNETPeer* p, uint16_t id,
 }
 
 int main(void) {
+    g_t = GT_New("gnet fragmenta");
     printf("fragmentación sobre el canal fiable (receta de proyecto):\n");
 
     GNETPeer* a = GNET_PeerNew(NULL);
@@ -136,7 +130,8 @@ int main(void) {
                 uint32_t esperadoLen = curId == 10 ? FRAG_PAYLOAD
                                        : curId == 11 ? FRAG_PAYLOAD + 1
                                                      : sizeof origen;
-                if (memcmp(ensamblado, origen, esperadoLen) != 0) {
+                int ok = memcmp(ensamblado, origen, esperadoLen) == 0;
+                if (!ok) {
                     uint32_t k = 0;
                     while (k < esperadoLen && ensamblado[k] == origen[k]) k++;
                     printf("     payload %u DIFIERE en byte %u/%u "
@@ -144,10 +139,8 @@ int main(void) {
                            (unsigned)curId, (unsigned)k,
                            (unsigned)esperadoLen,
                            (unsigned)ensamblado[k], (unsigned)origen[k]);
-                    g_fail++; /* contado a mano: diagnóstico */
-                } else {
-                    g_pass++;
                 }
+                GT_Check(g_t, ok, "payload fragmentado íntegro");
                 memset(ensamblado, 0, sizeof ensamblado);
             }
         }
@@ -161,6 +154,6 @@ int main(void) {
     GNET_PeerFree(a);
     GNET_PeerFree(b);
 
-    printf("fragmentación: %d/%d checks ok\n", g_pass, g_pass + g_fail);
-    return g_fail == 0 ? 0 : 1;
+    GT_Summary(g_t);
+    return GT_ExitCode(g_t);
 }

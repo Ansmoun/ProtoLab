@@ -135,3 +135,40 @@ siendo el único pendiente declarado del módulo.
   EXIT 0, pixel oracle OK.
 
 **MADURO** según los 4 requisitos del registry.
+
+## Unidad F0 (CHARLIE, 2026-12-18 UTC) — verificación de la casa (puertas 3-7)
+
+- **Puertas 1-2** (commit 8d80485): `docs/REFERENCIAS.md` (ficha
+  gnet/bravo-S2-sintesis: contrato 3 capas, enum Result, loopback-anillo,
+  fakelag determinista; ficha xash3d/bravo-X10: netchan GPL solo concepto,
+  anti-spoof/rate descartados; ficha handmade-hero/bravo-H2: replay
+  bit-exacto) y `docs/DISENO.md` (migración 1:1 de 3 oráculos, fuzz 100k
+  con 3 modos exactos, golden, presupuesto).
+- **Oráculos gtest**: test_gnet 226 checks (219 1:1 + 7 de regresión),
+  test_gnet_snap 245 (1:1), test_fragmenta 37 (1:1) — todos 0 fallos.
+- **BUG CORREGIDO en src/gnet_core.c** (cazado por el fuzz, regresión
+  documentada en test_gnet.c y ultima_corrida.log): el body fiable
+  multiplexaba APP/EVT/LSCMD por el primer byte del payload SIN tag APP —
+  un payload de aplicación que empezara por 2 se comía como evento
+  (descarte sin ACK → retransmisión eterna) y por 1 como comando
+  lockstep. FIX: SendReliable etiqueta [REL_APP][payload] y el receptor
+  reparte POR TAG. El bump de capacidad de pendientes corrige además un
+  overflow pre-existente de SendEvent (body 5+len > mm con len≈maxMsg).
+- **Fuzz** 100000 iteraciones (crítico), semilla 0x6E4BE7, 3 modos
+  exactos: 0 fallos tras el fix. Hallazgo del modelo: cable determinista
+  + reenvío periódico pueden alinearse y bloquear una entrega para
+  siempre (lazo cerrado determinista, no bug del núcleo; con defectos el
+  modelo exige prefijo+primer mensaje, con cable limpio drenaje total).
+- **Golden** `tests/golden/fuzz_sesion_v1.bin`: regen ×2 sha256 idéntico
+  (755017c5…).
+- **Presupuesto** `GT_Budget`: Tick 2 peers con 64 fiables = 0.0002 ms
+  <= 0.05 (ASan 0.0006 SOLO reporte con GT_ASAN=1, método casa).
+- `make demo` 8/8, `make demo-snap` gemelos IDÉNTICOS, `make fragmenta`
+  37/37, `make asan` EXIT 0.
+- `make glshot` NO re-corrido (raylib 6 ausente en este sandbox,
+  precedente gsprite): pixel_oracle re-verificado sobre la captura
+  commiteada → PIXEL_ORACLE_OK.
+- Evidencia: `tests/ultima_corrida.log` (2026-12-18T02:20Z).
+
+**Estado en REGISTRO: F0 EN CURSO 7/8 — pendiente puerta 8 (auditoría
+de par). NO se re-declara MADURO desde esta unidad.**

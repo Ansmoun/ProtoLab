@@ -10,24 +10,31 @@ LDLIBS    = -lm
 BUILD = build
 GSAVE = ../gsave/src
 
+# F0: oráculo, snap y fuzz corren sobre gtest (framework de la casa)
+GTS = ../gtest/src/gtest_core.c
+GTI = -I../gtest/src
+
 all: $(BUILD)/test_gnet $(BUILD)/demo_gnet
 
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/test_gnet: tests/test_gnet.c src/gnet_core.c src/gnet.h | $(BUILD)
-	$(CC) $(CFLAGS) -Isrc $< src/gnet_core.c -o $@ $(LDLIBS)
+$(BUILD)/test_gnet: tests/test_gnet.c src/gnet_core.c src/gnet.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gnet_core.c $(GTS) -o $@ $(LDLIBS)
 
-$(BUILD)/test_gnet_snap: tests/test_gnet_snap.c src/gnet_core.c src/gnet.h | $(BUILD)
-	$(CC) $(CFLAGS) -Isrc $< src/gnet_core.c -o $@ $(LDLIBS)
+$(BUILD)/test_gnet_snap: tests/test_gnet_snap.c src/gnet_core.c src/gnet.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gnet_core.c $(GTS) -o $@ $(LDLIBS)
+
+$(BUILD)/test_fuzz: tests/fuzz_gnet.c src/gnet_core.c src/gnet.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gnet_core.c $(GTS) -o $@ $(LDLIBS)
 
 $(BUILD)/demo_gnet_snap: demo/demo_gnet_snap.c src/gnet_core.c src/gnet.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gnet_core.c -o $@ $(LDLIBS)
 
 # Fragmentación de payloads grandes (receta de capa de proyecto sobre el
 # canal fiable). OPCIONAL, fuera del oráculo headless.
-$(BUILD)/test_fragmenta: tests/test_fragmenta.c src/gnet_core.c | $(BUILD)
-	$(CC) $(CFLAGS) -Isrc $< src/gnet_core.c -o $@ $(LDLIBS)
+$(BUILD)/test_fragmenta: tests/test_fragmenta.c src/gnet_core.c src/gnet.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gnet_core.c $(GTS) -o $@ $(LDLIBS)
 
 $(BUILD)/demo_gnet: demo/demo_gnet.c src/gnet_core.c src/gnet.h \
 		$(GSAVE)/gsave_core.c $(GSAVE)/gsave.h | $(BUILD)
@@ -51,10 +58,11 @@ glshot: $(BUILD)/demo_visual
 	  $(BUILD)/demo_visual --shot demo/captura_final.png --frames 240
 	python3 tests/pixel_oracle.py demo/captura_final.png
 
-# Oráculo: nada entra a main sin esta suite en verde.
-test: $(BUILD)/test_gnet $(BUILD)/test_gnet_snap
+# Oráculo: nada entra a main sin esta suite en verde (oráculo + A4 + fuzz).
+test: $(BUILD)/test_gnet $(BUILD)/test_gnet_snap $(BUILD)/test_fuzz
 	$(BUILD)/test_gnet
 	$(BUILD)/test_gnet_snap
+	$(BUILD)/test_fuzz
 
 demo-snap: $(BUILD)/demo_gnet_snap
 	$(BUILD)/demo_gnet_snap
@@ -72,13 +80,18 @@ demo: $(BUILD)/demo_gnet
 	$(BUILD)/demo_gnet
 
 asan: | $(BUILD)
-	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		tests/test_gnet.c src/gnet_core.c -o $(BUILD)/test_gnet_asan $(LDLIBS)
-	$(BUILD)/test_gnet_asan
-	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		tests/test_gnet_snap.c src/gnet_core.c \
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
+		tests/test_gnet.c src/gnet_core.c $(GTS) \
+		-o $(BUILD)/test_gnet_asan $(LDLIBS)
+	GT_ASAN=1 $(BUILD)/test_gnet_asan
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
+		tests/test_gnet_snap.c src/gnet_core.c $(GTS) \
 		-o $(BUILD)/test_gnet_snap_asan $(LDLIBS)
 	$(BUILD)/test_gnet_snap_asan
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
+		tests/fuzz_gnet.c src/gnet_core.c $(GTS) \
+		-o $(BUILD)/test_fuzz_asan $(LDLIBS)
+	$(BUILD)/test_fuzz_asan
 
 clean:
 	rm -rf $(BUILD)

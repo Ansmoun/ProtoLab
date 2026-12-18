@@ -10,18 +10,14 @@
 #include <string.h>
 
 #include "gnet.h"
+#include "../../gtest/src/gtest.h"
 
-static int g_pass, g_fail;
+#include <stdio.h>
+#include <string.h>
 
-#define CHECK(cond)                                                    \
-    do {                                                               \
-        if (cond) {                                                    \
-            g_pass++;                                                  \
-        } else {                                                       \
-            g_fail++;                                                  \
-            printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond);    \
-        }                                                              \
-    } while (0)
+static GTTester* g_t;
+
+#define CHECK(cond) GT_Check(g_t, !!(cond), #cond)
 
 #define NIDS 8
 
@@ -258,6 +254,7 @@ static void test_gemelos(void) {
 }
 
 int main(void) {
+    g_t = GT_New("gnet A4 oráculo");
     printf("== gnet %s — oráculo A4 snapshot ==\n\n", GNET_VERSION);
     test_contrato();
     test_convergencia();
@@ -265,6 +262,6 @@ int main(void) {
     test_resync();
     test_resync_corte_largo();
     test_gemelos();
-    printf("\ngnet A4 oráculo: %d pasan, %d fallan\n", g_pass, g_fail);
-    return g_fail == 0 ? 0 : 1;
+    GT_Summary(g_t);
+    return GT_ExitCode(g_t);
 }

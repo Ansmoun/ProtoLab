@@ -160,7 +160,8 @@ GNETPeer* GNET_PeerNew(const GNETConfig* cfg) {
     p->wire = calloc(mq, sizeof(Dgram));
     p->lsCmd = calloc(GNET_MAX_PLAYERS, sizeof(Slot));
     p->journal = calloc(GNET_DEF_RECORD, sizeof(JournalEntry));
-    uint8_t* pendBytes = malloc(mp * mm);
+    uint32_t pendStride = mm + 8; /* body REL etiquetado: tag+payload o 5+len */
+    uint8_t* pendBytes = malloc(mp * pendStride);
     uint8_t* relBytes = malloc(mp * mm);
     uint8_t* evtBytes = malloc(GNET_MAX_EVTS * mm);
     uint8_t* wireBytes = malloc(mq * (mm + 64));
@@ -198,7 +199,8 @@ GNETPeer* GNET_PeerNew(const GNETConfig* cfg) {
     p->snapReq.data = snapReqBytes;
     p->scratch = scratch;
     p->scratchCap = mm + 72;
-    for (uint32_t i = 0; i < mp; i++) p->pend[i].data = pendBytes + i * mm;
+    for (uint32_t i = 0; i < mp; i++)
+        p->pend[i].data = pendBytes + i * pendStride;
     for (uint32_t i = 0; i < mp; i++) p->relIn[i].data = relBytes + i * mm;
     for (uint32_t i = 0; i < GNET_MAX_EVTS; i++)
         p->evts[i].data = evtBytes + i * mm;
@@ -298,8 +300,9 @@ GNETResult GNET_SendReliable(GNETPeer* p, const void* data, uint32_t len) {
         }
     if (!s) return GNET_ERR_FULL;
     s->seq = p->nextSeq++;
-    s->len = len;
-    memcpy(s->data, data, len);
+    s->len = len + 1; /* body etiquetado: [REL_APP][payload] */
+    s->data[0] = REL_APP;
+    memcpy(s->data + 1, data, len);
     s->sendTick = p->ticks;
     s->timeout = p->cfg.ackTimeout + (s->seq & 7);
     s->tries = 1;
@@ -308,7 +311,8 @@ GNETResult GNET_SendReliable(GNETPeer* p, const void* data, uint32_t len) {
     uint8_t* q = pkt;
     *q++ = PK_REL;
     q = put16(q, s->seq);
-    q = put16(q, (uint16_t)len);
+    q = put16(q, (uint16_t)(len + 1));
+    *q++ = REL_APP;
     memcpy(q, data, len);
     q += len;
     peer_emit(p, pkt, (uint32_t)(q - pkt));
@@ -575,7 +579,20 @@ static void handle_datagram(GNETPeer* p, const uint8_t* d, uint32_t len,
             if ((uint32_t)blen + 9 > len) return; /* paquete mentiroso */
             if (seq == p->wantSeq) {
                 bool aceptado = true;
-                if (blen >= 9 && body[0] == REL_LSCMD && p->lsActive) {
+                if (blen >= 1 && body[0] == REL_APP) {
+                    /* APP etiquetado: el payload NUNCA se interpreta */
+                    if (p->relInCount < p->cfg.maxPending) {
+                        Slot* s = &p->relIn[p->relInTail];
+                        memcpy(s->data, body + 1, blen - 1);
+                        s->len = blen - 1;
+                        p->relInTail =
+                            (p->relInTail + 1) % p->cfg.maxPending;
+                        p->relInCount++;
+                    } else {
+                        aceptado = false; /* sin hueco: retransmite */
+                    }
+                } else if (blen >= 9 && body[0] == REL_LSCMD &&
+                           p->lsActive) {
                     uint32_t tick = body[1] | (body[2] << 8) |
                                     ((uint32_t)body[3] << 16) |
                                     ((uint32_t)body[4] << 24);
@@ -605,16 +622,8 @@ static void handle_datagram(GNETPeer* p, const uint8_t* d, uint32_t len,
                         p->evtTail = (p->evtTail + 1) % GNET_MAX_EVTS;
                         p->evtCount++;
                     }
-                } else if (p->relInCount < p->cfg.maxPending) {
-                    Slot* s = &p->relIn[p->relInTail];
-                    memcpy(s->data, body, blen);
-                    s->len = blen;
-                    p->relInTail = (p->relInTail + 1) % p->cfg.maxPending;
-                    p->relInCount++;
-                } else {
-                    aceptado = false; /* sin hueco: NO se reconoce y el
-                                       * emisor retransmite cuando quepe */
                 }
+                /* tag desconocido: se ignora sin ACK (paquete mentiroso) */
                 if (aceptado) {
                     p->wantSeq++;
                     uint8_t ack[9];
