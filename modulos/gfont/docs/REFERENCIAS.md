@@ -91,6 +91,6 @@ de loop usada. No se afirma lectura de código Defold de fuentes.
 - Render GPU, texturas raylib y ventanas: gfont entrega atlas alpha y
   placements; el backend los consume.
 - Malloc en layout/draw: el atlas se construye en Create; el frame solo
-  iterator, binary search y blend.
+  itera, hace binary search y blend.
 - Confiar ciegamente en TTF hostiles: la validación estructural reduce el
   riesgo, pero el contrato exige fuentes de confianza.

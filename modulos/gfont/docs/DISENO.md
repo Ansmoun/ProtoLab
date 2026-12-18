@@ -100,9 +100,11 @@ glifo es `x = pen_x + packed.xoff`, `y = baseline_y + packed.yoff`; después
   fallback a la entrada codepoint 0.
 - `GF_GetGlyph` devuelve x=y=kern=0 y las métricas/atlas del glifo exacto;
   no aplica fallback.
-- `GF_DrawUtf8` hace el mismo iterador que layout y hace blend
-  `dst = dst*(255-a)/255 + alpha*a/255` con enteros, clipping por target.
-  Si target es NULL o dimensiones <=0 no hace nada.
+- `GF_DrawUtf8` hace el mismo iterador que layout y hace blend con blancos:
+  `effective = (atlas_alpha * alpha + 127) / 255` y
+  `dst = (dst*(255-effective) + 255*effective + 127) / 255`, con clipping
+  por target. `alpha` es opacidad del texto (0 = no cambia, 255 = blanco
+  pleno). Si target es NULL o dimensiones <=0 no hace nada.
 
 ## Validación TTF antes de stb
 
@@ -111,10 +113,11 @@ tablas dentro del buffer; todas las tablas dentro del buffer. Requiere
 `cmap`, `head`, `hhea`, `hmtx`, `maxp`, `loca`, `glyf`. Valida unidades por
 em, `indexToLocFormat`, `numGlyphs`, `numberOfHMetrics`, longitudes de
 `hmtx`/`loca`, monotonicidad y rango de offsets de `loca` dentro de `glyf`,
-y subtablas cmap 0/4/12/13 dentro de sus longitudes. GPOS se desactiva en el
-contexto; kern legacy inválido se desactiva (kerning = 0). Las fuentes deben
-ser de confianza: esta validación no convierte stb en parser de fonts
-hostiles.
+y subtablas cmap 0/4/12/13 dentro de sus longitudes. GPOS se ignora. El kern
+legacy horizontal format 0 se parsea aparte, se ordena por par de glyph ids
+(techo 512 pares) y se busca binariamente; una tabla inválida se ignora
+(kerning = 0). Las fuentes deben ser de confianza: esta validación no
+convierte stb en parser de fonts hostiles.
 
 ## Determinismo y verification (puerta 4)
 

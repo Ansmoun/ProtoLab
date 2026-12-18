@@ -13,6 +13,7 @@ lado, y se adapta con una capa fina a la API del módulo. Este archivo es el
 | cgltf | master | MIT | gassets (P-02) | `modulos/gassets/vendor/` |
 | LuaJIT | 2.1 (master) | MIT | gscript (P-04) | `modulos/gscript/vendor/luajit/` |
 | enkiTS | master | zlib | gjob (P-05) | `modulos/gjob/vendor/` |
+| stb_truetype | v1.28 | dominio público | gfont (U-13) | `modulos/gfont/src/vendor/` |
 | Box2D | v3.1.0 | MIT | gphys (P-09, carril F1) | `modulos/gphys/vendor/box2d/` |
 
 Pendientes de adoptar (visto bueno del admin ya dado a las propuestas):
