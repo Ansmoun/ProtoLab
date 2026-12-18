@@ -187,11 +187,12 @@ El depth de entrada es finito, está en [0,1] y 1 significa lejano.
 
 1. Frustum primero, con la regla ya firmada. Solo los sobrevivientes se
    proyectan; los descartados por frustum reinician su racha de oclusion.
-2. Para cada drawable se proyectan los 8 vértices de la caja que contiene
-   su esfera (centro ± radius por eje). Si cualquier vértice tiene
-   `clipW <= 0`, el drawable NO se ocluye. Si la caja proyectada no
-   intersecta el viewport, tampoco. `zNear` es la menor depth de los 8
-   vértices; el bbox de pantalla queda limitado al viewport.
+2. Para cada drawable se evalúa el intervalo clip de los 8 vértices de la
+   caja que contiene su esfera (centro ± radius por eje), con aritmética de
+   intervalos sobre `clip / clipW`. Si el menor `clipW` es `<= 0`, el
+   drawable NO se ocluye. Si el bbox conservativo proyectado no intersecta
+   el viewport, tampoco. `zNear` es la menor depth del intervalo; el bbox de
+   pantalla queda limitado al viewport.
 3. El depth inyectado se reduce una vez por llamada a un grid CPU de
    `min(64,width) × min(64,height)` celdas con MAX-pooling: cada celda
    guarda la depth más lejana de sus píxeles. MAX es deliberado: si incluso

@@ -14,7 +14,7 @@
 
 #include <stdint.h>
 
-#define GBATCH_VERSION "gbatch v0.1.0"
+#define GBATCH_VERSION "gbatch v0.2.0"
 
 #ifdef __cplusplus
 extern "C" {
@@ -23,6 +23,14 @@ extern "C" {
 #define GBA_MAX_DRAWABLES 16384  /* techo fijo, estilo Quake (T3) */
 #define GBA_MAX_BATCHES   512
 #define GBA_PLANES        6
+#define GBA_OCC_MAX_GRID 64
+
+typedef struct GBAOcclusion {
+    const float *depth;
+    uint32_t width, height;
+    float viewProj[16];
+    uint32_t frame;
+} GBAOcclusion;
 
 typedef enum GBAResult {
     GBA_OK = 0,
@@ -50,8 +58,10 @@ typedef struct GBABatch {
 
 typedef struct GBAStats { /* POR FRAME: BeginFrame las reinicia (T7) */
     uint32_t added;           /* drawables añadidos este frame */
-    uint32_t visible;         /* sobrevivieron al frustum */
+    uint32_t visible;         /* sobrevivieron al frustum y oclusion */
     uint32_t culled;          /* added - visible */
+    uint32_t frustumCulled;   /* rechazados por el frustum */
+    uint32_t occluded;        /* rechazados por oclusion */
     uint32_t batches;         /* lotes emitidos */
     uint32_t instancedBatches;
     uint32_t drawCalls;       /* suma (instanced ? 1 : count) */
@@ -71,6 +81,8 @@ int  GBA_Count(void);
 /* Culling + sort + lotes sobre el frame abierto. Planes: 6 planos
  * [a,b,c,d] con |n|=1 (camera::RLC_Frustum). 0 ok; sin lotes si error. */
 int  GBA_Build(const float planes[GBA_PLANES][4]);
+int  GBA_BuildOccluded(const float planes[GBA_PLANES][4],
+                       const GBAOcclusion *occ);
 
 /* Salida del último Build (válida hasta el próximo BeginFrame) */
 int  GBA_BatchCount(void);

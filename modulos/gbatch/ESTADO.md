@@ -7,9 +7,15 @@
   inyectado, grid MAX-pooling, anti-flicker de 2 frames y stats nuevos.
 - Rama: `vibe/m1-contratos-98ac23` (la fila decía `vibe/m1-contratos-fb4307`,
   inexistente en origin; se usa el sufijo real de sesión 98ac23).
-- Estado: puertas 1-2 de la unidad ACTUALIZADAS; implementación, oráculo,
-  fuzz, demo y mediciones PENDIENTES. `GBA_Build` y sus goldens quedan
-  intactos por compatibilidad.
+- Estado: núcleo v0.2.0 + oráculo exacto + fuzz 12k implementados y VERDES;
+  demo visual U-9 PENDIENTE. `GBA_Build` y sus goldens quedan intactos por
+  compatibilidad.
+- Verificación: `make test` = 20216 + 10042 checks y ambos fuzz, 0 fallos;
+  `make asan` = ASan+UBSan limpio. Presupuesto nativo U-9 = 0.701048 ms
+  (10k, depth 640×360, ≤1.00); ASan = 2.584361 ms con relajación ×4 documentada.
+- Optimización medida: pooling por celdas contiguas + intervalo clip de los
+  8 vértices; la primera versión midió 1.408657 ms y se corrigió sin relajar
+  el límite §5.
 - Reloj de frontera: 2 min desde `/tmp/jornada_inicio=1797613574`.
 
 ## Unidad
