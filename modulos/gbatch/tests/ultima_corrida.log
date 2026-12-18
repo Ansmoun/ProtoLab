@@ -39,3 +39,66 @@ PIXEL_ORACLE_OK
 ## captura ×2 md5 (determinismo de la captura)
 7a0d4f4722d2b0b09ad779f0461162f3  demo/captura_final.png
 7a0d4f4722d2b0b09ad779f0461162f3  /tmp/c2.png
+
+# gbatch U-9 — evidencia de oclusion CPU 2026-12-18T17:14:07Z
+## make test (U-3 + U-9, nativo gcc -O2)
+presupuesto: Build 10k drawables (min de 1000) = 0.140467 ms (<= 1.00)
+presupuesto: BeginFrame = 0.000001 ms (<= 0.05)
+gbatch: 20216 checks, 0 fallos
+gbatch-fuzz: 4 checks, 0 fallos
+presupuesto U-9: BuildOccluded 10k depth 640x360 (min de 1000) = 0.694805 ms (<= 1.00)
+gbatch-occlusion: 10042 checks, 0 fallos
+gbatch-fuzz-occlusion: 3 checks, 0 fallos
+## make asan (ASan+UBSan, todos los oráculos)
+cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src \
+	tests/test_gbatch.c src/gbatch_core.c ../gtest/src/gtest_core.c -lm -o build/test_gbatch_asan
+nota ASan: limite relajado x4 bajo sanitizers (metodo de la casa, precedente goctree/texturas); medicion de ESTA corrida (ASan) = 1.053880 ms; el limite duro 1.00 ms §5 se mide nativo a -O2
+presupuesto: BeginFrame = 0.000064 ms (<= 0.05)
+gbatch: 20216 checks, 0 fallos
+cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src \
+	tests/fuzz_gbatch.c src/gbatch_core.c ../gtest/src/gtest_core.c -lm -o build/fuzz_gbatch_asan
+gbatch-fuzz: 4 checks, 0 fallos
+cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src \
+	tests/test_gbatch_occlusion.c src/gbatch_core.c ../gtest/src/gtest_core.c -lm -o build/test_gbatch_occlusion_asan
+nota ASan U-9: limite relajado x4; medicion = 2.574289 ms
+gbatch-occlusion: 10042 checks, 0 fallos
+cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src \
+	tests/fuzz_gbatch_occlusion.c src/gbatch_core.c ../gtest/src/gtest_core.c -lm -o build/fuzz_gbatch_occlusion_asan
+gbatch-fuzz-occlusion: 3 checks, 0 fallos
+## make demo (7 fases + H2 ×2 + ambas capturas)
+demo_gbatch --auto
+FASE 1 OK (Init+Add×120+Build de la escena, rc=0)
+FASE 2 OK (added=120 visible=87 culled=33 lotes=12 drawCalls=87)
+FASE 3 OK (batching: 12 lotes < 87 drawables)
+FASE 4 OK (orden Build ×2 idéntico)
+FASE 5 OK (PNG corrida ×2 byte a byte, 691678 bytes)
+FASE 6 OK (10k mismo mesh: 1 lote instanciado, 1 draw call)
+FASE 7 OK (oclusión anti-flicker + captura H2 ×2)
+demo_gbatch DEMO_OK captura=demo/captura_final.png (0 fallos)
+## oráculos de píxeles
+PASS dimensiones 640x360 | 640x360
+PASS fondo ajedrez presente (imagen renderizada) | 15098/33120 muestreados
+PASS drawables visibles pintados con colores de lote | 6623 px de paleta (87 visibles × 81 px)
+PASS colores de lote distintos presentes >= 6 | 12 colores
+PASS culleados grises visibles | 297 px (33 × 9)
+PASS frustum-caja dibujado | 1294 px
+PASS fila de lotes: 12 bloques de lote | 12 bloques
+PASS ancho de bloque = 2 + 4*count (count >= 1 por lote) | anchos=[54, 38, 22, 38, 26, 34, 42, 38, 14, 14, 22, 30]
+PASS HUD barra de visibilidad (87/120) | 3480 px (esperado ~3480)
+
+PIXEL_ORACLE_OK
+PASS dimensiones 640x360 | 640x360
+PASS fondo renderizado no negro | 97400 px
+PASS muro de depth visible en el panel izquierdo | 33800 px
+PASS drawable ocluido no se pinta | 0 px rojos
+PASS drawable visible se pinta a la derecha | 400 px verdes
+PIXEL_ORACLE_OCCLUSION_OK
+## regeneración golden ×2
+GOLDEN_REGEN_X2_OK
+f9e2503f8a61bea1d101cadb766acb604ff9676dff511bca29ebb8b24a1b67bf  tests/golden/frame_v1.bin
+80cc3dd095062ec93fa2e77f5d851a794a3f3a59074da46e01ba0be5f55cb087  tests/golden/fuzz_frame_v1.bin
+47b4a7e0e31118423e5562b73148cac4b29ef4e60e038f8a44a76ac964145667  tests/golden/occlusion_v1.bin
+1d00b9da341535cb64af5b21bb2fbecb7579d6a3c008e955a5c0ba55be69b84c  tests/golden/fuzz_occlusion_v1.bin
+## capturas md5
+7a0d4f4722d2b0b09ad779f0461162f3  demo/captura_final.png
+fd96709c9547e3a574766fa44d665b03  demo/captura_occlusion.png

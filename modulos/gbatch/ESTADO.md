@@ -7,12 +7,16 @@
   inyectado, grid MAX-pooling, anti-flicker de 2 frames y stats nuevos.
 - Rama: `vibe/m1-contratos-98ac23` (la fila decía `vibe/m1-contratos-fb4307`,
   inexistente en origin; se usa el sufijo real de sesión 98ac23).
-- Estado: núcleo v0.2.0 + oráculo exacto + fuzz 12k implementados y VERDES;
-  demo visual U-9 PENDIENTE. `GBA_Build` y sus goldens quedan intactos por
-  compatibilidad.
+- Estado: núcleo v0.2.0 + oráculo exacto + fuzz 12k + demo visual U-9
+  VERDES. `GBA_Build` y sus goldens quedan intactos por compatibilidad.
+- Demo: `demo_gbatch --auto` = 7/7 fases; `captura_occlusion.png` H2 ×2
+  byte a byte y `pixel_oracle_occlusion.py` = PIXEL_ORACLE_OCCLUSION_OK
+  (muro 33800 px, ocluido 0 px rojos, visible 400 px verdes).
+- Evidencia final: `tests/ultima_corrida.log` 2026-12-18T17:14:07Z;
+  `GOLDEN_REGEN_X2_OK`; capturas md5 `7a0d4f47…` (U-3) y `fd96709c…` (U-9).
 - Verificación: `make test` = 20216 + 10042 checks y ambos fuzz, 0 fallos;
-  `make asan` = ASan+UBSan limpio. Presupuesto nativo U-9 = 0.701048 ms
-  (10k, depth 640×360, ≤1.00); ASan = 2.584361 ms con relajación ×4 documentada.
+  `make asan` = ASan+UBSan limpio. Presupuesto nativo U-9 = 0.694805 ms
+  (10k, depth 640×360, ≤1.00); ASan = 2.574289 ms con relajación ×4 documentada.
 - Optimización medida: pooling por celdas contiguas + intervalo clip de los
   8 vértices; la primera versión midió 1.408657 ms y se corrigió sin relajar
   el límite §5.

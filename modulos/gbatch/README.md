@@ -66,19 +66,45 @@ Salida verificada con el oráculo: 2 drawables visibles (id 0 e id 1) en
 Holgura ×7. Límite duro en el oráculo (`GT_Budget`); bajo ASan el límite
 se relaja ×4 con nota impresa (precedente de la casa goctree/texturas).
 
+## U-9 — oclusion CPU conservadora (v0.2.0)
+
+`GBA_BuildOccluded` añade al frustum una oclusion opcional con depth del
+frame anterior inyectado por el consumidor. El depth es una matriz row-major
+de píxeles normalizados `[0,1]` (1 = lejano) y `viewProj` proyecta la caja de
+cada drawable; el grid CPU usa MAX-pooling y solo descarta cuando todas las
+celdas del bbox están delante. La oclusion requiere DOS frames consecutivos
+con el mismo id (`anti-flicker`) y `GBA_Build` permanece compatible.
+
+```c
+GBAOcclusion occ = { depth, 640, 360, viewProj, 1 };
+GBA_BuildOccluded(planes, &occ);
+occ.frame = 2;                 /* mismo frame = idempotente */
+GBA_BuildOccluded(planes, &occ);
+```
+
+`GBAStats` añade `frustumCulled` y `occluded`; `culled` es la suma de ambos.
+Límites U-9: depth ≤1024×1024, grid ≤64×64, cero malloc en frame y sin GPU.
+
+| Operación U-9 | Medición 2026-12-18 (gcc -O2, min de 1000) | Límite §5 |
+|---|---|---|
+| `GBA_BuildOccluded` 10 000 drawables + depth 640×360 | **0.694805 ms** | ≤ 1.00 ms |
+
 ## Verificación
 
 ```sh
-make test    # oráculo gtest (20216 checks) + fuzz 12000 frames + goldens
-make asan    # ASan+UBSan sobre oráculo + fuzz
-make demo    # demo autónoma 6 fases (--auto) con H2 ×2
-make shot    # captura demo/captura_final.png
+make test    # U-3 + U-9: oráculos, fuzz 12000 y goldens
+make asan    # ASan+UBSan sobre todos los oráculos
+make demo    # 7 fases (--auto) con H2 ×2 y ambas capturas
+make shot    # demo/captura_final.png + demo/captura_occlusion.png
 python3 tests/pixel_oracle.py demo/captura_final.png
+python3 tests/pixel_oracle_occlusion.py demo/captura_occlusion.png
 ```
 
 Evidencia commiteada: `tests/ultima_corrida.log` (fecha + resumen),
-`tests/golden/frame_v1.bin`, `tests/golden/fuzz_frame_v1.bin` (regen ×2
-byte a byte), `demo/captura_final.png` + oráculo de píxeles.
+`tests/golden/frame_v1.bin`, `tests/golden/fuzz_frame_v1.bin`,
+`tests/golden/occlusion_v1.bin`, `tests/golden/fuzz_occlusion_v1.bin`
+(regen ×2 byte a byte), `demo/captura_final.png` +
+`demo/captura_occlusion.png` + oráculos de píxeles.
 
 ## Decisiones de diseño (resumen; detalle en docs/DISENO.md)
 
@@ -99,8 +125,8 @@ byte a byte), `demo/captura_final.png` + oráculo de píxeles.
   overflow de lotes = `GBA_ERR_FULL` sin descartes silenciosos.
 - `material`/`texture` caben en 16 bits (validado en `GBA_Add`).
 - No renderiza, no lleva matrices por instancia, no ordena
-  transparentes por profundidad, no hace PVS/occlusion (techo F1
-  posterior), single-hilo.
+  transparentes por profundidad, no hace PVS ni HZB GPU; la oclusion CPU
+  requiere depth inyectado y anti-flicker, single-hilo.
 
 ## Créditos
 

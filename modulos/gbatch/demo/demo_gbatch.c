@@ -258,6 +258,78 @@ static int render_frame(void)
 
 static uint8_t png_a[1 << 20], png_b[1 << 20];
 
+static const float ORTO_OCC[16] = {
+    1, 0, 0, 0,
+    0, 1, 0, 0,
+    0, 0, 2, -1,
+    0, 0, 0, 1
+};
+
+static void mapa_occlusion(float x, float y, int *sx, int *sy)
+{
+    *sx = 40 + (int)((x + 1.0f) * 0.5f * 260.0f);
+    *sy = 40 + (int)((1.0f - (y + 1.0f) * 0.5f) * 260.0f);
+}
+
+static int occlusion_demo(int guarda)
+{
+    float depth[64 * 64];
+    for (int y = 0; y < 64; y++)
+        for (int x = 0; x < 64; x++)
+            depth[y * 64 + x] = x < 32 ? 0.2f : 1.0f;
+    GBAOcclusion occ;
+    memset(&occ, 0, sizeof occ);
+    occ.depth = depth;
+    occ.width = 64;
+    occ.height = 64;
+    memcpy(occ.viewProj, ORTO_OCC, sizeof ORTO_OCC);
+    GBADrawable d[2];
+    memset(d, 0, sizeof d);
+    d[0].x = -0.5f; d[0].y = 0; d[0].z = 0.8f; d[0].radius = 0.1f;
+    d[0].material = 1; d[0].texture = 0; d[0].mesh = 7;
+    d[1].x = 0.5f; d[1].y = 0; d[1].z = 0.8f; d[1].radius = 0.1f;
+    d[1].material = 1; d[1].texture = 0; d[1].mesh = 7;
+    int fallos = 0;
+    GBA_Init();
+    for (int frame = 1; frame <= 2; frame++) {
+        GBA_BeginFrame();
+        if (GBA_Add(&d[0]) != 0 || GBA_Add(&d[1]) != 1) fallos++;
+        occ.frame = (uint32_t)frame;
+        if (GBA_BuildOccluded(CAJA, &occ) != GBA_OK) fallos++;
+        if (frame == 1 && GBA_Stats()->visible != 2) fallos++;
+        if (frame == 2) {
+            if (GBA_Stats()->visible != 1 || GBA_Stats()->occluded != 1) fallos++;
+            const uint32_t *ord = GBA_Order();
+            if (!ord || ord[0] != 1) fallos++;
+        }
+    }
+    memset(img, 0, sizeof img);
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++)
+            if ((x / 32 + y / 32) % 2 == 0) px(x, y, 22, 22, 30);
+    rect(40, 40, 130, 260, 40, 40, 60);
+    const uint32_t *ord = GBA_Order();
+    for (uint32_t i = 0; i < GBA_Stats()->visible; i++) {
+        uint32_t id = ord[i];
+        if (id >= 2) { fallos++; continue; }
+        int sx, sy;
+        mapa_occlusion(d[id].x, d[id].y, &sx, &sy);
+        const uint8_t *c = pal[d[id].material % PALETA];
+        rect(sx - 10, sy - 10, 20, 20, c[0], c[1], c[2]);
+    }
+    rect(40, 320, 100, 8, 46, 204, 113);
+    rect(150, 320, 50, 8, 231, 76, 60);
+    if (guarda) {
+        size_t n = (size_t)escribe_png_mem(png_a, (const uint8_t *)img);
+        FILE *f = fopen("demo/captura_occlusion.png", "wb");
+        if (!f) return fallos + 1;
+        if (fwrite(png_a, 1, n, f) != n) fallos++;
+        fclose(f);
+    }
+    GBA_Shutdown();
+    return fallos;
+}
+
 int main(int argc, char **argv)
 {
     crc_init();
@@ -282,6 +354,11 @@ int main(int argc, char **argv)
         printf("DEMO_OK captura=%s lotes=%d visibles=%u drawCalls=%u\n", ruta,
                GBA_BatchCount(), GBA_Stats()->visible, GBA_Stats()->drawCalls);
         GBA_Shutdown();
+        int occFallos = occlusion_demo(1);
+        if (occFallos) {
+            printf("DEMO_FALLO oclusion (%d fallos)\n", occFallos);
+            return 1;
+        }
         return 0;
     }
 
@@ -356,6 +433,17 @@ int main(int argc, char **argv)
            ok ? "OK" : "FALLO");
     fallos += !ok;
     GBA_Shutdown();
+
+    int occ1 = occlusion_demo(0);
+    size_t occN1 = (size_t)escribe_png_mem(png_a, (const uint8_t *)img);
+    int occ2 = occlusion_demo(0);
+    size_t occN2 = (size_t)escribe_png_mem(png_b, (const uint8_t *)img);
+    int occOk = (occ1 == 0 && occ2 == 0 && occN1 == occN2 &&
+                 memcmp(png_a, png_b, occN1) == 0);
+    printf("FASE 7 %s (oclusión anti-flicker + captura H2 ×2)\n",
+           occOk ? "OK" : "FALLO");
+    fallos += !occOk;
+    if (occlusion_demo(1) != 0) fallos++;
 
     /* captura del frame de la escena (fases 1-5) */
     construye_escena();
