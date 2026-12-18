@@ -1,0 +1,22 @@
+# ultima_corrida.log — gconsole F0 (2026-12-18, OMEGA)
+
+== make test ==
+gconsole-f0: 73 checks, 0 fallos
+gconsole-ghost: 8 checks, 0 fallos
+test EXIT=0
+
+== make f0demo ==
+PASS  1. registro (3 cvars con flags + 1 comando)
+PASS  2. despachador único (cvar→cmd→err con log)
+PASS  3. flags readonly + cheat (cheats 1 habilita)
+PASS  4. modified contable
+PASS  5. log ring FIFO con descarte contable
+PASS  6. determinismo ×2 (log byte a byte)
+== 6/6 fases DEMO_OK ==
+f0demo EXIT=0
+
+== make asan (ASan+UBSan) ==
+presupuesto: 9 Execute + 1 Log por frame = 0.00583 ms (<= 0.40)
+gconsole-f0: 73 checks, 0 fallos
+gconsole-ghost: 8 checks, 0 fallos
+asan EXIT=0
