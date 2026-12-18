@@ -1,5 +1,9 @@
-/* test_rld.c — oráculo del debug draw (P-08). Números exactos. */
+/* test_rld.c — ORÁCULO del debug draw (P-08) sobre gtest (framework de
+ * la casa). Migración F0: mismos checks que el oráculo clásico, ahora
+ * contabilizados por GTTester; la golden espejo usa el protocolo de la
+ * casa (GT_Golden, regen con GT_UPDATE_GOLDEN=1). Números exactos. */
 #include "../src/rld.h"
+#include "gtest.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -7,13 +11,9 @@
 
 #define TRACE_MAX 4096
 static char g_trace[TRACE_MAX];
-static int g_pass, g_fail;
+static GTTester* g_t = NULL;
 
-#define CHECK(cond)                                                        \
-    do {                                                                   \
-        if (cond) g_pass++;                                                \
-        else { g_fail++; printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond); } \
-    } while (0)
+#define CHECK(cond) GT_Check(g_t, !!(cond), #cond)
 
 static void trace_add(const char* fmt, ...) {
     char line[128];
@@ -159,28 +159,41 @@ int main(void)
 #else
 int main(void)
 {
+    g_t = GT_New("telemetry rld");
+
     test_paleta_y_defensivo();
     test_emision_y_orden();
     test_persistencia_alpha();
     test_presupuesto();
     escenario_golden();
 
-    char golden[TRACE_MAX] = {0};
-    FILE* f = fopen("tests/golden/telemetry_debugdraw_trace.golden", "r");
-    if (!f) {
-        printf("FAIL golden: no existe\n");
-        g_fail++;
-    } else {
-        size_t n = fread(golden, 1, TRACE_MAX - 1, f);
-        golden[n] = 0;
-        fclose(f);
-        if (strcmp(golden, g_trace) != 0) {
-            printf("FAIL golden espejo\n--- esperado ---\n%s\n--- obtenido ---\n%s\n", golden, g_trace);
-            g_fail++;
+    /* golden espejo byte a byte (protocolo de la casa: regen
+     * GT_UPDATE_GOLDEN=1; el texto exacto lo produce RLD_GEN_GOLDEN) */
+    GT_Golden(g_t, "tests/golden/telemetry_debugdraw_trace.golden",
+              g_trace, strlen(g_trace));
+
+    /* presupuesto: emisión de 1024 primitivas + BeginFrame (límite duro) */
+    {
+        RLD_Init();
+        const float p0[3] = {0,0,0}, p1[3] = {1,1,1};
+        for (int i = 0; i < RLD_MAX_PRIMS; i++)
+            (void)RLD_Line2(0,0,1,0, RLD_C_RED, 0);
+        const int FRAMES = 2000;
+        double t0 = GT_NowMs();
+        for (int k = 0; k < FRAMES; k++) {
+            RLD_Line3(p0, p1, RLD_C_RED, 0);
+            RLD_BeginFrame();
         }
+        double porFrame = (GT_NowMs() - t0) / FRAMES;
+        printf("presupuesto rld: emision+BeginFrame = %.4f ms/frame "
+               "(contrato <= 0.10)\n", porFrame);
+        GT_Budget(g_t, "rld emision 1024+BeginFrame", porFrame, 0.10);
+        RLD_Init();
     }
 
-    printf("rld oracle: %d pass, %d fail\n", g_pass, g_fail);
-    return g_fail == 0 ? 0 : 1;
+    GT_Summary(g_t);
+    int rc = GT_ExitCode(g_t);
+    GT_Free(g_t);
+    return rc;
 }
 #endif

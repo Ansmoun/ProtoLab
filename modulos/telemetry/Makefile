@@ -21,6 +21,10 @@ LIBDIRS   = -L$(RAYLIB_HOME)/src
 
 BUILD = build
 
+# F0: los oráculos corren sobre gtest (framework de verificación de la casa)
+GTS = ../gtest/src/gtest_core.c
+GTI = -I../gtest/src
+
 test: $(BUILD)/test_core $(BUILD)/oracle $(BUILD)/ghost $(BUILD)/compare $(BUILD)/test_bridge $(BUILD)/test_rld $(BUILD)/ghost_rld $(BUILD)/test_rld_layer
 	$(BUILD)/ghost
 	$(BUILD)/test_core
@@ -39,14 +43,14 @@ test: $(BUILD)/test_core $(BUILD)/oracle $(BUILD)/ghost $(BUILD)/compare $(BUILD
 $(BUILD)/rld_core.o: src/rld_core.c src/rld.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/test_rld: tests/test_rld.c $(BUILD)/rld_core.o
-	$(CC) $(CFLAGS) -Isrc tests/test_rld.c $(BUILD)/rld_core.o -o $@
+$(BUILD)/test_rld: tests/test_rld.c $(BUILD)/rld_core.o $(GTS) ../gtest/src/gtest.h
+	$(CC) $(CFLAGS) -Isrc $(GTI) tests/test_rld.c $(BUILD)/rld_core.o $(GTS) -o $@
 
 $(BUILD)/ghost_rld: tests/ghost_rld.c
 	$(CC) $(CFLAGS) -DRLD_DISABLED -Isrc tests/ghost_rld.c -o $@
 
-$(BUILD)/test_rld_layer: tests/test_rld_layer.c $(BUILD)/rld_core.o
-	$(CC) $(CFLAGS) -Isrc tests/test_rld_layer.c $(BUILD)/rld_core.o -o $@
+$(BUILD)/test_rld_layer: tests/test_rld_layer.c $(BUILD)/rld_core.o $(GTS) ../gtest/src/gtest.h
+	$(CC) $(CFLAGS) -Isrc $(GTI) tests/test_rld_layer.c $(BUILD)/rld_core.o $(GTS) -o $@
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -54,8 +58,8 @@ $(BUILD):
 $(BUILD)/rlt_core.o: src/rlt_core.c src/rlt.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/test_core: tests/test_core.c $(BUILD)/rlt_core.o
-	$(CC) $(CFLAGS) -Isrc $< $(BUILD)/rlt_core.o -o $@ -lm
+$(BUILD)/test_core: tests/test_core.c $(BUILD)/rlt_core.o $(GTS) ../gtest/src/gtest.h
+	$(CC) $(CFLAGS) -Isrc $(GTI) $< $(BUILD)/rlt_core.o $(GTS) -o $@ -lm
 
 # puente "laboratorio completo" -> telemetria, solo API publica
 # (deps declaradas: procedural, representa3d, camera, ia, particles, audio,
@@ -101,10 +105,16 @@ glshot: $(BUILD)/demo
 		$(BUILD)/demo --shot demo/captura_final.png --frames 240
 	python3 tests/pixel_oracle.py demo/captura_final.png
 
-asan:
-	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		tests/test_core.c src/rlt_core.c -o $(BUILD)/test_core_asan
+asan: | $(BUILD)
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
+		tests/test_core.c src/rlt_core.c $(GTS) -o $(BUILD)/test_core_asan -lm
 	$(BUILD)/test_core_asan
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
+		tests/test_rld.c src/rld_core.c $(GTS) -o $(BUILD)/test_rld_asan
+	$(BUILD)/test_rld_asan
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
+		tests/test_rld_layer.c src/rld_core.c $(GTS) -o $(BUILD)/test_rld_layer_asan
+	$(BUILD)/test_rld_layer_asan
 
 golden-update: $(BUILD)/oracle
 	$(BUILD)/oracle tests/golden/captura_v1.txt

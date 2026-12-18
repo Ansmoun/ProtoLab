@@ -1,28 +1,71 @@
-# ultima_corrida.log — telemetry (CHARLIE, 2026-12-17 UTC)
+# ultima_corrida.log — telemetry (unidad F0: oráculos migrados a gtest + fuzz + goldens)
+fecha: 2026-12-18 01:16 UTC
 
-## Oráculo headless (make test)
+## make test (test_core gtest+fuzz+golden+presupuesto, test_rld, test_rld_layer, oracle, compare, ghost)
+build/ghost
 modo fantasma: ok (0 canales, 0 checksum, 0 coste)
-test_core: 35/35 checks ok
-ORACULO: captura 8/8 frames = golden (byte a byte)
-COMPARADOR: dos corridas del oráculo, 0 regresiones (tol 0)
+build/test_core
+coste medido: 0.0034 ms/frame (16 canales, 2000 frames)
+telemetry rlt: 38 checks, 0 fallos
+build/test_bridge
+== Puente Laboratorio completo -> Telemetria ==
+  PASS frame multi-módulo construido                       ruta=0
+  PASS un canal por subsistema del laboratorio              16 canales
+  PASS scopes del mazo, la IA y el audio presentes          
+  PASS RLT_Get devuelve canales consistentes                
+  PASS rlia_tick medido en cada frame                       30 muestras
+  PASS rlia_tick dentro de su presupuesto                   0.00016 ms
+  PASS sin over-budget en IA                                
+  PASS rlpg_dungeon generado UNA vez                        1
+  PASS coste del mazo medido                                0.0001 ms
+  PASS gauge 'vivas' reportado por partículas              44
+  PASS canales de texturas, deform y postfx presentes       
+  PASS un canal por cada subsistema (10 módulos)           16 canales
+  PASS texturas: 1 textura, 1 decal, 1 canal vivo           
+  PASS texturas: la animacion MUEVE el decal (u frame10 != u frame20) 3100 vs 4100
+  PASS texturas: atlas construido, region UV valida         [0.000 0.000]-[0.031 0.031]
+  PASS deform: el impacto hunde vertices                    0.0712
+  PASS deform: la goma RECUPERA (goma vuelve, plastilina no) 0.0712 -> 0.0700
+  PASS postfx: presupuesto 0.06 deja 3 de 5 efectos activos 3 activos
+  PASS postfx: presupuesto 0 corre TODA la cadena           5 activos
+  PASS postfx: orden canonico intacto en lectura            
+== 20 PASS / 0 FAIL ==
+build/oracle build/captura.txt
+diff tests/golden/captura_v1.txt build/captura.txt && echo "ORACULO: captura 8/8 frames = golden"
+ORACULO: captura 8/8 frames = golden
+build/oracle build/captura2.txt
+build/compare build/captura.txt build/captura2.txt 0.0 >/dev/null \
+	&& echo "COMPARADOR: dos corridas del oraculo, 0 regresiones (tol 0)"
+COMPARADOR: dos corridas del oraculo, 0 regresiones (tol 0)
+build/compare tests/golden/captura_v1.txt build/captura2.txt 0.0 >/dev/null \
+	&& echo "COMPARADOR: golden vs corrida nueva, 0 regresiones (tol 0)"
 COMPARADOR: golden vs corrida nueva, 0 regresiones (tol 0)
+build/ghost_rld
 ghost_rld: ok
-rld oracle: 1065 pass, 0 fail
-rld_layer: 23 pass, 0 fail
+build/test_rld
+presupuesto rld: emision+BeginFrame = 0.0000 ms/frame (contrato <= 0.10)
+telemetry rld: 1067 checks, 0 fallos
+build/test_rld_layer
+telemetry rld_layer: 23 checks, 0 fallos
 
-## Demo headless rld (make demo-rld)
-checksum=32133 (golden del render diferido)
+## make asan (ASan+UBSan: test_core, test_rld, test_rld_layer)
+	tests/test_core.c src/rlt_core.c ../gtest/src/gtest_core.c -o build/test_core_asan -lm
+build/test_core_asan
+coste medido: 0.0097 ms/frame (16 canales, 2000 frames)
+telemetry rlt: 38 checks, 0 fallos
+	tests/test_rld.c src/rld_core.c ../gtest/src/gtest_core.c -o build/test_rld_asan
+build/test_rld_asan
+presupuesto rld: emision+BeginFrame = 0.0000 ms/frame (contrato <= 0.10)
+telemetry rld: 1067 checks, 0 fallos
+	tests/test_rld_layer.c src/rld_core.c ../gtest/src/gtest_core.c -o build/test_rld_layer_asan
+build/test_rld_layer_asan
+telemetry rld_layer: 23 checks, 0 fallos
 
-## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
-captura: demo/captura_final.png
+## pixel_oracle sobre captura commiteada
+pixeles: 1024x600 muestreo=68400 negro=0.0000 colores=18 fondo=62363 cinta=2766 panel=1896 barra=122 over=283 header=106 texto=123
 PIXEL_ORACLE_OK: fábrica con overlay de telemetría visible
-(panel 1896 px, barras 122 px, over en rojo 283 px, cabecera 106 px,
-canales 134 px, cinta de cajas 2758 px)
 
-## Fix cazado por el oráculo
-1. demo.c apagaba el overlay en modo --shot (RLTO_SetQuality(shot ? 0 : 2)):
-   la evidencia salía SIN el overlay (el producto visual del módulo).
-   Ahora el overlay queda SIEMPRE encendido en la captura.
-2. TakeScreenshot estaba DENTRO del bucle (antes del swap): captura sin el
-   frame pintado en este raylib (RLSW/llvmpipe). Movido fuera del bucle
-   (patrón del motor).
+## goldens (regen GT_UPDATE_GOLDEN=1 x2 idénticas)
+eab8d0150b9cb17841296f7dfd07df1daa78d2fc3f7047318b1a6767fbbea071  tests/golden/fuzz_captura_v1.txt
+313ab46fe5552d2ae0e20beb0153fb8c14e2c507b74be6e2bc9e163ed63eb070  tests/golden/telemetry_debugdraw_trace.golden
+7010236e0a568cf5236730489f4d52ae2840b4b55c2118aa8709daebc5d70a9a  tests/golden/captura_v1.txt
