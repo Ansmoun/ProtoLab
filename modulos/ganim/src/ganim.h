@@ -12,7 +12,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define GANIM_VERSION "ganim v0.1.1"
+#define GANIM_VERSION "ganim v0.2.0"
 #define GAN_MAX_NAME 31
 
 #ifdef __cplusplus
@@ -61,6 +61,9 @@ typedef struct GANConfig {
     uint32_t maxClips;    /* 0 = 16 */
     uint32_t maxSamplers; /* 0 = 4 (recomendado: 2 activos para cross-fade) */
     uint32_t clipArenaKB; /* arena de keyframes; 0 = 256 KB */
+    uint32_t maxLayers;   /* F0: capas sobre la pose base; 0 = 4 */
+    uint32_t maxIK;       /* F0: cadenas IK 2-bone; 0 = 4 */
+    uint32_t maxEvents;   /* F0: cola de eventos por Tick; 0 = 32 */
 } GANConfig;
 
 typedef struct GANVec3 { float x, y, z; } GANVec3;
@@ -129,6 +132,60 @@ void GAN_Tick(float dt);
 const GANTransform* GAN_GetLocal(int boneId);  /* pose mezclada local */
 const GANTransform* GAN_GetWorld(int boneId);  /* pose compuesta */
 
+/* ---------------- F0: skinning CPU matricial (DISENO-F0 §1) ------------ */
+
+/* Pose mundial como mat4 COLUMN-MAJOR T·R·S del motor (16 floats). */
+bool GAN_GetMatrix(int boneId, float out16[16]);
+
+/* Paleta COMPLETA en orden de hueso (16 floats por hueso): el ÚNICO
+ * acoplamiento con el renderer (dato plano para GPU o skinning CPU).
+ * Devuelve las matrices escritas (min(huesos, maxBones)) o -1 si !out. */
+int GAN_SkinPalette(float* out, uint32_t maxBones);
+
+/* ---------------- F0: blending por capas (DISENO-F0 §2) ---------------- */
+
+/* Capa sobre la pose base: muestrea SU clip con su propio tiempo y mezcla
+ * lerp(localBase, localCapa, peso) SOLO en huesos enmascarados (bit i =
+ * hueso i; mask 0 = capa sin efecto). Aplicadas en orden de layerId ASC
+ * (cada una mezcla sobre el resultado de la anterior). layerId o -1. */
+int GAN_LayerAdd(int clipId, bool loop, float speed, uint64_t mask,
+                 float peso);
+GANResult GAN_LayerPeso(int layerId, float peso); /* clamp 0..1, en vivo */
+GANResult GAN_LayerRemove(int layerId);           /* lápida: id estable */
+bool GAN_LayerActive(int layerId);
+int GAN_LayerCount(void); /* capas activas */
+
+/* ---------------- F0: IK 2-bone analítico (DISENO-F0 §3) --------------- */
+
+/* Cadena upper->lower resuelta en el Tick (tras capas, antes de componer
+ * mundo): ley de cosenos con longitudes REPOSO; poleHint decide el lado
+ * del doblez. target y poleHint en ESPACIO MUNDO de la raíz. Sin
+ * iteraciones: solución cerrada, determinista. ikId o -1. */
+int GAN_IKAdd(int boneUpper, int boneLower, const float target[3],
+              const float poleHint[3]);
+GANResult GAN_IKTarget(int ikId, float x, float y, float z);
+GANResult GAN_IKPeso(int ikId, float peso); /* mezcla la corrección, 0..1 */
+GANResult GAN_IKRemove(int ikId);
+bool GAN_IKActive(int ikId);
+
+/* ---------------- F0: eventos de animación (DISENO-F0 §4) -------------- */
+
+typedef struct GANEvent {
+    int clipId;
+    float tSec;
+    uint32_t id;
+    int samplerId; /* -1 si el emisor fue una capa */
+} GANEvent;
+
+/* Declara un evento EN el clip (orden interno t ASC, id ASC; duplicados
+ * válidos). Durante GAN_Tick se emiten los de la ventana
+ * [tAnterior, tActual) (con wrap en loops) a la cola fija. */
+GANResult GAN_EventAdd(int clipId, float tSec, uint32_t id);
+int GAN_EventCount(void);
+bool GAN_EventAt(int i, GANEvent* out);
+void GAN_EventsClear(void); /* la cola también se limpia sola al iniciar
+                             * el siguiente Tick (consume de la casa) */
+
 /* Matemáticas públicas (por si otra capa las reutiliza). */
 GANQuat GAN_QuatNlerp(GANQuat a, GANQuat b, float t);
 GANQuat GAN_QuatMul(GANQuat a, GANQuat b);
@@ -142,6 +199,9 @@ typedef struct GANStats {
     uint32_t samplersActive;
     uint32_t ticks;
     float lastTickMs;
+    uint32_t layersActive; /* F0 */
+    uint32_t ikActive;     /* F0 */
+    uint32_t eventsEmitted; /* F0: acumulado histórico */
 } GANStats;
 const GANStats* GAN_GetStats(void);
 
