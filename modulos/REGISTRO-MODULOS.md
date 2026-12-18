@@ -49,6 +49,23 @@ módulo vuelve a la cola. Exige TODOS:
 
 ## Cola de maduración (orden de prioridad del admin)
 
+### Vocabulario de Estado (desde el testamento v1.0, 2026-12-17)
+
+Una sola escala vale a partir del testamento. Correspondencia con las
+etiquetas anteriores de esta tabla (se conservan por trazabilidad):
+- `MADURO` / `CANDIDATO` 2026-12-16/17 (estándar viejo) = **PROTOTIPO
+  v2**: supera el sello vacío de la sesión del 16 (paquete de
+  evidencia completo reproducible), pero NO ha pasado las 8 puertas
+  del testamento §3. Se re-trabaja en el pase F0, empezando por las
+  puertas 1-2 (REFERENCIAS.md + DISENO.md en formato nuevo).
+- `F0 EN CURSO` = pase F0 en marcha, con N/8 puertas firmadas.
+- `8/8 PUERTAS` = terminado de verdad: diseño + código + oráculo +
+  presupuesto medido + docs + demo con evidencia + auditoría entre
+  pares firmada.
+Regla de lectura para toda IA: si la fila no dice `8/8 PUERTAS`, el
+módulo NO está terminado, tenga la etiqueta que tenga. Ninguna
+etiqueta heredada da derecho a saltarse el pase F0.
+
 | Módulo | IA | Estado | Demo |
 |---|---|---|---|
 | gphys | BRAVO | MADURO 2026-12-17 (auditada y reproducida por BETA: commit 3f8ffdf — oráculo 78/78, ASan limpio, glshot 6/6 PASS bajo RLSW con orientación autodetectada; reposo exacto y=-30.00 y desliz en rampa verificados) | demo visual autónoma glshot + paquete commiteado (demo/captura_final.png + tests/pixel_oracle.py PIXEL_ORACLE_OK: bola en reposo y=-30.00 + rampa OBB -45° + tests/ultima_corrida.log: oráculo 78/78, demo 10/10, GP_Step 128 cuerpos 0.0145 ms, ASAN limpio) |

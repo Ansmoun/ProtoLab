@@ -69,6 +69,9 @@ lista módulos por crear: no hay excusa para parar.
   jornada de 5h. Bloqueo real (imposible avanzar, no duda): anótalo
   en ESTADO.md y salta a la siguiente unidad de la cola — el admin
   te lee por el canal del repo, no por el chat.
+- Regla completa de jornada (cola inagotable, checkpoint obligatorio,
+  orden de la cola, bloqueos): roadmap §3.1. Es la fuente de verdad;
+  este prompt la resume.
 - Precedencia: roadmap > registry > este prompt. Una orden directa
   del admin manda sobre los tres.
 - C99 determinista, sin malloc en rutas de frame, sin dependencias

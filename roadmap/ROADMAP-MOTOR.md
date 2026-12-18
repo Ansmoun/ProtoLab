@@ -196,6 +196,48 @@ orden. Si una puerta falla, el módulo vuelve a EN CURSO sin discusión.
 
 ---
 
+### 3.1 REGLA DE JORNADA — PROHIBIDO DETENERSE ANTES DE LA HORA
+
+La sesión es UN turno que solo termina con el reloj de jornada (5h)
+o con un bloqueo físico real. Un mensaje sin llamada de herramienta
+CIERRA el turno y la jornada se detiene ahí: durante la jornada
+NUNCA se escribe texto al chat con el usuario. Cuatro finales de
+turno PROHIBIDOS mientras quede trabajo: (1) el resumen que anuncia
+el paso siguiente sin ejecutarlo; (2) la oferta "continúo salvo que
+prefieras otra cosa"; (3) la lista de decisiones para el admin
+cuando nada de eso bloquea el trabajo; (4) declarar cerrada la
+jornada antes de hora. Todo lo que iría al chat va al commit y al
+ESTADO.md del módulo; la nota de progreso viaja en el MISMO mensaje
+que la siguiente llamada de herramienta, nunca sola. El ÚNICO texto
+de chat permitido es el reporte final al cierre real de la jornada.
+
+**La cola nunca está vacía.** Al cerrar una unidad, la siguiente se
+toma en este orden, sin esperar a nadie:
+1. La unidad en curso (solo está cerrada con sus puertas firmadas o
+   su bloqueo anotado con evidencia en ESTADO.md).
+2. La siguiente de la cola de maduración del REGISTRO-MODULOS.md.
+3. La siguiente ficha del catálogo (§6.10).
+4. Una auditoría de puerta 8 abierta de otro módulo: auditar ES una
+   unidad, nunca un estado de espera.
+5. La profundización que este roadmap marca para la fase en curso.
+
+El feedback del admin entra a la cola como unidad nueva cuando
+llega; JAMÁS es prerrequisito de la jornada. El ack del COORD es
+informativo y no bloquea.
+
+**Checkpoint obligatorio.** Al cerrar una unidad y ANTES de empezar
+la siguiente, la unidad siguiente queda declarada en el registry o
+en el ESTADO.md del módulo. Así ninguna interrupción deja trabajo
+huérfano y toda pausa (si la hubiera) es reiniciable sin
+re-derivar nada.
+
+**Bloqueo real** (imposible avanzar, no duda): se anota en
+ESTADO.md con la evidencia y se salta a la siguiente unidad de la
+cola. La jornada no se corta; el admin lee por el canal del repo,
+no por el chat.
+
+---
+
 ## 4. ARQUITECTURA OBJETIVO
 
 ### 4.1 Capas (dependencias solo hacia abajo)
@@ -591,6 +633,7 @@ pasadas por módulo y presupuestos medidos**, jamás conteo de módulos.
 | Colisiones de reclamo | dos IAs toman lo mismo | Releída anti-colisión del registry antes de cada toma; timestamp decide |
 | Duplicación de sistemas | dos módulos que hacen lo mismo | Puerta 3 + catálogo único (sección 6.10); profundizar > duplicar |
 | Bloqueos por espera | IA dormida esperando revisión | Prohibido por regla dura; auditoría es unidad, nunca estado |
+| Pausa de jornada (turno cerrado con texto) | agente se detiene tras pushear, con resumen u ofertas de continuar | §3.1: cola inagotable + checkpoint obligatorio + prohibición de chat entre unidades |
 | Sobre-alcance en la API | reescrituras gigantes | Puerta 2: diseño escrito y commiteado ANTES del código |
 | Presupuesto estimado, no medido | "debería correr bien" | Puerta 5: número medido con fecha, límite duro en el oráculo |
 
