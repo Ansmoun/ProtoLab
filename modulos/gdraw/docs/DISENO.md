@@ -92,9 +92,10 @@ resumen evita repetir firmas.)
 Estado estático único, cero malloc tras Init: pool
 `GDRPrim pool[GDR_MAX_PRIMS]` con dos regiones lógicas — persistentes al
 frente (orden de alta), instantáneas detrás (orden de alta); slot libre
-intermedio por `GDR_Borra` = swap-with-last DENTRO de su región
-(los ids persistentes se guardan en la prim, el índice de recorrido NO
-es el id). Máquina: `APAGADO → Init → FRAME → BeginFrame → FRAME…`.
+intermedio por `GDR_Borra` = compactación por desplazamiento (los
+posteriores se corren una posición a la izquierda; el orden de alta de
+la región persistente queda ESTABLE y los ids se guardan en la prim,
+el índice de recorrido NO es el id). Máquina: `APAGADO → Init → FRAME → BeginFrame → FRAME…`.
 `Add` sin Init = ARG. `BeginFrame` reinicia stats de frame; los
 acumulados `addedTotal/droppedTotal` sobreviven (y quedan fuera de los
 goldens, lección H2).
@@ -145,9 +146,9 @@ coordenadas exactas, OBB con ejes identidad = AABB, esfera con
 segmentos=4 genera 12 segmentos en puntos exactos), validación de
 errores, presupuesto POR FRAME (BeginFrame), techo persistente
 (sobrevive ×N BeginFrame, Borra por id, id estable tras borras
-intermedios — swap-with-last), stats exactas, gemelas, golden binaria,
+intermedios — compactación por desplazamiento), stats exactas, gemelas, golden binaria,
 fuzz ≥ 12k iteraciones con modelo espejo del pool (dos regiones +
-swap-with-last) e invariantes por iteración. ASan+UBSan limpio.
+compactación por desplazamiento) e invariantes por iteración. ASan+UBSan limpio.
 
 ## 9. Qué NO hace (límites honestos)
 

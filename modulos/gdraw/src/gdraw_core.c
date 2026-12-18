@@ -284,10 +284,13 @@ int GDR_Borra(uint32_t id)
     if (!gdr.inited || id == 0) { gdr_err("Borra: id inválido"); return GDR_ERR_ARG; }
     for (int i = 0; i < gdr.nPers; i++) {
         if (gdr.pool[i].id == id) {
-            gdr.pool[i] = gdr.pool[gdr.nPers - 1]; /* swap-with-last en región */
+            /* compacta: persistents posteriores + instantáneas se corren una
+             * posición a la izquierda (las regiones son contiguas) */
+            memmove(gdr.pool + i, gdr.pool + i + 1,
+                    sizeof(GDRPrim) *
+                        (size_t)(gdr.nPers - 1 - i + gdr.nInst));
             gdr.nPers--;
             gdr.stats.persistentes = (uint32_t)gdr.nPers;
-            gdr_err("ok");
             return GDR_OK;
         }
     }

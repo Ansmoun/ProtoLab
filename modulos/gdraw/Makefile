@@ -1,4 +1,4 @@
-# gdraw — ProtoLab F1 #5: batching + frustum culling + orden estable (CHARLIE, U-3)
+# gdraw — ProtoLab F2 #8: debug draw con presupuesto por frame (CHARLIE, U-5)
 # Uso: make test | fuzz | asan | clean
 
 CC      ?= cc
