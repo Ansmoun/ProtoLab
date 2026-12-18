@@ -1,0 +1,96 @@
+# glight — DISEÑO (puerta 2, ficha de creación del catálogo §6.10)
+
+Contrato verificable del módulo. Fuente de verdad de la puerta 4: todo
+lo de aquí se prueba con números o se marca como NO-objetivo.
+`docs/REFERENCIAS.md` cita las fichas del cuartel que lo inspiran.
+
+## Modelo
+
+- **Almacén estático de 8 luces concurrentes** (array fijo del catálogo,
+  sin malloc tras Init). Cada luz es UNA de tres clases:
+  - `GLT_DIRECTIONAL`: dirección (unitaria, validada), iluminancia en
+    lux, color. Sin atenuación por distancia (el sol).
+  - `GLT_POINT`: posición, intensidad en candelas, radio de influencia.
+    Atenuación física: inversa del cuadrado con epsilon de distancia
+    (nunca divide por cero) y VENTANADO al radio (a r la contribución
+    es exactamente 0 — la esfera de influencia NO es infinita).
+  - `GLT_SPOT`: como point + cono con cosenos inner/outer y falloff
+    suave entre ambos; dirección unitaria validada.
+- **CONTRATO DE IDS**: `GLT_Add` devuelve el ÍNDICE del hueco (0..7);
+  `GLT_Remove` es swap-with-last y los ids son índices invalidables
+  (el mismo contrato documentado de gworld/texturas — el fuzz lo
+  modela exactamente). -1 = lleno o argumento inválido.
+- **Validación honesta**: dirección nula rechazada (normalización por
+  el propio módulo), radio <= 0 rechazado, outer < inner rechazado,
+  tipo malo rechazado — errores como valores (`GLT_ERR_ARG`), jamás
+  corromper el almacén.
+- **Estado derivado puro**: `GLT_Eval(luz, punto)` devuelve la
+  contribución escalar (0..intensidad) de UNA luz sobre UN punto del
+  mundo — función PURA del estado, base del oráculo y del fuzz.
+- **Contadores** `GLT_Stats`: asignaciones, liberaciones, evaluaciones.
+
+## API pública (contrato — src/glight.h)
+
+```c
+int  GLT_Init(void);            /* 0 ok; idempotente-safe con Shutdown */
+void GLT_Shutdown(void);
+int  GLT_Add(const GLLight *l);            /* índice 0..7, -1 lleno/arg */
+int  GLT_Count(void);
+const GLLight *GLT_Get(int id);
+int  GLT_Set(int id, const GLLight *l);    /* edición en vivo validada */
+void GLT_Remove(int id);                   /* swap-with-last */
+float GLT_Eval(int id, float x, float y, float z);  /* contribución */
+int  GLT_EvalAll(float x, float y, float z, float *out, int cap);
+                                           /* contribución de TODAS; cap>=8 */
+const GLTStats *GLT_Stats(void);
+const char *GLT_GetError(void);
+```
+
+| Operación | Éxito | Fracasos |
+|---|---|---|
+| `GLT_Add` | índice 0..7 | -1 (lleno, ARG por validación) |
+| `GLT_Set` | 0 | ARG (id/valores) |
+| `GLT_Eval` | >= 0 | 0 si id malo (contribución nula documentada) |
+
+## Estructuras y límites (sin malloc tras Init)
+
+- 8 luces × ~64 bytes = almacén fijo en estáticos. Cero malloc en el
+  camino caliente; `GLT_Init` no reserva nada dinámico.
+- Máximo 8 luces activas: `GLT_Add` con las 8 ocupadas = -1 (el
+  consumidor libera o prioriza — presupuesto §5 del testamento).
+
+## Determinismo (contrato de la casa)
+
+- El orden de iteración es por ÍNDICE de asignación (0..7): dos mundos
+  con la misma secuencia de llamadas producen las mismas contribuciones
+  bit a bit (float IEEE-754 determinista, sin trascendentes — la
+  atenuación usa solo +,*,/ y ventanado cuadrático).
+- `GLT_Eval` es función pura: mismo (id, punto) → mismo float, sin
+  estado oculto ni reloj.
+
+## Presupuesto (verificado con límite duro en el oráculo)
+
+- GLT_EvalAll sobre 8 luces ≤ 0.001 ms (objetivo: miles de vértices por
+  frame caben en el presupuesto §5 de render; límite duro con holgura
+  ASan documentada al medir, patrón texturas/gworld).
+- Los números medidos quedan en tests/ultima_corrida.log.
+
+## Verificación (puerta 4)
+
+- Oráculo gtest (`tests/test_glight.c`): validación de los tres tipos,
+  atenuación exacta en puntos calibrados (d=r/2, r, >r), ventanado
+  exacto en el radio, cono spot (dentro/entre/outside), límites sin
+  malloc, errores como valores, contrato swap-with-last.
+- Golden byte a byte: contribuciones de una escena fija volcadas a
+  disco (`tests/golden/`).
+- Fuzz gtest (≥10k ops): add/remove/set con modelo de estado espejo
+  (incluye reasignación swap-with-last) + invariantes por iteración
+  (Eval puro ×2, contribuciones en [0, intensidad], ventanado).
+- Presupuesto con GT_Budget.
+
+## Qué NO hace glight
+
+- No toca la GPU ni compila shaders (capa fina del host en rl3d).
+- No calcula sombras (gshadows, F3) ni IBL/probes con imagen (techo).
+- No posee materiales ni superficies (gmat/rl3d).
+- No crece más allá de 8 luces: el techo es el presupuesto §5.
