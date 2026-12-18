@@ -1,29 +1,31 @@
-# gtime — última corrida de evidencia (BETA, 2026-12-17)
+# gtime — última corrida de evidencia (BETA, 2026-12-18)
 
-- make test: oráculo 329/329 checks — TODO VERDE
-- make demo: 9/9 fases OK (reloj maestro, espiral, escalas, pausa por capa,
-  timers, alarms, tween, determinismo gemelos)
-- make asan: ASan+UBSan, 329/329, 0 errores, EXIT 0
-- make g4: sonda G4 (2 escalas simultáneas + pausa por capa) OK
-- make glshot: demo visual autónoma demo_visual.c — reloj maestro de paso
-  fijo (1/60) con dt de entrada FIJO (captura determinista): 4 pistas de
-  capa (ui x2 / fx x0.5 / lenta x0.25 / pausa x1 CONGELADA, su barra queda
-  vacía y atenuada), 8 pulsos del timer infinito de 1 s, alarma de 2.5 s
-  (destello del marco), tween BACK_OUT en bucle; 240 frames headless
-  (xvfb + RLSW software), EXIT 0; captura demo/captura_final.png (960x540).
-  Tick medio del mundo: 0.0036 ms (contrato <= 0.05 ms).
-- tests/pixel_oracle.py demo/captura_final.png: PIXEL_ORACLE_OK — fondo
-  dominante + 4 pistas (ui/fx/lenta con llenado proporcional a su escala,
-  pausa sin llenado = congelada) + pulsos + tween + HUD. Quirks de RLSW
-  aceptados y documentados: R/B intercambiado e imagen volteada
-  verticalmente (el oráculo trabaja en coordenadas de dibujo). Captura
-  negra sintética: 8 fallos (anti-pantalla-negra validado). Dos corridas:
-  conteos de color idénticos (determinista). Comando exacto en README.
+Unidad F0: oráculo clásico MIGRADO a gtest (framework de verificación
+de la casa). Mismos escenarios y checks, ahora contabilizados por
+GTTester (un fallo jamás aborta; GT_ExitCode decide). Núcleo intacto:
+cero cambios en src/.
 
-- make fuzz (NUEVO, gtest): fuzz 50k determinista — 3/3 checks (invariantes
-  + golden fuzz_estado_v1.bin byte a byte + presupuesto 0.0002 ms/tick
-  <= 0.05), ASan limpio (make fuzz-asan), dos corridas byte a byte.
-- Puertas 1-2 firmadas: docs/REFERENCIAS.md + docs/DISENO.md (commit
-  previo a la unidad de fuzz).
+- make test: oráculo gtest 332/332 checks + fuzz 50k 3/3 — TODO VERDE.
+  Nuevo en la migración: golden byte a byte del estado final del
+  escenario de determinismo (tests/golden/determinismo_v1.bin), que
+  antes solo se comparaba en memoria (memcmp gemelos). Dos corridas
+  consecutivas: golden sin cambios (determinista).
+- make asan: oráculo 332/332 + fuzz 3/3 bajo ASan+UBSan, 0 errores.
+- make demo: 9/9 fases OK (reloj maestro, espiral, escalas, pausa por
+  capa, timers, alarms, tween, determinismo gemelos).
+- make g4: sonda G4 (2 escalas simultáneas + pausa por capa) OK.
+- Presupuesto medido con GT_Budget (límite duro en el oráculo):
+  0.0003-0.0004 ms por tick con 8 timers + 2 tweens (contrato
+  <= 0.05 ms); bajo ASan 0.0012 ms. Medido 2026-12-18.
+- make glshot (evidencia visual previa, sin cambios): captura
+  demo/captura_final.png re-validada hoy con
+  tests/pixel_oracle.py → PIXEL_ORACLE_OK (fondo + 4 pistas de capa
+  con pausa congelada + pulsos + tween + HUD). Quirks RLSW (R/B swap +
+  flip vertical) aceptados y documentados por el oráculo.
+- Makefile: test_gtime enlaza gtest_core.c (GTS/GTI, mismo patrón que
+  fuzz_gtime); target test corre oráculo + fuzz; asan cubre ambos.
 
-Nota: los fps del HUD son del rasterizador software (RLSW), no de GPU.
+Puertas: 1-2 (docs REFERENCIAS/DISENO) firmadas 2026-12-17 · 3-4-5-6
+re-firmadas hoy sobre gtest · 7 (demo+evidencia) en verde · 8
+(auditoría entre pares) ABIERTA — mientras tanto, siguiente unidad de
+la cola (regla dura: nadie espera sentada).

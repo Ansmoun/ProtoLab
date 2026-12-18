@@ -1,20 +1,13 @@
-/* test_gpack.c — ORÁCULO del módulo gpack. */
+/* test_gpack.c — ORÁCULO del módulo gpack sobre gtest (framework de la casa).
+ * Migración F0: mismos escenarios que el oráculo clásico, ahora
+ * contabilizados por GTTester (un fallo jamás aborta; GT_ExitCode decide).
+ * NUEVO en F0: golden byte a byte del paquete de muestra en disco. */
 #include "gpack.h"
+#include "gtest.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-static int checks = 0, fails = 0;
-
-#define CHECK(cond)                                                       \
-    do {                                                                  \
-        checks++;                                                         \
-        if (!(cond)) {                                                    \
-            fails++;                                                      \
-            printf("FAIL ln %d: %s\n", __LINE__, #cond);                  \
-        }                                                                 \
-    } while (0)
 
 /* buffer con espacio de sobra para leer paquetes producidos             */
 static uint8_t big[512 * 1024];
@@ -41,61 +34,81 @@ static GPKBuilder* builder_muestra(void)
     return b;
 }
 
-static void test_builder_y_lectura(void)
+static void test_builder_y_lectura(GTTester* t)
 {
     GPKBuilder* b = builder_muestra();
-    CHECK(GPKB_TotalSize(b) > 0);
+    GT_Check(t, GPKB_TotalSize(b) > 0, "TotalSize > 0");
 
     FILE* f = fopen("/tmp/gpk_oraculo.gpk", "wb");
-    CHECK(f != NULL);
-    CHECK(GPKB_Write(b, f) == 0);
+    GT_Check(t, f != NULL, "abrir salida");
+    GT_CheckEqI64(t, GPKB_Write(b, f), 0, "escritura ok");
     fclose(f);
 
     FILE* g = fopen("/tmp/gpk_oraculo.gpk", "rb");
-    CHECK(g != NULL);
+    GT_Check(t, g != NULL, "reabrir paquete");
     size_t n = fread(big, 1, sizeof(big), g);
     fclose(g);
-    CHECK(n == GPKB_TotalSize(b));
+    GT_CheckEqU64(t, n, GPKB_TotalSize(b), "escrito == presupuestado");
 
     GPKPack* p = GPK_Mount(big, (uint32_t)n);
-    CHECK(p != NULL);
-    CHECK(GPK_Count(p) == 3);
+    GT_Check(t, p != NULL, "montaje");
+    GT_CheckEqU64(t, GPK_Count(p), 3, "3 entradas");
 
     /* orden determinista: binario.dat < datos.txt < vacio.bin              */
     char nm[64];
     name_of(p, 0, nm, sizeof(nm));
-    CHECK(strcmp(nm, "binario.dat") == 0);
+    GT_Check(t, strcmp(nm, "binario.dat") == 0, "orden: binario.dat");
     name_of(p, 1, nm, sizeof(nm));
-    CHECK(strcmp(nm, "datos.txt") == 0);
+    GT_Check(t, strcmp(nm, "datos.txt") == 0, "orden: datos.txt");
     name_of(p, 2, nm, sizeof(nm));
-    CHECK(strcmp(nm, "vacio.bin") == 0);
-    CHECK(GPK_NameLen(p, 1) == 9);
+    GT_Check(t, strcmp(nm, "vacio.bin") == 0, "orden: vacio.bin");
+    GT_CheckEqU64(t, GPK_NameLen(p, 1), 9, "len de datos.txt");
 
-    CHECK(GPK_Find(p, "datos.txt") == 1);
-    CHECK(GPK_Find(p, "vacio.bin") == 2);
-    CHECK(GPK_Find(p, "noesta") == -1);
-    CHECK(GPK_Find(p, "") == -1);
+    GT_CheckEqI64(t, GPK_Find(p, "datos.txt"), 1, "find datos.txt");
+    GT_CheckEqI64(t, GPK_Find(p, "vacio.bin"), 2, "find vacio.bin");
+    GT_CheckEqI64(t, GPK_Find(p, "noesta"), -1, "no está: -1");
+    GT_CheckEqI64(t, GPK_Find(p, ""), -1, "vacío: -1");
 
     int32_t i = GPK_Find(p, "datos.txt");
-    CHECK(GPK_Size(p, (uint32_t)i) == strlen("hola mundo desde el paquete"));
-    CHECK(memcmp(GPK_Data(p, (uint32_t)i), "hola mundo desde el paquete",
-                 strlen("hola mundo desde el paquete")) == 0);
+    GT_CheckEqU64(t, GPK_Size(p, (uint32_t)i),
+                  (uint32_t)strlen("hola mundo desde el paquete"),
+                  "tamaño del texto");
+    GT_Check(t, memcmp(GPK_Data(p, (uint32_t)i), "hola mundo desde el paquete",
+                       strlen("hola mundo desde el paquete")) == 0,
+             "bytes del texto íntegros");
 
     i = GPK_Find(p, "binario.dat");
     const uint8_t* bin = (const uint8_t*)GPK_Data(p, (uint32_t)i);
-    CHECK(GPK_Size(p, (uint32_t)i) == 40);
-    CHECK(bin[0] == 0xAB && bin[39] == 0xAB); /* íntegro dentro del blob    */
+    GT_CheckEqU64(t, GPK_Size(p, (uint32_t)i), 40, "tamaño del binario");
+    GT_Check(t, bin[0] == 0xAB && bin[39] == 0xAB, "binario íntegro en blob");
 
     i = GPK_Find(p, "vacio.bin");
-    CHECK(GPK_Size(p, (uint32_t)i) == 0);
-    CHECK(GPK_Data(p, (uint32_t)i) != NULL); /* offset válido, cero bytes   */
+    GT_CheckEqU64(t, GPK_Size(p, (uint32_t)i), 0, "entrada vacía: size 0");
+    GT_Check(t, GPK_Data(p, (uint32_t)i) != NULL, "entrada vacía: offset válido");
 
     GPK_Unmount(p);
     GPKB_Free(b);
     remove("/tmp/gpk_oraculo.gpk");
 }
 
-static void test_determinismo_y_alineacion(void)
+static void test_golden_paquete(GTTester* t)
+{
+    /* golden byte a byte del paquete de muestra: el formato es contrato */
+    GPKBuilder* b = builder_muestra();
+    FILE* f = fopen("/tmp/gpk_golden.gpk", "wb");
+    GT_Check(t, f != NULL, "abrir golden");
+    GT_CheckEqI64(t, GPKB_Write(b, f), 0, "escribir golden");
+    fclose(f);
+    GPKB_Free(b);
+    FILE* g = fopen("/tmp/gpk_golden.gpk", "rb");
+    GT_Check(t, g != NULL, "releer golden");
+    size_t n = fread(big, 1, sizeof(big), g);
+    fclose(g);
+    GT_Golden(t, "tests/golden/paquete_muestra_v1.bin", big, n);
+    remove("/tmp/gpk_golden.gpk");
+}
+
+static void test_determinismo_y_alineacion(GTTester* t)
 {
     /* dos constructores con los MISMOS archivos en OTRO orden: bytes       */
     /* idénticos (el write ordena por nombre).                              */
@@ -110,7 +123,8 @@ static void test_determinismo_y_alineacion(void)
 
     FILE* fa = fopen("/tmp/gpk_a.gpk", "wb");
     FILE* fb = fopen("/tmp/gpk_b.gpk", "wb");
-    CHECK(GPKB_Write(a, fa) == 0 && GPKB_Write(b, fb) == 0);
+    GT_CheckEqI64(t, GPKB_Write(a, fa), 0, "escritura A");
+    GT_CheckEqI64(t, GPKB_Write(b, fb), 0, "escritura B (orden distinto)");
     fclose(fa);
     fclose(fb);
 
@@ -122,18 +136,18 @@ static void test_determinismo_y_alineacion(void)
     g = fopen("/tmp/gpk_b.gpk", "rb");
     nb = fread(big2, 1, sizeof(big2), g);
     fclose(g);
-    CHECK(na == nb);
-    CHECK(memcmp(big, big2, na) == 0);
+    GT_CheckEqU64(t, na, nb, "mismo tamaño");
+    GT_CheckBytes(t, big, big2, na, "paquetes IDÉNTICOS byte a byte");
 
     /* alineación: dataOffset múltiplo de 16, y cada dato también           */
     uint32_t dataOff = (uint32_t)big[12] | ((uint32_t)big[13] << 8)
                      | ((uint32_t)big[14] << 16) | ((uint32_t)big[15] << 24);
-    CHECK(dataOff % 16 == 0);
+    GT_Check(t, dataOff % 16 == 0, "dataOffset alineado a 16");
     GPKPack* p = GPK_Mount(big, (uint32_t)na);
-    CHECK(p != NULL);
+    GT_Check(t, p != NULL, "montaje del paquete A");
     for (uint32_t i = 0; i < GPK_Count(p); i++) {
         const uint8_t* d = (const uint8_t*)GPK_Data(p, i);
-        CHECK(((uintptr_t)(d - big)) % 16 == 0); /* cada archivo alineado    */
+        GT_Check(t, ((uintptr_t)(d - big)) % 16 == 0, "cada archivo alineado");
     }
 
     GPK_Unmount(p);
@@ -143,55 +157,55 @@ static void test_determinismo_y_alineacion(void)
     remove("/tmp/gpk_b.gpk");
 }
 
-static void test_defensiva(void)
+static void test_defensiva(GTTester* t)
 {
     GPKBuilder* b = GPKB_New();
-    CHECK(GPKB_Add(b, "", "x", 1) == -1);
-    CHECK(GPKB_Add(b, NULL, "x", 1) == -1);
-    CHECK(GPKB_Add(b, "con/barra", "x", 1) == -1);
+    GT_CheckEqI64(t, GPKB_Add(b, "", "x", 1), -1, "nombre vacío: -1");
+    GT_CheckEqI64(t, GPKB_Add(b, NULL, "x", 1), -1, "nombre NULL: -1");
+    GT_CheckEqI64(t, GPKB_Add(b, "con/barra", "x", 1), -1, "con '/': -1");
     char largo[300];
     memset(largo, 'n', sizeof(largo) - 1);
     largo[sizeof(largo) - 1] = '\0';
-    CHECK(GPKB_Add(b, largo, "x", 1) == -1);
-    CHECK(GPKB_Add(b, "dup", "x", 1) == 0);
-    CHECK(GPKB_Add(b, "dup", "y", 1) == -3);
-    CHECK(GPKB_Add(b, "ok", "x", 1) == 0);
+    GT_CheckEqI64(t, GPKB_Add(b, largo, "x", 1), -1, "nombre > 255: -1");
+    GT_CheckEqI64(t, GPKB_Add(b, "dup", "x", 1), 0, "primer dup ok");
+    GT_CheckEqI64(t, GPKB_Add(b, "dup", "y", 1), -3, "duplicado: -3");
+    GT_CheckEqI64(t, GPKB_Add(b, "ok", "x", 1), 0, "tras dup sigue ok");
     GPKB_Free(b);
 
     /* montaje: NULL, corto, magic mal, versión mal, truncado               */
-    CHECK(GPK_Mount(NULL, 100) == NULL);
-    CHECK(GPK_Mount(big, 8) == NULL);
+    GT_Check(t, GPK_Mount(NULL, 100) == NULL, "mount NULL: NULL");
+    GT_Check(t, GPK_Mount(big, 8) == NULL, "mount corto: NULL");
     memcpy(big, "XXXX", 4);
-    CHECK(GPK_Mount(big, 64) == NULL);
+    GT_Check(t, GPK_Mount(big, 64) == NULL, "magic mal: NULL");
     memcpy(big, "GPK1", 4);
-    big[4] = 9; /* versión rara                                             */
-    CHECK(GPK_Mount(big, 64) == NULL);
+    big[4] = 9; /* versión rara                                            */
+    GT_Check(t, GPK_Mount(big, 64) == NULL, "versión rara: NULL");
     big[4] = 1;
-    CHECK(GPK_Mount(big, 16) == NULL); /* sin tabla                          */
+    GT_Check(t, GPK_Mount(big, 16) == NULL, "sin tabla: NULL");
 
     GPKPack* p = GPK_Mount(big, 0);
-    CHECK(p == NULL);
+    GT_Check(t, p == NULL, "size 0: NULL");
     GPK_Unmount(NULL); /* no revienta                                       */
-    CHECK(GPK_Count(NULL) == 0);
-    CHECK(GPK_Name(NULL, 0) == NULL);
-    CHECK(GPK_Find(NULL, "x") == -1);
-    CHECK(GPKB_Write(NULL, NULL) == -1);
-    CHECK(GPKB_TotalSize(NULL) == 0);
+    GT_CheckEqU64(t, GPK_Count(NULL), 0, "Count NULL: 0");
+    GT_Check(t, GPK_Name(NULL, 0) == NULL, "Name NULL: NULL");
+    GT_CheckEqI64(t, GPK_Find(NULL, "x"), -1, "Find NULL: -1");
+    GT_CheckEqI64(t, GPKB_Write(NULL, NULL), -1, "Write NULL: -1");
+    GT_CheckEqU64(t, GPKB_TotalSize(NULL), 0, "TotalSize NULL: 0");
 
     /* paquete truncado a mitad del blob: mount ok, dato fuera => NULL      */
     GPKBuilder* tb = GPKB_New();
     uint8_t chunk[100];
     memset(chunk, 7, sizeof(chunk));
-    GPKB_Add(tb, "a.bin", chunk, sizeof(chunk));
+    GT_CheckEqI64(t, GPKB_Add(tb, "a.bin", chunk, sizeof(chunk)), 0, "add truncado");
     FILE* f = fopen("/tmp/gpk_t.gpk", "wb");
     GPKB_Write(tb, f);
     fclose(f);
     FILE* g = fopen("/tmp/gpk_t.gpk", "rb");
     size_t n = fread(big, 1, sizeof(big), g);
     fclose(g);
-    p = GPK_Mount(big, (uint32_t)(n - 50)); /* blob cortado                  */
-    CHECK(p != NULL);
-    CHECK(GPK_Data(p, 0) == NULL); /* fuera del buffer: NULL, no crash       */
+    p = GPK_Mount(big, (uint32_t)(n - 50)); /* blob cortado                 */
+    GT_Check(t, p != NULL, "paquete truncado monta");
+    GT_Check(t, GPK_Data(p, 0) == NULL, "dato fuera del buffer: NULL, no crash");
     GPK_Unmount(p);
     GPKB_Free(tb);
     remove("/tmp/gpk_t.gpk");
@@ -202,7 +216,7 @@ typedef struct Foto {
     char n0[16], n1[16];
 } Foto;
 
-static void test_determinismo_memcmp(void)
+static void test_determinismo_memcmp(GTTester* t)
 {
     Foto fa, fb;
     memset(&fa, 0, sizeof(fa));
@@ -242,47 +256,49 @@ static void test_determinismo_memcmp(void)
     GPK_Unmount(p);
     GPKB_Free(b2);
 
-    CHECK(memcmp(&fa, &fb, sizeof(Foto)) == 0);
+    GT_CheckBytes(t, &fa, &fb, sizeof(Foto), "gemelos: foto bit a bit");
     remove("/tmp/gpk_c.gpk");
     remove("/tmp/gpk_d.gpk");
 }
 
-static void test_integridad_v2(void)
+static void test_integridad_v2(GTTester* t)
 {
     /* GPK2 guarda FNV-1a por entrada y Verify recalcula */
     GPKBuilder* b = builder_muestra();
     FILE* f = fopen("/tmp/gpk_v2.gpk", "wb");
-    CHECK(f != NULL);
-    CHECK(GPKB_Write(b, f) == 0);
+    GT_Check(t, f != NULL, "abrir v2");
+    GT_CheckEqI64(t, GPKB_Write(b, f), 0, "escribir v2");
     fclose(f);
     FILE* g = fopen("/tmp/gpk_v2.gpk", "rb");
-    CHECK(g != NULL);
+    GT_Check(t, g != NULL, "releer v2");
     size_t n = fread(big, 1, sizeof(big), g);
     fclose(g);
 
     GPKPack* p = GPK_Mount(big, (uint32_t)n);
-    CHECK(p != NULL);
-    CHECK(GPK_Version(p) == 2);
-    CHECK(GPK_Verify(p) == 0);           /* íntegro recién escrito        */
+    GT_Check(t, p != NULL, "montar v2");
+    GT_CheckEqU64(t, GPK_Version(p), 2, "versión 2");
+    GT_CheckEqI64(t, GPK_Verify(p), 0, "íntegro recién escrito");
 
     int32_t i = GPK_Find(p, "datos.txt");
     const void* d = GPK_Data(p, (uint32_t)i);
-    CHECK(GPK_Checksum(p, (uint32_t)i) == GPK_Fnv1a(d, GPK_Size(p, (uint32_t)i)));
+    GT_CheckEqU64(t, GPK_Checksum(p, (uint32_t)i),
+                  GPK_Fnv1a(d, GPK_Size(p, (uint32_t)i)),
+                  "checksum almacenado == recalculado");
 
     /* corrupción de un byte de datos: Verify señala la entrada */
     int32_t j = GPK_Find(p, "binario.dat");
     const uint8_t* dj = (const uint8_t*)GPK_Data(p, (uint32_t)j);
-    CHECK(dj != NULL && dj >= big && dj < big + sizeof big);
+    GT_Check(t, dj != NULL && dj >= big && dj < big + sizeof big,
+             "puntero del binario dentro del buffer");
     big[dj - big + 2] ^= 0xFF;
-    int v = GPK_Verify(p);
-    CHECK(v == (int32_t)(j + 1));
+    GT_CheckEqI64(t, GPK_Verify(p), (int64_t)(j + 1), "corrupción señalada");
     big[dj - big + 2] ^= 0xFF;               /* restaura datos            */
-    CHECK(GPK_Verify(p) == 0);
+    GT_CheckEqI64(t, GPK_Verify(p), 0, "restaurado: íntegro");
 
     /* FNV-1a de referencia: "a" = 0xE40C292C, vacío = basis 2166136261 */
-    CHECK(GPK_Fnv1a("a", 1) == 0xE40C292Cu);
-    CHECK(GPK_Fnv1a("", 0) == 2166136261u);
-    CHECK(GPK_Fnv1a(NULL, 0) == 2166136261u);
+    GT_CheckEqU64(t, GPK_Fnv1a("a", 1), 0xE40C292Cu, "FNV de \"a\"");
+    GT_CheckEqU64(t, GPK_Fnv1a("", 0), 2166136261u, "FNV vacío = basis");
+    GT_CheckEqU64(t, GPK_Fnv1a(NULL, 0), 2166136261u, "FNV NULL = basis");
 
     /* GPK1 retrocompatible: entrada v1 sin campo fnv se sigue montando */
     static const uint8_t v1hdr[16] = { 0x47, 0x50, 0x4B, 0x31,  /* "GPK1" */
@@ -290,21 +306,21 @@ static void test_integridad_v2(void)
         0x00, 0x00, 0x00, 0x00,  /* count 0   */
         0x10, 0x00, 0x00, 0x00 } /* dataOff 16 */;
     GPKPack* p1 = GPK_Mount(v1hdr, sizeof v1hdr);
-    CHECK(p1 != NULL);
-    CHECK(GPK_Version(p1) == 1);
-    CHECK(GPK_Count(p1) == 0);
-    CHECK(GPK_Verify(p1) == 0);
-    CHECK(GPK_Checksum(p1, 0) == 0);
+    GT_Check(t, p1 != NULL, "GPK1 retrocompatible monta");
+    GT_CheckEqU64(t, GPK_Version(p1), 1, "versión 1");
+    GT_CheckEqU64(t, GPK_Count(p1), 0, "sin entradas");
+    GT_CheckEqI64(t, GPK_Verify(p1), 0, "GPK1: verify 0");
+    GT_CheckEqU64(t, GPK_Checksum(p1, 0), 0, "GPK1: checksum 0");
     GPK_Unmount(p1);
 
     /* versión desconocida: rechazada */
     uint8_t v9[16];
     memcpy(v9, v1hdr, 16);
     v9[4] = 9;
-    CHECK(GPK_Mount(v9, sizeof v9) == NULL);
+    GT_Check(t, GPK_Mount(v9, sizeof v9) == NULL, "versión 9: NULL");
 
-    CHECK(GPK_Verify(NULL) == -1);
-    CHECK(GPK_Version(NULL) == 0);
+    GT_CheckEqI64(t, GPK_Verify(NULL), -1, "Verify NULL: -1");
+    GT_CheckEqU64(t, GPK_Version(NULL), 0, "Version NULL: 0");
 
     GPK_Unmount(p);
     GPKB_Free(b);
@@ -313,7 +329,7 @@ static void test_integridad_v2(void)
 
 /* --------------------------------------- búsqueda por prefijo (v0.3) --- */
 
-static void test_find_prefix(void)
+static void test_find_prefix(GTTester* t)
 {
     GPKBuilder* b = GPKB_New();
     GPKB_Add(b, "assets_img_a.png", "a", 1);
@@ -325,22 +341,22 @@ static void test_find_prefix(void)
 
     static uint8_t buf[8192];
     FILE* f = fopen("/tmp/gpk_prefijo.gpk", "wb");
-    CHECK(f != NULL);
-    CHECK(GPKB_Write(b, f) == 0);
+    GT_Check(t, f != NULL, "abrir prefijo");
+    GT_CheckEqI64(t, GPKB_Write(b, f), 0, "escribir prefijo");
     fclose(f);
     GPKB_Free(b);
     f = fopen("/tmp/gpk_prefijo.gpk", "rb");
     size_t n = fread(buf, 1, sizeof(buf), f);
     fclose(f);
     GPKPack* p = GPK_Mount(buf, (uint32_t)n);
-    CHECK(p != NULL);
+    GT_Check(t, p != NULL, "montar prefijo");
 
     /* prefijo "assets_": primera es assets_img_a.png, rango de 3         */
     int32_t i0 = GPK_FindPrefix(p, "assets_", 7);
-    CHECK(i0 == 1); /* assets.png (punto < raya) va antes                   */
+    GT_CheckEqI64(t, i0, 1, "assets.png (punto < raya) va antes");
     char nm[64];
     name_of(p, (uint32_t)i0, nm, sizeof(nm));
-    CHECK(strcmp(nm, "assets_img_a.png") == 0);
+    GT_Check(t, strcmp(nm, "assets_img_a.png") == 0, "primera con prefijo");
     int32_t rango = 0;
     for (uint32_t i = (uint32_t)i0; i < GPK_Count(p); i++) {
         name_of(p, i, nm, sizeof(nm));
@@ -348,12 +364,12 @@ static void test_find_prefix(void)
             break;
         rango++;
     }
-    CHECK(rango == 3); /* img_a, img_b, sfx_x (assets.png NO: no lleva _) */
+    GT_CheckEqI64(t, rango, 3, "rango de 3 (assets.png NO lleva _)");
 
     /* prefijo "assets" (sin raya): rango de 4                            */
     int32_t j0 = GPK_FindPrefix(p, "assets", 6);
     name_of(p, (uint32_t)j0, nm, sizeof(nm));
-    CHECK(strcmp(nm, "assets.png") == 0);
+    GT_Check(t, strcmp(nm, "assets.png") == 0, "primera con assets");
     rango = 0;
     for (uint32_t i = (uint32_t)j0; i < GPK_Count(p); i++) {
         name_of(p, i, nm, sizeof(nm));
@@ -361,13 +377,14 @@ static void test_find_prefix(void)
             break;
         rango++;
     }
-    CHECK(rango == 4);
+    GT_CheckEqI64(t, rango, 4, "rango de 4");
 
     /* prefijo vacío = primera entrada; prefijo sin match = -1            */
-    CHECK(GPK_FindPrefix(p, "", 0) == 0);
-    CHECK(GPK_FindPrefix(p, "zzz", 3) == -1);
-    CHECK(GPK_FindPrefix(p, "img_sola.pngX", 13) == -1);
-    CHECK(GPK_FindPrefix(NULL, "a", 1) == -1);
+    GT_CheckEqI64(t, GPK_FindPrefix(p, "", 0), 0, "prefijo vacío: 0");
+    GT_CheckEqI64(t, GPK_FindPrefix(p, "zzz", 3), -1, "sin match: -1");
+    GT_CheckEqI64(t, GPK_FindPrefix(p, "img_sola.pngX", 13), -1,
+                  "prefijo más largo que el nombre: -1");
+    GT_CheckEqI64(t, GPK_FindPrefix(NULL, "a", 1), -1, "NULL: -1");
 
     GPK_Unmount(p);
     remove("/tmp/gpk_prefijo.gpk");
@@ -375,13 +392,18 @@ static void test_find_prefix(void)
 
 int main(void)
 {
-    test_builder_y_lectura();
-    test_determinismo_y_alineacion();
-    test_defensiva();
-    test_determinismo_memcmp();
-    test_integridad_v2();
-    test_find_prefix();
+    GTTester* t = GT_New("gpack oraculo");
 
-    printf("gpack oráculo: %d checks, %d fallos\n", checks, fails);
-    return (fails == 0) ? 0 : 1;
+    test_builder_y_lectura(t);
+    test_golden_paquete(t);
+    test_determinismo_y_alineacion(t);
+    test_defensiva(t);
+    test_determinismo_memcmp(t);
+    test_integridad_v2(t);
+    test_find_prefix(t);
+
+    GT_Summary(t);
+    int rc = GT_ExitCode(t);
+    GT_Free(t);
+    return rc;
 }

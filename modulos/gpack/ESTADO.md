@@ -131,3 +131,33 @@ ASan+UBSan limpio, oráculo 83/83 + 62/62 intacto.
     `demo/captura_final.png` (960×540); log `tests/ultima_corrida.log`.
   - Núcleo intacto: oráculo 83/83 + test_export 62/62, ASan+UBSan limpio,
     sonda S1 OK, demo headless 6/6.
+
+- v0.4.0 — Unidad F0 (BETA, 2026-12-18): puertas 1-2 + verificación gtest
+  + hallazgo O(n²) arreglado.
+  - Puertas 1-2 ANTES de la unidad (commit 338714b): docs/REFERENCIAS.md
+    (fichas cuartel G16/G24/G36 + D2 + L11/L2 + H1/H2 + S5, adopta/
+    descarta con citas; descartes: cifrado, compresión, remap, mounts
+    múltiples, dedup content-addressed — con porqué) y docs/DISENO.md
+    (formato GPK1/GPK2, API contrato completa, límites, errores como
+    valores, determinismo, presupuesto, qué NO hace).
+  - tests/test_gpack.c migrado a gtest: 89 checks (los ~82 clásicos +
+    golden del paquete en disco + NULLs). Fallos contabilizados, jamás
+    exit(); GT_ExitCode decide. tests/fuzz_gpack.c NUEVO: fuzz gtest
+    12k ops LCG (adds válidos/inválidos/duplicados, nombres f000..f079),
+    verificación íntegra rebuild+mount+verify cada 8 ops con invariantes
+    (tabla estrictamente creciente, Find por NOMBRE exacto, checksum
+    almacenado == FNV recalculado, FindPrefix rango correcto, TotalSize
+    == escrito, contadores) + golden de estado + presupuestos duros.
+  - HALLAZGO (puerta 5 cazando puerta 3): entry_at caminaba la tabla por
+    consulta → Verify O(n²) = 1.14 ms con 512 entradas. FIX en el
+    núcleo: el mount precalcula el índice de offsets de entrada (un
+    calloc más en el mount, cero malloc por consulta); consultas O(1).
+    1.14 → 0.027 ms (42x). Formato sin cambios: goldens y export ×2
+    byte a byte idénticos.
+  - Evidencia (tests/ultima_corrida.log, 2026-12-18): oráculo gtest
+    89/89, carga gexport 62/62, fuzz 12k 4/4, ASan+UBSan limpio, demo
+    6/6, s1 OK, pixel_oracle PIXEL_ORACLE_OK sobre captura commiteada,
+    presupuestos: caliente 0.0015-0.0017 ms ≤ 0.05 · carga 0.0255-0.030
+    ms ≤ 0.20 (nativo; 0.0039/0.075-0.094 bajo ASan).
+  - Makefile: test = oráculo + carga + fuzz; asan cubre los tres; fuzz
+    target nuevo. Pendiente: puerta 8 (auditoría entre pares).

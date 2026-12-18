@@ -12,7 +12,7 @@ src/gtime.h          API pública (config, tick, capas, timers, alarms, tweens)
 src/gtime_core.c     núcleo: acumulador fijo, capas, pools de timers/tweens,
                      bancos de alarmas, 13 easings
 demo/demo_gtime.c    demo de 8 fases (sin ventana: el reloj corre y se mide)
-tests/test_gtime.c   ORÁCULO: 313 checks (determinismo memcmp incluido)
+tests/test_gtime.c   ORÁCULO gtest: 332 checks (determinismo memcmp + golden incluidos)
 docs/MOTOR.md        fusión de los dos mundos + hallazgos de implementación
 ESTADO.md            log por versión (qué / por qué / evidencia)
 ```
@@ -42,9 +42,9 @@ efectos y la UI siguen la escala de su capa sin cuantizar.
 ## Compilar y verificar
 
 ```sh
-make test      # oráculo: 329 checks (debe estar verde)
+make test      # oráculo gtest: 332 checks + fuzz 50k (debe estar verde)
 make demo      # demo de 9 fases; sale 0 solo si TODO pasó
-make asan      # mismo oráculo bajo ASAN+UBSAN
+make asan      # oráculo + fuzz bajo ASAN+UBSAN
 make g4        # sonda G4: 2 escalas simultáneas + pausa por capa
 make glshot    # demo visual + captura + oráculo de píxeles (ver abajo)
 ```
