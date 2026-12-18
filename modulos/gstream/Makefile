@@ -19,6 +19,14 @@ $(BUILD)/test_gstream: tests/test_gstream.c src/gstream_core.c src/gstream.h | $
 $(BUILD)/demo_gstream: demo/demo_gstream.c src/gstream_core.c src/gstream.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gstream_core.c -o $@ $(LDLIBS)
 
+# F0: prioridad por distancia + presupuesto de IO + precarga predictiva
+GTI = -Isrc -I../gtest/src
+GTS = src/gstream_core.c ../gtest/src/gtest_core.c
+$(BUILD)/test_gstream_f0: tests/test_gstream_f0.c src/gstream_core.c src/gstream.h ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) $(GTI) $< $(GTS) -o $@ $(LDLIBS)
+f0: $(BUILD)/test_gstream_f0
+	$(BUILD)/test_gstream_f0
+
 # Oráculo: nada entra a main sin esta suite en verde.
 test: $(BUILD)/test_gstream
 	$(BUILD)/test_gstream
@@ -51,6 +59,9 @@ asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gstream.c src/gstream_core.c -o $(BUILD)/test_gstream_asan $(LDLIBS)
 	$(BUILD)/test_gstream_asan
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined $(GTI) \
+		tests/test_gstream_f0.c $(GTS) -o $(BUILD)/test_gstream_f0_asan $(LDLIBS)
+	$(BUILD)/test_gstream_f0_asan
 
 clean:
 	rm -rf $(BUILD)
