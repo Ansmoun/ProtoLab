@@ -203,6 +203,53 @@ int main(void)
 
     GSH_Shutdown();
     GSH_Init();
+    GT_CheckEqI64(t, GSH_SetCascadeCount(2), GSH_OK, "activa 2 cascadas");
+    cfg = small_config(16, 0.001f);
+    GT_CheckEqI64(t, GSH_ConfigCascade(0, &cfg), GSH_OK, "config cascada 0");
+    cfg.left = -2.0f;
+    cfg.right = 2.0f;
+    cfg.bottom = -2.0f;
+    cfg.top = 2.0f;
+    GT_CheckEqI64(t, GSH_ConfigCascade(1, &cfg), GSH_OK, "config cascada 1");
+    tri = flat_triangle(2.0f);
+    GT_CheckEqI64(t, GSH_SetTriangles(&tri, 1), GSH_OK, "cascadas set triangles");
+    GT_CheckEqI64(t, GSH_BuildAll(), GSH_OK, "build all 2 cascadas");
+    GT_CheckEqU64(t, GSH_StatsCascade(0)->builds, 1, "builds cascada 0");
+    GT_CheckEqU64(t, GSH_StatsCascade(1)->builds, 1, "builds cascada 1");
+    GT_CheckEqU64(t, GSH_StatsCascade(1)->trianglesRegistered, 1,
+                  "registered compartida");
+    GT_CheckEqI64(t, GSH_TestCascade(0, -0.5f, -0.5f, 4.0f), 0,
+                  "sombra cascada 0");
+    GT_CheckEqI64(t, GSH_TestCascade(1, -0.5f, -0.5f, 4.0f), 0,
+                  "sombra cascada 1");
+    GT_Check(t, GSH_DepthAtCascade(1, 4, 4) >= 0.0f &&
+              GSH_DepthAtCascade(1, 4, 4) <= 1.0f, "depth cascada 1 valido");
+    GT_CheckEqF64(t, GSH_DepthAtCascade(2, 0, 0), -1.0, 0.0001,
+                  "depth cascada inactiva");
+    GT_Check(t, GSH_StatsCascade(2) == NULL, "stats cascada inactiva NULL");
+    {
+        int n = GSH_DumpCascade(1, buf, sizeof buf);
+        GT_Check(t, n > 0 && (size_t)n == strlen(buf), "dump cascada 1");
+        GT_GoldenText(t, "tests/golden/cascada_v1.txt", buf);
+        h1 = GT_Hash(buf, (size_t)n);
+        GT_CheckEqI64(t, GSH_BuildAll(), GSH_OK, "build all H2");
+        GT_Check(t, GSH_DumpCascade(1, buf2, sizeof buf2) == n &&
+                  GT_Hash(buf2, (size_t)n) == h1, "H2 cascada byte a byte");
+    }
+    GT_CheckEqI64(t, GSH_SetCascadeCount(0), GSH_ERR_INVALID, "0 cascadas invalido");
+    GT_CheckEqI64(t, GSH_SetCascadeCount(GSH_MAX_CASCADES + 1), GSH_ERR_INVALID,
+                  "cascadas sobre max");
+    GT_CheckEqI64(t, GSH_SetCascadeCount(3), GSH_OK, "activa 3 cascadas");
+    cfg = small_config(16, 0.001f);
+    GT_CheckEqI64(t, GSH_ConfigCascade(2, &cfg), GSH_OK, "config cascada 2");
+    GT_CheckEqI64(t, GSH_BuildAll(), GSH_OK, "build all 3 cascadas");
+    GT_CheckEqU64(t, GSH_StatsCascade(2)->builds, 1, "builds cascada 2");
+    GT_CheckEqI64(t, GSH_SetCascadeCount(1), GSH_OK, "reduce a 1 cascada");
+    GT_CheckEqI64(t, GSH_TestCascade(1, 0.0f, 0.0f, 4.0f), -1,
+                  "cascada desactivada no consulta");
+
+    GSH_Shutdown();
+    GSH_Init();
     cfg = small_config(GSH_MAX_MAP, 0.001f);
     GT_CheckEqI64(t, GSH_Config(&cfg), GSH_OK, "config budget");
     {

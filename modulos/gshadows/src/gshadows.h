@@ -7,6 +7,7 @@
 #define GSH_VERSION "gshadows v0.1.0"
 #define GSH_MAX_MAP 1024
 #define GSH_MAX_TRIANGLES 256
+#define GSH_MAX_CASCADES 3
 
 #ifdef __cplusplus
 extern "C" {
@@ -60,6 +61,14 @@ int GSH_Test(float x, float y, float z);
 float GSH_DepthAt(uint32_t x, uint32_t y);
 int GSH_Dump(char *buf, int cap);
 const GSHStats *GSH_Stats(void);
+int GSH_SetCascadeCount(uint32_t count);
+int GSH_ConfigCascade(uint32_t index, const GSHConfig *cfg);
+int GSH_BuildCascade(uint32_t index);
+int GSH_BuildAll(void);
+int GSH_TestCascade(uint32_t index, float x, float y, float z);
+float GSH_DepthAtCascade(uint32_t index, uint32_t x, uint32_t y);
+int GSH_DumpCascade(uint32_t index, char *buf, int cap);
+const GSHStats *GSH_StatsCascade(uint32_t index);
 
 #ifdef __cplusplus
 }

@@ -23,6 +23,11 @@ números en la puerta 4 o se marca NO-objetivo.
   cercano y devuelve 1 (luz), 0 (sombra) o -1 (fuera del frustum/mapa no
   construido). `GSH_DepthAt` y `GSH_Dump` exponen el depth map para demos y
   goldens.
+- **Cascadas (techo F1)**: hasta 3 contextos independientes con su propio cfg,
+  depth map, basis y stats. `GSH_SetCascadeCount` activa 1..3; las nuevas
+  heredan cfg de la cascada 0 hasta reconfigurarse. `GSH_BuildAll` construye
+  todas; `GSH_TestCascade`/`GSH_DepthAtCascade`/`GSH_DumpCascade` consultan
+  por índice. La API single-map existente es el wrapper de la cascada 0.
 
 ## API pública (contrato — src/gshadows.h)
 
@@ -65,6 +70,14 @@ int GSH_Test(float x, float y, float z);
 float GSH_DepthAt(uint32_t x, uint32_t y);
 int GSH_Dump(char *buf, int cap);
 const GSHStats *GSH_Stats(void);
+int GSH_SetCascadeCount(uint32_t count);
+int GSH_ConfigCascade(uint32_t index, const GSHConfig *cfg);
+int GSH_BuildCascade(uint32_t index);
+int GSH_BuildAll(void);
+int GSH_TestCascade(uint32_t index, float x, float y, float z);
+float GSH_DepthAtCascade(uint32_t index, uint32_t x, uint32_t y);
+int GSH_DumpCascade(uint32_t index, char *buf, int cap);
+const GSHStats *GSH_StatsCascade(uint32_t index);
 ```
 
 Config default de `GSH_Init`: size=1024, direction=(0,0,1), bounds
@@ -109,7 +122,8 @@ Config default de `GSH_Init`: size=1024, direction=(0,0,1), bounds
 
 - Oráculo gtest: config inválida, límites, proyección axis-aligned exacta,
   luz/sombra/bias en pendiente, winding invertido, degenerate/clipped,
-  dump golden `tests/golden/mapa_v1.txt`, truncado y presupuestos.
+  2–3 cascadas con build-all y dumps por índice, goldens `tests/golden/mapa_v1.txt`
+  y `tests/golden/cascada_v1.txt`, truncado y presupuestos.
 - Fuzz ≥ 12k casos con tamaño pequeño, modelo fuerza-bruta por texel y H2 ×2.
 - ASan+UBSan limpio; demo software `--auto`/`--shot` con captura y pixel oracle.
 - Bajo ASan los budgets se publican como `GT_ASAN report`; el límite duro se
@@ -117,6 +131,7 @@ Config default de `GSH_Init`: size=1024, direction=(0,0,1), bounds
 
 ## Qué NO hace gshadows
 
-- No hace cascadas, PCF, shadows de punto/spot ni oclusion culling (techos F1).
+- No hace PCF, shadows de punto/spot ni oclusion culling; las 2–3 cascadas
+  son contextos independientes, no cascadas dinámicas por distancia.
 - No recorta triángulos contra near/far: los descarta completos y los cuenta.
 - No dibuja la escena final; la demo inyecta un canvas software.

@@ -52,7 +52,7 @@ static void render_scene(void)
 {
     int px;
     int py;
-    GSH_Build();
+    GSH_BuildAll();
     for (py = 0; py < DH; py++) {
         for (px = 0; px < DW; px++) {
             float x = -2.0f + ((float)px + 0.5f) / DW * 4.0f;
@@ -236,6 +236,12 @@ int main(int argc, char **argv)
     cfg.far = 10.0f;
     cfg.bias = 0.002f;
     if (GSH_Config(&cfg) != GSH_OK) return 3;
+    if (GSH_SetCascadeCount(2) != GSH_OK) return 3;
+    cfg.left = -4.0f;
+    cfg.right = 4.0f;
+    cfg.bottom = -4.0f;
+    cfg.top = 4.0f;
+    if (GSH_ConfigCascade(1, &cfg) != GSH_OK) return 3;
     add_rect(tris, 0, -0.5f, -0.3f, 0.5f, 0.4f, 2.0f);
     add_rect(tris, 2, 0.4f, 0.2f, 0.4f, 0.5f, 2.0f);
     if (GSH_SetTriangles(tris, 4) != GSH_OK) return 4;
@@ -250,9 +256,10 @@ int main(int argc, char **argv)
         if (write_png(shot) != 0) return 6;
     } else {
         const GSHStats *stats = GSH_Stats();
-        printf("DEMO_OK builds=%u tested=%u written=%u\n",
-               (unsigned)stats->builds, (unsigned)stats->pixelsTested,
-               (unsigned)stats->pixelsWritten);
+        const GSHStats *stats1 = GSH_StatsCascade(1);
+        printf("DEMO_OK builds=%u/%u tested=%u written=%u\n",
+               (unsigned)stats->builds, (unsigned)stats1->builds,
+               (unsigned)stats->pixelsTested, (unsigned)stats->pixelsWritten);
     }
     GSH_Shutdown();
     return 0;
