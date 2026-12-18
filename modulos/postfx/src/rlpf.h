@@ -44,7 +44,8 @@ typedef enum {
 typedef enum {
     RLPF_TM_LINEAR = 0,
     RLPF_TM_REINHARDT = 1,
-    RLPF_TM_FILMIC = 2
+    RLPF_TM_FILMIC = 2,
+    RLPF_TM_ACES = 3
 } RLPF_ToneCurve;
 
 typedef struct {

@@ -39,7 +39,7 @@ unsigned RLPF_NeedsOf(int rlp_type) {
 }
 
 void RLPF_SetTonemap(const RLPF_ToneCfg* cfg) {
-    if (!cfg || cfg->curve > RLPF_TM_FILMIC || cfg->exposure_q8 == 0) return;
+    if (!cfg || cfg->curve > RLPF_TM_ACES || cfg->exposure_q8 == 0) return;
     s_tone = *cfg;
 }
 
@@ -104,6 +104,21 @@ unsigned char RLPF_ToneLuma(unsigned char luma, RLPF_ToneCurve c,
         }
         /* hombro: 128 + (v-160)/4 → máx 128+23=151… acotado */
         return (unsigned char)(128u + (v - 160u) / 4u);
+    }
+
+    case RLPF_TM_ACES: {
+        /* ACES fitted Q16 entera (G4-ext: operador del enum cerrado):
+           f(x) = x(2.51x + 0.03) / (x(2.43x + 0.59) + 0.14)
+           constantes Q16 redondeadas al vecino; u64 interno, sin floats */
+        unsigned long long x = (unsigned long long)v << 8;          /* Q16 */
+        unsigned long long a = (164417ull * x >> 16) + 1966ull;
+        unsigned long long num = x * a;                             /* Q32 */
+        unsigned long long b = (159252ull * x >> 16) + 38666ull;
+        unsigned long long den = (x * b >> 16) + 9175ull;           /* Q16 */
+        unsigned long long outq = num / den;                        /* Q16 */
+        outq >>= 8;
+        if (outq > 255ull) outq = 255ull;
+        return (unsigned char)outq;
     }
     }
     return (unsigned char)v;
