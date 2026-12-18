@@ -131,3 +131,43 @@ modulo         test  asan
 gdraw          OK    -
 TOTAL          1/1 verdes
 make: Leaving directory '/workspace/Ansmoun__ProtoLab-26d67841eb5bc9af'
+
+# gbatch U-12 — make verify global 2026-12-18T17:22:20Z
+make: Entering directory '/workspace/Ansmoun__ProtoLab-26d67841eb5bc9af'
+sh modulos/gci/verify.sh
+GCI VERIFY — ProtoLab (F0)
+modulo         test  asan
+gmotor         OK    -
+TOTAL          1/1 verdes
+gci            OK    -
+gconsole       OK    -
+gdraw          OK    -
+geditor        OK    -
+glight         OK    -
+gloc           OK    -
+gmat           OK    -
+gmesh          OK    -
+gnav           OK    -
+gnet           OK    -
+goctree        OK    -
+gphys          OK    -
+gprofile       OK    -
+gsave          OK    -
+gscript        OK    -
+gsprite        OK    -
+gstream        OK    -
+gtiles         OK    -
+gui            OK    -
+gvfx           OK    -
+gworld         OK    -
+ia             OK    -
+particles      OK    -
+postfx         OK    -
+procedural     OK    -
+representa3d   OK    -
+rlight         FALLO -
+texturas       OK    -
+TOTAL          45/46 verdes
+make: *** [Makefile:7: verify] Error 1
+make: Leaving directory '/workspace/Ansmoun__ProtoLab-26d67841eb5bc9af'
+make verify: 45/46; fallo ambiental rlight (raylib.h ausente; GitHub prohibido)

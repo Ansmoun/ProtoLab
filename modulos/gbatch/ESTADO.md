@@ -35,6 +35,15 @@
   `make verify-solo m=gdraw` = 1/1 verde cada uno.
 - Estado: verificación U-11 completada; no hay cambio de API ni de goldens.
 
+## U-12 — verificación global (CHARLIE, 2026-12-18T17:22:09Z)
+
+- `make verify` global: 45/46 módulos verdes; `gbatch` y `gdraw` OK.
+- Único fallo: `rlight` no compila porque `raylib.h` no existe en
+  `/workspace/raylib-src-6/src`; el setup que lo descarga usa GitHub y está
+  prohibido por la sede. Fallo ambiental preexistente, no tocado.
+- Acción por defecto documentada: continuar con los módulos propios y no
+  declarar `make verify` global verde completo.
+
 ## Unidad
 
 U-3: unidad de CREACIÓN de gbatch (ficha libre del catálogo §6.10, F1 #5)
