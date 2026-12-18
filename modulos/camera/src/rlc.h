@@ -48,6 +48,21 @@ static inline void RLC_Get3D(float *pos, float *target, float *fov)
     { (void)pos; (void)target; (void)fov; }
 static inline float RLC_TraumaLevel(void) { return 0.0f; }
 static inline int   RLC_ActiveShot(void) { return -1; }
+static inline void RLC_Follow3D(int id, const float t[3], float speed)
+    { (void)id; (void)t; (void)speed; }
+static inline int RLC_Frustum(float out[6][4]) { (void)out; return 0; }
+static inline int RLC_FrustumSphere(float x, float y, float z, float r)
+    { (void)x; (void)y; (void)z; (void)r; return 1; }
+static inline int RLC_StackPush(int id, int orden, unsigned char vx8,
+                                unsigned char vy8, unsigned char vw8,
+                                unsigned char vh8)
+    { (void)id; (void)orden; (void)vx8; (void)vy8; (void)vw8; (void)vh8; return 0; }
+static inline int RLC_StackCount(void) { return 0; }
+typedef struct { int id; int orden;
+        unsigned char vx8, vy8, vw8, vh8; } RLC_StackEntry;
+static inline int RLC_StackAt(int i, RLC_StackEntry *out)
+    { (void)i; (void)out; return 0; }
+static inline void RLC_StackClear(void) {}
 
 #else // RLC_DISABLED
 
@@ -128,6 +143,43 @@ const RLC_Env *RLC_GetEnv(void);
 // crea o reutiliza una toma 3D con la posición orbital y la ACTIVA
 // (RLC_Go corte seco). Devuelve el id de la toma (o -1 si args mal).
 int RLC_SetOrbitShot(const char *name, const RLC_Orbit *o);
+
+// --- v0.4.0 (pase F0): follow 3D + frustum completo + stacking ------------
+
+// El shot persigue al objetivo con amortiguacion exponencial por VELOCIDAD
+// (S3/G4): p += (t-p)*(1-exp(-speed*dt)) por eje, ANTES del blend/shake.
+// speed > 0 (mayor = mas rigido); id -1 apaga el follow del shot activo.
+// Follow sobre shot 2D = no-op.
+void RLC_Follow3D(int id, const float t[3], float speed);
+
+#define RLC_NEAR 0.1f
+#define RLC_FAR  100.0f
+#define RLC_MAX_STACK 8
+
+// Frustum completo de la toma 3D ACTIVA (pos/target/fov, aspecto 4:3,
+// sin frustum-offset): 6 planos [a,b,c,d] con |n|=1 (izq,der,abajo,
+// arriba,near,far). Devuelve 6, o 0 si la toma activa no es 3D.
+int RLC_Frustum(float out[6][4]);
+
+// Clasificacion de esfera contra el frustum de la toma activa:
+// 1 dentro, 0 interseca, -1 fuera (distancia firmada por plano).
+int RLC_FrustumSphere(float x, float y, float z, float r);
+
+// Stacking (S3/bgfx B2: N camaras = N views ordenadas del mismo frame).
+typedef struct {
+    int   id;
+    int   orden;                      // menor = primero
+    unsigned char vx8, vy8, vw8, vh8; // viewport Q8 (0..255)
+} RLC_StackEntry;
+
+// Insercion estable por 'orden' (empates conservan orden de push).
+// Valida shot existente y vw8/vh8 > 0: 1 insertado, 0 rechazado (lleno,
+// id inexistente o rect vacio). RLC_StackClear no toca shots.
+int  RLC_StackPush(int id, int orden, unsigned char vx8, unsigned char vy8,
+                   unsigned char vw8, unsigned char vh8);
+int  RLC_StackCount(void);
+int  RLC_StackAt(int i, RLC_StackEntry* out); // 1 ok, 0 fuera de rango
+void RLC_StackClear(void);
 
 float RLC_FogFactor(float dist);  // 0 = limpio .. 1 = niebla plena
 void  RLC_FogColor(const float rgba[4], float dist, float out[4]);

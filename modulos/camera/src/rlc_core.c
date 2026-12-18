@@ -26,6 +26,11 @@ static RLC_Env S_env;                 // v0.3.0: entorno (niebla/cielo/tonemap)
 // transformada final
 static float F_pos[3], F_target[3], F_fov, F_zoom, F_rotDeg;
 static float F_offX, F_offY;
+// v0.4.0: follow 3D + stacking
+static int   S_followId;
+static float S_followT[3], S_followSpeed;
+static RLC_StackEntry S_stack[RLC_MAX_STACK];
+static int   S_stackN;
 
 // ruido determinista de tablas de seno (la epoca): [-1, 1], coste ~0
 static float rlc_noise(float t)
@@ -55,6 +60,10 @@ void RLC_Init(void)
     S_shakeMaxOff = 10.0f;
     S_shakeMaxRot = 2.0f;
     S_time = 0.0f;
+    S_followId = -1;
+    S_followT[0] = S_followT[1] = S_followT[2] = 0.0f;
+    S_followSpeed = 0.0f;
+    S_stackN = 0;
     memset(F_pos, 0, sizeof F_pos);
     memset(F_target, 0, sizeof F_target);
     F_fov = 60.0f;
@@ -182,6 +191,21 @@ void RLC_Tick(float dt)
     if (dt < 0.0f) dt = 0.0f;
     S_time += dt;
 
+    // v0.4.0: follow 3D exponencial sobre la POSICION de la toma activa
+    // (S3/G4, estilo Cinemachine Body): corre ANTES del blend/shake, y
+    // no-op en shots 2D (RLC_DIM_3D check). id -1 = follow apagado.
+    if (S_followId >= 0 && S_followId == S_active) {
+        RLC_Shot *fa = rlc_at(S_active);
+        if (fa && fa->dim == RLC_DIM_3D && S_followSpeed > 0.0f) {
+            float k = 1.0f - expf(-S_followSpeed * dt);
+            for (int i = 0; i < 3; i++) {
+                fa->pos[i] += (S_followT[i] - fa->pos[i]) * k;
+                if (fabsf(S_followT[i] - fa->pos[i]) < 1e-6f)
+                    fa->pos[i] = S_followT[i];
+            }
+        }
+    }
+
     // blend activo: interpola prev -> active con smoothstep
     float e = 1.0f;
     if (S_blending) {
@@ -270,6 +294,117 @@ void RLC_Get3DExt(float pos[3], float target[3], float *fov, float *offX, float 
 
 float RLC_TraumaLevel(void) { return S_trauma; }
 int RLC_ActiveShot(void) { return S_active; }
+
+
+// --- v0.4.0 (pase F0): follow 3D + frustum + stacking ------------------------
+
+void RLC_Follow3D(int id, const float t[3], float speed)
+{
+    if (id < 0) { S_followId = -1; return; }
+    RLC_Shot *s = rlc_at(id);
+    if (!s || s->dim != RLC_DIM_3D) return;
+    if (!(speed > 0.0f)) return;
+    S_followId = id;
+    S_followSpeed = speed;
+    if (t) {
+        S_followT[0] = t[0]; S_followT[1] = t[1]; S_followT[2] = t[2];
+    } else {
+        S_followT[0] = S_followT[1] = S_followT[2] = 0.0f;
+    }
+}
+
+int RLC_Frustum(float out[6][4])
+{
+    if (!out) return 0;
+    RLC_Shot *a = rlc_at(S_active);
+    if (!a || a->dim != RLC_DIM_3D) return 0;
+    float fx = F_target[0] - F_pos[0];
+    float fy = F_target[1] - F_pos[1];
+    float fz = F_target[2] - F_pos[2];
+    float fl = sqrtf(fx * fx + fy * fy + fz * fz);
+    if (fl < 1e-6f) return 0;
+    fx /= fl; fy /= fl; fz /= fl;
+    // right = forward x world-up, up = right x forward (lookAt de la época)
+    float rx = fz, ry = 0.0f, rz = -fx;
+    float rl = sqrtf(rx * rx + ry * ry + rz * rz);
+    if (rl < 1e-6f) return 0;                 // mirando vertical puro
+    rx /= rl; ry /= rl; rz /= rl;
+    float ux = ry * fz - rz * fy;
+    float uy = rz * fx - rx * fz;
+    float uz = rx * fy - ry * fx;
+    float fovr = F_fov * 3.14159265f / 180.0f;
+    float hv = tanf(fovr * 0.5f);
+    float hh = hv * 0.75f;                    // aspecto 4:3 (1280x960 lógico)
+    // planos laterales: n = right ± hh*forward; arriba/abajo: up ± hv*forward
+    // d = -n·pos (distancia firmada d = n·p + d, normalizada |n|=1)
+    const float px = F_pos[0], py = F_pos[1], pz = F_pos[2];
+    // izq: n = -(hh*f) - right  ... der: n = -(hh*f) + right
+    float l = 1.0f / sqrtf(1.0f + hh * hh);
+    out[0][0] = (-hh * fx - rx) * l; out[0][1] = (-hh * fy - ry) * l;
+    out[0][2] = (-hh * fz - rz) * l;
+    out[1][0] = (-hh * fx + rx) * l; out[1][1] = (-hh * fy + ry) * l;
+    out[1][2] = (-hh * fz + rz) * l;
+    float v = 1.0f / sqrtf(1.0f + hv * hv);
+    out[2][0] = (-hv * fy - ux) * v; out[2][1] = (-hv * fy - uy) * v;
+    out[2][2] = (-hv * fz - uz) * v;
+    out[3][0] = (-hv * fy + ux) * v; out[3][1] = (-hv * fy + uy) * v;
+    out[3][2] = (-hv * fz + uz) * v;
+    // normalizar |n| de laterales (sqrt(hh^2+1) ya dividido l/v arriba? no:
+    // laterales llevan l, arriba/abajo v) — falta el |up|=1 implicito, ok.
+    // near/far: n = ±forward, d = -n·pos ∓ dist
+    out[4][0] = fx; out[4][1] = fy; out[4][2] = fz;
+    out[4][3] = -(fx * px + fy * py + fz * pz) - RLC_NEAR;
+    out[5][0] = -fx; out[5][1] = -fy; out[5][2] = -fz;
+    out[5][3] = (fx * px + fy * py + fz * pz) + RLC_FAR;
+    for (int i = 0; i < 4; i++)
+        out[i][3] = -(out[i][0] * px + out[i][1] * py + out[i][2] * pz);
+    return 6;
+}
+
+int RLC_FrustumSphere(float x, float y, float z, float r)
+{
+    float fr[6][4];
+    if (RLC_Frustum(fr) != 6) return 1;
+    if (r < 0.0f) r = 0.0f;
+    int inside = 1;
+    for (int i = 0; i < 6; i++) {
+        float d = fr[i][0] * x + fr[i][1] * y + fr[i][2] * z + fr[i][3];
+        if (d < -r) return -1;
+        if (d <= r) inside = 0;
+    }
+    return inside;
+}
+
+int RLC_StackPush(int id, int orden, unsigned char vx8, unsigned char vy8,
+                  unsigned char vw8, unsigned char vh8)
+{
+    if (S_stackN >= RLC_MAX_STACK) return 0;
+    if (!rlc_at(id)) return 0;
+    if (vw8 == 0 || vh8 == 0) return 0;
+    int i = S_stackN;
+    // insercion estable: el nuevo entra DESPUES de los empates
+    while (i > 0 && S_stack[i - 1].orden > orden) {
+        S_stack[i] = S_stack[i - 1];
+        i--;
+    }
+    S_stack[i].id = id;
+    S_stack[i].orden = orden;
+    S_stack[i].vx8 = vx8; S_stack[i].vy8 = vy8;
+    S_stack[i].vw8 = vw8; S_stack[i].vh8 = vh8;
+    S_stackN++;
+    return 1;
+}
+
+int RLC_StackCount(void) { return S_stackN; }
+
+int RLC_StackAt(int i, RLC_StackEntry *out)
+{
+    if (i < 0 || i >= S_stackN || !out) return 0;
+    *out = S_stack[i];
+    return 1;
+}
+
+void RLC_StackClear(void) { S_stackN = 0; }
 
 
 // --- v0.3.0 (R4): órbita + entorno -------------------------------------------
