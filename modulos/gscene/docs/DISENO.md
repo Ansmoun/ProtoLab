@@ -110,6 +110,8 @@ const GSCStats *GSC_Stats(void);
   `tests/golden/nodos_v1.txt`, truncado y presupuestos.
 - Fuzz ≥ 12k operaciones con modelo espejo de parents/world/walk + H2 ×2.
 - ASan+UBSan limpio; demo software con jerarquía y attach visible.
+- Bajo ASan los budgets se publican como `GT_ASAN report`; el límite duro se
+  certifica en nativo -O2 (método casa).
 
 ## Qué NO hace gscene
 
