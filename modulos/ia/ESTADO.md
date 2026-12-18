@@ -187,3 +187,35 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   limpio** en ambos binarios. Coste en README: Tick 64 agentes
   0.00039 ms (contrato <= 0.05).
 - Estado: **CANDIDATO a MADURO** (a la espera de validación del COORD).
+
+## 2026-12-18 — Pase F0 v0.5.0: GOAP + pathfinding + oído + spawns (BRAVO)
+
+- Reclamo en REGISTRO (2026-12-18T01:36:00Z) y puertas 1-2: docs/
+  REFERENCIAS.md (ficha AB + D11 factory + D13 mensaje + contrato gnav,
+  adopta/descarta con citas) + docs/DISENO.md (API exacta, límites,
+  invariants del oráculo, presupuestos) — commiteados ANTES del código.
+- Núcleo v0.5.0 (solo aditivo; campos nuevos al final de RLIA_Agent;
+  stubs -DRLIA_DISABLED actualizados):
+  - GOAP consulta pura: A* sobre máscaras uint32 con dominancia
+    (open addressing 512), costes enteros, profundidad ≤ 6, ≤ 256 nodos,
+    empate por slot ascendente, goal al expandir el nodo de coste mínimo
+    (plan ÓPTIMO), cero malloc.
+  - Seguimiento de waypoints: contrato GNAV_Path exacto (int16 pares),
+    arrive propio por camino, HUIR cancela (prioridad), 3D = XZ con Y
+    del target externo.
+  - Oído radial: RLIA_CanHear sin cono/oclusión (3D incluye Y).
+  - Spawns D11: cola FIFO deferida al Tick, free-list de índices (ids
+    estables, sin swap-with-last), dropped tipado; AgentCount = vivos.
+- Oráculo tests/test_f0.c: 203 checks / 0 fallos; golden de traza byte a
+  byte (FNV-1a 3145315433, 3 corridas idénticas, idéntico bajo ASan);
+  presupuestos duros (GoapPlan 0.00010 ≤ 0.05, Tick 64/32-path 0.00247
+  ≤ 0.05, CanHear 0.000002 ≤ 0.0002, flush 0.00042 ≤ 0.01; holgura ASan
+  ×10 documentada).
+- Suite intacta: 58 + puente 7 + ghosts — TODO VERDE; ASan+UBSan limpio.
+- Demo --goap: cazador que PLANIFICA (BUSCAR→PERSEGUIR sobre hechos) y
+  sigue rutas de A* real de gnav (enlace declarado); captura por defecto
+  SIN CAMBIOS (md5 = captura_final.png commiteada) + PIXEL_ORACLE_OK;
+  modo goap verificado (0% negro, ruta verde + HUD, pixel_oracle --goap
+  OK, evidencia demo/captura_goap.png).
+- Estado: **F0 CERRADO** (8/8 puertas), ficha catálogo §1.1 completa;
+  auditoría entre pares abierta.

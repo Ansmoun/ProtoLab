@@ -1,15 +1,23 @@
-# ia — última corrida de evidencia (BRAVO, 2026-12-17)
+# ia — última corrida de evidencia (BRAVO, 2026-12-18, pase F0 v0.5.0)
 
-- make test: oráculo 51/51 PASS · puente procedural→RLR3→IA 7/7 PASS —
-  TODO VERDE
+- make test: oráculo 58/58 PASS · puente 7/7 PASS · F0 203/0 — TODO VERDE
+- Oráculo F0 (tests/test_f0.c): GOAP plan óptimo exacto (3 pasos coste 6
+  vs atajo 11, empate por slot ascendente, profundidad 7→-1 / 6→plan),
+  seguimiento de waypoints (pasa por wp0, termina d=1.90, FLEE cancela y
+  no recupera, 3D XZ con Y intacta), oído radial (sin cono, borde
+  inclusivo, 3D oye alturas 3-4-5), spawns D11 (defiere, FIFO, despawn
+  estable, reciclaje, 16 ciclos sin deriva, tope 128 + 16 dropped)
+- Golden de traza byte a byte: FNV-1a 3145315433 (3 corridas idénticas)
+- Presupuesto (límite duro, holgura ASan ×10): GoapPlan 0.00010 ms
+  (≤ 0.05) · Tick 64 (32 con path) 0.00247 (≤ 0.05) · CanHear 0.000002
+  (≤ 0.0002) · flush 8 spawns 0.00042 (≤ 0.01)
+- ASan+UBSan (-O1 -fsanitize=address,undefined): 0 errores en test_core,
+  puente y test_f0 (el FNV de la traza es idéntico bajo ASan)
 - make ghost: compila fuera con -DRLIA_DISABLED (OK)
-- Coste: RLIA_Tick 64 agentes = 0.00039 ms (contrato <= 0.05; puente mide
-  patrulla 0.00019 ms); calidad 0 = 0.00013 ms
-- ASan+UBSan (-O1 -fsanitize=address,undefined): 0 errores en test_core
-  (51/51) y test_bridge_route (7/7)
-- make glshot: demo headless 240 frames (xvfb + llvmpipe, GL 3.3 software),
-  EXIT 0; captura demo/captura_final.png (960x540)
-- tests/pixel_oracle.py demo/captura_final.png: PIXEL_ORACLE_OK —
-  negro 0.0000 · fondo 56194 px · presas errando (azul) 14 px ·
-  cazador (dorado) 2 px · huida (rojo) 12 px · overlay 359 px.
-  Dos corridas glshot consecutivas: conteos idénticos (determinista).
+- make glshot: 3 corridas byte a byte idénticas (cmp); captura por defecto
+  SIN CAMBIOS (md5 3423b8de = demo/captura_final.png commiteada);
+  tests/pixel_oracle.py: PIXEL_ORACLE_OK (presas + cazador + overlay)
+- Modo --goap (480 frames, A* real de gnav + plan GOAP): 0% negro,
+  ruta verde 6 px muestreados + HUD v0.5.0 120 px;
+  pixel_oracle --goap: PIXEL_ORACLE_OK + GOAP; evidencia
+  demo/captura_goap.png

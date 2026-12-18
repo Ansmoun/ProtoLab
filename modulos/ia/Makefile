@@ -12,12 +12,25 @@ all: test ghost
 build:
 	@mkdir -p build
 
-test: build build/test_core build/test_bridge
+test: build build/test_core build/test_bridge build/test_f0
 	@./build/test_core
 	@./build/test_bridge
+	@./build/test_f0
 
 build/test_core: src/rlia_core.c src/rlia.h tests/test_core.c | build
 	$(CC) $(CFLAGS) tests/test_core.c src/rlia_core.c -Isrc -lm -o $@
+
+# --- f0: oraculo v0.5.0 (goap + pathfinding + oido + spawns) ---
+f0: build build/test_f0
+	@./build/test_f0
+
+build/test_f0: tests/test_f0.c src/rlia_core.c src/rlia.h | build
+	$(CC) $(CFLAGS) -Isrc tests/test_f0.c src/rlia_core.c -lm -o $@
+
+f0-asan: | build
+	$(CC) -O1 -g -std=c99 -fsanitize=address -Isrc \
+		tests/test_f0.c src/rlia_core.c -lm -o build/test_f0_asan
+	@./build/test_f0_asan
 
 # puente procedural+representa3d -> ia, solo API publica (deps declaradas)
 bridge: build build/test_bridge
@@ -71,8 +84,10 @@ glshot: build/demo
 $(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h | build
 	$(CC) $(CFLAGS) -c ../telemetry/src/rlt_core.c -I$(RLT_INC) -o $@
 
-build/demo: src/rlia_core.c src/rlia.h src/rlia_raylib.h demo/demo.c $(RLT_OBJ)
-	$(CC) $(CFLAGS) demo/demo.c src/rlia_core.c $(RLT_OBJ) $(RLLIB) \
+build/demo: src/rlia_core.c src/rlia.h src/rlia_raylib.h demo/demo.c \
+            ../gnav/src/gnav_core.c ../gnav/src/gnav.h $(RLT_OBJ)
+	$(CC) $(CFLAGS) demo/demo.c src/rlia_core.c \
+	  ../gnav/src/gnav_core.c $(RLT_OBJ) $(RLLIB) \
 	  -Isrc -I$(RLT_INC) -I$(RLDIR) $(RAYLIB_LIBS) -o $@
 
 # sonda F3 del manifiesto: NPC (RLIA FSM SEEK) persigue por waypoints A* (GNAV)

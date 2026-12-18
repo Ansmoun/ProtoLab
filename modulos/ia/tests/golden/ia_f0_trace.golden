@@ -1,0 +1,15 @@
+goap plan: 3 pasos slots 0,1,2 coste 6
+goap empate: slots 0,1,2
+goap profundidad: 7 -> -1, 6 -> plan
+goap determinista
+path set: 2 waypoints arrive 2.0
+path seguido: wp0 si, fin d<=8, left -1
+path flee cancela y no vuelve
+path 3D: XZ si, Y intacta
+oir 2D: radial sin cono, borde inclusivo
+oir 3D: XYZ completo (3-4-5)
+spawns: deferido y FIFO (4 vivos)
+spawns: despawn + reciclaje del slot 1
+spawns: 16 ciclos sin deriva
+spawns: tope 128, 16 dropped
+presupuesto: limites duros OK (plan/tick/hear/flush)

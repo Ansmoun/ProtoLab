@@ -47,6 +47,7 @@ def decode_png(path):
 
 def main():
     path = sys.argv[1] if len(sys.argv) > 1 else 'glshot.png'
+    goap = '--goap' in sys.argv[2:]
     w, h, px, stride = decode_png(path)
     cls = Counter()
     for y in range(0, h, 3):
@@ -66,6 +67,10 @@ def main():
                 cls['huida'] += 1
             elif r > 140 and g > 190 and b > 230:
                 cls['overlay'] += 1
+            elif goap and 60 <= r <= 110 and 180 <= g <= 240 and 90 <= b <= 150:
+                cls['ruta'] += 1        # waypoints gnav (90,220,120)
+            elif goap and 120 <= r <= 170 and 200 <= g <= 240 and 150 <= b <= 190:
+                cls['hudgoap'] += 1     # HUD v0.5.0 (150,220,170)
     total = sum(cls.values())
     frac = lambda k: cls[k] / total
     print(f'pixeles: {w}x{h} muestreo={total} negro={frac("negro"):.4f} '
@@ -77,8 +82,12 @@ def main():
           and cls['presas'] >= 6
           and cls['cazador'] >= 1
           and cls['overlay'] >= 20)
+    if goap and (cls['ruta'] < 3 or cls['hudgoap'] < 5):
+        sys.exit(f'FALLO: modo goap sin evidencia '
+                 f'(ruta={cls["ruta"]} hud={cls["hudgoap"]})')
     if not ok:
         sys.exit('FALLO: la cacería no es visible (captura rota o vacía)')
-    print('PIXEL_ORACLE_OK: la cacería visible (presas + cazador + overlay)')
+    print('PIXEL_ORACLE_OK: la cacería visible (presas + cazador + overlay)'
+          + (' + GOAP (ruta gnav + HUD v0.5.0)' if goap else ''))
 
 main()

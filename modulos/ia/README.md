@@ -64,6 +64,34 @@ azules errando, cazador dorado, overlay); resumen de la corrida en
   pensamiento se espacia). Calidad 0 ≈ 3× más barata, invisible al ojo.
 - Presupuesto: Tick con 64 agentes medido en 0.00039 ms (límite 0.05 ms).
 
+## v0.5.0 (pase F0): GOAP/utilidad + pathfinding + oído + spawns
+
+- **GOAP como consulta pura** (`RLIA_GoapDefine`/`RLIA_GoapPlan`): acciones
+  con precondiciones/efectos como máscaras de hechos (uint32) y coste
+  ENTERO; planificador A* con dominancia por máscara, expansión por slot
+  ascendente, profundidad ≤ 6 y ≤ 256 nodos, cero malloc. La decisión de
+  instintos (HUIR > PERSEGUIR > ERRAR) no cambia: el plan dice QUÉ hecho
+  perseguir.
+- **Seguimiento de waypoints** (`RLIA_SetPath`/`PathLeft`/`ClearPath`):
+  ia CONSUME el contrato exacto de `GNAV_Path` (pares int16 sin origen,
+  con destino); steering de la casa + arrive propio; HUIR cancela el
+  camino (la prioridad manda). 2D = XY; 3D = waypoints X,Z, Y intacta.
+- **Oído radial** (`RLIA_CanHear`): distancia sin cono ni oclusión
+  (XY en 2D, XYZ en 3D — se oyen alturas); la reacción sigue siendo la
+  alarma v0.4.
+- **Spawns D11** (`RLIA_QueueSpawn`/`Despawn`/`SpawnPending`/
+  `DroppedSpawns`): cola FIFO deferida al Tick, tope declarado, error
+  tipado visible, free-list de índices (los ids de los demás NUNCA
+  cambian: sin swap-with-last).
+- Presupuestos F0 (medidos 2026-12-18, límites duros del oráculo):
+  GoapPlan 0.00010 ms ≤ 0.05 · Tick 64 agentes (32 con camino)
+  0.00247 ≤ 0.05 · CanHear 0.000002 ≤ 0.0002 · flush 8 spawns
+  0.00042 ≤ 0.01; holgura ASan ×10 documentada.
+- Demo `--goap`: el cazador planifica (BUSCAR → PERSEGUIR) y sigue rutas
+  de un A* real de gnav (enlace declarado en el Makefile de demo); rutas
+  en verde. La captura por defecto del protocolo NO cambia (md5 igual a
+  `demo/captura_final.png`); evidencia goap: `demo/captura_goap.png`.
+
 ## Dependencias de otros módulos (por API pública)
 
 - **Telemetría (14)**: la demo se mide (scope `ia_tick`, gauge `ia_agentes`).

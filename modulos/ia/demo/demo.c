@@ -10,10 +10,14 @@
 //   G       activar/apagar la manada: lider + seguidores (mismo nucleo,
 //           distintos roles = composicion de instintos, sin codigo nuevo)
 //   F2/F3/F4 escalones de calidad 0-3 (presupuesto visible)
+//   --goap   pase F0 v0.5.0: el cazador PLANIFICA con GOAP (BUSCAR ->
+//            PERSEGUIR sobre mascaras de hechos) y sigue waypoints de un
+//            A* real de gnav; las rutas se dibujan en verde
 // El demo SE MIDE con Telemetria (14) por su API publica.
 
 #include "rlia.h"
 #include "rlia_raylib.h"
+#include "../../gnav/src/gnav.h"
 #include "rlt.h"
 #include "rlt_raylib.h"
 #include "raylib.h"
@@ -22,7 +26,7 @@
 #include <string.h>
 #include <math.h>
 
-#define DEMO_VERSION "ia v0.4.0"
+#define DEMO_VERSION "ia v0.5.0"
 
 static RLIA_AgentCfg preyCfg(float x, float y) {
     RLIA_AgentCfg c;
@@ -38,11 +42,12 @@ static RLIA_AgentCfg preyCfg(float x, float y) {
 
 int main(int argc, char **argv)
 {
-    int shot = 0, frames = 240;
+    int shot = 0, frames = 240, goapOn = 0;
     const char *shotPath = "/tmp/ia_shot.png";
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--shot") && i + 1 < argc) { shot = 1; shotPath = argv[++i]; }
         else if (!strcmp(argv[i], "--frames") && i + 1 < argc) frames = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--goap")) goapOn = 1;
     }
 
     RLIA_Init(20261215u);
@@ -64,6 +69,35 @@ int main(int argc, char **argv)
     hunter.seekEnabled = true;
     int idHunter = RLIA_AddAgent(&hunter);
     RLIA_SetTarget(idHunter, hunt);
+
+    // --- pase F0 v0.5.0 (--goap): GOAP + waypoints de gnav ------------
+    // acciones como dato: BUSCAR localiza, PERSEGUIR caza
+    if (goapOn) {
+        RLIA_GoapDefine(0, 0,       1u << 0, 2);   /* BUSCAR    */
+        RLIA_GoapDefine(1, 1u << 0, 1u << 1, 3);   /* PERSEGUIR */
+    }
+    // grid gnav 48x27 de 20 px (el mundo de la demo), obstaculos fijos
+    enum { GW = 48, GH = 27, CS = 20 };
+    static unsigned char solid[GW * GH];
+    static GNavGrid gnav;
+    static int16_t gnav_ws[GNAV_WORK_BYTES(GW, GH) / sizeof(int16_t)];
+    int16_t route[RLIA_MAX_WAYPOINTS * 2];
+    int routeN = 0, routeI = 0;
+    uint32_t facts = 0;
+    RLIA_GoapStep plan[RLIA_GOAP_MAX_DEPTH];
+    int planN = 0, planI = 0;
+    if (goapOn) {
+        for (int gy = 0; gy < GH; gy++)
+            for (int gx = 0; gx < GW; gx++)
+                solid[gy * GW + gx] =
+                    ((gx > 8 && gx < 12 && gy > 3 && gy < 14) ||
+                     (gx > 20 && gx < 26 && gy > 10 && gy < 18) ||
+                     (gx > 34 && gx < 39 && gy > 5 && gy < 16) ||
+                     (gx > 14 && gx < 33 && gy > 21 && gy < 25)) ? 1 : 0;
+        GNAV_Init(&gnav, GW, GH, solid, gnav_ws);
+        // el cazador nace en la esquina inferior derecha (cell 45,24)
+        routeN = 0;
+    }
 
     RLT_Init(16.6);
     RLT_Budget("ia_tick", 0.05f);
@@ -131,6 +165,39 @@ int main(int argc, char **argv)
             RLIA_SetThreat(i, RLIA_GetPos(idHunter)),
             RLIA_SetThreatActive(i, threatOn);
 
+        // --- goap: plan de hechos + ruta gnav del paso BUSCAR ----------
+        if (goapOn) {
+            if (planN == 0 || planI >= planN) {
+                planN = RLIA_GoapPlan(facts, 1u << 1, plan, RLIA_GOAP_MAX_DEPTH);
+                planI = 0;
+            }
+            if (planN > 0 && planI < planN &&
+                plan[planI].slot == 0 && routeN == 0) {
+                /* BUSCAR: A* real de gnav hacia una esquina del corral */
+                int hx = (int)(RLIA_GetPos(idHunter)[0] / CS);
+                int hy = (int)(RLIA_GetPos(idHunter)[1] / CS);
+                int tx = 3 + (int)((frame / 240) % 3) * 18;
+                int ty = 3 + (int)((frame / 240) % 2) * 18;
+                int rn = 0;
+                if (GNAV_Path(&gnav, hx, hy, tx, ty, 1, route,
+                              RLIA_MAX_WAYPOINTS, &rn) == GNAV_OK) {
+                    /* waypoints de celda a mundo (centro de celda) */
+                    for (int k = 0; k < rn; k++) {
+                        route[k * 2] = route[k * 2] * CS + CS / 2;
+                        route[k * 2 + 1] = route[k * 2 + 1] * CS + CS / 2;
+                    }
+                    routeN = rn; routeI = 0;
+                    RLIA_SetPath(idHunter, route, routeN, 14.0f);
+                }
+            }
+            if (routeN > 0 && RLIA_PathLeft(idHunter) == -1) {
+                /* ruta terminada: hecho "localizado" y paso siguiente */
+                facts |= plan[planI].post;
+                planI++;
+                routeN = 0;
+            }
+        }
+
         RLT_FrameBegin();
         { RLT_SCOPE(z, "ia_tick");
             RLIA_Tick(dt);
@@ -145,6 +212,14 @@ int main(int argc, char **argv)
             DrawCircleLines((int)hunt[0], (int)hunt[1], 10,
                             (Color){ 240, 240, 240, 160 });
             RLIA_DrawAll2D(&dc);
+            if (goapOn && routeN > 0) {
+                /* ruta gnav en verde: celdas restantes del camino */
+                routeI = routeN - RLIA_PathLeft(idHunter);
+                if (routeI < 0) routeI = 0;
+                for (int k = routeI; k < routeN; k++)
+                    DrawCircle((int)route[k * 2], (int)route[k * 2 + 1], 3,
+                               (Color){ 90, 220, 120, 255 });
+            }
             if (packOn) {
                 const float *lp = RLIA_GetPos(0);
                 DrawCircleLines((int)lp[0], (int)lp[1], 16,
@@ -158,6 +233,11 @@ int main(int argc, char **argv)
                  12, 12, 18, (Color){ 200, 220, 255, 255 });
         DrawText("WASD caza ESPACIO amenaza E separacion R alarma G manada F2-F4 calidad",
                  12, 34, 16, (Color){ 150, 160, 190, 255 });
+        if (goapOn)
+            DrawText(TextFormat("v0.5.0 GOAP: hechos=%u paso=%d/%d ruta gnav: %d waypoints",
+                                (unsigned)facts, planI + 1, planN > 0 ? planN : 0,
+                                RLIA_PathLeft(idHunter)),
+                     12, 56, 16, (Color){ 150, 220, 170, 255 });
         RLTO_Draw();
         EndDrawing();
         RLT_End();
