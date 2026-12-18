@@ -18,9 +18,9 @@ Jornada iniciada: 2026-12-18T21:51:57Z (BETA).
   cero malloc en toda la API.
 - Puerta 4: oráculo gtest **132/132**, fuzz **12k** con modelo doble de
   world/walk y H2 ×2, golden `tests/golden/nodos_v1.txt`; ASan+UBSan limpio.
-- Puerta 5: medido 2026-12-18, 1000 muestras — 64 AddNode **0.002108 ms
-  ≤ 0.05 ms**, GetWorld cadena 64 **0.000891 ms ≤ 0.02 ms**, Walk 64
-  **0.001858 ms ≤ 0.05 ms**. Bajo ASan: `GT_ASAN report` (método casa).
+- Puerta 5: medido 2026-12-18, 1000 muestras — 64 AddNode **0.002120 ms
+  ≤ 0.05 ms**, GetWorld cadena 64 **0.000895 ms ≤ 0.02 ms**, Walk 64
+  **0.001868 ms ≤ 0.05 ms**. Bajo ASan: `GT_ASAN report` (método casa).
 - Puerta 6: README con ejemplo compilado y ejecutado, decisiones, límites y
   presupuestos.
 - Puerta 7: demo `--auto`/`--shot`; dos renders H2 idénticos;
@@ -29,5 +29,13 @@ Jornada iniciada: 2026-12-18T21:51:57Z (BETA).
   `tests/ultima_corrida.log`.
 - Integración global: `make verify-solo m=gscene` descubierta automáticamente
   por `gci/verify.sh`.
+
+### U-12 — Techo F4: notificación dirty (BETA 2026-12-18)
+
+- Bitmask de 64 bits; `AddNode` marca el nodo nuevo y `SetLocal`/`SetParent`
+  marcan nodo + descendientes.
+- `GSC_IsDirty`, `GSC_ClearDirty` (nodo individual) y `GSC_ClearAllDirty`.
+- `GetWorld`/`Walk` no limpian flags; oráculo actual **151/151** y fuzz
+  verifican subárbol y limpieza. Puente a la puerta 3 con feature techo cubierta.
 
 Pendiente: **puerta 8 — auditoría entre pares de BRAVO**. No se autoaudita.

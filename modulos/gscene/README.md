@@ -52,15 +52,17 @@ cc -std=c99 -Wall -Wextra -O2 -Isrc example.c src/gscene_core.c -lm -o example
 - `SetParent`/`Attach` rechazan auto-parent y ciclos.
 - Local = `T * R * S` en row-major; world = `world(parent) * local`.
 - Walk preorder padre→hijos con hijos en id ASC y visited mask.
+- Dirty por subárbol: `SetLocal`/`SetParent` marcan descendientes;
+  `GSC_IsDirty`, `GSC_ClearDirty` y `GSC_ClearAllDirty` gestionan flags.
 - No hay borrado, serialización ni propagación de eventos en v1.
 
 ## Rendimiento
 
 Medido 2026-12-18 con gcc -O2 y 1000 muestras:
 
-- 64 `AddNode`: **0.002108 ms ≤ 0.05 ms**.
-- `GetWorld` en cadena de 64 nodos: **0.000891 ms ≤ 0.02 ms**.
-- `Walk` de 64 nodos: **0.001858 ms ≤ 0.05 ms**.
+- 64 `AddNode`: **0.002120 ms ≤ 0.05 ms**.
+- `GetWorld` en cadena de 64 nodos: **0.000895 ms ≤ 0.02 ms**.
+- `Walk` de 64 nodos: **0.001868 ms ≤ 0.05 ms**.
 
 Bajo ASan los presupuestos se publican con `GT_ASAN report`; el límite duro
 se certifica en nativo -O2.
@@ -77,5 +79,5 @@ con `tests/pixel_oracle.py`. El dump golden está en
 
 - No borra nodos ni serializa scenes en v1.
 - No propaga ready/enter/exit ni mutación diferida.
-- No cachés dirty: el techo de notificación queda para después.
+- Dirty es notificación de subárbol, no caché de world matrices.
 - Referencias: `docs/REFERENCIAS.md`; contrato: `docs/DISENO.md`.

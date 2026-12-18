@@ -228,6 +228,10 @@ static uint64_t run_case(uint32_t a, uint32_t b, int *error)
         GSC_Stats()->walks != 1 || GSC_Stats()->errors != 0) {
         *error = 7;
     }
+    GSC_ClearAllDirty();
+    for (i = 0; i < count; i++) {
+        if (GSC_IsDirty((int)i) != 0) *error = 9;
+    }
     n = GSC_Dump(dump, sizeof dump);
     if (n <= 0) *error = 8;
     return GT_Hash(dump, (size_t)n);

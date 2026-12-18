@@ -1,7 +1,7 @@
-gscene U-11 — evidencia de verification
-fecha UTC: 2026-12-18T21:57:18Z
+gscene U-11 + U-12 — evidencia de verification
+fecha UTC: 2026-12-18T22:01:27Z
 $ make test
-gscene oraculo: 132 checks, 0 fallos
+gscene oraculo: 151 checks, 0 fallos
 gscene fuzz: 1 checks, 0 fallos
 $ make demo
 DEMO_OK nodes=5 H2=OK
@@ -9,17 +9,17 @@ $ make shot
 PIXEL_ORACLE_OK 160x120 links=96 huesos=42 arma=49 camara=49
 $ make asan
 cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src tests/test_gscene.c src/gscene_core.c ../gtest/src/gtest_core.c -lm -o build/test_gscene_asan
-GT_ASAN report: 64 AddNode 0.012060 ms (limite 0.050000)
-GT_ASAN report: GetWorld cadena 64 0.015727 ms (limite 0.020000)
-GT_ASAN report: Walk cadena 64 0.005715 ms (limite 0.050000)
-gscene oraculo: 129 checks, 0 fallos
+GT_ASAN report: 64 AddNode 0.009298 ms (limite 0.050000)
+GT_ASAN report: GetWorld cadena 64 0.015473 ms (limite 0.020000)
+GT_ASAN report: Walk cadena 64 0.005538 ms (limite 0.050000)
+gscene oraculo: 148 checks, 0 fallos
 cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src tests/fuzz_gscene.c src/gscene_core.c ../gtest/src/gtest_core.c -lm -o build/fuzz_gscene_asan
 gscene fuzz: 1 checks, 0 fallos
 cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc demo/demo_gscene.c src/gscene_core.c -lm -o build/demo_gscene_asan
 DEMO_OK nodes=5 H2=OK
 PIXEL_ORACLE_OK 160x120 links=96 huesos=42 arma=49 camara=49
 $ /tmp/gscene_bench
-add64_ms=0.002108 world64_ms=0.000891 walk64_ms=0.001858
+add64_ms=0.002120 world64_ms=0.000895 walk64_ms=0.001868
 $ compilar y ejecutar ejemplo README
 EXAMPLE_OK
 $ make verify-solo m=gscene

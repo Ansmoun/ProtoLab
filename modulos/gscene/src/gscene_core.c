@@ -14,6 +14,7 @@ static GSCNode g_nodes[GSC_MAX_NODES];
 static uint32_t g_count;
 static GSCStats g_stats;
 static int g_inited;
+static uint64_t g_dirty;
 
 static int valid_id(int id)
 {
@@ -133,6 +134,17 @@ static int world_recursive(int id, GSCMat4 *out, uint64_t *visited)
     }
 }
 
+static void mark_dirty_subtree(int id, uint64_t *visited)
+{
+    uint32_t i;
+    if (!valid_id(id) || ((*visited >> id) & 1u)) return;
+    *visited |= 1ull << id;
+    g_dirty |= 1ull << id;
+    for (i = 0; i < g_count; i++) {
+        if (g_nodes[i].parent == id) mark_dirty_subtree((int)i, visited);
+    }
+}
+
 static int walk_recursive(int id, uint32_t depth, GSCWalkFn fn, void *user,
                           uint64_t *visited)
 {
@@ -164,6 +176,7 @@ int GSC_Init(void)
     memset(g_nodes, 0, sizeof g_nodes);
     memset(&g_stats, 0, sizeof g_stats);
     g_count = 0;
+    g_dirty = 0;
     g_inited = 1;
     return GSC_OK;
 }
@@ -171,6 +184,7 @@ int GSC_Init(void)
 void GSC_Shutdown(void)
 {
     g_count = 0;
+    g_dirty = 0;
     g_inited = 0;
     memset(&g_stats, 0, sizeof g_stats);
 }
@@ -195,6 +209,7 @@ int GSC_AddNode(const GSCNodeDef *def)
     node->local = local;
     g_count++;
     g_stats.nodesRegistered = g_count;
+    g_dirty |= 1ull << (g_count - 1);
     return (int)g_count - 1;
 }
 
@@ -212,6 +227,10 @@ int GSC_SetParent(int id, int parent)
         p = g_nodes[p].parent;
     }
     g_nodes[id].parent = parent;
+    {
+        uint64_t visited = 0;
+        mark_dirty_subtree(id, &visited);
+    }
     return GSC_OK;
 }
 
@@ -226,6 +245,10 @@ int GSC_SetLocal(int id, GSCTransform local)
     if (!valid_id(id)) return GSC_ERR_INVALID;
     if (sanitize_transform(&local) != GSC_OK) return GSC_ERR_INVALID;
     g_nodes[id].local = local;
+    {
+        uint64_t visited = 0;
+        mark_dirty_subtree(id, &visited);
+    }
     return GSC_OK;
 }
 
@@ -256,6 +279,23 @@ int GSC_Walk(int root, GSCWalkFn fn, void *user)
     g_stats.errors = 0;
     rc = walk_recursive(root, 0, fn, user, &visited);
     return rc;
+}
+
+int GSC_IsDirty(int id)
+{
+    if (!g_inited || !valid_id(id)) return -1;
+    return (int)((g_dirty >> id) & 1u);
+}
+
+void GSC_ClearDirty(int id)
+{
+    if (!g_inited || !valid_id(id)) return;
+    g_dirty &= ~(1ull << id);
+}
+
+void GSC_ClearAllDirty(void)
+{
+    g_dirty = 0;
 }
 
 int GSC_Count(void)

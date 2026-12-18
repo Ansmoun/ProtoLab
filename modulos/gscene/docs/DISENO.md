@@ -23,6 +23,10 @@ números en la puerta 4 o se marca NO-objetivo.
   Un callback con retorno distinto de 0 detiene el walk y ese código se
   devuelve. visited mask de 64 bits impide doble visita aunque el estado
   esté corrupto.
+- **Dirty (techo F4)**: bitmask de 64 bits. `AddNode` marca el nodo nuevo;
+  `SetLocal` y `SetParent` marcan el nodo y todos sus descendientes.
+  `GSC_IsDirty` consulta, `GSC_ClearDirty` limpia sólo el nodo y
+  `GSC_ClearAllDirty` limpia todo. `GetWorld` y `Walk` no limpian flags.
 - **Stats**: nodos registrados, walks, nodos visitados y errores; se
   resetean por walk, sin doble descuento.
 - **Dump**: una línea por nodo en id ASC con nombre,parent y TRS local en
@@ -76,6 +80,9 @@ int GSC_SetLocal(int id, GSCTransform local);
 int GSC_GetLocal(int id, GSCTransform *out);
 int GSC_GetWorld(int id, GSCMat4 *out);
 int GSC_Walk(int root, GSCWalkFn fn, void *user);
+int GSC_IsDirty(int id);
+void GSC_ClearDirty(int id);
+void GSC_ClearAllDirty(void);
 int GSC_Count(void);
 const char *GSC_Name(int id);
 int GSC_Dump(char *buf, int cap);
@@ -117,5 +124,6 @@ const GSCStats *GSC_Stats(void);
 
 - No borra nodos, serializa escenas ni carga assets en v1.
 - No propaga ready/enter/exit ni eventos; eso queda para unidades posteriores.
-- No cachés de world matrices: el techo dirty notification es posterior.
+- No cachés de world matrices: dirty es notificación de subárbol, no caché;
+  `GetWorld` no limpia los flags.
 - No duplica ECS de gworld ni animación/IK de ganim.

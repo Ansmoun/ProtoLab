@@ -177,6 +177,28 @@ int main(void)
         GT_CheckEqI64(t, GSC_Dump(NULL, 10), 0, "dump NULL = 0");
     }
 
+    {
+        int i;
+        GSC_ClearAllDirty();
+        for (i = 0; i < 5; i++) {
+            GT_CheckEqI64(t, GSC_IsDirty(i), 0, "dirty limpio tras ClearAll");
+        }
+        GT_CheckEqI64(t, GSC_IsDirty(99), -1, "dirty id invalido");
+        GT_CheckEqI64(t, GSC_SetLocal(1, identity_transform()), GSC_OK,
+                      "SetLocal marca dirty");
+        GT_CheckEqI64(t, GSC_IsDirty(0), 0, "dirty root no marcado");
+        for (i = 1; i < 5; i++) {
+            GT_CheckEqI64(t, GSC_IsDirty(i), 1, "dirty subarbol marcado");
+        }
+        GSC_ClearDirty(1);
+        GT_CheckEqI64(t, GSC_IsDirty(1), 0, "ClearDirty nodo individual");
+        GT_CheckEqI64(t, GSC_IsDirty(2), 1, "descendiente sigue dirty");
+        GSC_ClearAllDirty();
+        for (i = 0; i < 5; i++) {
+            GT_CheckEqI64(t, GSC_IsDirty(i), 0, "ClearAll dirty final");
+        }
+    }
+
     GSC_Shutdown();
     GSC_Init();
     local = identity_transform();
