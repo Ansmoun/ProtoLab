@@ -52,7 +52,9 @@ Referencia completa: [docs/API.md](docs/API.md). Diseño y fusión:
 
 ```sh
 make test      # oráculo: 80 + 10 checks (debe estar verde)
+make f0        # oráculo F0: 255 checks (consumo/repeat/combos/rumble + golden + fuzz)
 make demo      # demo de 7 fases; exit 0 solo si TODO pasó
+make f0demo    # demo headless de las 4 features F0 (8 fases, sin raylib)
 ```
 
 ## Garantías (verificadas por el oráculo)
@@ -67,6 +69,14 @@ make demo      # demo de 7 fases; exit 0 solo si TODO pasó
 - **Re-bind en caliente** y perfiles de bindings serializables —
   persistibles con el módulo 13 (gsave) por API pública; la demo lo
   demuestra sobreviviendo a un reinicio completo.
+- **F0 — consumo de input**: la UI (pausa, menús) roba una acción al juego
+  con `GI_Consume`; consultas ocultas 1 frame, `RawValue` honesto.
+- **F0 — auto-repeat** estilo SO en ticks (`SetRepeatId`): delay + rate,
+  franja de 1 tick, determinista sin reloj de pared.
+- **F0 — combos**: secuencia de acciones dentro de una ventana de ticks
+  (`ComboAdd`/`ComboFired`), reinicio por paso equivocado, re-arma solo.
+- **F0 — vibración**: el juego encola (`GI_Rumble`), el adaptador drena
+  FIFO selectivo por fuente (`GI_RumblePop`); el núcleo no toca hardware.
 
 ## API pública completa
 
@@ -83,7 +93,11 @@ superficie (referencia canónica: `src/ginput.h`):
 | `GI_SetCurve` / `GI_SetSensitivity` / `GI_SetInvert` / `GI_SetThreshold` | curva, sensibilidad, inversión y umbral por acción |
 | `GI_DownId` / `GI_ValueId` / `GI_PressedId` / `GI_ReleasedId` | consultas por id (equivalentes a las por nombre) |
 | `GI_SerializeBindings` / `GI_LoadBindings` | bindings ↔ bytes compactos (persistidos con gsave) |
-| `GI_GetStats` | contadores del motor |
+| `GI_Consume` / `GI_ConsumeId` / `GI_Consumed(Id)` | F0: la UI roba una acción al juego (1 frame, RawValue honesto) |
+| `GI_SetRepeatId` / `GI_Repeated(Id)` | F0: auto-repeat en ticks (delay + rate, determinista) |
+| `GI_ComboAdd` / `GI_ComboFired(Id)` | F0: secuencia de acciones con ventana de ticks |
+| `GI_Rumble` / `GI_RumblePop` | F0: vibración — cola FIFO que drena el adaptador |
+| `GI_GetStats` | contadores del motor (incluye `combos` y `rumbles` F0) |
 
 ## Límites honestos (v0.1)
 
@@ -125,3 +139,38 @@ interactivo entra por la capa fina `ginput_raylib.h`.
   bindings (restricción declarada ≤ 0.01 ms: ~90× de margen); la demo
   visual es 2D puro (rectángulos + círculos, cero shaders) — el objetivo
   interno ≥60 fps se cumple de sobra; GL 3.3 con GPU ni lo nota.
+
+## Pase F0 (v0.3.0 — OMEGA, 2026-12-18)
+
+Cuatro features del hueco de roadmap (ROADMAP §1.1): **consumo de input**,
+**auto-repeat**, **combos** y **vibración en cola FIFO**. 12 símbolos
+nuevos documentados en `docs/API.md`; API v0.2 intacta (255 checks del
+oráculo F0 incluyen regresión de la API previa).
+
+- **Oráculo F0** (`make f0`): 255 checks — semántica exacta de consumo
+  (oculta Down/Pressed/Released/Value/Repeated, NO RawValue; idempotente;
+  muere al iniciar el siguiente frame), repeat (delay 3/rate 2 → bordes en
+  ticks exactos, nunca en el Pressed original), combos (paso esperado,
+  reinicio por paso equivocado, ventana inclusive desde el primer paso,
+  re-arma solo), rumble (FIFO global fija, drenaje selectivo por fuente,
+  GIN_ERR_FULL), regresión init 16 ciclos, golden de determinismo
+  (`tests/golden/f0_determinismo_v1.txt`, regenerable con
+  GT_UPDATE_GOLDEN=1), fuzz 20k iteraciones modelo 1:1, presupuesto.
+- **Presupuesto (medido 2026-12-18, método GT_Budget en el oráculo F0,
+  gcc -O2)**: `GI_Update` con **64 acciones + 128 bindings + 16 combos** =
+  **0.003705 ms** ≤ 0.033 ms (un tercio de la franja §5 de 0.10 ms).
+- **Demo headless** (`make f0demo`): 8/8 fases EXIT 0 — las 4 features con
+  números exactos en 30 ticks + determinismo ×2 + cola vacía; corre en
+  cualquier sandbox (sin raylib).
+- **Bug cazado y arreglado**: UB en `GI_Init(NULL)` — el `GIConfig`
+  default no inicializaba los campos nuevos (maxCombos/maxRumble) →
+  capacidades garbage, fallo no determinista a -O2 que ASan escondía.
+  Fix: memset del default antes de rellenar. Cobrado por el oráculo
+  (regresión init 16 ciclos).
+- **Demo visual extendida** (`demo/demo_ginput_visual.c`, fases 9-12):
+  panel F0 en pantalla (puntos de combo + flash ¡COMBO!, contador repeat,
+  vibración drenada por el "adaptador", UI que roba "saltar" con la barra
+  marcada [ROBADA POR UI]) + guion determinista extendido. Corrida visual
+  pendiente de entorno con GLX (el sandbox de esta jornada no genera
+  FBConfigs sin root); evidencia v0.2 (captura + pixel_oracle) vigente,
+  re-verificada 2026-12-18: PIXEL_ORACLE_OK.

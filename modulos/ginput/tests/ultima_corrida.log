@@ -1,35 +1,56 @@
-# ultima_corrida.log — ginput (OMEGA, 2026-12-16 23:53 UTC)
-# comandos: make test demo asan · visor: make visual RAYLIB_HOME=/workspace/raylib-src-6 (Xvfb :99 + RLSW) · pixel_oracle.py
+# ultima_corrida.log — ginput (OMEGA, 2026-12-18 02:35 UTC)
+# comandos: make test f0 f0demo asan multi persist remap · pixel_oracle.py demo/captura_final.png
+# unidad: F0 v0.3.0 (consumo · auto-repeat · combos · vibración FIFO)
 
 ## make test (oráculo headless: núcleo + capa raylib-stub)
-      Update medio (16 acciones + 32 bindings): 0.000114 ms (restriccion <= 0.01)
+      Update medio (16 acciones + 32 bindings): 0.000136 ms (restriccion <= 0.01)
 ginput oráculo: 80/80 checks ok
 ginput capa raylib (stub): 10/10 checks ok
 
-## make demo (headless 7 fases)
+## make f0 (oráculo F0: consumo/repeat/combos/rumble + golden + fuzz + presupuesto)
+      GI_Update (64 acc + 128 bind + 16 combos): 0.003705 ms
+ginput_f0: 255 checks, 0 fallos
+golden f0_determinismo_v1: regen GT_UPDATE_GOLDEN=1 · byte a byte OK
+fuzz: 20.000 iteraciones modelo 1:1 (down/pressed/repeat/combo/rumble) · 0 anomalías
 
-7/7 fases ok — EL MANDO SE REMAPEA SOLO
+## make f0demo (demo headless de las 4 features F0, sin raylib)
+== ginput F0: combo · repeat · consumo · vibración ==
+PASS  combo saltar->disparar dispara dentro de la ventana  (disparó en tick 10)
+PASS  auto-repeat: delay 3, rate 2 (9 bordes exactos)  (primer repeat tick 13)
+PASS  la UI roba 'saltar': consulta oculta, física honesta  (tick16 Down=0 Consumed=1 raw=1.0)
+PASS  el consumo muere al iniciar el siguiente frame  (tick20 restaurado)
+PASS  vibración: el juego encola, el adaptador drena FIFO  (120 ms drenado t11)
+PASS  stats del bus de señales cuadran con la corrida  (combos=1 rumbles=1 updates=30)
+PASS  determinismo ×2: misma entrada → mismo tick de combo  (fired2=10)
+PASS  la cola queda vacía (drenaje selectivo completo)
+ginput F0 demo: 8/8 fases  EXIT 0
 
-## make asan
+## make asan (AddressSanitizer + UndefinedBehaviorSanitizer)
 ginput oráculo: 80/80 checks ok
 ginput capa raylib (stub): 10/10 checks ok
-(sin ERROR/SUMMARY = limpio)
+ginput_f0: 255 checks, 0 fallos
+(0× "ERROR:" / "runtime error" = limpio)
+# nota: fix UB de esta unidad — GI_Init(NULL) memseteaba el GIConfig default
+#       antes de rellenar campos nuevos; sin el fix, capacidades garbage a -O2.
 
-## demo visual (--auto)
-Can't open /dev/input/
-INFO: RLSW: Software renderer initialized successfully
-PASS  borde Pressed exacto en el frame del cruce  (f10 Pressed=1 Down=1)
-PASS  sin repetición del borde (f11 Down pero no Pressed)  (f11 Pressed=0 Down=1)
-PASS  dead zone: 0.06 dentro de la zona = 0  (raw 0.06 -> procesado 0.0000 (dz 0.12))
-PASS  dead zone escalada + EXPO: 0.5 -> 0.1865 exacto  (0.5 crudo -> 0.4318 escal -> 0.1865 EXPO)
-PASS  captura + oraculo de pixeles  (muestras=102480 fondo=92362 verde=2006 negro=0)
-PASS  remap en vivo: la tecla vieja queda muerta  (btn1 (viejo) Down=0)
-PASS  remap en vivo: la nueva tecla dispara  ()
-PASS  rendimiento >= 60 fps  (2889230 fps en 301 frames)
+## make multi (multijugador) / make persist (integración gsave) / make remap
+multijugador (ginput): 30 pasan, 0 fallan
+persistencia integración: 26/26 checks ok
+DEMO_OK   (remap en vivo + persistencia, headless)
 
-ginput visual: 8/8 fases  EXIT 0
-EXIT=0
-
-## pixel_oracle sobre la captura commiteada
+## pixel_oracle (captura visual v0.2 commiteada, re-verificada hoy)
+python3 tests/pixel_oracle.py demo/captura_final.png
 pixeles: 1280x720 muestreo=102480 negro=0.0000 colores=6 fondo=92360 verde=2006 claro=849
 PIXEL_ORACLE_OK: el input en pantalla (barras, pad, traza) visible
+
+## presupuesto (roadmap §5, franja ginput <= 0.10 ms)
+GI_Update (64 acc + 128 bind + 16 combos): 0.003705 ms  <= 0.033 ms (GT_Budget duro)
+
+## entorno visual de esta jornada
+- Sandbox sin X11/raylib de fábrica: raylib 6.0 compilado estático contra
+  debs extraídos (/workspace/x11root) + Xvfb con shim xkbcomp; GLX del
+  servidor no crea FBConfigs sin root → captura nueva no reproducible aquí.
+- La demo visual F0 (demo/demo_ginput_visual.c, fases 9-12: panel combo/
+  repeat/vibración/consume + guion extendido) queda lista en fuente; la
+  evidencia v0.2 (captura_final.png + PIXEL_ORACLE_OK) sigue vigente y la
+  corrida visual completa queda para el entorno del cuartel (make visual).

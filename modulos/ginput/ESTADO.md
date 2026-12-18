@@ -136,3 +136,51 @@ una línea): la demo solo consume la API pública.
   número con dz=0; con la dz por defecto (0.12, escalada) el contrato
   exacto es 0.5 → 0.4318 → 0.1865. La demo visual lo fija por número.
 - **Estado**: CANDIDATO en el registry (el COORD valida contra commits).
+
+---
+
+## v0.3.0 — Unidad F0 (OMEGA, 2026-12-18)
+
+**Alcance** (hueco roadmap §1.1): consumo de input, auto-repeat en ticks,
+combos con ventana, vibración en cola FIFO. API v0.2 intacta.
+
+**Puertas**:
+1-2. `docs/REFERENCIAS-F0.md` (Godot G6, Defold D5, Phaser PH5, Xash3D
+     X16; adopta/descarta con razones) + `docs/DISENO-F0.md` (semántica
+     exacta: consumo oculta Down/Pressed/Released/Value/Repeated pero NO
+     RawValue; consume idempotente; repeat tick-determinista; ventana de
+     combo inclusive desde el primer paso; rumble FIFO global con
+     drenaje selectivo por fuente).
+3.   `src/ginput.h` v0.3.0 + `src/ginput_core.c`: GI_Consume(Id)/Consumed
+     (Id), GI_SetRepeatId/Repeated(Id), GI_ComboAdd/ComboFired(Id),
+     GI_Rumble/RumblePop, GIConfig.maxCombos=16/maxRumble=32,
+     GIStats.combos/rumbles.
+4.   `tests/test_ginput_f0.c`: **255 checks, 0 fallos** — fases de las 4
+     features + regresión init 16 ciclos + golden
+     (`tests/golden/f0_determinismo_v1.txt`, GT_UPDATE_GOLDEN=1) + fuzz
+     20k modelo 1:1 + presupuesto GT_Budget duro.
+5-6. `demo/demo_ginput_f0.c` headless (**8/8 fases EXIT 0**, `make
+     f0demo`) + demo visual extendida en fuente (fases 9-12 del guion,
+     panel F0 en pantalla; corrida pendiente de entorno con GLX).
+7.   `tests/ultima_corrida.log` regenerado (2026-12-18): test 80+10,
+     f0 255/0, asan limpio, multi 30, persist 26, remap DEMO_OK,
+     f0demo 8/8, pixel_oracle OK sobre captura v0.2 re-verificada.
+
+**Presupuesto (GT_Budget, gcc -O2)**: GI_Update 64 acc + 128 bind +
+16 combos = **0.003705 ms** ≤ 0.033 ms (franja §5: 0.10 ms).
+
+**Bugs cazados**: UB en `GI_Init(NULL)` — el config default no
+inicializaba maxCombos/maxRumble → capacidades garbage no deterministas
+a -O2 (ASan la escondía). Fix: memset del default. Fix secundario en el
+oráculo: matching de combo contra `seq[progress]` (paso esperado), no el
+primer match de idx.
+
+**Decisiones**: (a) ventana de combo = ticks desde el primer paso
+INCLUSIVE (Godot exige secuencia completa dentro de la ventana); (b) el
+consumo muere al INICIAR el siguiente frame (la UI no necesita
+des-consumir); (c) rumble: cola FIFO global fija + pop selectivo por
+fuente, el núcleo jamás toca hardware; (d) evidencia F0 headless
+(demo de texto + oráculo) ante sandbox sin GLXFBConfigs — precedente
+de la auditoría de ganchos; la demo visual F0 queda lista en fuente.
+
+**Estado**: F0 7/8 puertas; auditoría (puerta 8) abierta.

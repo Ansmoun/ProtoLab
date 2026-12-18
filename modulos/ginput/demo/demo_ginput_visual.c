@@ -90,6 +90,7 @@ typedef struct {
     int teclado;  /* botones 0..3 */
     int pad;      /* botones 0..1, ejes 0..1 */
     int saltar, disparar, moverX, apuntarY;
+    int comboSD;  /* F0: saltar -> disparar */
 } Sesion;
 
 static void montar(Sesion* s) {
@@ -108,6 +109,10 @@ static void montar(Sesion* s) {
     GI_Bind(s->apuntarY, s->pad, 1, true);
     GI_SetCurve(s->moverX, GI_CURVE_EXPO);
     GI_SetInvert(s->apuntarY, true);
+    /* F0: repeat de disparar (delay 3, rate 2) y combo saltar->disparar */
+    GI_SetRepeatId(s->disparar, 3, 2);
+    int seq[2] = {s->saltar, s->disparar};
+    s->comboSD = GI_ComboAdd(seq, 2, 10);
 }
 
 /* el guion del --auto: señales crudas por frame (determinista) */
@@ -126,6 +131,12 @@ static void guion_auto(const Sesion* s, int frame) {
     GI_SetAxis(s->pad, 1, frame >= 60 && frame < 100 ? -0.8f : 0.0f);
     /* tras el remapeo (frame 100): el botón 2 es el nuevo "disparar" */
     GI_SetButton(s->teclado, 2, frame >= 105 && frame < 125);
+    /* F0: combo saltar->disparar (141 edge + 146 edge = dispara en 146);
+     * disparar queda PRESIONADO -> auto-repeat visible; luego la UI
+     * roba "saltar" (158..165) con el botón físico aún presionado */
+    GI_SetButton(s->teclado, 0, (frame >= 141 && frame < 144) ||
+                                (frame >= 155 && frame < 170));
+    GI_SetButton(s->teclado, 1, frame >= 146 && frame < 170);
 }
 
 /* =================== dibujo ============================================= */
@@ -181,6 +192,9 @@ int main(int argc, char** argv) {
 
     double accUpdateMs = 0;
     long framesRend = 0;
+    int rumbleDrenados = 0;      /* F0: comandos drenados por el adaptador */
+    int repeatDisparos = 0;      /* F0: ticks con GI_Repeated */
+    int comboFlash = 0;          /* F0: frames restantes del flash COMBO */
     float saltoDown = 0; /* GI_Value de mover_x para la traza */
     float traza[240] = {0};
     int frame = 0;
@@ -195,6 +209,16 @@ int main(int argc, char** argv) {
         double t1 = GetTime();
         accUpdateMs += (t1 - t0) * 1000.0;
         framesRend++;
+
+        /* F0: la UI roba "saltar" en 158..165 (después del Update: el
+         * orden dentro del frame ES la prioridad) */
+        if (autoMode && frame >= 158 && frame < 166)
+            GI_ConsumeId(ses.saltar);
+        /* F0: el adaptador drena su cola de vibración (1/frame) */
+        if (autoMode) {
+            GIRumble r;
+            if (GI_RumblePop(ses.pad, &r)) rumbleDrenados++;
+        }
 
         saltoDown = GI_Value("mover_x");
         memmove(traza, traza + 1, sizeof traza - sizeof(float));
@@ -254,7 +278,43 @@ int main(int argc, char** argv) {
                 GI_SetButton(ses.teclado, 2, false);
                 fase("remap en vivo: la nueva tecla dispara", ok, "");
             }
+            /* ---- F0 ---- */
+            if (frame == 146) {
+                bool ok = GI_ComboFired(ses.comboSD);
+                if (ok) {
+                    GI_Rumble(ses.pad, 120, 30000, 8000); /* el juego vibra */
+                    comboFlash = 8;
+                }
+                fase("combo saltar->disparar dispara y encola vibración", ok,
+                     "ventana 10 ticks, FIFO con el adaptador");
+            }
+            if (frame == 149) {
+                char d[64];
+                snprintf(d, sizeof d, "Repeated=%d (held desde f146)",
+                         GI_Repeated("disparar"));
+                fase("auto-repeat: borde cada 2 ticks tras delay 3",
+                     GI_Repeated("disparar"), d);
+            }
+            if (frame == 160) {
+                char d[96];
+                snprintf(d, sizeof d,
+                         "Down=%d Consumed=%d raw=%.1f (botón físico ON)",
+                         GI_Down("saltar"), GI_Consumed("saltar"),
+                         (double)GI_RawValue("saltar"));
+                fase("UI consume 'saltar': Down oculto, Consumed y raw "
+                     "honestos",
+                     !GI_Down("saltar") && GI_Consumed("saltar") &&
+                         GI_RawValue("saltar") > 0.9f, d);
+            }
+            if (frame == 166) {
+                char d[64];
+                snprintf(d, sizeof d, "drenados=%d", rumbleDrenados);
+                fase("cola de vibración drenada por el adaptador (FIFO)",
+                     rumbleDrenados >= 1, d);
+            }
         }
+        if (autoMode && GI_Repeated("disparar")) repeatDisparos++;
+        if (comboFlash > 0) comboFlash--;
 
         /* ---- dibujo (2D puro, cero shaders) ---- */
         BeginDrawing();
@@ -262,8 +322,10 @@ int main(int argc, char** argv) {
         DrawText("PROTO LAB — ginput: el input en pantalla", 20, 14, 20,
                  cTexto);
 
-        barra(20, 90, "saltar", GI_Value("saltar"), GI_Down("saltar"),
-              cVerde);
+        barra(20, 90, GI_Consumed("saltar") ? "saltar [ROBADA POR UI]"
+                                            : "saltar",
+              GI_Value("saltar"), GI_Down("saltar"),
+              GI_Consumed("saltar") ? cAmbar : cVerde);
         barra(20, 160, "disparar", GI_Value("disparar"), GI_Down("disparar"),
               GI_Pressed("disparar") ? cAmbar : cVerde);
         barra(20, 230, "mover_x (dz + EXPO)", GI_Value("mover_x"),
@@ -294,6 +356,35 @@ int main(int argc, char** argv) {
                           cVerde);
         }
 
+        /* panel F0: combo + repeat + vibración + consumo */
+        {
+            int px = 560, py = 380;
+            DrawText("F0: combo · repeat · vibración · consumo", px, py - 24,
+                     16, cTexto);
+            DrawRectangle(px, py, 240, 110, cPanel);
+            DrawRectangleLinesEx((Rectangle){(float)px, (float)py, 240, 110},
+                                 1, cApagado);
+            /* combo: dos puntos de progreso + flash */
+            bool f1 = GI_Down("saltar"), f2 = GI_Down("disparar");
+            DrawCircle(px + 30, py + 24, 10, f1 ? cVerde : cApagado);
+            DrawCircle(px + 60, py + 24, 10, f2 ? cVerde : cApagado);
+            DrawText("saltar -> disparar (ventana 10)", px + 80, py + 16, 14,
+                     cTexto);
+            char rep[64];
+            snprintf(rep, sizeof rep, "repeat disparar: %d", repeatDisparos);
+            DrawText(rep, px + 14, py + 46, 14,
+                     repeatDisparos > 0 ? cAmbar : cApagado);
+            char vib[64];
+            snprintf(vib, sizeof vib, "vibración drenada: %d",
+                     rumbleDrenados);
+            DrawText(vib, px + 14, py + 66, 14,
+                     rumbleDrenados > 0 ? cAmbar : cApagado);
+            if (GI_Consumed("saltar"))
+                DrawText("UI ROBA 'saltar'", px + 14, py + 86, 14, cAmbar);
+            if (comboFlash > 0)
+                DrawText("¡COMBO!", 640, 300, 40, cAmbar);
+        }
+
         /* pad virtual (estado CRUDO de la fuente) */
         stick(880, 200, "stick L", traza[239], 0);
         stick(1080, 200, "stick R", 0, 0);
@@ -313,17 +404,20 @@ int main(int argc, char** argv) {
         char hud[160];
         double avgMs = framesRend ? accUpdateMs / framesRend : 0;
         snprintf(hud, sizeof hud,
-                 "fps %d   GI_Update %.5f ms   acciones %u bindings %u",
-                 GetFPS(), avgMs, st->actions, st->bindings);
+                 "fps %d   GI_Update %.5f ms   acciones %u bindings %u "
+                 "combos %u rumbles %u",
+                 GetFPS(), avgMs, st->actions, st->bindings, st->combos,
+                 st->rumbles);
         DrawText(hud, 20, 660, 18, cAmbar);
         if (!autoMode)
             DrawText("juega con teclado/pad reales (capa GI2) — F11 captura",
                      20, 686, 16, cApagado);
         EndDrawing();
 
-        if (autoMode && frame == 75) {
-            /* captura en un frame VIVO: disparar encendido, mover_x a 0.19,
-             * apuntar_y invertido a 0.77 — la UI mostrando estado real */
+        if (autoMode && frame == 150) {
+            /* captura en un frame VIVO: ¡COMBO! en pantalla, disparar con
+             * repeat activo, vibración ya drenada — la UI mostrando las
+             * features F0 + las barras v0.2 */
             capturar(CAPTURA);
             char det[128];
             bool pix = verificar_captura(CAPTURA, det, sizeof det);

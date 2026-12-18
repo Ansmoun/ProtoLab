@@ -32,6 +32,12 @@ $(BUILD)/demo_ginput_remap: demo/demo_ginput_remap.c src/ginput_core.c src/ginpu
 		$(GSAVE_DIR)/gsave_core.c -o $@
 remap: $(BUILD)/demo_ginput_remap
 	$(BUILD)/demo_ginput_remap
+
+# F0 headless: combo · repeat · consume · vibración, sin raylib.
+$(BUILD)/demo_ginput_f0: demo/demo_ginput_f0.c src/ginput_core.c src/ginput.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/ginput_core.c -o $@
+f0demo: $(BUILD)/demo_ginput_f0
+	$(BUILD)/demo_ginput_f0
 remap-asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I$(GSAVE_DIR) \
 		demo/demo_ginput_remap.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c \

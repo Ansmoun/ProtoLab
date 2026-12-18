@@ -77,6 +77,77 @@ float GI_RawValue(const char* accion);              // antes de curva/sens
 Por id (hot-path, sin búsqueda): `GI_DownId(int, bool*)`, `GI_ValueId(int,
 float*)`, `GI_PressedId`, `GI_ReleasedId`.
 
+## F0: consumo de input (la UI roba señales al juego)
+
+```c
+GI_Result GI_Consume (const char* accion);        // por nombre
+GI_Result GI_ConsumeId(int accion);               // por id (hot-path)
+bool      GI_Consumed (const char* accion);
+bool      GI_ConsumedId(int accion, bool* out);
+```
+
+- Consumir OCULTA la acción al juego desde ese instante hasta el inicio del
+  PRÓXIMO frame: `Down/Pressed/Released/Value/Repeated` pasan a 0/false.
+- `RawValue` NO se oculta: la física que necesita el valor crudo (mirar con
+  el stick mientras la pausa roba el botón) sigue viendo la verdad.
+- Idempotente: consumir dos veces cuesta una. Consumir una acción sin
+  binding es válido (no-op, GIN_OK).
+- La UI pausa/menús consume; el mundo sigue con el resto de acciones.
+
+## F0: auto-repeat (repetición del SO en ticks, determinista)
+
+```c
+GI_Result GI_SetRepeatId (int accion, uint32_t delayTicks, uint32_t rateTicks);
+bool      GI_Repeated    (const char* accion);
+bool      GI_RepeatedId  (int accion, bool* out);
+```
+
+- `delayTicks` = ticks con la acción presionada antes del primer repeat;
+  `rateTicks` = separación entre repeats. 0/0 = sin repeat (default).
+- `Repeated` es true SOLO el tick del repeat (franja de 1 tick, como
+  `Pressed`). Nunca dispara en el tick del Pressed original.
+- Tick-determinista: no usa reloj de pared; graba/reproduce igual.
+
+## F0: combos (secuencia de acciones dentro de una ventana)
+
+```c
+int  GI_ComboAdd  (const int* acciones, uint32_t n, uint32_t ventanaTicks);
+bool GI_ComboFired(int combo);
+bool GI_ComboFiredId(int combo, bool* out);
+```
+
+- `acciones[]` = ids de `GI_AddAction`; `n` en 1..16; `ventanaTicks` >= 1.
+- Ventana = ticks desde la PRIMERA acción de la secuencia (inclusive): la
+  secuencia completa debe caber en ella.
+- Avanza cuando la acción esperada `seq[progress]` se marca Pressed; con un
+  paso equivocado (otra acción de la secuencia marcada) reinicia a
+  `progress = 1` si el paso coincide con `seq[0]`, o a 0. Acciones ajenas
+  al combo no lo afectan. Al completarse, `Fired` es true SOLO ese tick y
+  la secuencia puede re-armarse de inmediato (el último paso ya cuenta
+  como primer candidato del siguiente ciclo).
+- Pool fijo: `GIConfig.maxCombos` (default 16).
+
+## F0: vibración (el juego ENCOLA, el adaptador DRENA)
+
+```c
+typedef struct GIRumble {
+    uint32_t ms;     /* duración del pulso */
+    uint16_t fuerte; /* motor fuerte 0..65535 */
+    uint16_t debil;  /* motor débil  0..65535 */
+} GIRumble;
+
+GIResult GI_Rumble    (int fuente, uint32_t ms, uint16_t fuerte, uint16_t debil);
+bool     GI_RumblePop (int fuente, GIRumble* out);   /* false si no hay */
+```
+
+- El núcleo NO toca hardware: `GI_Rumble` encola un comando por fuente en
+  una cola FIFO global fija (`GIConfig.maxRumble`, default 32; llena →
+  `GIN_ERR_FULL`).
+- El ADAPTADOR (capa raylib) drena con `GI_RumblePop(fuente, &out)`: saca
+  el comando MÁS ANTIGUO de ESA fuente (drenaje selectivo; `*out` queda a
+  cero si no hay). Pattern `página 12 del manual`: núcleo produce señales,
+  adaptador las traduce.
+
 ## Perfiles (bindings como datos — la era en ROM, aquí serializables)
 
 ```c
@@ -98,8 +169,16 @@ GI_Result GI_LoadBindings(const uint8_t* buf, uint32_t len);
 typedef struct GIStats {
     uint32_t actions, bindings, sources;
     uint32_t updates;
+    uint32_t combos, rumbles;   /* F0: disparos de combo / comandos encolados */
 } GIStats;
 const GIStats* GI_GetStats(void);
+```
+
+## Config (límites F0)
+
+```c
+cfg->maxCombos = 0;  /* 0 = 16  (pool fijo de combos) */
+cfg->maxRumble = 0;  /* 0 = 32  (cola FIFO de vibración) */
 ```
 
 ## Receta mínima
