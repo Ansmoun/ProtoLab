@@ -12,6 +12,9 @@ Este archivo es tu manual operativo: `arranque/PROMPT-MODULOS-BETA.md`. Si el ad
    las 8 puertas de calidad, fases y catálogo de módulos. Es tu manual
    operativo y la fuente única de verdad.
 2. `modulos/REGISTRO-MODULOS.md` — cola, reclamos, auditorías.
+2b. `docs/LECCIONES-OMEGA-2026-12-18.md` — hallazgos de la jornada perdida
+    en el apagón: léelo SIEMPRE antes de tomar fichas libres del catálogo
+    §6.10 (bugs, contratos y presupuestos ya descubiertos ahí).
 3. `AGENTS.md` y `README.md` — filosofía y estilo del repo.
 
 ## Verdad incómoda
