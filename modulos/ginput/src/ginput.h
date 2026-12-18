@@ -14,8 +14,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define GINPUT_VERSION "ginput v0.1.0"
+#define GINPUT_VERSION "ginput v0.3.0"
 #define GIN_MAX_NAME 31 /* bytes, sin NUL */
+#define GIN_MAX_COMBO 8 /* pasos por combo */
 
 #ifdef __cplusplus
 extern "C" {
@@ -40,6 +41,8 @@ typedef struct GIConfig {
     uint32_t maxActions;   /* 0 = 64 */
     uint32_t maxBindings;  /* 0 = 128 */
     uint32_t maxSources;   /* 0 = 8 */
+    uint32_t maxCombos;    /* 0 = 16 (F0) */
+    uint32_t maxRumble;    /* 0 = 32 (F0) */
 } GIConfig;
 
 typedef struct GIStats {
@@ -47,7 +50,16 @@ typedef struct GIStats {
     uint32_t bindings;
     uint32_t sources;
     uint32_t updates;
+    uint32_t combos;   /* F0 */
+    uint32_t rumbles;  /* F0: comandos ENCOLADOS (alta, no drenaje) */
 } GIStats;
+
+/* Comando de vibración para el ADAPTADOR (el núcleo no toca hardware). */
+typedef struct GIRumble {
+    uint32_t ms;     /* duración del pulso */
+    uint16_t fuerte; /* motor fuerte 0..65535 */
+    uint16_t debil;  /* motor débil 0..65535 */
+} GIRumble;
 
 /* ------------------------------------------------------------------ */
 /* Ciclo de vida                                                       */
@@ -113,6 +125,48 @@ uint32_t GI_SerializeBindings(uint8_t* buf, uint32_t cap);
 GIResult GI_LoadBindings(const uint8_t* buf, uint32_t len);
 
 const GIStats* GI_GetStats(void);
+
+/* ------------------------------------------------------------------ */
+/* F0: consumo de input (quién roba la acción este frame)              */
+/* ------------------------------------------------------------------ */
+
+/* La UI consume la acción POR EL RESTO DEL FRAME: Down/Pressed/Released
+ * pasan a false y Value a 0 en las consultas siguientes; RawValue y
+ * Consumed siguen honestos. El flag se limpia al INICIO del siguiente
+ * GI_Update. El ORDEN de llamadas del frame ES la prioridad. */
+GIResult GI_ConsumeId(int accion);
+GIResult GI_Consume(const char* accion);
+bool GI_ConsumedId(int accion, bool* out);
+bool GI_Consumed(const char* accion);
+
+/* ------------------------------------------------------------------ */
+/* F0: auto-repeat determinista (ticks de frame, cero reloj de pared)  */
+/* ------------------------------------------------------------------ */
+
+/* delay=rate=0 desactiva (defecto). rate==0 con delay>0 = GIN_ERR_ARG. */
+GIResult GI_SetRepeatId(int accion, uint32_t delayTicks, uint32_t rateTicks);
+bool GI_RepeatedId(int accion, bool* out);
+bool GI_Repeated(const char* accion);
+
+/* ------------------------------------------------------------------ */
+/* F0: combos (secuencia de Pressed dentro de ventana de ticks)        */
+/* ------------------------------------------------------------------ */
+
+/* acciones[] = ids de GI_AddAction; n en 1..GIN_MAX_COMBO; ventana>=1.
+ * Devuelve el id del combo o -1 (argumento inválido / pool lleno). */
+int GI_ComboAdd(const int* acciones, uint32_t n, uint32_t ventanaTicks);
+bool GI_ComboFiredId(int combo, bool* out);
+bool GI_ComboFired(int combo); /* combo inválido → false */
+
+/* ------------------------------------------------------------------ */
+/* F0: vibración — cola FIFO de comandos que drena el ADAPTADOR        */
+/* ------------------------------------------------------------------ */
+
+/* Encola un pulso para la fuente. Llena → GIN_ERR_FULL. */
+GIResult GI_Rumble(int fuente, uint32_t ms, uint16_t fuerte, uint16_t debil);
+/* Saca el comando MÁS ANTIGUO de ESA fuente (FIFO global, drenaje
+ * selectivo). false si no hay: *out queda a cero. */
+bool GI_RumblePop(int fuente, GIRumble* out);
 
 #ifdef __cplusplus
 }

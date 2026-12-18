@@ -68,8 +68,9 @@ GIStats gana `combos` y `rumbles` al final.
   INICIO del siguiente `GI_Update`. Consumir dos veces el mismo frame
   es idempotente (segunda = `GIN_OK`).
 - Tras consumir, EN EL MISMO FRAME: `Down/Pressed/Released` → false,
-  `Value` → 0.0. **`RawValue` NO se oculta** (verdad física para
-  diagnóstico) y `Consumed` → true.
+  `Value` → 0.0 y `Repeated` → false (es un borde de consulta).
+  **`RawValue` NO se oculta** (verdad física para diagnóstico) y
+  `Consumed` → true.
 - Consumir una acción inexistente → `GIN_ERR_NOT_FOUND`; sin init →
   `GIN_ERR_STATE`.
 - El estado de repeat/combos se mueve con la señal FÍSICA (consume no
@@ -105,8 +106,10 @@ GIStats gana `combos` y `rumbles` al final.
   2. Borde de subida de otra acción del combo: si es `seq[0]`,
      reinicia (`progress=1`, `windowStart=tick`); si no, `progress=0`.
   3. Si `progress>0 && tick - windowStart >= ventanaTicks` → expira
-     (`progress=0`). La ventana se comprueba ANTES del matching del
-     tick (una pulsación exactamente en el tick límite cuenta).
+     (`progress=0`). La ventana cubre EXACTAMENTE `ventanaTicks` ticks
+     desde el primero INCLUSIVE: una pulsación en el tick
+     `windowStart+ventanaTicks-1` (el último de la ventana) cuenta; en
+     `windowStart+ventanaTicks` la secuencia ya expiró.
 - `GI_ComboFired(combo)` = `lastFiredTick == tick actual`: true SOLO el
   tick de la culminación, sin estado que limpiar a mano.
 - Dos combos que comparten acciones evolucionan en paralelo; el orden
