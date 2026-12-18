@@ -13,6 +13,15 @@
 #include <stdio.h>
 #include <string.h>
 
+/* bajo ASan/UBSan los tiempos se multiplican ~x7: límites x2 (holgura
+ * documentada en docs/DISENO.md y ultima_corrida.log) */
+#if defined(__SANITIZE_ADDRESS__) || \
+    (defined(__has_feature) && __has_feature(address_sanitizer))
+#define ASAN_X 2
+#else
+#define ASAN_X 1
+#endif
+
 #define CVW 64
 #define CVH 64
 
@@ -210,7 +219,7 @@ int main(void)
         for (int i = 0; i < 200; i++)
             RLTX_Compose(cv, 128, 128);
         double per = (GT_NowMs() - t0) / 200.0;
-        GT_Budget(t, "compose 64 decals 128x128", per, 0.30);
+        GT_Budget(t, "compose 64 decals 128x128", per, 0.30 * ASAN_X);
         printf("presupuesto: compose 64 decals 128x128 = %.5f ms (<= 0.30)\n",
                per);
         RLTX_Shutdown();

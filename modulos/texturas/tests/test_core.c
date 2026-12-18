@@ -10,6 +10,15 @@
 #include <stdio.h>
 #include <string.h>
 
+/* bajo ASan/UBSan los tiempos se multiplican ~x7: límites x2 (holgura
+ * documentada en docs/DISENO.md y ultima_corrida.log) */
+#if defined(__SANITIZE_ADDRESS__) || \
+    (defined(__has_feature) && __has_feature(address_sanitizer))
+#define ASAN_X 2
+#else
+#define ASAN_X 1
+#endif
+
 /* textura de prueba 8x8: cuadrado rojo opaco con borde transparente */
 static void makeTex8(uint8_t *px) {
     for (int y = 0; y < 8; y++)
@@ -164,7 +173,7 @@ int main(void) {
             if (ms < per)
                 per = ms;
         }
-        GT_Budget(t, "compose 16 decals 128x128", per, 0.12);
+        GT_Budget(t, "compose 16 decals 128x128", per, 0.12 * ASAN_X);
         printf("presupuesto: compose 16 decals 128x128 = %.5f ms (<= 0.12)\n",
                per);
         RLTX_SetQuality(0);
@@ -376,7 +385,7 @@ int main(void) {
         for (int r = 0; r < 100; r++)
             RLTX_AnimTick(1.0f / 60.0f);
         double best = (GT_NowMs() - t0) / 100.0;
-        GT_Budget(t, "AnimTick 16 canales", best, 0.01);
+        GT_Budget(t, "AnimTick 16 canales", best, 0.01 * ASAN_X);
         printf("presupuesto: AnimTick 16 canales = %.5f ms (<= 0.01)\n", best);
 
         RLTX_Shutdown();
@@ -462,7 +471,7 @@ int main(void) {
         for (int r = 0; r < 50; r++)
             RLTX_AtlasBuild();
         double bms = (GT_NowMs() - t0) / 50.0;
-        GT_Budget(t, "atlas 8x128x128", bms, 1.0);
+        GT_Budget(t, "atlas 8x128x128", bms, 1.0 * ASAN_X);
         printf("presupuesto: atlas 8x128x128 = %.4f ms (<= 1.0)\n", bms);
 
         RLTX_Shutdown();
