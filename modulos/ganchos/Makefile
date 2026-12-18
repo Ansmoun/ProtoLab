@@ -9,43 +9,41 @@ LDLIBS    = -lm
 
 BUILD = build
 
+# F0: el oráculo corre sobre gtest (framework de verificación de la casa).
+GTS = ../gtest/src/gtest_core.c
+GTI = -I../gtest/src
+
 all: $(BUILD)/test_ganchos $(BUILD)/demo_ganchos
 
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/test_ganchos: tests/test_ganchos.c src/ganchos_core.c src/ganchos.h | $(BUILD)
-	$(CC) $(CFLAGS) -Isrc $< src/ganchos_core.c -o $@ $(LDLIBS)
-
 $(BUILD)/demo_ganchos: demo/demo_ganchos.c src/ganchos_core.c | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/ganchos_core.c -o $@ $(LDLIBS)
 
-# Oráculo: nada entra a main sin esta suite en verde.
-test: $(BUILD)/test_ganchos
+$(BUILD)/test_ganchos: tests/test_ganchos.c src/ganchos_core.c src/ganchos.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/ganchos_core.c $(GTS) -o $@ $(LDLIBS)
+
+$(BUILD)/fuzz_ganchos: tests/fuzz_ganchos.c src/ganchos_core.c src/ganchos.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/ganchos_core.c $(GTS) -o $@ $(LDLIBS)
+
+test: $(BUILD)/test_ganchos $(BUILD)/fuzz_ganchos
 	$(BUILD)/test_ganchos
+	$(BUILD)/fuzz_ganchos
 
 demo: $(BUILD)/demo_ganchos
 	$(BUILD)/demo_ganchos
 
 asan: | $(BUILD)
-	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		tests/test_ganchos.c src/ganchos_core.c -o $(BUILD)/test_ganchos_asan $(LDLIBS)
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
+		tests/test_ganchos.c src/ganchos_core.c $(GTS) -o $(BUILD)/test_ganchos_asan $(LDLIBS)
 	$(BUILD)/test_ganchos_asan
-
-# fuzz determinista con gtest (50k ops + golden + presupuesto duro)
-$(BUILD)/fuzz_ganchos: tests/fuzz_ganchos.c src/ganchos_core.c src/ganchos.h \
-		../gtest/src/gtest_core.c ../gtest/src/gtest.h | $(BUILD)
-	$(CC) $(CFLAGS) -Isrc -I../gtest/src $< src/ganchos_core.c \
-		../gtest/src/gtest_core.c -o $@ $(LDLIBS)
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
+		tests/fuzz_ganchos.c src/ganchos_core.c $(GTS) -o $(BUILD)/fuzz_ganchos_asan $(LDLIBS)
+	$(BUILD)/fuzz_ganchos_asan
 
 fuzz: $(BUILD)/fuzz_ganchos
 	$(BUILD)/fuzz_ganchos
-
-fuzz-asan: | $(BUILD)
-	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src \
-		tests/fuzz_ganchos.c src/ganchos_core.c ../gtest/src/gtest_core.c \
-		-o $(BUILD)/fuzz_ganchos_asan $(LDLIBS)
-	$(BUILD)/fuzz_ganchos_asan
 
 # Receta de composición con gphys (8), OPCIONAL fuera del oráculo headless:
 # solo API pública de ambos módulos (el oráculo de ganchos no depende de él).

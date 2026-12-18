@@ -57,14 +57,21 @@ identidad. Los padres se declaran ANTES que los hijos (si no,
 
 ## Verificación
 
-- Oráculo: `make test` — 353 checks (jerarquía 2 niveles, tabla de datos,
-  contrato de hospedadores, slots múltiples, rígido exacto, smooth con
-  convergencia y dt=0 congelado, compensación de escala, lápidas,
-  presupuestos FULL, salida 2D, cadena de 128 niveles). ASAN+UBSAN limpio.
+- Oráculo: `make test` — oráculo + fuzz en un comando, ambos sobre gtest
+  (framework de verificación de la casa). Oráculo: 371 checks (los 353 del
+  oráculo clásico migrados 1:1 + sección de determinismo): jerarquía 2
+  niveles, tabla de datos, contrato de hospedadores, slots múltiples,
+  rígido exacto, smooth con convergencia y dt=0 congelado, compensación
+  de escala, lápidas, presupuestos FULL, salida 2D, cadena de 128 niveles
+  y golden byte a byte del estado final de una escena determinista
+  (`tests/golden/determinismo_v1.bin`, componentes binarias, dt 1/64 y
+  1/128). Fuzz: 50k operaciones LCG con golden propia. Un fallo jamás
+  aborta; `GT_ExitCode` decide. ASAN+UBSAN limpio.
 - Demo: `make demo` — 7/7 fases (coche declarado en datos, jerarquía viva,
   slots, banderín con damp siguiendo al coche, anti-skew, HUD 2D, coste).
 - Coste medido: `GA_Resolve` con 128 anclas en cadena + 128 acoplamientos
-  = 0.005 ms (contrato ≤ 0.05 ms, margen ~10x).
+  = 0.0069-0.0072 ms (2026-12-18, GT_Budget con límite duro ≤ 0.05 ms;
+  0.0172 bajo ASan).
 
 ## Dependencias
 
@@ -144,7 +151,8 @@ cualquier GPU, objetivo interno >=60 fps equivalentes sobrado.
 El paquete de evidencia del registry se reproduce exacto con:
 
 ```bash
-make test                   # oráculo headless: 353 checks
+make test                   # oráculo gtest + fuzz 50k: 371 + 3 checks
+make asan                   # ambos bajo ASan+UBSan
 make fisica                 # composición × gphys: 26 checks (solo APIs públicas)
 make glshot                 # RAYLIB_HOME=/workspace/raylib-src-6
 # (equivalente: LD_LIBRARY_PATH=/workspace/x11root/usr/lib/x86_64-linux-gnu \

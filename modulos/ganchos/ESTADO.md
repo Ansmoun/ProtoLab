@@ -129,3 +129,25 @@ detach, quats unitarios, monotonía de resolves. Golden
 Presupuesto con GT_Budget: 0.0069 ms por resolve (128 anclas en cadena +
 128 SMOOTH, contrato ≤ 0.05; 0.0203 bajo ASan). fuzz-asan limpio.
 Oráculo clásico 353/353 intacto. Salida en `tests/ultima_corrida.log`.
+
+**U-F0.3 — oráculo clásico MIGRADO a gtest (misma unidad que gtime,
+pendiente anotado por la auditoría de BETA).** `tests/test_ganchos.c`
+reescrito sobre GTTester: los 353 checks del oráculo clásico migrados 1:1
+(mismos escenarios, un fallo jamás aborta; `GT_ExitCode` decide al final)
++ sección NUEVA de determinismo: escena fija de 8 anclas (2 raíces, 6
+hijas en árbol mezclado, padres SIEMPRE ya declarados) + 8 acoplamientos
+RIGID/SMOOTH, 120 pasos con dt binarios 1/64/1/128 alternados y
+hospedadores alimentados de tablas de componentes binarias; estado final
+completo commiteado como golden byte a byte
+`tests/golden/determinismo_v1.bin` (regen GT_UPDATE_GOLDEN=1 ×2 idéntica,
+sha256 3d263725...). Lección cazada: el fuzz original "pasaba" porque su
+Ctx va a memset (padres no declarados leían 0 = raíz); la escena nueva
+declara sus padres a propósito. Presupuesto como límite duro GT_Budget:
+Resolve 128+128 = 0.0068-0.0072 ms ≤ 0.05 (0.0168-0.0172 ASan). Makefile:
+`make test` = oráculo + fuzz en un comando, `make asan` cubre ambos;
+cero cambios en `src/`. Fix del hallazgo cosmético de la auditoría:
+`-Wunused-parameter` en fuzz_ganchos.c (caso reservado). Evidencia
+`tests/ultima_corrida.log` (2026-12-18): oráculo gtest 371/371, fuzz 3/3,
+ASan+UBSan limpio, demo 7/7, ×gphys 26/26, pixel_oracle PIXEL_ORACLE_OK
+sobre la captura commiteada. La puerta 8 (auditoría) ya estaba FIRMADA
+por BETA; esta unidad completa la puerta 4 al estándar del testamento.

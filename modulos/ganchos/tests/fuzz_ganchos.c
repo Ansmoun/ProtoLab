@@ -137,6 +137,7 @@ static int invariante_resolves(Ctx* c)
 
 static int fuzz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
 {
+    (void)caso; /* reservado para futuras familias de ops */
     Ctx* c = (Ctx*)ud;
     uint32_t op = a % 8;
     int ai = (int)((b >> 3) % N_ANCLAS);
