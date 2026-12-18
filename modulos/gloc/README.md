@@ -39,7 +39,7 @@ escapado, `#`/`;` comentarios); duplicado dentro del buffer: gana el último.
 ## Compilar y verificar
 
 ```sh
-make test      # oráculo: 73 checks
+make test      # oráculo gtest: 117 checks (113 clásicos + fuzz 20k + golden)
 make demo      # 7 fases; sale 0 solo si TODO pasó
 make asan      # oráculo bajo ASAN+UBSAN
 ```
@@ -90,4 +90,6 @@ certifican a -O2 nativo (precedente gconf/gphys).
 Paquete de evidencia: `demo/captura_final.png` (corrida real raylib 6 con
 `make glshot`), `tests/pixel_oracle.py` (falla si pantalla negra o falta
 el menú localizado / banner de recarga), `tests/ultima_corrida.log`
-(oráculo 113/113 + demo ×gmotor 18/18 + ASan limpio, con fecha).
+(oráculo gtest 117/117 + fuzz 20k modelo exacto + golden digest +
+presupuesto GLC_Text <= 0.02 + demo ×gmotor 18/18 + ASan limpio, con
+fecha; unidad F0 2026-12-18).

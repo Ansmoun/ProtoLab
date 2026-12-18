@@ -98,3 +98,21 @@ Verificado en sandbox, TODA la evidencia REPRODUCE:
   recarga en caliente) y capturas byte a byte idénticas ENTRE SÍ y a la
   `demo/captura_final.png` commiteada (`cmp`).
 - Veredicto: MADURO se SOSTIENE (bloqueador solo de enlazado, corregido).
+
+## Unidad F0 (CHARLIE, 2026-12-18 02:35 UTC) — oráculo y fuzz bajo gtest
+
+- `tests/test_gloc.c`: oráculo clásico MIGRADO 1:1 a gtest (113 checks,
+  7 secciones intactas) + presupuesto duro `GT_Budget` (GLC_Text lookup
+  ≤ 0.02 ms) + fuzz `GT_Fuzz` 20k iteraciones (semilla 0x6C0CA7) con
+  modelo EXACTO: LoadLanguage de buffers generados (retorno = pares
+  válidos; recarga REEMPLAZA el set), SetLanguage/estado activo, cadena
+  Text (activo→fallback→clave misma) y TextOf directo, Intern
+  idempotente + ids estables + TextById coherente con el modelo (NULL
+  cuando nadie tiene la clave), stats (languages/keys/entries) contra
+  el modelo con interning contado (Text/TextOf/Intern/Load internan).
+- Golden byte a byte del digest final (textos de k0..k7 en 4 idiomas +
+  ids): `tests/golden/fuzz_digest_v1.bin` (regen ×2 idéntico).
+- Makefile: test_gloc enlaza gtest_core; asan instrumenta oráculo+fuzz
+  (ASan+UBSan limpio); cero cambios en `src/`.
+- Evidencia: tests/ultima_corrida.log (2026-12-18); demo ×gmotor 18/18,
+  pixel_oracle OK.

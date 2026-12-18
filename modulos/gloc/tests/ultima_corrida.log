@@ -1,19 +1,29 @@
-# ultima_corrida.log — gloc (CHARLIE, 2026-12-17 UTC)
+# ultima_corrida.log — gloc (CHARLIE, 2026-12-18 02:35 UTC)
 
-## Oráculo headless (make test)
-gloc oráculo: 113 checks, 0 fallos
+## Oráculo headless bajo gtest (make test)
+
+coste: GLC_Text lookup = 0.0000 ms (<= 0.02)
+gloc oráculo: 117 checks, 0 fallos
+(113 clásicos 1:1 + presupuesto GT_Budget + golden del digest;
+fuzz GT_Fuzz 20k, semilla 0x6C0CA7: 0 fallos — modelo exacto de
+LoadLanguage/SetLanguage/Text/TextOf/Intern/TextById/stats con
+interning contado)
+
+## Golden byte a byte (digest del fuzz)
+
+tests/golden/fuzz_digest_v1.bin — regen ×2 idéntico:
+sha256 d52932c26b87c54463c16e2169358f6fade2ff53b90ea59b33077baf27fb1ff6
 
 ## Demo headless (make demo)
+
 checks=18 fallos=0
 DEMO_OK (incluye gloc × gmotor: cambio de idioma en vivo dentro del bucle)
 
 ## ASan+UBSan (make asan)
-oráculo y demo limpios (113 checks, 0 fallos; demo_gloc_gmotor DEMO_OK)
-Sin fugas ni errores de sanitizador.
+
+gloc oráculo: 117 checks, 0 fallos (oráculo + fuzz instrumentados)
+demo_gloc_gmotor DEMO_OK. Sin fugas ni errores de sanitizador.
 
 ## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
 captura: demo/captura_final.png
-gloc visual: reloads>0 (recarga en caliente aplicada en el tick 120: el
-buffer v2 de 'es' sustituye los valores y la UI cambia AL INSTANTE; los
-ids internados siguen válidos)
 PIXEL_ORACLE_OK: menú localizado con recarga en caliente visible

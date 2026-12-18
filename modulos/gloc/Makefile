@@ -6,13 +6,17 @@ LDLIBS    =
 
 BUILD = build
 
+# F0: el oráculo corre sobre gtest (framework de verificación de la casa)
+GTS = ../gtest/src/gtest_core.c
+GTI = -I../gtest/src
+
 all: $(BUILD)/test_gloc $(BUILD)/demo_gloc $(BUILD)/demo_gloc_gmotor
 
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/test_gloc: tests/test_gloc.c src/gloc_core.c src/gloc.h | $(BUILD)
-	$(CC) $(CFLAGS) -Isrc $< src/gloc_core.c -o $@ $(LDLIBS)
+$(BUILD)/test_gloc: tests/test_gloc.c src/gloc_core.c src/gloc.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gloc_core.c $(GTS) -o $@ $(LDLIBS)
 
 $(BUILD)/demo_gloc: demo/demo_gloc.c src/gloc_core.c src/gloc.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gloc_core.c -o $@ $(LDLIBS)
@@ -54,8 +58,8 @@ glshot: $(BUILD)/demo_visual
 	python3 tests/pixel_oracle.py demo/captura_final.png
 
 asan: | $(BUILD)
-	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		tests/test_gloc.c src/gloc_core.c -o $(BUILD)/test_gloc_asan $(LDLIBS)
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
+		tests/test_gloc.c src/gloc_core.c $(GTS) -o $(BUILD)/test_gloc_asan $(LDLIBS)
 	$(BUILD)/test_gloc_asan
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gmotor/src \
 		demo/demo_gloc_gmotor.c src/gloc_core.c $(GM_SRC)/gmotor_core.c \
