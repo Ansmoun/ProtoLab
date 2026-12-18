@@ -28,7 +28,8 @@ números en la puerta 4 o se marca NO-objetivo.
 - **Frame explícito**: `GPR_BeginFrame()` resetea las stats POR FRAME
   (no los totales) y valida que la pila quedó vacía (zona sin cerrar →
   se cierra automáticamente con el coste hasta el borde y se cuenta en
-  `stats.unclosed`). `GPR_EndFrame()` sella el frame: después de
+  `stats.unclosed`; los begins sin apilar pendientes de emparejar
+  mueren con el frame). `GPR_EndFrame()` sella el frame: después de
   EndFrame, ZoneBegin abre el frame siguiente (idempotencia: doble
   EndFrame es no-op contado en `stats.badCalls`).
 - **Top-N determinista**: `GPR_Top(out, n)` ordena por `selfNs` DESC,
@@ -71,6 +72,11 @@ int  GPR_ZoneCount(void);
 const GPRZoneStats *GPR_Stats(int id);  /* NULL si id malo */
 int  GPR_Top(GPRZoneStats *out, int n); /* selfNs DESC, id ASC */
 const char *GPR_ZoneName(int id);       /* NULL si id malo */
+
+/* Totales de sesión (acumulativos): fuera del golden, verificados con
+ * checks separados (lección OMEGA). 0 ok; -1 id malo. */
+int  GPR_Session(int id, uint64_t *sumTotalNs, uint64_t *sumSelfNs,
+                 uint32_t *sumCalls);
 
 /* dump del frame: una línea por zona con calls>0, id ASC:
  * "nombre self total calls max\n" (nanosegundos). Devuelve chars. */

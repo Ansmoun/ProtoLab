@@ -511,6 +511,7 @@ int main(void) {
             GME_LODEnd(0, 0, 0.5f);
         }
         double buildMs = (GT_NowMs() - t0) / 200.0;
+        printf("presupuesto build 1024v+3060i: %.6f ms <= 0.50\n", buildMs);
         GT_Budget(t, "build 1024v+3060i", buildMs, 0.50);
 
         /* SelectLOD 20000 llamadas */
@@ -528,6 +529,7 @@ int main(void) {
         for (int i = 0; i < 20000; i++)
             acc += (float)GME_SelectLOD(0, (float)(i % 10) * 0.5f);
         double selMs = (GT_NowMs() - t0) / 20000.0;
+        printf("presupuesto SelectLOD: %.6f ms <= 0.0005\n", selMs);
         GT_Budget(t, "SelectLOD", selMs, 0.0005);
         GT_Check(t, acc > 0, "acumulador vivo");
 
@@ -542,6 +544,7 @@ int main(void) {
             if (GME_LoadGLB(0, 0, g_glb, bigLen) != GME_OK) break;
         }
         double glbMs = (GT_NowMs() - t0) / 100.0;
+        printf("presupuesto LoadGLB 512v: %.6f ms <= 1.00\n", glbMs);
         GT_Budget(t, "LoadGLB 512v", glbMs, 1.00);
         const GMELodInfo* Ib = GME_GetLODInfo(0, 0);
         GT_Check(t, Ib != 0 && Ib->vertCount == 512 && Ib->indexCount == 510,
