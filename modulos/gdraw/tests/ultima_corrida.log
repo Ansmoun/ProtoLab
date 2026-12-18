@@ -1,0 +1,18 @@
+# gdraw U-5 puerta 4 — corrida de evidencia 2026-12-18T12:45Z
+## make test (nativo, gcc -O2 -std=c99 -Wall -Wextra)
+presupuesto: carga completa 800 prims (min de 1000) = 0.013052 ms (<= 0.30)
+presupuesto: BeginFrame = 0.000002 ms (<= 0.02)
+gdraw: 4205 checks, 0 fallos
+gdraw-fuzz: 4 checks, 0 fallos
+## make asan (ASan+UBSan, -O1)
+	tests/test_gdraw.c src/gdraw_core.c ../gtest/src/gtest_core.c -lm -o build/test_gdraw_asan
+nota ASan: limite relajado x4 bajo sanitizers (metodo de la casa, precedente goctree/texturas); medicion de ESTA corrida (ASan) = 0.032358 ms; el limite duro 0.30 ms §5 se mide nativo a -O2
+presupuesto: BeginFrame = 0.000064 ms (<= 0.02)
+gdraw: 4205 checks, 0 fallos
+	tests/fuzz_gdraw.c src/gdraw_core.c ../gtest/src/gtest_core.c -lm -o build/fuzz_gdraw_asan
+gdraw-fuzz: 4 checks, 0 fallos
+## golden regen x2
+780d6b2dbad99aaae0fa3c4f865c98c86c3b9faabbf5470668cda6f4d2a8eb3c  tests/golden/fuzz_pool_v1.bin
+2bd062c7580a0f813f1532f9a811fd3af4d9916f2a36b8dffb22cd2823b35ac0  tests/golden/pool_v1.bin
+780d6b2dbad99aaae0fa3c4f865c98c86c3b9faabbf5470668cda6f4d2a8eb3c  tests/golden/fuzz_pool_v1.bin
+2bd062c7580a0f813f1532f9a811fd3af4d9916f2a36b8dffb22cd2823b35ac0  tests/golden/pool_v1.bin
