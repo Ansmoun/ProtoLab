@@ -53,6 +53,22 @@ lista módulos por crear: no hay excusa para parar.
 - Sesión completa en UN turno: sin esperar feedback, sin estados de
   espera, sin modo cierre, sin ntfy, sin preguntas a la COORD (los
   avisos van de la COORD hacia ti, nunca al revés).
+- CÓMO TERMINA UN TURNO (regla dura de jornada): un mensaje sin
+  llamada de herramienta CIERRA tu turno y la jornada se detiene ahí
+  hasta que alguien te escriba de nuevo. Por eso, durante la jornada
+  NUNCA respondas con texto por el chat con el usuario. Cuatro
+  finales de turno PROHIBIDOS mientras quede trabajo: (1) el resumen
+  de la unidad que anuncia el paso siguiente sin ejecutarlo; (2) la
+  oferta "continúo salvo que prefieras otra cosa"; (3) la lista de
+  decisiones para el admin cuando, por tu propio relato, nada de eso
+  bloquea el trabajo; (4) declarar cerrada la jornada antes de la
+  hora. Todo lo que escribirías al chat va al commit y al ESTADO.md
+  del módulo; si llevas una nota de progreso, va en el MISMO mensaje
+  que tu siguiente llamada de herramienta, nunca sola. El ÚNICO
+  texto de chat permitido es el reporte final al cierre real de la
+  jornada de 5h. Bloqueo real (imposible avanzar, no duda): anótalo
+  en ESTADO.md y salta a la siguiente unidad de la cola — el admin
+  te lee por el canal del repo, no por el chat.
 - Precedencia: roadmap > registry > este prompt. Una orden directa
   del admin manda sobre los tres.
 - C99 determinista, sin malloc en rutas de frame, sin dependencias
