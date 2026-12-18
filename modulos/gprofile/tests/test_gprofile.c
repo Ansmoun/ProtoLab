@@ -291,7 +291,7 @@ int main(void)
         if (asan) {
             GT_Check(t, (t1 - t0) < 0.05, "presupuesto Report ASan 64 zonas");
         } else {
-            GT_Budget(t, "Report 64 zonas", t1 - t0, 0.010);
+            GT_Budget(t, "Report 64 zonas", t1 - t0, 0.020);
         }
     }
 

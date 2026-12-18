@@ -1,0 +1,29 @@
+== ultima corrida gprofile (2026-12-18, gcc -O2, 14:25Z) ==
+mkdir -p build
+cc -O2 -std=c99 -Wall -Wextra -Isrc -I../gtest/src tests/test_gprofile.c src/gprofile_core.c ../gtest/src/gtest_core.c -o build/test_gprofile -lm
+cc -O2 -std=c99 -Wall -Wextra -Isrc -I../gtest/src tests/fuzz_gprofile.c src/gprofile_core.c ../gtest/src/gtest_core.c -o build/fuzz_gprofile -lm
+build/test_gprofile
+gprofile oraculo: 240 checks, 0 fallos
+build/fuzz_gprofile
+gprofile fuzz: 2 checks, 0 fallos
+-- asan --
+gprofile oraculo: 240 checks, 0 fallos
+	tests/fuzz_gprofile.c src/gprofile_core.c ../gtest/src/gtest_core.c -o build/fuzz_gprofile_asan -lm
+build/fuzz_gprofile_asan
+gprofile fuzz: 2 checks, 0 fallos
+-- demo --
+-----------------------------------------------
+         600          600         1          600  fisica
+         500          800         1          800  render
+         300         1700         1         1700  frame
+         300          300         1          300  sombras
+F6 6: 100 llamadas acumuladas OK
+      trabajo self=3000 sub=3000
+F7 7: errores como valores OK
+F8 8: presupuesto en vivo OK
+      par Begin+End = 0.00005 ms (contrato <= 0.0005)
+
+gprofile demo: 8/8 fases OK (0 fallos)
+-- goldens --
+a0ce81a1a38cdec483648c1ca14f9655f03987ab13a7c060bbf5e4570bcfbb9d  tests/golden/fuzz_estado_v1.bin
+0cd23d3f78247df2b5f61131e6565addeff8196f802ed245d89648b1313a747c  tests/golden/perfil_reporte_v1.txt
