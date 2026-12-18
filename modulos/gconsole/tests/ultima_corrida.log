@@ -1,0 +1,13 @@
+# gconsole F2#9 — ultima corrida (2026-12-18T10:46Z)
+
+## make test (nativo, gcc -O2)
+gconsole F2#9: 95 checks, 0 fallos
+## make asan (ASan+UBSan)
+  ../gconf/src/gconf_core.c ../gtest/src/gtest_core.c -o build/test_gconsole_f0_asan -lm
+gconsole F2#9: 95 checks, 0 fallos
+## make demo
+demo_gconsole: 16/16 fases OK -> EXIT 0
+## golden SHA (3 corridas nativas)
+fedcb7bb9d6af426fbbaa550a74835901355bb83c9d40f9aacad5c1784d42bf7  tests/golden/gconsole_f0_sesion.golden
+fedcb7bb9d6af426fbbaa550a74835901355bb83c9d40f9aacad5c1784d42bf7  tests/golden/gconsole_f0_sesion.golden
+fedcb7bb9d6af426fbbaa550a74835901355bb83c9d40f9aacad5c1784d42bf7  tests/golden/gconsole_f0_sesion.golden

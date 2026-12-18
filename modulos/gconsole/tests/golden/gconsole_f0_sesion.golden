@@ -1,0 +1,22 @@
+| comandos:
+|   clear
+|   echo
+|   help
+|   historial
+|   list
+|   reset
+|   set
+|   stats
+|   spawn
+|   tp
+| fullscreen = false
+| gravedad = 9.8000
+| nombre = proto
+| vidas = 3
+| gravedad = 12.5000
+| fullscreen = false
+| vidas = 3
+| vidas = 9
+| hola mundo
+| desconocido: patata
+| ejecutadas=10 cambios=3 desconocidos=1 descartes_cola=0 descartes_salida=0
