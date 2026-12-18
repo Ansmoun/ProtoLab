@@ -38,6 +38,7 @@ static int          g_pending = 0;      /* begins sin apilar por emparejar */
 static uint64_t   (*g_clock)(void) = NULL;
 static GPRGlobalStats g_global;
 static int          g_inited = 0;
+static int          g_frameOpen = 0;
 
 static uint64_t ahora(void)
 {
@@ -63,6 +64,7 @@ int GPR_Init(void)
     g_pending = 0;
     g_clock = NULL;
     g_inited = 1;
+    g_frameOpen = 0;
     return 0;
 }
 
@@ -72,6 +74,7 @@ void GPR_Shutdown(void)
     g_depth = 0;
     g_pending = 0;
     g_inited = 0;
+    g_frameOpen = 0;
 }
 
 void GPR_SetClock(uint64_t (*fn)(void))
@@ -115,6 +118,7 @@ static uint64_t cerrarNivel(int nivel)
 void GPR_ZoneBegin(int id)
 {
     if (!g_inited) return;
+    if (!g_frameOpen) GPR_BeginFrame();
     if (id < 0 || id >= g_zoneCount || g_depth >= GPR_MAX_DEPTH) {
         g_global.discardedBegins++;
         g_pending++;
@@ -134,6 +138,7 @@ void GPR_ZoneBegin(int id)
 void GPR_ZoneEnd(void)
 {
     if (!g_inited) return;
+    if (!g_frameOpen) { g_global.badCalls++; return; }
     if (g_depth == 0) {
         if (g_pending > 0) {
             g_pending--; /* empareja un begin descartado */
@@ -163,13 +168,20 @@ void GPR_BeginFrame(void)
         g_zones[i].selfNs = 0;
         g_zones[i].maxNs = 0;
     }
+    g_frameOpen = 1;
 }
 
 void GPR_EndFrame(void)
 {
-    /* sellado lógico: las stats por frame ya son consistentes; los ends
-     * posteriores antes del próximo BeginFrame siguen acumulando en el
-     * mismo frame (el consumidor cierra el frame real en BeginFrame). */
+    if (!g_inited) return;
+    if (!g_frameOpen) { g_global.badCalls++; return; }
+    while (g_depth > 0) {
+        g_depth--;
+        cerrarNivel(g_depth);
+        g_global.unclosed++;
+    }
+    g_pending = 0;
+    g_frameOpen = 0;
 }
 
 int GPR_ZoneCount(void) { return g_inited ? g_zoneCount : 0; }

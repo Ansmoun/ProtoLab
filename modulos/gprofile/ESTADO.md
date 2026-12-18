@@ -41,3 +41,21 @@
   exacto) + tests/ultima_corrida.log completo. 100% reproducible en
   este sandbox: make shot.
 - Faltante: puerta 8 (auditoría entre pares).
+
+### U-4 corrección de puerta 4 y recuperación de demo — BETA 2026-12-18
+
+- **BUG cazado por contraste contrato/código**: `GPR_EndFrame` era un
+  no-op aunque `DISENO.md` y el header decían que sellaba el frame.
+  Implementado `g_frameOpen`: EndFrame cierra zonas abiertas (`unclosed`),
+  descarta begins pendientes y sella; el siguiente ZoneBegin abre un
+  frame nuevo; EndFrame/ZoneEnd sellados son no-op contados en
+  `badCalls`. Regresión determinista nueva en la sección 11 del oráculo.
+- **Verificación**: oráculo 52/52 (8 checks nuevos), fuzz 20k verde,
+  compile-out 8/8, ASan+UBSan limpio; goldens existentes sin cambios.
+- **Recuperación de evidencia**: el merge que formó `main` borró
+  `demo/demo_gprofile.c`, `demo/demo_gprofile_visual.c` y
+  `demo/captura_final.png`. Se restauraron exactamente desde el ancestro
+  GitLab `b77c181` (el núcleo y las tests eran idénticos). `make demo`
+  9/9 fases y `make shot` 34/34 checks `PIXEL_ORACLE_OK`, H2 ×2 idéntico.
+- Documentación alineada: formato real del dump (`nombre self total
+  calls max`, sin `depth`) y semántica de EndFrame en DISENO/README/header.

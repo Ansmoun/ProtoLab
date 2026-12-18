@@ -86,7 +86,7 @@ rendimiento con test de regresión.
 
 ## Verificación (puerta 4) y demo (puerta 7)
 
-- **Oráculo gtest 44 checks**: jerarquía exacta con reloj guionado
+- **Oráculo gtest 52 checks**: jerarquía exacta con reloj guionado
   (A[B]: total 300/self 200), 3 niveles con paso fijo, BeginFrame reset
   + cierre de urgencia, pila llena (64), End huérfano, begin descartado
   emparejado, Top DESC + empate id ASC, dump golden, presupuestos.
@@ -105,7 +105,7 @@ rendimiento con test de regresión.
   exacto) + `tests/ultima_corrida.log`. 100% reproducible aquí.
 
 ```sh
-make test        # oráculo 44 + fuzz 20k + goldens + presupuestos
+make test        # oráculo 52 + fuzz 20k + goldens + presupuestos
 make compileout  # no-ops con -DGPR_DISABLED
 make demo        # 9 fases headless + top-5 real
 make shot        # captura + oráculo de píxeles
@@ -117,6 +117,10 @@ make asan        # oráculo + fuzz bajo ASan+UBSan
 - **Reloj inyectado, jamás de muro**: el determinismo de la casa hace
   posible el golden de perfil (techo F2); el reloj real entra solo como
   función inyectada en demo/producción.
+- **Frame sellado**: `GPR_EndFrame` cierra las zonas abiertas y sella;
+  el siguiente `GPR_ZoneBegin` abre un frame nuevo. `GPR_EndFrame` o
+  `GPR_ZoneEnd` con el frame sellado no mutan stats y se cuentan en
+  `badCalls`.
 - **Acumulativos de sesión FUERA del golden** (lección OMEGA): el dump
   golden cubre el frame; `GPR_Session` se verifica con checks aparte.
 - **64 zonas / 64 profundidad**, tabla fija: superar = descarte contado

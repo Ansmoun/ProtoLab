@@ -93,7 +93,9 @@ void GPR_ZoneEnd(void);
 
 /* Frame explícito: BeginFrame resetea las stats POR FRAME (no los
  * totales globales) y cierra de urgencia las zonas sin cerrar
- * (contadas en unclosed). EndFrame sella; doble EndFrame es no-op. */
+ * (contadas en unclosed). EndFrame cierra y sella el frame; el próximo
+ * ZoneBegin abre uno nuevo. EndFrame/ZoneEnd con frame sellado son
+ * no-op contados en badCalls. */
 void GPR_BeginFrame(void);
 void GPR_EndFrame(void);
 

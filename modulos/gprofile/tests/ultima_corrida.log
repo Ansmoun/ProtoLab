@@ -48,3 +48,11 @@ cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src \
 gprofile fuzz: 2 checks, 0 fallos
 
 == golden regen x2 estable ==
+
+=== corrección EndFrame + recuperación demo — BETA 2026-12-18T17:09Z ===
+make test: gprofile oraculo 52 checks, 0 fallos; fuzz 20k 2 checks, 0 fallos
+make compileout: 8 checks, 0 fallos
+make asan: oraculo 52/52 + fuzz 2/2, ASan+UBSan limpio
+make demo: 9/9 fases OK (restaurado desde ancestro b77c181)
+make shot: DETERMINISMO OK (2 rasterizados byte a byte); pixel_oracle 34/34 PIXEL_ORACLE_OK
+goldens existentes: sin diff

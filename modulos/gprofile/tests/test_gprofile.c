@@ -10,7 +10,6 @@
 
 #include <stdio.h>
 #include <string.h>
-#include <string.h>
 
 /* reloj falso: acumulador que avanza `g_step` ns por llamada */
 static uint64_t g_t = 0;
@@ -286,6 +285,42 @@ int main(void)
             GPR_Top(top, 10);
         double topMs = (GT_NowMs() - t0) / 1000.0;
         GT_Budget(t, "Top(10) 64 zonas", topMs, 0.002);
+        GPR_BeginFrame();
+    }
+
+    /* 11. EndFrame sella, cuenta bordes y reabre con stats de frame limpias */
+    {
+        GPR_Shutdown();
+        GPR_Init();
+        reset_reloj();
+        GPR_SetClock(fake_now);
+        int z = GPR_Zone("sello");
+        GPR_BeginFrame();
+        GPR_ZoneBegin(z);            /* t=7, sin cerrar */
+        GPR_EndFrame();              /* cierre de urgencia: t=14, delta 7 */
+        GT_CheckEqU64(t, GPR_Global()->unclosed, 1,
+                      "EndFrame cierra y cuenta la zona sin cerrar");
+        const GPRZoneStats *s = GPR_Stats(z);
+        GT_Check(t, s && s->calls == 1 && s->totalNs == 7,
+                 "EndFrame conserva el coste cerrado del frame");
+        GPR_ZoneEnd();               /* frame sellado: badCalls 1 */
+        GPR_EndFrame();              /* doble EndFrame: badCalls 2 */
+        GT_CheckEqU64(t, GPR_Global()->badCalls, 2,
+                      "End y doble EndFrame sellados se cuentan");
+        GPR_ZoneBegin(z);            /* reabre: reset + t=21 */
+        s = GPR_Stats(z);
+        GT_Check(t, s && s->calls == 1 && s->totalNs == 0,
+                 "ZoneBegin tras EndFrame abre frame con stats limpias");
+        GPR_ZoneEnd();               /* t=28, delta 7 */
+        s = GPR_Stats(z);
+        GT_Check(t, s && s->calls == 1 && s->totalNs == 7,
+                 "el frame reabierto acumula solo su propio coste");
+        uint64_t st = 0;
+        uint32_t sc = 0;
+        GT_CheckEqI64(t, GPR_Session(z, &st, NULL, &sc), 0,
+                      "session disponible tras reabrir");
+        GT_CheckEqU64(t, st, 14, "session total conserva ambos frames");
+        GT_CheckEqU64(t, sc, 2, "session calls conserva ambos frames");
         GPR_BeginFrame();
     }
 

@@ -29,14 +29,17 @@ números en la puerta 4 o se marca NO-objetivo.
   (no los totales) y valida que la pila quedó vacía (zona sin cerrar →
   se cierra automáticamente con el coste hasta el borde y se cuenta en
   `stats.unclosed`; los begins sin apilar pendientes de emparejar
-  mueren con el frame). `GPR_EndFrame()` sella el frame: después de
-  EndFrame, ZoneBegin abre el frame siguiente (idempotencia: doble
-  EndFrame es no-op contado en `stats.badCalls`).
+  mueren con el frame). `GPR_EndFrame()` cierra las zonas abiertas con
+  el mismo coste hasta el borde, cuenta `unclosed`, descarta los begins
+  pendientes y sella el frame. El siguiente `GPR_ZoneBegin` abre un
+  frame nuevo mediante `GPR_BeginFrame`. `GPR_EndFrame` o
+  `GPR_ZoneEnd` con el frame sellado son no-op contados en
+  `stats.badCalls`.
 - **Top-N determinista**: `GPR_Top(out, n)` ordena por `selfNs` DESC,
   desempate por id ASC (orden estable, sin comparar punteros). Devuelve
   cuántas escribió (min(n, zonas con calls>0)).
 - **Dump determinista**: `GPR_Dump(buf, cap)` escribe líneas
-  `zona selfNs totalNs calls maxNs depth` ordenadas por id ASC —
+  `nombre selfNs totalNs calls maxNs` ordenadas por id ASC —
   texto parseable (contrato telemetry), golden byte a byte con
   GT_GoldenText.
 - **Reloj inyectado**: `GPR_SetClock(uint64_t (*fn)(void))` — unidad de
