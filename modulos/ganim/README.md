@@ -154,3 +154,67 @@ triángulos. Cross-fade con 1/2/3, LOD de esqueleto con Q.
   fixture + lector + pipeline gassets completo (v1→v2, drain, recarga en
   vivo, touch sin churn, coste) — el camino disco→gassets→ganim→pose sin
   ventana. Detalles y referencias: `docs/MOTOR.md` §8.
+
+## F0 — skinning CPU, capas, IK 2-bone y eventos (v0.2.0, OMEGA)
+
+El pase F0 (testamento v1.0, puertas 1-2 en `docs/DISENO-F0.md`) añade,
+de forma ADITIVA sobre la API v0.1.1, las cuatro features del hueco del
+roadmap §1.1. Orden del Tick: samplers → **capas** (mask64, orden
+layerId ASC) → compose mundo → **IK** (ikId ASC, re-compone) → cola de
+**eventos** lista para consumir.
+
+```c
+/* skinning CPU: la paleta es el ÚNICO acoplamiento con el renderer */
+float pal[64 * 16];
+int n = GAN_SkinPalette(pal, 64);   /* mat4 column-major T·R·S, m[15]=1 */
+
+/* capa de puño sobre la pose base: solo el antebrazo (bit 9) */
+int lay = GAN_LayerAdd(GAN_ClipId("puño"), true, 1.0f, 1u << 9, 0.75f);
+GAN_LayerPeso(lay, 0.25f);          /* en vivo, clamp 0..1 */
+
+/* IK analítico: efector al target, el pole decide el lado del codo */
+float tgt[3] = {0.6f, 0.8f, 0.0f}, pole[3] = {0, 0, 1};
+int ik = GAN_IKAdd(upperArm, lowerArm, tgt, pole);
+GAN_IKTarget(ik, 0.4f, 0.9f, 0.1f); /* en espacio MUNDO de la raíz */
+
+/* eventos declarados EN el clip; el juego los consume tras el Tick */
+GAN_EventAdd(GAN_ClipId("andar"), 0.30f, EV_PIE_IZQ);  /* pisada -> sonido */
+GAN_Tick(dt);
+for (int i = 0; i < GAN_EventCount(); i++) { GANEvent e; GAN_EventAt(i, &e); }
+```
+
+**Presupuesto medido (2026-12-18, método de la casa: bucle cerrado,
+2000 muestras, gcc -O2, GT_Budget límite duro en el oráculo):**
+
+| Operación | Medido | Contrato (DISENO-F0 §5) |
+| --- | --- | --- |
+| Tick + capa + IK + paleta, 21 huesos | **0.0028 ms** | ≤ 0.10 ms |
+| Paleta sola, 21 matrices | **0.00008 ms** | ≤ 0.02 ms |
+
+**Verificación (puerta 4):** oráculo F0 `tests/test_ganim_f0.c`
+(gtest de la casa) 80/0: paleta analítica exacta (T·R·S column-major),
+capa con máscara (hueso NO enmascarado INTACTO bit a bit, peso en vivo,
+lápida de ids), IK con triángulo exacto L1=L2=1 (efector CAE en el
+target a 1e-4; codo en (0.3, 0.4, ±0.866) según el pole; fuera de
+alcance = apunta al target con clamp L1+L2), eventos en orden (t, id)
+con wrap de loop y cola fija (`maxEvents`, 0=32), determinismo ×2
+(paleta byte a byte), goldens `tests/golden/f0_paleta_v1.bin` y
+`f0_fuzz_estado_v1.bin`, fuzz 20k con réplica EXACTA del compose del
+núcleo verificada bit a bit por iteración, presupuesto con límite
+duro. BUG de puerta 4 con regresión: `GAN_ClipBegin` hacía memset y
+borraba la cola de eventos preasignada (`GAN_EventAdd` → ERR_FULL).
+`make test` = suite v0.1 (175 + 26 + 52) + F0 (80) en verde;
+`make f0demo` = demo headless 6/6 fases (H2 ×2 incluido); `make asan`
+cubre los 4 binarios + demo, ASan+UBSan limpio.
+
+**Contratos F0 (detalle en docs/DISENO-F0.md):** capas aplicadas en
+orden de layerId ASC, cada una mezcla SOLO los canales que su clip
+pista sobre el resultado de la anterior (con una capa es exactamente
+`lerp(localBase, localCapa, peso)`); peso 0 = capa inerte sin coste de
+mezcla; remove = lápida (id estable, el pool reutiliza solo al llenar).
+IK: longitudes REPOSO (hijo del lower como efector; hoja = segmento
+simétrico, eje Y-up), escala ignorada, sin iteraciones (solución
+cerrada, determinista); fuera de alcance el hueso APUNTA al target.
+Eventos: ventana `[tAnterior, tActual)` con wrap (un Tick no salta más
+de un ciclo), desbordamiento de la cola fija descartado, la cola se
+limpia sola al iniciar el siguiente Tick (consume de la casa).

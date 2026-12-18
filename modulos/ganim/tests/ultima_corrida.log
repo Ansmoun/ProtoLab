@@ -1,60 +1,32 @@
-# ultima_corrida.log — ganim + gassets (OMEGA, 2026-12-16 23:49 UTC)
-# comandos: make test demo asan (ganim) · make test golden asan (gassets) · visor --auto (Xvfb + RLSW) · pixel_oracle.py
+# ultima_corrida.log — ganim F0 (2026-12-18, OMEGA)
 
-## ganim — make test (oráculo completo: núcleo + lector + visor headless)
-coste Tick (30 huesos, 2 samplers con 30 pistas de 120 keys) = 0.0052 ms
-
-ganim oráculo: 175 pasan, 0 fallan
-== ganim lector .VRM/.VRMA — oráculo ==
-
-
-ganim lector oráculo: 26 pasan, 0 fallan
-== visor del soldado — oráculo headless ==
-
-coste Tick visor (21 huesos, 1 sampler): 0.0000 ms
-cadera caminar v0 en t=0.25: y=0.9800 (v1 la baja 0.020)
-
-visor oráculo: 52 pasan, 0 fallan
-
-## ganim — make demo (headless 8 fases)
-PASS  8. .vrm del disco: 5 huesos humanoid + clip cargado y reproducido
-
-8/8 fases en verde
-
-## ganim — make asan (ASAN+UBSAN, 3 suites)
+== make test ==
 ganim oráculo: 175 pasan, 0 fallan
 ganim lector oráculo: 26 pasan, 0 fallan
+ganim-f0: 80 checks, 0 fallos
 visor oráculo: 52 pasan, 0 fallan
-(sin ERROR/SUMMARY = limpio)
+test EXIT=0
 
-## gassets — make test
-== 42/42 checks ok ==
-== 25/25 checks ok ==
-checks=43 fallos=0
-ORACULO_OK
+== make f0demo ==
+PASS  1. skinning CPU: paleta[mano] == GetMatrix(mano), T·R·S column-major
+PASS  2. capas: enmascarado se mezcla, el resto queda intacto
+PASS  3. IK: el efector persigue el target en un arco de 90 grados
+PASS  4. eventos: cola del Tick en orden (t,id), wrap del loop
+PASS  5. determinismo H2 x2: dos corridas gemelas, paleta byte a byte
+PASS  6. coste: sistema completo dentro del presupuesto
+6/6 fases en verde  DEMO_OK
+f0demo EXIT=0
 
-## gassets — make golden
-GOLDEN: captura_hot = captura_hot_v1 (byte a byte)
+== make asan (4 binarios + demo, ASan+UBSan) ==
+ganim oráculo: 175 pasan, 0 fallan
+ganim-f0: 80 checks, 0 fallos
+ganim lector oráculo: 26 pasan, 0 fallan
+visor oráculo: 52 pasan, 0 fallan
+asan EXIT=0
 
-## gassets — make asan
-== 42/42 checks ok ==
-== 25/25 checks ok ==
-checks=43 fallos=0
-(sin ERROR/SUMMARY = limpio)
+== presupuesto (GT_Budget, gcc -O2, 2000 muestras) ==
+Tick+capa+IK+paleta 21 huesos = 0.0028 ms <= 0.10 (contrato DISENO-F0 §5)
+paleta sola 21 matrices = 0.00008 ms <= 0.02
 
-## visor del soldado — demo visual (--auto, Xvfb :99 + raylib 6.2 RLSW software)
-INFO: RLSW: Software renderer initialized successfully
-PASS  pipeline v1 publicado por el host  (v1 bones=21 clips=3)
-PASS  pose animada viva (la mano se mueve)  ()
-PASS  cross-fade a saludo sin salto  (samplers mitad=2 fin=1 max salto=0.0570)
-PASS  hot-reload: .vrm regenerado, recarga en vivo  (v2 recargas=1)
-PASS  la variante 2 cambia la pose (marcha x2)  ()
-PASS  rendimiento >= 60 fps  (79 fps medidos en 281 frames)
-PASS  captura + oraculo de pixeles  (muestras=102480 fondo=97957 hueso=725 negro=0)
-
-visor del soldado: 7/7 fases  EXIT 0
-EXIT=0
-
-## oráculo de píxeles sobre la captura committeada
-pixeles: 1280x720 muestreo=102480 negro=0.0000 colores=11 fondo=97914 hueso=963 claro=2855
-PIXEL_ORACLE_OK: soldado de capsulas visible sobre el visor
+== goldens ==
+tests/golden/f0_paleta_v1.bin + f0_fuzz_estado_v1.bin: verificación byte a byte en el oráculo (80/0)

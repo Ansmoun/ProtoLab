@@ -45,6 +45,13 @@ test: $(BUILD)/test_ganim $(BUILD)/test_ganim_glb $(BUILD)/test_ganim_f0 $(BUILD
 demo: $(BUILD)/demo_ganim
 	$(BUILD)/demo_ganim
 
+# Demo headless F0: guion de ticks que MUESTRA paleta/capas/IK/eventos.
+f0demo: $(BUILD)/demo_ganim_f0
+	$(BUILD)/demo_ganim_f0
+
+$(BUILD)/demo_ganim_f0: demo/demo_ganim_f0.c $(NUCLEO) src/ganim.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< $(NUCLEO) -o $@ $(LDLIBS)
+
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_ganim.c src/ganim_core.c -o $(BUILD)/test_ganim_asan $(LDLIBS)

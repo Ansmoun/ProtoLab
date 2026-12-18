@@ -1,5 +1,52 @@
 # ESTADO.md — ganim (módulo 2, BRAVO)
 
+## Versión: v0.2.0 — pase F0 de OMEGA (unidad 2026-12-18T01:30:58Z)
+
+### Unidad F0 en curso — puertas 1-7 de ganim, falta puerta 8 (auditoría)
+
+Estado tras la unidad de OMEGA (2026-12-18):
+
+- **Puertas 1-2** (commit df02948, sobrevivió al apagón): REFERENCIAS-F0
+  + DISENO-F0 ANTES de código.
+- **Puertas 3-4** (commits de esta unidad): API v0.2.0 aditiva —
+  skinning CPU (`GAN_GetMatrix`/`GAN_SkinPalette`, mat4 column-major
+  T·R·S, m[15]=1), capas con máscara 64 huesos en orden layerId ASC
+  (`GAN_LayerAdd/Peso/Remove/Active/Count`), IK 2-bone analítico con
+  longitudes de reposo y pole por doble candidato determinista
+  (`GAN_IKAdd/Target/Peso/Remove/Active`), eventos en cola fija con
+  ventana [tPrev,tNew), wrap de loop y orden global (t,id)
+  (`GAN_EventAdd/EventCount/EventAt/EventsClear`).
+  BUG de puerta 4: `GAN_ClipBegin` hacía memset y borraba
+  events/evCap preasignados → `GAN_EventAdd` devolvía ERR_FULL; fix
+  conservando los buffers (regresión en el oráculo F0).
+- **Puerta 4 (verificación)**: oráculo F0 `tests/test_ganim_f0.c` 80/0
+  sobre gtest (paleta analítica exacta; capa con máscara: hueso libre
+  INTACTO bit a bit; IK triángulo L1=L2=1 con efector en el target y
+  codo (0.3,0.4,±0.866) según pole; eventos orden (t,id) + wrap + cola
+  fija; determinismo ×2; goldens f0_paleta_v1.bin y f0_fuzz_estado_v1.bin;
+  fuzz 20k con réplica EXACTA del compose bit a bit por iteración).
+  Suite v0.1 intacta: 175 + 26 + 52.
+- **Puerta 5 (rendimiento)**: presupuesto medido 2026-12-18 (GT_Budget,
+  gcc -O2, 2000 muestras): Tick+capa+IK+paleta de 21 huesos = 0.0028 ms
+  ≤ 0.10 (contrato propio); paleta sola = 0.00008 ms ≤ 0.02. Límite
+  duro en el oráculo.
+- **Puerta 6 (docs)**: README con sección F0 (ejemplo que compila,
+  presupuestos con fecha, contratos), goldens y Makefile (test/asan
+  cubren el oráculo F0; `make f0demo`).
+- **Puerta 7 (demo + evidencia)**: `demo/demo_ganim_f0.c` headless 6/6
+  fases DEMO_OK (paleta, capas, IK en arco, eventos con wrap,
+  determinismo H2 ×2, coste); `tests/ultima_corrida.log` con test +
+  demo + asan (4 binarios ASan+UBSan limpios). Nota: demo headless por
+  el sandbox sin GLX (precedente ginput/ganchos); el visor visual v0.2
+  con captura + pixel_oracle ya está commiteado de la unidad anterior.
+- **Puerta 8**: PENDIENTE (auditoría entre pares, clone fresco).
+
+**Pendiente de la misma unidad (registro): gassets F0** — handles con
+referencia contada, bundles GAB1 serializables, Request/Fulfill/Cancel
+sin hilos (docs/gassets/DISENO-F0.md ya commiteado). La puerta 4 de
+gassets perdida en el apagón (oráculo 187/0 + fix del orden canónico
+ASC en GA_BundleSerialize) se reconstruye de cero con esa lección.
+
 ## Versión: v0.1.1 — núcleo + lector .VRM/.VRMA, oráculo y demo en verde
 
 ### Unidades cerradas
