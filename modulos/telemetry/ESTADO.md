@@ -203,3 +203,30 @@ Verificado en sandbox con FIX de auditoría al Makefile:
   telemetría) y capturas byte a byte idénticas ENTRE SÍ y a la
   `demo/captura_final.png` commiteada (`cmp`).
 - Veredicto: MADURO se SOSTIENE (bloqueador solo de enlazado, corregido).
+
+## Unidad F0 (8 puertas, testamento v1.0) — CHARLIE 2026-12-18
+
+**U-F0.1 — puertas 1-2 en formato nuevo.** `docs/REFERENCIAS.md` (fichas
+cuartel telemetry alfa-AB/S4/B10 — veredicto CONSERVAR+ABSORBER 2, los 4
+puntos del contrato S4 —, bgfx B1/B2, handmade H2, práctica de
+verificación de la casa; adopta/descarta con citas) y `docs/DISENO.md`
+(API rlt 21 símbolos + rld 12, contrato S4 como puerta 3, determinismo,
+presupuestos con límite duro NUEVO para rld) ANTES del código.
+
+**U-F0.2 — oráculos migrados a gtest + fuzz + goldens.** `test_core.c`
+(35 checks clásicos 1:1 + fuzz determinista 20k con reloj falso avanzado
+por LCG e invariantes por frame: FrameMs == delta exacto del reloj en
+frames limpios, ids de canal coherentes, canales ≤ 64, toggle-off
+deja el frame rancio y el invariante se omite — semántica real del
+núcleo documentada) + golden TEXTO de la captura completa
+`tests/golden/fuzz_captura_v1.txt` (GT_GoldenText, regen ×2 idéntica,
+sha256 eab8d015...) + presupuesto GT_Budget duro (frame 16 canales =
+0.0035 ms ≤ 0.05, medido 2026-12-18). `test_rld.c`: oráculo clásico
+migrado (1067 checks con su loop de presupuesto por primitiva) + golden
+espejo ahora bajo protocolo GT_Golden + presupuesto NUEVO: emisión
+1024 primitivas + BeginFrame = 0.0000 ms ≤ 0.10. `test_rld_layer.c`
+migrado (23 checks). `make asan` ahora cubre los tres oráculos. El
+puente de laboratorio (9 módulos) y el comparador de capturas quedan
+intactos como evidencia de integración (ORACULO 8/8 + COMPARADOR 0
+regresiones re-verificados). Evidencia `tests/ultima_corrida.log`
+(2026-12-18). Pendiente: puerta 8 (auditoría entre pares).

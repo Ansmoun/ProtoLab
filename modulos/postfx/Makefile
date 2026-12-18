@@ -21,11 +21,31 @@ LDLIBS    = -lraylib -lX11 -lXrandr -lXext -lXrender -lXi -lXcursor -lXinerama -
 
 BUILD = build
 
-test: $(BUILD)/test_core $(BUILD)/ghost $(BUILD)/test_frame $(BUILD)/ghost_frame
+test: $(BUILD)/test_core $(BUILD)/ghost $(BUILD)/test_frame $(BUILD)/ghost_frame $(BUILD)/test_f0
 	$(BUILD)/ghost
 	$(BUILD)/test_core
 	$(BUILD)/ghost_frame
 	$(BUILD)/test_frame
+	$(BUILD)/test_f0
+
+# oraculo F0 (gtest): ACES tabla congelada + orden-en-datos + RLPX +
+# presupuesto duro + golden de traza + fuzz 20k
+f0: $(BUILD)/test_f0
+	$(BUILD)/test_f0
+
+$(BUILD)/test_f0: src/rlp_core.c src/rlp.h src/rlpf_core.c src/rlpf.h \
+                  tests/test_f0.c ../gtest/src/gtest_core.c ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -I../gtest/src tests/test_f0.c src/rlp_core.c \
+	  src/rlpf_core.c ../gtest/src/gtest_core.c -lm -o $@
+
+f0-asan: $(BUILD)/test_f0_asan
+	$(BUILD)/test_f0_asan
+
+$(BUILD)/test_f0_asan: src/rlp_core.c src/rlp.h src/rlpf_core.c src/rlpf.h \
+                  tests/test_f0.c ../gtest/src/gtest_core.c ../gtest/src/gtest.h | $(BUILD)
+	$(CC) -O1 -g -std=c99 -Wall -Wextra -fsanitize=address,undefined \
+	  -Isrc -I../gtest/src tests/test_f0.c src/rlp_core.c src/rlpf_core.c \
+	  ../gtest/src/gtest_core.c -lm -o $@
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -69,8 +89,9 @@ demo: $(BUILD)/demo
 # demo con --shot bajo Xvfb + GL 3.3 (llvmpipe si no hay GPU) y verifica
 # la captura: no pantalla negra, escena cuantizada visible
 glshot: $(BUILD)/demo
-	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" $(BUILD)/demo --shot glshot.png --frames 120
-	python3 tests/pixel_oracle.py glshot.png
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" $(BUILD)/demo --shot demo/captura_final.png --frames 160
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" $(BUILD)/demo --shot demo/captura_transicion.png --frames 275
+	python3 tests/pixel_oracle.py demo/captura_final.png demo/captura_transicion.png
 
 clean:
 	rm -rf $(BUILD)

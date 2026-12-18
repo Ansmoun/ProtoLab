@@ -9,6 +9,8 @@
 #define GIN_DEF_BINDINGS 128
 #define GIN_DEF_SOURCES 8
 #define GIN_DEF_DEADZONE 0.12f
+#define GIN_DEF_COMBOS 16
+#define GIN_DEF_RUMBLE 32
 
 typedef struct {
     char name[GIN_MAX_NAME + 1];
@@ -19,6 +21,14 @@ typedef struct {
     float sens;
     GICurve curve;
     bool invert;
+    /* F0: consumo + auto-repeat */
+    bool consumed;
+    bool repeatOn;
+    uint32_t repeatDelay; /* ticks de mantenimiento antes del 1er repeat */
+    uint32_t repeatRate;  /* ticks entre repeats */
+    uint32_t held;        /* ticks continuos con valor >= umbral */
+    uint32_t next;        /* tick (relativo) del próximo repeat */
+    bool repeated;
 } GinAction;
 
 typedef struct {
@@ -38,12 +48,35 @@ typedef struct {
     bool alive;
 } GinSource;
 
+/* F0: combo = secuencia de acciones que debe completarse con bordes de
+ * Pressed dentro de una ventana de ticks. */
+typedef struct {
+    int seq[GIN_MAX_COMBO];
+    uint32_t n;
+    uint32_t ventana;
+    uint32_t progress;
+    uint32_t windowStart;
+    uint32_t lastFired; /* tick de la última culminación */
+    bool alive;
+} GinCombo;
+
+/* F0: cola FIFO global de comandos de vibración (drena el adaptador). */
+typedef struct {
+    int fuente;
+    GIRumble cmd;
+} GinRumbleEntry;
+
 static GinAction* g_actions;
 static uint32_t g_actionCap, g_actionCount;
 static GinBinding* g_bindings;
 static uint32_t g_bindCap, g_bindCount;
 static GinSource* g_sources;
 static uint32_t g_sourceCap, g_sourceCount;
+static GinCombo* g_combos;
+static uint32_t g_comboCap, g_comboCount;
+static GinRumbleEntry* g_rumble;
+static uint32_t g_rumbleCap, g_rumbleCount;
+static uint32_t g_tick;
 static bool g_inited;
 static GIStats g_stats;
 
@@ -67,25 +100,30 @@ GIResult GI_Init(const GIConfig* cfg) {
 
     GIConfig def;
     if (!cfg) {
-        def.maxActions = 0;
-        def.maxBindings = 0;
-        def.maxSources = 0;
+        memset(&def, 0, sizeof def); /* 0 = defectos en TODOS los campos */
         cfg = &def;
     }
     g_actionCap = cfg->maxActions ? cfg->maxActions : GIN_DEF_ACTIONS;
     g_bindCap = cfg->maxBindings ? cfg->maxBindings : GIN_DEF_BINDINGS;
     g_sourceCap = cfg->maxSources ? cfg->maxSources : GIN_DEF_SOURCES;
+    g_comboCap = cfg->maxCombos ? cfg->maxCombos : GIN_DEF_COMBOS;
+    g_rumbleCap = cfg->maxRumble ? cfg->maxRumble : GIN_DEF_RUMBLE;
 
     g_actions = (GinAction*)calloc(g_actionCap, sizeof(GinAction));
     g_bindings = (GinBinding*)calloc(g_bindCap, sizeof(GinBinding));
     g_sources = (GinSource*)calloc(g_sourceCap, sizeof(GinSource));
-    if (!g_actions || !g_bindings || !g_sources) {
+    g_combos = (GinCombo*)calloc(g_comboCap, sizeof(GinCombo));
+    g_rumble = (GinRumbleEntry*)calloc(g_rumbleCap, sizeof(GinRumbleEntry));
+    if (!g_actions || !g_bindings || !g_sources || !g_combos || !g_rumble) {
         GI_Shutdown();
         return GIN_ERR_ARG;
     }
     g_actionCount = 0;
     g_bindCount = 0;
     g_sourceCount = 0;
+    g_comboCount = 0;
+    g_rumbleCount = 0;
+    g_tick = 0;
     g_inited = true;
     memset(&g_stats, 0, sizeof g_stats);
     return GIN_OK;
@@ -102,12 +140,19 @@ void GI_Shutdown(void) {
     free(g_actions);
     free(g_bindings);
     free(g_sources);
+    free(g_combos);
+    free(g_rumble);
     g_actions = NULL;
     g_bindings = NULL;
     g_sources = NULL;
+    g_combos = NULL;
+    g_rumble = NULL;
     g_actionCap = g_actionCount = 0;
     g_bindCap = g_bindCount = 0;
     g_sourceCap = g_sourceCount = 0;
+    g_comboCap = g_comboCount = 0;
+    g_rumbleCap = g_rumbleCount = 0;
+    g_tick = 0;
     g_inited = false;
     memset(&g_stats, 0, sizeof g_stats);
 }
@@ -116,6 +161,7 @@ const GIStats* GI_GetStats(void) {
     g_stats.actions = g_actionCount;
     g_stats.bindings = g_bindCount;
     g_stats.sources = g_sourceCount;
+    g_stats.combos = g_comboCount;
     return &g_stats;
 }
 
@@ -279,6 +325,9 @@ static float dead_zone_scale(float x, float dz) {
 
 void GI_Update(void) {
     if (!g_inited) return;
+    g_tick++;
+    /* F0: el consumo dura hasta el inicio del siguiente frame */
+    for (uint32_t i = 0; i < g_actionCount; i++) g_actions[i].consumed = false;
     for (uint32_t i = 0; i < g_actionCount; i++) {
         GinAction* a = &g_actions[i];
         a->prev = a->value;
@@ -308,6 +357,64 @@ void GI_Update(void) {
         a->raw = clamp01(raw);
         a->value = best;
     }
+    /* F0: auto-repeat por acción (máquina de estados sobre la señal
+     * física: ticks = llamadas a GI_Update, cero reloj de pared) */
+    for (uint32_t i = 0; i < g_actionCount; i++) {
+        GinAction* a = &g_actions[i];
+        if (a->value >= a->threshold) {
+            if (a->held < UINT32_MAX) a->held++;
+            if (a->held == 1) {
+                a->repeated = false;
+                if (a->repeatOn) a->next = a->held + a->repeatDelay;
+            } else {
+                a->repeated = a->repeatOn && a->held >= a->next;
+                if (a->repeated) {
+                    a->next = (a->next > UINT32_MAX - a->repeatRate)
+                                  ? UINT32_MAX
+                                  : a->next + a->repeatRate;
+                }
+            }
+        } else {
+            a->held = 0;
+            a->repeated = false;
+        }
+    }
+    /* F0: combos, por ORDEN DE ALTA (determinista). Expiración ANTES
+     * del matching del tick; los bordes de Pressed de acciones ajenas
+     * al combo no lo afectan. */
+    for (uint32_t c = 0; c < g_comboCount; c++) {
+        GinCombo* cb = &g_combos[c];
+        if (!cb->alive) continue;
+        if (cb->progress > 0 && g_tick - cb->windowStart >= cb->ventana)
+            cb->progress = 0;
+        for (uint32_t p = 0; p < g_actionCount; p++) {
+            GinAction* a = &g_actions[p];
+            if (!(a->value >= a->threshold && a->prev < a->threshold))
+                continue;
+            bool enCombo = false;
+            for (uint32_t k = 0; k < cb->n; k++) {
+                if (cb->seq[k] == (int)p) {
+                    enCombo = true;
+                    break;
+                }
+            }
+            if (!enCombo) continue; /* acción ajena: no afecta */
+            if (cb->seq[cb->progress] == (int)p) {
+                /* el paso esperado: avanza */
+                cb->progress++;
+                if (cb->progress == 1) cb->windowStart = g_tick;
+                if (cb->progress == cb->n) {
+                    cb->lastFired = g_tick;
+                    cb->progress = 0;
+                }
+            } else if (cb->seq[0] == (int)p) {
+                cb->progress = 1; /* reinicia por el primer paso */
+                cb->windowStart = g_tick;
+            } else {
+                cb->progress = 0; /* paso equivocado: reset */
+            }
+        }
+    }
     g_stats.updates++;
 }
 
@@ -319,7 +426,7 @@ bool GI_DownId(int accion, bool* out) {
         if (out) *out = false;
         return false;
     }
-    if (out) *out = a->value >= a->threshold;
+    if (out) *out = !a->consumed && a->value >= a->threshold;
     return true;
 }
 
@@ -336,7 +443,8 @@ bool GI_PressedId(int accion, bool* out) {
         return false;
     }
     if (out)
-        *out = a->value >= a->threshold && a->prev < a->threshold;
+        *out = !a->consumed && a->value >= a->threshold &&
+               a->prev < a->threshold;
     return true;
 }
 
@@ -353,7 +461,8 @@ bool GI_ReleasedId(int accion, bool* out) {
         return false;
     }
     if (out)
-        *out = a->value < a->threshold && a->prev >= a->threshold;
+        *out = !a->consumed && a->value < a->threshold &&
+               a->prev >= a->threshold;
     return true;
 }
 
@@ -366,7 +475,7 @@ bool GI_Released(const char* accion) {
 void GI_ValueId(int accion, float* out) {
     if (out) *out = 0.0f;
     GinAction* a = action_at(accion);
-    if (a && out) *out = a->value;
+    if (a && out && !a->consumed) *out = a->value;
 }
 
 float GI_Value(const char* accion) {
@@ -448,4 +557,133 @@ GIResult GI_LoadBindings(const uint8_t* buf, uint32_t len) {
         GI_Bind(act, src, control, esEje); /* FULL: se salta también */
     }
     return GIN_OK;
+}
+
+/* ---------------- F0: consumo de input --------------------------------- */
+
+GIResult GI_ConsumeId(int accion) {
+    if (!g_inited) return GIN_ERR_STATE;
+    GinAction* a = action_at(accion);
+    if (!a) return GIN_ERR_NOT_FOUND;
+    a->consumed = true; /* idempotente dentro del frame */
+    return GIN_OK;
+}
+
+GIResult GI_Consume(const char* accion) {
+    return GI_ConsumeId(GI_FindAction(accion));
+}
+
+bool GI_ConsumedId(int accion, bool* out) {
+    GinAction* a = action_at(accion);
+    if (out) *out = a ? a->consumed : false;
+    return a != NULL;
+}
+
+bool GI_Consumed(const char* accion) {
+    bool v = false;
+    GI_ConsumedId(GI_FindAction(accion), &v);
+    return v;
+}
+
+/* ---------------- F0: auto-repeat --------------------------------------- */
+
+GIResult GI_SetRepeatId(int accion, uint32_t delayTicks, uint32_t rateTicks) {
+    GinAction* a = action_at(accion);
+    if (!a) return GIN_ERR_NOT_FOUND;
+    if (delayTicks == 0 && rateTicks == 0) {
+        a->repeatOn = false;
+        a->repeatDelay = 0;
+        a->repeatRate = 0;
+        return GIN_OK;
+    }
+    if (rateTicks == 0) return GIN_ERR_ARG;
+    a->repeatOn = true;
+    a->repeatDelay = delayTicks;
+    a->repeatRate = rateTicks;
+    return GIN_OK;
+}
+
+bool GI_RepeatedId(int accion, bool* out) {
+    GinAction* a = action_at(accion);
+    if (!a) {
+        if (out) *out = false;
+        return false;
+    }
+    if (out) *out = !a->consumed && a->repeated;
+    return true;
+}
+
+bool GI_Repeated(const char* accion) {
+    bool v = false;
+    GI_RepeatedId(GI_FindAction(accion), &v);
+    return v;
+}
+
+/* ---------------- F0: combos -------------------------------------------- */
+
+int GI_ComboAdd(const int* acciones, uint32_t n, uint32_t ventanaTicks) {
+    if (!g_inited || !acciones) return -1;
+    if (n == 0 || n > GIN_MAX_COMBO) return -1;
+    if (ventanaTicks == 0) return -1;
+    for (uint32_t k = 0; k < n; k++) {
+        if (!action_at(acciones[k])) return -1;
+    }
+    if (g_comboCount >= g_comboCap) return -1;
+    GinCombo* cb = &g_combos[g_comboCount];
+    memset(cb, 0, sizeof *cb);
+    for (uint32_t k = 0; k < n; k++) cb->seq[k] = acciones[k];
+    cb->n = n;
+    cb->ventana = ventanaTicks;
+    cb->alive = true;
+    return (int)g_comboCount++;
+}
+
+bool GI_ComboFiredId(int combo, bool* out) {
+    bool fired = false;
+    if (g_inited && combo >= 0 && (uint32_t)combo < g_comboCount &&
+        g_combos[combo].alive) {
+        fired = g_combos[combo].lastFired == g_tick && g_tick > 0;
+    }
+    if (out) *out = fired;
+    return fired;
+}
+
+bool GI_ComboFired(int combo) {
+    return GI_ComboFiredId(combo, NULL);
+}
+
+/* ---------------- F0: vibración (cola FIFO para el adaptador) ----------- */
+
+GIResult GI_Rumble(int fuente, uint32_t ms, uint16_t fuerte, uint16_t debil) {
+    if (!g_inited) return GIN_ERR_STATE;
+    if (fuente < 0 || (uint32_t)fuente >= g_sourceCount)
+        return GIN_ERR_NOT_FOUND;
+    if (ms == 0) return GIN_ERR_ARG;
+    if (g_rumbleCount >= g_rumbleCap) return GIN_ERR_FULL;
+    g_rumble[g_rumbleCount].fuente = fuente;
+    g_rumble[g_rumbleCount].cmd.ms = ms;
+    g_rumble[g_rumbleCount].cmd.fuerte = fuerte;
+    g_rumble[g_rumbleCount].cmd.debil = debil;
+    g_rumbleCount++;
+    g_stats.rumbles++;
+    return GIN_OK;
+}
+
+bool GI_RumblePop(int fuente, GIRumble* out) {
+    if (out) {
+        out->ms = 0;
+        out->fuerte = 0;
+        out->debil = 0;
+    }
+    if (!g_inited || fuente < 0 || (uint32_t)fuente >= g_sourceCount)
+        return false;
+    for (uint32_t i = 0; i < g_rumbleCount; i++) {
+        if (g_rumble[i].fuente != fuente) continue;
+        if (out) *out = g_rumble[i].cmd;
+        for (uint32_t j = i; j + 1 < g_rumbleCount; j++)
+            g_rumble[j] = g_rumble[j + 1]; /* compacta: conserva FIFO */
+        g_rumbleCount--;
+        return true;
+    }
+    return false;
 }

@@ -19,19 +19,11 @@
 #include <time.h>
 
 #include "gui.h"
+#include "gtest.h"
 
-static int g_pass;
-static int g_fail;
+static GTTester* g_t;
 
-#define CHECK(cond)                                                        \
-    do {                                                                   \
-        if (cond) {                                                        \
-            g_pass++;                                                      \
-        } else {                                                           \
-            g_fail++;                                                      \
-            printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond);         \
-        }                                                                  \
-    } while (0)
+#define CHECK(cond) GT_Check(g_t, !!(cond), #cond)
 
 static double now_ms(void) {
     struct timespec ts;
@@ -370,8 +362,8 @@ static void test_coste(void) {
     printf("coste: Resolve 256 widgets = %.4f ms (<= 0.05), WrapText 512 "
            "chars = %.4f ms (<= 0.02)\n",
            msRes, msWrap);
-    CHECK(msRes <= 0.05);
-    CHECK(msWrap <= 0.02);
+    GT_Budget(g_t, "Resolve 256 widgets", msRes, 0.05);
+    GT_Budget(g_t, "WrapText 512 chars", msWrap, 0.02);
 
     GUI_Shutdown();
 }
@@ -389,7 +381,116 @@ static void test_reinit_limpio(void) {
     CHECK(GUI_Define(&d) == -1);
 }
 
+/* ------------------------------------------- fuzz con modelo + golden -- */
+
+/* Tweens con reloj inyectado por Tick: el valor interpolado es la ÚNICA
+ * parte dependiente del ease; el contrato verificable sin replicar la
+ * curva es: antes de agotar dt acumulado, NOT done; al agotarlo, done y
+ * valor EXACTAMENTE 'to' (convergencia exacta). Widgets: Count ≤ máx,
+ * Rects finitos tras Resolve con viewport fijo. */
+#define F_TWEENS 8
+#define F_WIDGETS 16
+
+typedef struct {
+    int    id[F_TWEENS];
+    float  from[F_TWEENS], to[F_TWEENS], dur[F_TWEENS];
+    double acc[F_TWEENS];   /* dt acumulado (binario) */
+    int    n;
+    int    nWidgets;
+    uint32_t locSeq;
+    int    locFull;   /* tabla de localización saturada (ERR_FULL) */
+} FCtx;
+
+static const float F_DT[2] = { 1.0f / 64.0f, 1.0f / 128.0f };
+
+static int f_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
+{
+    (void)caso;
+    FCtx* f = (FCtx*)ud;
+    switch (a % 6) {
+    case 0: { /* definir widget (padre ya declarado) */
+        if (f->nWidgets >= F_WIDGETS) break;
+        GUIDef d;
+        memset(&d, 0, sizeof d);
+        char nom[GUI_MAX_KEY + 1];
+        snprintf(nom, sizeof nom, "fw%d", f->nWidgets);
+        d.nombre = nom;
+        d.parent = (f->nWidgets > 0 && (b & 1u)) ? (int32_t)(b % f->nWidgets) : -1;
+        d.ax0 = 0.0f; d.ay0 = 0.0f; d.ax1 = 0.1f; d.ay1 = 0.1f;
+        d.ox0 = (int)(b % 20); d.oy0 = (int)(a % 20);
+        d.ox1 = d.ox0 + 10; d.oy1 = d.oy0 + 10;
+        d.pivotX = d.pivotY = 0.5f;
+        int id = GUI_Define(&d);
+        if (id != f->nWidgets) return 30;
+        f->nWidgets++;
+        break;
+    }
+    case 1: { /* visibilidad en cadena */
+        if (f->nWidgets == 0) break;
+        int id = (int)(b % f->nWidgets);
+        if (GUI_SetVisible(id, (b & 2u) != 0) != GUI_OK) return 31;
+        break;
+    }
+    case 2: { /* tween nuevo */
+        if (f->n >= F_TWEENS) break;
+        float dur = (b % 3 == 0) ? 0.5f : (b % 3 == 1) ? 1.0f : 2.0f;
+        int tw = GUI_Tween((int)(a % 100), (int)(b % 100), dur,
+                           (GUIEase)(b % 6));
+        if (tw < 0) return 32;
+        f->id[f->n] = tw;
+        f->from[f->n] = (float)(a % 100);
+        f->to[f->n] = (float)(b % 100);
+        f->dur[f->n] = dur;
+        f->acc[f->n] = 0.0;
+        f->n++;
+        break;
+    }
+    case 3: { /* Tick binario + contrato de tweens */
+        float dt = F_DT[b & 1u];
+        GUI_Tick(dt);
+        for (int i = 0; i < f->n; i++) {
+            f->acc[i] += (double)dt;
+            bool wantDone = (double)f->dur[i] > 0.0
+                                ? f->acc[i] >= (double)f->dur[i]
+                                : true;
+            if (GUI_TweenDone(f->id[i]) != wantDone) return 33;
+            if (wantDone
+                && GUI_TweenValue(f->id[i]) != f->to[i]) return 34;
+        }
+        break;
+    }
+    case 4: { /* localización: add (clave ÚNICA) + set + lectura exacta */
+        if (f->locFull) break;
+        char key[GUI_MAX_KEY + 1];
+        snprintf(key, sizeof key, "fk%u", f->locSeq++);
+        GUIResult r = GUI_LocAdd("es", key, "valor");
+        if (r != GUI_OK) {
+            /* saturación honesta: capacidad finita documentada, el
+             * resto de adds del mismo régimen falla igual */
+            if (r != GUI_ERR_FULL) return 35;
+            f->locFull = 1;
+            break;
+        }
+        if (GUI_LocSet("es") != GUI_OK) return 36;
+        if (strcmp(GUI_Loc(key), "valor") != 0) return 37;
+        break;
+    }
+    default: { /* Resolve + rects finitos */
+        GUI_Resolve(800, 600);
+        for (int i = 0; i < f->nWidgets; i++) {
+            GUIRect r = GUI_Rect(i);
+            if (!(isfinite(r.x) && isfinite(r.y) && isfinite(r.w)
+                  && isfinite(r.h))) return 38;
+        }
+        break;
+    }
+    }
+    return 0;
+}
+
 int main(void) {
+    g_t = GT_New("gui oráculo");
+
     test_layout();
     test_input();
     test_nine_slice_atlas();
@@ -400,6 +501,47 @@ int main(void) {
     test_coste();
     test_reinit_limpio();
 
-    printf("\ngui oráculo: %d pasan, %d fallan\n", g_pass, g_fail);
-    return g_fail == 0 ? 0 : 1;
+    /* fuzz 20k + golden del estado final */
+    {
+        static FCtx f;
+        memset(&f, 0, sizeof f);
+        CHECK(GUI_Init(NULL) == GUI_OK);
+        GT_Fuzz(g_t, "gui", 0x6A4C47u, 20000u, f_op, &f);
+
+        /* golden byte a byte: count + stats + rects + tweens */
+        uint8_t buf[8192];
+        size_t off = 0;
+        const uint32_t magic = 0x47554731u; /* "GUG1" */
+        memcpy(buf + off, &magic, sizeof magic);
+        off += sizeof magic;
+        uint32_t n = (uint32_t)f.nWidgets;
+        memcpy(buf + off, &n, sizeof n);
+        off += sizeof n;
+        for (uint32_t i = 0; i < n; i++) {
+            GUIRect r = GUI_Rect((int)i);
+            memcpy(buf + off, &r, sizeof r);
+            off += sizeof r;
+            uint8_t vis = GUI_Visible((int)i) ? 1 : 0;
+            memcpy(buf + off, &vis, sizeof vis);
+            off += sizeof vis;
+        }
+        uint32_t nt = (uint32_t)f.n;
+        memcpy(buf + off, &nt, sizeof nt);
+        off += sizeof nt;
+        for (uint32_t i = 0; i < nt; i++) {
+            float v = GUI_TweenValue(f.id[i]);
+            uint8_t d = GUI_TweenDone(f.id[i]) ? 1 : 0;
+            memcpy(buf + off, &v, sizeof v);
+            off += sizeof v;
+            memcpy(buf + off, &d, sizeof d);
+            off += sizeof d;
+        }
+        GT_Golden(g_t, "tests/golden/fuzz_estado_v1.bin", buf, off);
+        GUI_Shutdown();
+    }
+
+    GT_Summary(g_t);
+    int rc = GT_ExitCode(g_t);
+    GT_Free(g_t);
+    return rc;
 }

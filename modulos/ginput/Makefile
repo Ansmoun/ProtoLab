@@ -57,9 +57,18 @@ multi-asan:
 	$(BUILD)/test_multijugador_asan
 
 # Oráculo: nada entra a main sin esta suite en verde.
-test: $(BUILD)/test_ginput $(BUILD)/test_raylib_layer
+test: $(BUILD)/test_ginput $(BUILD)/test_raylib_layer $(BUILD)/test_ginput_f0
 	$(BUILD)/test_ginput
 	$(BUILD)/test_raylib_layer
+	$(BUILD)/test_ginput_f0
+
+# F0 (gtest): consumo, repeat, combos, rumble + fuzz 20k + golden + budget.
+GTI = -Isrc -I../gtest/src
+GTS = src/ginput_core.c ../gtest/src/gtest_core.c
+$(BUILD)/test_ginput_f0: tests/test_ginput_f0.c src/ginput.h ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) $(GTI) tests/test_ginput_f0.c $(GTS) -o $@
+f0: $(BUILD)/test_ginput_f0
+	$(BUILD)/test_ginput_f0
 
 persist: $(BUILD)/test_persistencia
 	$(BUILD)/test_persistencia
@@ -78,8 +87,11 @@ asan: | $(BUILD)
 		tests/test_ginput.c src/ginput_core.c -o $(BUILD)/test_ginput_asan $(LDLIBS)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_raylib_layer.c src/ginput_core.c -o $(BUILD)/test_raylib_layer_asan $(LDLIBS)
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined $(GTI) \
+		tests/test_ginput_f0.c $(GTS) -o $(BUILD)/test_ginput_f0_asan
 	$(BUILD)/test_ginput_asan
 	$(BUILD)/test_raylib_layer_asan
+	$(BUILD)/test_ginput_f0_asan
 
 # Verificación OPCIONAL de la capa fina contra raylib REAL (no stub; setup
 # del cuartel). Requiere ventana (Xvfb :99 del cuartel). NO forma parte del

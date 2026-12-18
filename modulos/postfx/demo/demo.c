@@ -14,7 +14,7 @@
 #include <stdlib.h>
 #include <math.h>
 
-#define DEMO_VERSION "postfx v0.2.0"
+#define DEMO_VERSION "postfx v0.5.0"
 
 int main(int argc, char **argv)
 {
@@ -27,7 +27,8 @@ int main(int argc, char **argv)
 
     RLP_Init();
     RLP_SetQuality(2);
-    RLP_SetBudget(0.06f);
+    RLP_Add(RLP_BLOOM, 0.8f, RLP_PRI_MID);   /* F0 v0.5: bloom REAL de backend */
+    RLP_SetBudget(0.22f);                    /* toda la cadena + bloom cabe */
 
     RLT_Init(16.6);
     RLT_Budget("postfx_decide", 0.01f);
@@ -57,9 +58,18 @@ int main(int argc, char **argv)
             }
         }
         if (IsKeyPressed(KEY_F6)) { static int q = 2; q = (q + 1) % 4; RLP_SetQuality(q); }
+        if (IsKeyPressed(KEY_F8)) { static int t = 0; t = (t + 1) % 3;
+            if (t) RLPX_Start(t == 1 ? RLPX_FLASH : RLPX_FADE_OUT, 45); }
         if (IsKeyPressed(KEY_F7)) { static int b = 0; b = (b + 1) % 4;
-            float budgets[4] = { 0.0f, 0.03f, 0.05f, 0.09f };
+            float budgets[4] = { 0.0f, 0.03f, 0.05f, 0.22f };
             RLP_SetBudget(budgets[b]); }
+        if (IsKeyPressed(KEY_B)) { static int on = 1; on = !on;
+            RLP_SetIntensity(RLP_BLOOM, on ? 0.8f : 0.0f); }
+        // transiciones scriptadas (deterministas en --shot): FLASH al
+        // frame 40 y FADE_OUT al 250 (la captura de transicion sale a 275)
+        if (shot && frame == 40) RLPX_Start(RLPX_FLASH, 20);
+        if (shot && frame == 250) RLPX_Start(RLPX_FADE_OUT, 60);
+        RLPX_Tick();
 
         RLT_FrameBegin();
         { RLT_SCOPE(z, "postfx_decide");
@@ -76,8 +86,11 @@ int main(int argc, char **argv)
                 DrawRectangle((int)x, 540 - (int)h, 40, (int)h,
                               (Color){ 150 + i * 7, 90, 60 + i * 11, 255 });
             }
+            /* fase pi: el sol cruza el centro exacto en el frame 157 (con
+             * 0.02) — la captura (160) lo pilla centrado, fuera del alcance
+             * de la vineta, para que el oraculo vea el halo de bloom */
             float ox = 480 + 380 * sinf((float)frame * 0.02f);
-            float oy = 270 + 180 * sinf((float)frame * 0.031f + 1.0f);
+            float oy = 270 + 180 * sinf((float)frame * 0.02f + 3.14159f);
             DrawCircle((int)ox, (int)oy, 60, (Color){ 250, 210, 120, 255 });
             DrawRectangle(0, 500, 960, 40, (Color){ 60, 40, 30, 255 });
         // overlay de telemetria DENTRO del frame (RLPP_EndScene cierra el
@@ -87,6 +100,7 @@ int main(int argc, char **argv)
         RLT_End();
 
         RLT_Gauge("efectos_activos", (double)RLP_ActiveN());
+        RLT_Gauge("transicion_alpha", (double)RLPX_AlphaQ8());
         RLT_Gauge("presupuesto_usado", (double)RLP_BudgetUsed());
         RLT_FrameEnd();
         if (shot && frame == frames - 1) TakeScreenshot(shotPath);

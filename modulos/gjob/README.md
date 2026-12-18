@@ -43,16 +43,33 @@ const GJStats *st = GJ_Stats();     /* ran/deferred/costUsed consultables */
 
 ## Verificación
 
-- Oráculo: `make test` — 37 checks (orden de ejecución, reduce en orden
-  fijo, prereq base 1, presupuesto con aplazos contables, hijos de
-  aplazados aplazados, mundos gemelos memcmp, FULL/ARG/not-found,
-  defecto 256, nombres). ASAN+UBSAN limpio.
+- Oráculo (F0): `make test` — oráculo + fuzz + golden + presupuesto en un
+  comando, todo sobre gtest (framework de verificación de la casa).
+  Oráculo: 37 checks del oráculo clásico migrados 1:1 (orden de
+  ejecución, reduce en orden fijo, prereq base 1, presupuesto con aplazos
+  contables, hijos de aplazados aplazados, mundos gemelos memcmp,
+  FULL/ARG/not-found, defecto 256, nombres) + fuzz determinista de 20k
+  operaciones LCG con modelo exacto del scheduler verificado por frame
+  (stats, orden de ejecución = declaración, prereq satisfecho antes,
+  reduce solo ejecutados en orden, deferredTotal delta exacto y GLOBAL =
+  suma por-trabajo, define prohibido dentro del frame = ARG, re-Init sin
+  estado rancio) + golden byte a byte del estado final
+  (`tests/golden/fuzz_estado_v1.bin`) + presupuesto con límite duro.
+  ASAN+UBSAN limpio.
 - Golden: `make golden` — la captura de la demo es byte a byte
   `tests/golden/captura_v1.txt`.
 - Demo: `make demo` — 4 fases headless (presupuesto que aplaza,
   presupuesto justo, prereq aplazado con el padre, mundos gemelos).
-- Coste medido: 0.0007 ms/frame con 256 trabajos (2000 frames; contrato
-  ≤ 0.05 ms, ~70× de margen).
+- Coste medido (2026-12-18, GT_Budget límite duro ≤ 0.05 ms): RunAll de
+  256 trabajos = 0.0006 ms/frame (2000 frames; 0.0024 bajo ASan).
+
+## BUG de la unidad F0 (con regresión en el fuzz)
+
+`GJStats.deferredTotal` estaba documentado pero NUNCA se actualizaba
+(campo muerto que telemetry consumiría) e `Init` no limpiaba `g_stats`
+(estado rancio entre re-Init). Fix en `gjob_core.c`: el núcleo acumula
+el aplazamiento global y `Init` parte de cero; invariantes 59/60 del
+fuzz lo vigilan (global == suma por-trabajo; re-Init en 0).
 
 ## Dependencias
 
@@ -100,5 +117,6 @@ gconf/gphys).
 Paquete de evidencia: `demo/captura_final.png` (corrida real raylib 6 con
 `make glshot`), `tests/pixel_oracle.py` (falla si pantalla negra o faltan
 la tabla / estados EJECUTADO-APLAZADO / barra de presupuesto), 
-`tests/ultima_corrida.log` (oráculo 37/37 + golden byte a byte + demo
-gemelos IDÉNTICOS + enkiTS 5/5 + ASan limpio, con fecha).
+`tests/ultima_corrida.log` (oráculo gtest 298/298 = 37 clásicos 1:1 +
+fuzz 20k + golden + presupuesto + banco, golden byte a byte + demo
+gemelos IDÉNTICOS + ASan limpio, con fecha).

@@ -52,18 +52,26 @@ const char* s = GUI_Loc("menu.jugar");
 - Easing: LINEAR, QUAD_IN/OUT, CUBIC_OUT, EXPO_OUT, ELASTIC_LITE.
 - El layout es relativo: mismas fracciones en cualquier resolución.
 
-## Verificación
+## Verificación (F0: oráculo bajo gtest)
 
-- Oráculo: `make test` — 374 checks (layout en dos resoluciones, cadena de
+- Oráculo: `make test` — 377 checks gtest (layout en dos resoluciones, cadena de
   visibilidad, hit-testing con z-order por declaración, invisible no
   recibe, 9-slice/atlas, texto con '\n' y palabras que desbordan enteras,
   curvas de easing en puntos concretos, tweens/done/kill/presupuesto,
   planos, clips con intersección, canvas 3D ida y vuelta, localización con
-  fallback y faltantes contados). ASAN+UBSAN limpio.
+  fallback y faltantes contados; migrado 1:1 del oráculo clásico).
+- Fuzz gtest 20k iteraciones (semilla 0x6A4C47, modelo exacto: widget/
+  visibilidad/tween/done-valor/LocAdd-LocSet-lectura/rects finitos,
+  saturación ERR_FULL como estado) + golden byte a byte del estado final
+  (`tests/golden/fuzz_estado_v1.bin`, magic "GUG1"; regen estable ×2,
+  sha256 8c2d212f…).
+- ASAN+UBSAN limpio: `make asan` (oráculo + fuzz instrumentados).
 - Demo: `make demo` — 7/7 fases (menú, dedo simulado, 9-slice, fuentes de
-  la era, elastic, planos PS2, ES/EN + cubo).
-- Coste medido: `GUI_Resolve` 256 widgets = 0.0004 ms (contrato ≤ 0.05);
-  `GUI_WrapText` 512 chars = 0.0005 ms (contrato ≤ 0.02). Margen ~100x.
+  la era, elastic, planos PS2, ES/EN + cubo) + pixel_oracle sobre
+  `demo/captura_final.png` (PIXEL_ORACLE_OK).
+- Presupuesto duro (GT_Budget, 2026-12-17): `GUI_Resolve` 256 widgets =
+  0.0004 ms (contrato ≤ 0.05); `GUI_WrapText` 512 chars = 0.0004 ms
+  (contrato ≤ 0.02). Margen ~100x.
 
 ## Bugs cazados por el oráculo durante la construcción
 

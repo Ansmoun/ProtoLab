@@ -13,7 +13,8 @@ texturas/
   src/rltx_core.c     núcleo: entidades + picking + persistencia + compositor
   src/rltx_raylib.h   capa fina: lienzo→textura GPU + marco de selección
   demo/demo.c         "la pared de pegatinas" (drag, rueda, rotar, K/L)
-  tests/test_core.c   oráculo determinista (30 checks con números)
+  tests/test_core.c   oráculo gtest (68 checks con números)
+  tests/fuzz_rltx.c   fuzz 12k ops con modelo de estado + goldens
   tests/ghost.c       compile-out
   docs/MOTOR.md       método de los dos mundos (ANTES de programar)
   docs/API.md         referencia de la API
@@ -41,7 +42,7 @@ RLTX_Shutdown();
 ## Verificar
 
 ```bash
-make test    # suite íntegra: 67/67 (núcleo) + 9/9 (puente procedural)
+make test    # suite íntegra: 68 (oráculo gtest) + 9/9 (puentes) + 1064 (streaming) + fuzz 12k ops
              # + 9/9 (puente terreno) + 1064/1064 (streaming R8)
 make ghost   # compila fuera con -DRLTX_DISABLED
 make asan-stream  # oráculo R8 bajo ASAN+UBSAN (1064/1064, limpio)

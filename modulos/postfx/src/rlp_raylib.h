@@ -17,6 +17,7 @@
 #define RLP_RAYLIB_H
 
 #include "raylib.h"
+#include "rlgl.h"
 #include "rlp.h"
 #include <stdlib.h>
 
@@ -87,9 +88,34 @@ static const char *RLPP_FS_VIGNETTE =
 " float v = smoothstep(mix(1.6, 0.9, clamp(intensity,0.0,1.0)), 0.35, r);"
 " finalColor = vec4(c.rgb * mix(1.0, v, clamp(intensity*1.5,0.0,1.0)), c.a); }";
 
+// bloom (F3): bright-pass a 1/4 de res, blur separable H/V, composite
+// aditivo — la tecnica barata de la epoca; el umbral crece con la intensidad
+static const char *RLPP_FS_BRIGHT =
+"#version 330\n"
+"in vec2 fragTexCoord; in vec2 fragPos; out vec4 finalColor;"
+"uniform sampler2D texture0; uniform float intensity;"
+"void main(){ vec4 c = texture(texture0, fragTexCoord);"
+" float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));"
+" float th = mix(0.75, 0.25, clamp(intensity, 0.0, 1.0));"
+" float m = smoothstep(th, th + 0.35, l);"
+" finalColor = vec4(c.rgb * m, 1.0); }";
+
+static const char *RLPP_FS_BLUR =
+"#version 330\n"
+"in vec2 fragTexCoord; in vec2 fragPos; out vec4 finalColor;"
+"uniform sampler2D texture0; uniform vec2 texel; uniform vec2 direction;"
+"void main(){ vec4 c = texture(texture0, fragTexCoord) * 0.288;"
+" c += texture(texture0, fragTexCoord + texel * direction * 1.3846) * 0.238;"
+" c += texture(texture0, fragTexCoord - texel * direction * 1.3846) * 0.238;"
+" c += texture(texture0, fragTexCoord + texel * direction * 3.2308) * 0.093;"
+" c += texture(texture0, fragTexCoord - texel * direction * 3.2308) * 0.093;"
+" finalColor = c; }";
+
 typedef struct {
     Shader quantize, dither, palette, scanline, vignette;
+    Shader bright, blurH, blurV;
     RenderTexture2D rt[2];
+    RenderTexture2D bloom[2];   /* quarter-res: bright/blurA/blurB */
     int loaded, rtW, rtH;
     float escala;               /* resolucion de RT relativa a la ventana */
 } RLPP;
@@ -124,9 +150,13 @@ static inline void RLPP_EnsureRT(int w, int h)
     if (sw < 160) sw = 160;
     if (sh < 100) sh = 100;
     if (RLPP_S.loaded && RLPP_S.rtW == sw && RLPP_S.rtH == sh) return;
-    if (RLPP_S.loaded) { UnloadRenderTexture(RLPP_S.rt[0]); UnloadRenderTexture(RLPP_S.rt[1]); }
+    if (RLPP_S.loaded) { UnloadRenderTexture(RLPP_S.rt[0]); UnloadRenderTexture(RLPP_S.rt[1]);
+        UnloadRenderTexture(RLPP_S.bloom[0]); UnloadRenderTexture(RLPP_S.bloom[1]); }
     RLPP_S.rt[0] = LoadRenderTexture(sw, sh);
     RLPP_S.rt[1] = LoadRenderTexture(sw, sh);
+    int bw = sw / 4 > 32 ? sw / 4 : 32, bh = sh / 4 > 24 ? sh / 4 : 24;
+    RLPP_S.bloom[0] = LoadRenderTexture(bw, bh);
+    RLPP_S.bloom[1] = LoadRenderTexture(bw, bh);
     RLPP_S.rtW = sw; RLPP_S.rtH = sh;
     RLPP_S.loaded = 1;
 }
@@ -138,6 +168,9 @@ static inline void RLPP_Load(void)
     RLPP_S.palette   = RLPP_LoadFS(RLPP_FS_PALETTE);
     RLPP_S.scanline  = RLPP_LoadFS(RLPP_FS_SCANLINE);
     RLPP_S.vignette  = RLPP_LoadFS(RLPP_FS_VIGNETTE);
+    RLPP_S.bright    = RLPP_LoadFS(RLPP_FS_BRIGHT);
+    RLPP_S.blurH     = RLPP_LoadFS(RLPP_FS_BLUR);
+    RLPP_S.blurV     = RLPP_LoadFS(RLPP_FS_BLUR);
 }
 
 static inline void RLPP_Unload(void)
@@ -145,7 +178,8 @@ static inline void RLPP_Unload(void)
     if (!RLPP_S.loaded) return;
     UnloadShader(RLPP_S.quantize); UnloadShader(RLPP_S.dither);
     UnloadShader(RLPP_S.palette);  UnloadShader(RLPP_S.scanline);
-    UnloadShader(RLPP_S.vignette);
+    UnloadShader(RLPP_S.vignette); UnloadShader(RLPP_S.bright);
+    UnloadShader(RLPP_S.blurH);    UnloadShader(RLPP_S.blurV);
     UnloadRenderTexture(RLPP_S.rt[0]); UnloadRenderTexture(RLPP_S.rt[1]);
     RLPP_S.loaded = 0;
 }
@@ -154,6 +188,15 @@ static inline void RLPP_BeginScene(void)
 {
     RLPP_EnsureRT(GetScreenWidth(), GetScreenHeight());
     BeginTextureMode(RLPP_S.rt[0]);
+    /* Contrato: la escena se dibuja en coordenadas de VENTANA aunque el RT
+     * sea de menor resolucion (0.5 por defecto): se escala la proyeccion
+     * para que BeginTextureMode no recorte al tamano del RT (bug verificado
+     * en GL 4.5 real: la escena quedaba confinada al cuadrante superior). */
+    rlMatrixMode(RL_PROJECTION);
+    rlPushMatrix();
+    rlScalef(RLPP_S.rtW / (float)GetScreenWidth(),
+             RLPP_S.rtH / (float)GetScreenHeight(), 1.0f);
+    rlMatrixMode(RL_MODELVIEW);
     ClearBackground(BLANK);
 }
 
@@ -173,14 +216,70 @@ static inline void RLPP_ApplyPass(Shader sh, Texture2D src, RenderTexture2D dst,
     EndTextureMode();
 }
 
+/* bloom: bright → blur H → blur V sobre los RT quarter-res */
+static inline Texture2D RLPP_Bloom(Texture2D src, float intensity)
+{
+    Texture2D b = RLPP_S.bloom[0].texture;
+    // bright-pass a quarter
+    SetShaderValue(RLPP_S.bright, GetShaderLocation(RLPP_S.bright, "intensity"),
+                   &intensity, SHADER_UNIFORM_FLOAT);
+    BeginTextureMode(RLPP_S.bloom[0]);
+    ClearBackground(BLANK);
+    BeginShaderMode(RLPP_S.bright);
+    DrawTexturePro(src, (Rectangle){ 0, 0, (float)src.width, -(float)src.height },
+                   (Rectangle){ 0, 0, (float)b.width, (float)b.height },
+                   (Vector2){ 0, 0 }, 0.0f, WHITE);
+    EndShaderMode();
+    EndTextureMode();
+    // blur separable H/V (5 taps, mismo shader con direccion distinta)
+    Vector2 texel = { 1.0f / b.width, 1.0f / b.height };
+    Vector2 dirh = { 1, 0 }, dirv = { 0, 1 };
+    SetShaderValue(RLPP_S.blurH, GetShaderLocation(RLPP_S.blurH, "texel"),
+                   &texel, SHADER_UNIFORM_VEC2);
+    SetShaderValue(RLPP_S.blurV, GetShaderLocation(RLPP_S.blurV, "texel"),
+                   &texel, SHADER_UNIFORM_VEC2);
+    for (int i = 0; i < 1; i++) {
+        Texture2D in = RLPP_S.bloom[0].texture;
+        SetShaderValue(RLPP_S.blurH, GetShaderLocation(RLPP_S.blurH, "direction"),
+                       &dirh, SHADER_UNIFORM_VEC2);
+        BeginTextureMode(RLPP_S.bloom[1]);
+        ClearBackground(BLANK);
+        BeginShaderMode(RLPP_S.blurH);
+        DrawTexturePro(in, (Rectangle){ 0, 0, (float)in.width, (float)in.height },
+                       (Rectangle){ 0, 0, (float)b.width, (float)b.height },
+                       (Vector2){ 0, 0 }, 0.0f, WHITE);
+        EndShaderMode(); EndTextureMode();
+        in = RLPP_S.bloom[1].texture;
+        SetShaderValue(RLPP_S.blurV, GetShaderLocation(RLPP_S.blurV, "direction"),
+                       &dirv, SHADER_UNIFORM_VEC2);
+        BeginTextureMode(RLPP_S.bloom[0]);
+        ClearBackground(BLANK);
+        BeginShaderMode(RLPP_S.blurV);
+        DrawTexturePro(in, (Rectangle){ 0, 0, (float)in.width, (float)in.height },
+                       (Rectangle){ 0, 0, (float)b.width, (float)b.height },
+                       (Vector2){ 0, 0 }, 0.0f, WHITE);
+        EndShaderMode(); EndTextureMode();
+    }
+    return RLPP_S.bloom[0].texture;
+}
+
 static inline void RLPP_EndScene(void)
 {
+    /* El flush del batch ocurre DENTRO de EndTextureMode y sube la matriz
+     * vigente: la proyeccion escalada debe seguir en la cima al cerrar el
+     * RT; se revienta la pila DESPUES (orden verificado en GL 4.5 real). */
     EndTextureMode();
+    rlMatrixMode(RL_PROJECTION);
+    rlPopMatrix();
+    rlMatrixMode(RL_MODELVIEW);
     Texture2D cur = RLPP_S.rt[0].texture;
     int dst = 1;
+    int bloomOn = 0; float bloomI = 0.0f;
+    // la cadena se recorre POR POSICION (orden en datos, alfa-AB)
     for (int i = 0; i < RLP_N(); i++) {
         RLP_Eff e;
-        if (!RLP_Get(i, &e) || !e.active) continue;
+        if (!RLP_GetAt(i, &e) || !e.active) continue;
+        if (e.type == RLP_BLOOM) { bloomOn = 1; bloomI = e.intensity; continue; }
         Shader sh = { 0 };
         switch (e.type) {
             case RLP_QUANTIZE:  sh = RLPP_S.quantize;  break;
@@ -194,11 +293,28 @@ static inline void RLPP_EndScene(void)
         cur = RLPP_S.rt[dst % 2].texture;
         dst++;
     }
-    // pinta el resultado a pantalla (volteado Y: RT de raylib)
     BeginDrawing();
+    // pinta el resultado a pantalla (volteado Y: RT de raylib)
     DrawTexturePro(cur, (Rectangle){ 0, 0, (float)cur.width, -(float)cur.height },
                    (Rectangle){ 0, 0, (float)GetScreenWidth(), (float)GetScreenHeight() },
                    (Vector2){ 0, 0 }, 0.0f, WHITE);
+    // composite aditivo del bloom (1/4 res, bilinear del sampler lo expande)
+    if (bloomOn) {
+        Texture2D bl = RLPP_Bloom(cur, bloomI);
+        BeginBlendMode(BLEND_ADDITIVE);
+        DrawTexturePro(bl, (Rectangle){ 0, 0, (float)bl.width, (float)bl.height },
+                       (Rectangle){ 0, 0, (float)GetScreenWidth(), (float)GetScreenHeight() },
+                       (Vector2){ 0, 0 }, 0.0f, WHITE);
+        EndBlendMode();
+    }
+    // overlay de transicion (RLPX): DESPUES de toda la cadena
+    int aq = RLPX_AlphaQ8();
+    if (aq > 0) {
+        unsigned char a = (unsigned char)aq;
+        Color oc = (RLPX_Type() == RLPX_FLASH)
+                 ? (Color){ 255, 255, 255, a } : (Color){ 0, 0, 0, a };
+        DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), oc);
+    }
     EndDrawing();
 }
 

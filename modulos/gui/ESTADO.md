@@ -98,3 +98,27 @@ Verificacion 1: oraculo 374/374; Resolve 256 widgets 0.0004 ms <= 0.05, WrapText
   GL estándar nace derecho y RGB). El check ahora pasa en ambos entornos.
 
 **MADURO** según los 4 requisitos del registry.
+
+## Unidad F0 (CHARLIE, 2026-12-18 01:20 UTC) — verificación bajo gtest (puertas 3-7 reforzadas)
+
+**Alcance:** migración del oráculo clásico a gtest (framework de la casa)
+sin tocar `src/` (cero cambios en el núcleo), más fuzz con modelo exacto,
+golden byte a byte y presupuesto duro.
+
+- `tests/test_gui.c`: 35 checks clásicos 1:1 bajo gtest (377 checks en
+  total con costes/sección de determinismo), `CHECK` sobre `GT_Check`,
+  fallos contabilizados (jamás exit implícito).
+- Fuzz `GT_Fuzz` 20k iteraciones, semilla 0x6A4C47, ops: Define (padre
+  ya declarado, invariante 30), SetVisible (31), Tween nuevo (32), Tick
+  binario (dt 1/64, 1/128) + contrato tween done/valor exacto a `to`
+  (33/34), LocAdd con claves únicas + LocSet + lectura exacta (35/36/37;
+  saturación `GUI_ERR_FULL` modelada como ESTADO del modelo, no fallo:
+  capacidad finita documentada), Resolve + rects finitos (38).
+- Golden nueva `tests/golden/fuzz_estado_v1.bin` (magic "GUG1": rects +
+  visibilidad + tweens; regen ×2 con sha256 idéntico).
+- Presupuesto duro `GT_Budget`: Resolve 256 widgets ≤ 0.05, WrapText
+  512 chars ≤ 0.02 (medido 0.0004/0.0006 ms, margen ~100x).
+- `Makefile`: test_gui enlaza gtest_core; `asan` = oráculo + fuzz
+  instrumentados (ASan+UBSan limpio 377/377); objetivo viejo retirado.
+- `make demo` 7/7 + pixel_oracle OK sobre `demo/captura_final.png`;
+  rlcheck intacto; evidencia completa en `tests/ultima_corrida.log`.

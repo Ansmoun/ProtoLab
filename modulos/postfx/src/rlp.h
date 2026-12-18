@@ -47,8 +47,16 @@ static inline void RLP_SetQuality(int q) { (void)q; }
 static inline void RLP_Tick(void) {}
 static inline int RLP_N(void) { return 0; }
 static inline int RLP_Get(int i, RLP_Eff *out) { (void)i; (void)out; return 0; }
+static inline int RLP_GetAt(int pos, RLP_Eff *out) { (void)pos; (void)out; return 0; }
+static inline int RLP_Reorder(int type, int pos) { (void)type; (void)pos; return -1; }
 static inline float RLP_BudgetUsed(void) { return 0.0f; }
 static inline int RLP_ActiveN(void) { return 0; }
+static inline int RLPX_Start(int type, int dur) { (void)type; (void)dur; return -1; }
+static inline void RLPX_Tick(void) {}
+static inline int RLPX_AlphaQ8(void) { return 0; }
+static inline int RLPX_Active(void) { return 0; }
+static inline int RLPX_Type(void) { return 0; }
+static inline void RLPX_Cancel(void) {}
 
 #else // RLP_DISABLED
 
@@ -93,10 +101,21 @@ void  RLP_Tick(void);   // decide la cadena activa segun presupuesto
 
 // --- lectura ---------------------------------------------------------------
 int   RLP_N(void);                        // efectos declarados
-int   RLP_Get(int i, RLP_Eff *out);       // en ORDEN CANONICO
+int   RLP_Get(int i, RLP_Eff *out);       // ranura de TIPO (compat)
+int   RLP_GetAt(int pos, RLP_Eff *out);   // POSICION en la cadena (backend)
+int   RLP_Reorder(int type, int pos);     // orden en DATOS (default canonico)
 int   RLP_ActiveN(void);                  // activos este frame
 float RLP_BudgetUsed(void);               // suma de pesos activos
 float RLP_BudgetSum(void);                // presupuesto declarado
+
+// --- transiciones (RLPX): overlay como estado de datos del pipeline -------
+enum { RLPX_NONE = 0, RLPX_FADE_OUT, RLPX_FADE_IN, RLPX_FLASH };
+int  RLPX_Start(int type, int dur_frames); // 0 = OK, -1 arg invalido
+void RLPX_Tick(void);                      // UNA llamada por frame
+int  RLPX_AlphaQ8(void);                   // 0..255 del overlay
+int  RLPX_Active(void);
+int  RLPX_Type(void);                      /* RLPX_* vigente (NONE si no) */
+void RLPX_Cancel(void);
 
 #ifdef __cplusplus
 }

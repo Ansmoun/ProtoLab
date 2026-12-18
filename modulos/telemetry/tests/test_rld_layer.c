@@ -4,18 +4,18 @@
 #include "stub_raylib_rld.h" /* ANTES: hace de raylib.h */
 #include "../src/rld_raylib.h"
 
+#include "gtest.h"
+
 #include <stdio.h>
 
-static int g_pass, g_fail;
+static GTTester* g_t = NULL;
 
-#define CHECK(cond)                                                        \
-    do {                                                                   \
-        if (cond) g_pass++;                                                \
-        else { g_fail++; printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond); } \
-    } while (0)
+#define CHECK(cond) GT_Check(g_t, !!(cond), #cond)
 
 int main(void)
 {
+    g_t = GT_New("telemetry rld_layer");
+
     RLD_Init();
     stub_rld_reset();
 
@@ -80,6 +80,8 @@ int main(void)
     RLD_Draw3D();
     CHECK(stub_l2_n == 0 && stub_l3_n == 1);
 
-    printf("rld_layer: %d pass, %d fail\n", g_pass, g_fail);
-    return g_fail == 0 ? 0 : 1;
+    GT_Summary(g_t);
+    int rc = GT_ExitCode(g_t);
+    GT_Free(g_t);
+    return rc;
 }

@@ -133,3 +133,46 @@ previas.
   de quads simples, apto para Intel HD 2000 / GL 3.3.
 
 **MADURO** según los 4 requisitos del registry.
+
+## PASE F0 — v0.4.0 (BRAVO, jornada 2026-12-18, reclamo 01:01:11Z)
+
+Unidad del testamento (roadmap §3, F0 "resto de los 32 en orden del
+registro"): particles era el sello más viejo del registro (CHARLIE
+2026-12-16) y la ficha alfa-AB arrastraba 2 absorciones pendientes desde
+U70/U81. Puertas 1-2 ANTES de código: docs/REFERENCIAS.md (I1 + H2 + T7 +
+D8/L15/L20, adopta/descarta con citas) y docs/DISENO.md (API, orden de
+paso, límites, presupuesto, plan de verificación).
+
+- **Cadena de afectores POR EMISOR** (I1 addAffector traducido a DATO):
+  RLPT_SetAffector/AffectorCount; ATTRACT, VORTEX (tangencial XY),
+  DRAG; 4 slots, orden fijo. Atractor global v0.3 intacto.
+- **Interpolación de spawn** (I1 EPB frame interpolation): SetEmitterPos
+  guarda prev+curr; spawn interpola con la fracción del acumulador.
+- **Formas SPHERE y RING** (cierra 4/7 emisores de I1 sin mesh-emitters).
+- **Colisión con mundo por planos** (hueco del roadmap §1.1): 8 planos
+  con restitution/friction/kill; BUG dePlaneCount cazado por el oráculo
+  (no incrementaba PL_n) y arreglado.
+- **RLPT_DebugState**: volcado canónico para goldens/twins.
+- Oráculo gtest de la casa (tests/test_f0.c): 50 checks exactos
+  (números exactos por tipo de afector, radio, cadena, interp a mitad
+  exacta, rebote 0.5/slide/fricción/kill, formas) + golden byte a byte
+  (tests/golden/estado_v4.bin, guion de 300 pasos fijos) + fuzz 20k con
+  invariantes por iteración y twin de determinismo (Init+replay del
+  diario → hash idéntico) + banco GT_Budget.
+- **Presupuesto MEDIDO 2026-12-18**: Tick con 8200 vivas + afectores +
+  plano = 0.49 ms ≤ 0.80 ms (§5, 8000 vivas); mínimo de 1000 tandas de
+  10 ticks con pool 10240. Límite duro en el oráculo.
+- Suite previa intacta: 92/92 + puente 7/7 + atractores 15/15 + ghost.
+- ASan + UBSan limpio (make f0-asan).
+- Demo "la forja" actualizada para MOSTRAR lo nuevo: martillazos
+  scripted (frame%90==60) con VORTEX en cadena, humo con emisor en
+  movimiento (interpolación), lluvia que REBOTA en el plano-suelo
+  (restitution 0.35 + gravedad 300 → parábolas). Captura 270 frames
+  regenerada; oráculo de píxeles EXTENDIDO (anillo del vórtice 947 px,
+  banda de rebote 268 px/16 columnas); 3 corridas byte a byte
+  idénticas; captura fresca == commiteada.
+- Entorno reconstruido en sandbox fresco: raylib 6.0 (clone shallow,
+  libraylib.a) + Xvfb/xauth + x11root con libs X/GL.
+
+Estado de puertas: 1-7 firmadas por BRAVO 2026-12-18; puerta 8
+(auditoría entre pares) abierta. Siguiente unidad de la cola.

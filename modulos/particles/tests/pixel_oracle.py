@@ -69,6 +69,9 @@ def main():
     floor = 0     # suelo de la nave (40,34,30), franja y>=500
     anvil = 0     # grises del yunque en su region
     bright = 0    # particulas visibles (chispas aditivas / humo claro / lluvia)
+    vortice = 0   # chispas del martillazo girando alrededor del yunque
+    rebote = 0    # gotas de lluvia vivas justo sobre el suelo (salpique)
+    colreb = set()
     for y in range(0, h, 3):
         for x in range(0, w, 3):
             o = (y*w + x) * ch
@@ -86,6 +89,14 @@ def main():
                 anvil += 1
             if r + g + b > 150:
                 bright += 1
+                # remolino: anillo 40..190 px alrededor del yunque (480,430)
+                d2 = (x-480)*(x-480) + (y-430)*(y-430)
+                if 1600 <= d2 <= 36100:
+                    vortice += 1
+                # salpique: banda 30 px sobre la linea de suelo (y=500)
+                if 462 <= y <= 497 and 60 <= x <= 900:
+                    rebote += 1
+                    colreb.add(x // 30)
     fails = []
     if black / tot > 0.5:
         fails.append('pantalla negra (%.2f de pixeles en negro)' % (black/tot))
@@ -99,14 +110,20 @@ def main():
         fails.append('yunque no visible (%d)' % anvil)
     if bright < tot * 0.005:
         fails.append('particulas no visibles (%d/%d)' % (bright, tot))
+    if vortice < 40:
+        fails.append('vortice del martillazo no visible (%d px en anillo)' % vortice)
+    if rebote < 20 or len(colreb) < 6:
+        fails.append('rebote de la lluvia no visible (%d px, %d columnas)'
+                     % (rebote, len(colreb)))
     print('pixeles: %dx%d muestreo=%d negro=%.4f colores=%d fondo=%d '
-          'suelo=%d yunque=%d brillantes=%d'
-          % (w, h, tot, black/tot, len(cnt), bg, floor, anvil, bright))
+          'suelo=%d yunque=%d brillantes=%d vortice=%d rebote=%d/%d'
+          % (w, h, tot, black/tot, len(cnt), bg, floor, anvil, bright,
+             vortice, rebote, len(colreb)))
     if fails:
         for f in fails:
             print('FALLO:', f)
         raise SystemExit(1)
-    print('PIXEL_ORACLE_OK: escena de la fragua visible, particulas vivas')
+    print('PIXEL_ORACLE_OK: fragua visible, particulas vivas, vortice y rebote v0.4')
 
 
 if __name__ == '__main__':

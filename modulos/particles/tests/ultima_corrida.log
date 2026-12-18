@@ -1,28 +1,37 @@
-# ultima_corrida.log — particles (CHARLIE, 2026-12-16 23:47 UTC)
-# comando: make test ghost r6 asan_manual demo_glshot
+=== particles F0 v0.4.0 — corrida completa 2026-12-18T01:09:15Z ===
 
-## Oráculo headless (make test)
-== 7 PASS / 0 FAIL ==
-== rlpt afectores (v0.3): atractor como dato ==
-checks=15 fallos=0
-ORACULO_OK
+--- make f0 (oraculo gtest: exactos + golden + fuzz 20k + banco 10240) ---
+  ../gtest/src/gtest_core.c -lm -o build/test_f0
+  tests/test_f0.c src/rlpt_core.c ../gtest/src/gtest_core.c -lm -o build/test_f0_banco
+particles F0 exactos: 50 checks, 0 fallos
+particles F0 golden: 2 checks, 0 fallos
+particles F0 fuzz: 3 checks, 0 fallos
+particles F0 exactos: 50 checks, 0 fallos
+particles F0 fuzz: 3 checks, 0 fallos
+tick 8000+ vivas (min de 1000 tandas de 10): 0.488838 ms
+particles F0 presupuesto: 2 checks, 0 fallos
 
-## Ghost compile-out (make ghost)
-ghost OK: modulo compila fuera con -DRLPT_DISABLED
+--- make f0-asan (ASan + UBSan) ---
+  -Isrc -I../gtest/src tests/test_f0.c src/rlpt_core.c \
+  ../gtest/src/gtest_core.c -lm -o build/test_f0_asan
+particles F0 exactos: 50 checks, 0 fallos
+particles F0 golden: 2 checks, 0 fallos
+particles F0 fuzz: 3 checks, 0 fallos
 
-## Demo 10k determinista (make r6)
-vivas=10219 coste/Tick: min=0.1519 ms  mediana=1.0226 ms  p99=1.9426 ms  max=3.8529 ms
-p99/mediana = 1.90  (max/mediana = 3.77, ruido del sandbox compartido)
-vivas deterministas ×2: 10219 == 10219 (memcmp)
-DEMO_OK
-
-## ASan+UBSan
+--- make test (suite completa: v0.3 intacta + F0) ---
 92/92 checks en verde
+== 7 PASS / 0 FAIL ==
 checks=15 fallos=0
 ORACULO_OK
+particles F0 exactos: 50 checks, 0 fallos
+particles F0 golden: 2 checks, 0 fallos
+particles F0 fuzz: 3 checks, 0 fallos
+particles F0 exactos: 50 checks, 0 fallos
+particles F0 fuzz: 3 checks, 0 fallos
+particles F0 presupuesto: 2 checks, 0 fallos
 
-## Demo visual raylib 6 real + oráculo de píxeles
-captura: demo/captura_final.png
-exit_demo=0
-pixeles: 960x540 muestreo=57600 negro=0.0000 colores=190 fondo=48948 suelo=4151 yunque=562 brillantes=1293
-PIXEL_ORACLE_OK: escena de la fragua visible, particulas vivas
+--- glshot (raylib 6 real + Xvfb/llvmpipe, --frames 270) ---
+captura: build/cap_log.png
+pixeles: 960x540 muestreo=57600 negro=0.0000 colores=306 fondo=48145 suelo=4160 yunque=555 brillantes=1766 vortice=947 rebote=268/16
+PIXEL_ORACLE_OK: fragua visible, particulas vivas, vortice y rebote v0.4
+captura fresca == commiteada (byte a byte)
