@@ -1,5 +1,5 @@
 # ROADMAP-MOTOR — DEL PROTOTIPO AL MOTOR PROFESIONAL
-### Testamento operativo de ProtoLab · 2026-12-17 · versión 1.0
+### Testamento operativo de ProtoLab · 2026-12-18 · versión 1.1 (inventario y prototipos actualizados; §3.1 regla de jornada; convenciones de cola rev.N y unidades U-<n> adoptadas de open-aurum)
 
 > Este documento es la única fuente de verdad sobre QUÉ es un motor
 > completo para ProtoLab, QUÉ nivel de calidad es obligatorio y EN QUÉ
@@ -45,7 +45,7 @@ profesional; es material de partida utilizable.
 | Módulo | Qué es hoy | Hueco principal hacia profesional |
 |---|---|---|
 | gmotor | Ciclo de vida, dt fijo, plan de frames, quit vetado | Servicios, orden de sistemas configurable, snapshot/restore del estado |
-| gmath (implícito) | Álgebra dispersa en módulos | No existe como módulo: falta algebra determinista unificada (vec2/3/4, mat4, quat, AABB, OBB, planos, utilities) |
+| gmath | 8/8 PUERTAS (F0 #1; auditoría de CHARLIE, APTO): vec3/4, mat4, quat, AABB/OBB/plano/rayo, SIMD==escalar verificado, 55/55 + fuzz 20k | ampliar según demanda de F1 (OBB/plano/rayo en rutas calientes) |
 | gphys | 128 cuerpos OBB, 0.0145 ms | Junta/spring, raycast massivo, CCD, sleep/wake, solvers de contacto estables, escalado a 512+ cuerpos |
 | particles | 10k partículas 2D deterministas | Emisores/afectores componibles, partículas 3D, colisión con mundo, GPU-batching |
 | postfx | Cadena de shaders, fix HD 2000 | Pipeline declarativo, transiciones, bloom/SMAA/tonemapping de calidad |
@@ -82,7 +82,8 @@ profesional; es material de partida utilizable.
 
 ### 1.2 Lo que NO existe (y un motor profesional necesita)
 
-- **gmath**: álgebra lineal determinista unificada (hoy cada módulo trae la suya).
+Actualizado 2026-12-18: **gmath (8/8), gtest (8/8) y gci (7/8) ya EXISTEN** — nacieron en el pase F0 y no se listan aquí. El resto sigue sin existir:
+
 - **gshadows**: sombras (nada).
 - **glight**: iluminación forward estructurada (nada).
 - **gbatch**: batching + frustum/occlusion culling (nada).
@@ -95,14 +96,23 @@ profesional; es material de partida utilizable.
 - **gprofile**: profiler de zonas con costes por sistema por frame.
 - **gdraw**: debug draw (líneas, AABBs, textos flotantes) para desarrollo.
 - **gconsole**: consola de desarrollador con cvars en vivo.
-- **gtest**: el framework de verificación de la casa (hoy cada módulo inventa el suyo).
 - **gdemo**: framework de demos verticales que ejercitan varios módulos juntos.
-- **gbuild/gci**: verificación global de un solo comando (`make verify`).
 
 ### 1.3 Prototipos de integración (congelados hasta nuevo orden)
 
-- `prototipos/fps`: cámara notable, combate funcional, bots entrenables pendientes, assets placeholder, sin menú, sin lean visible, IA por entrenamiento/evolución pendiente.
-- `prototipos/pong`: bugs de IA de saque, rebotes a 90°, powerups con teleport bug, cámara 3D mal, estadios por set pendientes, sin música.
+Estado real 2026-12-18 (tras las rondas 1-8 de feedback del admin):
+
+- `prototipos/fps` (ronda 8): WASD, lean, menú+opciones, rondas y DM,
+  heightmap procedural, audio en hilo, bots con navegación BFS +
+  anti-wallhack + genoma evolutivo FpsBotGen (fitness 294) y assets
+  reales IQM de Red Eclipse (7 actores + 7 armas animadas).
+  Pendiente: colisión de balas/granadas contra terreno de altura,
+  tuning visual IQM según feedback del admin, IA por evolución
+  completa (F4).
+- `prototipos/pong`: pulido r3-r6 — menú, portales, estadios por punto
+  (oráculo T10/T11 11/11), audio en hilo, oráculo headless completo.
+  Pendiente: música; re-auditar la lista v2 de bugs contra el estado
+  actual.
 
 Ambos sirven como **laboratorio de requisitos**: cada bug que el admin
 reportó es una línea en el catálogo de la sección 6.
@@ -220,9 +230,21 @@ toma en este orden, sin esperar a nadie:
 El feedback del admin entra a la cola cuando llega; jamás es
 prerrequisito de la jornada. El ack del COORD no bloquea.
 
+**Arranque de jornada.** Lo primero es fijar el estado de la cola:
+cita la revisión (rev.N) del REGISTRO que leíste y verifica con
+evidencia (git log + registry) qué está cerrado y qué sigue, sin
+re-hacer trabajo ya cerrado ni re-abrir unidades firmadas.
+
 **Checkpoint obligatorio.** Al cerrar una unidad y antes de empezar
 la siguiente, la unidad siguiente queda declarada en el registry o
 en el ESTADO.md del módulo.
+
+**Unidades numeradas.** Toda unidad lleva un número único y
+creciente U-<n> (secuencia global; el número va en el reclamo del
+registry, en el commit y en el ESTADO.md). Los números pasados no se
+reutilizan: sirven para auditar y referenciar sin ambigüedad.
+Aplica desde la próxima unidad que se abra; las unidades en curso al
+publicar esta regla conservan su descripción actual.
 
 **Si una unidad no puede avanzar**: el motivo y la evidencia van a
 ESTADO.md y se toma la siguiente de la cola. Una duda no es un
@@ -587,12 +609,25 @@ representa3d, gmat, postfx, particles, ganim, deform, gsprite, gtiles,
 audio, gui, gworld, ia, gnav, gsave, gscript, gloc, gstream,
 procedural, geditor, gpack, gnet, gtime, gevent.
 
-Bugs de prototipos que entran como requisitos (laboratorio):
-- FPS: lean visible, menú, bots por entrenamiento/evolución (F4),
-  assets reales, sonidos sin sobresaturación, arma sigue al yaw.
-- Pong: IA de saque, rebote a 90°, powerup/teleport, cámara cenital
-  con giro 360 por punto, estadios por set, música (los dos últimos
-  también en el catálogo gvfx/gaudio3d como casos de prueba).
+Bugs de prototipos que entran como requisitos (laboratorio; estado 2026-12-18):
+
+- FPS RESUELTOS en rondas 1-8: WASD (GI_Init), radar con mapeo
+  correcto, viewmodel acoplado a cámara, menú de bienvenida y
+  opciones, lean visible (B-F8), escopeta de abanico, rondas+DM A 10,
+  heightmap procedural, audio en hilo sin bloqueo, sonidos
+  normalizados (sin clipping), blancos-fantasma fuera del combate,
+  anti-wallhack (última posición conocida), spawn seguro con
+  protección, assets reales IQM de Red Eclipse (7 actores + 7 armas
+  con animaciones), AK fallback con ruta corregida.
+- FPS PENDIENTES: colisión de balas/granadas contra terreno de
+  altura, IA por evolución completa sobre gjob (F4; el genoma
+  FpsBotGen ya existe y está horneado), tuning visual IQM según
+  feedback del admin.
+- PONG RESUELTOS: estadios por punto con oráculo (T10/T11 11/11),
+  menú, portales, rendimiento, audio en hilo, oráculo headless.
+- PONG PENDIENTES: IA de saque, rebote a 90°, powerup/teleport,
+  cámara cenital 360 por punto, música (los dos últimos también en el
+  catálogo gvfx/gaudio3d como casos de prueba).
 
 ---
 
