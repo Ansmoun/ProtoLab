@@ -4,21 +4,33 @@
 CC      ?= cc
 CFLAGS  ?= -std=c99 -Wall -Wextra -O2
 
-.PHONY: all test ghost demo shot r8 glshot asan-stream clean
+.PHONY: all test fuzz ghost demo shot r8 glshot asan-stream clean
 
 all: test ghost
 
 build:
 	@mkdir -p build
 
-test: build build/test_core build/test_bridge build/test_bridge_terrain build/test_stream
+# F0: el oráculo corre sobre gtest (framework de verificación de la casa);
+# test = oráculo + puentes + streaming R8 + fuzz.
+GTS = ../gtest/src/gtest_core.c
+GTI = -I../gtest/src
+
+test: build build/test_core build/test_bridge build/test_bridge_terrain build/test_stream build/fuzz_rltx
 	@./build/test_core
 	@./build/test_bridge
 	@./build/test_bridge_terrain
 	@./build/test_stream
+	@./build/fuzz_rltx
 
-build/test_core: src/rltx_core.c src/rltx.h tests/test_core.c | build
-	$(CC) $(CFLAGS) tests/test_core.c src/rltx_core.c -Isrc -lm -o $@
+build/test_core: src/rltx_core.c src/rltx.h tests/test_core.c $(GTS) ../gtest/src/gtest.h | build
+	$(CC) $(CFLAGS) -Isrc $(GTI) tests/test_core.c src/rltx_core.c $(GTS) -lm -o $@
+
+build/fuzz_rltx: src/rltx_core.c src/rltx.h tests/fuzz_rltx.c $(GTS) ../gtest/src/gtest.h | build
+	$(CC) $(CFLAGS) -Isrc $(GTI) tests/fuzz_rltx.c src/rltx_core.c $(GTS) -lm -o $@
+
+fuzz: build build/fuzz_rltx
+	@./build/fuzz_rltx
 
 # oráculo R8: cache de streaming LRU (atlas 4096, evicción con presupuesto)
 build/test_stream: src/rltx_core.c src/rltx.h tests/test_stream.c | build

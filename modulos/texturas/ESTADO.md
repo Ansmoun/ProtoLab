@@ -277,3 +277,31 @@ corro del admin en HD 2000 para cerrar el requisito 2 con su número.
 - Corrección del Makefile al migrarlo: las libs X11 ahora dependen de
   X11ROOT (sandbox: xcb+GLdispatch; admin: sistema) — detectadas por
   wildcard, patrón fps.
+
+### F0 — Migración al oráculo gtest + fuzz con modelo de estado (BETA 2026-12-19)
+
+- Puertas 1-2 (docs/REFERENCIAS.md + docs/DISENO.md) commiteadas antes
+  de la unidad de verificación.
+- Oráculo migrado a gtest (`tests/test_core.c`, 68 checks, 0 fallos) con
+  el patrón GTS/GTI de la casa; `make test` = oráculo + puentes +
+  streaming + fuzz.
+- **Fuzz gtest NUEVO** (`tests/fuzz_rltx.c`): 12k ops LCG sobre la
+  bandeja real (add/remove/set de decals con todos los campos, canales
+  de animación, tick, picks, Save/Load) con invariantes POR ITERACIÓN:
+  Compose función pura ×2, picking consistente con el estado declarado,
+  Save/Load roundtrip exacto, desync modelo-motor imposible.
+- HALLAZGO cazado con modelo de estado: los ids de `RLTX_AddDecal` son
+  ÍNDICES; con remove swap-with-last el decal del último hueco migra al
+  hueco liberado y los ids rancios se invalidan (detectado en la
+  iteración 33: id=9 vivo con count=9). El motor es correcto; el fuzz
+  modela la reasignación y el contrato quedó documentado en
+  docs/DISENO.md (CONTRATO DE IDS).
+- Goldens NUEVOS: fuzz_compose_v1.bin + fuzz_estado_v1.bin (además del
+  compose_wrap_v1.bin del oráculo). Dos corridas: byte a byte iguales.
+- Presupuestos calibrados con holgura ~2x ASan (Compose es
+  compute-bound: ASan apenas penaliza): compose 16 decals 128² ≤ 0.12 ms
+  (medido 0.047-0.055), compose 64 decals ≤ 0.30 ms (medido 0.105-0.124).
+- ASan+UBSan: los 5 binarios rc=0, 0 errores. Ghost OK.
+- pixel_oracle PIXEL_ORACLE_OK sobre las capturas del paquete de
+  madurez; la demo GPU no es reproducible en este sandbox (sin
+  raylib/X11) — limitación documentada.

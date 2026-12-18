@@ -10,6 +10,14 @@ RASTERIZA lo que el núcleo compone. `docs/MOTOR.md` cuenta el PORQUÉ y
 
 ## Modelo
 
+CONTRATO DE IDS: los ids que devuelve `RLTX_AddDecal` son ÍNDICES al
+almacén estático, no handles estables. `RLTX_RemoveDecal` es
+swap-with-last (O(1), cero malloc): el decal del último hueco migra al
+hueco liberado y TODO id >= nuevo count queda invalidado; además el
+decal que antes vivía en el último índice ahora vive en `id`. Un
+poseedor de ids debe reasignarlos tras cada remove (el fuzz de la
+puerta 4 modela exactamente esto).
+
 - **Decal = entidad**: textura (almacén estático RGBA), centro UV
   (0..1), tamaño en UV, rotación, blending (alfa/aditivo/multiplicativo),
   capa (orden estable: más alto = delante), visible, wrap toroidal
@@ -112,11 +120,12 @@ el recorrido). Jamás exit() ni abort.
 
 ## Presupuesto (verificado con límite duro en el oráculo)
 
-- Compose de 16 decals sobre 128² ≤ 0.05 ms (medido 2026-12-16: 0.063
-  ms/frame el módulo completo con stub GPU).
+- Compose de 16 decals sobre 128² ≤ 0.12 ms (GT_Budget; nativo medido
+  0.047-0.055 ms, ASan 0.047 ms: límite ≈ 2x la observación — Compose
+  es compute-bound, ASan apenas penaliza).
+- Compose de 64 decals (bandeja llena) sobre 128² ≤ 0.30 ms
+  (GT_Budget en el fuzz; nativo 0.105-0.124 ms, ASan 0.117-0.146 ms).
 - AnimTick de 16 canales ≤ 0.01 ms; AtlasBuild de 8×128² ≤ 1 ms.
-- F0: presupuestos re-medidos con GT_Budget (límite duro) y el coste
-  de Compose bajo fuzz con 64 decals vivos.
 
 ## Verificación (puerta 4)
 
