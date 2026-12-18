@@ -391,26 +391,27 @@ void GI_Update(void) {
             GinAction* a = &g_actions[p];
             if (!(a->value >= a->threshold && a->prev < a->threshold))
                 continue;
-            int idx = -1;
+            bool enCombo = false;
             for (uint32_t k = 0; k < cb->n; k++) {
                 if (cb->seq[k] == (int)p) {
-                    idx = (int)k;
+                    enCombo = true;
                     break;
                 }
             }
-            if (idx < 0) continue;
-            if (idx == (int)cb->progress) {
+            if (!enCombo) continue; /* acción ajena: no afecta */
+            if (cb->seq[cb->progress] == (int)p) {
+                /* el paso esperado: avanza */
                 cb->progress++;
                 if (cb->progress == 1) cb->windowStart = g_tick;
                 if (cb->progress == cb->n) {
                     cb->lastFired = g_tick;
                     cb->progress = 0;
                 }
-            } else if (idx == 0) {
+            } else if (cb->seq[0] == (int)p) {
                 cb->progress = 1; /* reinicia por el primer paso */
                 cb->windowStart = g_tick;
             } else {
-                cb->progress = 0;
+                cb->progress = 0; /* paso equivocado: reset */
             }
         }
     }
@@ -561,6 +562,7 @@ GIResult GI_LoadBindings(const uint8_t* buf, uint32_t len) {
 /* ---------------- F0: consumo de input --------------------------------- */
 
 GIResult GI_ConsumeId(int accion) {
+    if (!g_inited) return GIN_ERR_STATE;
     GinAction* a = action_at(accion);
     if (!a) return GIN_ERR_NOT_FOUND;
     a->consumed = true; /* idempotente dentro del frame */
