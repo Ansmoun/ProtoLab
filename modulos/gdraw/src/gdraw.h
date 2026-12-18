@@ -1,103 +1,112 @@
-/* gdraw — ProtoLab módulo NUEVO (F0 #8, catálogo §6.10): debug draw.
+/* gdraw.h — ProtoLab módulo nuevo F2 #8 (catálogo §6.10): debug draw.
  *
- * Núcleo C99 headless: primitivas de depuración (líneas, AABBs, OBBs,
- * esferas wireframe, texto flotante) expandidas a streams de vértices
- * COMO DATOS, en orden de inserción estable. El consumidor (capa raylib,
- * F1) dibuja los streams; aquí nunca hay GPU, ni reloj, ni malloc.
- *
- * Contratos (docs/DISENO.md):
- *   - Begin + Add* + End función pura de la secuencia: la misma secuencia
- *     produce los mismos streams BIT A BIT (replay H2 de la casa).
- *   - Cero malloc tras Init: arrays fijos compilables con -D.
- *   - Errores como valores: -1 = argumentos malos / cola llena; fuera de
- *     rango se RECORTA, no explota.
- *   - Compile-out: -DGD_DISABLED (stubs vacíos, ghost test).
+ * Cola de primitivas de depuración por frame con presupuesto de la
+ * casa (§5/F2: 0.3 ms): líneas, AABB, OBB, esferas wireframe y texto
+ * flotante como PRIMITIVAS CANÓNICAS (la expansión a segmentos es del
+ * consumidor: una esfera = 1 prim, no 192 líneas). Presupuesto POR
+ * FRAME (T7): BeginFrame limpia las instantáneas y las stats de frame;
+ * las PERSISTENTES (techo de la ficha) sobreviven con id estable hasta
+ * GDR_Borra. C99 puro, cero malloc tras Init, determinista. Diseño:
+ * docs/DISENO.md.
  */
 #ifndef GDRAW_H
 #define GDRAW_H
 
-#include <stdbool.h>
 #include <stdint.h>
+
+#define GDRAW_VERSION "gdraw v0.1.0"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-/* capacidades fijas (compilables con -D) */
-#ifndef GD_MAX_PRIMS
-#define GD_MAX_PRIMS 4096
-#endif
-#ifndef GD_MAX_TEXT
-#define GD_MAX_TEXT 256
-#endif
-#ifndef GD_TEXT_POOL
-#define GD_TEXT_POOL 8192
-#endif
-#ifndef GD_SPHERE_SEG
-#define GD_SPHERE_SEG 12
-#endif
-/* verts por esfera: 3 círculos máximos × SEG segmentos → 3·SEG verts
- * (cada segmento = 2 verts, SEG pares compartiendo el vértice final) */
-#define GD_SPHERE_VERTS (3 * GD_SPHERE_SEG * 2)
-#define GD_AABB_VERTS   24  /* 12 aristas × 2 */
-#define GD_OBB_VERTS    24
+#define GDR_MAX_PRIMS 4096  /* techo fijo del pool (inst + persistentes) */
+#define GDR_MAX_TEXT  32    /* chars del string inline (con NUL) */
+#define GDR_MAX_LADOS 64    /* segmentos máx. por círculo de esfera */
 
-typedef uint32_t GDColor; /* 0xRRGGBBAA (r en bits 24..31) */
+typedef enum GDRResult {
+    GDR_OK = 0,
+    GDR_ERR_ARG  = -1,  /* argumento inválido (validación honesta) */
+    GDR_ERR_FULL = -2   /* pool de prims lleno */
+} GDRResult;
 
-typedef struct {
-    float   x, y, z;
-    GDColor c;
-} GDVert;
+typedef enum GDRType {
+    GDR_T_LINEA = 0,
+    GDR_T_AABB  = 1,
+    GDR_T_OBB   = 2,
+    GDR_T_ESFERA = 3,
+    GDR_T_TEXTO = 4
+} GDRType;
 
-typedef struct {
-    float    pos[3];
-    GDColor  c;
-    uint32_t off; /* offset de la cadena en el pool del frame */
-    uint32_t len; /* sin contar el NUL */
-} GDTextItem;
+typedef struct GDRPrim {
+    int      type;         /* GDRType */
+    uint8_t  persistente;  /* techo: 1 sobrevive a BeginFrame */
+    uint8_t  depthTest;    /* documento para el consumidor; 0 por defecto */
+    uint8_t  r, g, b;      /* color 0..255 */
+    uint8_t  resv;         /* reservado, 0 */
+    float    a[3];         /* línea: extremo A; AABB: min; OBB/ESFERA/TEXTO: posición */
+    float    b2[3];        /* línea: extremo B; AABB: max; OBB: half extents;
+                            ESFERA: (radio,0,0) */
+    float    ejes[9];      /* OBB: 3 ejes unitarios fila-major; resto 0 */
+    float    radio;        /* esfera */
+    int      segmentos;    /* esfera: lados por círculo (3..GDR_MAX_LADOS) */
+    char     texto[GDR_MAX_TEXT]; /* TEXTO: string NUL-terminado; resto 0 */
+    uint32_t id;           /* persistente: id estable para GDR_Borra;
+                            instantánea: 0 */
+} GDRPrim;
 
-typedef struct {
-    const GDVert*     lines;  uint32_t nLines;
-    const GDVert*     aabb;   uint32_t nAabb;
-    const GDVert*     obb;    uint32_t nObb;
-    const GDVert*     sphere; uint32_t nSphere;
-    const GDTextItem* text;   uint32_t nText;
-    const char*       textPool; uint32_t textPoolLen;
-    uint32_t          nPrims; /* presupuesto cobrado en el frame */
-} GDView;
+typedef struct GDRStats {  /* frame: BeginFrame reinicia; totales NO (H2) */
+    uint32_t instantaneas; /* prims instantáneas vivas ahora */
+    uint32_t persistentes; /* prims persistentes vivas ahora */
+    uint32_t lineas;       /* líneas añadidas este frame */
+    uint32_t cajas;        /* AABB + OBB añadidas este frame */
+    uint32_t esferas;      /* esferas añadidas este frame */
+    uint32_t textos;       /* textos añadidos este frame */
+    uint32_t dropped;      /* rechazadas por pool lleno (frame) */
+    uint64_t addedTotal;   /* acumulado de vida del módulo (fuera de goldens) */
+    uint64_t droppedTotal; /* acumulado de vida del módulo (fuera de goldens) */
+} GDRStats;
 
-typedef struct {
-    /* estado interno visible para el tamaño estático del consumidor */
-    GDVert     lineBuf[GD_MAX_PRIMS * 2];
-    GDVert     aabbBuf[(GD_MAX_PRIMS / 12 > 0 ? GD_MAX_PRIMS / 12 : 1) * GD_AABB_VERTS];
-    GDVert     obbBuf[(GD_MAX_PRIMS / 12 > 0 ? GD_MAX_PRIMS / 12 : 1) * GD_OBB_VERTS];
-    GDVert     sphereBuf[(GD_MAX_PRIMS / (3 * GD_SPHERE_SEG) > 0
-                          ? GD_MAX_PRIMS / (3 * GD_SPHERE_SEG) : 1) * GD_SPHERE_VERTS];
-    GDTextItem textBuf[GD_MAX_TEXT];
-    char       pool[GD_TEXT_POOL];
-    /* contadores de escritura del frame en curso */
-    uint32_t   nLines, nAabb, nObb, nSphere, nText, textPoolLen;
-    uint32_t   nPrims; /* primitivas cobradas (línea=1, cubo=12, esfera=3·SEG) */
-    GDView     sealed; /* snapshot del último End (GD_View lo copia) */
-} GDDraw;
+/* Vida del módulo */
+int  GDR_Init(void);                       /* 0 ok */
+void GDR_Shutdown(void);
 
-/* vida: 0 = ok */
-int  GD_Init(GDDraw* d);
+/* Frame (contrato T7): limpia instantáneas y stats de frame */
+int  GDR_BeginFrame(void);                 /* 0 ok */
 
-/* frame */
-int  GD_Begin(GDDraw* d);
-int  GD_End(GDDraw* d);
-void GD_View(GDDraw* d, GDView* out); /* snapshot de solo lectura */
+/* Encolado instantáneo (muere en BeginFrame): id de prim o error */
+int  GDR_Linea(float ax, float ay, float az, float bx, float by, float bz,
+               int r, int g, int b);
+int  GDR_AABB(float minx, float miny, float minz,
+              float maxx, float maxy, float maxz, int r, int g, int b);
+int  GDR_OBB(float x, float y, float z, float hx, float hy, float hz,
+             const float ejes[9], int r, int g, int b);
+int  GDR_Esfera(float x, float y, float z, float radio, int segmentos,
+                int r, int g, int b);
+int  GDR_Texto(float x, float y, float z, const char *txt, int r, int g, int b);
 
-/* primitivas: 0 = ok | -1 = argumentos malos / cola o stream llenos */
-int GD_Line(GDDraw* d, const float a[3], const float b[3], GDColor c);
-int GD_AABB(GDDraw* d, const float minv[3], const float maxv[3], GDColor c);
-int GD_OBB(GDDraw* d, const float centro[3], const float half[3],
-           const float m[16], GDColor c);
-int GD_Sphere(GDDraw* d, const float centro[3], float radio, GDColor c);
-int GD_Text(GDDraw* d, const float pos[3], const char* texto, GDColor c);
+/* Techo: persistente vs instantáneo — mismas formas, sobreviven al
+ * BeginFrame; devuelven id estable (> 0) para GDR_Borra */
+int  GDR_LineaP(float ax, float ay, float az, float bx, float by, float bz,
+                int r, int g, int b);
+int  GDR_AABBP(float minx, float miny, float minz,
+               float maxx, float maxy, float maxz, int r, int g, int b);
+int  GDR_OBBP(float x, float y, float z, float hx, float hy, float hz,
+              const float ejes[9], int r, int g, int b);
+int  GDR_EsferaP(float x, float y, float z, float radio, int segmentos,
+                 int r, int g, int b);
+int  GDR_TextoP(float x, float y, float z, const char *txt, int r, int g, int b);
+
+int  GDR_Borra(uint32_t id);    /* 0 ok; -1 ARG si id no existe */
+int  GDR_Count(void);           /* prims vivas: persistentes + instantáneas */
+int  GDR_GetPrim(int i, GDRPrim *out); /* persistentes primero (orden de
+                                          alta), luego instantáneas;
+                                          0 ok; -1 ARG */
+const GDRStats *GDR_Stats(void);
+const char *GDR_GetError(void);
 
 #ifdef __cplusplus
 }
 #endif
+
 #endif /* GDRAW_H */

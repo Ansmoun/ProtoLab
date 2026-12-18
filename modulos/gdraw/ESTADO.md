@@ -1,44 +1,49 @@
-# ESTADO — ProtoLab/gdraw (catálogo §6.10 F0 #8)
+# ESTADO — gdraw (U-5, CHARLIE)
 
-- v0.1.0 (OMEGA, 2026-12-18, unidad U-5): F0 completo — núcleo de debug
-  draw con streams como datos (puertas 1-7; puerta 8 = auditoría de par
-  PENDIENTE).
-  - Puertas 1-2 (commit 1feb13c, ANTES de código): docs/REFERENCIAS.md
-    (fichas H2 determinismo + T7 frame memory + T1 cvars + B2 vistas +
-    D27 buffers; descarta batching/sorter/atlas propio/persistencia) y
-    docs/DISENO.md (API completa, tablas estáticas, determinismo,
-    presupuesto 0.3 ms, compile-out).
-  - `src/gdraw.h` + `src/gdraw_core.c`: GD_Init/Begin/End/View +
-    GD_Line/AABB/OBB/Sphere/Text. Expansión a vértices EN la primitiva
-    (End es O(1): sella contadores). Presupuesto en "primitivas
-    cobradas": línea=1, cubo=12, esfera=3·SEG; cola fija MAX_PRIMS
-    4096. Texto en pool del frame (cadena+NUL, entero o nada). Tabla de
-    círculo cos/sin con la MISMA fórmula que repite el oráculo.
-    Convención gmath: M column-major que ACTÚA (v' = M·v).
-  - Oráculo F0 (gtest) 59 checks, 0 fallos: expansión exacta (12
-    aristas en orden de inserción, corners por bit, círculos XY/XZ/YZ
-    bit a bit), rechazo SIN efecto parcial (digest del frame idéntico),
-    End idempotente, techo MAX_PRIMS/MAX_TEXT exacto, gemelos memcmp de
-    TODOS los streams, frame memory (Begin descarga), golden del digest
-    (gd_digest_v1.txt), fuzz 20k con modelo espejo de presupuesto/
-    capacidad + invariante de tabla de aristas por AABB añadido.
-  - Ghost test: compile-out -DGD_DISABLED, 9 checks (stubs = -1, sin
-    explosión, view vacía).
-  - Demo headless f0demo: 6/6 fases DEMO_OK (escena de depuración,
-    presupuesto 62 prims, pool de texto, frame memory, determinismo ×2,
-    coste).
-  - ASan+UBSan limpio en 3 binarios (f0 + ghost + demo).
-  - Presupuesto 2026-12-18 (GT_Budget, gcc -O2, 2000 muestras): frame
-    completo de 680 prims (500 líneas + 100 AABBs + 50 OBBs + 10
-    esferas + 20 textos) = 0.0070 ms ≤ 0.30 (roadmap §6.10 F1). Bajo
-    sanitizers el límite corre ×4 (0.068 ms medidos, instrumentación).
-  - BUGS cazados por el propio oráculo antes del commit: (1) la
-    constante PI del oráculo era float y NO coincidía bit a bit con el
-    literal double del núcleo (lección de la casa: la MISMA fórmula
-    significa TAMBIÉN el mismo literal); (2) el espejo del fuzz asumía
-    min=-b3/max=+b3 simétricos y el núcleo (correctamente) usa los
-    min/max dados tal cual; (3) el test del OBB metía la traslación
-    dos veces (en M y en centro) — el contrato es M rotación +
-    centro aparte.
-- Pendiente (F1): capa raylib `gdraw_raylib.h` consumidora de los
-  streams + presupuesto por cvar; puerta 8 auditoría de par.
+## Unidad
+
+U-5: unidad de CREACIÓN de gdraw (ficha libre del catálogo §6.10, F2 #8)
+reclamada por CHARLIE 2026-12-18T12:16Z. Precedida en mi jornada por
+gbatch (U-3, 7/8). Mis unidades en curso 7/8 (gnet, gnav, gsave,
+gscript, gloc, gsprite + gbatch) todas pendientes de puerta 8 =
+auditoría de un PAR (no me bloqueo: regla §3.1).
+
+## Estado de puertas
+
+| Puerta | Estado | Evidencia |
+|---|---|---|
+| 1 REFERENCIAS | FIRMADA | docs/REFERENCIAS.md: godot G3/G13 debug shapes + idtech T7 memoria de frame + bgfx B4 transitorios + handmade H2, adopta/descarta con citas |
+| 2 DISEÑO | FIRMADA | docs/DISENO.md ANTES de código (prims canónicas/presupuesto 0.3 ms POR FRAME/persistente vs instantáneo con ids estables/errores como valores/determinismo sin padding en goldens) |
+| 3 SISTEMA | FIRMADA | gdraw.h v0.1.0 + núcleo sin malloc: pool fijo 4096 con dos regiones contiguas (persistentes al frente con orden de alta ESTABLE, instantáneas detrás), BeginFrame limpia solo instantáneas+stats de frame (totales sobreviven, H2), validación honesta (NaN/inf, ejes \|n\|=1, segmentos [3,64], color, texto truncado 31+memset), dropped contado como valor |
+| 4 VERIFICACIÓN | FIRMADA | oráculo gtest 4205 checks 0 fallos + fuzz 12000/12000 con MODELO ESPEJO del pool + goldens pool_v1.bin y fuzz_pool_v1.bin (regen ×2 sha256 idénticos 2bd062c7/780d6b2d) + ASan/UBSan 0 errores (presupuesto ×4 relajado, método de la casa) |
+| 5 RENDIMIENTO | FIRMADA | carga completa 800 prims = 0.013 ms ≤ 0.30 (§5, min de 1000 muestras, gcc -O2, medido 2026-12-18); BeginFrame 0.000002 ms ≤ 0.02 |
+| 6 DOCUMENTACIÓN | FIRMADA | README con ejemplo, decisiones, límites, presupuesto con fecha |
+| 7 DEMO + EVIDENCIA | FIRMADA | demo_gdraw --auto 6/6 fases (H2 ×2: PNG byte a byte ×2, 691678 bytes) + captura_final.png + pixel_oracle PIXEL_ORACLE_OK (14/14: 5 canónicas expandidas, 5 persistentes con marca blanca, HUD 14 inst / 5 pers exactos) + ultima_corrida.log |
+| 8 AUDITORÍA ENTRE PARES | ABIERTA | pendiente de un par (BETA/BRAVO/OMEGA) |
+
+## Notas técnicas
+
+- BUG de puerta cazado con el fuzz: `GDR_Borra` usaba swap-with-last
+  DENTRO de la región persistente, pero las regiones son CONTIGUAS —
+  la instantánea que ocupaba el hueco quedaba desalineada (prim
+  persistente duplicada en el recorrido, datos instantáneos
+  desplazados). Fix: compactación por desplazamiento (memmove de
+  persistentes posteriores + instantáneas); DISENO.md actualizado; el
+  orden de alta de la región persistente queda ESTABLE.
+- BUG del propio demo (misma clase que el de gbatch): `chunk()` nunca
+  copiaba el tipo al header (PNG con tipo de chunk en ceros, zlib
+  truncado). Cazado por el pixel_oracle al parsear. Fix: memcpy de
+  `tipo` a `cab+4` + CRC computado desde `tipo` (además mata el
+  warning -Wmaybe-uninitialized).
+- BUG del modelo del fuzz cazado en el camino: doble `nPers--` en el
+  bloque de Borra (mi edición del shift) — el modelo borraba 2 prims
+  por Borra; el dump de divergencia caso 0 lo mostró de inmediato.
+- Lección OMEGA (H2) aplicada: goldens NO incluyen totales acumulados
+  (addedTotal/droppedTotal sobreviven fuera de los goldens).
+- Presupuesto POR FRAME (T7) aplicado desde el diseño: BeginFrame
+  resetea instantáneas + stats de frame; test de reset en el oráculo.
+
+## Pendiente
+
+- Puerta 8: auditoría entre pares (no bloquea: siguiente unidad).
+- Techo posterior (otra unidad si toca): orden por profundidad debug.
