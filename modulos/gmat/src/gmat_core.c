@@ -7,6 +7,10 @@
 #define GMAT_KEY_CLASS_SHIFT 56
 #define GMAT_KEY_DEPTH_SHIFT 32
 
+static void gmat_write_defaults(GMatDef* d);
+GMatResult gmat_set_block(float* block, GMatShading sh, const char* name,
+                          const float* v, int n, uint32_t* mask);
+
 static size_t strncpy_name(char* dst, const char* src) {
     size_t i = 0;
     for (; src[i] != '\0' && i < GMAT_MAX_NAME; i++) dst[i] = src[i];
@@ -36,6 +40,7 @@ GMatResult GMAT_Init(GMatSystem* s, GMatDef* mat_storage, int max_mats,
     def.cls = GMAT_CL_OPAQUE;
     def.state.depth_write = true;
     def.state.cull_back = true;
+    def.shading = GMAT_SH_UNLIT;
 
     strncpy_name(s->names, def.name);
     s->mats[0] = def;
@@ -64,7 +69,12 @@ GMatResult GMAT_Register(GMatSystem* s, const GMatDef* def, int* out_id) {
 
     GMatDef copy = *def;
     copy.name = slot;
+    if (copy.shading != GMAT_SH_UNLIT && copy.shading != GMAT_SH_LAMBERT &&
+        copy.shading != GMAT_SH_PHONG) {
+        return GMAT_ERR_ARG;
+    }
     s->mats[id] = copy;
+    gmat_write_defaults(&s->mats[id]);
     s->next[id] = -1;
     s->count++;
     if (out_id) *out_id = id;
@@ -86,6 +96,156 @@ int GMAT_DefaultId(const GMatSystem* s) { return s ? 0 : -1; }
 const GMatDef* GMAT_Get(const GMatSystem* s, int id) {
     if (!s || id < 0 || id >= s->count) return NULL;
     return &s->mats[id];
+}
+
+
+/* ---- v0.3: shading + uniforms reflejo de la API ---------------------- */
+
+/* Tablas canónicas (dato, no código): slots sin solapar, ≤16 floats. */
+static const GMatUniformDesc GMAT_U_UNLIT[] = {
+    { "base_color", GMAT_U_VEC4,  0 },
+    { "alpha_ref",  GMAT_U_FLOAT, 4 },
+};
+static const GMatUniformDesc GMAT_U_LAMBERT[] = {
+    { "base_color", GMAT_U_VEC4,  0 },
+    { "tint",       GMAT_U_VEC3,  4 },
+    { "alpha_ref",  GMAT_U_FLOAT, 7 },
+};
+static const GMatUniformDesc GMAT_U_PHONG[] = {
+    { "base_color",      GMAT_U_VEC4,  0 },
+    { "specular_color",  GMAT_U_VEC3,  4 },
+    { "shininess",       GMAT_U_FLOAT, 7 },
+    { "tint",            GMAT_U_VEC3,  8 },
+    { "alpha_ref",       GMAT_U_FLOAT, 11 },
+};
+
+int GMAT_UniformDescs(GMatShading sh, const GMatUniformDesc** out) {
+    if (!out) return -1;
+    switch (sh) {
+        case GMAT_SH_UNLIT:   *out = GMAT_U_UNLIT;   return 2;
+        case GMAT_SH_LAMBERT: *out = GMAT_U_LAMBERT; return 3;
+        case GMAT_SH_PHONG:   *out = GMAT_U_PHONG;   return 5;
+        default: return -1;
+    }
+}
+
+static const GMatUniformDesc* find_desc(GMatShading sh, const char* name,
+                                        GMatUType* type) {
+    const GMatUniformDesc* tab = NULL;
+    int n = GMAT_UniformDescs(sh, &tab);
+    if (n <= 0) return NULL;
+    for (int i = 0; i < n; i++) {
+        if (strcmp(tab[i].name, name) == 0) {
+            if (type) *type = tab[i].type;
+            return &tab[i];
+        }
+    }
+    return NULL;
+}
+
+/* defaults del modelo escritos en Register (bloque limpio + valores de
+ * época; alpha_ref espeja el estado de pasada: una sola fuente). */
+static void gmat_write_defaults(GMatDef* d) {
+    memset(d->block, 0, sizeof d->block);
+    d->block[0] = 1.0f; d->block[1] = 1.0f; d->block[2] = 1.0f; d->block[3] = 1.0f;
+    if (d->shading == GMAT_SH_LAMBERT) {
+        d->block[4] = 1.0f; d->block[5] = 1.0f; d->block[6] = 1.0f;
+    } else if (d->shading == GMAT_SH_PHONG) {
+        d->block[4] = 1.0f; d->block[5] = 1.0f; d->block[6] = 1.0f; /* specular */
+        d->block[7] = 32.0f;                                        /* shininess */
+        d->block[8] = 1.0f; d->block[9] = 1.0f; d->block[10] = 1.0f; /* tint */
+    }
+    d->block[d->shading == GMAT_SH_UNLIT ? 4 :
+             d->shading == GMAT_SH_LAMBERT ? 7 : 11] = d->state.alpha_ref;
+}
+
+GMatResult gmat_set_block(float* block, GMatShading sh, const char* name,
+                          const float* v, int n, uint32_t* mask) {
+    GMatUType type = GMAT_U_FLOAT;
+    const GMatUniformDesc* d = find_desc(sh, name, &type);
+    if (!d || !v || n != (int)type || d->slot + (uint8_t)type > GMAT_BLOCK) {
+        return GMAT_ERR_ARG;
+    }
+    for (int i = 0; i < n; i++) block[d->slot + i] = v[i];
+    if (mask) {
+        for (int i = 0; i < n; i++) *mask |= 1u << (d->slot + i);
+    }
+    return GMAT_OK;
+}
+
+GMatResult GMAT_SetUniform(GMatSystem* s, int mat_id, const char* name,
+                           const float* v, int n) {
+    if (!s || mat_id < 0 || mat_id >= s->count) return GMAT_ERR_ARG;
+    return gmat_set_block(s->mats[mat_id].block, s->mats[mat_id].shading,
+                          name, v, n, NULL);
+}
+
+GMatResult GMAT_GetUniform(const GMatSystem* s, int mat_id,
+                           const char* name, float* out, int n) {
+    if (!s || mat_id < 0 || mat_id >= s->count || !out) return GMAT_ERR_ARG;
+    GMatUType type = GMAT_U_FLOAT;
+    const GMatUniformDesc* d = find_desc(s->mats[mat_id].shading, name, &type);
+    if (!d || n != (int)type) return GMAT_ERR_ARG;
+    for (int i = 0; i < n; i++) out[i] = s->mats[mat_id].block[d->slot + i];
+    return GMAT_OK;
+}
+
+/* hash de pipeline: estado de pasada + shading (FNV-1a continuado). */
+uint32_t GMAT_PipelineHash(const GMatDef* d) {
+    if (!d) return 0;
+    uint32_t h = GMAT_StateHash(&d->state);
+    h ^= (uint32_t)d->shading + 0x9e3779b9u;
+    h *= 16777619u;
+    return h;
+}
+
+/* ---- v0.3: instancias de material ------------------------------------- */
+
+GMatResult GMAT_InstInit(GMatSystem* s, GMatInst* storage, int max_insts) {
+    if (!s || !storage || max_insts < 1) return GMAT_ERR_ARG;
+    s->insts = storage;
+    s->max_insts = max_insts;
+    s->inst_count = 0;
+    return GMAT_OK;
+}
+
+GMatResult GMAT_InstCreate(GMatSystem* s, int base_id, int* out_iid) {
+    if (!s || !s->insts || base_id < 0 || base_id >= s->count) {
+        return GMAT_ERR_ARG;
+    }
+    if (s->inst_count >= s->max_insts) return GMAT_ERR_FULL;
+    GMatInst* inst = &s->insts[s->inst_count];
+    inst->base_id = base_id;
+    inst->override_mask = 0;
+    memcpy(inst->block, s->mats[base_id].block, sizeof inst->block);
+    if (out_iid) *out_iid = s->inst_count;
+    s->inst_count++;
+    return GMAT_OK;
+}
+
+GMatResult GMAT_InstSet(GMatSystem* s, int iid, const char* name,
+                        const float* v, int n) {
+    if (!s || !s->insts || iid < 0 || iid >= s->inst_count) return GMAT_ERR_ARG;
+    int base = s->insts[iid].base_id;
+    return gmat_set_block(s->insts[iid].block, s->mats[base].shading,
+                          name, v, n, &s->insts[iid].override_mask);
+}
+
+GMatResult GMAT_InstResolve(const GMatSystem* s, int iid, float out[16]) {
+    if (!s || !s->insts || iid < 0 || iid >= s->inst_count || !out) {
+        return GMAT_ERR_ARG;
+    }
+    memcpy(out, s->insts[iid].block, GMAT_BLOCK * sizeof(float));
+    return GMAT_OK;
+}
+
+int GMAT_InstBase(const GMatSystem* s, int iid) {
+    if (!s || !s->insts || iid < 0 || iid >= s->inst_count) return -1;
+    return s->insts[iid].base_id;
+}
+
+int GMAT_InstCount(const GMatSystem* s) {
+    return (s && s->insts) ? s->inst_count : 0;
 }
 
 uint32_t GMAT_StateHash(const GMatState* st) {
@@ -218,7 +378,7 @@ static int walk_one(GMatSystem* s, int mat_id, int first) {
     int steps = 0;
     while (id >= 0 && steps++ <= s->count) {
         const GMatDef* d = &s->mats[id];
-        uint64_t st = GMAT_StateHash(&d->state);
+        uint64_t st = GMAT_PipelineHash(d);
         if (first || st != s->last_state) s->stats.state_changes++;
         s->last_state = st;
         first = 0;

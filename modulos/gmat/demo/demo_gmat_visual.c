@@ -53,6 +53,10 @@ int main(int argc, char **argv)
     GMAT_Init(&s, mats, 16, names, sizeof names, next);
     GMAT_QueueInit(&s, keys, idx, tmp_keys, tmp_idx, 64);
 
+    /* v0.3 (pase F0): instancias de material resueltas a color */
+    GMatInst insts[8];
+    GMAT_InstInit(&s, insts, 8);
+
     int mMuro, mCaja, mRojo, mVerde, mAzul, mMarco;
     GMatDef d = { 0 };
     d.name = "muro"; d.cls = GMAT_CL_OPAQUE; d.state.depth_write = true;
@@ -74,6 +78,35 @@ int main(int argc, char **argv)
     GMAT_Submit(&s, mVerde, 0.5f, GMAT_SORT_DEPTH, 13);
     GMAT_Submit(&s, mMuro, 0.1f, GMAT_SORT_SEQ, 14);
     GMAT_Sort(&s);
+
+    /* v0.3: dos materiales con distinto shading + dos instancias; el
+     * color de cada cuadrado SALE DEL BLOQUE RESUELTO (uniforms como
+     * datos: base_color*tint → pantalla) */
+    int mLat, mMetal;
+    GMatDef sh = { 0 };
+    sh.name = "lambert"; sh.cls = GMAT_CL_OPAQUE; sh.shading = GMAT_SH_LAMBERT;
+    sh.state.depth_write = true;
+    GMAT_Register(&s, &sh, &mLat);
+    sh.name = "metal"; sh.shading = GMAT_SH_PHONG;
+    GMAT_Register(&s, &sh, &mMetal);
+    float cLat[4] = { 0.9f, 0.55f, 0.15f, 1.0f };
+    GMAT_SetUniform(&s, mLat, "base_color", cLat, 4);
+    float cMet[4] = { 0.25f, 0.35f, 0.85f, 1.0f };
+    GMAT_SetUniform(&s, mMetal, "base_color", cMet, 4);
+    int iLatA, iLatB, iMetA, iMetB;
+    GMAT_InstCreate(&s, mLat, &iLatA);
+    GMAT_InstCreate(&s, mLat, &iLatB);
+    GMAT_InstCreate(&s, mMetal, &iMetA);
+    GMAT_InstCreate(&s, mMetal, &iMetB);
+    float tinta[3] = { 0.2f, 1.0f, 0.4f };
+    GMAT_InstSet(&s, iLatB, "tint", tinta, 3);
+    float tmet[3] = { 1.0f, 0.9f, 0.2f };
+    GMAT_InstSet(&s, iMetB, "tint", tmet, 3);
+    float bLat[16], bLatB[16], bMet[16], bMetB[16];
+    GMAT_InstResolve(&s, iLatA, bLat);
+    GMAT_InstResolve(&s, iLatB, bLatB);
+    GMAT_InstResolve(&s, iMetA, bMet);
+    GMAT_InstResolve(&s, iMetB, bMetB);
 
     /* invariante: opacos front-to-back por profundidad (muro d=0.1 primero,
      * caja d=0.5 después: la caja pinta ENCIMA del muro) y luego
@@ -108,6 +141,21 @@ int main(int argc, char **argv)
             } else if (id == mVerde) DrawRectangle(180, 95, 120, 80, cVerde);
             else if (id == mAzul) DrawRectangle(180, 95, 120, 80, cAzul);
         }
+        /* fila v0.3: base vs instancia (el override se VE en pantalla) */
+        Color q0 = { (unsigned char)(bLat[0] * 255), (unsigned char)(bLat[1] * 255),
+                     (unsigned char)(bLat[2] * 255), 255 };
+        Color q1 = { (unsigned char)(bLatB[0] * bLatB[4] * 255),
+                     (unsigned char)(bLatB[1] * bLatB[5] * 255),
+                     (unsigned char)(bLatB[2] * bLatB[6] * 255), 255 };
+        Color q2 = { (unsigned char)(bMet[0] * 255), (unsigned char)(bMet[1] * 255),
+                     (unsigned char)(bMet[2] * 255), 255 };
+        Color q3 = { (unsigned char)(bMetB[0] * bMetB[8] * 255),
+                     (unsigned char)(bMetB[1] * bMetB[9] * 255),
+                     (unsigned char)(bMetB[2] * bMetB[10] * 255), 255 };
+        DrawRectangle(20, 210, 90, 45, q0);
+        DrawRectangle(140, 210, 90, 45, q1);
+        DrawRectangle(260, 210, 90, 45, q2);
+        DrawRectangle(380, 210, 90, 45, q3);
         EndDrawing();
         if (frame == 29) TakeScreenshot(shotPath);
         frame++;

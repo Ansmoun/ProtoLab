@@ -56,7 +56,8 @@ GMatResult GMAT_SetUniform(GMatSystem* s, int mat_id, const char* name,
 GMatResult GMAT_GetUniform(const GMatSystem* s, int mat_id,
                            const char* name, float* out, int n);
 /* defaults del modelo escritos en Register (base_color blanco opaco,
- * specular 1,1,1, shininess 32, tint 1,1,1, alpha_ref 0). */
+ * specular 1,1,1, shininess 32, tint 1,1,1; alpha_ref ESPEJA
+ * state.alpha_ref — una sola fuente de verdad para el perforado). */
 ```
 
 Búsqueda por nombre = recorrido lineal de la tabla (≤4 entradas; sin hash,

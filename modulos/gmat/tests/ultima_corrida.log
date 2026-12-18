@@ -1,15 +1,18 @@
-# gmat — última corrida de evidencia (BRAVO, 2026-12-17)
+# gmat — última corrida de evidencia (BRAVO, 2026-12-18)
 
-- make test: test_gmat 28/28 · test_gmat_nextpass 25/25 (ORACULO_OK) —
-  TODO VERDE (target test añadido al Makefile: estaba declarado .PHONY
-  pero no existía, make test no hacía nada)
-- make bench: radix sort 4096 items x200: min=112.9 us mediana=116.7 us
-  max=216.2 us
-- make asan: test_gmat_asan + test_np_asan + demo_r2_asan bajo
-  ASan+UBSan: 0 errores, EXIT 0 (golden FNV-1a del orden 94243574,
-  checks=17 fallos=0, DEMO_OK)
-- make glshot: demo_gmat_visual headless (xvfb + llvmpipe, GL 3.3
-  software), EXIT 0; captura demo/captura_final.png
-- tests/pixel_oracle.py demo/captura_final.png: PIXEL_ORACLE_OK —
-  la captura muestra el orden de la cola (opacos front-to-back por
-  depth, translúcidos lejos→cerca, marco next_pass)
+- make test: test_gmat 28/0 · test_gmat_nextpass 25/0 (golden FNV 94243574) ·
+  test_f0 v0.3.0 87 checks / 0 fallos — TODO VERDE
+- test_f0 cubre: tablas de uniforms congeladas (3 modelos), defaults de
+  Register, Set/GetUniform ida y vuelta con errores sin escritura,
+  shading en el hash de pipeline (Walk: lambert≠phong 2 cambios,
+  lam==lam2 1 cambio), instancias (herencia bit a bit, mask 0x0780,
+  resolve, errores), golden de traza byte a byte
+- make f0-asan + make asan (ASan+UBSan, -O1): 0 errores
+- Presupuesto medido (-O2, límite duro en el oráculo): SetUniform
+  0.00001 ms/op ≤ 0.0005 · InstResolve 0.00000 ms/op ≤ 0.0005 ·
+  UniformDescs 0.000001 ms ≤ 0.0001
+- make glshot (raylib 6 + llvmpipe GL 4.5, Xvfb): PIXEL_ORACLE_OK 8/8 —
+  sort key (opacos por secuencia, translúcidos lejos→cerca, next_pass)
+  + fila v0.3: uniforms→píxeles (base vs instancia con override visible)
+- Determinismo: 3 corridas del glshot byte a byte idénticas (cmp)
+- demo headless v0.3: FNV del frame con instancias resueltas 3385203652

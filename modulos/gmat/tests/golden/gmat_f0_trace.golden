@@ -1,0 +1,6 @@
+tablas: unlit=2 lambert=3 phong=5 slots 0/4/0-4-7/0-4-7-8-11
+defaults: base_color 1-1-1-1, phong shininess 32, alpha_ref espeja estado (0.5)
+setget: ida y vuelta 3 tipos, 6 errores sin escritura
+pipeline: lambert!=phong (2 cambios), lam==lam2 (1 cambio)
+instancias: herencia bit a bit, mask 0x0780, errores sin escritura, desc por shading del base
+presupuesto: 3 limites duros OK (set/resolve/descs)

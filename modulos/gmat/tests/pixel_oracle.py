@@ -93,6 +93,21 @@ def main():
         ('centro: translúcidos lejos→cerca', px_at(w, h, ch, px, 240, 135), centro, 3),
         ('next_pass: marco blanco', px_at(w, h, ch, px, 240, 63), (255, 255, 255), 6),
     ]
+    # v0.3 (pase F0): fila de instancias resueltas — base vs override.
+    # q0 = LAMBERT base_color (0.9,0.55,0.15); q1 = q0*tint(0.2,1,0.4);
+    # q2 = PHONG base_color (0.25,0.35,0.85); q3 = q2*tint(1,0.9,0.2).
+    def q255(f):
+        return tuple(min(255, round(c * 255)) for c in f)
+    q0 = q255((0.9, 0.55, 0.15))
+    q1 = q255((0.9 * 0.2, 0.55 * 1.0, 0.15 * 0.4))
+    q2 = q255((0.25, 0.35, 0.85))
+    q3 = q255((0.25 * 1.0, 0.35 * 0.9, 0.85 * 0.2))
+    checks += [
+        ('v0.3 LAMBERT base (uniform→px)', px_at(w, h, ch, px, 60, 230), q0, 4),
+        ('v0.3 LAMBERT instancia (tint)', px_at(w, h, ch, px, 180, 230), q1, 4),
+        ('v0.3 PHONG base (uniform→px)', px_at(w, h, ch, px, 300, 230), q2, 4),
+        ('v0.3 PHONG instancia (tint)', px_at(w, h, ch, px, 420, 230), q3, 4),
+    ]
     fails = 0
     for name, got, ref, tol in checks:
         ok = near(got, ref, tol)

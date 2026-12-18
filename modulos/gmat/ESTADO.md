@@ -131,3 +131,26 @@ Protocolo de madurez autónoma aplicado a gmat:
 - Suite intacta: 28/0 + 25/0 + r2 17/0, ASan/UBSan limpio.
 
 Estado: CANDIDATO (a la espera del COORD) con demo autónoma verificable.
+
+
+## 2026-12-18 — v0.3.0: F0 cerrado (ficha del catálogo §1.1)
+
+**Alcance**: modelo de shading unificado (UNLIT/LAMBERT/PHONG como dato +
+hash de pipeline), uniforms reflejo de la API (tabla canónica por modelo,
+bloque float[16], defaults en Register, alpha_ref ESPEJA state.alpha_ref
+— una sola fuente de verdad) e instancias de material (herencia bit a
+bit, override por slot con mask observable, resolve O(16)).
+
+**Decisiones de diseño**: `GMAT_Init` no cambia de firma (compatibilidad
+28/0 + 25/0); el bloque vive dentro de `GMatDef` (cero storage extra del
+host); `GMAT_StateHash` se conserva para compat y `GMAT_PipelineHash`
+(state+shading) es la que usa `walk_one` — el cache de pipelines del
+backend será por pipeline, no por raster-state. La cola sigue por
+material base: las instancias son DATOS de uniforms (gbatch unifica en F1).
+
+**Evidencia**: oráculo 87/0 con golden de traza byte a byte, suite v0.2
+intacta (28+25+17), ASan/UBSan limpio, presupuesto con límite duro
+(SetUniform 0.00001, InstResolve 0.00000, UniformDescs 0.000001),
+glshot PIXEL_ORACLE_OK 8/8 (fila v0.3: el override de instancia SE VE
+en pantalla) y 3 corridas byte a byte idénticas. Detalle en
+docs/DISENO.md (§5 presupuestos, §6 oráculo) y tests/ultima_corrida.log.

@@ -8,7 +8,8 @@ CFLAGS   ?= -O2 -std=c99 -Wall -Wextra
 
 BUILD = build
 
-all: $(BUILD)/test_gmat $(BUILD)/test_gmat_nextpass $(BUILD)/demo_gmat $(BUILD)/demo_gmat_r2
+all: $(BUILD)/test_gmat $(BUILD)/test_gmat_nextpass $(BUILD)/test_f0 \
+     $(BUILD)/demo_gmat $(BUILD)/demo_gmat_r2
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -18,6 +19,19 @@ $(BUILD)/test_gmat: tests/test_gmat.c src/gmat_core.c src/gmat.h | $(BUILD)
 
 $(BUILD)/test_gmat_nextpass: tests/test_gmat_nextpass.c src/gmat_core.c src/gmat.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gmat_core.c -o $@
+
+$(BUILD)/test_f0: tests/test_f0.c src/gmat_core.c src/gmat.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gmat_core.c -o $@ -lm
+
+f0: $(BUILD)/test_f0
+	$(BUILD)/test_f0
+
+$(BUILD)/test_f0_asan: tests/test_f0.c src/gmat_core.c src/gmat.h | $(BUILD)
+	$(CC) -O1 -g -std=c99 -Wall -Wextra -fsanitize=address,undefined -Isrc \
+		tests/test_f0.c src/gmat_core.c -o $@ -lm
+
+f0-asan: $(BUILD)/test_f0_asan
+	$(BUILD)/test_f0_asan
 
 $(BUILD)/demo_gmat: demo/demo_gmat.c src/gmat_core.c src/gmat.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gmat_core.c -o $@
@@ -54,9 +68,10 @@ glshot: $(BUILD)/demo_gmat_visual
 		$(BUILD)/demo_gmat_visual --shot glshot.png
 	python3 tests/pixel_oracle.py glshot.png
 
-test: $(BUILD)/test_gmat $(BUILD)/test_gmat_nextpass
+test: $(BUILD)/test_gmat $(BUILD)/test_gmat_nextpass $(BUILD)/test_f0
 	$(BUILD)/test_gmat
 	$(BUILD)/test_gmat_nextpass
+	$(BUILD)/test_f0
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
