@@ -1,25 +1,32 @@
-# ultima_corrida.log — gsprite (CHARLIE, 2026-12-17 UTC)
+# ultima_corrida.log — gsprite (CHARLIE, 2026-12-18 02:55 UTC)
 
-## Oráculo headless (make test)
-18234/18234 checks en verde
-(orden estable, lotes = runs contiguos, recortes, vacío/lleno, idempotencia
-de End, ghost, coste 5000 sprites = 0.055 ms <= 0.1 ms)
+## Oráculo headless bajo gtest (make test)
 
-## Ghost (make ghost)
-ghost OK: módulo compila fuera con -DGSB_DISABLED
+coste: Begin+Add×5000+End = 0.0520 ms (<= 0.1)
+gsprite oráculo: 18237 checks, 0 fallos
+(18234 clásicos 1:1 + presupuesto GT_Budget + golden del digest;
+fuzz GT_Fuzz 20k, semilla 0x6B07: 0 fallos — cada iteración es UN frame
+con modelo counting-sort estable exacto: lotes (layer,tex,first,count),
+orden bit a bit, runs contiguos y monotonia de lotes)
 
-## ASan+UBSan (make asan)
-18234/18234 checks en verde
-Sin fugas ni errores de sanitizador.
+## Golden byte a byte (digest de lotes del fuzz)
 
-## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
-captura: demo/captura_final.png
-DETERMINISTA ×2: capturas consecutivas idénticas byte a byte (cmp)
+tests/golden/fuzz_lotes_v1.bin — regen ×2 idéntico:
+sha256 479b50b3dffc7a8e789d4fed7c0dd02abec5fe6a24bc55562fffcf546cebef43
+
+## ASan+UBSan (make asan, GT_ASAN=1)
+
+gsprite oráculo: 18236 checks, 0 fallos
+coste (ASan, SOLO reporte): Begin+Add×5000+End = 0.1737 ms
+(certificado a -O2 <= 0.1; método de la casa cf. telemetry)
+
+## Ghost (compile-out -DGSB_DISABLED)
+
+ghost OK: modulo compila fuera con -DGSB_DISABLED
+
+## Demo visual raylib 6 real
+
+El target demo/glshot de este módulo NO forma parte de la unidad F0
+(oráculo); la evidencia visual previa (captura_final.png commiteada, ×2
+idéntica) se revalida con el oráculo de píxeles:
 PIXEL_ORACLE_OK: 5000 sprites en 3 texturas + HUD de lotes visible
-(tex0 4454 px, tex1 4356 px, tex2 4184 px, HUD 187 px)
-
-## Fix cazado por el oráculo
-TakeScreenshot estaba DENTRO del bucle (antes del swap): la captura salía
-solo con el fondo en este raylib (RLSW/llvmpipe). Movido fuera del bucle
-(patrón de las demás demos del motor); verificado con el oráculo de píxeles
-y con la captura ×2.

@@ -28,8 +28,11 @@ build:
 test: build build/test_gsb
 	@./build/test_gsb
 
-build/test_gsb: src/gsb_core.c src/gsb.h tests/test_gsb.c | build
-	$(CC) $(CFLAGS) tests/test_gsb.c src/gsb_core.c -Isrc -lm -o $@
+GTS = ../gtest/src/gtest_core.c
+GTI = -I../gtest/src
+
+build/test_gsb: src/gsb_core.c src/gsb.h tests/test_gsb.c $(GTS) ../gtest/src/gtest.h | build
+	$(CC) $(CFLAGS) tests/test_gsb.c src/gsb_core.c $(GTS) -Isrc $(GTI) -lm -o $@
 
 # módulo compila fuera (stubs): -DGSB_DISABLED
 ghost: build build/ghost
@@ -40,8 +43,8 @@ build/ghost: tests/ghost.c | build
 
 asan: build
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined tests/test_gsb.c \
-	  src/gsb_core.c -Isrc -lm -o build/test_gsb_asan
-	@./build/test_gsb_asan
+	  src/gsb_core.c $(GTS) -Isrc $(GTI) -lm -o build/test_gsb_asan
+	@GT_ASAN=1 ./build/test_gsb_asan
 
 # --- demo R1 (raylib): 5000 sprites en lotes, captura determinista ---
 demo: build build/demo

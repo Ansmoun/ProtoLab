@@ -52,3 +52,23 @@ Verificado en sandbox, TODA la evidencia REPRODUCE:
   texturas, HUD de lotes) y capturas byte a byte idénticas a la
   `demo/captura_final.png` commiteada (`cmp`).
 - Veredicto: MADURO se SOSTIENE (bloqueador solo de enlazado, corregido).
+
+## Unidad F0 (CHARLIE, 2026-12-18 02:55 UTC) — oráculo y fuzz bajo gtest
+
+- `tests/test_gsb.c`: oráculo clásico (18234 checks) MIGRADO 1:1 a
+  gtest + presupuesto duro `GT_Budget` (Begin+Add×5000+End = 0.052 ms
+  ≤ 0.1, contrato MOTOR.md) + fuzz `GT_Fuzz` 20k iteraciones (semilla
+  0x6B07): CADA iteración es UN frame (N sprites LCG) verificado BIT A
+  BIT contra el modelo counting-sort estable — orden de sprites,
+  lotes = runs contiguos, (layer,tex) monotónicos — con digest FNV de
+  los lotes y golden `tests/golden/fuzz_lotes_v1.bin` (regen ×2
+  idéntico).
+- Bajo ASan el presupuesto SOLO se reporta (0.1737 ms instrumentado;
+  se certifica a -O2, método de la casa cf. telemetry): el target asan
+  exporta GT_ASAN=1.
+- Ghost `-DGSB_DISABLED` intacto; `make asan` limpio (ASan+UBSan);
+  cero cambios en `src/`.
+- Nota: el target `demo`/`glshot` de este módulo quedó fuera de la
+  unidad (requiere raylib/X); la evidencia visual commiteada se
+  revalidó con pixel_oracle OK sobre `demo/captura_final.png`.
+- Evidencia: tests/ultima_corrida.log (2026-12-18).

@@ -25,11 +25,17 @@ Begin + Add* + End con 5000 sprites <= **0.1 ms** por frame. Medido:
 
 ## Verificación (oráculo)
 
-- `make test` — `tests/test_gsb.c`: **18234/18234** asserts en verde
-  (orden estable, lotes = runs contiguos, recortes de capa/tex, vacío,
-  llenado, idempotencia de End, ghost, coste 0.055 ms <= 0.1 ms).
+- `make test` (F0: bajo gtest) — `tests/test_gsb.c`: **18237 checks**
+  en verde (18234 clásicos 1:1 + presupuesto duro GT_Budget
+  Begin+Add×5000+End = 0.052 ms <= 0.1, 2026-12-18 + fuzz GT_Fuzz 20k,
+  semilla 0x6B07: UN frame por iteración verificado BIT A BIT contra el
+  modelo counting-sort estable + golden del digest de lotes
+  `tests/golden/fuzz_lotes_v1.bin`, regen estable). Orden estable,
+  lotes = runs contiguos, recortes de capa/tex, vacío, llenado,
+  idempotencia de End.
 - `make ghost` — compila fuera con `-DGSB_DISABLED`.
-- `make asan` — ASan+UBSan limpio.
+- `make asan` — ASan+UBSan limpio (presupuesto certificado a -O2; bajo
+  ASan solo se reporta, método de la casa).
 - `make r1` — demo determinista (paso fijo 60 Hz): 5000 sprites con 3
   texturas procedurales; captura ×2 idéntica byte a byte (`cmp`).
 
