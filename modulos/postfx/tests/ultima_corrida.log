@@ -1,13 +1,15 @@
-# postfx — última corrida de evidencia (BRAVO, 2026-12-17)
+# postfx — última corrida de evidencia (BRAVO, 2026-12-18)
 
-- make test: test_core 31/31 · rlpf oracle 26/26 · ghost + ghost_frame ok —
-  TODO VERDE
-- Coste medido (-O2): decisión 0.000021 ms/Tick (contrato <= 0.01)
-- ASan+UBSan (-O1 -fsanitize=address,undefined): 0 errores en test_core y
-  test_frame
-- make glshot: demo headless 120 frames (xvfb + llvmpipe, GL 3.3 software),
-  EXIT 0; captura demo/captura_final.png
-- tests/pixel_oracle.py demo/captura_final.png: PIXEL_ORACLE_OK —
-  negro 0.0000, 61 colores, fondo cuadriculado 17260 px, barras 1536 px
-  (cadena de postfx aplicada; fix pantalla negra HD 2000 verificado en
-  GL 3.3 real: uniforme mvp)
+- make test: test_core 31/31 · rlpf oracle 26/26 · ghost + ghost_frame ok ·
+  test_f0 47 checks (ACES 6 + orden 18 + transiciones 18 + presupuesto 2 +
+  golden 2 + fuzz 1) — TODO VERDE
+- make f0-asan (ASan+UBSan, -O1): 0 errores
+- Coste medido (-O2): decisión 0.0002 ms/Tick (contrato <= 0.01),
+  RLPX_Tick 0.0001 ms (contrato <= 0.001)
+- make glshot (raylib 6 + llvmpipe GL 4.5, Xvfb): demo 160 frames + 275
+  frames, PIXEL_ORACLE_OK — barras=154, halo bloom=327 px (sum>=660),
+  fondo cuantizado 8216, 2100 colores, luma normal 29.4 vs transición 16.6
+  (FADE_OUT visible)
+- Determinismo: 3 corridas del glshot byte a byte idénticas (cmp)
+- Fix v0.5: proyección escalada en RLPP_BeginScene (escena en coordenadas
+  de ventana a cualquier escala de RT) + pop tras EndTextureMode

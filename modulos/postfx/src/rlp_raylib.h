@@ -17,6 +17,7 @@
 #define RLP_RAYLIB_H
 
 #include "raylib.h"
+#include "rlgl.h"
 #include "rlp.h"
 #include <stdlib.h>
 
@@ -187,6 +188,15 @@ static inline void RLPP_BeginScene(void)
 {
     RLPP_EnsureRT(GetScreenWidth(), GetScreenHeight());
     BeginTextureMode(RLPP_S.rt[0]);
+    /* Contrato: la escena se dibuja en coordenadas de VENTANA aunque el RT
+     * sea de menor resolucion (0.5 por defecto): se escala la proyeccion
+     * para que BeginTextureMode no recorte al tamano del RT (bug verificado
+     * en GL 4.5 real: la escena quedaba confinada al cuadrante superior). */
+    rlMatrixMode(RL_PROJECTION);
+    rlPushMatrix();
+    rlScalef(RLPP_S.rtW / (float)GetScreenWidth(),
+             RLPP_S.rtH / (float)GetScreenHeight(), 1.0f);
+    rlMatrixMode(RL_MODELVIEW);
     ClearBackground(BLANK);
 }
 
@@ -228,7 +238,7 @@ static inline Texture2D RLPP_Bloom(Texture2D src, float intensity)
                    &texel, SHADER_UNIFORM_VEC2);
     SetShaderValue(RLPP_S.blurV, GetShaderLocation(RLPP_S.blurV, "texel"),
                    &texel, SHADER_UNIFORM_VEC2);
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < 1; i++) {
         Texture2D in = RLPP_S.bloom[0].texture;
         SetShaderValue(RLPP_S.blurH, GetShaderLocation(RLPP_S.blurH, "direction"),
                        &dirh, SHADER_UNIFORM_VEC2);
@@ -255,7 +265,13 @@ static inline Texture2D RLPP_Bloom(Texture2D src, float intensity)
 
 static inline void RLPP_EndScene(void)
 {
+    /* El flush del batch ocurre DENTRO de EndTextureMode y sube la matriz
+     * vigente: la proyeccion escalada debe seguir en la cima al cerrar el
+     * RT; se revienta la pila DESPUES (orden verificado en GL 4.5 real). */
     EndTextureMode();
+    rlMatrixMode(RL_PROJECTION);
+    rlPopMatrix();
+    rlMatrixMode(RL_MODELVIEW);
     Texture2D cur = RLPP_S.rt[0].texture;
     int dst = 1;
     int bloomOn = 0; float bloomI = 0.0f;

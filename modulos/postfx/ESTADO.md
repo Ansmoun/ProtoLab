@@ -159,3 +159,33 @@ tras `EndDrawing` (post-swap). Documentado aquí para futuras sesiones.
 limpio, demo visible en GL 3.3 real (llvmpipe), docs al día. La medida de
 fps en la GPU física del admin queda para su próxima corrida (los pesos por
 tipo siguen declarados; nada del fix toca el núcleo de decisión).
+
+## 2026-12-18 — v0.5.0: F0 cerrado (8/8 puertas), bloom + fix de coordenadas
+
+**El bug que se llevó dos sesiones**: la demo bajo el backend reconstruido
+(raylib 6 vanilla + llvmpipe GL 4.5) no dibujaba geometría dentro del RT.
+Bisect con sondas mínimas (`/workspace/probe`):
+
+1. Sonda raw (`BeginTextureMode` + rect): geometría OK — el backend es válido.
+2. Sonda RLPP (`RLPP_BeginScene/EndScene`): geometría perdida, fondo exacto.
+3. Causa: `EnsureRT` crea el RT a media resolución (0.5x) pero
+   `BeginTextureMode` reajusta la proyección orto al tamaño del RT — la
+   escena dibujada en coordenadas de ventana quedaba recortada al cuadrante
+   superior izquierdo y el upscale 2x la dejaba fuera de cuadro.
+
+**Fix (rlp_raylib.h)**: `RLPP_BeginScene` empuja un escalado de la
+PROYECCIÓN (rtW/winW, rtH/winH) — la escena se dibuja en coordenadas de
+VENTANA a cualquier escala de RT, el contrato "dibuja TU escena" se cumple.
+Orden crítico verificado: el pop de la pila va DESPUÉS de `EndTextureMode`
+(el flush del batch sube la matriz vigente; pop antes = recorte). El fix
+antiguo del uniforme `mvp` sigue intacto.
+
+**Bloom ajustado con medición**: el kernel blur conservaba energía (suma
+0.95) pero 4 pasadas diluían el sol (sum 597 → 121); con 1 iteración H/V el
+bright-pass conserva 420 y el composite aditivo llega a 709. La trayectoria
+del sol del demo usa fase pi en oy para cruzar el centro exacto en el frame
+de captura (157) — fuera del alcance de la viñeta, que apagaba el halo.
+
+**Evidencia**: PIXEL_ORACLE_OK (barras 154, halo 327 px, luma 29.4/16.6),
+3 corridas byte a byte idénticas, suite 31+26+47 verde, ASan/UBSan limpio.
+Detalle en tests/ultima_corrida.log y README (v0.5.0).

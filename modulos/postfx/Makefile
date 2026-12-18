@@ -89,8 +89,9 @@ demo: $(BUILD)/demo
 # demo con --shot bajo Xvfb + GL 3.3 (llvmpipe si no hay GPU) y verifica
 # la captura: no pantalla negra, escena cuantizada visible
 glshot: $(BUILD)/demo
-	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" $(BUILD)/demo --shot glshot.png --frames 120
-	python3 tests/pixel_oracle.py glshot.png
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" $(BUILD)/demo --shot demo/captura_final.png --frames 160
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" $(BUILD)/demo --shot demo/captura_transicion.png --frames 275
+	python3 tests/pixel_oracle.py demo/captura_final.png demo/captura_transicion.png
 
 clean:
 	rm -rf $(BUILD)

@@ -58,15 +58,27 @@ def decode(path):
     return w, h, ch, out
 
 
+def luma_media(path):
+    w, h, ch, px = decode(path)
+    tot, acc = 0, 0
+    for y in range(0, h, 5):
+        for x in range(0, w, 5):
+            o = (y*w + x) * ch
+            acc += px[o] + px[o+1] + px[o+2]
+            tot += 1
+    return acc / tot / 3.0
+
+
 def main():
     if len(sys.argv) < 2:
-        raise SystemExit('uso: pixel_oracle.py <captura.png>')
+        raise SystemExit('uso: pixel_oracle.py <captura.png> [captura_transicion.png]')
     w, h, ch, px = decode(sys.argv[1])
     cnt = Counter()
     tot = 0
     black = 0
     bg_q = 0      # fondo cuantizado (azul muy oscuro de la cantina)
     warm = 0      # barras marrones de la cantina
+    halo = 0      # bloom: pixeles casi blancos (sol + composite aditivo)
     for y in range(0, h, 5):
         for x in range(0, w, 5):
             o = (y*w + x) * ch
@@ -80,6 +92,8 @@ def main():
                 bg_q += 1
             if r >= 50 and 30 <= g <= 70 and 18 <= b <= 50 and r > g > b:
                 warm += 1
+            if r + g + b >= 660:
+                halo += 1
     fails = []
     if black / tot > 0.5:
         fails.append('pantalla negra (%.2f de pixeles en negro)' % (black/tot))
@@ -89,13 +103,22 @@ def main():
         fails.append('fondo cuantizado de la cantina no visible (%d/%d)' % (bg_q, tot))
     if warm < 20:
         fails.append('barras de la cantina no visibles (%d)' % warm)
-    print('pixeles: %dx%d muestreo=%d negro=%.4f colores=%d fondo_cu=%d barras=%d'
-          % (w, h, tot, black/tot, len(cnt), bg_q, warm))
+    if halo < 40:
+        fails.append('halo de bloom no visible (%d px brillantes)' % halo)
+    print('pixeles: %dx%d muestreo=%d negro=%.4f colores=%d fondo_cu=%d barras=%d halo=%d'
+          % (w, h, tot, black/tot, len(cnt), bg_q, warm, halo))
+    if len(sys.argv) >= 3:
+        l1 = luma_media(sys.argv[1])
+        l2 = luma_media(sys.argv[2])
+        print('luma normal=%.1f transicion=%.1f' % (l1, l2))
+        if l2 >= l1 * 0.8:
+            fails.append('FADE_OUT no visible: la captura de transicion '
+                         'no es mas oscura (%.1f vs %.1f)' % (l2, l1))
     if fails:
         for f in fails:
             print('FALLO:', f)
         raise SystemExit(1)
-    print('PIXEL_ORACLE_OK: render visible, cadena de postfx aplicada')
+    print('PIXEL_ORACLE_OK: render visible, cadena + bloom + transicion v0.5')
 
 
 if __name__ == '__main__':

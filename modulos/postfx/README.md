@@ -19,7 +19,25 @@ demo/demo.c        escena de muestra conmutando efectos en vivo (U2)
 tests/test_core.c  31 checks deterministas (orden, presupuesto, toggle en vivo, coste)
 tests/test_frame.c 26 checks de la capa frame (golden de frames incluido)
 tests/ghost.c      modo fantasma (-DRLP_DISABLED)
+tests/test_f0.c    oraculo F0 v0.5: 47 checks (ACES, orden-en-datos, RLPX,
+                   presupuesto) + golden + fuzz 20k con twin
 ```
+
+## v0.5.0 (pase F0, 2026-12-18)
+
+- **Orden en datos** (`RLP_Reorder`/`RLP_GetAt`): la cadena es un array
+  ordenable por el usuario; el recorrido del backend va por posición.
+- **Transiciones enteras** (`RLPX_*`): FADE_OUT/FADE_IN/FLASH con alpha Q8,
+  overlay después de toda la cadena.
+- **ACES Q16 entera** en rlpf (tonemap sin float, tabla congelada 256 bytes).
+- **Bloom real de backend**: bright-pass + blur separable H/V sobre RTs
+  quarter-res, composite aditivo bajo la cadena.
+- **Fix del contrato de coordenadas**: `RLPP_BeginScene` escala la PROYECCIÓN
+  al tamaño del RT, así la escena se dibuja en coordenadas de VENTANA a
+  cualquier escala de RT (antes, con RT 0.5x, la escena quedaba recortada al
+  cuadrante superior izquierdo). El pop de la pila va DESPUÉS de
+  `EndTextureMode` (el flush del batch sube la matriz vigente). Verificado en
+  GL 4.5 real (raylib 6 + llvmpipe).
 
 ## Uso (solo invocando funciones)
 
@@ -48,7 +66,10 @@ make demo                  # raylib + GPU (laboratorio); X11ROOT cae a libs del 
 make glshot                # demo autonomo: --shot bajo Xvfb/GL 3.3 + oraculo de pixeles
 ```
 
-**Coste medido (sandbox, -O2)**: decision 0.000021 ms/Tick (contrato 0.01), cadena de 3 pases en GL 3.3 real (llvmpipe) sin pico de frame; los pesos por tipo siguen declarados para la GPU real.
+**Coste medido (sandbox, -O2, 2026-12-18)**: decision 0.0002 ms/Tick
+(contrato 0.01), RLPX_Tick 0.0001 ms (contrato 0.001); cadena completa +
+bloom quarter-res en GL 4.5 real (raylib 6 + llvmpipe) sin pico de frame;
+los pesos por tipo siguen declarados para la GPU real.
 
 **GL 3.3 (2026-12-16)**: fix de la pantalla negra en Intel HD 2000 — el
 uniforme MVP del VS debe llamarse `mvp` (nombre que rlgl busca); con
