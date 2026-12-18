@@ -4,6 +4,10 @@ CFLAGS  ?= -O2 -std=c99 -Wall -Wextra -D_GNU_SOURCE
 LDLIBS  ?= -ldl -lm
 INC      = -Isrc -Ivendor/luajit/src
 
+# F0: oráculos y fuzz corren sobre gtest (framework de verificación de la casa)
+GTS = ../gtest/src/gtest_core.c
+GTI = -I../gtest/src
+
 all: build/demo_lua build/test_gscript build/demo_gscript_hotfix build/test_gscript_world build/demo_gscript_world
 
 build:
@@ -19,15 +23,15 @@ build/libluajit.a: $(wildcard vendor/luajit/src/*.c) $(wildcard vendor/luajit/sr
 build/demo_lua: demo/demo_lua.c build/libluajit.a | build
 	$(CC) $(CFLAGS) -Ivendor/luajit/src demo/demo_lua.c build/libluajit.a -o $@ $(LDLIBS)
 
-build/test_gscript: tests/test_gscript.c src/gscript_core.c src/gscript.h build/libluajit.a | build
-	$(CC) $(CFLAGS) $(INC) tests/test_gscript.c src/gscript_core.c build/libluajit.a -o $@ $(LDLIBS)
+build/test_gscript: tests/test_gscript.c src/gscript_core.c src/gscript.h $(GTS) ../gtest/src/gtest.h build/libluajit.a | build
+	$(CC) $(CFLAGS) $(INC) $(GTI) tests/test_gscript.c src/gscript_core.c build/libluajit.a $(GTS) -o $@ $(LDLIBS)
 
 build/demo_gscript_hotfix: demo/demo_gscript_hotfix.c src/gscript_core.c src/gscript.h build/libluajit.a | build
 	$(CC) $(CFLAGS) $(INC) demo/demo_gscript_hotfix.c src/gscript_core.c build/libluajit.a -o $@ $(LDLIBS)
 
 GW = ../gworld
-build/test_gscript_world: tests/test_gscript_world.c src/gscript_core.c src/gscript.h src/gscript_world.h $(GW)/src/gworld.h $(GW)/src/gworld_core.c build/libluajit.a | build
-	$(CC) $(CFLAGS) $(INC) -I$(GW)/src tests/test_gscript_world.c src/gscript_core.c $(GW)/src/gworld_core.c build/libluajit.a -o $@ $(LDLIBS)
+build/test_gscript_world: tests/test_gscript_world.c src/gscript_core.c src/gscript.h src/gscript_world.h $(GW)/src/gworld.h $(GW)/src/gworld_core.c $(GTS) ../gtest/src/gtest.h build/libluajit.a | build
+	$(CC) $(CFLAGS) $(INC) $(GTI) -I$(GW)/src tests/test_gscript_world.c src/gscript_core.c $(GW)/src/gworld_core.c build/libluajit.a $(GTS) -o $@ $(LDLIBS)
 
 build/demo_gscript_world: demo/demo_gscript_world.c src/gscript_core.c src/gscript.h src/gscript_world.h $(GW)/src/gworld.h $(GW)/src/gworld_core.c build/libluajit.a | build
 	$(CC) $(CFLAGS) $(INC) -I$(GW)/src demo/demo_gscript_world.c src/gscript_core.c $(GW)/src/gworld_core.c build/libluajit.a -o $@ $(LDLIBS)
@@ -55,8 +59,9 @@ glshot: build/demo_visual
 	  build/demo_visual --shot demo/captura_final.png --frames 240
 	python3 tests/pixel_oracle.py demo/captura_final.png
 
-test: build/test_gscript
+test: build/test_gscript build/test_gscript_world
 	build/test_gscript
+	build/test_gscript_world
 
 demo: build/demo_gscript_hotfix
 	build/demo_gscript_hotfix
@@ -65,9 +70,12 @@ run: all
 	./build/demo_lua
 
 asan: build/libluajit.a | build
-	$(CC) -O1 -g -std=c99 -Wall -Wextra -fsanitize=address,undefined $(INC) \
-		tests/test_gscript.c src/gscript_core.c build/libluajit.a -o build/test_gscript_asan $(LDLIBS)
+	$(CC) -O1 -g -std=c99 -Wall -Wextra -fsanitize=address,undefined $(INC) $(GTI) \
+		tests/test_gscript.c src/gscript_core.c build/libluajit.a $(GTS) -o build/test_gscript_asan $(LDLIBS)
 	build/test_gscript_asan
+	$(CC) -O1 -g -std=c99 -Wall -Wextra -fsanitize=address,undefined $(INC) $(GTI) -I$(GW)/src \
+		tests/test_gscript_world.c src/gscript_core.c $(GW)/src/gworld_core.c build/libluajit.a $(GTS) -o build/test_gscript_world_asan $(LDLIBS)
+	build/test_gscript_world_asan
 	$(CC) -O1 -g -std=c99 -Wall -Wextra -fsanitize=address,undefined $(INC) \
 		demo/demo_gscript_hotfix.c src/gscript_core.c build/libluajit.a -o build/demo_hotfix_asan $(LDLIBS)
 	build/demo_hotfix_asan

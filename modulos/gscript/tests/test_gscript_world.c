@@ -9,15 +9,17 @@
 
 #include "gscript.h"
 #include "gscript_world.h"
+#include "../../gtest/src/gtest.h"
 
-static int g_pass = 0, g_fail = 0;
-#define CHECK(c) do { if (c) g_pass++; else { g_fail++; \
-    printf("FAIL %d: %s\n", __LINE__, #c); } } while (0)
+/* F0: oráculo bajo gtest (framework de la casa). */
+static GTTester* g_t;
+#define CHECK(c) GT_Check(g_t, !!(c), #c)
 
 static char err[1024];
 
 int main(void)
 {
+    g_t = GT_New("gscript×gworld oráculo");
     GSCR* s = GSCR_New(NULL, NULL);
     CHECK(s != NULL);
 
@@ -87,6 +89,6 @@ int main(void)
 
     GSCR_Free(s);
     GW_Shutdown();
-    printf("gscript_world oracle: %d pass, %d fail\n", g_pass, g_fail);
-    return g_fail ? 1 : 0;
+    GT_Summary(g_t);
+    return GT_ExitCode(g_t);
 }

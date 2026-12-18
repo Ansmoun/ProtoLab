@@ -51,12 +51,20 @@ el fichero EN VIVO y re-ejecuta GSCR_DoFile sobre el MISMO estado y el
 MISMO binario → 15/15 aciertos. A/B sin hotfix = 0 (el hotfix es la
 causa); traza completa ×2 IDÉNTICA (memcmp).
 
-### Oráculo
-`make test` — 36 checks: sandbox, API C, print, errores (sintaxis,
+### Oráculo (F0: bajo gtest)
+`make test` — 41 checks gtest: sandbox, API C, print, errores (sintaxis,
 ejecución, traceback), GSCR_Call (args/rets/ausente), DoFile +
-hot-reload en vivo (v1→v2), fichero inexistente/roto, determinismo ×2.
-`make asan` — test y demo limpios (ASan+UBSan). 0 warnings (-Wall
--Wextra; limpio también el preexistente de demo_lua.c).
+hot-reload en vivo (v1→v2), fichero inexistente/roto, determinismo ×2
+(REAL desde F0: la versión previa comparaba 0==0 — leía lua_tonumber de
+una pila que dochunk SIEMPRE limpia; hallazgo y fix en el oráculo, src/
+intacto) + fuzz GT_Fuzz 100k (techo F0, semilla 0x67A99: expresiones
+contra aritmética C exacta, sandbox por tandas, recuperación tras error)
++ golden del digest (tests/golden/fuzz_digest_v1.bin, regen estable) +
+presupuesto duro GT_Budget (DoString expresión corta 0.0004 ms <= 0.05,
+2026-12-18).
+`make asan` — oráculo + binding world + demo hotfix limpios
+(ASan+UBSan). 0 warnings (-Wall -Wextra; limpio también el preexistente
+de demo_lua.c).
 
 ## Binding gworld (v0.2)
 
@@ -67,9 +75,9 @@ get/set de un slot de 6 i32 (x,y,vx,vy,hp,flags). El mundo sigue
 siendo del host: el binding no expone malloc, globals ni superficies
 del sandbox.
 
-- `make testworld` — oráculo 11/0: CRUD desde Lua, lápida (handle
-  muerto nunca resucita ni se itera), iterador, determinismo ×2 del
-  hash de mundo, sandbox intacto.
+- `make testworld` (y `make test` lo corre) — oráculo gtest 11/0: CRUD
+  desde Lua, lápida (handle muerto nunca resucita ni se itera),
+  iterador, determinismo ×2 del hash de mundo, sandbox intacto.
 - `make demoworld` — 5 enemigos piensan EN SCRIPT cada tick (caminan
   hacia el jugador y se autodestruyen al llegar): capturas 5/5,
   mundo sin script 0 (A/B), traza ×2 IDÉNTICA.
@@ -102,5 +110,6 @@ sobrado dentro del presupuesto del frame). Coste por llamada del demo:
 Paquete de evidencia: `demo/captura_final.png` (corrida real raylib 6 con
 `make glshot`), `tests/pixel_oracle.py` (falla si pantalla negra o faltan
 las entidades del script / banner / HUD), `tests/ultima_corrida.log`
-(oráculo 36/36 + hotfix 15/15 + binding gworld 11/11 + demo LuaJIT 7/7 +
-ASan limpio, con fecha).
+(oráculo gtest 41/41 + fuzz 100k + golden digest + binding gworld 11/11 +
+hotfix 15/15 + demo LuaJIT 7/7 + ASan limpio + presupuesto DoString
+0.0004 ms <= 0.05, con fecha; unidad F0 2026-12-18).
