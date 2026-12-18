@@ -1,0 +1,13 @@
+# gdemo F2#10 — ultima corrida (2026-12-18T10:49Z)
+
+## make test (nativo, gcc -O2)
+gdemo F2#10: 66 checks, 0 fallos
+## make asan (ASan+UBSan)
+  ../gprofile/src/gprofile_core.c ../gtest/src/gtest_core.c -o build/test_gdemo_f0_asan -lm
+gdemo F2#10: 66 checks, 0 fallos
+## make demo
+demo_gdemo: 13/13 fases OK -> EXIT 0
+## golden SHA (3 corridas nativas)
+e092ce359ee6d79ee00bc248914804a2073f18b3503e991b94267eb1bfed8c44  tests/golden/gdemo_f0_sesion.golden
+e092ce359ee6d79ee00bc248914804a2073f18b3503e991b94267eb1bfed8c44  tests/golden/gdemo_f0_sesion.golden
+e092ce359ee6d79ee00bc248914804a2073f18b3503e991b94267eb1bfed8c44  tests/golden/gdemo_f0_sesion.golden
