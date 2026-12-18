@@ -1,0 +1,41 @@
+# goctree — última corrida 2026-12-18T14:48:50Z
+
+## make test
+presupuesto: Build 4096 puntos = 0.41822 ms (<= 0.50)
+presupuesto: 1000 queries esfera r=0.1 sobre 4096 pts = 0.31035 ms (<= 0.50)
+goctree-f0: 54 checks, 0 fallos
+goctree-ghost: 9 checks, 0 fallos
+
+## make f0demo
+== goctree F0 — demo headless ==
+   árbol de 512 puntos: 453 nodos, 227 hojas, extents [-1.00,1.00]×[-1.00,1.00]×[-1.00,1.00]
+PASS  1. escena de 512 puntos → árbol apretado
+   esfera r=0.30: 13/13 puntos (ids ASC), 227 hojas en el árbol frente a 512 del barrido
+PASS  2. esfera == fuerza bruta, ASC por id
+   AABB [-0.5,0.5]³: 69 puntos (bordes cerrados)
+PASS  3. AABB cerrada incluye bordes
+   rayo: blanco=1, negro=0, maxDist corto=0
+PASS  4. rayo-AABB slab 1/0
+PASS  5. determinismo ×2 (nodos y respuestas byte a byte)
+   presupuesto: build 4096 = 0.4985 ms (<= 0.50), 1000 queries = 0.3033 ms (<= 0.50)
+PASS  6. presupuesto (build y 1000 queries)
+== 6/6 fases en verde ==
+
+## make asan (ASan+UBSan)
+presupuesto: Build 4096 puntos = 0.74699 ms (<= 2.00)
+presupuesto: 1000 queries esfera r=0.1 sobre 4096 pts = 0.92509 ms (<= 2.00)
+goctree-f0: 54 checks, 0 fallos
+goctree-ghost: 9 checks, 0 fallos
+== goctree F0 — demo headless ==
+   árbol de 512 puntos: 453 nodos, 227 hojas, extents [-1.00,1.00]×[-1.00,1.00]×[-1.00,1.00]
+PASS  1. escena de 512 puntos → árbol apretado
+   esfera r=0.30: 13/13 puntos (ids ASC), 227 hojas en el árbol frente a 512 del barrido
+PASS  2. esfera == fuerza bruta, ASC por id
+   AABB [-0.5,0.5]³: 69 puntos (bordes cerrados)
+PASS  3. AABB cerrada incluye bordes
+   rayo: blanco=1, negro=0, maxDist corto=0
+PASS  4. rayo-AABB slab 1/0
+PASS  5. determinismo ×2 (nodos y respuestas byte a byte)
+   presupuesto: build 4096 = 0.7472 ms (<= 2.00), 1000 queries = 1.0629 ms (<= 2.00)
+PASS  6. presupuesto (build y 1000 queries)
+== 6/6 fases en verde ==
