@@ -66,6 +66,15 @@ lista módulos por crear: no hay excusa para parar.
   cumplirse las 5h. Si una unidad no puede avanzar: motivo y
   evidencia a ESTADO.md y siguiente unidad de la cola. Regla
   completa: roadmap §3.1.
+- DESCONEXIÓN DE GITHUB (anti-volatilidad): el push es la ÚNICA
+  persistencia — el sandbox es volátil y todo lo no pusheado muere con la
+  sesión. Si `git push` falla (403, "GitHub integration is not
+  authenticated", rate limit o cualquier error de conexión): NO pares ni
+  esperes; sigue la jornada con commits locales normales. Reintenta el push
+  UNA vez cada ~30 min. En el PRIMER push exitoso tras la desconexión, sube
+  TODO lo pendiente antes de seguir con la unidad. Si la jornada termina
+  con la conexión caída, deja el checkpoint en ESTADO.md y declara en el
+  reporte final qué quedó solo en local. El reloj de jornada no se pausa.
 - Precedencia: roadmap > registry > este prompt. Una orden directa
   del admin manda sobre los tres.
 - C99 determinista, sin malloc en rutas de frame, sin dependencias

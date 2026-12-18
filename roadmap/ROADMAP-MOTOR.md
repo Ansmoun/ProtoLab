@@ -251,6 +251,19 @@ ESTADO.md y se toma la siguiente de la cola. Una duda no es un
 bloqueo: se decide con este roadmap, el registry y la ficha del
 módulo.
 
+**Desconexión de GitHub (anti-volatilidad).** El push es la ÚNICA
+persistencia: el sandbox es volátil y todo lo que no esté pusheado
+muere con la sesión (precedente: jornada OMEGA del 2026-12-18, 783
+commits locales perdidos). Si `git push` falla (403, "GitHub
+integration is not authenticated", rate limit o cualquier error de
+conexión): NO pares ni esperes — sigue la jornada con commits
+locales normales. Reintenta el push UNA vez cada ~30 min. En el
+PRIMER push exitoso tras la desconexión, sube TODO lo pendiente
+antes de seguir con la unidad. Si la jornada termina con la conexión
+caída, deja el checkpoint completo en ESTADO.md y declara en el
+reporte final qué quedó solo en local (lista de commits). El reloj
+de jornada no se pausa por desconexiones.
+
 ---
 
 ## 4. ARQUITECTURA OBJETIVO
