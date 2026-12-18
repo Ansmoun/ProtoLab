@@ -1,0 +1,37 @@
+# gvfx — última corrida 2026-12-18T14:55:58Z
+
+## make test
+presupuesto: GV_Tick casa llena = 0.00144 ms (<= 0.05)
+presupuesto: GV_View casa llena = 0.00495 ms (<= 0.10)
+presupuesto: GV_Decal x1024 = 0.00323 ms (<= 0.10)
+gvfx-f0: 1104 checks, 0 fallos
+gvfx-ghost: 6 checks, 0 fallos
+
+## make f0demo
+== gvfx F0 — demo headless ==
+PASS  1. impact zone (3 decals + flash + trail) como datos
+   edad 0.2: alphas 0.800/0.750/0.667, flash 0.250
+PASS  2. fade canónico visible (alpha 1-edad/ttl, flash ^2)
+PASS  3. expiración ttl exacto + orden estable
+PASS  4. trail FIFO: el más viejo muere y es el más tenue
+PASS  5. determinismo ×2 byte a byte
+   presupuesto: Tick casa llena = 0.00149 ms (<= 0.05)
+PASS  6. Tick casa llena en presupuesto
+== 6/6 fases DEMO_OK ==
+
+## make asan (ASan+UBSan)
+presupuesto: GV_Tick casa llena = 0.00887 ms (<= 0.20)
+presupuesto: GV_View casa llena = 0.03856 ms (<= 0.40)
+presupuesto: GV_Decal x1024 = 0.02602 ms (<= 0.40)
+gvfx-f0: 1104 checks, 0 fallos
+gvfx-ghost: 6 checks, 0 fallos
+== gvfx F0 — demo headless ==
+PASS  1. impact zone (3 decals + flash + trail) como datos
+   edad 0.2: alphas 0.800/0.750/0.667, flash 0.250
+PASS  2. fade canónico visible (alpha 1-edad/ttl, flash ^2)
+PASS  3. expiración ttl exacto + orden estable
+PASS  4. trail FIFO: el más viejo muere y es el más tenue
+PASS  5. determinismo ×2 byte a byte
+   presupuesto: Tick casa llena = 0.00870 ms (<= 0.05)
+PASS  6. Tick casa llena en presupuesto
+== 6/6 fases DEMO_OK ==
