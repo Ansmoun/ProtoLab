@@ -1,0 +1,25 @@
+# ultima_corrida.log — gdraw F0 (2026-12-18, OMEGA)
+
+== make test ==
+gdraw-f0: 59 checks, 0 fallos
+gdraw-ghost: 9 checks, 0 fallos
+test EXIT=0
+
+== make f0demo ==
+PASS  1. escena de depuración (aabb+obb+esfera+línea+texto)
+PASS  2. streams como datos (presupuesto 62 prims)
+PASS  3. texto flotante en el pool
+PASS  4. Begin descarga el frame (frame memory)
+PASS  5. determinismo ×2 (streams byte a byte)
+PASS  6. frame de 680 prims en presupuesto (0.3 ms)
+== 6/6 fases DEMO_OK ==
+f0demo EXIT=0
+
+== make asan (ASan+UBSan) ==
+presupuesto: frame completo (680 prims: 500 líneas + 100 aabb + 50 obb + 10 esferas + 20 textos) = 0.06249 ms (<= 1.20)
+gdraw-f0: 59 checks, 0 fallos
+gdraw-ghost: 9 checks, 0 fallos
+PASS  2. streams como datos (presupuesto 62 prims)
+presupuesto: frame de 680 prims = 0.06327 ms (<= 0.30)
+PASS  6. frame de 680 prims en presupuesto (0.3 ms)
+asan EXIT=0
