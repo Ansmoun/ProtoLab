@@ -121,6 +121,63 @@ void     RLIA_Separate(int id, const int *otherIds, int n,
 void     RLIA_SetAlarm(int originId, const int *hearerIds, int n,
                        float radius, float seconds);
 
+/* ---- pase F0 v0.5.0: GOAP/utilidad + pathfinding + oido + spawns ----- */
+
+/* GOAP como CONSULTA PURA (la decision de instintos sigue siendo la
+ * jerarquia HUIR > PERSEGUIR > ERRAR; el plan dice QUE hecho perseguir).
+ * Hechos = bits de un uint32_t; acciones con precondiciones/efectos como
+ * mascaras y coste ENTERO (sin coste 0: ciclos). Planificador A* con
+ * dominancia por mascara, expansion por slot ascendente, profundidad y
+ * nodos acotados, cero malloc (arrays fijos del nucleo). */
+#define RLIA_GOAP_MAX_FACTS   32
+#define RLIA_GOAP_MAX_ACTIONS 8
+#define RLIA_GOAP_MAX_DEPTH   6
+#define RLIA_GOAP_MAX_NODES   256
+
+typedef struct RLIA_GoapStep {
+    int      slot;   /* accion a ejecutar                         */
+    uint32_t pre;    /* precondiciones (eco de la definicion)     */
+    uint32_t post;   /* efectos: bits que SE ANADEN al mundo      */
+    int      cost;   /* coste acumulado hasta este paso inclusive */
+} RLIA_GoapStep;
+
+/* Registra/reescribe la accion del slot: 1 ok; 0 si slot fuera de
+ * [0, RLIA_GOAP_MAX_ACTIONS) o cost < 1. */
+int  RLIA_GoapDefine(int slot, uint32_t pre, uint32_t post, int cost);
+
+/* Plan de start -> goal (mascaras). Devuelve el NUMERO de pasos
+ * escritos en out (<= RLIA_GOAP_MAX_DEPTH), 0 si start ya cumple goal,
+ * -1 inalcanzable o presupuesto de nodos agotado, -2 args mal
+ * (out == NULL o maxOut menor que los pasos del plan). */
+int  RLIA_GoapPlan(uint32_t start, uint32_t goal,
+                   RLIA_GoapStep *out, int maxOut);
+
+/* Pathfinding: ia CONSUME waypoints (gnav produce). xy = pares int16
+ * intercalados EXACTAMENTE como los escribe GNAV_Path (sin origen, con
+ * destino); n = numero de PARES. El agente persigue el waypoint actual
+ * con el steering de la casa y avanza al entrar en arriveDist (plano
+ * del rumbo: XY en 2D, XZ en 3D). HUIR cancela el camino (la prioridad
+ * manda) y no se recupera solo. */
+#define RLIA_MAX_WAYPOINTS 32
+int  RLIA_SetPath(int id, const int16_t *xy, int n, float arriveDist);
+int  RLIA_PathLeft(int id);      /* restantes; -1 sin camino */
+void RLIA_ClearPath(int id);
+
+/* Oido de la epoca: radial, SIN cono y sin oclusion (distancia del
+ * plano del agente: XY en 2D; XYZ completo en 3D — se oyen alturas).
+ * Consulta pura usable sin Tick; la REACCION sigue siendo SetAlarm. */
+bool RLIA_CanHear(int id, const float pos[3], float range);
+
+/* Spawns estilo pool (D11): cola FIFO deferida al Tick, tope declarado,
+ * error tipado visible (dropped), free-list de indices (los ids de los
+ * demas NUNCA cambian: sin swap-with-last). */
+#define RLIA_MAX_SPAWNS 16
+int  RLIA_QueueSpawn(const RLIA_AgentCfg *cfg);  /* 1 encolado, 0 lleno/NULL */
+bool RLIA_Despawn(int id);                       /* libera el slot del id    */
+int  RLIA_SpawnPending(void);                    /* encolados sin materializar */
+int  RLIA_DroppedSpawns(void);                   /* descartados por tope     */
+/* RLIA_AgentCount: semantica v0.5 = agentes VIVOS. */
+
 #ifdef RLIA_DISABLED
 /* ---- stubs vacios (compile-out) ------------------------------------ */
 #define RLIAStubFn(...) do {} while (0)

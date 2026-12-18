@@ -22,7 +22,32 @@
 static uint32_t rlia_rng = 1;
 static int rlia_quality = 3;      /* decide cada 1 Tick (max) por defecto */
 static int rlia_tick_count = 0;
-static int rlia_count = 0;
+static int rlia_high = 0;         /* high-water de ids asignados         */
+static int rlia_live = 0;         /* agentes VIVOS (semantica AgentCount)*/
+/* free-list de indices (v0.5): ids estables, sin swap-with-last */
+static int g_free[RLIA_MAX_AGENTS];
+static int g_freeN;
+/* spawns deferidos (v0.5, D11): FIFO que el Tick drena */
+static RLIA_AgentCfg g_spawnQ[RLIA_MAX_SPAWNS];
+static int g_spawnN;
+static int g_dropped;
+/* GOAP (v0.5): acciones como dato + nodos del planificador en fijo */
+typedef struct { uint32_t pre, post; int cost; bool used; } RliaAction;
+static RliaAction g_act[RLIA_GOAP_MAX_ACTIONS];
+typedef struct {
+    uint32_t mask;
+    int      cost;
+    int      parent;
+    int      slot;
+    int      depth;
+    bool     open;      /* sin expandir */
+} RliaNode;
+static RliaNode g_nodes[RLIA_GOAP_MAX_NODES];
+static int g_nodesN;
+/* dominancia por mascara: tabla fija open-addressing */
+typedef struct { uint32_t mask; int cost; bool used; } RliaSeen;
+#define RLIA_GOAP_SEEN 512
+static RliaSeen g_seen[RLIA_GOAP_SEEN];
 
 typedef struct RLIA_Agent {
     uint32_t magic;
@@ -49,6 +74,11 @@ typedef struct RLIA_Agent {
     float    sepStrength;
     float    alarmTimer;     /* alarma propagada (v0.4): segs restantes */
     float    alarmThreat[3]; /* amenaza heredada del origin del grito */
+    /* pase F0 v0.5.0: seguimiento de waypoints (gnav produce, ia consume) */
+    bool     hasPath;
+    int      pathI, pathN;
+    float    pathArrive;
+    int16_t  pathX[RLIA_MAX_WAYPOINTS], pathY[RLIA_MAX_WAYPOINTS];
 } RLIA_Agent;
 
 static RLIA_Agent g_agents[RLIA_MAX_AGENTS];
@@ -72,21 +102,31 @@ static float rlia_noise3(uint32_t seed, float t) {
 int RLIA_Init(uint32_t seed) {
     rlia_rng = seed ? seed : 0x524C4941u;
     rlia_tick_count = 0;
-    rlia_count = 0;
+    rlia_high = 0;
+    rlia_live = 0;
+    g_freeN = 0;
+    g_spawnN = 0;
+    g_dropped = 0;
     rlia_quality = 3;
+    memset(g_act, 0, sizeof(g_act));
+    memset(g_nodes, 0, sizeof(g_nodes));
+    g_nodesN = 0;
+    memset(g_seen, 0, sizeof(g_seen));
     memset(g_agents, 0, sizeof(g_agents));
     return 0;
 }
 
 void RLIA_Shutdown(void) {
     memset(g_agents, 0, sizeof(g_agents));
-    rlia_count = 0;
+    rlia_high = 0;
+    rlia_live = 0;
+    g_freeN = 0;
+    g_spawnN = 0;
+    g_dropped = 0;
 }
 
-int RLIA_AddAgent(const RLIA_AgentCfg *cfg) {
-    if (!cfg || rlia_count >= RLIA_MAX_AGENTS) return -1;
-    RLIA_Agent *a = &g_agents[rlia_count];
-    int id = rlia_count++;
+static int rlia_make_agent(int id, const RLIA_AgentCfg *cfg) {
+    RLIA_Agent *a = &g_agents[id];
     memset(a, 0, sizeof(*a));
     a->magic = RLIA_MAGIC;
     a->used = true;
@@ -109,25 +149,77 @@ int RLIA_AddAgent(const RLIA_AgentCfg *cfg) {
     return id;
 }
 
-int RLIA_AgentCount(void) { return rlia_count; }
+int RLIA_AddAgent(const RLIA_AgentCfg *cfg) {
+    if (!cfg || rlia_live >= RLIA_MAX_AGENTS) return -1;
+    int id;
+    if (g_freeN > 0) {
+        id = g_free[--g_freeN];          /* reciclaje D11: sin realloc */
+    } else {
+        if (rlia_high >= RLIA_MAX_AGENTS) return -1;
+        id = rlia_high++;
+    }
+    rlia_make_agent(id, cfg);
+    rlia_live++;
+    return id;
+}
+
+int RLIA_AgentCount(void) { return rlia_live; }
+
+/* --- v0.5: spawns deferidos + despawn (pool D11) ------------------ */
+
+int RLIA_QueueSpawn(const RLIA_AgentCfg *cfg) {
+    if (!cfg || g_spawnN >= RLIA_MAX_SPAWNS) return 0;
+    g_spawnQ[g_spawnN++] = *cfg;
+    return 1;
+}
+
+bool RLIA_Despawn(int id) {
+    if (id < 0 || id >= rlia_high) return false;
+    RLIA_Agent *a = &g_agents[id];
+    if (!a->used || a->magic != RLIA_MAGIC) return false;
+    a->used = false;
+    a->magic = 0;
+    if (g_freeN < RLIA_MAX_AGENTS) g_free[g_freeN++] = id;
+    rlia_live--;
+    return true;
+}
+
+int RLIA_SpawnPending(void) { return g_spawnN; }
+int RLIA_DroppedSpawns(void) { return g_dropped; }
+
+/* drenaje FIFO de la cola de spawns: determinista, en orden de llegada */
+static void rlia_drain_spawns(void) {
+    while (g_spawnN > 0) {
+        RLIA_AgentCfg cfg = g_spawnQ[0];
+        memmove(g_spawnQ, g_spawnQ + 1, (size_t)(g_spawnN - 1) * sizeof(RLIA_AgentCfg));
+        g_spawnN--;
+        if (rlia_live >= RLIA_MAX_AGENTS) { g_dropped++; continue; }
+        int id;
+        if (g_freeN > 0) id = g_free[--g_freeN];
+        else if (rlia_high < RLIA_MAX_AGENTS) id = rlia_high++;
+        else { g_dropped++; continue; }
+        rlia_make_agent(id, &cfg);
+        rlia_live++;
+    }
+}
 
 void RLIA_SetTarget(int id, const float pos[3]) {
-    if (id < 0 || id >= rlia_count || !pos) return;
+    if (id < 0 || id >= rlia_high || !g_agents[id].used || !pos) return;
     memcpy(g_agents[id].target, pos, sizeof(g_agents[id].target));
 }
 
 void RLIA_SetThreat(int id, const float pos[3]) {
-    if (id < 0 || id >= rlia_count || !pos) return;
+    if (id < 0 || id >= rlia_high || !g_agents[id].used || !pos) return;
     memcpy(g_agents[id].threat, pos, sizeof(g_agents[id].threat));
 }
 
 void RLIA_SetThreatActive(int id, bool active) {
-    if (id < 0 || id >= rlia_count) return;
+    if (id < 0 || id >= rlia_high || !g_agents[id].used) return;
     g_agents[id].threatActive = active;
 }
 
 void RLIA_SetParams(int id, const RLIA_AgentCfg *cfg) {
-    if (id < 0 || id >= rlia_count || !cfg) return;
+    if (id < 0 || id >= rlia_high || !g_agents[id].used || !cfg) return;
     RLIA_Agent *a = &g_agents[id];
     a->maxSpeed     = cfg->maxSpeed > 0 ? cfg->maxSpeed : a->maxSpeed;
     a->turnRate     = cfg->turnRate  > 0 ? cfg->turnRate  : a->turnRate;
@@ -144,7 +236,7 @@ void RLIA_SetParams(int id, const RLIA_AgentCfg *cfg) {
 }
 
 void RLIA_SetPos(int id, const float pos[3]) {
-    if (id < 0 || id >= rlia_count || !pos) return;
+    if (id < 0 || id >= rlia_high || !g_agents[id].used || !pos) return;
     RLIA_Agent *a = &g_agents[id];
     memcpy(a->pos, pos, sizeof(a->pos));
     a->vel[0] = a->vel[1] = a->vel[2] = 0.0f;
@@ -160,28 +252,28 @@ void RLIA_SetQuality(int q) {
 
 static const char *k_stateNames[] = { "IDLE", "WANDER", "SEEK", "FLEE" };
 RLIA_State  RLIA_GetState(int id) {
-    if (id < 0 || id >= rlia_count) return RLIA_IDLE;
+    if (id < 0 || id >= rlia_high || !g_agents[id].used) return RLIA_IDLE;
     return g_agents[id].state;
 }
 const char *RLIA_StateName(int id) {
-    if (id < 0 || id >= rlia_count) return "IDLE";
+    if (id < 0 || id >= rlia_high || !g_agents[id].used) return "IDLE";
     return k_stateNames[g_agents[id].state];
 }
 const float *RLIA_GetPos(int id) {
     static const float zero[3] = {0,0,0};
-    if (id < 0 || id >= rlia_count) return zero;
+    if (id < 0 || id >= rlia_high || !g_agents[id].used) return zero;
     return g_agents[id].pos;
 }
 const float *RLIA_GetVel(int id) {
     static const float zero[3] = {0,0,0};
-    if (id < 0 || id >= rlia_count) return zero;
+    if (id < 0 || id >= rlia_high || !g_agents[id].used) return zero;
     return g_agents[id].vel;
 }
 
 /* ------------------- percepcion pura ------------------------------ */
 void RLIA_Separate(int id, const int *otherIds, int n,
                    float radius, float strength) {
-    if (id < 0 || id >= rlia_count) return;
+    if (id < 0 || id >= rlia_high || !g_agents[id].used) return;
     RLIA_Agent *a = &g_agents[id];
     if (!otherIds || n <= 0 || radius <= 0.0f || strength <= 0.0f) {
         a->sepPush[0] = a->sepPush[1] = a->sepPush[2] = 0.0f;
@@ -192,7 +284,7 @@ void RLIA_Separate(int id, const int *otherIds, int n,
     a->sepStrength = strength;
     for (int k = 0; k < n; k++) {
         int o = otherIds[k];
-        if (o < 0 || o >= rlia_count || o == id) continue;
+        if (o < 0 || o >= rlia_high || !g_agents[o].used || o == id) continue;
         RLIA_Agent *b = &g_agents[o];
         if (!b->used) continue;
         float dx = a->pos[0] - b->pos[0];
@@ -220,13 +312,13 @@ void RLIA_Separate(int id, const int *otherIds, int n,
 
 void RLIA_SetAlarm(int originId, const int *hearerIds, int n,
                    float radius, float seconds) {
-    if (originId < 0 || originId >= rlia_count) return;
+    if (originId < 0 || originId >= rlia_high || !g_agents[originId].used) return;
     const RLIA_Agent *o = &g_agents[originId];
     if (!o->used || !o->threatActive) return;
     if (!hearerIds || n <= 0 || radius <= 0.0f || seconds <= 0.0f) return;
     for (int k = 0; k < n; k++) {
         int h = hearerIds[k];
-        if (h < 0 || h >= rlia_count || h == originId) continue;
+        if (h < 0 || h >= rlia_high || !g_agents[h].used || h == originId) continue;
         RLIA_Agent *a = &g_agents[h];
         if (!a->used) continue;
         float dx = o->pos[0] - a->pos[0];
@@ -243,7 +335,7 @@ void RLIA_SetAlarm(int originId, const int *hearerIds, int n,
 }
 
 int RLIA_NearestVisible(int id, const float *positions, int n) {
-    if (id < 0 || id >= rlia_count || !positions || n <= 0) return -1;
+    if (id < 0 || id >= rlia_high || !g_agents[id].used || !positions || n <= 0) return -1;
     const RLIA_Agent *a = &g_agents[id];
     int best = -1;
     float bestD = 1e30f;
@@ -262,7 +354,7 @@ int RLIA_NearestVisible(int id, const float *positions, int n) {
 }
 
 bool RLIA_CanSee(int id, const float targetPos[3], float range, float fovDeg) {
-    if (id < 0 || id >= rlia_count || !targetPos) return false;
+    if (id < 0 || id >= rlia_high || !g_agents[id].used || !targetPos) return false;
     const RLIA_Agent *a = &g_agents[id];
     float dx = targetPos[0] - a->pos[0];
     float dy = targetPos[1] - a->pos[1];
@@ -304,8 +396,10 @@ void RLIA_Tick(float dt) {
     if (dt <= 0) return;
     rlia_tick_count++;
     bool think = (rlia_tick_count % (1 << (3 - rlia_quality))) == 0;
-    for (int i = 0; i < rlia_count; i++) {
+    rlia_drain_spawns();
+    for (int i = 0; i < rlia_high; i++) {
         RLIA_Agent *a = &g_agents[i];
+        if (!a->used) continue;
         if (a->alarmTimer > 0.0f) {
             a->alarmTimer -= dt;
             if (a->alarmTimer < 0.0f) a->alarmTimer = 0.0f;
@@ -327,9 +421,17 @@ void RLIA_Tick(float dt) {
                                : sqrtf(dx*dx+dy*dy);
             }
             bool alarmed = a->alarmTimer > 0.0f && a->fleeEnabled;
-            if (alarmed)                                       a->state = RLIA_FLEE;
-            else if (dThreat >= 0 && dThreat <= a->panicRange) a->state = RLIA_FLEE;
-            else if (dTarget >= 0 && dTarget <= a->seeRange &&
+            if (alarmed) {
+                a->state = RLIA_FLEE;
+                a->hasPath = false;          /* el panico no sigue ruta */
+            } else if (dThreat >= 0 && dThreat <= a->panicRange) {
+                a->state = RLIA_FLEE;
+                a->hasPath = false;
+            } else if (a->hasPath) {
+                /* v0.5: camino activo manda sobre percepcion del target
+                 * (gnav decidio la ruta; ia la sigue) */
+                a->state = RLIA_SEEK;
+            } else if (dTarget >= 0 && dTarget <= a->seeRange &&
                      RLIA_CanSee(i, a->target, a->seeRange, a->seeFovDeg))
                                                                a->state = RLIA_SEEK;
             else if (a->wanderEnabled)                          a->state = RLIA_WANDER;
@@ -356,29 +458,50 @@ void RLIA_Tick(float dt) {
             break;
         }
         case RLIA_SEEK: {
-            float dx = a->target[0]-a->pos[0], dy = a->target[1]-a->pos[1];
-            float dist = sqrtf(dx*dx+dy*dy);
-            float dist3 = dist;
-            if (a->plane == RLIA_PLANE_3D) {
-                float dz = a->target[2]-a->pos[2];
-                dist3 = sqrtf(dx*dx + dy*dy + dz*dz);
+            /* v0.5: con camino activo el objetivo EFECTIVO es el waypoint
+             * actual (XY en 2D; X,Z en 3D — Y sigue siendo la altura del
+             * target externo) y el arrive es el del camino. */
+            float tx = a->target[0], ty = a->target[1], tz = a->target[2];
+            float arrive = a->arriveRadius;
+            if (a->hasPath) {
+                tx = (float)a->pathX[a->pathI];
+                ty = (float)a->pathY[a->pathI];
+                if (a->plane == RLIA_PLANE_3D) {
+                    tz = ty;                 /* waypoint = (X,Z) */
+                    ty = a->target[1];
+                }
+                if (a->pathArrive > 0.0f) arrive = a->pathArrive;
             }
-            if (dist3 <= a->arriveRadius) {
+            float dx = tx-a->pos[0], dy = ty-a->pos[1];
+            float dz = tz-a->pos[2];
+            float distPlanar = (a->plane == RLIA_PLANE_3D)
+                             ? sqrtf(dx*dx + dz*dz)   /* plano del rumbo XZ */
+                             : sqrtf(dx*dx + dy*dy);
+            float dist = (a->plane == RLIA_PLANE_3D)
+                       ? sqrtf(dx*dx + dy*dy + dz*dz)
+                       : distPlanar;
+            if (a->hasPath && distPlanar <= arrive) {
+                /* waypoint alcanzado: avanzar (o terminar el camino) */
+                a->pathI++;
+                if (a->pathI >= a->pathN) a->hasPath = false;
+                break;
+            }
+            if (!a->hasPath && dist <= arrive) {
                 a->vel[0] = a->vel[1] = a->vel[2] = 0.0f;
                 break;
             }
-            if (a->plane == RLIA_PLANE_3D) dy = a->target[2]-a->pos[2];
-            float dir = atan2f(dy, dx);
+            float dir = (a->plane == RLIA_PLANE_3D) ? atan2f(dz, dx)
+                                                    : atan2f(dy, dx);
             /* arrive: frena al acercarse */
-            float scale = dist3 < (a->arriveRadius * 4.0f)
-                        ? dist3 / (a->arriveRadius * 4.0f) : 1.0f;
+            float scale = dist < (arrive * 4.0f)
+                        ? dist / (arrive * 4.0f) : 1.0f;
             /* anti-orbita: dentro del radio de giro (v/w) el agente no
              * puede apuntar al objetivo y lo orbita para siempre; freno
              * cuadratico encoge el radio de giro por debajo de dist y
              * la orbita se vuelve espiral hacia dentro. */
             float turnR = (a->turnRate > 0.0f) ? a->maxSpeed / a->turnRate : 0.0f;
-            if (turnR > 0.0f && dist3 < turnR) {
-                float s2 = (dist3 / turnR) * (dist3 / turnR);
+            if (turnR > 0.0f && dist < turnR) {
+                float s2 = (dist / turnR) * (dist / turnR);
                 if (s2 < scale) scale = s2;
             }
             rlia_steer(a, dir, dt, scale);
@@ -426,6 +549,136 @@ void RLIA_Tick(float dt) {
     }
 }
 
+
+/* ------------------- v0.5: path/oido/goap -------------------------- */
+
+int RLIA_SetPath(int id, const int16_t *xy, int n, float arriveDist) {
+    if (xy == NULL) return -2;
+    if (id < 0 || id >= rlia_high || !g_agents[id].used) return 0;
+    if (n <= 0 || n > RLIA_MAX_WAYPOINTS || arriveDist < 0.0f) return 0;
+    RLIA_Agent *a = &g_agents[id];
+    for (int i = 0; i < n; i++) {
+        a->pathX[i] = xy[i * 2];
+        a->pathY[i] = xy[i * 2 + 1];
+    }
+    a->pathI = 0;
+    a->pathN = n;
+    a->pathArrive = arriveDist;
+    a->hasPath = true;
+    return 1;
+}
+
+int RLIA_PathLeft(int id) {
+    if (id < 0 || id >= rlia_high || !g_agents[id].used) return -1;
+    const RLIA_Agent *a = &g_agents[id];
+    return a->hasPath ? a->pathN - a->pathI : -1;
+}
+
+void RLIA_ClearPath(int id) {
+    if (id < 0 || id >= rlia_high || !g_agents[id].used) return;
+    g_agents[id].hasPath = false;
+}
+
+bool RLIA_CanHear(int id, const float pos[3], float range) {
+    if (id < 0 || id >= rlia_high || !g_agents[id].used || !pos) return false;
+    const RLIA_Agent *a = &g_agents[id];
+    if (range < 0.0f) return false;
+    float dx = pos[0] - a->pos[0];
+    float dy = pos[1] - a->pos[1];
+    if (a->plane == RLIA_PLANE_3D) {
+        float dz = pos[2] - a->pos[2];
+        return sqrtf(dx*dx + dy*dy + dz*dz) <= range;   /* oye alturas */
+    }
+    return sqrtf(dx*dx + dy*dy) <= range;
+}
+
+/* --- GOAP: A* sobre mascaras, dominancia, cero malloc --------------- */
+
+int RLIA_GoapDefine(int slot, uint32_t pre, uint32_t post, int cost) {
+    if (slot < 0 || slot >= RLIA_GOAP_MAX_ACTIONS || cost < 1) return 0;
+    g_act[slot].pre = pre;
+    g_act[slot].post = post;
+    g_act[slot].cost = cost;
+    g_act[slot].used = true;
+    return 1;
+}
+
+static unsigned int rlia_seen_hash(uint32_t m) {
+    return (m * 2654435761u) & (RLIA_GOAP_SEEN - 1);
+}
+
+/* true si la mascara ya se vio con coste <= c (dominada); si se ve con
+ * coste menor, actualiza y deja seguir (re-exploracion honesta). */
+static bool rlia_seen_dominated(uint32_t m, int c) {
+    unsigned int h = rlia_seen_hash(m);
+    for (int i = 0; i < RLIA_GOAP_SEEN; i++) {
+        RliaSeen *e = &g_seen[(h + (unsigned)i) & (RLIA_GOAP_SEEN - 1)];
+        if (!e->used) { e->used = true; e->mask = m; e->cost = c; return false; }
+        if (e->mask == m) {
+            if (e->cost <= c) return true;
+            e->cost = c;                 /* mejor coste: re-explorar */
+            return false;
+        }
+    }
+    return true;   /* tabla llena: conservador (nunca pierde planes por
+                      la tabla: sin dominancia se re-explora) — con 512
+                      entradas y 256 nodos no ocurre */
+}
+
+int RLIA_GoapPlan(uint32_t start, uint32_t goal,
+                  RLIA_GoapStep *out, int maxOut) {
+    if (out == NULL) return -2;
+    if ((start & goal) == goal) return 0;
+    g_nodesN = 0;
+    memset(g_seen, 0, sizeof(g_seen));
+    g_nodes[g_nodesN++] = (RliaNode){ start, 0, -1, -1, 0, true };
+    (void)rlia_seen_dominated(start, 0);
+    while (g_nodesN > 0) {
+        /* el abierto NO expandido de menor coste; empate = orden de
+         * insercion (determinista) */
+        int cur = -1;
+        for (int i = 0; i < g_nodesN; i++) {
+            if (!g_nodes[i].open) continue;
+            if (cur < 0 || g_nodes[i].cost < g_nodes[cur].cost) cur = i;
+        }
+        if (cur < 0) break;
+        RliaNode node = g_nodes[cur];
+        /* goal al EXPANDIR el nodo de coste minimo: plan OPTIMO
+         * (generarlo antes no garantiza coste minimo) */
+        if ((node.mask & goal) == goal) {
+            int path[RLIA_GOAP_MAX_DEPTH];
+            int n = 0;
+            int at = cur;
+            while (at > 0) {
+                path[n++] = g_nodes[at].slot;
+                at = g_nodes[at].parent;
+            }
+            if (maxOut < n) return -2;
+            int costSoFar = 0;
+            for (int k = 0; k < n; k++) {
+                int sl = path[n - 1 - k];
+                costSoFar += g_act[sl].cost;
+                out[k] = (RLIA_GoapStep){ sl, g_act[sl].pre,
+                                          g_act[sl].post, costSoFar };
+            }
+            return n;
+        }
+        g_nodes[cur].open = false;
+        if (node.depth >= RLIA_GOAP_MAX_DEPTH) continue;
+        for (int slot = 0; slot < RLIA_GOAP_MAX_ACTIONS; slot++) {
+            if (!g_act[slot].used) continue;
+            if ((node.mask & g_act[slot].pre) != g_act[slot].pre) continue;
+            uint32_t nm = node.mask | g_act[slot].post;
+            int ncost = node.cost + g_act[slot].cost;
+            if (rlia_seen_dominated(nm, ncost)) continue;
+            if (g_nodesN >= RLIA_GOAP_MAX_NODES) return -1;   /* presupuesto */
+            g_nodes[g_nodesN++] = (RliaNode){ nm, ncost, cur, slot,
+                                              node.depth + 1, true };
+        }
+    }
+    return -1;
+}
+
 #else /* RLIA_DISABLED: stubs vacios */
 
 int      RLIA_Init(uint32_t seed) { (void)seed; return 0; }
@@ -440,6 +693,21 @@ void     RLIA_SetPos(int id, const float pos[3]) { (void)id; (void)pos; }
 void     RLIA_SetQuality(int q) { (void)q; }
 void     RLIA_Separate(int id, const int *o, int n, float r, float s) { (void)id;(void)o;(void)n;(void)r;(void)s; }
 void     RLIA_SetAlarm(int originId, const int *h, int n, float r, float s) { (void)originId;(void)h;(void)n;(void)r;(void)s; }
+int      RLIA_GoapDefine(int slot, uint32_t pre, uint32_t post, int cost)
+    { (void)slot; (void)pre; (void)post; (void)cost; return 0; }
+int      RLIA_GoapPlan(uint32_t start, uint32_t goal, RLIA_GoapStep *out, int maxOut)
+    { (void)start; (void)goal; (void)out; (void)maxOut; return -2; }
+int      RLIA_SetPath(int id, const int16_t *xy, int n, float arriveDist)
+    { (void)id; (void)xy; (void)n; (void)arriveDist; return 0; }
+int      RLIA_PathLeft(int id) { (void)id; return -1; }
+void     RLIA_ClearPath(int id) { (void)id; }
+bool     RLIA_CanHear(int id, const float pos[3], float range)
+    { (void)id; (void)pos; (void)range; return false; }
+int      RLIA_QueueSpawn(const RLIA_AgentCfg *cfg) { (void)cfg; return 0; }
+bool     RLIA_Despawn(int id) { (void)id; return false; }
+int      RLIA_SpawnPending(void) { return 0; }
+int      RLIA_DroppedSpawns(void) { return 0; }
+
 void     RLIA_Tick(float dt) { (void)dt; }
 const float *RLIA_GetPos(int id) { (void)id; static const float z[3]={0,0,0}; return z; }
 const float *RLIA_GetVel(int id) { (void)id; static const float z[3]={0,0,0}; return z; }
