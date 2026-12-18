@@ -1,0 +1,50 @@
+# gfont v0.1.0 — ultima_corrida.log (U-13)
+# fecha UTC: 2026-12-18T22:00:55Z
+
+== make test ==
+make[1]: Entering directory '/workspace/github__Ansmoun__ProtoLab/modulos/gfont'
+cc -O2 -std=c99 -Wall -Wextra -Isrc -I../gtest/src tests/test_gfont.c src/gfont_core.c ../gtest/src/gtest_core.c -lm -o build/test_gfont
+cc -O2 -std=c99 -Wall -Wextra -Isrc -I../gtest/src tests/fuzz_gfont.c src/gfont_core.c ../gtest/src/gtest_core.c -lm -o build/fuzz_gfont
+presupuesto: Layout 64 glifos = 0.000613 ms (<= 0.05)
+presupuesto: Draw 64 glifos = 0.024324 ms (<= 0.10)
+gfont oraculo: 85 checks, 0 fallos
+gfont fuzz: 2 checks, 0 fallos
+make[1]: Leaving directory '/workspace/github__Ansmoun__ProtoLab/modulos/gfont'
+
+== make asan ==
+make[1]: Entering directory '/workspace/github__Ansmoun__ProtoLab/modulos/gfont'
+cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src \
+	tests/test_gfont.c src/gfont_core.c ../gtest/src/gtest_core.c -lm -o build/test_gfont_asan
+presupuesto: Layout 64 glifos = 0.005547 ms (<= 0.05)
+Layout ASan SOLO reporte
+presupuesto: Draw 64 glifos = 0.121047 ms (<= 0.10)
+Draw ASan SOLO reporte
+gfont oraculo: 83 checks, 0 fallos
+cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src \
+	tests/fuzz_gfont.c src/gfont_core.c ../gtest/src/gtest_core.c -lm -o build/fuzz_gfont_asan
+gfont fuzz: 2 checks, 0 fallos
+cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+	demo/demo_gfont.c src/gfont_core.c -lm -o build/demo_gfont_asan
+DEMO_OK: 10/10 fases
+make[1]: Leaving directory '/workspace/github__Ansmoun__ProtoLab/modulos/gfont'
+
+== make demo ==
+make[1]: Entering directory '/workspace/github__Ansmoun__ProtoLab/modulos/gfont'
+cc -O2 -std=c99 -Wall -Wextra -Isrc demo/demo_gfont.c src/gfont_core.c -lm -o build/demo_gfont
+DEMO_OK: 10/10 fases
+make[1]: Leaving directory '/workspace/github__Ansmoun__ProtoLab/modulos/gfont'
+
+== make shot x2 + comparacion entre procesos ==
+make[1]: Entering directory '/workspace/github__Ansmoun__ProtoLab/modulos/gfont'
+captura: demo/captura_final.png (H2 x2 identica)
+DEMO_OK: 10/10 fases
+pixel_oracle: 8 checks, 0 fallos
+PIXEL_ORACLE_OK
+make[1]: Leaving directory '/workspace/github__Ansmoun__ProtoLab/modulos/gfont'
+make[1]: Entering directory '/workspace/github__Ansmoun__ProtoLab/modulos/gfont'
+captura: demo/captura_final.png (H2 x2 identica)
+DEMO_OK: 10/10 fases
+pixel_oracle: 8 checks, 0 fallos
+PIXEL_ORACLE_OK
+make[1]: Leaving directory '/workspace/github__Ansmoun__ProtoLab/modulos/gfont'
+cmp: IDENTICAS byte a byte

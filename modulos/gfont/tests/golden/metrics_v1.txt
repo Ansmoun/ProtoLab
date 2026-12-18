@@ -1,0 +1,1 @@
+ascent=25.600 descent=-6.400 line=32.000 atlas=6b9650d37195d869
