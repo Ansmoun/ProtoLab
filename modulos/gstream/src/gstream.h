@@ -13,7 +13,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define GSTREAM_VERSION "gstream v0.1.0"
+#define GSTREAM_VERSION "gstream v0.3.0"
 
 /* ---------------- presupuestos (0 = defecto) ------------------------------ */
 
@@ -22,6 +22,13 @@ typedef struct GSTConfig {
     uint32_t loadBudget;  /* 0 = 2 cargas por tick como máximo */
     float loadDist;       /* 0 = 80: radio de carga */
     float unloadDist;     /* 0 = 100: radio de descarga (>= loadDist) */
+    /* --- F0 --- */
+    float preloadDist;    /* 0 = OFF: banda de precarga (loadDist, X] */
+    float velBias;        /* 0 = 0.25: sesgo de prioridad por velocidad
+                           * de cámara (clamp 0..0.95) */
+    uint32_t ioBudget;    /* 0 = sin techo: unidades de IO (loadCost) por
+                           * tick; corta con el primero que se agote junto
+                           * a loadBudget (secciones) */
 } GSTConfig;
 
 /* ---------------- cámara (un dato, no un objeto de raylib) ----------------- */
@@ -44,6 +51,8 @@ typedef struct GSTSectionDesc {
     uint32_t lodCount;      /* 1..GST_MAX_LODS escalones (0 = 1) */
     float lods[GST_MAX_LODS - 1]; /* distancias de cambio, crecientes */
     uint32_t instances;     /* copias del recurso que viven aquí */
+    uint32_t loadCost;      /* F0: unidades de IO que consume cargar la
+                             * sección (0 = 1). PESO declarado, no bytes. */
 } GSTSectionDesc;
 
 typedef struct GSTSection {
@@ -80,5 +89,11 @@ const GSTSection* GST_JustUnloadedAt(const GSTWorld* w, uint32_t i);
 
 /* distancia de la cámara al AABB de la sección (0 si dentro) */
 float GST_SectionDist(const GSTWorld* w, const GSTSection* s);
+
+/* F0: presupuesto de IO y cola (orden de PRIORIDAD, no de llegada) */
+uint32_t GST_IoLeft(const GSTWorld* w);   /* unidades no consumidas por el
+                                           * último Tick (se repone cada tick) */
+uint32_t GST_QueueCount(const GSTWorld* w);
+const GSTSection* GST_QueueAt(const GSTWorld* w, uint32_t i);
 
 #endif /* GSTREAM_H */

@@ -34,6 +34,12 @@ struct GSTWorld {
     /* cola de carga: índices */
     uint32_t* queue;
     uint32_t qHead, qCount;
+    /* F0: reordenado por prioridad (sin malloc por tick) */
+    uint32_t* qOrder;  /* copia compacta de la cola, orden prioridad */
+    float* qKey;       /* clave de distancia por sección (índice) */
+    uint32_t* qCls;    /* clase por sección (índice): 0 real, 1 precarga */
+    uint32_t ioLeft;   /* unidades de IO no consumidas por el último Tick */
+    bool hasCam;       /* ya hubo un tick (velocidad derivada) */
     Plane planes[6];
     float cx, cy, cz; /* cámara del último tick */
 };
@@ -47,6 +53,11 @@ GSTWorld* GST_New(const GSTConfig* cfg) {
     w->cfg.unloadDist =
         cfg && cfg->unloadDist > 0 ? cfg->unloadDist : 100.0f;
     if (w->cfg.unloadDist < w->cfg.loadDist) w->cfg.unloadDist = w->cfg.loadDist;
+    /* F0: defaults */
+    w->cfg.preloadDist = cfg && cfg->preloadDist > 0 ? cfg->preloadDist : 0.0f;
+    w->cfg.velBias = cfg && cfg->velBias > 0 ? cfg->velBias : 0.25f;
+    if (w->cfg.velBias > 0.95f) w->cfg.velBias = 0.95f;
+    w->cfg.ioBudget = cfg ? cfg->ioBudget : 0;
     w->cap = w->cfg.maxSections;
     w->desc = calloc(w->cap, sizeof(GSTSectionDesc));
     w->sec = calloc(w->cap, sizeof(GSTSection));
@@ -54,14 +65,20 @@ GSTWorld* GST_New(const GSTConfig* cfg) {
     w->justLoaded = calloc(w->cap, sizeof(uint32_t));
     w->justUnloaded = calloc(w->cap, sizeof(uint32_t));
     w->queue = calloc(w->cap, sizeof(uint32_t));
+    w->qOrder = calloc(w->cap, sizeof(uint32_t));
+    w->qKey = calloc(w->cap, sizeof(float));
+    w->qCls = calloc(w->cap, sizeof(uint32_t));
     if (!w->desc || !w->sec || !w->vis || !w->justLoaded || !w->justUnloaded ||
-        !w->queue) {
+        !w->queue || !w->qOrder || !w->qKey || !w->qCls) {
         free(w->desc);
         free(w->sec);
         free(w->vis);
         free(w->justLoaded);
         free(w->justUnloaded);
         free(w->queue);
+        free(w->qOrder);
+        free(w->qKey);
+        free(w->qCls);
         free(w);
         return NULL;
     }
@@ -77,6 +94,9 @@ void GST_Free(GSTWorld* w) {
     free(w->justLoaded);
     free(w->justUnloaded);
     free(w->queue);
+    free(w->qOrder);
+    free(w->qKey);
+    free(w->qCls);
     free(w);
 }
 
@@ -219,13 +239,33 @@ static bool aabb_in_frustum(const GSTWorld* w, const GSTSectionDesc* d) {
 
 void GST_Tick(GSTWorld* w, const GSTCamera* cam) {
     if (!w || !cam) return;
+    /* F0: velocidad DERIVADA de las cámaras inyectadas (delta de
+     * posiciones), sin reloj de pared. Tick 1: v = 0. */
+    float vx = 0, vy = 0, vz = 0;
+    if (w->hasCam) {
+        vx = cam->px - w->cx;
+        vy = cam->py - w->cy;
+        vz = cam->pz - w->cz;
+    }
     w->cx = cam->px;
     w->cy = cam->py;
     w->cz = cam->pz;
+    w->hasCam = true;
+    float vlen = sqrtf(vx * vx + vy * vy + vz * vz);
+    if (vlen > 1e-9f) {
+        vx /= vlen;
+        vy /= vlen;
+        vz /= vlen;
+    }
     build_frustum(w, cam);
     w->visCount = 0;
     w->jlCount = 0;
     w->juCount = 0;
+
+    /* cancelDist de cola: precarga sobrevive hasta su banda, la real hasta
+     * la histéresis (v0.2) */
+    float effPre =
+        w->cfg.preloadDist > w->cfg.unloadDist ? w->cfg.preloadDist : 0.0f;
 
     for (uint32_t i = 0; i < w->count; i++) {
         GSTSection* s = &w->sec[i];
@@ -233,13 +273,17 @@ void GST_Tick(GSTWorld* w, const GSTCamera* cam) {
         s->visible = false;
         float dist = GST_SectionDist(w, s);
 
-        if (!s->loaded && !s->queued && dist <= w->cfg.loadDist) {
+        if (!s->loaded && !s->queued &&
+            (dist <= w->cfg.loadDist ||
+             (effPre > 0 && dist <= w->cfg.preloadDist))) {
             s->queued = true;
             w->queue[(w->qHead + w->qCount) % w->cap] = i;
             w->qCount++;
         }
-        if (s->queued && dist > w->cfg.unloadDist) {
-            /* se alejó antes de cargar: fuera de la cola */
+        if (s->queued && dist > w->cfg.unloadDist &&
+            !(effPre > 0 && dist <= w->cfg.preloadDist)) {
+            /* se alejó antes de cargar (y ya no está en banda de
+             * precarga): fuera de la cola */
             s->queued = false;
         }
         if (s->loaded && dist > w->cfg.unloadDist) {
@@ -257,20 +301,80 @@ void GST_Tick(GSTWorld* w, const GSTCamera* cam) {
         }
     }
 
-    /* presupuesto de carga: N por tick, en orden de cola (FIFO) */
+    /* F0: reordenado por PRIORIDAD (reemplaza al FIFO). Clase 0 = banda
+     * real (dist <= loadDist) antes que clase 1 = precarga; dentro de la
+     * clase por distancia ASC (precarga con sesgo por velocidad); desempate
+     * por índice ASC. Estable, sin malloc (qOrder/qKey del world). */
+    uint32_t n = 0;
+    for (uint32_t k = 0; k < w->qCount; k++) {
+        uint32_t i = w->queue[(w->qHead + k) % w->cap];
+        if (!w->sec[i].queued) continue;
+        w->qOrder[n++] = i;
+        float dist = GST_SectionDist(w, &w->sec[i]);
+        w->qCls[i] = dist > w->cfg.loadDist ? 1 : 0;
+        float key = dist;
+        if (dist > w->cfg.loadDist && vlen > 1e-9f && w->cfg.velBias > 0) {
+            /* sesgo: adelanta lo que está EN la dirección de marcha */
+            const GSTSectionDesc* d = &w->desc[i];
+            float sx = (d->minx + d->maxx) * 0.5f - w->cx;
+            float sy = (d->miny + d->maxy) * 0.5f - w->cy;
+            float sz = (d->minz + d->maxz) * 0.5f - w->cz;
+            float sl = sqrtf(sx * sx + sy * sy + sz * sz);
+            if (sl > 1e-9f) {
+                float dot = (sx * vx + sy * vy + sz * vz) / sl;
+                if (dot > 0) key = dist * (1.0f - w->cfg.velBias * dot);
+            }
+        }
+        w->qKey[i] = key;
+    }
+    for (uint32_t k = 1; k < n; k++) {
+        uint32_t ik = w->qOrder[k];
+        uint32_t j = k;
+        while (j > 0) {
+            uint32_t ij = w->qOrder[j - 1];
+            bool menor = w->qCls[ij] > w->qCls[ik] ||
+                         (w->qCls[ij] == w->qCls[ik] &&
+                          (w->qKey[ij] > w->qKey[ik] ||
+                           (w->qKey[ij] == w->qKey[ik] && ij > ik)));
+            if (!menor) break;
+            w->qOrder[j] = w->qOrder[j - 1];
+            j--;
+        }
+        w->qOrder[j] = ik;
+    }
+    /* la cola queda compacta en orden de prioridad */
+    for (uint32_t k = 0; k < n; k++) w->queue[k] = w->qOrder[k];
+    w->qHead = 0;
+    w->qCount = n;
+
+    /* F0: drenado con presupuesto de IO por coste. Techos: loadBudget
+     * (secciones) e ioBudget (unidades); corta el primero que se agote.
+     * Anti-hambre: si la más prioritaria no cabe y NADA cargó este tick,
+     * carga igual (overshoot de a lo sumo un coste). La que no cabe VUELVE
+     * a la cola y se sigue con la siguiente (una más chica puede caber). */
     uint32_t budget = w->cfg.loadBudget;
-    uint32_t procesados = 0;
-    while (w->qCount > 0 && budget > 0 && procesados < w->cap) {
-        uint32_t i = w->queue[w->qHead];
-        w->qHead = (w->qHead + 1) % w->cap;
-        w->qCount--;
-        procesados++;
-        if (!w->sec[i].queued) continue; /* se canceló en la cola */
+    w->ioLeft = w->cfg.ioBudget;
+    bool loadedAny = false;
+    for (uint32_t k = 0; k < w->qCount; k++) {
+        if (budget == 0) break;
+        uint32_t i = w->queue[k];
+        if (!w->sec[i].queued) continue;
+        uint32_t cost = w->desc[i].loadCost ? w->desc[i].loadCost : 1;
+        if (w->cfg.ioBudget > 0 && cost > w->ioLeft && loadedAny) continue;
         w->sec[i].queued = false;
         w->sec[i].loaded = true;
         w->justLoaded[w->jlCount++] = i;
         budget--;
+        loadedAny = true;
+        if (w->cfg.ioBudget > 0)
+            w->ioLeft = cost > w->ioLeft ? 0 : w->ioLeft - cost;
     }
+    /* compactar cola: quedan solo las aún queued, en orden */
+    uint32_t m = 0;
+    for (uint32_t k = 0; k < w->qCount; k++)
+        if (w->sec[w->queue[k]].queued) w->queue[m++] = w->queue[k];
+    w->qHead = 0;
+    w->qCount = m;
 }
 
 /* ---------------- resultados ----------------------------------------------------- */
@@ -299,4 +403,16 @@ uint32_t GST_JustUnloadedCount(const GSTWorld* w) { return w ? w->juCount : 0; }
 
 const GSTSection* GST_JustUnloadedAt(const GSTWorld* w, uint32_t i) {
     return w && i < w->juCount ? &w->sec[w->justUnloaded[i]] : NULL;
+}
+
+/* ---------------- F0: presupuesto de IO y cola --------------------------- */
+
+uint32_t GST_IoLeft(const GSTWorld* w) {
+    return w && w->cfg.ioBudget > 0 ? w->ioLeft : 0;
+}
+
+uint32_t GST_QueueCount(const GSTWorld* w) { return w ? w->qCount : 0; }
+
+const GSTSection* GST_QueueAt(const GSTWorld* w, uint32_t i) {
+    return w && i < w->qCount ? &w->sec[w->queue[w->qHead + i]] : NULL;
 }
