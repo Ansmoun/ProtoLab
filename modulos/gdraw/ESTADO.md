@@ -1,5 +1,16 @@
 # ESTADO — gdraw (U-5, CHARLIE)
 
+## U-10 — corrección de contratos documentales (CHARLIE, 2026-12-18T17:17:22Z)
+
+- Auditoría BETA 2026-12-18: puertas 1-2 NO APTAS por `GDR_*` frente a
+  `GDR_T_*` en el header y por declarar expansión dentro de la cola.
+- Corrección aplicada en `docs/DISENO.md` y `docs/REFERENCIAS.md`: enum
+  `GDR_T_LINEA/GDR_T_AABB/GDR_T_OBB/GDR_T_ESFERA/GDR_T_TEXTO` y primitivas
+  canónicas con expansión a líneas es responsabilidad del consumidor.
+- Estado: documentación alineada y regresión VERDE: `make test` =
+  4205 checks + fuzz 0 fallos; `make demo` = 6/6 y `PIXEL_ORACLE_OK`
+  14/14; presupuesto 0.013077 ms ≤0.30. No se auto-firma la puerta 8.
+
 ## Unidad
 
 U-5: unidad de CREACIÓN de gdraw (ficha libre del catálogo §6.10, F2 #8)

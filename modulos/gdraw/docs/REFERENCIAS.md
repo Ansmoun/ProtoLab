@@ -10,11 +10,12 @@ CONCEPTO, jamás código (GPL de id: lectura-concepto únicamente).
   del juego (herramienta, nunca en el camino del juego — roadmap §4.1).
   En gdraw: cola de primitivas que el juego rellena y un consumidor
   (editor/demo) lee; gdraw NO renderiza.
-- **ADOPTA (concepto) — formas canónicas derivadas a líneas**: los
-  gizmos de Godot dibujan AABB/OBB/esferas como aristas generadas de la
-  forma canónica, no como mallas. En gdraw: AABB/OBB = 12 aristas,
-  esfera wireframe = 3 círculos canónicos con `segmentos` lados,
-  generadas DENTRO de la cola como líneas (una sola primitiva de fondo).
+- **ADOPTA (concepto) — formas canónicas derivadas a líneas por el
+  consumidor**: los gizmos de Godot dibujan AABB/OBB/esferas como aristas
+  generadas de la forma canónica, no como mallas. En gdraw la cola guarda
+  UNA prim canónica por forma (AABB/OBB = 12 aristas al consumir, esfera =
+  3 círculos con `segmentos` lados); la expansión a líneas es del
+  consumidor, no de la cola.
 - **DESCARTA** — undo/redo, importadores y debugger remoto: masa del
   editor, fuera del módulo.
 

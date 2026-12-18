@@ -28,8 +28,8 @@ typedef enum GDRResult {
 } GDRResult;
 
 typedef enum GDRType {
-    GDR_LINEA = 0, GDR_AABB = 1, GDR_OBB = 2,
-    GDR_ESFERA = 3, GDR_TEXTO = 4
+    GDR_T_LINEA = 0, GDR_T_AABB = 1, GDR_T_OBB = 2,
+    GDR_T_ESFERA = 3, GDR_T_TEXTO = 4
 } GDRType;
 
 typedef struct GDRPrim {
@@ -141,9 +141,10 @@ golden y se ponen a 0 en la alta (memcpy + memset del resto).
 
 ## 8. Verificación (puerta 4)
 
-Oráculo gtest: expansión canónica (AABB 12 aristas comprobadas por
-coordenadas exactas, OBB con ejes identidad = AABB, esfera con
-segmentos=4 genera 12 segmentos en puntos exactos), validación de
+Oráculo gtest: la expansión canónica la hace el consumidor del oráculo
+(AABB 12 aristas comprobadas por coordenadas exactas, OBB con ejes
+identidad = AABB, esfera con segmentos=4 genera 12 segmentos en puntos
+exactos), validación de
 errores, presupuesto POR FRAME (BeginFrame), techo persistente
 (sobrevive ×N BeginFrame, Borra por id, id estable tras borras
 intermedios — compactación por desplazamiento), stats exactas, gemelas, golden binaria,
