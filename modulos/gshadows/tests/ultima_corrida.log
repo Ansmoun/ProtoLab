@@ -1,0 +1,29 @@
+gshadows U-10 — evidencia de verification
+fecha UTC: 2026-12-18T21:51:02Z
+$ make test
+gshadows oraculo: 74 checks, 0 fallos
+gshadows fuzz: 1 checks, 0 fallos
+$ make demo
+DEMO_OK builds=2 tested=374 written=374
+$ make shot
+PIXEL_ORACLE_OK 160x120 sombra=356 luz=9827 casters=294/272
+$ make asan
+cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src tests/test_gshadows.c src/gshadows_core.c ../gtest/src/gtest_core.c -lm -o build/test_gshadows_asan
+GT_ASAN report: build 1024x1024 8 tris 0.205096 ms (limite 2.000000)
+GT_ASAN report: 4096 tests 0.250138 ms (limite 0.050000)
+gshadows oraculo: 72 checks, 0 fallos
+cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src tests/fuzz_gshadows.c src/gshadows_core.c ../gtest/src/gtest_core.c -lm -o build/fuzz_gshadows_asan
+gshadows fuzz: 1 checks, 0 fallos
+cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc demo/demo_gshadows.c src/gshadows_core.c -lm -o build/demo_gshadows_asan
+DEMO_OK builds=2 tested=374 written=374
+PIXEL_ORACLE_OK 160x120 sombra=356 luz=9827 casters=294/272
+$ /tmp/gshadows_bench
+build_1024_8tris_ms=0.166827 tests_4096_ms=0.040658
+$ compilar y ejecutar ejemplo README
+EXAMPLE_OK
+$ make verify-solo m=gshadows
+sh modulos/gci/verify.sh --solo gshadows
+GCI VERIFY — ProtoLab (F0)
+modulo         test  asan
+gshadows       OK    -
+TOTAL          1/1 verdes

@@ -112,6 +112,8 @@ Config default de `GSH_Init`: size=1024, direction=(0,0,1), bounds
   dump golden `tests/golden/mapa_v1.txt`, truncado y presupuestos.
 - Fuzz ≥ 12k casos con tamaño pequeño, modelo fuerza-bruta por texel y H2 ×2.
 - ASan+UBSan limpio; demo software `--auto`/`--shot` con captura y pixel oracle.
+- Bajo ASan los budgets se publican como `GT_ASAN report`; el límite duro se
+  certifica en nativo -O2 (método casa).
 
 ## Qué NO hace gshadows
 
