@@ -112,3 +112,4 @@ vs BRAVO 00:00:31 UTC.
 Nota: gphys/particles/postfx/ganim+gassets van primero porque son los
 que el admin señaló como invisibles. Los prototipos (fps, pong) están
 CONGELADOS para esta campaña: nada de trabajo de integración.
+| glight (F1 #6, NUEVO — catálogo §6.10: forward 8 luces) | BETA (reclamo U-1 2026-12-19, primera unidad numerada del testamento v1.1) | PUERTAS 1-2 EN CURSO (REFERENCIAS/DISEÑO antes de código) | ficha de creación §6.10: mínimo = forward 8 luces dir/point/spot con atenuación física; techo = clustered forward, probes; referencias principales = Doom 3 (materiales/luces), Filament (unidades fotométricas) |
