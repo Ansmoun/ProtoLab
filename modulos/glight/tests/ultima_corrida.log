@@ -1,35 +1,53 @@
-# glight — última corrida de evidencia (BETA, 2026-12-19)
+# ultima_corrida — glight (U-1 puertas 5-7, BETA)
+fecha: 2026-12-18T12:03:11Z
+entorno: sandbox, gcc 14, x86_64
 
-Unidad U-1 (primera unidad numerada del testamento v1.1): módulo NUEVO
-F1 #6 del catálogo §6.10 — forward 8 luces. Puertas 1-2 (REFERENCIAS
-con fichas filament F2 + doom3 D1 + bgfx B3/B2 + idtech T2, y DISEÑO
-ficha de creación completa) commiteadas ANTES del código.
+== make test ==
+presupuesto: EvalAll 8 luces = 0.000019 ms (<= 0.005)
+glight oraculo: 62 checks, 0 fallos
+glight fuzz: 3 checks, 0 fallos
 
-- make test: oráculo gtest 62/62 + fuzz 12k 3/3 — TODO VERDE. Tres
-  corridas: goldens sin cambios (determinista).
-- make asan: oráculo 62/62 + fuzz 3/3 bajo ASan+UBSan, 0 errores.
-- Goldens (tests/golden/): escena_luces_v1.bin (contribuciones de una
-  escena fija sol+bombilla+foco sobre 16 puntos, dos pasadas byte a
-  byte) + fuzz_luces_v1.bin + fuzz_estado_v1.bin (contadores del
-  modelo, memset de padding — disciplina de goldens).
-- HALLAZGO de la puerta 4 (BUG del núcleo cazado por el oráculo):
-  GLT_Add/GLT_Set desreferenciaban el puntero ANTES de validarlo —
-  GLT_Add(NULL) era SEGV (detectado por ASan en el check "luz nula").
-  Fix: null-check antes de copiar; el oráculo lo cubre como check.
-- Presupuestos medidos 2026-12-19 con GT_Budget (límite duro):
-  * EvalAll 8 luces: 0.000019-0.000022 ms nativo (0.000089 ASan)
-    <= 0.005 — ×56 de margen bajo ASan.
+== make demo ==
+F1 1: OK
+F2 2: OK
+F3 3: OK
+F4 4: OK
+F5 5: OK
+F6 6: OK
+F7 7: OK
+F8 8: OK
+F9 9: OK
+demo_glight: 9/9 fases OK
 
-## Semántica verificada con números (extracto)
+== make shot ==
+DETERMINISMO OK (2 rasterizados byte a byte)
+captura: demo/captura_final.png (480x360, PNG stored)
+stats: live=3 added=3 removed=0 evals=446403
+python3 tests/pixel_oracle.py demo/captura_final.png
+pixel_oracle: 14 checks OK, 0 fallos
+PIXEL_ORACLE_OK
 
-- direccional: lux constante en origen y a 100 m (sin atenuación).
-- point (r=2, 100 cd): E en d=r/2 = fórmula del contrato bit a bit;
-  VENTANADO exacto E(r)=0 y E(>r)=0; monótona decreciente;
-  E(d<1) > candela (inversa-cuadrado, física).
-- spot: sobre el eje > falloff intermedio > 0 fuera del cono; cono
-  escalón (inner==outer) exacto en el coseno.
-- validación: tipo malo, lux/candela negativos, dirección nula,
-  radio <= 0, outer > inner, luz nula y set de id malo = errores como
-  valores SIN corromper el almacén (count invariante tras rechazos).
-- contrato swap-with-last: remove(0) migra la luz del hueco 2 al 0;
-  id 2 invalidado (Get = NULL); remove de id malo = no-op contable.
+== make asan ==
+cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src \
+	tests/test_glight.c src/glight_core.c ../gtest/src/gtest_core.c -lm -o build/test_glight_asan
+presupuesto: EvalAll 8 luces = 0.000076 ms (<= 0.005)
+glight oraculo: 62 checks, 0 fallos
+cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src \
+	tests/fuzz_glight.c src/glight_core.c ../gtest/src/gtest_core.c -lm -o build/fuzz_glight_asan
+glight fuzz: 3 checks, 0 fallos
+cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+	demo/demo_glight.c src/glight_core.c -lm -o build/demo_glight_asan
+F1 1: OK
+F2 2: OK
+F3 3: OK
+F4 4: OK
+F5 5: OK
+F6 6: OK
+F7 7: OK
+F8 8: OK
+F9 9: OK
+demo_glight: 9/9 fases OK
+cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+	demo/demo_glight_visual.c src/glight_core.c -lm -o build/demo_glight_visual_asan
+DETERMINISMO OK (2 rasterizados byte a byte)
+stats: live=3 added=3 removed=0 evals=446403
