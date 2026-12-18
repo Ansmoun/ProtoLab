@@ -31,6 +31,10 @@ struct GTLWorld {
     uint16_t regionsX, regionsY, dirtyBytes;
 
     uint32_t dirtyCount; /* regiones sucias ahora (cacheada)               */
+
+    /* v0.5.0 (F0): cull padding (PH1) y visibilidad por capa (D3)         */
+    uint8_t  padX, padY;
+    uint8_t  visibleMask; /* bit l = capa l visible; 0xFF en New           */
 };
 
 /* ----------------------------------------------------------------- util */
@@ -62,6 +66,9 @@ GTLWorld* GTL_New(const GTLConfig* cfg)
     w->dirtyBytes = (uint16_t)((w->regionsX * w->regionsY + 7) / 8);
     if (w->dirtyBytes == 0)
         w->dirtyBytes = 1;
+    w->padX = 0;
+    w->padY = 0;
+    w->visibleMask = 0xFF;
 
     for (int l = 0; l < w->layerCount; l++) {
         w->layers[l] = (GTLCell*)calloc((size_t)w->mapW * w->mapH, sizeof(GTLCell));
@@ -141,6 +148,14 @@ void GTL_SetAnim(GTLWorld* w, uint16_t tile, float fps,
     memcpy(t->anim, frames, count * sizeof(uint16_t));
 }
 
+void GTL_SetWang(GTLWorld* w, uint16_t tile, const uint8_t wang[8])
+{
+    GTLTile* t = (GTLTile*)GTL_Tile(w, tile);
+    if (!t || !wang)
+        return;
+    memcpy(t->wang, wang, 8);
+}
+
 /* --------------------------------------------------- regiones sucias */
 
 static void mark_dirty(GTLWorld* w, int layer, uint16_t x, uint16_t y)
@@ -174,6 +189,24 @@ void GTL_ClearDirty(GTLWorld* w)
         return;
     for (int l = 0; l < w->layerCount; l++)
         memset(w->dirty[l], 0, w->dirtyBytes);
+}
+
+void GTL_SetLayerVisible(GTLWorld* w, uint8_t layer, bool visible)
+{
+    if (!w || layer >= w->layerCount || layer >= 8)
+        return;
+    if (visible)
+        w->visibleMask |= (uint8_t)(1u << layer);
+    else
+        w->visibleMask &= (uint8_t)~(1u << layer);
+}
+
+void GTL_SetCullPad(GTLWorld* w, uint8_t padX, uint8_t padY)
+{
+    if (!w)
+        return;
+    w->padX = padX;
+    w->padY = padY;
 }
 
 /* ---------------------------------------------------------------- mapa */
@@ -290,6 +323,139 @@ int GTL_Autotile(GTLWorld* w, uint8_t layer, uint16_t x0, uint16_t y0,
             }
             if (best != GTL_EMPTY) {
                 GTL_SetTile(w, layer, x, y, best, 0);
+                painted++;
+            }
+        }
+    }
+    return painted;
+}
+
+/* ---------------------------------------------------- autotile wang F0 */
+
+static bool wang_nonzero(const uint8_t wang[8])
+{
+    for (int i = 0; i < 8; i++)
+        if (wang[i])
+            return true;
+    return false;
+}
+
+int GTL_AutotileWang(GTLWorld* w, uint8_t layer, uint16_t x0, uint16_t y0,
+                     uint16_t x1, uint16_t y1)
+{
+    if (!w || layer >= w->layerCount)
+        return 0;
+    if (!(w->visibleMask & (1u << layer)))
+        return 0;
+    if (x1 >= w->mapW)
+        x1 = (uint16_t)(w->mapW - 1);
+    if (y1 >= w->mapH)
+        y1 = (uint16_t)(w->mapH - 1);
+
+    int painted = 0;
+    for (uint16_t y = y0; y <= y1; y++) {
+        for (uint16_t x = x0; x <= x1; x++) {
+            /* color exigido en el bit i: el vecino colocado en la dirección
+             * i exige en el bit opuesto (i+4)%8. Vecino vacío o fuera del
+             * mapa = color 0 (nada ahí); vecino colocado sin wang = any
+             * (no restringe); vecino con wang = su color opuesto.        */
+            uint8_t req[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+            bool any[8] = { false, false, false, false,
+                            false, false, false, false };
+            for (int i = 0; i < 8; i++) {
+                int nx = (int)x + NX[i];
+                int ny = (int)y + NY[i];
+                if (nx < 0 || ny < 0 || nx >= (int)w->mapW || ny >= (int)w->mapH)
+                    continue;
+                const GTLTile* nd = GTL_Tile(w,
+                    GTL_TileAt(w, layer, (uint16_t)nx, (uint16_t)ny));
+                if (!nd)
+                    continue;
+                if (!wang_nonzero(nd->wang))
+                    any[i] = true;
+                else
+                    req[i] = nd->wang[(i + 4) & 7];
+            }
+            uint16_t best = GTL_EMPTY;
+            uint8_t bestScore = 0;
+            for (uint16_t t = 1; t <= w->tileCount; t++) {
+                const GTLTile* def = &w->tiles[t - 1];
+                if (!wang_nonzero(def->wang))
+                    continue;
+                uint8_t score = 0;
+                bool ok = true;
+                for (int i = 0; i < 8; i++) {
+                    if (def->wang[i] == 0)
+                        continue;                 /* sin requisito ahí     */
+                    if (any[i] || def->wang[i] == req[i])
+                        score++;                  /* restricción satisfecha*/
+                    else {
+                        ok = false;               /* exige color que no hay*/
+                        break;
+                    }
+                }
+                if (!ok)
+                    continue;
+                if (best == GTL_EMPTY || score > bestScore
+                    || (score == bestScore && t < best)) {
+                    best = t;
+                    bestScore = score;
+                }
+            }
+            if (best != GTL_EMPTY) {
+                GTL_SetTile(w, layer, x, y, best, 0);
+                painted++;
+            }
+        }
+    }
+    return painted;
+}
+
+/* ------------------------------------------------ weighted randomize F0 */
+
+static uint32_t xorshift32(uint32_t* s)
+{
+    uint32_t x = *s;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    *s = x;
+    return x;
+}
+
+int GTL_WeightedRandomize(GTLWorld* w, uint8_t layer,
+                          uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1,
+                          const GTLWeight* e, int count, uint32_t* rngInOut)
+{
+    if (!w || !e || !rngInOut || count <= 0 || layer >= w->layerCount)
+        return 0;
+    uint64_t total = 0;
+    for (int i = 0; i < count; i++)
+        if (GTL_Tile(w, e[i].tile))
+            total += e[i].weight;
+    if (total == 0)
+        return 0;
+    if (x1 >= w->mapW)
+        x1 = (uint16_t)(w->mapW - 1);
+    if (y1 >= w->mapH)
+        y1 = (uint16_t)(w->mapH - 1);
+
+    int painted = 0;
+    for (uint16_t y = y0; y <= y1; y++) {
+        for (uint16_t x = x0; x <= x1; x++) {
+            uint32_t r = xorshift32(rngInOut) % (uint32_t)total;
+            uint16_t chosen = GTL_EMPTY;
+            for (int i = 0; i < count; i++) {
+                if (!GTL_Tile(w, e[i].tile))
+                    continue;
+                if (r < e[i].weight) {
+                    chosen = e[i].tile;
+                    break;
+                }
+                r -= e[i].weight;
+            }
+            if (chosen != GTL_EMPTY) {
+                GTL_SetTile(w, layer, x, y, chosen, 0);
                 painted++;
             }
         }
@@ -415,11 +581,15 @@ int GTL_Cull(GTLWorld* w, uint8_t layer, const GTLRect* view, double time,
 {
     if (!w || !view || !out || max <= 0 || layer >= w->layerCount)
         return 0;
+    if (!(w->visibleMask & (1u << layer)))
+        return 0;
 
-    int16_t x0 = (int16_t)(view->x / w->tileW);
-    int16_t y0 = (int16_t)(view->y / w->tileH);
-    int16_t x1 = (int16_t)((view->x + view->w - 0.001f) / w->tileW);
-    int16_t y1 = (int16_t)((view->y + view->h - 0.001f) / w->tileH);
+    int16_t x0 = (int16_t)((int16_t)(view->x / w->tileW) - (int16_t)w->padX);
+    int16_t y0 = (int16_t)((int16_t)(view->y / w->tileH) - (int16_t)w->padY);
+    int16_t x1 = (int16_t)((int16_t)((view->x + view->w - 0.001f) / w->tileW)
+                           + (int16_t)w->padX);
+    int16_t y1 = (int16_t)((int16_t)((view->y + view->h - 0.001f) / w->tileH)
+                           + (int16_t)w->padY);
 
     int n = 0;
     for (int16_t y = y0; y <= y1 && n < max; y++) {

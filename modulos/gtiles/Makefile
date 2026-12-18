@@ -6,12 +6,15 @@ LDLIBS    = -lm
 
 BUILD = build
 
-all: $(BUILD)/test_gtiles $(BUILD)/test_gtiles_tiled $(BUILD)/demo_gtiles
+all: $(BUILD)/test_gtiles $(BUILD)/test_gtiles_tiled $(BUILD)/test_f0 $(BUILD)/demo_gtiles
 
 $(BUILD):
 	mkdir -p $(BUILD)
 
 $(BUILD)/test_gtiles: tests/test_gtiles.c src/gtiles_core.c src/gtiles.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gtiles_core.c -o $@ $(LDLIBS)
+
+$(BUILD)/test_f0: tests/test_f0.c src/gtiles_core.c src/gtiles.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gtiles_core.c -o $@ $(LDLIBS)
 
 $(BUILD)/test_gtiles_tiled: tests/test_gtiles_tiled.c src/gtiles_core.c src/gtiles_tiled.c src/gtiles.h src/gtiles_tiled.h | $(BUILD)
@@ -21,9 +24,10 @@ $(BUILD)/demo_gtiles: demo/demo_gtiles.c src/gtiles_core.c src/gtiles.h | $(BUIL
 	$(CC) $(CFLAGS) -Isrc $< src/gtiles_core.c -o $@ $(LDLIBS)
 
 # Oráculo: nada entra a main sin esta suite en verde.
-test: $(BUILD)/test_gtiles $(BUILD)/test_gtiles_tiled
+test: $(BUILD)/test_gtiles $(BUILD)/test_gtiles_tiled $(BUILD)/test_f0
 	$(BUILD)/test_gtiles
 	$(BUILD)/test_gtiles_tiled
+	$(BUILD)/test_f0
 
 demo: $(BUILD)/demo_gtiles
 	$(BUILD)/demo_gtiles
@@ -45,6 +49,9 @@ asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		tests/test_gtiles_tiled.c src/gtiles_core.c src/gtiles_tiled.c -o $(BUILD)/test_gtiles_tiled_asan $(LDLIBS)
 	$(BUILD)/test_gtiles_tiled_asan
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+		tests/test_f0.c src/gtiles_core.c -o $(BUILD)/test_f0_asan $(LDLIBS)
+	$(BUILD)/test_f0_asan
 
 # demo visual autonoma con oraculo de pixeles (protocolo de madurez)
 RAYLIB_HOME ?= /workspace/raylib-src-6

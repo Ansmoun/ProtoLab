@@ -1,0 +1,7 @@
+visibilidad: 16/0/16, máscara persiste, capa1 off
+padding: base 16, +2 -> 36 (colchon fuera de vista), recorte 144
+wang tira: 10 celdas -> tH
+wang any: dirt no restringe -> tC
+wang defensiva: 0 pintadas, args malos
+rand seed 12345: a=57 b=199 c=0 de 256
+presupuesto: limites duros OK (full/vista/pad/wang/rand)

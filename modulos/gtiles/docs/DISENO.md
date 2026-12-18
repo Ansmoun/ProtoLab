@@ -17,8 +17,9 @@ void GTL_SetCullPad(GTLWorld* w, uint8_t padX, uint8_t padY);
  * bits es el del patrón de 8 vecinos (N,NE,E,SE,S,SW,W,NW)             */
 void GTL_SetWang(GTLWorld* w, uint16_t tile, const uint8_t wang[8]);
 /* autotile por wang: por celda, el color exigido en el bit i es el que
- * el vecino YA COLOCADO (dirección i) exige en el bit opuesto (i+4)%8;
- * vecino vacío/fuera de mapa/sin wang = comodín. Candidatos = tiles con
+ * el vecino YA COLOCADO exige en el bit opuesto (i+4)%8; vecino vacío o
+ * fuera del mapa = color 0 exacto (un candidato que exija color ahí no
+ * vale); vecino colocado sin wang = no restringe. Candidatos = tiles con
  * algún wang no nulo; gana el de más restricciones satisfechas, empate
  * = índice menor. Sin candidato en una celda: esa celda no se toca.
  * Devuelve celdas pintadas.                                            */
@@ -50,12 +51,13 @@ int  GTL_WeightedRandomize(GTLWorld* w, uint8_t layer,
 
 ## Presupuestos (límite duro en el oráculo, medido en sandbox)
 
-| Operación | Medido (límite) | Condición |
+| Operación | Límite duro | Condición |
 |---|---|---|
-| GTL_Cull mapa 256x64, 2 capas, cámara dentro | ≤ 0.05 ms | límite duro del oráculo |
-| GTL_AutotileWang rect 64x64 con 6 candidatos | ≤ 2.0 ms | límite duro del oráculo |
-| GTL_WeightedRandomize rect 256x64, 3 entradas | ≤ 1.0 ms | límite duro del oráculo |
-| GTL_Cull con pad 2 (peor caso +16% de rango) | ≤ 0.10 ms | límite duro del oráculo |
+| GTL_Cull vista real del frame 960x540, 2 capas | ≤ 0.05 ms | límite duro del oráculo (medido ~0.007) |
+| GTL_Cull mapa completo 256x64, 2 capas | ≤ 0.10 ms | límite duro del oráculo (medido ~0.057) |
+| GTL_AutotileWang 64x64 con 3 candidatos | ≤ 2.0 ms | límite duro del oráculo (medido ~0.12) |
+| GTL_WeightedRandomize 64x64, 3 entradas | ≤ 1.0 ms | límite duro del oráculo (medido ~0.04) |
+| GTL_Cull con pad 2 sobre vista 640x360 | ≤ 0.10 ms | límite duro del oráculo (medido ~0.004) |
 
 ## Oráculo (tests/test_f0.c)
 

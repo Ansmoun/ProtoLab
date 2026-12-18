@@ -55,6 +55,11 @@ typedef struct GTLTile {
     uint8_t  animFrames;       /* 0 = estático                               */
     float    animFps;
     uint16_t anim[GTL_MAX_ANIM]; /* índices de tile, frames[0..count-1]      */
+    /* v0.5.0 (F0): wang por tile (PH1). 8 colores de peering, 0 = comodín;
+     * mismo orden de bits que el patrón de 8 vecinos (N,NE,E,SE,S,SW,W,NW).
+     * NO viaja en GTLD1 v1 (formato cerrado por el golden): se redefine
+     * tras cargar.                                                          */
+    uint8_t  wang[8];
 } GTLTile;
 
 uint16_t    GTL_AddTile(GTLWorld* w, int16_t atlasX, int16_t atlasY);
@@ -80,6 +85,19 @@ void     GTL_Fill(GTLWorld* w, uint8_t layer, uint16_t x0, uint16_t y0,
  * bordes sin costura). Devuelve celdas pintadas.                          */
 int  GTL_Autotile(GTLWorld* w, uint8_t layer, uint16_t x0, uint16_t y0,
                   uint16_t x1, uint16_t y1, uint8_t terrain);
+
+/* autotiling por wang (v0.5.0, PH1): en cada celda, el color exigido en el
+ * bit i es el que el vecino YA COLOCADO en la dirección i exige en el bit
+ * opuesto (i+4)%8. Vecino vacío o fuera del mapa = color 0 exacto (un
+ * candidato que exige color ahí NO vale); vecino colocado sin wang = no
+ * restringe. Candidatos: tiles con algún wang no nulo; gana el de más
+ * restricciones satisfechas, empate = índice menor. Celda sin candidato:
+ * no se toca. Devuelve celdas pintadas.                                  */
+int  GTL_AutotileWang(GTLWorld* w, uint8_t layer, uint16_t x0, uint16_t y0,
+                      uint16_t x1, uint16_t y1);
+
+/* wang por tile (v0.5.0, PH1): 8 colores de peering, 0 = comodín.        */
+void GTL_SetWang(GTLWorld* w, uint16_t tile, const uint8_t wang[8]);
 
 /* ---------------------------------------------------------- colisiones */
 
@@ -109,6 +127,16 @@ bool GTL_OneWayRect(GTLWorld* w, uint8_t layer, const GTLRect* r);
 uint8_t GTL_MoveBox(GTLWorld* w, uint8_t layer, const GTLRect* r,
                     float dx, float dy, float* outX, float* outY);
 
+/* relleno ponderado determinista (v0.5.0, PH1): cada celda del rect toma
+ * una entrada elegida con xorshift32 sobre el estado DEL HOST (*rngInOut
+ * entra y sale: la aleatoriedad entra por parámetro). Pesos 0 se
+ * descartan; suma 0, count <= 0 o args malos = no-op. Devuelve celdas
+ * pintadas.                                                              */
+typedef struct GTLWeight { uint16_t tile; uint32_t weight; } GTLWeight;
+int  GTL_WeightedRandomize(GTLWorld* w, uint8_t layer,
+                           uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1,
+                           const GTLWeight* e, int count, uint32_t* rngInOut);
+
 /* ------------------------------------------------------------- render */
 
 typedef struct GTLQuad {
@@ -120,9 +148,19 @@ typedef struct GTLQuad {
 } GTLQuad;
 
 /* Culling por cámara: quads VISIBLES de la capa, fila a fila. `time` (s)
- * resuelve el frame de animación. Devuelve cuántos escribió.              */
+ * resuelve el frame de animación. Devuelve cuántos escribió. Con el
+ * padding de GTL_SetCullPad el rango de tiles crece padX/padY por lado
+ * (nunca fuera del mapa). Capa invisible = 0 (GTL_SetLayerVisible).       */
 int GTL_Cull(GTLWorld* w, uint8_t layer, const GTLRect* view, double time,
              GTLQuad* out, int max);
+
+/* visibilidad por capa (v0.5.0, D3): máscara de 8 bits; por defecto todas
+ * las capas visibles.                                                     */
+void GTL_SetLayerVisible(GTLWorld* w, uint8_t layer, bool visible);
+
+/* cull padding (v0.5.0, PH1): el rango de tiles del cull crece padX tiles
+ * por lado en X y padY en Y. 0 por defecto = comportamiento v0.4.0.       */
+void GTL_SetCullPad(GTLWorld* w, uint8_t padX, uint8_t padY);
 
 /* ------------------------------------------ serialización GTLD1 (v0.3) */
 
