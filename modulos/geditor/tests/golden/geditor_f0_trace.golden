@@ -1,0 +1,2 @@
+invariantes: 32 ents, merge 1 op, redo invalidado, redondo
+presupuesto: limites duros OK (set/undo/save/load/tree)

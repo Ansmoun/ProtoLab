@@ -1,20 +1,30 @@
-# geditor — última corrida de evidencia (BRAVO, 2026-12-17)
+== geditor pase F0 — 2026-12-18 (BRAVO) ==
 
-- make test: ghost ok · ged oracle 161/0 · test_ged_docs 148/0 ·
-  test_dock 340/0 · test_brush 80/0 · runtime golden OK · runtime A/B OK
-  — TODO VERDE
-- ASan+UBSan: 0 errores, EXIT 0 en test_ged, test_ged_docs, test_dock y
-  test_brush
-- make glshot (nuevo): demo visual autónoma demo_geditor_visual.c — la
-  sesión de edición EN VIVO del demo-oráculo S4 renderizada: jugador
-  patrulla/persegue según lo que el inspector manda cada frame
-  (GED_SetFloat/GED_SetEnum en f30/f60/f90, GED_Undo f120, GED_Redo
-  f150); estela muestra el efecto de cada edición (azul=patrulla,
-  verde=perseguir), muro rojo, objetivo verde, panel inspector con
-  valores en vivo. dt=1.0, determinista. 180 frames headless (xvfb +
-  llvmpipe, GL 3.3 software), EXIT 0 (frame 180, x=199.0); captura
-  demo/captura_final.png (960x540)
-- tests/pixel_oracle.py demo/captura_final.png: PIXEL_ORACLE_OK —
-  negro 0.0000 · fondo 56784 px · jugador 53 px · muro 27 px ·
-  objetivo 21 px · pista 226 px · overlay 426 px · estela 63 px.
-  Dos corridas glshot: conteos idénticos (determinista).
+-- suite íntegra (make test) --
+modo fantasma: ok
+ged oracle: 161 pass, 0 fail
+test_ged_docs: 148 ok, 0 fallas
+test_dock: 340 ok, 0 fallas
+ghost_dock: ok
+test_brush: 80 ok, 0 fallas
+ghost_brush: ok
+runtime golden OK (M3-5/S4)
+runtime A/B OK (edit-undo cambian el mundo en vivo)
+
+-- presupuesto F0 (nativo -O2, límites duros) --
+== geditor test_f0 (presupuestos F0) ==
+  PASS presupuesto: SetFloat <= 1 us/op               0.000010 ms
+  PASS presupuesto: Undo <= 1 us/op                   0.000001 ms
+  PASS presupuesto: save 32 ents escribe              bytes=3786
+  PASS presupuesto: SaveText 32 ents <= 0.5 ms        0.01739 ms
+  PASS presupuesto: LoadText <= 0.5 ms                0.02109 ms
+  PASS presupuesto: árbol operativo                  
+  PASS presupuesto: reparent+TreeAt <= 0.05 ms        0.00226 ms
+presupuesto: ok
+
+-- ASan+UBSan (límites x10) --
+== 20 checks, 0 fallos ==
+trace FNV-1a: 4196123511
+
+-- demo visual: captura por defecto sin cambios de código (md5 demo/captura_final.png intacto) --
+3bed26da5fb8653f800533acd4caf971  demo/captura_final.png

@@ -5,14 +5,14 @@
 CC      ?= cc
 CFLAGS  ?= -std=c99 -Wall -Wextra -O2
 
-.PHONY: all test ghost demo-ged demo-runtime golden-ged demo-gmotor asan-demo-gmotor clean
+.PHONY: all test ghost demo-ged demo-runtime golden-ged demo-gmotor asan-demo-gmotor asan-f0 clean
 
-all: test ghost
+all: test ghost build/test_f0
 
 build:
 	@mkdir -p build
 
-test: build build/ghost build/test_ged build/test_ged_docs build/test_dock build/ghost_dock build/test_brush build/ghost_brush build/demo_ged_runtime
+test: build build/ghost build/test_ged build/test_ged_docs build/test_dock build/ghost_dock build/test_brush build/ghost_brush build/test_f0 build/demo_ged_runtime
 	@./build/ghost
 	@./build/test_ged
 	@./build/test_ged_docs
@@ -25,6 +25,15 @@ test: build build/ghost build/test_ged build/test_ged_docs build/test_dock build
 	  && echo "runtime golden OK (M3-5/S4)"
 	@build/demo_ged_runtime --ab | tail -1 | grep -q "distintos=1" \
 	  && echo "runtime A/B OK (edit-undo cambian el mundo en vivo)"
+
+# F0: presupuestos con límite duro + golden de invariantes
+build/test_f0: tests/test_f0.c src/ged_core.c src/ged.h | build
+	$(CC) $(CFLAGS) -Isrc tests/test_f0.c src/ged_core.c -o $@
+
+asan-f0: | build
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+		tests/test_f0.c src/ged_core.c -o build/test_f0_asan
+	@build/test_f0_asan | tail -2
 
 build/ged_core.o: src/ged_core.c src/ged.h | build
 	$(CC) $(CFLAGS) -c $< -o $@

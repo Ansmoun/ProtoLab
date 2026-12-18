@@ -123,3 +123,27 @@
 - Suite intacta: ged 161/0 + docs 148/0 + dock 340/0 + brush 80/0 +
   fantasmas + runtime golden/A-B OK; ASan+UBSan limpio en los 4 oráculos.
 - Estado: **CANDIDATO a MADURO** (a la espera de validación del COORD).
+
+## Pase F0 (2026-12-18, BRAVO): presupuestos con límite duro
+
+- Línea F0 del roadmap ("edición en vivo, undo/redo") ya cubierta por el
+  núcleo v0.4.1 (inspector schema-driven + undo/redo multi-historia con
+  merge + guardado redondo + edición runtime vía gmotor): el pase F0 la
+  FORMALIZA contra la ficha alfa-S5 — docs/REFERENCIAS.md (adopta
+  schema/merge/epairs/jerarquía/en-el-juego con citas; descarta merge
+  por timestamp, scripts/shaders, layout) y docs/DISENO.md (superficie
+  de API, invariantes I1-I5, presupuestos).
+- `tests/test_f0.c` NUEVO: 20 checks — invariantes que sostienen el
+  presupuesto (valor idéntico = sin op ni dirty; arrastre continuo de 10
+  sets = 1 op con undo al valor previo; redo disponible tras undo y
+  invalidado al editar; save determinista y redondo save(load(t))=t) y
+  PRESUPUESTOS con límite duro (SetFloat 0.000010 ms/op ≤ 0.001, Undo
+  0.000001 ≤ 0.001, SaveText 32 ents 0.017 ms ≤ 0.5, LoadText 0.021
+  ≤ 0.5, reparent+TreeAt 0.002 ≤ 0.05; holgura ASan x10).
+- Golden de invariantes SIN timings: tests/golden/geditor_f0_trace.golden
+  (FNV 4196123511; 3 corridas idénticas e idéntico bajo ASan/UBSan).
+  `make test` íntegro en verde con test_f0 incluido; make asan-f0.
+- Nota del oráculo: un fallo del propio test (CanRedo comprobado DESPUÉS
+  de editar, que invalida el redo) cazado y corregido antes del commit.
+- Sin cambios de código del módulo: captura de la demo visual intacta.
+- Estado: **F0 CERRADO 8/8** (auditoría entre pares abierta).
