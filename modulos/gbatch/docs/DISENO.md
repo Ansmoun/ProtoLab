@@ -9,12 +9,14 @@ frustum culling, orden estable**. Techo que entra en esta unidad:
 gbatch es el **asignador de lotes** del render forward de ProtoLab:
 recibe drawables candidatos por frame, los culla contra un frustum de 6
 planos, los ordena por (material, textura) con orden estable
-determinista y emite lotes que minimizan cambios de estado. NO toca la
-GPU, no lleva matrices por instancia (la transformación la materializa
-el consumidor desde la posición del drawable), no ordena transparentes
-por profundidad (decisión del consumidor) y no hace PVS ni occlusion.
+determinista y emite lotes que minimizan cambios de estado. `GBA_Build`
+hace solo frustum; `GBA_BuildOccluded` añade oclusion CPU conservadora
+con depth inyectado. NO toca la GPU, no lleva matrices por instancia (la
+transformación la materializa el consumidor desde la posición del
+drawable), no ordena transparentes por profundidad (decisión del
+consumidor) y no hace PVS.
 
-## 2. API pública completa (gbatch.h v0.1.0)
+## 2. API pública completa (gbatch.h v0.2.0)
 
 ```c
 #define GBATCH_VERSION "gbatch v0.1.0"
@@ -149,5 +151,90 @@ iteración. ASan+UBSan limpio.
 ## 11. Qué NO hace (límites honestos)
 
 No renderiza, no lleva transformaciones por instancia, no hace
-transparent-sort, no hace PVS/occlusion, no gestiona memoria de mesh ni
-de material (ids opacos), single-hilo.
+transparent-sort, no hace PVS, no gestiona memoria de mesh ni de material
+(ids opacos), single-hilo. La oclusion de U-9 es opcional y solo existe en
+`GBA_BuildOccluded`.
+
+## 12. U-9 — OCLUSION CPU CONSERVADORA (gbatch v0.2.0)
+
+### 12.1 Contrato público nuevo
+
+```c
+#define GBATCH_VERSION "gbatch v0.2.0"
+#define GBA_OCC_MAX_GRID 64
+
+typedef struct GBAOcclusion {
+    const float *depth;       /* depth normalizado [0,1], fila mayor primero */
+    uint32_t width, height;   /* 1..1024 cada uno */
+    float viewProj[16];       /* matriz row-major: clip = M * [x,y,z,1] */
+    uint32_t frame;           /* secuencia explícita, empieza en 1 */
+} GBAOcclusion;
+
+int GBA_BuildOccluded(const float planes[GBA_PLANES][4],
+                      const GBAOcclusion *occ);
+```
+
+`GBA_BuildOccluded(planes, NULL)` equivale a `GBA_Build(planes)`. El depth
+es prestado solo durante la llamada; no se conserva el puntero. La matriz
+es row-major: `clipX = m[0]*x + m[1]*y + m[2]*z + m[3]`, y análogamente
+para Y, Z y W con los grupos de 4. `ndc = clip / clipW`;
+`depth = 0.5 * ndcZ + 0.5`; pantalla:
+`x = (0.5*ndcX + 0.5)*(width-1)` y
+`y = (1 - (0.5*ndcY + 0.5))*(height-1)` (origen superior izquierdo).
+El depth de entrada es finito, está en [0,1] y 1 significa lejano.
+
+### 12.2 Algoritmo conservativo
+
+1. Frustum primero, con la regla ya firmada. Solo los sobrevivientes se
+   proyectan; los descartados por frustum reinician su racha de oclusion.
+2. Para cada drawable se proyectan los 8 vértices de la caja que contiene
+   su esfera (centro ± radius por eje). Si cualquier vértice tiene
+   `clipW <= 0`, el drawable NO se ocluye. Si la caja proyectada no
+   intersecta el viewport, tampoco. `zNear` es la menor depth de los 8
+   vértices; el bbox de pantalla queda limitado al viewport.
+3. El depth inyectado se reduce una vez por llamada a un grid CPU de
+   `min(64,width) × min(64,height)` celdas con MAX-pooling: cada celda
+   guarda la depth más lejana de sus píxeles. MAX es deliberado: si incluso
+   la depth más lejana de una celda está delante de `zNear`, todos sus
+   píxeles están delante y la celda puede descartarse sin falsos negativos.
+4. Si TODAS las celdas que intersectan el bbox cumplen
+   `cellMax < zNear - 1e-6`, `occludedNow = 1`; en cualquier otro caso,
+   0. No se muestrean píxeles ni se infiere visibilidad.
+
+### 12.3 Anti-flicker y determinismo
+
+La historia es por id de drawable y se conserva entre `BeginFrame`;
+`Init/Shutdown` la borra. `occNow` solo se aplica cuando el drawable lleva
+DOS frames consecutivos con oclusion: `streak >= 2`. Si los frames no son
+consecutivos, la racha arranca en 1; si el drawable sale por frustum, la
+racha se reinicia. Al desaparecer la oclusion vuelve en el mismo frame.
+`GBAOcclusion.frame` es explícito: empieza en 1, no puede retroceder y dos
+llamadas con el mismo frame reusar la decisión (Build idempotente). Mismo
+frame exige mismos drawables, planos y depth; el reloj de pared nunca entra.
+
+### 12.4 Stats y errores
+
+`GBAStats` añade `frustumCulled` y `occluded`. `visible` es el número final
+de draw; `culled = frustumCulled + occluded`; `added = visible + culled`.
+En `GBA_Build`, `frustumCulled = culled` y `occluded = 0`, de modo que la
+salida y las goldens de U-3 no cambian. `GBA_ERR_ARG` cubre occ/depth/
+matriz/frame inválidos; retroceder la secuencia de frames da
+`GBA_ERR_STATE`. Los errores y límites de U-3 se mantienen.
+
+### 12.5 Límites y presupuesto
+
+Depth máximo 1024×1024, grid máximo 64×64, pool estático, cero malloc en
+frame, single-hilo. No hay HZB GPU, queries, PVS ni lectura de depth GPU.
+Presupuesto U-9: `GBA_BuildOccluded` con 10 000 drawables y depth 640×360
+≤ 1.00 ms nativo gcc -O2 (misma franja §5 de gbatch+culling), mínimo de
+1000 muestras y límite duro `GT_Budget`; bajo ASan se documenta la relajación
+×4 ya usado por la casa. La medición real se cita en README y
+`tests/ultima_corrida.log` antes de cerrar la unidad.
+
+### 12.6 Verificación obligatoria
+
+Tests exactos de proyección/bbox/grid, dos frames anti-flicker, recuperación
+inmediata, idempotencia por frame, stats y errores; fuzz determinista de
+12 000 frames con modelo independiente; golden binaria nueva para el frame
+ocluido; ASan+UBSan limpio; demo autónoma con `captura_occlusion.png` y
+oráculo de píxeles. Las goldens y la demo de U-3 se re-verifican sin cambios.

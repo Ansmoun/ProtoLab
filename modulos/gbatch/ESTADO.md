@@ -1,5 +1,17 @@
 # ESTADO — gbatch (U-3, CHARLIE)
 
+## U-9 — oclusion CPU conservadora (CHARLIE, 2026-12-18T17:08:17Z)
+
+- Contrato escrito ANTES de código en `docs/REFERENCIAS.md` (Godot G1 +
+  id Tech T3/T7) y `docs/DISENO.md` §12: `GBA_BuildOccluded`, depth
+  inyectado, grid MAX-pooling, anti-flicker de 2 frames y stats nuevos.
+- Rama: `vibe/m1-contratos-98ac23` (la fila decía `vibe/m1-contratos-fb4307`,
+  inexistente en origin; se usa el sufijo real de sesión 98ac23).
+- Estado: puertas 1-2 de la unidad ACTUALIZADAS; implementación, oráculo,
+  fuzz, demo y mediciones PENDIENTES. `GBA_Build` y sus goldens quedan
+  intactos por compatibilidad.
+- Reloj de frontera: 2 min desde `/tmp/jornada_inicio=1797613574`.
+
 ## Unidad
 
 U-3: unidad de CREACIÓN de gbatch (ficha libre del catálogo §6.10, F1 #5)

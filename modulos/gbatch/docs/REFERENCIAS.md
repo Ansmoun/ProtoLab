@@ -74,10 +74,32 @@ Se adopta CONCEPTO, jamás código (GPL de id: lectura-concepto únicamente).
   comparación byte a byte** (lección de los oráculos de la jornada
   perdida): las stats de depuración no entran en los goldens.
 
+## Godot — `alfa-G1-render-pipeline.md` (MIT, techo U-9)
+
+- **ADOPTA — occlusion culling con depth del frame anterior**: la ficha
+  describe `renderer_scene_occlusion_cull.h` como HZB sobre el buffer de
+  profundidad del frame anterior, con timeout anti-flicker para instancias
+  recién visibles. gbatch adopta el conceptos, no el código: el consumidor
+  inyecta un depth buffer normalizado y gbatch decide de forma conservadora
+  qué drawables quedan completamente detrás.
+- **ADOPTA — timeout anti-flicker por drawable**: una oclusión solo se
+  aplica tras DOS frames consecutivos con el mismo id; al desaparecer la
+  oclusión el drawable vuelve inmediatamente. El secuencia de frames es
+  explícita en `GBAOcclusion.frame`, nunca el reloj del sistema.
+- **DESCARTA — HZB/queries GPU**: no hay lectura de depth GPU ni sync en
+  gbatch. El grid jerárquico es CPU, estático y determinista; el depth es
+  dato de entrada, no una dependencia de raylib.
+
+## id Tech 4 / Quake — `alfa-T3-bsp-pvs.md` y `alfa-T7-frame-memory.md`
+
+- **ADOPTA — buffers estáticos con máximos fijos para el grid de oclusion**:
+  el depth se reduce a un grid CPU de como máximo 64×64 celdas, sin malloc
+  en frame y con memoria reciclada en `BeginFrame`.
+- **DESCARTA — PVS/BSP propio**: la oclusion de U-9 no precalcula visibles
+  por hojas; es un test de profundidad por drawable sobre el depth inyectado.
+
 ## Descartes transversales
 
-Occlusion culling por HZB/queries (techo de la ficha): exige lectura de
-profundidad GPU; queda como techo F1 posterior, NO en el mínimo. El techo
-que SÍ entra en esta unidad es **instancing**: lote que comparte mesh se
-marca instanciado (1 draw call conceptual con N instancias), verificado
-con 10k objetos del mismo mesh en el oráculo.
+El mínimo y el instancing de U-3 quedan intactos. U-9 añade únicamente la
+oclusión CPU conservadora con depth inyectado y anti-flicker; no adopta PVS,
+HZB GPU, queries de oclusión ni código de Godot/id Tech.
