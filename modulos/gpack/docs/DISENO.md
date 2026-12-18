@@ -93,8 +93,16 @@ memoria) / -3 (duplicado). Montaje → NULL + sin efectos. `GPK_Verify`
 
 ## Presupuesto (verificado con límite duro en el oráculo)
 
-- `GPK_Mount` + `GPK_Find` + `GPK_Unmount` ≤ 0.05 ms con 512 entradas
-  (medido: orden de decenas de ns; el paquete entero cabe en caché).
+- Camino caliente `GPK_Mount` + `GPK_Find` + `GPK_Unmount` ≤ 0.05 ms con
+  512 entradas (medido 2026-12-18: 0.0015 ms nativo — el mount precalcula
+  el índice de offsets y toda consulta es O(1)).
+- Carga `GPK_Mount` + `GPK_Verify` ≤ 0.20 ms con 512 entradas (medido
+  2026-12-18: 0.028 ms nativo, 0.094 bajo ASan — Verify recalcula el
+  FNV-1a de todos los datos, ~0.9 ns/byte).
+- HALLAZGO F0 (regresión de rendimiento cazada por el presupuesto):
+  antes del índice precalculado, `entry_at` caminaba la tabla completa
+  por consulta — Verify con 512 entradas costaba 1.14 ms (O(n²)). El
+  límite duro del oráculo lo vigila desde el fix.
 - Cero malloc por consulta tras el mount (por diseño, no por medición).
 
 ## Verificación (puerta 4)

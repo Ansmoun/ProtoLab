@@ -12,10 +12,13 @@ src/gpack_core.c      núcleo: formato GPK1, builder ordenado, lector zero-copy
 tools/pack_tool.c     empaquetador de directorios (POSIX, recursivo)
 demo/demo_gpack.c     demo de 6 fases: export -> disco -> releer -> parche
 demo/demo_visual.c    demo visual: galería .gpk en memoria + --shot
-tests/test_gpack.c    ORÁCULO: 50 checks (bytes idénticos entre builds, etc.)
+tests/test_gpack.c    ORÁCULO gtest: 89 checks + golden del paquete en disco
+tests/fuzz_gpack.c    fuzz gtest: 12k ops LCG + golden + presupuestos duros
 tests/pixel_oracle.py oráculo de píxeles de la demo visual (solo stdlib)
 tests/ultima_corrida.log  evidencia de la última corrida completa
 docs/MOTOR.md         fusión Godot/Defold/LÖVE + hallazgos
+docs/REFERENCIAS.md   puerta 1: fichas del cuartel, adopta/descarta
+docs/DISENO.md        puerta 2: formato, API contrato, límites, presupuesto
 ESTADO.md             log por versión
 ```
 
@@ -40,9 +43,10 @@ nombre → búsqueda binaria) + blob con cada archivo alineado a 16.
 ## Compilar y verificar
 
 ```sh
-make test      # oráculo: 83 + 62 checks (incluye test de carga gexport)
+make test      # oráculo gtest 89 + carga gexport 62 + fuzz 12k (gtest)
+make fuzz      # fuzz determinista 12k + goldens + presupuestos (gtest)
 make demo      # 6 fases; sale 0 solo si TODO pasó
-make asan      # oráculo bajo ASAN+UBSAN (ambos tests)
+make asan      # oráculo + fuzz + carga bajo ASAN+UBSAN
 make export-demo  # end-to-end gexport: fixture -> paquete jugable
 make glshot    # demo visual + captura + oráculo de píxeles (ver abajo)
 ```

@@ -33,6 +33,9 @@ struct GPKPack {
     uint32_t       dataOff;  /* inicio del blob                             */
     uint32_t       version;  /* 1 o 2                                       */
     uint32_t       entryHdr; /* 10 (v1) o 14 (v2)                           */
+    uint32_t*      entryOff; /* offset de tabla de CADA entrada: el walk de
+                              * validación del mount lo deja precalculado y
+                              * toda consulta es O(1) (F0: Verify era O(n²)) */
 };
 
 /* -------------------------------------------------------------- errores */
@@ -215,16 +218,27 @@ GPKPack* GPK_Mount(const void* buf, uint32_t size)
         return NULL;
 
     uint32_t tbl = GPK_HDR_SIZE;
+    GPKPack* p = (GPKPack*)calloc(1, sizeof(GPKPack));
+    if (!p)
+        return NULL;
+    if (count > 0) {
+        p->entryOff = (uint32_t*)calloc(count, sizeof(uint32_t));
+        if (!p->entryOff) {
+            free(p);
+            return NULL;
+        }
+    }
     for (uint32_t i = 0; i < count; i++) {
-        if (tbl + entryHdr > dataOff)
-            return NULL; /* truncado                                         */
+        if (tbl + entryHdr > dataOff) {
+            free(p->entryOff); /* truncado                                 */
+            free(p);
+            return NULL;
+        }
+        p->entryOff[i] = tbl;
         uint16_t nlen = (uint16_t)(b[tbl] | (b[tbl + 1] << 8));
         tbl += entryHdr + nlen;
     }
 
-    GPKPack* p = (GPKPack*)calloc(1, sizeof(GPKPack));
-    if (!p)
-        return NULL;
     p->buf = b;
     p->size = size;
     p->count = count;
@@ -237,6 +251,9 @@ GPKPack* GPK_Mount(const void* buf, uint32_t size)
 
 void GPK_Unmount(GPKPack* p)
 {
+    if (!p)
+        return;
+    free(p->entryOff);
     free(p);
 }
 
@@ -245,15 +262,11 @@ uint32_t GPK_Count(const GPKPack* p)
     return p ? p->count : 0;
 }
 
-/* acceso directo a la entrada i en la tabla (offsets variables)          */
+/* acceso directo a la entrada i en la tabla (offset precalculado: O(1))  */
 static const uint8_t* entry_at(const GPKPack* p, uint32_t i, uint16_t* nlen,
                                uint32_t* size, uint32_t* off)
 {
-    const uint8_t* e = p->buf + p->tableOff;
-    for (uint32_t k = 0; k < i; k++) {
-        uint16_t nl = (uint16_t)(e[0] | (e[1] << 8));
-        e += p->entryHdr + nl;
-    }
+    const uint8_t* e = p->buf + p->entryOff[i];
     *nlen = (uint16_t)(e[0] | (e[1] << 8));
     /* tras el nombre (sin NUL) vienen size u32 y offset u32 (y fnv en v2)  */
     *size = rd_u32(e + 2 + *nlen);
@@ -406,13 +419,8 @@ uint32_t GPK_Checksum(const GPKPack* p, uint32_t i)
         return 0;
     uint16_t nlen;
     uint32_t size, off;
-    entry_at(p, i, &nlen, &size, &off);
-    const uint8_t* e = p->buf + p->tableOff;
-    for (uint32_t k = 0; k < i; k++) {
-        uint16_t nl = (uint16_t)(e[0] | (e[1] << 8));
-        e += p->entryHdr + nl;
-    }
-    return rd_u32(e + 2 + nlen + 8);
+    const uint8_t* name = entry_at(p, i, &nlen, &size, &off);
+    return rd_u32(name + nlen + 8);
 }
 
 int GPK_Verify(const GPKPack* p)
