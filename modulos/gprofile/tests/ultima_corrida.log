@@ -1,0 +1,14 @@
+# gprofile F2#7 — ultima corrida (2026-12-18T10:31Z)
+
+## make test (nativo, gcc -O2)
+gprofile F2#7: 40 checks, 0 fallos
+## make asan (ASan+UBSan)
+  ../gtest/src/gtest_core.c -o build/test_gprofile_f0_asan -lm
+gprofile F2#7: 40 checks, 0 fallos
+## make demo
+Juego                    hits=1      total=  20.0000 self=  20.0000 EXCESO
+demo_gprofile: 26/26 fases OK -> EXIT 0
+## golden SHA (3 corridas nativas)
+e01d98112bb2caa8e840072c1a3324edebce3af81b074ef474d60cd560867412  tests/golden/gprofile_f0_reporte.txt
+e01d98112bb2caa8e840072c1a3324edebce3af81b074ef474d60cd560867412  tests/golden/gprofile_f0_reporte.txt
+e01d98112bb2caa8e840072c1a3324edebce3af81b074ef474d60cd560867412  tests/golden/gprofile_f0_reporte.txt

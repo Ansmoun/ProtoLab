@@ -1,0 +1,4 @@
+PERF: 3 zonas
+logica                   hits=1      total=  12.5000 self=  12.5000 EXCESO
+fisica                   hits=1      total=   0.0000 self=   0.0000 OK
+ia                       hits=1      total=   0.0000 self=   0.0000 OK
