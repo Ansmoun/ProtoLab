@@ -26,6 +26,15 @@
   el límite §5.
 - Reloj de frontera: 2 min desde `/tmp/jornada_inicio=1797613574`.
 
+## U-11 — perspectiva y verificación gci (CHARLIE, 2026-12-18T17:19:18Z)
+
+- Casos nuevos con matriz perspectiva `clipW=z`: drawable lejano ocluido
+  tras 2 frames, cercano visible y `clipW<=0` conservado visible.
+- Regresión: `gbatch-occlusion` = 10051 checks, 0 fallos; presupuesto
+  nativo = 0.705840 ms ≤1.00. `make verify-solo m=gbatch` y
+  `make verify-solo m=gdraw` = 1/1 verde cada uno.
+- Estado: verificación U-11 completada; no hay cambio de API ni de goldens.
+
 ## Unidad
 
 U-3: unidad de CREACIÓN de gbatch (ficha libre del catálogo §6.10, F1 #5)

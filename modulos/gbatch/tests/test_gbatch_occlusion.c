@@ -183,6 +183,57 @@ int main(void)
     GT_CheckBytes(t, a.b, b.b, (size_t)a.n, "occ NULL conserva salida U-3");
 
     GBA_Init();
+    {
+        float perspDepth[16 * 16];
+        for (int i = 0; i < 16 * 16; i++) perspDepth[i] = 0.5f;
+        const float persp[16] = {
+            1, 0, 0, 0,
+            0, 1, 0, 0,
+            0, 0, 1, -1,
+            0, 0, 1, 0
+        };
+        GBAOcclusion p;
+        memset(&p, 0, sizeof p);
+        p.depth = perspDepth;
+        p.width = 16;
+        p.height = 16;
+        memcpy(p.viewProj, persp, sizeof persp);
+        p.frame = 1;
+        GBADrawable far = dr(0.5f, 0, 2.0f, 0.1f, 1, 1, 7);
+        GBADrawable near = dr(0.5f, 0, 0.5f, 0.1f, 1, 1, 7);
+        for (int frame = 1; frame <= 2; frame++) {
+            GBA_BeginFrame();
+            agrega(far);
+            agrega(near);
+            p.frame = (uint32_t)frame;
+            GT_CheckEqI64(t, GBA_BuildOccluded(CAJA, &p), GBA_OK,
+                          "perspectiva: Build");
+            if (frame == 1) {
+                GT_CheckEqU64(t, GBA_Stats()->visible, 2,
+                              "perspectiva frame 1: anti-flicker");
+            } else {
+                GT_CheckEqU64(t, GBA_Stats()->visible, 1,
+                              "perspectiva frame 2: solo cercano");
+                GT_CheckEqU64(t, GBA_Stats()->occluded, 1,
+                              "perspectiva frame 2: lejano ocluido");
+                GT_CheckEqU64(t, GBA_Order()[0], 1,
+                              "perspectiva frame 2: order cercano");
+            }
+        }
+        GBA_Init();
+        GBA_BeginFrame();
+        GBADrawable behindCamera = dr(0.5f, 0, -1.0f, 0.1f, 1, 1, 7);
+        agrega(behindCamera);
+        p.frame = 1;
+        GT_CheckEqI64(t, GBA_BuildOccluded(CAJA, &p), GBA_OK,
+                      "clipW<=0: Build");
+        GT_CheckEqU64(t, GBA_Stats()->visible, 1,
+                      "clipW<=0: no se ocluye por conservadurismo");
+        GT_CheckEqU64(t, GBA_Stats()->occluded, 0,
+                      "clipW<=0: occluded=0");
+    }
+
+    GBA_Init();
     GBA_BeginFrame();
     {
         enum { BW = 640, BH = 360, N = 10000 };

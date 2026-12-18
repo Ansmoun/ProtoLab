@@ -105,3 +105,29 @@ fd96709c9547e3a574766fa44d665b03  demo/captura_occlusion.png
 
 ## make ejemplo — corrección de auditoría BETA 2026-12-18T17:16:17Z
 visibles=2 lotes=1 drawCalls=1
+
+# gbatch U-11 — perspectiva y gci 2026-12-18T17:19:32Z
+## make test
+cc -std=c99 -Wall -Wextra -O2 -Isrc -I../gtest/src tests/test_gbatch_occlusion.c src/gbatch_core.c ../gtest/src/gtest_core.c -lm -o build/test_gbatch_occlusion
+presupuesto: Build 10k drawables (min de 1000) = 0.144720 ms (<= 1.00)
+presupuesto: BeginFrame = 0.000002 ms (<= 0.05)
+gbatch: 20216 checks, 0 fallos
+gbatch-fuzz: 4 checks, 0 fallos
+presupuesto U-9: BuildOccluded 10k depth 640x360 (min de 1000) = 0.705840 ms (<= 1.00)
+gbatch-occlusion: 10051 checks, 0 fallos
+gbatch-fuzz-occlusion: 3 checks, 0 fallos
+## gci verify-solo
+make: Entering directory '/workspace/Ansmoun__ProtoLab-26d67841eb5bc9af'
+sh modulos/gci/verify.sh --solo gbatch
+GCI VERIFY — ProtoLab (F0)
+modulo         test  asan
+gbatch         OK    -
+TOTAL          1/1 verdes
+make: Leaving directory '/workspace/Ansmoun__ProtoLab-26d67841eb5bc9af'
+make: Entering directory '/workspace/Ansmoun__ProtoLab-26d67841eb5bc9af'
+sh modulos/gci/verify.sh --solo gdraw
+GCI VERIFY — ProtoLab (F0)
+modulo         test  asan
+gdraw          OK    -
+TOTAL          1/1 verdes
+make: Leaving directory '/workspace/Ansmoun__ProtoLab-26d67841eb5bc9af'
