@@ -25,11 +25,23 @@ CFLAGS   ?= -O2 -std=c99 -Wall -Wextra
 
 BUILD = build
 
-test: $(BUILD)/test_core $(BUILD)/ghost $(BUILD)/test_bridge $(BUILD)/test_bus_route
+test: $(BUILD)/test_core $(BUILD)/ghost $(BUILD)/test_bridge $(BUILD)/test_bus_route $(BUILD)/test_f0
 	$(BUILD)/ghost
 	$(BUILD)/test_core
 	$(BUILD)/test_bridge
 	$(BUILD)/test_bus_route
+	$(BUILD)/test_f0
+
+$(BUILD)/test_f0: tests/test_f0.c src/rla_core.c src/rla.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc tests/test_f0.c src/rla_core.c -o $@ -lm
+
+f0: $(BUILD)/test_f0
+	$(BUILD)/test_f0
+
+f0-asan: | $(BUILD)
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+		tests/test_f0.c src/rla_core.c -o $(BUILD)/test_f0_asan -lm
+	$(BUILD)/test_f0_asan
 
 # sonda A1 (MANIFIESTO-PARIDAD): 2 buses con mute independiente
 a1: $(BUILD)/rla_core.o $(BUILD)/a1_sonda

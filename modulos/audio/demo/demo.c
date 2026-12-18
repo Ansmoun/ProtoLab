@@ -39,6 +39,9 @@ int main(int argc, char **argv)
     RLA_SetSpatial(320.0f, RLA_ROLL_LINEAR, 0.03f);   // mundo de 640 px de lado a lado
     RLA_SetBusVolume(RLA_BUS_MUSIC, 0.5f);
     RLA_Duck(RLA_BUS_SFX, RLA_BUS_MUSIC, 0.6f, 0.3f, 1.2f);
+    // v0.4 (pase F0): musica dinamica por capas + low-pass por distancia
+    RLA_SetLayers(2);                      // capa 0 calma, capa 1 tension
+    RLA_SetDistanceFilter(1);
 
     RLT_Init(16.6);
     RLT_Budget("audio_mix", 1.0);
@@ -112,6 +115,13 @@ int main(int argc, char **argv)
                 if (npcVoice >= 0 && IsSoundValid(step)) { RLAB_Bind(npcVoice, step); }
             } else {
                 RLA_SetVoicePos(npcVoice, nx, ny, 0);
+            }
+            // v0.4: la tension de la capa 1 sigue a la cercania del NPC
+            {
+                float dnc = (nx - px) * (nx - px) + (ny - py) * (ny - py);
+                float cerca = 1.0f - (dnc > 320.0f * 320.0f ? 320.0f * 320.0f : dnc) / (320.0f * 320.0f);
+                RLA_SetLayerWeight(1, cerca);
+                RLA_SetLayerWeight(0, 1.0f - cerca * 0.5f);
             }
         } else if (npcVoice >= 0) {
             RLA_Stop(npcVoice);

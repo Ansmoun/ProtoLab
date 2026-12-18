@@ -15,9 +15,24 @@ src/rla_core.c     nucleo: buses, voces/prioridades, espacial, ducking, playlist
 src/rla_raylib.h   capa fina: bind de Sound/Music y aplicacion de efectivos
 demo/demo.c        "el laberinto sonoro": oyente-jugador, NPC orbital, ping,
                    musica opcional; SE MIDE con Telemetria (14) por API
-tests/test_core.c  30 checks deterministas (numeros exactos, sin device)
+tests/test_core.c  34 checks deterministas (numeros exactos, sin device)
+tests/test_f0.c    oraculo F0 v0.4: 24 checks (capas + low-pass Q8) + golden
 tests/ghost.c      modo fantasma (-DRLA_DISABLED)
 ```
+
+## v0.4.0 (pase F0, 2026-12-18) — ficha del catálogo cerrada
+
+- **Música dinámica por capas**: `RLA_SetLayers(n≤4)` + pesos con fade
+  determinista (`RLA_FADE_RATE`: recorrido completo en 1 s); voces
+  adscritas con `RLA_PlayLayer`; orden del contrato
+  bus→capa→duck→espacial→cuantizar, testado con números exactos.
+- **Low-pass por distancia como DATO**: `RLA_Eff.lowpass_q8`
+  (0=filtrado total, 255=paso completo, truncado); decisión del núcleo
+  con el filtro activado, el backend la aplica cuando el driver exponga
+  filtros. OFF (default) = 255 siempre (compat).
+
+**Coste medido (sandbox, -O2, 2026-12-18)**: Tick 32 voces + 4 capas +
+filtro 0.00020 ms/tick (límite propio 0.0005, duro en el oráculo).
 
 ## Uso (solo invocando funciones)
 

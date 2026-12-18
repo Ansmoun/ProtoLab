@@ -27,11 +27,12 @@
 
 #ifdef RLA_DISABLED
 
-typedef struct { float gain, pan; } RLA_Eff;
+typedef struct { float gain, pan; int lowpass_q8; } RLA_Eff;
 enum { RLA_BUS_MASTER = 0, RLA_BUS_MUSIC = 1, RLA_BUS_SFX = 2, RLA_BUS_AMBIENT = 3, RLA_BUS_VOICE = 4 };
 enum { RLA_DIM_2D = 0, RLA_DIM_3D = 1 };
 enum { RLA_ROLL_LINEAR = 0, RLA_ROLL_LINEAR_CLAMPED = 1 };
 #define RLA_MAX_BUSES 8
+#define RLA_MAX_LAYERS 4
 static inline void RLA_Init(int maxVoices) { (void)maxVoices; }
 static inline void RLA_Shutdown(void) {}
 static inline void RLA_SetBusVolume(int bus, float v) { (void)bus; (void)v; }
@@ -43,6 +44,13 @@ static inline void RLA_SetListener(float x, float y, float z, int dim) { (void)x
 static inline void RLA_SetListenerRight(float rx, float rz) { (void)rx; (void)rz; }
 static inline void RLA_SetSpatial(float maxDist, int model, float minGain) { (void)maxDist; (void)model; (void)minGain; }
 static inline void RLA_SetQuantize(int levels) { (void)levels; }
+static inline void RLA_SetLayers(int n) { (void)n; }
+static inline int RLA_Layers(void) { return 0; }
+static inline void RLA_SetLayerWeight(int layer, float w) { (void)layer; (void)w; }
+static inline float RLA_LayerWeight(int layer) { (void)layer; return 0.0f; }
+static inline int RLA_PlayLayer(int bus, int layer, int priority, int loop, float gain)
+{ (void)bus; (void)layer; (void)priority; (void)loop; (void)gain; return -1; }
+static inline void RLA_SetDistanceFilter(int on) { (void)on; }
 static inline int RLA_Play(int bus, int priority, int loop, float gain) { (void)bus; (void)priority; (void)loop; (void)gain; return -1; }
 static inline int RLA_PlayAt(int bus, int priority, int loop, float gain, float x, float y, float z)
     { (void)bus; (void)priority; (void)loop; (void)gain; (void)x; (void)y; (void)z; return -1; }
@@ -75,13 +83,21 @@ extern "C" {
 #define RLA_MAX_TRACKS 32
 #endif
 
+#ifndef RLA_MAX_LAYERS
+#define RLA_MAX_LAYERS 4
+#endif
+
+#ifndef RLA_FADE_RATE
+#define RLA_FADE_RATE 1.0f
+#endif
+
 // buses por convencion (0..7 usables; el orden no es jerarquia, son indices)
 enum { RLA_BUS_MASTER = 0, RLA_BUS_MUSIC = 1, RLA_BUS_SFX = 2, RLA_BUS_AMBIENT = 3, RLA_BUS_VOICE = 4 };
 
 enum { RLA_DIM_2D = 0, RLA_DIM_3D = 1 };
 enum { RLA_ROLL_LINEAR = 0, RLA_ROLL_LINEAR_CLAMPED = 1 };
 
-typedef struct { float gain, pan; } RLA_Eff;   // gain 0..1, pan -1..1
+typedef struct { float gain, pan; int lowpass_q8; } RLA_Eff; // gain 0..1, pan -1..1, lp Q8
 
 typedef struct { const char *name; } RLA_VoiceInfo;
 
@@ -108,6 +124,23 @@ void RLA_SetListenerRight(float rx, float rz); // eje "derecha" para pan 3D (def
 void RLA_SetSpatial(float maxDist, int model, float minGain);
 // cuantizacion retro opcional del gain final a N niveles (0 = continua)
 void RLA_SetQuantize(int levels);
+
+// --- v0.4 (pase F0): musica dinamica por capas ----------------------------
+// N capas (<= RLA_MAX_LAYERS) con peso propio sobre el gain efectivo de
+// las voces adscritas; el Tick funde el peso ACTUAL hacia el OBJETIVO a
+// ritmo fijo (RLA_FADE_RATE: recorrido completo en 1 s).
+void  RLA_SetLayers(int n);                    // 0 = off (default)
+int   RLA_Layers(void);
+void  RLA_SetLayerWeight(int layer, float w);  // objetivo 0..1 (clamp)
+float RLA_LayerWeight(int layer);              // peso ACTUAL (fade)
+int   RLA_PlayLayer(int bus, int layer, int priority, int loop, float gain);
+
+// --- v0.4 (pase F0): low-pass por distancia como DATO --------------------
+// Con el filtro ON, el nucleo publica en RLA_Eff.lowpass_q8 la decision
+// (0 = filtrado total, 255 = paso completo, funcion exacta del falloff
+// espacial ya calculado); el backend la aplica cuando el driver exponga
+// filtros. OFF (default): siempre 255 (compat).
+void RLA_SetDistanceFilter(int on);
 
 // --- voces ---------------------------------------------------------------
 int  RLA_Play(int bus, int priority, int loop, float gain);          // 2D sin pan

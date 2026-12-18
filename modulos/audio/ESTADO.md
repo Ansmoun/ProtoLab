@@ -134,3 +134,25 @@ Protocolo de madurez autónoma aplicado a audio:
   con `assets/` (el flujo de madurez no depende de ella).
 
 Estado: CANDIDATO (a la espera del COORD) con demo autónoma verificable.
+
+
+## 2026-12-18 — v0.4.0: F0 cerrado (ficha del catálogo §1.1)
+
+**Alcance**: música dinámica por capas (4 máx, fade determinista a ritmo
+fijo, voces adscritas, orden de multiplicación bus→capa→duck→espacial
+como parte del contrato) y low-pass por distancia como DATO (Q8 en
+RLA_Eff; la decisión es del núcleo, la aplicación del backend cuando el
+driver exponga filtros — deuda declarada del ROADMAP propio).
+
+**Decisiones**: la capa vive en la VOZ (no en el bus) para no romper el
+grafo de rutas ya testeado; el peso de capa multiplica tras el bus y
+antes del ducking; `RLA_Eff` gana campo al FINAL (compat fuente con los
+tests v0.3); presupuesto con holgura ASan ×10 documentada (patrón gworld).
+El streaming OGG sigue siendo de miniaudio (MOTOR §79); el contrato
+Stream único será el de gassets (L22), no se duplica.
+
+**Evidencia**: oráculo 24/0 con golden FNV 3884886808 byte a byte, suite
+v0.3 intacta (34+9+29+15 + ghost), ASan/UBSan limpio, presupuesto duro
+(Tick 32v+4capas 0.00020 ms ≤ 0.0005), glshot PIXEL_ORACLE_OK con capas
+(tensión sigue al NPC) y filtro activos. Detalle en docs/DISENO.md y
+tests/ultima_corrida.log.

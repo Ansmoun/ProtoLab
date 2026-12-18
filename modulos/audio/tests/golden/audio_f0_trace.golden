@@ -1,0 +1,5 @@
+capas: fade 0.25x4 exacto, clamp, bajada 0.5, invalida no-op
+gain: bus*capa exacto (0.5, 0.25), sin capa intacta, capa 9 ignorada
+lowpass: off=255, d0=255 d20=127 d40=0, clamped=minGain*255=127
+integracion: capa 0.8 x falloff 0.75 = 0.6, lp = 0.75*255
+presupuesto: limite duro OK (tick 32v+4capas+filtro)

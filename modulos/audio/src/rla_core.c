@@ -17,7 +17,9 @@ typedef struct {
     int   alive, bus, priority, loop, order;
     float gain;
     float x, y, z;
+    int   layer;             /* v0.4: capa de musica (-1 = sin capa) */
     float effGain, effPan;
+    int   effLowpassQ8;      /* v0.4: decision de low-pass (dato) */
 } RLA_Voice;
 
 typedef struct {
@@ -34,6 +36,9 @@ typedef struct {
     float duckAmount, duckAttack, duckRelease, duckCurrent;
     const char *const *tracks;
     int   trackN, trackI;
+    /* v0.4: musica dinamica por capas + low-pass por distancia */
+    int   layers, distFilter;
+    float layerW[RLA_MAX_LAYERS], layerTarget[RLA_MAX_LAYERS];
 } RLA_State;
 
 static RLA_State S;
@@ -50,6 +55,8 @@ void RLA_Init(int maxVoices)
     S.rollModel = RLA_ROLL_LINEAR;
     S.minGain = 0.0f;
     S.trackI = -1;
+    S.layers = 0;
+    S.distFilter = 0;
 }
 
 void RLA_Shutdown(void) { memset(&S, 0, sizeof S); S.trackI = -1; }
@@ -162,8 +169,10 @@ static int rla_start(int bus, int priority, int loop, float gain, float x, float
     v->gain = gain;
     v->x = x; v->y = y; v->z = z;
     v->order = S.orderCounter++;
+    v->layer = -1;
     v->effGain = spatial ? 0.0f : gain;          // sin tick todavia: 2D plano ya vale
     v->effPan = 0.0f;
+    v->effLowpassQ8 = 255;
     (void)spatial;
     return i;
 }
@@ -176,6 +185,14 @@ int RLA_Play(int bus, int priority, int loop, float gain)
 int RLA_PlayAt(int bus, int priority, int loop, float gain, float x, float y, float z)
 {
     return rla_start(bus, priority, loop, gain, x, y, z, 1);
+}
+
+int RLA_PlayLayer(int bus, int layer, int priority, int loop, float gain)
+{
+    int i = rla_start(bus, priority, loop, gain, 0.0f, 0.0f, 0.0f, 0);
+    if (i < 0) return -1;
+    if (layer >= 0 && layer < S.layers) S.voice[i].layer = layer;
+    return i;
 }
 
 void RLA_Stop(int voice)
@@ -204,6 +221,36 @@ void RLA_SetVoicePos(int voice, float x, float y, float z)
 {
     if (voice >= 0 && voice < S.maxVoices) { S.voice[voice].x = x; S.voice[voice].y = y; S.voice[voice].z = z; }
 }
+
+/* ---- v0.4 (pase F0): musica dinamica por capas ------------------------ */
+
+void RLA_SetLayers(int n)
+{
+    if (n < 0) n = 0;
+    if (n > RLA_MAX_LAYERS) n = RLA_MAX_LAYERS;
+    S.layers = n;
+    for (int i = 0; i < RLA_MAX_LAYERS; i++) {
+        S.layerW[i] = 0.0f;
+        S.layerTarget[i] = 0.0f;
+    }
+}
+
+int RLA_Layers(void) { return S.layers; }
+
+void RLA_SetLayerWeight(int layer, float w)
+{
+    if (layer < 0 || layer >= S.layers) return;
+    if (w < 0.0f) w = 0.0f;
+    if (w > 1.0f) w = 1.0f;
+    S.layerTarget[layer] = w;
+}
+
+float RLA_LayerWeight(int layer)
+{
+    return (layer >= 0 && layer < S.layers) ? S.layerW[layer] : 0.0f;
+}
+
+void RLA_SetDistanceFilter(int on) { S.distFilter = on ? 1 : 0; }
 
 void RLA_Duck(int fromBus, int toBus, float amount, float attackS, float releaseS)
 {
@@ -235,6 +282,15 @@ void RLA_Tick(float dt)
         else { S.duckCurrent -= step; if (S.duckCurrent < target) S.duckCurrent = target; }
     }
 
+    // v0.4: fade de capas de musica (ritmo fijo, clamp en el objetivo)
+    for (int l = 0; l < S.layers; l++) {
+        float step = 1.0f * dt;                  // RLA_FADE_RATE = 1.0/s
+        float w = S.layerW[l], t = S.layerTarget[l];
+        if (w < t) { w += step; if (w > t) w = t; }
+        else if (w > t) { w -= step; if (w < t) w = t; }
+        S.layerW[l] = w;
+    }
+
     for (int i = 0; i < S.maxVoices; i++) {
         RLA_Voice *v = &S.voice[i];
         if (!v->alive) continue;
@@ -243,6 +299,10 @@ void RLA_Tick(float dt)
         // capa bus (FMOD/Wwise): grafo de rutas — volumen y mute por la
         // cadena completa hacia la cima (volumen por grupo)
         gain *= rla_bus_gain(v->bus);
+
+        // v0.4: capa de musica (orden del contrato: bus → capa)
+        if (v->layer >= 0 && v->layer < S.layers)
+            gain *= S.layerW[v->layer];
 
         // capa ducking
         if (S.duckActive && v->bus == S.duckTo)
@@ -277,6 +337,16 @@ void RLA_Tick(float dt)
         }
         v->effGain = gain;
         v->effPan = pan;
+
+        // v0.4: decision de low-pass por distancia (DATO para el backend)
+        if (S.distFilter) {
+            float lp = g * 255.0f;               // g = falloff espacial
+            if (lp < 0.0f) lp = 0.0f;
+            if (lp > 255.0f) lp = 255.0f;
+            v->effLowpassQ8 = (int)lp;           // truncado: 127 en media dist
+        } else {
+            v->effLowpassQ8 = 255;
+        }
     }
 }
 
@@ -285,6 +355,7 @@ int RLA_GetEffective(int voice, RLA_Eff *out)
     if (voice < 0 || voice >= S.maxVoices || !out || !S.voice[voice].alive) return 0;
     out->gain = S.voice[voice].effGain;
     out->pan = S.voice[voice].effPan;
+    out->lowpass_q8 = S.voice[voice].effLowpassQ8;
     return 1;
 }
 
