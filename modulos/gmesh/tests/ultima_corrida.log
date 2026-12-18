@@ -1,0 +1,11 @@
+== gmesh ultima corrida 2026-12-18T08:18:36Z ==
+-- nativo --
+gmesh F1#4: 156 checks, 0 fallos
+-- asan+ubsan --
+  ../gtest/src/gtest_core.c -o build/test_gmesh_f0_asan -lm
+gmesh F1#4: 156 checks, 0 fallos
+-- demo --
+fase 12 70000 verts = TECHO                        OK
+== gmesh demo: 12/12 fases EXIT 0 ==
+-- golden --
+4aea83985fdc69587bf0a7962d01196071e1eb35  tests/golden/gmesh_f0_trace.golden

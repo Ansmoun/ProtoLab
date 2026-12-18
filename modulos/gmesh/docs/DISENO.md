@@ -101,7 +101,7 @@ GMESH_Result GMESH_LoadGLB(const char* ruta, GMESH_MeshId outs[8], int* cargados
 |---|---|
 | Create 4096 vértices P3+N3+UV2 + índices | ≤ 0.10 ms |
 | SelectLOD 1 llamada (con handle) | ≤ 0.0005 ms |
-| Bounds 4096 vértices | ≤ 0.05 ms |
+| Bounds 4096 vértices | ≤ 0.05 ms (bajo sanitizadores SOLO reporte: el bucle de floats satura ~100x con varianza del backend, precedente gsprite) |
 | LoadGLBMem fixture (~600 vértices, 3 primitivas) | ≤ 1.0 ms |
 
 ## Verificación (puerta 4, planeada)

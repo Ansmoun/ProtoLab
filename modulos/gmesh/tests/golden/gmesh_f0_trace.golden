@@ -1,0 +1,7 @@
+formato: stride P3N3UV2TC=64
+glb: r=OK n=2
+mesh0: attrs=5 idx=0 v=6 i=6 s=20 h=7b0143d4f6e832da
+mesh1: attrs=19 idx=1 v=4 i=6 s=40 h=1ee92d43b83bd1ba
+bounds0: 0.000,0.000,0.000 .. 1.000,1.000,1.000
+lod: 5->0 15->0 30->0
+sin_pos: GLB_SIN_POS
