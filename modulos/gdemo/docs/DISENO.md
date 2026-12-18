@@ -14,6 +14,9 @@ números en la puerta 4 o se marca NO-objetivo.
 - **Errores como valores**: un callback que devuelve distinto de 0 detiene
   la run, cuenta `errors` y devuelve `GDM_ERR_CALLBACK`; no hay `exit()` ni
   asserts en release.
+- **Parseo**: `argc/argv` sigue la convención C estándar e ignora `argv[0]`.
+  Cada llamada puede cambiar de modo; sólo se rechazan modos contradictorios
+  dentro de una misma llamada.
 - **Modos de ejecución**: `--auto` ejecuta y deja la traza en memoria;
   `--list` sólo lista el registro; `--shot <path>` ejecuta y guarda el path
   para que la demo emita la captura. El núcleo no abre archivos ni ventanas.
