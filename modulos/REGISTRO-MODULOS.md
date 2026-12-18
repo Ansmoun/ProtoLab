@@ -113,3 +113,5 @@ Nota: gphys/particles/postfx/ganim+gassets van primero porque son los
 que el admin señaló como invisibles. Los prototipos (fps, pong) están
 CONGELADOS para esta campaña: nada de trabajo de integración.
 | glight (F1 #6, NUEVO — catálogo §6.10: forward 8 luces) | BETA (reclamo U-1 2026-12-19, primera unidad numerada del testamento v1.1) | PUERTAS 1-2 EN CURSO (REFERENCIAS/DISEÑO antes de código) | ficha de creación §6.10: mínimo = forward 8 luces dir/point/spot con atenuación física; techo = clustered forward, probes; referencias principales = Doom 3 (materiales/luces), Filament (unidades fotométricas) |
+
+| gmesh (F1 #4, NUEVO — catálogo §6.10: formatos de vértice, index buffers, 3 LODs, carga glb) | BRAVO (reclamo 2026-12-18T07:59:00Z) | PUERTAS 1-2 EN CURSO (REFERENCIAS/DISEÑO antes de código) | ficha de creación §6.10: mínimo = formatos de vértice declarativos (P/N/UV/T/color), index buffers, 3 LODs, carga glb; notas = compresión de vértice, cache de draw; referencias principales = Irrlicht (mesh), Filament (vertex formats) |
