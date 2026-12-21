@@ -36,3 +36,9 @@ pendientes de puerta 8 = auditoría de un PAR (no me bloqueo: regla §3.1).
 
 - Puerta 8: auditoría entre pares (no bloquea: siguiente unidad).
 - Techo F1 posterior (otra unidad si toca): occlusion culling.
+
+## Bridge code-first con gmesh
+
+- `tests/test_bridge_gmesh.c`: dos cajas procedural mergeadas se
+  instancian en un solo lote (`drawCalls=1`). `make test` y `make asan`
+  verdes (11 checks de bridge).
