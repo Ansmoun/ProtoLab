@@ -81,3 +81,14 @@ Estado: [ESTADO.md](ESTADO.md) · Método: [docs/MOTOR.md](docs/MOTOR.md) · Fas
 
 **Dependencias**: ninguna en el núcleo. Los pesos de coste por efecto son
 declarados (0.01–0.03) y se verifican en GPU real en Fase 3 (ROADMAP).
+
+## Grid procedural anti-aliased
+
+```c
+float w = RLPF_GridLineWidth(distToCamera, pixelScale);
+float m = RLPF_GridMask2(x, z, w, gridSize);
+```
+
+Ancho de línea por distancia y máscara smoothstep en unidades de mundo,
+headless y determinista. ACES y bloom existentes se mantienen intactos.
+`make test` incluye 13 checks de grid y `make f0-asan` los repite.

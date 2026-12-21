@@ -82,6 +82,12 @@ void RLPF_ApplyTonemap(unsigned char* rgba, int w, int h);
  * que el presupuesto decida la cadena activa. */
 void RLPF_EndFrame(unsigned char* screen_rgba, int w, int h);
 
+/* Grid procedural anti-aliased en unidades de mundo (code-first).
+ * Sin estado ni reloj: la misma entrada produce la misma salida. */
+float RLPF_GridLineWidth(float distToCamera, float pixelScale);
+float RLPF_GridMask(float worldCoord, float lineWidth, float gridSize);
+float RLPF_GridMask2(float x, float z, float lineWidth, float gridSize);
+
 /* ---- observables (telemetry) ------------------------------------------ */
 
 typedef struct {

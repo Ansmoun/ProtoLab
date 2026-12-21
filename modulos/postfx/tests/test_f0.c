@@ -261,6 +261,37 @@ static void fuzz_run(GTTester* t)
     RLPX_Cancel();
 }
 
+static void tests_grid(GTTester* t)
+{
+    GT_CheckEqF64(t, RLPF_GridLineWidth(10.0f, 0.01f), 0.1, 1e-6,
+                  "grid: ancho = distancia * pixelScale");
+    GT_CheckEqF64(t, RLPF_GridLineWidth(0.0f, 0.01f), 1e-6, 1e-9,
+                  "grid: ancho mínimo");
+    GT_CheckEqF64(t, RLPF_GridLineWidth(-1.0f, 0.01f), 0.0, 1e-9,
+                  "grid: distancia negativa = 0");
+    GT_CheckEqF64(t, RLPF_GridMask(0.0f, 0.1f, 1.0f), 1.0, 1e-6,
+                  "grid: centro de línea = 1");
+    GT_CheckEqF64(t, RLPF_GridMask(1.0f, 0.1f, 1.0f), 1.0, 1e-6,
+                  "grid: siguiente línea = 1");
+    GT_CheckEqF64(t, RLPF_GridMask(0.5f, 0.1f, 1.0f), 0.0, 1e-6,
+                  "grid: entre líneas = 0");
+    GT_CheckEqF64(t, RLPF_GridMask(0.025f, 0.1f, 1.0f), 0.5, 1e-6,
+                  "grid: smoothstep en medio ancho = 0.5");
+    GT_CheckEqF64(t, RLPF_GridMask2(0.0f, 0.0f, 0.1f, 1.0f), 1.0, 1e-6,
+                  "grid2D: intersección = 1");
+    GT_CheckEqF64(t, RLPF_GridMask2(0.5f, 0.0f, 0.1f, 1.0f), 1.0, 1e-6,
+                  "grid2D: línea Z = 1");
+    GT_CheckEqF64(t, RLPF_GridMask2(0.5f, 0.5f, 0.1f, 1.0f), 0.0, 1e-6,
+                  "grid2D: entre líneas = 0");
+    GT_CheckEqF64(t, RLPF_GridMask(0.0f, 0.0f, 1.0f), 0.0, 1e-9,
+                  "grid: lineWidth 0 = 0");
+    GT_CheckEqF64(t, RLPF_GridMask(0.0f, 0.1f, 0.0f), 0.0, 1e-9,
+                  "grid: gridSize 0 = 0");
+    GT_Check(t, RLPF_GridMask(0.025f, 0.1f, 1.0f) ==
+                RLPF_GridMask(0.025f, 0.1f, 1.0f),
+             "grid: determinismo exacto");
+}
+
 int main(void)
 {
     int rc = 0;
@@ -268,6 +299,7 @@ int main(void)
         { "postfx F0 aces", tests_aces },
         { "postfx F0 orden", tests_orden },
         { "postfx F0 transiciones", tests_transiciones },
+        { "postfx F0 grid", tests_grid },
         { "postfx F0 presupuesto", tests_presupuesto },
         { "postfx F0 golden", golden_run },
         { "postfx F0 fuzz", fuzz_run },

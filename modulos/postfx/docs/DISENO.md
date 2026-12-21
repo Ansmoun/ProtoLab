@@ -103,6 +103,27 @@ ahora el pase existe.
 - Suite previa intacta: test_core 31/31, test_frame 26/26, ghosts,
   demo + pixel_oracle.
 
+## 8. Grid procedural anti-aliased (extensión headless)
+
+```c
+float RLPF_GridLineWidth(float distToCamera, float pixelScale);
+float RLPF_GridMask(float worldCoord, float lineWidth, float gridSize);
+float RLPF_GridMask2(float x, float z, float lineWidth, float gridSize);
+```
+
+- `RLPF_GridLineWidth = distToCamera * pixelScale` (clamp mínimo 1e-6):
+  el ancho de línea crece con la distancia, como el shader code-first.
+- `RLPF_GridMask` mide distancia a la línea más cercana en unidades de
+  mundo y aplica smoothstep: 1 en el centro, 0 fuera del medio ancho.
+  `gridSize <= 0` o `lineWidth <= 0` = 0.
+- `RLPF_GridMask2` toma el máximo de las máscaras X y Z para grid 2D.
+- Sin reloj ni estado: misma entrada → misma salida; el backend puede
+  usar la misma fórmula en GLSL cuando esté disponible.
+
+Verificación en `tests/test_f0.c`: ancho exacto, centro/línea/entre
+líneas, smoothstep en el borde, grid 2D en intersección, argumentos
+inválidos y determinismo.
+
 ## 7. Qué NO hace (frontera, igual que REFERENCIAS)
 
 - Sin AGX, sin LUT 3D, sin TAA/FSR (descartes documentados).
