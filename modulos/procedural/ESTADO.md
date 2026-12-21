@@ -243,3 +243,9 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada hec
 - Presupuesto de rendimiento documentado en el README.
 
 **MADURO** según los 4 requisitos del registry.
+
+## Extensión par layout/paint
+
+- `RLPG_PairInit`, `RLPG_LayoutNext`, `RLPG_PaintNext`: streams
+  independientes para colisión determinista y decoración libre.
+- Verificado: checks en `test_core` + puente + ghost compile-out.

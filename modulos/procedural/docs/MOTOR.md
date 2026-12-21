@@ -87,3 +87,19 @@ entre máquinas), cualquier dependencia de coma flotante en el PRNG.
 - Descartado: hashes criptográficos (coste innecesario), base64 (mezcla
   mayúsculas/minúsculas y símbolos ambiguos), checksum de validación
   completo (el roundtrip + alfabeto cerrado ya detecta erratas comunes).
+
+## 7. Par layout/paint (code-first)
+
+```c
+typedef struct RLPG_Pair { RLPG_Rng layout, paint; } RLPG_Pair;
+void     RLPG_PairInit(RLPG_Pair *p, uint64_t masterSeed);
+uint32_t RLPG_LayoutNext(RLPG_Pair *p);
+uint32_t RLPG_PaintNext(RLPG_Pair *p);
+```
+
+- Dos streams derivados de la misma semilla maestra con IDs fijos:
+  `layout` para posición/colisión y `paint` para color/decoración.
+- Consumir uno no afecta al otro; misma semilla → mismas secuencias.
+  Esto reproduce el contrato de `fast-fps` sin copiar su RNG Rust.
+- Verificación en `tests/test_core.c`: independencia, reproducibilidad,
+  semilla distinta y NULL seguro.
