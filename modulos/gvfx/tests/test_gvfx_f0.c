@@ -374,12 +374,39 @@ static int fase_presupuesto(GTTester* t)
     return 0;
 }
 
+static void fase_pool(GTTester* t)
+{
+    GVFx fx;
+    GV_Init(&fx);
+    float p[3] = {0, 0, 0}, n[3] = {0, 1, 0};
+    for (int i = 0; i < 3; i++) GV_Decal(&fx, p, n, 1.0f, (GVColor)i, 0.1f);
+    GT_CheckEqU64(t, fx.decalHighWater, 3, "pool: decal high-water=3");
+    GV_Tick(&fx, 1.0f);
+    GT_CheckEqU64(t, fx.nDecals, 0, "pool: decals expirados");
+    GT_CheckEqU64(t, fx.decalHighWater, 3, "pool: high-water persiste tras expirar");
+    for (int i = 0; i < 2; i++) GV_Decal(&fx, p, n, 1.0f, (GVColor)i, 1.0f);
+    GT_CheckEqU64(t, fx.decalHighWater, 3, "pool: reutilización no sube high-water");
+    GV_Clear(&fx);
+    GT_CheckEqU64(t, fx.decalHighWater, 3, "pool: Clear conserva high-water");
+    GT_CheckEqU64(t, fx.nDecals, 0, "pool: Clear vacía efectos");
+    GV_Init(&fx);
+    GT_CheckEqU64(t, fx.decalHighWater, 0, "pool: Init reinicia high-water");
+    GV_Flash(&fx, p, 1.0f, 0xFFFFFFFFu, 1.0f);
+    GV_TrailPoint(&fx, 7, p, 1.0f);
+    GT_CheckEqU64(t, fx.flashHighWater, 1, "pool: flash high-water=1");
+    GT_CheckEqU64(t, fx.trailHighWater, 1, "pool: trail high-water=1");
+    GV_Clear(&fx);
+    GT_CheckEqU64(t, fx.flashHighWater, 1, "pool: Clear conserva flash high-water");
+    GT_CheckEqU64(t, fx.trailHighWater, 1, "pool: Clear conserva trail high-water");
+}
+
 int main(void)
 {
     GTTester* t = GT_New("gvfx-f0");
     fase_basica(t);
     fase_compactacion(t);
     fase_gemelos(t);
+    fase_pool(t);
     fase_fuzz(t);
     fase_presupuesto(t);
     GT_Summary(t);

@@ -52,6 +52,9 @@ typedef struct {
     GVTrail trails[GV_MAX_TRAILS];
     uint32_t nTrails;
     uint32_t nextId;
+    uint32_t decalHighWater;
+    uint32_t flashHighWater;
+    uint32_t trailHighWater;
 } GVFx;
 
 typedef struct {

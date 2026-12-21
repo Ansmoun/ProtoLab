@@ -84,3 +84,15 @@ camino de error muta estado.
   ≤ 0.05 ms nativo (×4 ASan documentado).
 - `GV_View` casa llena: ≤ 0.10 ms nativo.
 - `GV_Decal` × 1024: ≤ 0.10 ms nativo.
+
+## Pooling observable (extensión)
+
+`GVFx` añade tres contadores al final de la estructura:
+`decalHighWater`, `flashHighWater`, `trailHighWater`. Se actualizan al
+agregar efectos y son el máximo histórico de ocupantes simultáneos de
+cada pool fijo. `GV_Clear` conserva estos high-water (como `nextId`);
+solo `GV_Init` los reinicia. Así el caller puede medir reutilización de
+pool sin malloc y sin cambiar la compactación estable actual.
+
+Verificación: high-water tras agregar, persistencia tras expirar y
+`GV_Clear`, reutilización sin aumentar el máximo y reset en `GV_Init`.

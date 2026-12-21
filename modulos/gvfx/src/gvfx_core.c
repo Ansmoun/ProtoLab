@@ -25,8 +25,13 @@ void GV_Clear(GVFx* fx)
 {
     if (!fx) return;
     uint32_t nextId = fx->nextId;
+    uint32_t dh = fx->decalHighWater, fh = fx->flashHighWater;
+    uint32_t th = fx->trailHighWater;
     memset(fx, 0, sizeof *fx);
     fx->nextId = nextId; /* Clear NO rebobina ids (estables por sesión) */
+    fx->decalHighWater = dh;
+    fx->flashHighWater = fh;
+    fx->trailHighWater = th;
 }
 
 static bool vec3_ok(const float v[3])
@@ -42,6 +47,7 @@ int GV_Decal(GVFx* fx, const float pos[3], const float normal[3], float size,
         return -1;
     if (fx->nDecals >= GV_MAX_DECALS) return -1;
     GVDecal* d = &fx->decals[fx->nDecals++];
+    if (fx->nDecals > fx->decalHighWater) fx->decalHighWater = fx->nDecals;
     memcpy(d->pos, pos, sizeof d->pos);
     memcpy(d->normal, normal, sizeof d->normal);
     d->size = size;
@@ -57,6 +63,7 @@ int GV_Flash(GVFx* fx, const float pos[3], float radio, GVColor color,
     if (!fx || !vec3_ok(pos) || !(radio > 0.f) || !(ttl > 0.f)) return -1;
     if (fx->nFlashes >= GV_MAX_FLASHES) return -1;
     GVFlash* f = &fx->flashes[fx->nFlashes++];
+    if (fx->nFlashes > fx->flashHighWater) fx->flashHighWater = fx->nFlashes;
     memcpy(f->pos, pos, sizeof f->pos);
     f->radio = radio;
     f->color = color;
@@ -78,6 +85,7 @@ int GV_TrailPoint(GVFx* fx, uint32_t id, const float pos[3], float ttl)
     if (!tr) {
         if (fx->nTrails >= GV_MAX_TRAILS) return -1;
         tr = &fx->trails[fx->nTrails++];
+        if (fx->nTrails > fx->trailHighWater) fx->trailHighWater = fx->nTrails;
         memset(tr, 0, sizeof *tr);
         tr->id = id;
     }
