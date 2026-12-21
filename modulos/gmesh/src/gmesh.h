@@ -11,7 +11,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define GMESH_VERSION "gmesh v0.1.0"
+#define GMESH_VERSION "gmesh v0.2.0"
 
 #ifdef __cplusplus
 extern "C" {
@@ -106,6 +106,18 @@ int  GME_SelectLOD(int mesh, float screenErrorPx);
  * POSITION requerido + NORMAL/TEXCOORD_0 opcionales, índices
  * u32/u16 normalizados a u16. Entrada = bytes en memoria. */
 int  GME_LoadGLB(int mesh, int lod, const void* data, size_t n);
+
+/* Kit procedural code-first: cajas biseladas y octaedros con flat
+ * shading y color por cara determinista. Crean malla + LOD0. */
+int GME_KitBox(const char *name, const float center[3],
+               const float half[3], float bevel, float jitter,
+               const uint8_t color[4], uint32_t seed);
+int GME_KitOcta(const char *name, const float center[3], float radius,
+                float jitter, const uint8_t color[4], uint32_t seed);
+
+/* Fusiona LOD0 sellados en orden, re-baseando índices u16. Exige mismo
+ * fmt en todas las fuentes; no modifica las fuentes. */
+int GME_KitMerge(const char *name, const int *meshes, int n, float errPx);
 
 const GMEStats* GME_GetStats(void);
 const char* GME_GetError(void);

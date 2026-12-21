@@ -88,3 +88,15 @@ muestras respectivamente). Log completo: `tests/ultima_corrida.log`.
 
 32 mallas · 3 LODs · 65536 vértices · 131072 índices u16 ·
 nombre ≤ 31 chars · pool 65536×52 B ≈ 3.4 MB en estáticos.
+
+## Kit procedural code-first (v0.2.0)
+
+```c
+int box = GME_KitBox("box", center, half, 0.25f, 0.10f, color, 123);
+int octa = GME_KitOcta("octa", center, 2.0f, 0.10f, color, 99);
+int merged = GME_KitMerge("merged", sources, 2, 0.0f);
+```
+
+Caja biselada con flat shading y color por cara determinista, octaedro
+y merge de LOD0 con re-baseo de índices u16. Verificación:
+`make test` (210 checks + fuzz) y `make asan`; golden `tests/golden/kit_v1.bin`.

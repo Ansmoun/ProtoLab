@@ -2,6 +2,7 @@
 #include "gmesh.h"
 
 #include <string.h>
+#include <math.h>
 
 /* ------------------------------------------------------------ estado */
 
@@ -730,6 +731,322 @@ int GME_LoadGLB(int mesh, int lod, const void* data, size_t n) {
 fail:
     gme_builder_abort();
     return rc;
+}
+
+/* ------------------------------------------------------ kit procedural */
+
+static uint32_t gme_kit_hash(uint32_t x) {
+    x ^= x >> 16; x *= 0x7feb352du;
+    x ^= x >> 15; x *= 0x846ca68bu;
+    x ^= x >> 16;
+    return x;
+}
+
+static void gme_kit_color(const uint8_t base[4], float jitter,
+                          uint32_t seed, uint32_t face, uint8_t out[4]) {
+    uint32_t h = gme_kit_hash(seed ^ (face * 0x9e3779b9u));
+    int k = (int)(h % 2001u) - 1000;
+    float f = 1.0f + ((float)k / 1000.0f) * jitter;
+    for (int c = 0; c < 3; c++) {
+        int v = (int)((float)base[c] * f + 0.5f);
+        if (v < 0) v = 0;
+        if (v > 255) v = 255;
+        out[c] = (uint8_t)v;
+    }
+    out[3] = base[3];
+}
+
+static void gme_kit_normalize(float n[3]) {
+    float len = sqrtf(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+    if (len > 1e-12f) {
+        n[0] /= len; n[1] /= len; n[2] /= len;
+    } else {
+        n[0] = 0.0f; n[1] = 1.0f; n[2] = 0.0f;
+    }
+}
+
+static float gme_kit_dot(const float a[3], const float b[3]) {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+static int gme_kit_vertices(int mesh, int lod, const float pts[][3], int n,
+                            const float normal[3], const uint8_t color[4],
+                            uint32_t *base) {
+    const GMELodInfo *info = GME_GetLODInfo(mesh, lod);
+    if (!info) return GME_ERR_ARG;
+    *base = info->vertCount;
+    if (*base + (uint32_t)n > GME_MAX_VERTICES) return GME_ERR_FULL;
+    for (int i = 0; i < n; i++) {
+        GME_VertexData v;
+        memset(&v, 0, sizeof v);
+        memcpy(v.pos, pts[i], sizeof v.pos);
+        memcpy(v.nrm, normal, sizeof v.nrm);
+        memcpy(v.color, color, sizeof v.color);
+        int r = GME_Vertex(mesh, lod, &v);
+        if (r != GME_OK) return r;
+    }
+    return GME_OK;
+}
+
+static int gme_kit_tri(int mesh, int lod, const float p[3][3],
+                       const float normal[3], const uint8_t color[4]) {
+    uint32_t base;
+    int r = gme_kit_vertices(mesh, lod, p, 3, normal, color, &base);
+    if (r != GME_OK) return r;
+    float e1[3] = { p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2] };
+    float e2[3] = { p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2] };
+    float cross[3] = {
+        e1[1] * e2[2] - e1[2] * e2[1],
+        e1[2] * e2[0] - e1[0] * e2[2],
+        e1[0] * e2[1] - e1[1] * e2[0]
+    };
+    if (gme_kit_dot(cross, normal) < 0.0f)
+        return GME_Tri(mesh, lod, (uint16_t)base, (uint16_t)(base + 2),
+                       (uint16_t)(base + 1));
+    return GME_Tri(mesh, lod, (uint16_t)base, (uint16_t)(base + 1),
+                   (uint16_t)(base + 2));
+}
+
+static int gme_kit_quad(int mesh, int lod, const float p[4][3],
+                        const float normal[3], const uint8_t color[4]) {
+    uint32_t base;
+    int r = gme_kit_vertices(mesh, lod, p, 4, normal, color, &base);
+    if (r != GME_OK) return r;
+    float e1[3] = { p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2] };
+    float e2[3] = { p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2] };
+    float cross[3] = {
+        e1[1] * e2[2] - e1[2] * e2[1],
+        e1[2] * e2[0] - e1[0] * e2[2],
+        e1[0] * e2[1] - e1[1] * e2[0]
+    };
+    if (gme_kit_dot(cross, normal) < 0.0f) {
+        r = GME_Tri(mesh, lod, (uint16_t)base, (uint16_t)(base + 2),
+                    (uint16_t)(base + 1));
+        if (r != GME_OK) return r;
+        return GME_Tri(mesh, lod, (uint16_t)base, (uint16_t)(base + 3),
+                       (uint16_t)(base + 2));
+    }
+    r = GME_Tri(mesh, lod, (uint16_t)base, (uint16_t)(base + 1),
+                (uint16_t)(base + 2));
+    if (r != GME_OK) return r;
+    return GME_Tri(mesh, lod, (uint16_t)base, (uint16_t)(base + 2),
+                   (uint16_t)(base + 3));
+}
+
+static int gme_kit_face_color(const uint8_t color[4], float jitter,
+                              uint32_t seed, uint32_t face, uint8_t out[4]) {
+    gme_kit_color(color, jitter, seed, face, out);
+    return GME_OK;
+}
+
+int GME_KitBox(const char *name, const float center[3],
+               const float half[3], float bevel, float jitter,
+               const uint8_t color[4], uint32_t seed) {
+    if (!name || !center || !half || !color || !isfinite(bevel) ||
+        !isfinite(jitter) || bevel < 0.0f || jitter < 0.0f ||
+        half[0] <= 0.0f || half[1] <= 0.0f || half[2] <= 0.0f)
+        return GME_ERR_ARG;
+    float minH = half[0];
+    if (half[1] < minH) minH = half[1];
+    if (half[2] < minH) minH = half[2];
+    if (bevel > 0.45f * minH) bevel = 0.45f * minH;
+    if (jitter > 0.5f) jitter = 0.5f;
+
+    int mesh = GME_MeshCreate(name);
+    if (mesh < 0)
+        return GME_MeshCount() >= GME_MAX_MESHES ? GME_ERR_FULL : GME_ERR_ARG;
+    uint32_t fmt = GME_VF_POS | GME_VF_NORMAL | GME_VF_COLOR;
+    int beveled = bevel > 0.0f;
+    int r = GME_LODBegin(mesh, 0, fmt, beveled ? 96u : 24u,
+                         beveled ? 132u : 36u);
+    if (r != GME_OK) {
+        GME_MeshDestroy(mesh);
+        return r;
+    }
+
+    float h[3] = { half[0], half[1], half[2] };
+    float hi[3] = { h[0] - bevel, h[1] - bevel, h[2] - bevel };
+    static const int cornerSign[4][2] = {
+        { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 }
+    };
+    uint32_t face = 0;
+
+    for (int axis = 0; axis < 3; axis++) {
+        for (int si = 0; si < 2; si++) {
+            int sign = si ? 1 : -1;
+            int b = (axis + 1) % 3, c = (axis + 2) % 3;
+            float p[4][3] = {{0}};
+            float n[3] = {0};
+            n[axis] = (float)sign;
+            for (int k = 0; k < 4; k++) {
+                p[k][axis] = (float)sign * h[axis];
+                p[k][b] = (float)cornerSign[k][0] * (beveled ? hi[b] : h[b]);
+                p[k][c] = (float)cornerSign[k][1] * (beveled ? hi[c] : h[c]);
+                for (int a = 0; a < 3; a++) p[k][a] += center[a];
+            }
+            uint8_t fc[4];
+            gme_kit_face_color(color, jitter, seed, face++, fc);
+            r = gme_kit_quad(mesh, 0, p, n, fc);
+            if (r != GME_OK) goto fail;
+        }
+    }
+
+    if (beveled) {
+        for (int a = 0; a < 3; a++) {
+            for (int b = a + 1; b < 3; b++) {
+                int c = 3 - a - b;
+                for (int sai = 0; sai < 2; sai++) {
+                    for (int sbi = 0; sbi < 2; sbi++) {
+                        int sa = sai ? 1 : -1, sb = sbi ? 1 : -1;
+                        float p[4][3] = {{0}};
+                        float n[3] = {0};
+                        n[a] = (float)sa; n[b] = (float)sb;
+                        gme_kit_normalize(n);
+                        p[0][a] = (float)sa * h[a]; p[0][b] = (float)sb * hi[b]; p[0][c] = -hi[c];
+                        p[1][a] = (float)sa * h[a]; p[1][b] = (float)sb * hi[b]; p[1][c] =  hi[c];
+                        p[2][a] = (float)sa * hi[a]; p[2][b] = (float)sb * h[b]; p[2][c] =  hi[c];
+                        p[3][a] = (float)sa * hi[a]; p[3][b] = (float)sb * h[b]; p[3][c] = -hi[c];
+                        for (int k = 0; k < 4; k++)
+                            for (int q = 0; q < 3; q++) p[k][q] += center[q];
+                        uint8_t fc[4];
+                        gme_kit_face_color(color, jitter, seed, face++, fc);
+                        r = gme_kit_quad(mesh, 0, p, n, fc);
+                        if (r != GME_OK) goto fail;
+                    }
+                }
+            }
+        }
+        for (int sxi = 0; sxi < 2; sxi++) {
+            for (int syi = 0; syi < 2; syi++) {
+                for (int szi = 0; szi < 2; szi++) {
+                    int sx = sxi ? 1 : -1, sy = syi ? 1 : -1, sz = szi ? 1 : -1;
+                    float p[3][3] = {{0}};
+                    float n[3] = { (float)sx, (float)sy, (float)sz };
+                    gme_kit_normalize(n);
+                    p[0][0] = (float)sx * h[0]; p[0][1] = (float)sy * hi[1]; p[0][2] = (float)sz * hi[2];
+                    p[1][0] = (float)sx * hi[0]; p[1][1] = (float)sy * h[1]; p[1][2] = (float)sz * hi[2];
+                    p[2][0] = (float)sx * hi[0]; p[2][1] = (float)sy * hi[1]; p[2][2] = (float)sz * h[2];
+                    for (int k = 0; k < 3; k++)
+                        for (int q = 0; q < 3; q++) p[k][q] += center[q];
+                    uint8_t fc[4];
+                    gme_kit_face_color(color, jitter, seed, face++, fc);
+                    r = gme_kit_tri(mesh, 0, p, n, fc);
+                    if (r != GME_OK) goto fail;
+                }
+            }
+        }
+    }
+
+    r = GME_LODEnd(mesh, 0, 0.0f);
+    if (r != GME_OK) goto fail;
+    return mesh;
+
+fail:
+    gme_builder_abort();
+    GME_MeshDestroy(mesh);
+    return r;
+}
+
+int GME_KitOcta(const char *name, const float center[3], float radius,
+                float jitter, const uint8_t color[4], uint32_t seed) {
+    if (!name || !center || !color || !isfinite(radius) || radius <= 0.0f ||
+        !isfinite(jitter) || jitter < 0.0f)
+        return GME_ERR_ARG;
+    if (jitter > 0.5f) jitter = 0.5f;
+    int mesh = GME_MeshCreate(name);
+    if (mesh < 0)
+        return GME_MeshCount() >= GME_MAX_MESHES ? GME_ERR_FULL : GME_ERR_ARG;
+    int r = GME_LODBegin(mesh, 0, GME_VF_POS | GME_VF_NORMAL | GME_VF_COLOR,
+                         24u, 24u);
+    if (r != GME_OK) {
+        GME_MeshDestroy(mesh);
+        return r;
+    }
+    uint32_t face = 0;
+    for (int sxi = 0; sxi < 2; sxi++) {
+        for (int syi = 0; syi < 2; syi++) {
+            for (int szi = 0; szi < 2; szi++) {
+                int sx = sxi ? 1 : -1, sy = syi ? 1 : -1, sz = szi ? 1 : -1;
+                float p[3][3] = {{0}};
+                float n[3] = { (float)sx, (float)sy, (float)sz };
+                gme_kit_normalize(n);
+                p[0][0] = (float)sx * radius; p[0][1] = center[1]; p[0][2] = center[2];
+                p[1][0] = center[0]; p[1][1] = (float)sy * radius; p[1][2] = center[2];
+                p[2][0] = center[0]; p[2][1] = center[1]; p[2][2] = (float)sz * radius;
+                p[0][0] += center[0]; p[1][1] += center[1]; p[2][2] += center[2];
+                uint8_t fc[4];
+                gme_kit_face_color(color, jitter, seed, face++, fc);
+                r = gme_kit_tri(mesh, 0, p, n, fc);
+                if (r != GME_OK) goto fail;
+            }
+        }
+    }
+    r = GME_LODEnd(mesh, 0, 0.0f);
+    if (r != GME_OK) goto fail;
+    return mesh;
+
+fail:
+    gme_builder_abort();
+    GME_MeshDestroy(mesh);
+    return r;
+}
+
+int GME_KitMerge(const char *name, const int *meshes, int n, float errPx) {
+    if (!name || !meshes || n <= 0) return GME_ERR_ARG;
+    uint32_t fmt = 0;
+    uint64_t totalVerts = 0, totalIndices = 0;
+    for (int i = 0; i < n; i++) {
+        if (!gme_mesh_ok(meshes[i])) return GME_ERR_ARG;
+        GMELODState *S = &g_meshes[meshes[i]].lods[0];
+        if (S->state != 2) return GME_ERR_FMT;
+        if (i == 0) fmt = S->fmt;
+        else if (S->fmt != fmt) return GME_ERR_FMT;
+        totalVerts += S->vertCount;
+        totalIndices += S->indexCount;
+    }
+    if (totalVerts > GME_MAX_VERTICES || totalIndices > GME_MAX_INDICES)
+        return GME_ERR_FULL;
+
+    int dst = GME_MeshCreate(name);
+    if (dst < 0)
+        return GME_MeshCount() >= GME_MAX_MESHES ? GME_ERR_FULL : GME_ERR_ARG;
+    int r = GME_LODBegin(dst, 0, fmt, (uint32_t)totalVerts,
+                         (uint32_t)totalIndices);
+    if (r != GME_OK) {
+        GME_MeshDestroy(dst);
+        return r;
+    }
+
+    for (int i = 0; i < n; i++) {
+        GMELODState *S = &g_meshes[meshes[i]].lods[0];
+        GMELODState *D = &g_meshes[dst].lods[0];
+        uint32_t base = D->vertCount;
+        memcpy(g_vpool + D->vertFirst + (uint64_t)base * D->stride,
+               g_vpool + S->vertFirst, (uint64_t)S->vertCount * S->stride);
+        for (uint32_t k = 0; k < S->indexCount; k++) {
+            uint32_t idx = (uint32_t)g_ipool[S->indexFirst + k] + base;
+            if (idx > 65535u) {
+                r = GME_ERR_RANGE;
+                goto fail;
+            }
+            g_ipool[D->indexFirst + D->indexCount + k] = (uint16_t)idx;
+        }
+        D->vertCount += S->vertCount;
+        D->indexCount += S->indexCount;
+        g_vpoolVerts += S->vertCount;
+        g_vpoolBytes = D->vertFirst + (uint64_t)D->vertCount * D->stride;
+        g_ipoolUsed = D->indexFirst + D->indexCount;
+        g_stats.vertsServed += S->vertCount;
+        g_stats.indicesServed += S->indexCount;
+    }
+    r = GME_LODEnd(dst, 0, errPx);
+    if (r != GME_OK) goto fail;
+    return dst;
+
+fail:
+    gme_builder_abort();
+    GME_MeshDestroy(dst);
+    return r;
 }
 
 /* --------------------------------------------------------------- stats */

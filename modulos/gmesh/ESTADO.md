@@ -56,3 +56,9 @@ Trabajo de jornada: gmesh U-2 creado (7/8, falta solo auditoría de par — NO p
 y 11 auditorías de puerta 8 firmadas por BRAVO, todas veredicto APTO con clone fresco
 (oráculos nativos + ASan/UBSan limpios, goldens regeneradas ×2 idénticas, pixel_oracle OK).
 Siguiente: re-check de cola del REGISTRO y reintentos de push.
+
+## Extensión code-first (v0.2.0)
+
+- `GME_KitBox` (caja biselada flat + color por cara), `GME_KitOcta` y
+  `GME_KitMerge` con re-baseo u16. Golden `kit_v1.bin`.
+- Verificado: `make test` 210 checks + fuzz y `make asan` limpios.
