@@ -14,3 +14,4 @@
 - Estado: **F0 EN CURSO**. Falta demo visual `--shot` + PNG + pixel oracle y
   auditoría entre pares; no se declara MADURO.
 - Evidencia: `tests/ultima_corrida.log` y `golden/gscene_snapshot.bin`.
+- Commit de implementación y paquete: `ac5511d`.
