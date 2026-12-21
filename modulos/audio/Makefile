@@ -25,12 +25,16 @@ CFLAGS   ?= -O2 -std=c99 -Wall -Wextra
 
 BUILD = build
 
-test: $(BUILD)/test_core $(BUILD)/ghost $(BUILD)/test_bridge $(BUILD)/test_bus_route $(BUILD)/test_f0
+test: $(BUILD)/test_core $(BUILD)/ghost $(BUILD)/test_bridge $(BUILD)/test_bus_route $(BUILD)/test_f0 $(BUILD)/test_synth
 	$(BUILD)/ghost
 	$(BUILD)/test_core
 	$(BUILD)/test_bridge
 	$(BUILD)/test_bus_route
 	$(BUILD)/test_f0
+	$(BUILD)/test_synth
+
+$(BUILD)/test_synth: tests/test_synth.c src/rla_synth.c src/rla_synth.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc tests/test_synth.c src/rla_synth.c -o $@ -lm
 
 $(BUILD)/test_f0: tests/test_f0.c src/rla_core.c src/rla.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc tests/test_f0.c src/rla_core.c -o $@ -lm
@@ -103,9 +107,14 @@ glshot: $(BUILD)/demo
 demo_bus: $(BUILD)/demo_bus_gmotor $(BUILD)/test_bus_route
 	$(BUILD)/demo_bus_gmotor
 
-asan: $(BUILD)/test_bus_route_asan $(BUILD)/demo_bus_gmotor_asan
+asan: $(BUILD)/test_bus_route_asan $(BUILD)/demo_bus_gmotor_asan $(BUILD)/test_synth_asan
 	$(BUILD)/test_bus_route_asan
 	$(BUILD)/demo_bus_gmotor_asan
+	$(BUILD)/test_synth_asan
+
+$(BUILD)/test_synth_asan: tests/test_synth.c src/rla_synth.c src/rla_synth.h | $(BUILD)
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+	  tests/test_synth.c src/rla_synth.c -o $@ -lm
 
 $(BUILD)/test_bus_route_asan: tests/test_bus_route.c src/rla_core.c src/rla.h | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \

@@ -79,6 +79,43 @@ propio declarado y verificado con límite duro en el oráculo:
 Suite v0.3 intacta (30+9+29+15 con ghost). Stub `-DRLA_DISABLED`
 actualizado con el campo nuevo (ghost compila igual). ASan/UBSan en todo.
 
+## 6. Síntesis code-first (extensión `rla_synth.h`)
+
+API separada de la mezcla para no romper `rla.h` ni el backend:
+
+```c
+#define RLA_SYNTH_MAX_SAMPLES 22050
+typedef struct {
+    uint32_t sampleRate, count;
+    int16_t pcm[RLA_SYNTH_MAX_SAMPLES];
+} RLA_SynthClip;
+
+int RLA_SynthSweep(RLA_SynthClip *clip, float durS, float f0, float f1,
+                   RLA_SynthWave wave, float gain);
+int RLA_SynthNoise(RLA_SynthClip *clip, float durS, float gain, uint32_t seed);
+int RLA_SynthChime(RLA_SynthClip *clip, float durS, float freq, float gain);
+int RLA_SynthWav(const RLA_SynthClip *clip, uint8_t *out, uint32_t cap);
+
+typedef struct { float hitCooldown, dieCooldown, xpCooldown; } RLA_SfxLimiter;
+void RLA_SfxTick(RLA_SfxLimiter *lim, float dt);
+int  RLA_SfxAllow(RLA_SfxLimiter *lim, int kind); /* HIT/DIE/XP */
+```
+
+- Síntesis a 22050 Hz mono, PCM16, en buffer del caller: cero malloc.
+- Sweep: frecuencia lineal f0→f1, oscilador sine/square/saw/triangle y
+  envelope attack rápido + decay. Noise: LCG determinista con seed y
+  envelope cuadrático. Chime: fundamental + armónico 1.5×.
+- `RLA_SynthWav` emite RIFF/WAVE PCM16 little-endian con cabecera de 44
+  bytes; cap insuficiente = error, sin escritura parcial.
+- Limiter: `RLA_SfxTick(dt)` avanza cooldowns una vez por frame;
+  `RLA_SfxAllow` acepta solo si el cooldown del evento está en 0 y lo
+  fija a 0.045 s (HIT), 0.050 s (DIE) o 0.035 s (XP). Kinds inválidos =
+  rechazo. No lee reloj: dt inyectado.
+
+Verificación: counts exactos, deterministic byte a byte por seed,
+header WAV y PCM exactos, cap insuficiente, limiter independiente por
+evento, fuzz de parámetros con invariantes y ASan/UBSan.
+
 ## 5. Demo
 
 `demo/demo.c` ("el laberinto sonoro") extendido: música de 2 capas
