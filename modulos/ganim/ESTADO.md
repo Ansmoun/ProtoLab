@@ -200,3 +200,9 @@ vivo (Shutdown/Init/LoadGLB) y renderiza el esqueleto como cápsulas
 - (3) Buffers del generador desbordados silenciosamente al crecer el
   fixture (el jput suelta sin avisar): agrandados y el oráculo del
   generador (memcmp determinista) los cubre.
+
+## Extensión pose para ragdoll
+
+- `GAN_PoseCapture`/`GAN_PoseRestore`: captura local/mundo en buffers
+  del caller y recomposición padres→hijos, sin alterar rest/IK/capas.
+- Verificado: `tests/test_pose.c` 28 checks + suite completa y ASan.

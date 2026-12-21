@@ -1189,6 +1189,29 @@ const GANTransform* GAN_GetWorld(int boneId) {
     return &g_bones[boneId].world;
 }
 
+uint32_t GAN_PoseCapture(GANTransform *localOut, GANTransform *worldOut,
+                         uint32_t max) {
+    if (max == 0 || (!localOut && !worldOut)) return 0;
+    uint32_t n = g_boneCount < max ? g_boneCount : max;
+    if (n > 0 && !g_bones[0].worldValid) compose_world();
+    for (uint32_t i = 0; i < n; i++) {
+        if (localOut) localOut[i] = g_bones[i].local;
+        if (worldOut) worldOut[i] = g_bones[i].world;
+    }
+    return n;
+}
+
+GANResult GAN_PoseRestore(const GANTransform *local, uint32_t count) {
+    if (count != g_boneCount || (count > 0 && !local)) {
+        g_lastError = GAN_ERR_ARG;
+        return GAN_ERR_ARG;
+    }
+    for (uint32_t i = 0; i < count; i++) g_bones[i].local = local[i];
+    compose_world();
+    g_lastError = GAN_OK;
+    return GAN_OK;
+}
+
 GANResult GAN_GetError(void) {
     return g_lastError;
 }

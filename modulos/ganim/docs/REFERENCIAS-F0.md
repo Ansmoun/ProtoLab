@@ -29,7 +29,11 @@ las referencias son de los módulos emparentados.
    v0.1 (API intacta).
 3. **IK 2-bone analítico** con pole-hint por par (codo/rodilla): se
    resuelve en el Tick, antes de componer el mundo.
-4. **Eventos por clip**: cola determinista del Tick, consumible por el
+4. **Pose capturable para ragdoll (concepto fast-fps, MIT)**: el
+   ragdoll nace de la pose exacta de muerte, no de una pose genérica.
+   `GAN_PoseCapture` entrega local/mundo como datos; la física secundaria
+   queda fuera de ganim. Se adopta el contrato, no el código Rust.
+5. **Eventos por clip**: cola determinista del Tick, consumible por el
    juego (`GAN_EventCount/At`), sin callbacks reentrantes.
 
 ## Qué se descarta y por qué
