@@ -80,7 +80,7 @@ typedef struct GSCNodeDef {
     GSCNodeId parent;             /* GSC_INVALID_NODE = raíz */
     GSCTransform local;
     GSCRect bounds;               /* caja local; w/h <= 0 = sin hit-box */
-    uint32_t flags;               /* 0 = visible; usar SetVisible para ocultar */
+    uint32_t flags;               /* Visible se añade al crear; SetVisible permite ocultarlo */
     int32_t zorder;               /* mayor gana en pointer picking */
     uint32_t asset_id;            /* 0 = sin asset; invalidado por versión */
     GSCEventFn on_event;
@@ -123,7 +123,9 @@ typedef enum GSCTrackProperty {
     GSC_TRACK_SCALE_Y,
     GSC_TRACK_SCALE_Z,
     GSC_TRACK_ALPHA,
-    GSC_TRACK_VISIBLE
+    GSC_TRACK_VISIBLE,
+    GSC_TRACK_POS,
+    GSC_TRACK_SCALE
 } GSCTrackProperty;
 
 typedef enum GSCInterp {

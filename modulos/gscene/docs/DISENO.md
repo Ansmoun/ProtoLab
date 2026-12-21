@@ -19,9 +19,9 @@ nunca allocate ni libera memoria. No hay malloc en ningún camino.
 - `GSCTransform` = posición vec3 + quaternion + escala vec3. En 2D z=0,
   rotación Z y escala z=1. La matriz local es T·R·S; la mundial es
   padre·local. `world_matrix` e `inverse_world` son autoritativas.
-- `flags=0` crea nodo visible. `GSC_NODE_FOCUSABLE`, `CLIPPING` y
-  `DRAGGABLE` son bits opcionales. Visibilidad efectiva exige Visible en
-  todos los ancestros.
+- Todo nodo se crea con `GSC_NODE_VISIBLE`; `GSC_NODE_FOCUSABLE`, `CLIPPING`
+  y `DRAGGABLE` son bits opcionales. Se oculta con `GSC_SetVisible(false)`.
+  Visibilidad efectiva exige Visible en todos los ancestros.
 - Nombres opcionales, únicos y ≤31 bytes. `order` monotonically creciente
   desempata z-order en picking y focus.
 - Límites: 256 nodos, 128 tracks, 8 keys/track, 512 entradas de caché,
@@ -49,17 +49,19 @@ nunca allocate ni libera memoria. No hay malloc en ningún camino.
 
 - `GSCKey{time,value[4],interp}`; los tiempos son estrictamente crecientes,
   el primero ≥0 y la duración es el tiempo de la última key. Se admiten
-  keys escalares, vec3 y quaternion. `interp` del key final gobierna el
-  segmento que termina en él.
-- Propiedades: POS_X/Y/Z, ROT quaternion, SCALE_X/Y/Z, ALPHA y VISIBLE.
- Interpolación linear, STEP, smoothstep, ease-in/out/in-out. ROT usa
-  `GM_QuatSlerp` con normalización; VISIBLE es step por valor ≥0.5.
+  keys escalares, vec3 (`POS`, `SCALE`) y quaternion. `interp` del key final
+  gobierna el segmento que termina en él.
+- Propiedades: POS_X/Y/Z, POS vec3, ROT quaternion, SCALE_X/Y/Z, SCALE vec3,
+  ALPHA y VISIBLE. Interpolación linear, STEP, smoothstep, ease-in/out/in-out.
+  ROT usa `GM_QuatSlerp` con normalización; VISIBLE es step por valor ≥0.5.
 - `repeats=-1` bucle infinito; `repeats=0` una vez; `n>0` n repeticiones
   extra. Con dt grande se calcula el ciclo matemáticamente, sin bucle de
   iteraciones por repetición.
 - `replace` detiene tracks activos del mismo nodo/propiedad.
   `from_current` prepend una key en t=0 con el valor actual; si ya hay key
   en t=0 se sustituye su valor. Sin `replace`, `from_current` es ARG.
+  `replace` y `GSC_StopTrack` liberan los slots para reutilización; los IDs
+  viejos quedan invalidados al reutilizar el slot.
 - `GSC_SeekTrack` evalúa inmediatamente; en track finito, seek al final lo
   termina. `GSC_TrackValue` evalúa el estado actual sin mutar la escena.
 
@@ -107,9 +109,11 @@ Formato little-endian explicite, sin padding de structs:
   duration, elapsed, warp, reverse, active, used.
 - CRC32 IEEE sobre el payload de records. Restore valida magic, versión,
   longitud, capacidades, CRC y que los slots/generaciones actuales
-  coincidan; no aplica cambios parciales si algo falla. Callbacks y
-  userdata se conservan del mundo actual. Stats de caché se reinician y
-  se invalidan todos los entries.
+  coincidan; se aplica a una copia de trabajo y se publica solo si todo el
+  restore y `GSC_Resolve` terminan correctamente, sin cambios parciales.
+  Callbacks y userdata se conservan del mundo actual. Stats de caché se
+  reinician y se invalidan todos los entries. `next_order` se reconstruye
+  como max(order)+1; el historial de nodos destruidos no se serializa.
 
 ### Predicción
 
@@ -132,10 +136,17 @@ No dibuja, no carga TTF/assets/disco, no reproduce audio, no serializa
 callbacks, no hace rollback de red ni crea hilos. Esas capacidades se
 componen por APIs públicas de los módulos correspondientes.
 
-## Verificación prevista
+## Verificación realizada
 
-Oráculo gtest con transforms 2D/3D, jerarquía, IDs/generaciones, caché e
-invalidación, dos relojes, tracks/easing/repeats/interrupción, picking,
-focus, gestos, transiciones, snapshot/restore, predicción, límites y fuzz
-≥10k con golden byte a byte. ASan/UBSan y presupuesto GT_Budget para Resolve,
-Render y Tick.
+`make test` ejecuta 232 checks con transforms 2D/3D, jerarquía, IDs y
+generaciones, matrices inversas, caché e invalidación, dos relojes, tracks
+escalares/vec3/quaternion/easing/repeats/interrupción, picking 2D/ray, focus,
+eventos, gestos, transiciones, snapshot/restore, predicción, límites y fuzz
+determinista de 10.000 casos. El golden `golden/gscene_snapshot.bin` se
+compara byte a byte. `make asan` repite la suite con ASan/UBSan sin errores.
+`make demo` ejecuta el demo headless autocontenido.
+
+Presupuesto medido en native el 2026-12-21: 200 frames con 32 nodos en
+0.37–0.40 ms (CPU, sin draw GPU), límite duro de 100 ms. La evidencia completa
+está en `tests/ultima_corrida.log`. Falta para MADURO la demo visual con PNG y
+oráculo de píxeles, y la auditoría entre pares.
