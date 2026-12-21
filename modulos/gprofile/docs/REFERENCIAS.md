@@ -63,3 +63,10 @@ casa que ya resolvieron piezas contiguas.
   ZoneBegin/ZoneEnd (cero asignaciones, cero locks).
 - No es un muestreador: es instrumentación de pares begin/end con
   contabilidad exacta por zona.
+
+## Code-first / fast-fps (MIT)
+
+- **ADOPTA (concepto)**: benchmark con ruta fija y métricas avg/p99/worst,
+  separando CPU/GPU y no fiándose solo de FPS headless.
+  `GPR_BenchmarkSample` adopta el contrato de muestras, no el harness
+  Rust. La ruta visual y los presets de calidad son del caller/gdemo.

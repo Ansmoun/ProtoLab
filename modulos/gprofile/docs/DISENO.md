@@ -130,6 +130,31 @@ const GPRGlobalStats *GPR_Global(void);
 - H2: la demo corre el escenario ×2 y compara el dump byte a byte;
   totales acumulativos verificados aparte (lección OMEGA).
 
+## Benchmark de frames (extensión)
+
+```c
+#define GPR_MAX_FRAME_SAMPLES 1024
+typedef struct GPRFrameStats {
+    uint32_t count, dropped;
+    uint64_t totalNs, avgNs, p99Ns, worstNs;
+} GPRFrameStats;
+
+void GPR_BenchmarkReset(void);
+void GPR_BenchmarkSample(uint64_t frameNs);
+const GPRFrameStats *GPR_BenchmarkStats(void);
+```
+
+- Muestras en array ordenado por inserción (sin malloc ni qsort).
+  `count` = muestras almacenadas; al llegar a 1024, las siguientes se
+  descartan y se cuenta en `dropped` (honesto, no sobrescribe).
+- `avgNs = totalNs / count`; `p99Ns` = percentil nearest-rank sobre el
+  array ordenado; `worstNs` = última. Con 0 muestras, todo 0.
+- El caller inyecta `frameNs`; el núcleo no lee reloj. Útiles para la
+  ruta fija de benchmark de fast-fps: avg/p99/worst + CPU/GPU por vista.
+
+Verificación: muestras desordenadas 1..100 (avg 50, p99 99, worst 100),
+capacidad/descards, reset, 0 muestras y ASan/UBSan.
+
 ## Qué NO hace gprofile
 
 - No dibuja overlay (consumidor); no mide GPU; no muestrea; no
