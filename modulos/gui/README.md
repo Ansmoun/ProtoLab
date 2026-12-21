@@ -178,3 +178,13 @@ recortada por clip. El oráculo de píxeles (`tests/pixel_oracle.py`, solo
 stdlib) falla si la imagen es negra, sin contenido, o si no ve el HUD
 anclado, el hover real, el 9-slice, el banner del tween ni el texto. La
 corrida completa queda en `tests/ultima_corrida.log`.
+
+## Iconos SDF neon (`gui_sdf.h`)
+
+```c
+GUISdfRaster(64, color, 7.2f, circle_sdf, &radius, rgba, sizeof rgba);
+```
+
+Rasteriza una función de distancia firmada a RGBA8 con fill, glow y alpha
+deterministas, sin malloc ni texturas externas. `make test` incluye 78
+checks y `make asan` los repite con ASan/UBSan.

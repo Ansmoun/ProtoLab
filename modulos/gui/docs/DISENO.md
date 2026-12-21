@@ -4,6 +4,29 @@ Contrato verificable del módulo. El PORQUÉ vive en `docs/MOTOR.md`; la
 fuente de verdad de la API es `src/gui.h`. Este documento se escribió
 ANTES de la unidad de verificación F0 (migración del oráculo a gtest).
 
+## Rasterizador SDF para iconos neon (extensión `gui_sdf.h`)
+
+```c
+typedef float (*GUISdfFn)(float x, float y, void *ctx);
+int GUISdfRaster(uint32_t size, const float color[3], float glowRate,
+                 GUISdfFn sdf, void *ctx, uint8_t *outRgba, uint32_t cap);
+```
+
+- Para cada pixel, coordenadas normalizadas `[-1,1]`; `sdf` devuelve
+  distancia firmada (negativa = interior). El caller decide la forma
+  (círculo, arma, glifo) sin assets.
+- `fill = 1 - smoothstep(-0.01, 0.03, d)`;
+  `glow = exp(-max(d,0) * glowRate)`;
+  `core = (1 - smoothstep(-0.045, 0.005, d)) * 0.58`.
+- RGB = `color * (glow*0.76 + fill*0.78) + core`, clamp a 0..1;
+  alpha = `clamp(fill + glow*0.25, 0, 1)`. Salida RGBA8.
+- `size` 1..256, `cap >= size*size*4`, `color` y `sdf` no nulos,
+  `glowRate > 0`. Error antes de escribir si el buffer no alcanza.
+- Sin malloc, sin reloj: mismo SDF → mismos bytes.
+
+Verificación: centro/corner alpha, glow cerca del borde, determinismo
+byte a byte, cap insuficiente, argumentos inválidos y ASan/UBSan.
+
 ## API pública (headers finales — `src/gui.h`)
 
 - Vida: `GUI_Init(const GUIConfig*) → GUI_OK | GUI_ERR_ARG` (ya iniciado),
