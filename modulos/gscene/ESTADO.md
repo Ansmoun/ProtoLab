@@ -5,6 +5,7 @@
 - Núcleo C99 v0.2.0: `src/gscene_core.c`, `src/gscene_snapshot.c` y `src/gscene_ui.c`;
   API pública en `src/gscene.h`; depende de la API pública de `gmath`.
 - Implementación y evidencia anteriores: commit `ac5511d`.
+- Extensión UI 3D, spawn y demo visual: commit `a0e2523`.
 - Oráculo: `make test` = **284 checks, 0 fallos**, incluye fuzz determinista
   de 10.000 casos, golden de snapshot y golden de proyección UI.
 - Demo visual: `make shot` genera `demo/captura_final.png` (640x360) y
