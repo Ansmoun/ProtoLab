@@ -1,4 +1,4 @@
-/* gui — núcleo del módulo 4. Diseño: docs/MOTOR.md. */
+/* gui — núcleo del módulo 4. Diseño: docs/ENGINE.md. */
 
 #include "gui.h"
 
@@ -15,7 +15,7 @@
 /* ---------------- tipos internos ---------------------------------------- */
 
 typedef struct {
-    char nombre[GUI_MAX_KEY + 1];
+    char name[GUI_MAX_KEY + 1];
     int32_t parent;
     GUIDef d;     /* parámetros de layout tal cual se declararon */
     GUIRect rect; /* resuelto en la última pasada */
@@ -125,7 +125,7 @@ static bool name_ok(const char* n) {
 
 int GUI_Define(const GUIDef* def) {
     g_lastError = GUI_OK;
-    if (!def || !name_ok(def->nombre)) {
+    if (!def || !name_ok(def->name)) {
         g_lastError = GUI_ERR_ARG;
         return -1;
     }
@@ -133,7 +133,7 @@ int GUI_Define(const GUIDef* def) {
         g_lastError = GUI_ERR_FULL;
         return -1;
     }
-    if (GUI_Id(def->nombre) >= 0) {
+    if (GUI_Id(def->name) >= 0) {
         g_lastError = GUI_ERR_ARG;
         return -1;
     }
@@ -143,7 +143,7 @@ int GUI_Define(const GUIDef* def) {
     }
     GuiWidget* w = &g_w[g_wCount];
     memset(w, 0, sizeof *w);
-    strcpy(w->nombre, def->nombre);
+    strcpy(w->name, def->name);
     w->parent = def->parent;
     w->d = *def;
     w->visible = true;
@@ -161,16 +161,16 @@ int GUI_DefineAll(const GUIDef* defs, int n) {
     return first;
 }
 
-int GUI_Id(const char* nombre) {
-    if (!nombre) return -1;
+int GUI_Id(const char* name) {
+    if (!name) return -1;
     for (uint32_t i = 0; i < g_wCount; i++)
-        if (strcmp(g_w[i].nombre, nombre) == 0) return (int)i;
+        if (strcmp(g_w[i].name, name) == 0) return (int)i;
     return -1;
 }
 
 const char* GUI_Name(int id) {
     if (id < 0 || (uint32_t)id >= g_wCount) return NULL;
-    return g_w[id].nombre;
+    return g_w[id].name;
 }
 
 int GUI_Parent(int id) {
@@ -267,18 +267,18 @@ void GUI_Tick(float dt) {
     }
 }
 
-bool GUI_Hover(const char* nombre) {
-    int id = GUI_Id(nombre);
+bool GUI_Hover(const char* name) {
+    int id = GUI_Id(name);
     return id >= 0 && g_hoverId == id;
 }
 
-bool GUI_Down(const char* nombre) {
-    int id = GUI_Id(nombre);
+bool GUI_Down(const char* name) {
+    int id = GUI_Id(name);
     return id >= 0 && g_hoverId == id && g_pressed;
 }
 
-bool GUI_Clicked(const char* nombre) {
-    int id = GUI_Id(nombre);
+bool GUI_Clicked(const char* name) {
+    int id = GUI_Id(name);
     return id >= 0 && g_clickId == id;
 }
 
@@ -552,13 +552,13 @@ bool GUI_Canvas3DUnproject(const GUICanvas3D* c, GUIVec3 world, float* outPx,
 /* ---------------- localización ------------------------------------------- */
 
 GUIResult GUI_LocAdd(const char* locale, const char* clave,
-                     const char* texto) {
+                     const char* text) {
     g_lastError = GUI_OK;
-    if (!name_ok(locale) || !name_ok(clave) || !texto) {
+    if (!name_ok(locale) || !name_ok(clave) || !text) {
         g_lastError = GUI_ERR_ARG;
         return GUI_ERR_ARG;
     }
-    uint32_t len = (uint32_t)strlen(texto);
+    uint32_t len = (uint32_t)strlen(text);
     if (g_arenaUsed + len + 1 > g_arenaCap) {
         g_lastError = GUI_ERR_FULL;
         return GUI_ERR_FULL;
@@ -580,7 +580,7 @@ GUIResult GUI_LocAdd(const char* locale, const char* clave,
     strcpy(e->clave, clave);
     e->offset = g_arenaUsed;
     e->len = (uint16_t)len;
-    memcpy(g_arena + g_arenaUsed, texto, len + 1);
+    memcpy(g_arena + g_arenaUsed, text, len + 1);
     g_arenaUsed += len + 1;
     e->active = true;
     return GUI_OK;
@@ -631,10 +631,10 @@ GUIResult GUI_GetError(void) {
 
 const GUIStats* GUI_GetStats(void) {
     g_stats.widgets = g_wCount;
-    uint32_t activos = 0;
+    uint32_t active_count = 0;
     for (uint32_t i = 0; i < g_twCount; i++)
-        if (g_tw[i].active) activos++;
-    g_stats.tweens = activos;
+        if (g_tw[i].active) active_count++;
+    g_stats.tweens = active_count;
     uint32_t entradas = 0;
     for (uint32_t i = 0; i < g_locCount; i++)
         if (g_loc[i].active) entradas++;

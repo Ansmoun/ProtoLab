@@ -41,25 +41,25 @@ static void df32(uint8_t *b, int *n, float f)
 static void dump_prim(uint8_t *b, int *n, const GDRPrim *p)
 {
     du32(b, n, (uint32_t)p->type);
-    du32(b, n, (uint32_t)(p->persistente | ((uint32_t)p->depthTest << 8) |
+    du32(b, n, (uint32_t)(p->persistent | ((uint32_t)p->depthTest << 8) |
                           ((uint32_t)p->r << 16) | ((uint32_t)p->g << 24)));
     du32(b, n, (uint32_t)p->b);
     for (int k = 0; k < 3; k++) df32(b, n, p->a[k]);
     for (int k = 0; k < 3; k++) df32(b, n, p->b2[k]);
-    for (int k = 0; k < 9; k++) df32(b, n, p->ejes[k]);
-    df32(b, n, p->radio);
-    du32(b, n, (uint32_t)p->segmentos);
+    for (int k = 0; k < 9; k++) df32(b, n, p->axes[k]);
+    df32(b, n, p->radius);
+    du32(b, n, (uint32_t)p->segments);
     du32(b, n, p->id);
-    for (int k = 0; k < GDR_MAX_TEXT; k++) b[(*n)++] = (uint8_t)p->texto[k];
+    for (int k = 0; k < GDR_MAX_TEXT; k++) b[(*n)++] = (uint8_t)p->text[k];
 }
 
 /* alta en el modelo (devuelve 0 ok, -1 lleno) */
-static int modelo_alta(Ctx *c, const GDRPrim *p, int persistente)
+static int create_model(Ctx *c, const GDRPrim *p, int persistent)
 {
     if (c->nPers + c->nInst >= GDR_MAX_PRIMS) return -1;
     GDRPrim q = *p;
-    q.persistente = (uint8_t)(persistente ? 1 : 0);
-    if (persistente) {
+    q.persistent = (uint8_t)(persistent ? 1 : 0);
+    if (persistent) {
         q.id = ++c->nextId;
         c->pers[c->nPers++] = q;
     } else {
@@ -89,9 +89,9 @@ static int fuzz_iter(uint32_t caso, uint32_t a, uint32_t b, void *ud)
         int rr = (int)(r % 256u), gg = (int)((r >> 8) % 256u),
             bb = (int)((r >> 16) % 256u);
         d.r = (uint8_t)rr; d.g = (uint8_t)gg; d.b = (uint8_t)bb;
-        int tipo = (int)((r >> 5) % 5u);
-        d.type = tipo;
-        switch (tipo) {
+        int kind = (int)((r >> 5) % 5u);
+        d.type = kind;
+        switch (kind) {
         case 0:
             d.a[0] = rnd_f(&r, -10, 10); d.a[1] = rnd_f(&r, -10, 10);
             d.a[2] = rnd_f(&r, -10, 10);
@@ -105,47 +105,47 @@ static int fuzz_iter(uint32_t caso, uint32_t a, uint32_t b, void *ud)
         case 2:
             d.a[0] = rnd_f(&r, -5, 5); d.a[1] = 0; d.a[2] = 0;
             d.b2[0] = 1; d.b2[1] = 1; d.b2[2] = 1;
-            d.ejes[0] = 1; d.ejes[4] = 1; d.ejes[8] = 1;
+            d.axes[0] = 1; d.axes[4] = 1; d.axes[8] = 1;
             break;
         case 3:
             d.a[0] = rnd_f(&r, -5, 5); d.a[1] = rnd_f(&r, -5, 5);
             d.a[2] = rnd_f(&r, -5, 5);
-            d.radio = 1.0f;
-            d.segmentos = (int)((r >> 3) % 16u) + 3;
+            d.radius = 1.0f;
+            d.segments = (int)((r >> 3) % 16u) + 3;
             d.b2[0] = 1.0f;
             break;
         default:
             d.a[0] = 0; d.a[1] = 0; d.a[2] = 5;
-            memcpy(d.texto, "fuzz", 5);
+            memcpy(d.text, "fuzz", 5);
             break;
         }
-        int persistente = (int)((r >> 7) & 1u);
+        int persistent = (int)((r >> 7) & 1u);
         int rc;
-        if (tipo == 0)
-            rc = persistente
-                     ? GDR_LineaP(d.a[0], d.a[1], d.a[2], d.b2[0], d.b2[1],
+        if (kind == 0)
+            rc = persistent
+                     ? GDR_LineP(d.a[0], d.a[1], d.a[2], d.b2[0], d.b2[1],
                                   d.b2[2], rr, gg, bb)
-                     : GDR_Linea(d.a[0], d.a[1], d.a[2], d.b2[0], d.b2[1],
+                     : GDR_Line(d.a[0], d.a[1], d.a[2], d.b2[0], d.b2[1],
                                  d.b2[2], rr, gg, bb);
-        else if (tipo == 1)
-            rc = persistente ? GDR_AABBP(-1, -2, -3, 1, 2, 3, rr, gg, bb)
+        else if (kind == 1)
+            rc = persistent ? GDR_AABBP(-1, -2, -3, 1, 2, 3, rr, gg, bb)
                              : GDR_AABB(-1, -2, -3, 1, 2, 3, rr, gg, bb);
-        else if (tipo == 2) {
+        else if (kind == 2) {
             float ej[9] = { 1, 0, 0, 0, 1, 0, 0, 0, 1 };
-            rc = persistente
+            rc = persistent
                      ? GDR_OBBP(d.a[0], 0, 0, 1, 1, 1, ej, rr, gg, bb)
                      : GDR_OBB(d.a[0], 0, 0, 1, 1, 1, ej, rr, gg, bb);
-        } else if (tipo == 3)
-            rc = persistente
-                     ? GDR_EsferaP(d.a[0], d.a[1], d.a[2], 1, d.segmentos, rr,
+        } else if (kind == 3)
+            rc = persistent
+                     ? GDR_SphereP(d.a[0], d.a[1], d.a[2], 1, d.segments, rr,
                                    gg, bb)
-                     : GDR_Esfera(d.a[0], d.a[1], d.a[2], 1, d.segmentos, rr,
+                     : GDR_Sphere(d.a[0], d.a[1], d.a[2], 1, d.segments, rr,
                                   gg, bb);
         else
-            rc = persistente ? GDR_TextoP(0, 0, 5, "fuzz", rr, gg, bb)
-                             : GDR_Texto(0, 0, 5, "fuzz", rr, gg, bb);
+            rc = persistent ? GDR_TextP(0, 0, 5, "fuzz", rr, gg, bb)
+                             : GDR_Text(0, 0, 5, "fuzz", rr, gg, bb);
 
-        int mrc = modelo_alta(c, &d, persistente);
+        int mrc = create_model(c, &d, persistent);
         if (mrc != 0) {
             if (rc != GDR_ERR_FULL) {
                 printf("fuzz caso %u: motor aceptó con pool lleno\n", caso);
@@ -159,12 +159,12 @@ static int fuzz_iter(uint32_t caso, uint32_t a, uint32_t b, void *ud)
         }
 
         /* borra ocasional de un id persistente del modelo */
-        if (persistente && c->nPers > 2 && (r & 3u) == 0u) {
+        if (persistent && c->nPers > 2 && (r & 3u) == 0u) {
             uint32_t idV = c->pers[(r >> 2) % (uint32_t)c->nPers].id;
             int pos = -1;
             for (int i = 0; i < c->nPers; i++)
                 if (c->pers[i].id == idV) { pos = i; break; }
-            if (GDR_Borra(idV) != GDR_OK) {
+            if (GDR_Remove(idV) != GDR_OK) {
                 printf("fuzz caso %u: Borra(%u) falló\n", caso, idV);
                 return 3;
             }
@@ -186,7 +186,7 @@ static int fuzz_iter(uint32_t caso, uint32_t a, uint32_t b, void *ud)
         printf("fuzz caso %u: Count %d != modelo %d | motor(pers=%u inst=%u) "
                "modelo(nPers=%d nInst=%d)\n",
                caso, GDR_Count(), c->nPers + c->nInst,
-               GDR_Stats()->persistentes, GDR_Stats()->instantaneas, c->nPers,
+               GDR_Stats()->persistent, GDR_Stats()->transient, c->nPers,
                c->nInst);
         int nm = GDR_Count();
         for (int j = 0; j < nm || j < c->nPers + c->nInst; j++) {
@@ -204,11 +204,11 @@ static int fuzz_iter(uint32_t caso, uint32_t a, uint32_t b, void *ud)
             if (mm)
                 printf("  [%2d] motor(t=%d p=%d id=%3u r=%3u) modelo(t=%d "
                        "p=%d id=%3u r=%3u)\n",
-                       j, q.type, q.persistente, q.id, q.r, mm->type,
-                       mm->persistente, mm->id, mm->r);
+                       j, q.type, q.persistent, q.id, q.r, mm->type,
+                       mm->persistent, mm->id, mm->r);
             else
                 printf("  [%2d] motor(t=%d p=%d id=%3u r=%3u) modelo(--)\n", j,
-                       q.type, q.persistente, q.id, q.r);
+                       q.type, q.persistent, q.id, q.r);
         }
         return 4;
     }
@@ -219,17 +219,17 @@ static int fuzz_iter(uint32_t caso, uint32_t a, uint32_t b, void *ud)
             return 5;
         }
         const GDRPrim *m = i < c->nPers ? &c->pers[i] : &c->inst[i - c->nPers];
-        if (p.type != m->type || p.persistente != m->persistente ||
+        if (p.type != m->type || p.persistent != m->persistent ||
             p.r != m->r || p.g != m->g || p.b != m->b || p.id != m->id ||
             memcmp(p.a, m->a, sizeof p.a) != 0 ||
             memcmp(p.b2, m->b2, sizeof p.b2) != 0 ||
-            memcmp(p.texto, m->texto, sizeof p.texto) != 0) {
+            memcmp(p.text, m->text, sizeof p.text) != 0) {
             printf("fuzz caso %u: prim %d no cuadra: motor(t=%d pers=%d id=%u "
                    "r=%d) modelo(t=%d pers=%d id=%u r=%d) | motor(pers=%u "
                    "inst=%u) modelo(nPers=%d nInst=%d)\n",
-                   caso, i, p.type, p.persistente, p.id, p.r, m->type,
-                   m->persistente, m->id, m->r, GDR_Stats()->persistentes,
-                   GDR_Stats()->instantaneas, c->nPers, c->nInst);
+                   caso, i, p.type, p.persistent, p.id, p.r, m->type,
+                   m->persistent, m->id, m->r, GDR_Stats()->persistent,
+                   GDR_Stats()->transient, c->nPers, c->nInst);
             for (int j = 0; j < i + 4 && j < c->nPers + c->nInst; j++) {
                 GDRPrim q;
                 GDR_GetPrim(j, &q);
@@ -237,9 +237,9 @@ static int fuzz_iter(uint32_t caso, uint32_t a, uint32_t b, void *ud)
                     j < c->nPers ? &c->pers[j] : &c->inst[j - c->nPers];
                 printf("  [%2d] motor(t=%d p=%d id=%3u r=%3u) modelo(t=%d p=%d "
                        "id=%3u r=%3u)%s\n",
-                       j, q.type, q.persistente, q.id, q.r, mm->type,
-                       mm->persistente, mm->id, mm->r,
-                       (q.type != mm->type || q.persistente != mm->persistente ||
+                       j, q.type, q.persistent, q.id, q.r, mm->type,
+                       mm->persistent, mm->id, mm->r,
+                       (q.type != mm->type || q.persistent != mm->persistent ||
                         q.id != mm->id || q.r != mm->r)
                            ? "  <-- DIVERGE"
                            : "");
@@ -248,8 +248,8 @@ static int fuzz_iter(uint32_t caso, uint32_t a, uint32_t b, void *ud)
         }
     }
     const GDRStats *st = GDR_Stats();
-    if (st->instantaneas != (uint32_t)c->nInst ||
-        st->persistentes != (uint32_t)c->nPers ||
+    if (st->transient != (uint32_t)c->nInst ||
+        st->persistent != (uint32_t)c->nPers ||
         st->addedTotal != c->addedTotal ||
         st->droppedTotal != c->droppedTotal ||
         st->dropped != c->droppedFrame) {

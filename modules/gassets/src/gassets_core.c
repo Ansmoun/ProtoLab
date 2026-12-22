@@ -454,13 +454,13 @@ uint32_t GA_BundleSerialize(const int *ids, uint32_t n, uint8_t *buf,
 /* entrada del bundle: cabecera + posición de deps y payload */
 typedef struct {
     uint32_t idStor, version, size, nDeps;
-    const char *nombre;
+    const char *name;
     uint32_t depPos, payloadPos;
 } GAEntry;
 
 static bool entry_read(GARea *r, GAEntry *e)
 {
-    if (!r_u32(r, &e->idStor) || !r_str(r, &e->nombre) ||
+    if (!r_u32(r, &e->idStor) || !r_str(r, &e->name) ||
         !r_u32(r, &e->version) || !r_u32(r, &e->size) ||
         !r_u32(r, &e->nDeps))
         return false;
@@ -484,11 +484,11 @@ static bool entry_dep(GARea *r, const GAEntry *e, uint32_t idx, const char **dep
 
 /* resolución de una causa por nombre: primero entre los assets del
  * bundle (con sus ids definitivos), luego en el registro vivo */
-static int find_or_bundle(const char *name, const char (*nombresB)[GA_NAME_MAX + 1],
+static int find_or_bundle(const char *name, const char (*namesB)[GA_NAME_MAX + 1],
                           const int *idsB, uint32_t nB)
 {
     for (uint32_t i = 0; i < nB; i++)
-        if (strcmp(nombresB[i], name) == 0) return idsB[i];
+        if (strcmp(namesB[i], name) == 0) return idsB[i];
     return GA_Find(name);
 }
 
@@ -517,7 +517,7 @@ int GA_BundleLoad(const uint8_t *buf, uint32_t len)
             g_errCode = GA_ERR_ARG;
             return GA_ERR_ARG;
         }
-        if (GA_Find(e.nombre) < 0) nNew++;
+        if (GA_Find(e.name) < 0) nNew++;
         totalBytes += e.size;
         nEdgesWorst += e.nDeps;
         /* entry_read ya consumió deps y payload; rebobinar aquí (entry_dep)
@@ -532,26 +532,26 @@ int GA_BundleLoad(const uint8_t *buf, uint32_t len)
     if (g_arenaUsed + totalBytes > GA_ARENA) { set_err("bundle: arena de bytes agotada"); g_errCode = GA_ERR_FULL; return GA_ERR_FULL; }
     if (g_nEdges + nEdgesWorst > g_maxDeps) { set_err("bundle: techo de aristas"); g_errCode = GA_ERR_FULL; return GA_ERR_FULL; }
     /* nombres del bundle con sus ids definitivos (para las aristas) */
-    static char nombresB[GA_BUNDLE_MAX][GA_NAME_MAX + 1];
+    static char namesB[GA_BUNDLE_MAX][GA_NAME_MAX + 1];
     static int idsB[GA_BUNDLE_MAX];
     r.pos = 12;
     for (uint32_t i = 0; i < n; i++) { /* pasada 2A: registra */
         GAEntry e;
         (void)entry_read(&r, &e);
-        if (GA_Find(e.nombre) < 0) GA_Id(e.nombre);
-        snprintf(nombresB[i], sizeof nombresB[i], "%s", e.nombre);
-        idsB[i] = GA_Find(e.nombre);
+        if (GA_Find(e.name) < 0) GA_Id(e.name);
+        snprintf(namesB[i], sizeof namesB[i], "%s", e.name);
+        idsB[i] = GA_Find(e.name);
     }
     r.pos = 12;
     for (uint32_t i = 0; i < n; i++) { /* pasada 2B: aristas (tolerante) */
         GAEntry e;
         (void)entry_read(&r, &e);
-        int yo = GA_Find(e.nombre);
+        int yo = GA_Find(e.name);
         if (yo >= 0) {
             for (uint32_t d = 0; d < e.nDeps; d++) {
                 const char *dep;
                 if (!entry_dep(&r, &e, d, &dep)) break;
-                int causa = find_or_bundle(dep, nombresB, idsB, n);
+                int causa = find_or_bundle(dep, namesB, idsB, n);
                 if (causa >= 0 && causa != yo)
                     GA_Depend(yo, causa); /* fallo (ciclo/dup/full) = omite */
             }
@@ -563,7 +563,7 @@ int GA_BundleLoad(const uint8_t *buf, uint32_t len)
     for (uint32_t i = 0; i < n; i++) { /* pasada 2C: publica (versión del bundle) */
         GAEntry e;
         (void)entry_read(&r, &e);
-        int yo = GA_Find(e.nombre);
+        int yo = GA_Find(e.name);
         if (yo >= 0)
             publish_impl(yo, e.size ? buf + e.payloadPos : NULL, e.size, true,
                          e.version);
@@ -575,7 +575,7 @@ int GA_BundleLoad(const uint8_t *buf, uint32_t len)
 
 /* ---------------- F0: carga asíncrona sin hilos -------------------------- */
 
-static void pending_quitar(int id)
+static void remove_pending(int id)
 {
     for (uint32_t i = 0; i < g_nPending; i++) {
         if (g_pending[i] == id) {
@@ -627,7 +627,7 @@ int GA_Fulfill(int id, const void *bytes, uint32_t size)
     }
     int rc = GA_Publish(id, bytes, size); /* sube versión + suciedad transitiva */
     g_assets[id].pending = 0;
-    pending_quitar(id); /* FIFO intacta para los demás */
+    remove_pending(id); /* FIFO intacta para los demás */
     g_stats.pendingNow = g_nPending;
     if (rc == GA_OK) g_stats.fulfills++;
     return rc;
@@ -643,7 +643,7 @@ int GA_Cancel(int id)
         return GA_ERR_NOT_FOUND;
     }
     g_assets[id].pending = 0;
-    pending_quitar(id);
+    remove_pending(id);
     g_stats.pendingNow = g_nPending;
     return GA_OK;
 }

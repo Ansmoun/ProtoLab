@@ -67,12 +67,12 @@ def main():
     black = 0
     bg = 0        # fondo (18,20,26)
     banner = 0    # banner de estado (24,60,32)
-    verde = 0     # título y prints de Lua (120,255,140 / 120,200,140)
-    azul = 0      # panel sandbox (90,200,255)
+    green = 0     # título y prints de Lua (120,255,140 / 120,200,140)
+    blue = 0      # panel sandbox (90,200,255)
     hud = 0       # HUD gris (160,170,190)
     footer = 0    # pie (90,110,150)
     ents = 0      # paleta de entidades (6 colores)
-    paleta = [(120, 255, 140), (90, 200, 255), (235, 190, 90),
+    palette = [(120, 255, 140), (90, 200, 255), (235, 190, 90),
               (200, 140, 255), (255, 140, 140), (140, 255, 220),
               (255, 220, 140), (170, 170, 255)]
     for y in range(0, h, 3):
@@ -89,14 +89,14 @@ def main():
                 banner += 1
             if (abs(r-120) <= 15 and abs(g-255) <= 15 and abs(b-140) <= 15) \
                or (abs(r-120) <= 15 and abs(g-200) <= 15 and abs(b-140) <= 15):
-                verde += 1
+                green += 1
             if abs(r-90) <= 20 and abs(g-200) <= 20 and abs(b-255) <= 20:
-                azul += 1
+                blue += 1
             if abs(r-160) <= 15 and abs(g-170) <= 15 and abs(b-190) <= 15:
                 hud += 1
             if abs(r-90) <= 15 and abs(g-110) <= 15 and abs(b-150) <= 15:
                 footer += 1
-            for pr, pg, pb in paleta:
+            for pr, pg, pb in palette:
                 if abs(r-pr) <= 12 and abs(g-pg) <= 12 and abs(b-pb) <= 12:
                     ents += 1
                     break
@@ -109,10 +109,10 @@ def main():
         fails.append('fondo no visible (%d/%d)' % (bg, tot))
     if banner < 20:
         fails.append('banner de estado no visible (%d)' % banner)
-    if verde < 10:
-        fails.append('título/prints de Lua no visibles (%d)' % verde)
-    if azul < 5:
-        fails.append('panel sandbox no visible (%d)' % azul)
+    if green < 10:
+        fails.append('título/prints de Lua no visibles (%d)' % green)
+    if blue < 5:
+        fails.append('panel sandbox no visible (%d)' % blue)
     if hud < 10:
         fails.append('HUD del oráculo no visible (%d)' % hud)
     if footer < 1:
@@ -121,7 +121,7 @@ def main():
         fails.append('entidades del script no visibles (%d)' % ents)
     print('pixeles: %dx%d muestreo=%d negro=%.4f colores=%d fondo=%d '
           'banner=%d verde=%d azul=%d hud=%d pie=%d entidades=%d'
-          % (w, h, tot, black/tot, len(cnt), bg, banner, verde, azul,
+          % (w, h, tot, black/tot, len(cnt), bg, banner, green, blue,
              hud, footer, ents))
     if fails:
         for f in fails:

@@ -1,90 +1,90 @@
 #!/bin/sh
 # gci — verificador global de ProtoLab (F0 #3).
 # Uso: modules/gci/verify.sh [--asan] [--solo <modulo>]
-# Diseno: modules/gci/docs/DISENO.md · Referencias: modules/gci/docs/REFERENCIAS.md
+# Diseno: modules/gci/docs/DESIGN.md · Referencias: modules/gci/docs/REFERENCES.md
 #
-# Determinista: el reporte no lleva reloj ni duraciones. Un modulo que
-# falla NO aborta (fail-visible, bgfx E2): el reporte se completa y el
+# Determinista: el report no lleva reloj ni duraciones. Un modulo que
+# falla NO aborta (fail-visible, bgfx E2): el report se completa y el
 # exit code cuenta. Sin root, sin red, escribe solo en build/gci/.
 
 set -u
-# GCI_RAIZ: raiz alternativa SOLO para el oraculo de gci (../../test/gci/test_gci.sh
+# GCI_ROOT_DIR: raiz alternativa ONLY para el oracle de gci (../../test/gci/test_gci.sh
 # monta un arbol falso con modules ok/fail); default: la raiz del repo.
-RAIZ=${GCI_RAIZ:-$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)}
-cd "$RAIZ" || exit 2
+ROOT_DIR=${GCI_ROOT_DIR:-$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)}
+cd "$ROOT_DIR" || exit 2
 
-QUIERO_ASAN=0
-SOLO=""
+WANT_ASAN=0
+ONLY=""
 while [ $# -gt 0 ]; do
     case "$1" in
-        --asan) QUIERO_ASAN=1 ;;
-        --solo) SOLO="${2:-}"; shift ;;
+        --asan) WANT_ASAN=1 ;;
+        --solo) ONLY="${2:-}"; shift ;;
         *) echo "uso: verify.sh [--asan] [--solo <modulo>]" >&2; exit 2 ;;
     esac
     shift
 done
 
-if [ -n "$SOLO" ] && [ ! -f "modules/$SOLO/Makefile" ]; then
-    echo "gci: no existe modules/$SOLO/Makefile" >&2
+if [ -n "$ONLY" ] && [ ! -f "modules/$ONLY/Makefile" ]; then
+    echo "gci: no existe modules/$ONLY/Makefile" >&2
     exit 2
 fi
 
-OUT=build/gci
-mkdir -p "$OUT"
+OUT_DIR=build/gci
+mkdir -p "$OUT_DIR"
 
 # ---- catalogo: pase F0 por criticidad, luego resto alfabetico ----------
-PASE_F0="gmath gtest gmotor gmem ganchos gtime gassets gpack gconf gevent gjob ginput telemetry"
-CATALOGO=""
-# GCI_NO_SELF=1: excluye gci del catalogo (lo usa el oraculo de gci para
+F0_PASS="gmath gtest gmotor gmem hooks gtime gassets gpack gconf gevent gjob ginput telemetry"
+CATALOG=""
+# GCI_NO_SELF=1: excluye gci del catalogo (lo usa el oracle de gci para
 # verificar el repo real SIN recursion: verify -> test de gci -> verify...)
 SELF_OK=1
 [ "${GCI_NO_SELF:-0}" = 1 ] && SELF_OK=0
 # UN solo grep para todo el glob (el filesystem del sandbox cuesta ~9 ms
 # por proceso: grep por modulo = medio segundo de overhead por corrida)
-VERIFICABLES=" "
+VERIFIABLE=" "
 for mk in $(grep -l "^test:" modules/*/Makefile 2>/dev/null); do
     d="${mk#modules/}"; d="${d%/Makefile}"
-    VERIFICABLES="$VERIFICABLES$d "
+    VERIFIABLE="$VERIFIABLE$d "
 done
-for m in $PASE_F0; do
+for m in $F0_PASS; do
     [ "$m" = gci ] && [ $SELF_OK -eq 0 ] && continue
-    case "$VERIFICABLES" in *" $m "*) CATALOGO="$CATALOGO $m" ;; esac
+    case "$VERIFIABLE" in *" $m "*) CATALOG="$CATALOG $m" ;; esac
 done
-for m in $VERIFICABLES; do
+for m in $VERIFIABLE; do
     [ -d "modules/$m" ] || continue
     [ "$m" = gci ] && [ $SELF_OK -eq 0 ] && continue
-    case " $CATALOGO " in *" $m "*) continue ;; esac
-    CATALOGO="$CATALOGO $m"
+    case " $CATALOG " in *" $m "*) continue ;; esac
+    CATALOG="$CATALOG $m"
 done
 
 # ---- corrida ------------------------------------------------------------
-reporte="$OUT/reporte.txt"
-: > "$reporte"
-echo "GCI VERIFY — ProtoLab (F0)" >> "$reporte"
-echo "modulo         test  asan" >> "$reporte"
+report="$OUT_DIR/report.txt"
+: > "$report"
+echo "GCI VERIFY — ProtoLab (F0)" >> "$report"
+echo "modulo         test  asan" >> "$report"
 
-verdes=0; total=0; verdes_asan=0; con_asan=0
-for m in $CATALOGO; do
-    if [ -n "$SOLO" ] && [ "$m" != "$SOLO" ]; then continue; fi
-    total=$((total + 1))
-    col_test=FALLO; col_asan=-
-    if make -C "modules/$m" test > "$OUT/$m.log" 2>&1; then
-        col_test=OK; verdes=$((verdes + 1))
+passed=0; total_count=0; passed_asan=0; with_asan=0
+for m in $CATALOG; do
+    if [ -n "$ONLY" ] && [ "$m" != "$ONLY" ]; then continue; fi
+    total_count=$((total_count + 1))
+    test_status=FALLO; asan_status=-
+    if make -C "modules/$m" test > "$OUT_DIR/$m.log" 2>&1; then
+        test_status=OK; passed=$((passed + 1))
     fi
-    if [ "$QUIERO_ASAN" = 1 ] && make -C "modules/$m" asan > "$OUT/$m.asan.log" 2>&1; then
-        con_asan=$((con_asan + 1)); col_asan=OK; verdes_asan=$((verdes_asan + 1))
-    elif [ "$QUIERO_ASAN" = 1 ] && grep -q "^asan:" "modules/$m/Makefile"; then
-        con_asan=$((con_asan + 1)); col_asan=FALLO
+    if [ "$WANT_ASAN" = 1 ] && make -C "modules/$m" asan > "$OUT_DIR/$m.asan.log" 2>&1; then
+        with_asan=$((with_asan + 1)); asan_status=OK; passed_asan=$((passed_asan + 1))
+    elif [ "$WANT_ASAN" = 1 ] && grep -q "^asan:" "modules/$m/Makefile"; then
+        with_asan=$((with_asan + 1)); asan_status=FALLO
     fi
-    printf '%-14s %-5s %s\n' "$m" "$col_test" "$col_asan" >> "$reporte"
+    printf '%-14s %-5s %s\n' "$m" "$test_status" "$asan_status" >> "$report"
 done
 
-if [ "$QUIERO_ASAN" = 1 ]; then
-    echo "TOTAL          $verdes/$total verdes (asan: $verdes_asan/$con_asan)" >> "$reporte"
+if [ "$WANT_ASAN" = 1 ]; then
+    echo "TOTAL          $passed/$total_count verdes (asan: $passed_asan/$with_asan)" >> "$report"
 else
-    echo "TOTAL          $verdes/$total verdes" >> "$reporte"
+    echo "TOTAL          $passed/$total_count verdes" >> "$report"
 fi
 
-cat "$reporte"
-[ "$verdes" -eq "$total" ] || exit 1
+cat "$report"
+[ "$passed" -eq "$total_count" ] || exit 1
 exit 0

@@ -28,7 +28,7 @@ static void trace_add(const char* fmt, ...) {
     }
 }
 
-static void test_paleta_y_defensivo(void)
+static void test_palette_and_defensivo(void)
 {
     RLD_Init();
     CHECK(RLD_ColorRGB(RLD_C_WHITE) == 0xFFFFFF);
@@ -49,7 +49,7 @@ static void test_paleta_y_defensivo(void)
     CHECK(RLD_ByType(-1) == -1 && RLD_ByType(99) == -1);
 }
 
-static void test_emision_y_orden(void)
+static void test_emision_and_order(void)
 {
     RLD_Init();
     CHECK(RLD_Line2(0,0,10,0, RLD_C_RED, 0));
@@ -76,7 +76,7 @@ static void test_emision_y_orden(void)
     CHECK(RLD_ByType(RLD_LINE2) == 0);
 }
 
-static void test_persistencia_alpha(void)
+static void test_persistence_alpha(void)
 {
     RLD_Init();
     CHECK(RLD_Line2(0,0,1,0, RLD_C_RED, 3));   /* vive 3 frames */
@@ -99,7 +99,7 @@ static void test_persistencia_alpha(void)
     CHECK(RLD_Count() == 0);                    /* life 1→0: caducada */
 }
 
-static void test_presupuesto(void)
+static void test_budget(void)
 {
     RLD_Init();
     for (int i = 0; i < RLD_MAX_PRIMS; i++)
@@ -114,7 +114,7 @@ static void test_presupuesto(void)
 }
 
 /* escenario golden: 4 frames con persistencias, colores y presupuesto */
-static void escenario_golden(void)
+static void arena_golden(void)
 {
     RLD_Init();
     const float a[3] = {0,0,0}, b[3] = {4,4,4};
@@ -148,7 +148,7 @@ static void escenario_golden(void)
 #include <stdlib.h>
 int main(void)
 {
-    escenario_golden();
+    arena_golden();
     FILE* f = fopen("../../test/telemetry/golden/telemetry_debugdraw_trace.golden", "w");
     if (!f) { printf("golden: no se puede escribir\n"); return 1; }
     fputs(g_trace, f);
@@ -161,11 +161,11 @@ int main(void)
 {
     g_t = GT_New("telemetry rld");
 
-    test_paleta_y_defensivo();
-    test_emision_y_orden();
-    test_persistencia_alpha();
-    test_presupuesto();
-    escenario_golden();
+    test_palette_and_defensivo();
+    test_emision_and_order();
+    test_persistence_alpha();
+    test_budget();
+    arena_golden();
 
     /* golden espejo byte a byte (protocolo de la casa: regen
      * GT_UPDATE_GOLDEN=1; el texto exacto lo produce RLD_GEN_GOLDEN) */
@@ -184,10 +184,10 @@ int main(void)
             RLD_Line3(p0, p1, RLD_C_RED, 0);
             RLD_BeginFrame();
         }
-        double porFrame = (GT_NowMs() - t0) / FRAMES;
+        double perFrame = (GT_NowMs() - t0) / FRAMES;
         printf("presupuesto rld: emision+BeginFrame = %.4f ms/frame "
-               "(contrato <= 0.10)\n", porFrame);
-        GT_Budget(g_t, "rld emision 1024+BeginFrame", porFrame, 0.10);
+               "(contrato <= 0.10)\n", perFrame);
+        GT_Budget(g_t, "rld emision 1024+BeginFrame", perFrame, 0.10);
         RLD_Init();
     }
 

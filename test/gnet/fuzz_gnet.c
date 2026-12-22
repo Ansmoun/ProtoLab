@@ -34,7 +34,7 @@ static GTTester* g_t;
 #define FZ_ITER 100000u
 
 typedef struct {
-    uint8_t enviado[16][64];
+    uint8_t sent[16][64];
     uint32_t lenEnv[16];
     int K;
     uint8_t buf[128];
@@ -56,7 +56,7 @@ static void tick_n(GNETPeer* a, GNETPeer* b, int n) {
 
 /* modo 0: fiable bajo cable defectuoso */
 static int fz_fiable(Fz* m, uint32_t* s) {
-    int fallo = 0;
+    int failure = 0;
     m->K = 1 + (int)(fz_lcg(s) % 8u);
     GNETWireCfg w = {0};
     w.latencyTicks = (uint8_t)(fz_lcg(s) % 3u);
@@ -73,14 +73,14 @@ static int fz_fiable(Fz* m, uint32_t* s) {
     cfg.ackTimeout = 3 + fz_lcg(s) % 10u;        /* 3..12 */
     GNETPeer* a = GNET_PeerNew(&cfg);
     GNETPeer* b = GNET_PeerNew(&cfg);
-    if (!a || !b || GNET_Link(a, b, &w) != GNET_OK) fallo = 1;
+    if (!a || !b || GNET_Link(a, b, &w) != GNET_OK) failure = 1;
 
-    for (int i = 0; i < m->K && !fallo; i++) {
+    for (int i = 0; i < m->K && !failure; i++) {
         m->lenEnv[i] = 1 + fz_lcg(s) % 60u;
         for (uint32_t j = 0; j < m->lenEnv[i]; j++)
-            m->enviado[i][j] = (uint8_t)(fz_lcg(s) & 0xFF);
-        if (GNET_SendReliable(a, m->enviado[i], m->lenEnv[i]) != GNET_OK)
-            fallo = 2;
+            m->sent[i][j] = (uint8_t)(fz_lcg(s) & 0xFF);
+        if (GNET_SendReliable(a, m->sent[i], m->lenEnv[i]) != GNET_OK)
+            failure = 2;
     }
 
     /* drenar con cap generoso: pérdida/corrupción < 100% → retransmite.
@@ -91,13 +91,13 @@ static int fz_fiable(Fz* m, uint32_t* s) {
      * por contenido, pero el ORDEN los desambigua). */
     int exp = 0;
     int total = 0;
-    for (int t = 0; t < 600 && !fallo; t++) {
+    for (int t = 0; t < 600 && !failure; t++) {
         tick_n(a, b, 1);
         int n;
         while ((n = GNET_ReceiveReliable(b, m->buf, sizeof m->buf)) > 0) {
             if (exp >= m->K || (uint32_t)n != m->lenEnv[exp] ||
-                memcmp(m->buf, m->enviado[exp], (size_t)n) != 0) {
-                fallo = 3;   /* basura, desorden o duplicado */
+                memcmp(m->buf, m->sent[exp], (size_t)n) != 0) {
+                failure = 3;   /* basura, desorden o duplicado */
                 break;
             }
             exp++;
@@ -113,11 +113,11 @@ static int fz_fiable(Fz* m, uint32_t* s) {
      * Con defectos se exige: prefijo en orden (arriba), sin duplicados,
      * cero basura y AL MENOS el primer mensaje (su datagrama k=1 jamás
      * cae en lose>=2 ni corr>=2). */
-    if (!fallo && w.loseEvery == 0 && w.corruptEvery == 0 &&
+    if (!failure && w.loseEvery == 0 && w.corruptEvery == 0 &&
         total != m->K)
-        fallo = 5;   /* cable limpio: TODO debe llegar */
-    if (!fallo && (w.loseEvery > 1 || w.corruptEvery > 1) && total < 1)
-        fallo = 6;   /* defectuoso: el k=1 pasa siempre */
+        failure = 5;   /* cable limpio: TODO debe llegar */
+    if (!failure && (w.loseEvery > 1 || w.corruptEvery > 1) && total < 1)
+        failure = 6;   /* defectuoso: el k=1 pasa siempre */
 
     /* digest */
     m->digest ^= 0u;
@@ -135,12 +135,12 @@ static int fz_fiable(Fz* m, uint32_t* s) {
     GNET_Unlink(b);
     GNET_PeerFree(a);
     GNET_PeerFree(b);
-    return fallo;
+    return failure;
 }
 
 /* modo 1: rápido último-gana, con el wire calculado EXACTO */
-static int fz_rapido(Fz* m, uint32_t* s) {
-    int fallo = 0;
+static int fz_fast(Fz* m, uint32_t* s) {
+    int failure = 0;
     int F = 2 + (int)(fz_lcg(s) % 11u);
     GNETWireCfg w = {0};
     w.latencyTicks = (uint8_t)(fz_lcg(s) % 4u);
@@ -151,16 +151,16 @@ static int fz_rapido(Fz* m, uint32_t* s) {
 
     GNETPeer* a = GNET_PeerNew(NULL);
     GNETPeer* b = GNET_PeerNew(NULL);
-    if (!a || !b || GNET_Link(a, b, &w) != GNET_OK) fallo = 1;
+    if (!a || !b || GNET_Link(a, b, &w) != GNET_OK) failure = 1;
 
     /* modelo del cable a→b: el datagrama k (1..F) se pierde si
      * loseEvery && k%loseEvery==0, se corrompe si corruptEvery &&
      * k%corruptEvery==0 → el último que pasa es: */
-    int ultimoPasa = 0;
+    int last_pass = 0;
     for (int k = 1; k <= F; k++) {
         if (w.loseEvery && k % w.loseEvery == 0) continue;
         if (w.corruptEvery && k % w.corruptEvery == 0) continue;
-        ultimoPasa = k;
+        last_pass = k;
     }
 
     uint32_t vals[13];
@@ -168,20 +168,20 @@ static int fz_rapido(Fz* m, uint32_t* s) {
         vals[i] = 0x1000u + (uint32_t)i;
         m->buf[0] = (uint8_t)(vals[i] & 0xFF);
         m->buf[1] = (uint8_t)(vals[i] >> 8);
-        if (GNET_SendFast(a, m->buf, 2) != GNET_OK) fallo = 2;
+        if (GNET_SendFast(a, m->buf, 2) != GNET_OK) failure = 2;
     }
     tick_n(a, b, w.latencyTicks + 3);
 
     int n = GNET_ReceiveFast(b, m->buf, sizeof m->buf);
     int esperadoLen = 0;
     uint8_t esperado[2] = {0, 0};
-    if (ultimoPasa > 0) {
+    if (last_pass > 0) {
         esperadoLen = 2;
-        esperado[0] = (uint8_t)(vals[ultimoPasa - 1] & 0xFF);
-        esperado[1] = (uint8_t)(vals[ultimoPasa - 1] >> 8);
+        esperado[0] = (uint8_t)(vals[last_pass - 1] & 0xFF);
+        esperado[1] = (uint8_t)(vals[last_pass - 1] >> 8);
     }
-    if (n != esperadoLen) fallo = 3;
-    else if (n == 2 && memcmp(m->buf, esperado, 2) != 0) fallo = 4;
+    if (n != esperadoLen) failure = 3;
+    else if (n == 2 && memcmp(m->buf, esperado, 2) != 0) failure = 4;
 
     m->digest ^= 1u;
     m->digest *= 0x100000001b3ull;
@@ -200,12 +200,12 @@ static int fz_rapido(Fz* m, uint32_t* s) {
     GNET_Unlink(b);
     GNET_PeerFree(a);
     GNET_PeerFree(b);
-    return fallo;
+    return failure;
 }
 
 /* modo 2: lockstep determinista + replay grabado */
 static int fz_lockstep(Fz* m, uint32_t* s) {
-    int fallo = 0;
+    int failure = 0;
     uint32_t seed = fz_lcg(s);
     uint8_t delay = (uint8_t)(fz_lcg(s) % 3u);
     int T = 4 + (int)(fz_lcg(s) % 20u);
@@ -214,29 +214,29 @@ static int fz_lockstep(Fz* m, uint32_t* s) {
     GNETPeer* b = GNET_PeerNew(NULL);
     GNETWireCfg w = {0};
     w.latencyTicks = (uint8_t)(fz_lcg(s) % 2u);
-    if (!a || !b || GNET_Link(a, b, &w) != GNET_OK) fallo = 1;
-    if (!fallo && (GNET_LockstepStart(a, seed, 2, 0, delay) != GNET_OK ||
+    if (!a || !b || GNET_Link(a, b, &w) != GNET_OK) failure = 1;
+    if (!failure && (GNET_LockstepStart(a, seed, 2, 0, delay) != GNET_OK ||
                    GNET_LockstepStart(b, seed, 2, 1, delay) != GNET_OK))
-        fallo = 2;
+        failure = 2;
 
     uint32_t cmd[T < 24 ? 24 : T][2];
     uint32_t ticksA = 0, ticksB = 0;
     uint32_t randA = 0, randB = 0;
-    for (int t = 0; t < T && !fallo; t++) {
+    for (int t = 0; t < T && !failure; t++) {
         cmd[t][0] = fz_lcg(s);
         cmd[t][1] = fz_lcg(s);
         if (GNET_LockstepSubmit(a, 0, &cmd[t][0], 4) != GNET_OK ||
             GNET_LockstepSubmit(a, 1, &cmd[t][1], 4) != GNET_OK ||
             GNET_LockstepSubmit(b, 0, &cmd[t][0], 4) != GNET_OK ||
             GNET_LockstepSubmit(b, 1, &cmd[t][1], 4) != GNET_OK)
-            fallo = 3;
+            failure = 3;
         /* avanzar juntos: hasta que ambos puedan */
-        for (int g = 0; g < delay + 3 && !fallo; g++) {
+        for (int g = 0; g < delay + 3 && !failure; g++) {
             tick_n(a, b, 1);
             if (GNET_LockstepCanAdvance(a) && GNET_LockstepCanAdvance(b)) {
                 uint32_t ea = GNET_LockstepAdvance(a);
                 uint32_t eb = GNET_LockstepAdvance(b);
-                if (ea != eb || ea != (uint32_t)(ticksA + 1)) fallo = 4;
+                if (ea != eb || ea != (uint32_t)(ticksA + 1)) failure = 4;
                 ticksA = ea;
                 ticksB = eb;
                 uint32_t l = 99;
@@ -245,23 +245,23 @@ static int fz_lockstep(Fz* m, uint32_t* s) {
                 if (!ca || !cb || l != 4 ||
                     memcmp(ca, &cmd[ticksA - 1][0], 4) != 0 ||
                     memcmp(cb, &cmd[ticksA - 1][0], 4) != 0)
-                    fallo = 5;
+                    failure = 5;
                 randA = randA * 31u + GNET_Rand(a);
                 randB = randB * 31u + GNET_Rand(b);
                 break;
             }
         }
     }
-    if (!fallo && (ticksA != (uint32_t)T || ticksA != ticksB ||
+    if (!failure && (ticksA != (uint32_t)T || ticksA != ticksB ||
                    randA != randB))
-        fallo = 6;
+        failure = 6;
 
     /* la sesión grabada reproduce los comandos EXACTOS en orden */
-    if (!fallo) {
+    if (!failure) {
         if (GNET_LockstepSeed(a) != seed ||
             GNET_LockstepRecorded(a) != (uint32_t)(2 * T))
-            fallo = 7;
-        for (int t = 0; t < T && !fallo; t++)
+            failure = 7;
+        for (int t = 0; t < T && !failure; t++)
             for (int p = 0; p < 2; p++) {
                 uint8_t jug;
                 uint32_t len;
@@ -270,7 +270,7 @@ static int fz_lockstep(Fz* m, uint32_t* s) {
                                        &len) != GNET_OK ||
                     jug != (uint8_t)p || len != 4 ||
                     memcmp(m->buf2, &cmd[t][p], 4) != 0)
-                    fallo = 8;
+                    failure = 8;
             }
     }
 
@@ -285,7 +285,7 @@ static int fz_lockstep(Fz* m, uint32_t* s) {
     GNET_Unlink(b);
     GNET_PeerFree(a);
     GNET_PeerFree(b);
-    return fallo;
+    return failure;
 }
 
 static int fz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
@@ -293,7 +293,7 @@ static int fz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
     uint32_t s = caso * 2654435761u ^ a ^ (b * 0x9E3779B9u);
     switch (caso % 3) {
     case 0: return fz_fiable(m, &s);
-    case 1: return fz_rapido(m, &s);
+    case 1: return fz_fast(m, &s);
     default: return fz_lockstep(m, &s);
     }
 }

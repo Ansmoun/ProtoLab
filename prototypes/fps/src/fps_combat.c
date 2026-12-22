@@ -15,7 +15,7 @@
 
 /* ---- definiciones de armas (referencia CS 1.6 adaptada a metros/radianes) */
 static const FpsWeaponDef k_defs[FPS_W_COUNT] = {
-    [FPS_W_PISTOLA] = {
+    [FPS_W_PISTOL] = {
         "PISTOLA", 34.0f, 5.0f, 0.006f, 0.030f, 0.050f, 2.2f, 12, 100,
         100.0f, false, false, 60.0f, 0.6f, 8.0f,
         3, { { 0.010f, 0.000f }, { 0.012f, 0.004f }, { 0.014f, -0.004f } },
@@ -44,7 +44,7 @@ static const FpsWeaponDef k_defs[FPS_W_COUNT] = {
         1, { { 0.030f, 0.000f } },
         0.6f
     },
-    [FPS_W_ESCOPETA] = {
+    [FPS_W_SHOTGUN] = {
         "ESCOPETA", 12.0f, 1.1f, 0.045f, 0.020f, 0.040f, 3.5f, 8, 32,
         45.0f, false, false, 70.0f, 0.85f, 6.0f,
         2, { { 0.045f, 0.004f }, { 0.050f, -0.006f } },
@@ -60,7 +60,7 @@ static const FpsWeaponDef k_defs[FPS_W_COUNT] = {
               { 0.024f, -0.014f } },
         1.4f
     },
-    [FPS_W_CUCHILLO] = {
+    [FPS_W_KNIFE] = {
         "CUCHILLO", 55.0f, 2.2f, 0.0f, 0.0f, 0.0f, 0.0f, 0, 0,
         2.2f, false, true, 75.0f, 1.0f, 0.0f,
         1, { { 0.004f, 0.000f } },
@@ -75,17 +75,17 @@ const FpsWeaponDef *fps_weapon_def(int id) {
 
 void fps_weapons_init(FpsCombat *c) {
     memset(c, 0, sizeof *c);
-    c->actual = FPS_W_PISTOLA;
+    c->actual = FPS_W_PISTOL;
     c->rng = 0x9E3779B9u;   /* semilla fija: determinismo */
     for (int i = 0; i < FPS_W_COUNT; i++) {
-        c->armas[i].municion = k_defs[i].cargador;
-        c->armas[i].reserva = k_defs[i].reserva_max;
+        c->weapons[i].ammo = k_defs[i].magazine;
+        c->weapons[i].reserve = k_defs[i].reserve_max;
     }
 }
 
-void fps_rango_init(FpsRango *r) {
+void fps_target_set_init(FpsTargetSet *r) {
     r->count = 4;
-    r->n_estaticos = 4;
+    r->n_static_entities = 4;
     r->rng_bots = 0x1234567u;   /* semilla fija: jitter de bots determinista */
     /* galería: 4 blancos a distintas distancias/alturas */
     r->targets[0] = (FpsTarget){ 0, 1.2f, -10, 0.4f, 1.2f, 0.4f, 100, true };
@@ -123,10 +123,10 @@ static void forward_vector(const FpsPlayer *p, float *fx, float *fy, float *fz) 
     *fz = -cosf(p->yaw) * cp;
 }
 
-static FpsHitEvent disparar(FpsCombat *c, FpsPlayer *p, const FpsMap *map,
-                            FpsRango *rango, FpsStats *st) {
+static FpsHitEvent shoot(FpsCombat *c, FpsPlayer *p, const FpsMap *map,
+                            FpsTargetSet *target_set, FpsStats *st) {
     const FpsWeaponDef *d = fps_weapon_def(c->actual);
-    FpsWeapon *w = &c->armas[c->actual];
+    FpsWeapon *w = &c->weapons[c->actual];
     FpsHitEvent ev = { false, false, { 0, 0, 0 }, { 0, 0, 0 }, -1, 0.0f };
 
     /* origen: ojos desplazados por lean (B-F8: disparar desde cover) */
@@ -138,33 +138,33 @@ static FpsHitEvent disparar(FpsCombat *c, FpsPlayer *p, const FpsMap *map,
 
     if (d->melee) {
         /* cuchillo: cono de 2.2 m y 45°; primero blancos, luego pared */
-        float mejor_t = 1e9f;
-        int mejor_id = -1;
-        for (int i = 0; i < rango->count; i++) {
-            FpsTarget *tg = &rango->targets[i];
-            if (!tg->vivo) continue;
+        float best_t = 1e9f;
+        int best_id = -1;
+        for (int i = 0; i < target_set->count; i++) {
+            FpsTarget *tg = &target_set->targets[i];
+            if (!tg->alive) continue;
             float dx = tg->x - o[0], dy = (tg->y) - o[1], dz = tg->z - o[2];
             float dist = sqrtf(dx * dx + dy * dy + dz * dz);
-            if (dist > d->alcance + 1.0f) continue;
+            if (dist > d->range + 1.0f) continue;
             float dot = (dx * fx + dy * fy + dz * fz) / (dist > 1e-6f ? dist : 1.0f);
             if (dot < 0.7071f) continue;   /* ~45 grados */
-            if (dist < mejor_t) { mejor_t = dist; mejor_id = i; }
+            if (dist < best_t) { best_t = dist; best_id = i; }
         }
-        ev.golpe = true;
-        if (mejor_id >= 0) {
-            FpsTarget *tg = &rango->targets[mejor_id];
-            tg->hp -= (int)d->dano;
-            if (tg->hp <= 0 && tg->vivo) { tg->vivo = false; if (st) st->kills++; }
-            ev.blanco = true;
-            ev.blanco_id = mejor_id;
-            ev.dano = d->dano;
-            ev.punto[0] = tg->x; ev.punto[1] = tg->y; ev.punto[2] = tg->z;
+        ev.impact = true;
+        if (best_id >= 0) {
+            FpsTarget *tg = &target_set->targets[best_id];
+            tg->hp -= (int)d->damage;
+            if (tg->hp <= 0 && tg->alive) { tg->alive = false; if (st) st->kills++; }
+            ev.target_hit = true;
+            ev.target_id = best_id;
+            ev.damage = d->damage;
+            ev.point[0] = tg->x; ev.point[1] = tg->y; ev.point[2] = tg->z;
         } else {
             FpsRayHit rh = fps_stub_raycast(map, o, (float[3]){ fx, fy, fz },
-                                            d->alcance);
-            if (rh.golpe) {
+                                            d->range);
+            if (rh.impact) {
                 for (int a = 0; a < 3; a++) {
-                    ev.punto[a] = rh.punto[a];
+                    ev.point[a] = rh.point[a];
                     ev.normal[a] = rh.normal[a];
                 }
             }
@@ -172,13 +172,13 @@ static FpsHitEvent disparar(FpsCombat *c, FpsPlayer *p, const FpsMap *map,
     } else {
         /* hitscan con spread cónico determinista; B-F7: la escopeta dispara
          * varios perdigones, cada uno con su muestra del LCG */
-        int n_pellets = d->perdigones > 0 ? d->perdigones : 1;
-        float dano_total = 0.0f;
-        bool blanco_alguno = false;
-        float punto_cercano[3] = { 0, 0, 0 };
-        float mejor_t_ev = 1e9f;
-        bool punto_valido = false;
-        int blanco_id = -1;
+        int n_pellets = d->pellets > 0 ? d->pellets : 1;
+        float damage_total = 0.0f;
+        bool any_target = false;
+        float near_point[3] = { 0, 0, 0 };
+        float best_t_ev = 1e9f;
+        bool point_valid = false;
+        int target_id = -1;
         /* base ortonormal del plano perpendicular al forward (constante) */
         float ux, uy, uz, vx2, vy2, vz2;
         if (fabsf(fy) < 0.99f) {
@@ -204,83 +204,83 @@ static FpsHitEvent disparar(FpsCombat *c, FpsPlayer *p, const FpsMap *map,
             float l = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
             dir[0] /= l; dir[1] /= l; dir[2] /= l;
 
-            FpsRayHit rh = fps_stub_raycast(map, o, dir, d->alcance);
+            FpsRayHit rh = fps_stub_raycast(map, o, dir, d->range);
 
             /* blancos: slab test propio sobre su AABB */
-            float mejor_t = rh.golpe ? rh.t : d->alcance;
-            int mejor_id = -1;
-            float mejor_n[3] = { 0, 0, 0 };
-            if (rh.golpe) memcpy(mejor_n, rh.normal, sizeof mejor_n);
-            for (int i = 0; i < rango->count; i++) {
-                const FpsTarget *tg = &rango->targets[i];
-                if (!tg->vivo) continue;
+            float best_t = rh.impact ? rh.t : d->range;
+            int best_id = -1;
+            float best_n[3] = { 0, 0, 0 };
+            if (rh.impact) memcpy(best_n, rh.normal, sizeof best_n);
+            for (int i = 0; i < target_set->count; i++) {
+                const FpsTarget *tg = &target_set->targets[i];
+                if (!tg->alive) continue;
                 FpsBox b = { tg->x, tg->y, tg->z, tg->hx, tg->hy, tg->hz };
                 float t, n[3];
-                if (fps_stub_ray_aabb(o, dir, &b, mejor_t, &t, n) && t < mejor_t) {
-                    mejor_t = t; mejor_id = i;
-                    memcpy(mejor_n, n, sizeof n);
+                if (fps_stub_ray_aabb(o, dir, &b, best_t, &t, n) && t < best_t) {
+                    best_t = t; best_id = i;
+                    memcpy(best_n, n, sizeof n);
                 }
             }
-            if (mejor_id >= 0) {
-                FpsTarget *tg = &rango->targets[mejor_id];
-                tg->hp -= (int)d->dano;
-                dano_total += d->dano;
-                if (tg->hp <= 0 && tg->vivo) { tg->vivo = false; if (st) st->kills++; }
-                blanco_alguno = true;
-                if (blanco_id < 0) blanco_id = mejor_id;
+            if (best_id >= 0) {
+                FpsTarget *tg = &target_set->targets[best_id];
+                tg->hp -= (int)d->damage;
+                damage_total += d->damage;
+                if (tg->hp <= 0 && tg->alive) { tg->alive = false; if (st) st->kills++; }
+                any_target = true;
+                if (target_id < 0) target_id = best_id;
             }
-            float t_ev = (mejor_id >= 0 || rh.golpe) ? mejor_t : -1.0f;
-            if (t_ev >= 0.0f && t_ev < mejor_t_ev) {
-                mejor_t_ev = t_ev;
-                float pto[3] = { o[0] + dir[0] * mejor_t,
-                                 o[1] + dir[1] * mejor_t,
-                                 o[2] + dir[2] * mejor_t };
-                memcpy(punto_cercano, pto, sizeof pto);
-                memcpy(ev.normal, mejor_n, sizeof ev.normal);
-                punto_valido = true;
+            float t_ev = (best_id >= 0 || rh.impact) ? best_t : -1.0f;
+            if (t_ev >= 0.0f && t_ev < best_t_ev) {
+                best_t_ev = t_ev;
+                float pto[3] = { o[0] + dir[0] * best_t,
+                                 o[1] + dir[1] * best_t,
+                                 o[2] + dir[2] * best_t };
+                memcpy(near_point, pto, sizeof pto);
+                memcpy(ev.normal, best_n, sizeof ev.normal);
+                point_valid = true;
             }
         }
-        ev.golpe = true;
-        ev.blanco = blanco_alguno;
-        ev.blanco_id = blanco_id;
-        ev.dano = dano_total;
-        if (punto_valido)
-            memcpy(ev.punto, punto_cercano, sizeof ev.punto);
+        ev.impact = true;
+        ev.target_hit = any_target;
+        ev.target_id = target_id;
+        ev.damage = damage_total;
+        if (point_valid)
+            memcpy(ev.point, near_point, sizeof ev.point);
     }
 
     /* retroceso: patrón por bala con recuperación */
-    int paso = w->paso_patron < d->patron_n ? w->paso_patron : d->patron_n - 1;
-    p->pitch += d->patron[paso][0];
-    p->yaw   += d->patron[paso][1];
+    int step = w->pattern_step < d->pattern_n ? w->pattern_step : d->pattern_n - 1;
+    p->pitch += d->pattern[step][0];
+    p->yaw   += d->pattern[step][1];
     if (p->pitch > 1.5533f) p->pitch = 1.5533f;
-    w->rec_pitch += d->patron[paso][0];
-    w->rec_yaw   += d->patron[paso][1];
-    w->paso_patron++;
-    w->cooldown = 1.0f / d->cadencia;
+    w->rec_pitch += d->pattern[step][0];
+    w->rec_yaw   += d->pattern[step][1];
+    w->pattern_step++;
+    w->cooldown = 1.0f / d->fire_rate;
     return ev;
 }
 
 FpsHitEvent fps_combat_update(FpsCombat *c, FpsPlayer *p, const FpsMap *map,
-                              FpsRango *rango, FpsStats *st,
+                              FpsTargetSet *target_set, FpsStats *st,
                               const FpsInput *in, float dt) {
     FpsHitEvent ev = { false, false, { 0, 0, 0 }, { 0, 0, 0 }, -1, 0.0f };
     const FpsWeaponDef *d = fps_weapon_def(c->actual);
-    FpsWeapon *w = &c->armas[c->actual];
+    FpsWeapon *w = &c->weapons[c->actual];
 
     /* cambio de arma (cancela recarga del anterior; estado por arma) */
-    if (in->cambiar_arma && in->quiero_arma >= 0 &&
-        in->quiero_arma < FPS_W_COUNT && in->quiero_arma != c->actual) {
-        c->actual = in->quiero_arma;
+    if (in->change_weapon && in->want_weapon >= 0 &&
+        in->want_weapon < FPS_W_COUNT && in->want_weapon != c->actual) {
+        c->actual = in->want_weapon;
         d = fps_weapon_def(c->actual);
-        w = &c->armas[c->actual];
-        w->recargando = 0.0f;
+        w = &c->weapons[c->actual];
+        w->reloading = 0.0f;
         w->cooldown = 0.35f;             /* tiempo de sacar el arma */
-        w->paso_patron = 0;
+        w->pattern_step = 0;
     }
 
     /* recuperación de vista por retroceso */
     if (w->rec_pitch > 0.0f || w->rec_yaw != 0.0f) {
-        float rp = d->rec_recup * dt;
+        float rp = d->recovery * dt;
         if (w->rec_pitch > rp) { p->pitch -= rp; w->rec_pitch -= rp; }
         else { p->pitch -= w->rec_pitch; w->rec_pitch = 0.0f; }
         if (w->rec_yaw > rp) { p->yaw -= rp; w->rec_yaw -= rp; }
@@ -296,33 +296,33 @@ FpsHitEvent fps_combat_update(FpsCombat *c, FpsPlayer *p, const FpsMap *map,
 
     /* cooldown y recarga */
     if (w->cooldown > 0.0f) w->cooldown -= dt;
-    if (w->recargando > 0.0f) {
-        w->recargando -= dt;
-        if (w->recargando <= 0.0f) {
-            int necesita = d->cargador - w->municion;
-            int tomar = necesita < w->reserva ? necesita : w->reserva;
-            w->municion += tomar;
-            w->reserva -= tomar;
-            w->recargando = 0.0f;
-            w->paso_patron = 0;
+    if (w->reloading > 0.0f) {
+        w->reloading -= dt;
+        if (w->reloading <= 0.0f) {
+            int necesita = d->magazine - w->ammo;
+            int tomar = necesita < w->reserve ? necesita : w->reserve;
+            w->ammo += tomar;
+            w->reserve -= tomar;
+            w->reloading = 0.0f;
+            w->pattern_step = 0;
         }
-    } else if (in->reload && w->reserva > 0 &&
-               w->municion < d->cargador && !d->melee) {
-        w->recargando = d->recarga;
+    } else if (in->reload && w->reserve > 0 &&
+               w->ammo < d->magazine && !d->melee) {
+        w->reloading = d->reload;
     }
 
     /* disparo */
     bool edge = in->fire && !c->fire_prev;
     bool puede = !d->melee
-        ? (w->recargando <= 0.0f && w->cooldown <= 0.0f && w->municion > 0)
+        ? (w->reloading <= 0.0f && w->cooldown <= 0.0f && w->ammo > 0)
         : (w->cooldown <= 0.0f);
-    if (in->fire && puede && (d->automatica || edge)) {
-        if (d->melee || w->municion > 0) {
-            if (!d->melee) w->municion--;
-            ev = disparar(c, p, map, rango, st);
+    if (in->fire && puede && (d->automatic || edge)) {
+        if (d->melee || w->ammo > 0) {
+            if (!d->melee) w->ammo--;
+            ev = shoot(c, p, map, target_set, st);
         }
     }
-    if (w->cooldown <= 0.0f && !in->fire) w->paso_patron = 0;
+    if (w->cooldown <= 0.0f && !in->fire) w->pattern_step = 0;
 
     c->fire_prev = in->fire;
     c->reload_prev = in->reload;

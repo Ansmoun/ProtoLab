@@ -55,7 +55,7 @@ Compilación (desde `modules/gprofile`):
 cc -std=c99 -Isrc ejemplo.c src/gprofile_core.c -lm -o ejemplo
 ```
 
-## API (contrato completo en `docs/DISENO.md`, header `src/gprofile.h`)
+## API (contrato completo en `docs/DESIGN.md`, header `src/gprofile.h`)
 
 | Función | Éxito | Fracaso documentado |
 |---|---|---|
@@ -81,7 +81,7 @@ jamás se desincroniza.
 
 Fecha de medición: **2026-12-19** (sandbox, gcc -O2; el profiler se mide
 a sí mismo con reloj real inyectado — la demo F9 reporta 53.6-59.6 ns/par).
-Números en `../../test/gprofile/ultima_corrida.log`. Superar el límite = bug de
+Números en `../../test/gprofile/last_run.log`. Superar el límite = bug de
 rendimiento con test de regresión.
 
 ## Verificación (puerta 4) y demo (puerta 7)
@@ -99,10 +99,10 @@ rendimiento con test de regresión.
   (sin raylib/X11/zlib, PNG stored) que dibuja el perfil REAL del
   núcleo: timeline de 64 frames con barras apiladas por zona (un color
   por zona, altura = selfNs) + top-5 horizontal en orden selfNs DESC.
-  H2 ×2 byte a byte. Evidencia: `../../examples/gprofile/captura_final.png` +
+  H2 ×2 byte a byte. Evidencia: `../../examples/gprofile/capture_final.png` +
   `../../test/gprofile/pixel_oracle.py` (34 checks: alturas exactas por zona en 4
   frames muestreados, 64/64 columnas, barras derecha en orden y largo
-  exacto) + `../../test/gprofile/ultima_corrida.log`. 100% reproducible aquí.
+  exacto) + `../../test/gprofile/last_run.log`. 100% reproducible aquí.
 
 ```sh
 make test        # oráculo 44 + fuzz 20k + goldens + presupuestos
@@ -132,7 +132,7 @@ make asan        # oráculo + fuzz bajo ASan+UBSan
 Conceptos (no código): bgfx (stats de frame por view, orden
 determinista), Filament (presupuesto como contrato verificable),
 handmade-hero (reloj inyectado, replay determinista). Detalle y
-descartes en `docs/REFERENCIAS.md`.
+descartes en `docs/REFERENCES.md`.
 
 ## Benchmark de frames
 

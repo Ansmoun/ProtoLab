@@ -29,9 +29,9 @@
 #define H 270
 
 static Color cBg = { 20, 30, 60, 255 };
-static Color cSuelo = { 90, 90, 100, 255 };
-static Color cBola = { 230, 160, 40, 255 };
-static Color cRampa = { 120, 70, 40, 255 };
+static Color cGround = { 90, 90, 100, 255 };
+static Color cBall = { 230, 160, 40, 255 };
+static Color cRamp = { 120, 70, 40, 255 };
 
 static float sy(float wy) { return 135.0f - wy; }
 
@@ -50,12 +50,12 @@ int main(int argc, char **argv)
 
     GPWorld *w = GP_WorldNew(NULL);
 
-    GPBodyDesc suelo = { 0 };
-    suelo.shape = GP_SHAPE_BOX;
-    suelo.type = GP_STATIC;
-    suelo.hx = 240.0f; suelo.hy = 5.0f;
-    suelo.x = 240.0f; suelo.y = -45.0f;
-    GP_AddBody(w, &suelo);
+    GPBodyDesc ground = { 0 };
+    ground.shape = GP_SHAPE_BOX;
+    ground.type = GP_STATIC;
+    ground.hx = 240.0f; ground.hy = 5.0f;
+    ground.x = 240.0f; ground.y = -45.0f;
+    GP_AddBody(w, &ground);
 
     GPBodyDesc b1 = { 0 };
     b1.shape = GP_SHAPE_CIRCLE;
@@ -65,14 +65,14 @@ int main(int argc, char **argv)
     b1.restitution = 0.2f; b1.friction = 0.8f;
     GPBody *pb1 = GP_AddBody(w, &b1);
 
-    GPBodyDesc rampa = { 0 };
-    rampa.shape = GP_SHAPE_BOX;
-    rampa.type = GP_STATIC;
-    rampa.hx = 25.0f; rampa.hy = 6.0f;
-    rampa.angle = -0.785398f;
-    rampa.x = 370.0f; rampa.y = -25.0f;
-    rampa.friction = 0.05f;
-    GP_AddBody(w, &rampa);
+    GPBodyDesc ramp = { 0 };
+    ramp.shape = GP_SHAPE_BOX;
+    ramp.type = GP_STATIC;
+    ramp.hx = 25.0f; ramp.hy = 6.0f;
+    ramp.angle = -0.785398f;
+    ramp.x = 370.0f; ramp.y = -25.0f;
+    ramp.friction = 0.05f;
+    GP_AddBody(w, &ramp);
 
     GPBodyDesc b2 = { 0 };
     b2.shape = GP_SHAPE_CIRCLE;
@@ -87,14 +87,14 @@ int main(int argc, char **argv)
         GP_Step(w, 1.0f / 60.0f);
         BeginDrawing();
         ClearBackground(cBg);
-        DrawRectangle(0, (int)sy(-40.0f), W, 10, cSuelo);
+        DrawRectangle(0, (int)sy(-40.0f), W, 10, cGround);
         for (float t = -25.0f; t <= 25.0f; t += 4.0f) {
-            float px = rampa.x + 0.707107f * t + 0.707107f * rampa.hy;
-            float py = rampa.y - 0.707107f * t + 0.707107f * rampa.hy;
-            DrawRectangle((int)px - 7, (int)sy(py) - 7, 14, 14, cRampa);
+            float px = ramp.x + 0.707107f * t + 0.707107f * ramp.hy;
+            float py = ramp.y - 0.707107f * t + 0.707107f * ramp.hy;
+            DrawRectangle((int)px - 7, (int)sy(py) - 7, 14, 14, cRamp);
         }
-        DrawCircleV((Vector2){ pb1->x, sy(pb1->y) }, 10.0f, cBola);
-        DrawCircleV((Vector2){ pb2->x, sy(pb2->y) }, 10.0f, cBola);
+        DrawCircleV((Vector2){ pb1->x, sy(pb1->y) }, 10.0f, cBall);
+        DrawCircleV((Vector2){ pb2->x, sy(pb2->y) }, 10.0f, cBall);
         EndDrawing();
         if (shot && frame == frames - 1) TakeScreenshot(shotPath);
         frame++;

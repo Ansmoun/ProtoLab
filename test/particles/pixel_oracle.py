@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# pixel_oracle.py — oraculo de pixeles para la demo de particles (protocolo
+# pixel_oracle.py — oracle de pixeles para la demo de particles (protocolo
 # de madurez autonomo): corre la demo con --shot y verifica la captura.
 # Solo stdlib (zlib + struct): decodifica el PNG y comprueba que el render
 # esperado es visible — NO pantalla negra, escena de la fragua + particulas.
@@ -68,10 +68,10 @@ def main():
     bg = 0        # fondo de la fragua (14,13,18)
     floor = 0     # suelo de la nave (40,34,30), franja y>=500
     anvil = 0     # grises del yunque en su region
-    bright = 0    # particulas visibles (chispas aditivas / humo claro / lluvia)
-    vortice = 0   # chispas del martillazo girando alrededor del yunque
-    rebote = 0    # gotas de lluvia vivas justo sobre el suelo (salpique)
-    colreb = set()
+    bright = 0    # particulas visibles (chispas aditivas / smoke claro / lluvia)
+    vortex = 0   # chispas del martillazo girando alrededor del yunque
+    bounce = 0    # gotas de lluvia vivas justo sobre el suelo (salpique)
+    color_ref = set()
     for y in range(0, h, 3):
         for x in range(0, w, 3):
             o = (y*w + x) * ch
@@ -92,11 +92,11 @@ def main():
                 # remolino: anillo 40..190 px alrededor del yunque (480,430)
                 d2 = (x-480)*(x-480) + (y-430)*(y-430)
                 if 1600 <= d2 <= 36100:
-                    vortice += 1
+                    vortex += 1
                 # salpique: banda 30 px sobre la linea de suelo (y=500)
                 if 462 <= y <= 497 and 60 <= x <= 900:
-                    rebote += 1
-                    colreb.add(x // 30)
+                    bounce += 1
+                    color_ref.add(x // 30)
     fails = []
     if black / tot > 0.5:
         fails.append('pantalla negra (%.2f de pixeles en negro)' % (black/tot))
@@ -110,15 +110,15 @@ def main():
         fails.append('yunque no visible (%d)' % anvil)
     if bright < tot * 0.005:
         fails.append('particulas no visibles (%d/%d)' % (bright, tot))
-    if vortice < 40:
-        fails.append('vortice del martillazo no visible (%d px en anillo)' % vortice)
-    if rebote < 20 or len(colreb) < 6:
+    if vortex < 40:
+        fails.append('vortice del martillazo no visible (%d px en anillo)' % vortex)
+    if bounce < 20 or len(color_ref) < 6:
         fails.append('rebote de la lluvia no visible (%d px, %d columnas)'
-                     % (rebote, len(colreb)))
+                     % (bounce, len(color_ref)))
     print('pixeles: %dx%d muestreo=%d negro=%.4f colores=%d fondo=%d '
           'suelo=%d yunque=%d brillantes=%d vortice=%d rebote=%d/%d'
           % (w, h, tot, black/tot, len(cnt), bg, floor, anvil, bright,
-             vortice, rebote, len(colreb)))
+             vortex, bounce, len(color_ref)))
     if fails:
         for f in fails:
             print('FALLO:', f)

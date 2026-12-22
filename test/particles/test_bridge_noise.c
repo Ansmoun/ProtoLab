@@ -1,4 +1,4 @@
-/* test_bridge_noise.c — oraculo puente: Procedural (9) -> Particulas (1).
+/* test_bridge_noise.c — oracle puente: Procedural (9) -> Particulas (1).
  * Solo API pública: el campo fBm coloca emisores en los picos del terreno
  * y las partículas nacen sobre la superficie. */
 #include "../../modules/particles/src/rlpt.h"
@@ -94,7 +94,7 @@ int main(void) {
     }
     CHECK(above, "ninguna partícula bajo el terreno", "");
 
-    /* determinismo: reinicio con misma semilla procedural + RLPT = mismo humo */
+    /* determinismo: reinicio con misma semilla procedural + RLPT = mismo smoke */
     RLPT_Shutdown();
     RLPT_Init(11u);
     place_emitters(313u, ids2);

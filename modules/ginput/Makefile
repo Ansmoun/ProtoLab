@@ -46,21 +46,21 @@ remap-asan:
 
 # Persistencia de perfiles (receta "bindings como datos"): consume gsave
 # por API pública. OPCIONAL, fuera del oráculo headless (que es puro).
-$(BUILD)/test_persistencia: ../../test/ginput/test_persistencia.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c | $(BUILD)
+$(BUILD)/test_persistence: ../../test/ginput/test_persistence.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(GSAVE_DIR) $< src/ginput_core.c $(GSAVE_DIR)/gsave_core.c -o $@
 
 # Multijugador (receta "N jugadores con perfiles"): solo API pública,
 # sin gsave. OPCIONAL, fuera del oráculo headless.
-$(BUILD)/test_multijugador: ../../test/ginput/test_multijugador.c src/ginput_core.c src/ginput.h | $(BUILD)
+$(BUILD)/test_multiplayer: ../../test/ginput/test_multiplayer.c src/ginput_core.c src/ginput.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/ginput_core.c -o $@
 
-multi: $(BUILD)/test_multijugador
-	$(BUILD)/test_multijugador
+multiplayer: $(BUILD)/test_multiplayer
+	$(BUILD)/test_multiplayer
 
-multi-asan:
+multiplayer-asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		../../test/ginput/test_multijugador.c src/ginput_core.c -o $(BUILD)/test_multijugador_asan
-	$(BUILD)/test_multijugador_asan
+		../../test/ginput/test_multiplayer.c src/ginput_core.c -o $(BUILD)/test_multiplayer_asan
+	$(BUILD)/test_multiplayer_asan
 
 # Oráculo: nada entra a main sin esta suite en verde.
 test: $(BUILD)/test_ginput $(BUILD)/test_raylib_layer $(BUILD)/test_ginput_f0
@@ -76,14 +76,14 @@ $(BUILD)/test_ginput_f0: ../../test/ginput/test_ginput_f0.c src/ginput.h ../gtes
 f0: $(BUILD)/test_ginput_f0
 	$(BUILD)/test_ginput_f0
 
-persist: $(BUILD)/test_persistencia
-	$(BUILD)/test_persistencia
+persist: $(BUILD)/test_persistence
+	$(BUILD)/test_persistence
 
 persist-asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I$(GSAVE_DIR) \
-		../../test/ginput/test_persistencia.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c \
-		-o $(BUILD)/test_persistencia_asan
-	$(BUILD)/test_persistencia_asan
+		../../test/ginput/test_persistence.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c \
+		-o $(BUILD)/test_persistence_asan
+	$(BUILD)/test_persistence_asan
 
 demo: $(BUILD)/demo_input
 	$(BUILD)/demo_input
@@ -116,13 +116,13 @@ rlcheck: | $(BUILD)
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all test persist persist-asan multi multi-asan demo asan rlcheck clean
+.PHONY: all test persist persist-asan multiplayer multiplayer-asan demo asan rlcheck clean
 
 # ---- DEMO VISUAL (protocolo de madurez autónoma, raylib 6) --------------
 # Requiere raylib real y ventana (Xvfb :99 en el sandbox del cuartel).
 #   make visual RAYLIB_HOME=/workspace/raylib-src-6
 #   ./build/demo_ginput_visual          (interactivo: teclado/pad reales)
-#   ./build/demo_ginput_visual --auto   (fases + captura + EXIT)
+#   ./build/demo_ginput_visual --auto   (fases + capture + EXIT)
 $(BUILD)/demo_ginput_visual: ../../examples/ginput/demo_ginput_visual.c src/ginput_core.c \
                              src/ginput.h src/ginput_raylib.h | $(BUILD)
 	@test -n "$(RAYLIB_HOME)" || { echo "visual: define RAYLIB_HOME (p. ej. /workspace/raylib-src-6)"; exit 1; }

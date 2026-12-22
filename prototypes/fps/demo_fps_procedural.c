@@ -19,7 +19,7 @@ static FpsMap map;
 static FpsPlayer player;
 static FpsInput input;
 static FpsCombat combat;
-static FpsRango range;
+static FpsTargetSet range;
 static FpsStats stats;
 static GARaylibRenderer renderer;
 static Camera3D camera;
@@ -108,9 +108,9 @@ static void update_world(float dt)
     }
     fps_player_update(&player, &map, &input, &stats, dt);
     FpsHitEvent hit = fps_combat_update(&combat, &player, &map, &range, &stats, &input, dt);
-    if (hit.golpe) {
-        (void)GV_Flash(&effects, hit.punto, 0.35f, 0xffd070ffu, 0.12f);
-        (void)GV_Decal(&effects, hit.punto, hit.normal, 0.12f, 0x303030ffu, 2.0f);
+    if (hit.impact) {
+        (void)GV_Flash(&effects, hit.point, 0.35f, 0xffd070ffu, 0.12f);
+        (void)GV_Decal(&effects, hit.point, hit.normal, 0.12f, 0x303030ffu, 2.0f);
     }
     if (input.fire && !fire_previous && shot_sound_ready) PlaySound(shot_sound);
     fire_previous = input.fire;
@@ -163,9 +163,9 @@ static void draw_world(void)
     for (uint32_t i = 0; i < view.nFlashes; i++) {
         const GVFlashView* flash = &view.flashes[i];
         Color color = GARaylibColor(flash->color);
-        color.a = (unsigned char)(255.0f * flash->intensidad);
+        color.a = (unsigned char)(255.0f * flash->intensity);
         DrawSphere((Vector3){ flash->pos[0], flash->pos[1], flash->pos[2] },
-                   flash->radio * (1.0f + (1.0f - flash->intensidad)), color);
+                   flash->radius * (1.0f + (1.0f - flash->intensity)), color);
     }
     for (uint32_t i = 0; i < view.nDecals; i++) {
         const GVDecalView* decal = &view.decals[i];

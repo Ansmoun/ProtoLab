@@ -34,7 +34,7 @@ static int near(float v, float want, float eps)
     return fabsf(v - want) <= eps;
 }
 
-static void test_defaults_y_seco(void)
+static void test_defaults_and_seco(void)
 {
     RLC2_Init(NULL); /* defaults: drag-center, sin límites, sin márgenes, k=0 */
     float w, h;
@@ -166,7 +166,7 @@ static void test_limites(void)
     CHECK(near(cx, 300.0f, 1e-4f) && near(cy, 150.0f, 1e-4f));
 }
 
-static void test_zoom_por_eje(void)
+static void test_zoom_per_axis(void)
 {
     RLC2_Cfg cfg = {0};
     cfg.view_w = 400; cfg.view_h = 200;
@@ -212,7 +212,7 @@ static void test_teleport_resetea(void)
 }
 
 /* escenario golden: 6 frames con target, zoom, límites y teleport */
-static void escenario_golden(void)
+static void arena_golden(void)
 {
     RLC2_Cfg cfg = {0};
     cfg.smooth_k = 0.6931471805599453f;
@@ -242,7 +242,7 @@ static void escenario_golden(void)
 #include <stdlib.h>
 int main(void)
 {
-    escenario_golden();
+    arena_golden();
     FILE* f = fopen("../../test/camera/golden/camera_cam2d_trace.golden", "w");
     if (!f) { printf("golden: no se puede escribir\n"); return 1; }
     fputs(g_trace, f);
@@ -253,13 +253,13 @@ int main(void)
 #else
 int main(void)
 {
-    test_defaults_y_seco();
+    test_defaults_and_seco();
     test_exponencial();
     test_drag_margins();
     test_limites();
-    test_zoom_por_eje();
+    test_zoom_per_axis();
     test_teleport_resetea();
-    escenario_golden();
+    arena_golden();
 
     char golden[TRACE_MAX] = {0};
     FILE* f = fopen("../../test/camera/golden/camera_cam2d_trace.golden", "r");

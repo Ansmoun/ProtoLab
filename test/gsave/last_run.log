@@ -1,0 +1,41 @@
+# last_run.log — gsave (CHARLIE, 2026-12-18 01:45 UTC)
+
+## Oráculo headless bajo gtest (make test, 1º binario)
+
+gsave oráculo: 390 checks, 0 fallos
+(13 secciones 1:1 del oráculo clásico + golden CRC del formato como check gtest;
+CLI --golden / --golden-update conservados)
+
+## Fuzz gtest 100k (make test / make fuzz, 2º binario)
+
+gsave fuzz: 11 checks, 0 fallos
+(GT_Fuzz 100k iteraciones, semilla 0x65A17E — techo F0 módulos críticos:
+set 5 tipos / delete / verificar contra sombra clave a clave / defrag
+periódico + verificación total; al final commit→apagón→load con sombra EXACTA)
+
+## Golden byte a byte (archivo final del fuzz)
+
+tests/golden/fuzz_file_v1.bin — regen ×2 idéntico:
+sha256 ff058e7fb57e995deba8d72f096092001b9055252b10c7d01c2829823017ced6
+golden CRC de formato (tests/golden.h): 0x55EA3170 (INTACTO — la unidad F0 no toca el formato)
+
+## ASan+UBSan (make asan, ambos binarios)
+
+gsave oráculo: 390 checks, 0 fallos
+gsave fuzz: 11 checks, 0 fallos
+
+## Presupuesto (GT_Budget, contrato duro)
+
+Commit fuzz 64 claves (MIRROR, SIN fsync): dentro de 1.0 ms (contrato < 1 ms;
+baseline previa 0.758 ms). El commit CON fsync (defecto de producción) es
+I/O de disco del anfitrión: se reporta (1.361 ms en corrida previa), no hay
+contrato sobre él.
+defrag: 65536 bytes vivos en 1463 ns (22 ns/KB)
+
+## Demo headless de 7 fases (make demo)
+
+7/7 fases ok — LA PARTIDA SOBREVIVE AL APAGON
+
+## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
+captura: demo/capture_final.png
+PIXEL_ORACLE_OK: memory card con recuperación del espejo visible

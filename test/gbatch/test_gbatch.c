@@ -13,7 +13,7 @@
 #include <string.h>
 
 /* Caja de referencia: |x|,|y|,|z| <= 10 para un punto (radio aparte). */
-static const float CAJA[GBA_PLANES][4] = {
+static const float BOX[GBA_PLANES][4] = {
     { 1, 0, 0, 10 }, { -1, 0, 0, 10 },
     { 0, 1, 0, 10 }, { 0, -1, 0, 10 },
     { 0, 0, 1, 10 }, { 0, 0, -1, 10 }
@@ -99,7 +99,7 @@ int main(void)
     GT_CheckEqI64(t, agrega(dr(10.5f, 0, 0, 1, 0, 0, 0)), 3, "borde +x: interseca");
     GT_CheckEqI64(t, agrega(dr(12, 0, 0, 2.5f, 0, 0, 0)), 4, "fuera pero radio alcanza");
     GT_CheckEqI64(t, agrega(dr(0, -20, 0, 1, 0, 0, 0)), 5, "fuera -y: id 5");
-    GT_CheckEqI64(t, GBA_Build(CAJA), GBA_OK, "Build caja");
+    GT_CheckEqI64(t, GBA_Build(BOX), GBA_OK, "Build caja");
     const GBAStats *st = GBA_Stats();
     GT_CheckEqU64(t, st->added, 6, "added=6");
     GT_CheckEqU64(t, st->visible, 3, "visible=3 (centro, borde, radio alcanza)");
@@ -118,7 +118,7 @@ int main(void)
     GT_CheckEqI64(t, agrega(dr(0, 0, 0, 1, 0, 2, 9)), 3, "s3 m0 t2");
     GT_CheckEqI64(t, agrega(dr(0, 0, 0, 1, 1, 2, 9)), 4, "s4 m1 t2");
     GT_CheckEqI64(t, agrega(dr(0, 0, 0, 1, 0, 1, 9)), 5, "s5 m0 t1");
-    GT_CheckEqI64(t, GBA_Build(CAJA), GBA_OK, "Build intercalado");
+    GT_CheckEqI64(t, GBA_Build(BOX), GBA_OK, "Build intercalado");
     ord = GBA_Order();
     {
         const uint32_t want[6] = { 1, 5, 3, 2, 0, 4 }; /* m0t1,m0t2,m1t1,m1t2, seq */
@@ -149,7 +149,7 @@ int main(void)
     GBA_BeginFrame();
     GT_CheckEqI64(t, agrega(dr(0, 0, 0, 1, 5, 5, 1)), 0, "i0 mesh 1");
     GT_CheckEqI64(t, agrega(dr(1, 0, 0, 1, 5, 5, 2)), 1, "i1 mesh 2");
-    GT_CheckEqI64(t, GBA_Build(CAJA), GBA_OK, "Build meshes mixtos");
+    GT_CheckEqI64(t, GBA_Build(BOX), GBA_OK, "Build meshes mixtos");
     GT_CheckEqI64(t, GBA_GetBatch(0, &bt), GBA_OK, "GetBatch lote mixto");
     GT_CheckEqU64(t, bt.count, 2, "lote mixto count 2");
     GT_CheckEqU64(t, bt.instanced, 0, "lote mixto NO instanciado");
@@ -160,7 +160,7 @@ int main(void)
     for (int i = 0; i < 10000; i++)
         GT_CheckEqI64(t, agrega(dr((float)(i % 9) - 4.0f, 0, 0, 0.5f, 7, 7, 42)),
                       i, "10k mismo mesh: id i");
-    GT_CheckEqI64(t, GBA_Build(CAJA), GBA_OK, "Build 10k mismo mesh");
+    GT_CheckEqI64(t, GBA_Build(BOX), GBA_OK, "Build 10k mismo mesh");
     GT_CheckEqU64(t, GBA_Stats()->batches, 1, "10k mismo mesh: 1 lote");
     GT_CheckEqU64(t, GBA_Stats()->instancedBatches, 1, "10k mismo mesh: instanciado");
     GT_CheckEqU64(t, GBA_Stats()->drawCalls, 1, "10k mismo mesh: 1 draw call");
@@ -173,22 +173,22 @@ int main(void)
     memcpy(malos, MALOS, sizeof malos);
     GT_CheckEqI64(t, GBA_Build(malos), GBA_ERR_ARG, "plano |n|!=1 = ARG");
     GT_CheckEqI64(t, GBA_Build(NULL), GBA_ERR_ARG, "Build(NULL) = ARG");
-    GT_CheckEqI64(t, GBA_Build(CAJA), GBA_OK, "Build válido tras Build(ARG) (frame abierto)");
+    GT_CheckEqI64(t, GBA_Build(BOX), GBA_OK, "Build válido tras Build(ARG) (frame abierto)");
     GT_CheckEqI64(t, agrega(dr(0, 0, 0, 1, 0, 0, 0)), GBA_ERR_STATE,
                   "Add tras Build = STATE (frame sellado)");
     dump_frame(&a);
-    GT_CheckEqI64(t, GBA_Build(CAJA), GBA_OK, "Build ×2 permitido (idempotente)");
+    GT_CheckEqI64(t, GBA_Build(BOX), GBA_OK, "Build ×2 permitido (idempotente)");
     dump_frame(&b2);
     GT_CheckEqI64(t, memcmp(a.b, b2.b, (size_t)(a.n > b2.n ? a.n : b2.n)) == 0 ? 1 : 0, 1,
                   "Build ×2 idempotente byte a byte");
     GBA_Shutdown();
-    GT_CheckEqI64(t, GBA_Build(CAJA), GBA_ERR_STATE, "Build tras Shutdown = STATE");
+    GT_CheckEqI64(t, GBA_Build(BOX), GBA_ERR_STATE, "Build tras Shutdown = STATE");
     GT_CheckEqI64(t, GBA_BeginFrame(), GBA_ERR_STATE, "BeginFrame tras Shutdown = STATE");
     GT_CheckEqI64(t, GBA_Init(), GBA_OK, "re-Init ok");
 
     /* ---- 7. BeginFrame reinicia TODO (presupuesto por frame, T7) ---- */
     GT_CheckEqI64(t, agrega(dr(0, 0, 0, 1, 3, 3, 3)), 0, "frame 2: Add id 0");
-    GT_CheckEqI64(t, GBA_Build(CAJA), GBA_OK, "frame 2: Build");
+    GT_CheckEqI64(t, GBA_Build(BOX), GBA_OK, "frame 2: Build");
     GT_CheckEqI64(t, GBA_BeginFrame(), GBA_OK, "BeginFrame");
     GT_CheckEqI64(t, GBA_Count(), 0, "BeginFrame: tabla vacía");
     GT_CheckEqU64(t, GBA_Stats()->added, 0, "BeginFrame: stats.added 0");
@@ -196,7 +196,7 @@ int main(void)
     GT_CheckEqU64(t, GBA_BatchCount(), 0, "BeginFrame: lotes 0");
     GT_Check(t, GBA_Order() == NULL, "BeginFrame: Order NULL sin frame construido");
     /* El frame abierto tras BeginFrame: Build sin drawables = 0 lotes */
-    GT_CheckEqI64(t, GBA_Build(CAJA), GBA_OK, "Build vacío ok");
+    GT_CheckEqI64(t, GBA_Build(BOX), GBA_OK, "Build vacío ok");
     GT_CheckEqU64(t, GBA_BatchCount(), 0, "Build vacío: 0 lotes");
     GT_CheckEqU64(t, GBA_Stats()->visible, 0, "Build vacío: 0 visibles");
 
@@ -211,7 +211,7 @@ int main(void)
                                          mat, tex, mesh)),
                           i, "gemela: Add i");
         }
-        GT_CheckEqI64(t, GBA_Build(CAJA), GBA_OK, "gemela: Build");
+        GT_CheckEqI64(t, GBA_Build(BOX), GBA_OK, "gemela: Build");
         dump_frame(gemela == 0 ? &a : &b2);
     }
     GT_CheckEqI64(t, memcmp(a.b, b2.b, (size_t)a.n) == 0 ? 1 : 0, 1,
@@ -235,23 +235,23 @@ int main(void)
                                          rng % 512)),
                           i, "presupuesto: Add i");
         }
-        GT_CheckEqI64(t, GBA_Build(CAJA), GBA_OK, "presupuesto: Build de calentamiento");
-        double mejor = 1e9;
+        GT_CheckEqI64(t, GBA_Build(BOX), GBA_OK, "presupuesto: Build de calentamiento");
+        double best = 1e9;
         for (int m = 0; m < 1000; m++) {
             double t0 = GT_NowMs();
-            GBA_Build(CAJA);
+            GBA_Build(BOX);
             double dt = GT_NowMs() - t0;
-            if (dt < mejor) mejor = dt;
+            if (dt < best) best = dt;
         }
 #ifdef __SANITIZE_ADDRESS__
-        GT_Budget(t, "Build 10k drawables (relajado ASan)", mejor, 4.00);
+        GT_Budget(t, "Build 10k drawables (relajado ASan)", best, 4.00);
         printf("nota ASan: limite relajado x4 bajo sanitizers (metodo de la casa, "
-               "precedente goctree/texturas); medicion de ESTA corrida (ASan) = "
-               "%.6f ms; el limite duro 1.00 ms §5 se mide nativo a -O2\n", mejor);
+               "precedente goctree/textures); medicion de ESTA corrida (ASan) = "
+               "%.6f ms; el limite duro 1.00 ms §5 se mide nativo a -O2\n", best);
 #else
-        GT_Budget(t, "Build 10k drawables", mejor, 1.00);
+        GT_Budget(t, "Build 10k drawables", best, 1.00);
         printf("presupuesto: Build 10k drawables (min de 1000) = %.6f ms (<= 1.00)\n",
-               mejor);
+               best);
 #endif
         double t0 = GT_NowMs();
         for (int m = 0; m < 10000; m++) GBA_BeginFrame();

@@ -1,6 +1,6 @@
 /* audio — oráculo F0 v0.4.0. Sin ventana, sin device, sin dependencias.
  *
- * Cubre (docs/DISENO.md §4): fade exacto de capas, clamp de objetivos,
+ * Cubre (docs/DESIGN.md §4): fade exacto de capas, clamp de objetivos,
  * capa inválida ignorada, gain efectivo con capa (orden del contrato
  * bus→capa→duck→espacial), low-pass por distancia como DATO (Q8 exacto
  * on/off, LINEAR vs CLAMPED fuera de rango), integración capas+filtro,
@@ -62,7 +62,7 @@ static double now_ms(void) {
 
 /* ---- 1. capas: fade exacto y clamp ------------------------------------ */
 
-static void test_capas_fade(void) {
+static void test_layers_fade(void) {
     RLA_Init(8);
     RLA_SetLayers(2);
     CHECK(RLA_Layers() == 2);
@@ -89,7 +89,7 @@ static void test_capas_fade(void) {
 
 /* ---- 2. gain efectivo con capa (orden del contrato) -------------------- */
 
-static void test_capa_gain(void) {
+static void test_layer_gain(void) {
     RLA_Init(8);
     RLA_SetLayers(1);
     RLA_SetBusVolume(RLA_BUS_MUSIC, 0.5f);
@@ -204,7 +204,7 @@ static double bench_tick(int n) {
     return (t1 - t0) / n;
 }
 
-static void test_presupuesto(void) {
+static void test_budget(void) {
     double tick_ms = bench_tick(5000);
 #if defined(__SANITIZE_ADDRESS__) || \
     (defined(__has_feature) && __has_feature(address_sanitizer))
@@ -239,11 +239,11 @@ static void test_golden(void) {
 }
 
 int main(void) {
-    test_capas_fade();
-    test_capa_gain();
+    test_layers_fade();
+    test_layer_gain();
     test_lowpass();
     test_integracion();
-    test_presupuesto();
+    test_budget();
     test_golden();
 
     printf("audio F0 v0.4.0: %d checks, %d fallos\n", g_pass, g_fail);

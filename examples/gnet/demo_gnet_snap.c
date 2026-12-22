@@ -22,9 +22,9 @@ typedef struct {
     uint32_t seq;
     int32_t val[NIDS];
     uint32_t bytesOut;
-} Paso;
+} Step;
 
-static void guion(Paso* pasos) {
+static void guion(Step* steps) {
     GNETPeer* h = GNET_PeerNew(NULL);
     GNETPeer* c = GNET_PeerNew(NULL);
     /* pérdida 1/7 en la salida del host: algúnsnapshot se pierde de verdad */
@@ -50,15 +50,15 @@ static void guion(Paso* pasos) {
 
         int32_t xh = 0, xc = 0;
         GNET_SnapHostGet(h, 0, &xh);
-        bool listo = GNET_SnapClientGet(c, 0, &xc);
+        bool ready = GNET_SnapClientGet(c, 0, &xc);
         if (t % 10 == 0 || t == 1)
             printf("%4u | %13d | %16d | %7u/%u | %u\n", t, xh,
-                   listo ? xc : -1, GNET_SnapHostSeq(h),
+                   ready ? xc : -1, GNET_SnapHostSeq(h),
                    GNET_SnapClientSeq(c), GNET_Stats(h)->bytesOut);
-        pasos[t - 1].seq = GNET_SnapClientSeq(c);
+        steps[t - 1].seq = GNET_SnapClientSeq(c);
         for (uint16_t i = 0; i < NIDS; i++)
-            GNET_SnapClientGet(c, i, &pasos[t - 1].val[i]);
-        pasos[t - 1].bytesOut = GNET_Stats(h)->bytesOut;
+            GNET_SnapClientGet(c, i, &steps[t - 1].val[i]);
+        steps[t - 1].bytesOut = GNET_Stats(h)->bytesOut;
     }
 
     /* criterio 2: tras el último hueco el cliente quedó congelado, no mezclado:
@@ -75,14 +75,14 @@ static void guion(Paso* pasos) {
             v[1] = -(int32_t)((s + 1) * 3);
             v[2] = (int32_t)((s + 1) / 2);
             v[3] = (int32_t)(((s + 1) / 5) * 55); /* t*11 publicado cada 5 */
-            coincideAlgunTick = memcmp(pasos[t].val, v, sizeof(v)) == 0;
+            coincideAlgunTick = memcmp(steps[t].val, v, sizeof(v)) == 0;
         }
         if (!coincideAlgunTick) ok = 0;
     }
     printf("estado del cliente siempre es un estado exacto del host: %s\n",
            ok ? "SÍ" : "NO");
 
-    uint32_t delta = pasos[TICKS - 1].bytesOut - pasos[TICKS - 2].bytesOut;
+    uint32_t delta = steps[TICKS - 1].bytesOut - steps[TICKS - 2].bytesOut;
     printf("bytes del último tick del host: %u (delta 1 id = 18, FULL = 36)\n",
            delta);
     printf("convergencia final: seq %u/%u — %s\n", GNET_SnapClientSeq(c),
@@ -98,7 +98,7 @@ static void guion(Paso* pasos) {
 int main(void) {
     printf("== gnet %s — demo A4 snapshot delta (determinista) ==\n\n",
            GNET_VERSION);
-    static Paso a[TICKS], b[TICKS];
+    static Step a[TICKS], b[TICKS];
     guion(a);
     printf("\n-- segunda pasada (gemelos) --\n\n");
     guion(b);

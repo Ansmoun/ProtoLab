@@ -1,0 +1,19 @@
+# audio — última corrida de evidencia (BRAVO, 2026-12-18)
+
+- make test: ghost ok · test_core 34/34 + coste 0.00020 ms/tick (32 voces,
+  5000 ticks) · test_bridge 9/9 · test_bus_route 29/29 (ORACULO_OK) ·
+  test_f0 v0.4.0 24 checks / 0 fallos — TODO VERDE
+- test_f0 cubre (docs/DESIGN.md §4): fade exacto de capas (0.25×4 ticks,
+  clamp, bajada 0.5 s, capa inválida no-op), gain efectivo con capa en el
+  orden del contrato bus→capa→duck→espacial (0.5×1.0=0.5, 0.5×0.5=0.25,
+  voz sin capa intacta con capa a 0), low-pass por distancia Q8 exacto
+  (off=255; on: d0=255, d20=127, d40=0; CLAMPED=minGain*255=127),
+  integración capas+filtro (0.8×0.75=0.6, lp=191), presupuesto con límite
+  duro (holgura ASan ×10 documentada, patrón gworld), golden FNV-1a
+  3884886808 byte a byte
+- make f0-asan + make asan: 0 errores (ASan+UBSan)
+- make glshot (raylib 6 + llvmpipe GL 4.5, Xvfb): demo "laberinto sonoro"
+  con capas de música (tensión sigue al NPC) + filtro por distancia;
+  PIXEL_ORACLE_OK (negro 0.0000, fondo 17225, muros 1910, NPC 16, overlay 9)
+- Presupuesto medido (-O2): Tick 32 voces + 4 capas + filtro 0.00020
+  ms/tick ≤ 0.0005

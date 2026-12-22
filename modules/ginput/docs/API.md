@@ -159,7 +159,7 @@ GI_Result GI_LoadBindings(const uint8_t* buf, uint32_t len);
   control). `LoadBindings` limpia los bindings actuales y aplica los del
   buffer (por nombre; acción/fuente ausente se salta, no aborta).
 - No incluye curvas/sensibilidad/umbral: son tuning del proyecto, no
-  remapeo del jugador (decisión en docs/MOTOR.md §6).
+  remapeo del jugador (decisión en docs/ENGINE.md §6).
 - Persistencia: el PROYECTO guarda este bloque con el módulo 13 (gsave) —
   la demo lo demuestra por API pública; el núcleo no depende de gsave.
 

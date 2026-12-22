@@ -1,6 +1,6 @@
 // rlp_raylib.h — capa fina de Post-proceso: RT ping-pong + un pase GLSL por
 // efecto activo, con UNIFORME DE INTENSIDAD (lo que los ejemplos de raylib
-// no traen). Los shaders son las tecnicas de la epoca (docs/MOTOR.md):
+// no traen). Los shaders son las tecnicas de la epoca (docs/ENGINE.md):
 // cuantizar -> dither Bayer 4x4 -> scanline -> vineta, matematica minima.
 //
 // Uso por frame:

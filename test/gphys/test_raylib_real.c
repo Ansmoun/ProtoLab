@@ -15,8 +15,8 @@
 #include <stdio.h>
 
 static Color bg = {20, 30, 60, 255};
-static Color cSuelo = {90, 90, 100, 255};
-static Color cBola = {230, 160, 40, 255};
+static Color cGround = {90, 90, 100, 255};
+static Color cBall = {230, 160, 40, 255};
 
 int main(void) {
     int fails = 0;
@@ -26,32 +26,32 @@ int main(void) {
 
     GPWorld* w = GP_WorldNew(NULL); /* gravedad -9.8, fixedDt 1/120 */
 
-    GPBodyDesc suelo = {0};
-    suelo.shape = GP_SHAPE_BOX;
-    suelo.type = GP_STATIC;
-    suelo.hx = 160.0f;
-    suelo.hy = 5.0f;
-    suelo.x = 160.0f;
-    suelo.y = -50.0f; /* top del suelo en y = -45 (down = -y en gphys) */
-    GP_AddBody(w, &suelo);
+    GPBodyDesc ground = {0};
+    ground.shape = GP_SHAPE_BOX;
+    ground.type = GP_STATIC;
+    ground.hx = 160.0f;
+    ground.hy = 5.0f;
+    ground.x = 160.0f;
+    ground.y = -50.0f; /* top del suelo en y = -45 (down = -y en gphys) */
+    GP_AddBody(w, &ground);
 
-    GPBodyDesc bola = {0};
-    bola.shape = GP_SHAPE_CIRCLE;
-    bola.type = GP_DYNAMIC;
-    bola.hx = 10.0f; /* radio */
-    bola.mass = 1.0f;
-    bola.x = 100.0f;
-    bola.y = 0.0f;
-    bola.restitution = 0.2f;
-    bola.friction = 0.8f;
-    GPBody* pbola = GP_AddBody(w, &bola);
+    GPBodyDesc ball = {0};
+    ball.shape = GP_SHAPE_CIRCLE;
+    ball.type = GP_DYNAMIC;
+    ball.hx = 10.0f; /* radio */
+    ball.mass = 1.0f;
+    ball.x = 100.0f;
+    ball.y = 0.0f;
+    ball.restitution = 0.2f;
+    ball.friction = 0.8f;
+    GPBody* pbola = GP_AddBody(w, &ball);
     if (!pbola) fails++;
 
     for (int i = 0; i < 300; i++) GP_Step(w, 1.0f / 60.0f); /* 5 s */
 
     /* mundo -> pantalla: y de pantalla = 120 - y de mundo (down = -y) */
     float reposo = pbola->y;
-    int syBola = (int)(120.0f - reposo);
+    int sy_ball = (int)(120.0f - reposo);
     printf("rlcheck: bola en reposo y=%.2f (esperado ~-35 = top -45 + radio 10) "
            "grounded=%d\n",
            (double)reposo, pbola->grounded);
@@ -60,45 +60,45 @@ int main(void) {
 
     BeginDrawing();
     ClearBackground(bg);
-    DrawRectangle(0, 165, 320, 10, cSuelo);
-    DrawCircleV((Vector2){pbola->x, 120.0f - pbola->y}, 10.0f, cBola);
+    DrawRectangle(0, 165, 320, 10, cGround);
+    DrawCircleV((Vector2){pbola->x, 120.0f - pbola->y}, 10.0f, cBall);
     EndDrawing();
 
     Image shot = LoadImageFromScreen();
     ImageFlipVertical(&shot); /* el framebuffer GL nace abajo-izquierda */
-    Color pBola = GetImageColor(shot, (int)pbola->x, syBola);
-    Color pSuelo = GetImageColor(shot, 260, 170);
-    Color pLibre = GetImageColor(shot, 6, 6);
+    Color p_ball = GetImageColor(shot, (int)pbola->x, sy_ball);
+    Color p_ground = GetImageColor(shot, 260, 170);
+    Color pFree = GetImageColor(shot, 6, 6);
     UnloadImage(shot);
     /* quirk del renderer software RLSW: framebuffer BGRA (R/B invertidos) */
-    if (pBola.b != cBola.r || pBola.g != cBola.g || pBola.r != cBola.b)
+    if (p_ball.b != cBall.r || p_ball.g != cBall.g || p_ball.r != cBall.b)
         fails++;
-    if (pSuelo.b != cSuelo.r || pSuelo.g != cSuelo.g ||
-        pSuelo.r != cSuelo.b)
+    if (p_ground.b != cGround.r || p_ground.g != cGround.g ||
+        p_ground.r != cGround.b)
         fails++;
-    if (pLibre.b != bg.r || pLibre.g != bg.g || pLibre.r != bg.b) fails++;
+    if (pFree.b != bg.r || pFree.g != bg.g || pFree.r != bg.b) fails++;
     printf("rlcheck: bola(%.0f,%d en pantalla) px(bola=%d,%d,%d "
            "suelo=%d,%d,%d) fallos=%d\n",
-           (double)pbola->x, syBola, pBola.r, pBola.g, pBola.b,
-           pSuelo.r, pSuelo.g, pSuelo.b, fails);
+           (double)pbola->x, sy_ball, p_ball.r, p_ball.g, p_ball.b,
+           p_ground.r, p_ground.g, p_ground.b, fails);
 
     GP_WorldFree(w);
 
     /* ESCENA 2 — rampa OBB a 45°: la bola cae, apoya en la cara girada y
      * DESLIZA cuesta abajo; el píxel bajo la bola es rampa (la normal de
      * la cara es (0.707, 0.707): superficie que baja hacia la derecha) */
-    static Color cRampa = {120, 70, 40, 255};
+    static Color cRamp = {120, 70, 40, 255};
     w = GP_WorldNew(NULL);
-    GPBodyDesc rampa = {0};
-    rampa.shape = GP_SHAPE_BOX;
-    rampa.type = GP_STATIC;
-    rampa.hx = 80.0f;
-    rampa.hy = 6.0f;
-    rampa.angle = -0.785398f; /* -45° */
-    rampa.x = 100.0f;
-    rampa.y = -80.0f;
-    rampa.friction = 0.05f;
-    GP_AddBody(w, &rampa);
+    GPBodyDesc ramp = {0};
+    ramp.shape = GP_SHAPE_BOX;
+    ramp.type = GP_STATIC;
+    ramp.hx = 80.0f;
+    ramp.hy = 6.0f;
+    ramp.angle = -0.785398f; /* -45° */
+    ramp.x = 100.0f;
+    ramp.y = -80.0f;
+    ramp.friction = 0.05f;
+    GP_AddBody(w, &ramp);
     GPBodyDesc b2 = {0};
     b2.shape = GP_SHAPE_CIRCLE;
     b2.type = GP_DYNAMIC;
@@ -110,8 +110,8 @@ int main(void) {
     GPBody* pb2 = GP_AddBody(w, &b2);
     if (!pb2) fails++;
     for (int i = 0; i < 240; i++) GP_Step(w, 1.0f / 60.0f); /* 4 s */
-    float dist = (pb2->x - rampa.x) * 0.707107f +
-                 (pb2->y - rampa.y) * 0.707107f; /* distancia firmada a la
+    float dist = (pb2->x - ramp.x) * 0.707107f +
+                 (pb2->y - ramp.y) * 0.707107f; /* distancia firmada a la
                                                     cara superior (debe ser
                                                     hy + radio = 16) */
     printf("rlcheck: rampa OBB bola=(%.1f,%.1f) dist cara=%.2f (esperado 16) "
@@ -126,11 +126,11 @@ int main(void) {
     ClearBackground(bg);
     for (float t = -80.0f; t <= 80.0f; t += 6.0f) {
         /* cara superior de la rampa: centro + u·t + normal·hy */
-        float px = rampa.x + 0.707107f * t + 0.707107f * rampa.hy;
-        float py = rampa.y - 0.707107f * t + 0.707107f * rampa.hy;
-        DrawRectangle((int)px - 7, (int)(120.0f - py) - 7, 14, 14, cRampa);
+        float px = ramp.x + 0.707107f * t + 0.707107f * ramp.hy;
+        float py = ramp.y - 0.707107f * t + 0.707107f * ramp.hy;
+        DrawRectangle((int)px - 7, (int)(120.0f - py) - 7, 14, 14, cRamp);
     }
-    DrawCircleV((Vector2){pb2->x, 120.0f - pb2->y}, 10.0f, cBola);
+    DrawCircleV((Vector2){pb2->x, 120.0f - pb2->y}, 10.0f, cBall);
     EndDrawing();
 
     Image shot2 = LoadImageFromScreen();
@@ -141,8 +141,8 @@ int main(void) {
     Color pContacto = GetImageColor(shot2, (int)(pb2->x - 11.0f),
                                     (int)(120.0f - pb2->y + 11.0f));
     UnloadImage(shot2);
-    if (pContacto.b != cRampa.r || pContacto.g != cRampa.g ||
-        pContacto.r != cRampa.b)
+    if (pContacto.b != cRamp.r || pContacto.g != cRamp.g ||
+        pContacto.r != cRamp.b)
         fails++;
     printf("rlcheck: px contacto(rampa=%d,%d,%d) fallos=%d\n", pContacto.r,
            pContacto.g, pContacto.b, fails);

@@ -20,13 +20,13 @@
 
 #include "ganim.h"
 
-static int g_fases_ok;
-static int g_fases_total;
+static int g_phases_ok;
+static int g_phases_total;
 
-static void fase(const char* nombre, bool ok) {
-    g_fases_total++;
-    printf("%s  %s\n", ok ? "PASS" : "FAIL", nombre);
-    if (ok) g_fases_ok++;
+static void phase(const char* name, bool ok) {
+    g_phases_total++;
+    printf("%s  %s\n", ok ? "PASS" : "FAIL", name);
+    if (ok) g_phases_ok++;
 }
 
 static double now_ms(void) {
@@ -50,17 +50,17 @@ static bool nearf(float a, float b, float eps) {
 }
 
 /* cadena raiz->brazo->antebrazo->mano (L1=L2=1) */
-static void armar_cadena(void) {
-    int raiz = GAN_DefineBone("raiz", -1, GAN_H_HIPS);
-    int brazo = GAN_DefineBone("brazo", raiz, GAN_H_RIGHT_UPPER_ARM);
-    int ante = GAN_DefineBone("antebrazo", brazo, GAN_H_RIGHT_LOWER_ARM);
+static void build_chain(void) {
+    int root = GAN_DefineBone("raiz", -1, GAN_H_HIPS);
+    int arm = GAN_DefineBone("brazo", root, GAN_H_RIGHT_UPPER_ARM);
+    int ante = GAN_DefineBone("antebrazo", arm, GAN_H_RIGHT_LOWER_ARM);
     GAN_DefineBone("mano", ante, GAN_H_RIGHT_HAND);
     GANTransform t0;
     memset(&t0, 0, sizeof t0);
     t0.rot.w = 1.0f;
     t0.scale = tv3(1, 1, 1);
-    GAN_SetRest(raiz, &t0);
-    GAN_SetRest(brazo, &t0);
+    GAN_SetRest(root, &t0);
+    GAN_SetRest(arm, &t0);
     t0.pos = tv3(0, 1, 0);
     GAN_SetRest(ante, &t0);
     GAN_SetRest(GAN_BoneId("mano"), &t0);
@@ -69,7 +69,7 @@ static void armar_cadena(void) {
 int main(void) {
     /* ---- fase 1: skinning CPU — la paleta ES la pose compuesta ---------- */
     GAN_Init(NULL);
-    armar_cadena();
+    build_chain();
     GAN_Tick(1.0f / 60.0f);
     float pal[4 * 16], m[16];
     int escritas = GAN_SkinPalette(pal, 4);
@@ -78,24 +78,24 @@ int main(void) {
                memcmp(pal + 3 * 16, m, 64) == 0 &&
                nearf(m[15], 1.0f, 1e-9f) &&
                nearf(m[13], 2.0f, 1e-5f); /* mano en reposo: y=2 */
-    fase("1. skinning CPU: paleta[mano] == GetMatrix(mano), T·R·S column-major",
+    phase("1. skinning CPU: paleta[mano] == GetMatrix(mano), T·R·S column-major",
          ok1);
     GAN_Shutdown();
 
     /* ---- fase 2: capas con máscara -------------------------------------- */
     GAN_Init(NULL);
-    armar_cadena();
+    build_chain();
     float ts[2] = {0.0f, 1.0f};
     int base = GAN_ClipBegin("base", 1.0f);
     GANQuat rb[2] = {qz(0.0f), qz(0.5f)};
     GAN_Track(base, GAN_BoneId("brazo"), GAN_CH_ROT, ts, rb, 2);
     GAN_ClipEnd();
-    int capa = GAN_ClipBegin("capa", 1.0f);
+    int layer = GAN_ClipBegin("capa", 1.0f);
     GANQuat rc[2] = {qz(0.0f), qz(1.0f)};
-    GAN_Track(capa, GAN_BoneId("antebrazo"), GAN_CH_ROT, ts, rc, 2);
+    GAN_Track(layer, GAN_BoneId("antebrazo"), GAN_CH_ROT, ts, rc, 2);
     GAN_ClipEnd();
     GAN_Play(base, true, 1.0f);
-    GAN_LayerAdd(capa, true, 1.0f, 1u << GAN_BoneId("antebrazo"), 0.5f);
+    GAN_LayerAdd(layer, true, 1.0f, 1u << GAN_BoneId("antebrazo"), 0.5f);
     GAN_Tick(0.5f);
     /* brazo (no enmascarado): rot z = 0.25 (solo base); antebrazo
      * (enmascarado): base 0 (sin pista) mezclada con capa 0.5 al 50% */
@@ -106,12 +106,12 @@ int main(void) {
     bool ok2 = nearf(eb, 0.25f, 1e-5f) && nearf(ea, 0.25f, 1e-5f);
     printf("      brazo=%.4f (solo base) antebrazo=%.4f (capa al 50%%)\n", eb,
            ea);
-    fase("2. capas: enmascarado se mezcla, el resto queda intacto", ok2);
+    phase("2. capas: enmascarado se mezcla, el resto queda intacto", ok2);
     GAN_Shutdown();
 
     /* ---- fase 3: IK persigue un arco; el pole decide el lado ------------ */
     GAN_Init(NULL);
-    armar_cadena();
+    build_chain();
     int ik = GAN_IKAdd(GAN_BoneId("brazo"), GAN_BoneId("antebrazo"),
                        (float[3]){1.0f, 0.0f, 0.0f}, (float[3]){0, 0, 1});
     bool ok3 = ik >= 0;
@@ -124,7 +124,7 @@ int main(void) {
             ok3 = false;
     }
     printf("      efector en el arco r=1: (1,0) -> (0,1) exacto a 2e-3\n");
-    fase("3. IK: el efector persigue el target en un arco de 90 grados", ok3);
+    phase("3. IK: el efector persigue el target en un arco de 90 grados", ok3);
     GAN_Shutdown();
 
     /* ---- fase 4: eventos en orden (t,id) con wrap ----------------------- */
@@ -155,14 +155,14 @@ int main(void) {
         }
     }
     (void)esperado;
-    fase("4. eventos: cola del Tick en orden (t,id), wrap del loop", ok4);
+    phase("4. eventos: cola del Tick en orden (t,id), wrap del loop", ok4);
     GAN_Shutdown();
 
     /* ---- fase 5: determinismo H2 x2 (corrida gemela byte a byte) -------- */
     float palA[4 * 16], palB[4 * 16];
     for (int run = 0; run < 2; run++) {
         GAN_Init(NULL);
-        armar_cadena();
+        build_chain();
         int c = GAN_ClipBegin("andar", 1.0f);
         GAN_Track(c, GAN_BoneId("brazo"), GAN_CH_ROT, ts, rq, 2);
         GAN_ClipEnd();
@@ -178,14 +178,14 @@ int main(void) {
                             (float[3]){0, 0, 1});
         for (int f = 0; f < 64; f++) {
             GAN_Tick(f % 2 ? 1.0f / 128.0f : 1.0f / 64.0f);
-            if (f == 30) GAN_LayerPeso(lay, 0.25f);
-            if (f == 50) GAN_IKPeso(ik2, 0.5f);
+            if (f == 30) GAN_LayerWeight(lay, 0.25f);
+            if (f == 50) GAN_IKWeight(ik2, 0.5f);
         }
         GAN_SkinPalette(run == 0 ? palA : palB, 4);
         GAN_Shutdown();
     }
     bool ok5 = memcmp(palA, palB, sizeof palA) == 0;
-    fase("5. determinismo H2 x2: dos corridas gemelas, paleta byte a byte",
+    phase("5. determinismo H2 x2: dos corridas gemelas, paleta byte a byte",
          ok5);
 
     /* ---- fase 6: coste del sistema completo ----------------------------- */
@@ -221,10 +221,10 @@ int main(void) {
     bool ok6 = ms <= 0.10;
     printf("      Tick+capa+IK+paleta 21 huesos = %.5f ms (contrato <= 0.10)\n",
            ms);
-    fase("6. coste: sistema completo dentro del presupuesto", ok6);
+    phase("6. coste: sistema completo dentro del presupuesto", ok6);
     GAN_Shutdown();
 
-    printf("\n%d/%d fases en verde%s\n", g_fases_ok, g_fases_total,
-           g_fases_ok == g_fases_total ? "  DEMO_OK" : "  <<< HAY FALLOS");
-    return g_fases_ok == g_fases_total ? 0 : 1;
+    printf("\n%d/%d fases en verde%s\n", g_phases_ok, g_phases_total,
+           g_phases_ok == g_phases_total ? "  DEMO_OK" : "  <<< HAY FALLOS");
+    return g_phases_ok == g_phases_total ? 0 : 1;
 }

@@ -1,6 +1,6 @@
 /* rlpg_core.c — nucleo de Generacion Procedural (9): xorshift64*, streams,
  * value noise entero, fBm y mazos de Rogue. Todo entero: determinista en
- * cualquier maquina. Ver docs/MOTOR.md.
+ * cualquier maquina. Ver docs/ENGINE.md.
  */
 #include "rlpg.h"
 

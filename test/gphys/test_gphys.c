@@ -60,7 +60,7 @@ static void test_ciclo(void) {
 
 /* ---------------- 2. determinismo: dos mundos = mismo estado ---------------- */
 
-static void test_determinismo(void) {
+static void test_determinism(void) {
     GPWorld* w1 = GP_WorldNew(NULL);
     GPWorld* w2 = GP_WorldNew(NULL);
     GPBodyDesc d = {0};
@@ -117,7 +117,7 @@ static void test_caida(void) {
 
 /* ---------------- 4. rebote con restitución ---------------------------------- */
 
-static void test_rebote(void) {
+static void test_bounce(void) {
     GPConfig cfg = {0};
     cfg.fixedDt = 1.0f / 60.0f;
     cfg.gravityY = -10.0f;
@@ -135,15 +135,15 @@ static void test_rebote(void) {
     d.y = 10;
     d.hx = 0.5f;
     GPBody* b = GP_AddBody(w, &d);
-    float vyAntesDeBajar = 0;
+    float vy_before_descend = 0;
     bool subio = false;
     for (int i = 0; i < 240; i++) {
         GP_Step(w, 1.0f / 60.0f);
         if (b->vy > 1.0f) subio = true;         /* rebotó hacia arriba */
-        if (b->vy < -3.0f) vyAntesDeBajar = b->vy;
+        if (b->vy < -3.0f) vy_before_descend = b->vy;
     }
     CHECK(subio);                               /* hubo rebote real */
-    CHECK(vyAntesDeBajar < -3.0f);
+    CHECK(vy_before_descend < -3.0f);
     GP_WorldFree(w);
 }
 
@@ -166,20 +166,20 @@ static void test_apilado(void) {
     d.hx = 1;
     d.hy = 1;
     d.y = 2;
-    GPBody* abajo = GP_AddBody(w, &d);
+    GPBody* down = GP_AddBody(w, &d);
     d.y = 4.2f;
-    GPBody* arriba = GP_AddBody(w, &d);
+    GPBody* up = GP_AddBody(w, &d);
     tick(w, 300);
-    CHECK(abajo->y > 1.8f && abajo->y < 2.2f);   /* descansa sobre el suelo */
-    CHECK(arriba->y > 3.8f && arriba->y < 4.5f); /* descansa sobre el otro */
-    CHECK(arriba->grounded);
-    CHECK(fabsf(arriba->vx) < 0.5f);
+    CHECK(down->y > 1.8f && down->y < 2.2f);   /* descansa sobre el suelo */
+    CHECK(up->y > 3.8f && up->y < 4.5f); /* descansa sobre el otro */
+    CHECK(up->grounded);
+    CHECK(fabsf(up->vx) < 0.5f);
     GP_WorldFree(w);
 }
 
 /* ---------------- 6. capas y máscaras ---------------------------------------- */
 
-static void test_capas(void) {
+static void test_layers(void) {
     GPConfig cfg = {0};
     cfg.fixedDt = 1.0f / 60.0f;
     cfg.gravityY = 0;
@@ -226,7 +226,7 @@ static void test_capas(void) {
 
 /* ---------------- 7. estáticos y cinemáticos ---------------------------------- */
 
-static void test_tipos(void) {
+static void test_kinds(void) {
     GPConfig cfg = {0};
     cfg.fixedDt = 1.0f / 60.0f;
     cfg.gravityY = -10.0f;
@@ -251,7 +251,7 @@ static void test_tipos(void) {
 
 /* ---------------- 8. deslizamiento con fricción ------------------------------- */
 
-static void test_friccion(void) {
+static void test_friction(void) {
     GPConfig cfg = {0};
     cfg.fixedDt = 1.0f / 60.0f;
     cfg.gravityY = -10.0f;
@@ -361,7 +361,7 @@ static void test_coste(void) {
 
 /* ---------------- 12. remove durante la sim                                    */
 
-static void test_remove_vivo(void) {
+static void test_remove_alive(void) {
     GPConfig cfg = {0};
     cfg.fixedDt = 1.0f / 60.0f;
     cfg.gravityY = -9.8f;
@@ -401,7 +401,7 @@ static void test_links(void) {
     d.hx = 0.2f;
     d.x = 0;
     d.y = 10;
-    GPBody* ancla = GP_AddBody(w, &d);
+    GPBody* anchor = GP_AddBody(w, &d);
     d.type = GP_DYNAMIC;
     d.mass = 1;
     GPBody* eslab[5];
@@ -411,7 +411,7 @@ static void test_links(void) {
         eslab[i] = GP_AddBody(w, &d);
     }
     GPLinkDesc l = {0};
-    l.a = ancla;
+    l.a = anchor;
     l.b = eslab[0];
     CHECK(GP_LinkAdd(w, &l) != NULL); /* rest = distancia actual = 0.9 */
     for (int i = 0; i < 4; i++) {
@@ -431,11 +431,11 @@ static void test_links(void) {
         float dist = sqrtf(dx * dx + dy * dy);
         if (fabsf(dist - 0.9f) > 0.05f) cuerda = false;
     }
-    float dy0 = eslab[0]->y - ancla->y;
+    float dy0 = eslab[0]->y - anchor->y;
     float d0 = sqrtf(dy0 * dy0 + eslab[0]->x * eslab[0]->x);
     cuerda = cuerda && fabsf(d0 - 1.0f) < 0.05f; /* ancla↔eslab0: rest=1.0 */
     CHECK(cuerda);                       /* cuelga sin estirarse */
-    CHECK(eslab[4]->y < ancla->y);       /* cuelga HACIA ABAJO */
+    CHECK(eslab[4]->y < anchor->y);       /* cuelga HACIA ABAJO */
     CHECK(eslab[4]->y > -50.0f);         /* no cayó al vacío: está sujeta */
     tick(w, 300);
     CHECK(GP_WorldStateEquals(w, w));    /* trivialmente estable */
@@ -465,14 +465,14 @@ static void test_orientadas(void) {
     d.angle = 0;
     d.x = 0.0f;
     d.y = 4.0f;
-    GPBody* bola = GP_AddBody(w, &d);
+    GPBody* ball = GP_AddBody(w, &d);
     tick(w, 90); /* 1.5 s: cayó (apoya a ~0.73 s) y ya desliza EN la rampa */
-    CHECK(bola->x > 1.0f);   /* avanzó cuesta abajo */
-    CHECK(bola->vx > 0.5f);
-    CHECK(bola->grounded);
+    CHECK(ball->x > 1.0f);   /* avanzó cuesta abajo */
+    CHECK(ball->vx > 0.5f);
+    CHECK(ball->grounded);
     tick(w, 60); /* sigue deslizando: gana velocidad y baja más */
-    CHECK(bola->x > 4.0f);
-    CHECK(bola->y < 3.0f);
+    CHECK(ball->x > 4.0f);
+    CHECK(ball->y < 3.0f);
     GP_WorldFree(w);
 
     /* raycast contra la rampa girada: normal y distancia EXACTAS */
@@ -561,72 +561,72 @@ static void test_motor(void) {
     d.type = GP_STATIC;
     d.x = 0;
     d.y = 10;
-    GPBody* ancla = GP_AddBody(w, &d);
+    GPBody* anchor = GP_AddBody(w, &d);
     d.type = GP_DYNAMIC;
     d.mass = 1;
     d.y = 9;
-    GPBody* carga = GP_AddBody(w, &d);
+    GPBody* load = GP_AddBody(w, &d);
     GPLinkDesc l = {0};
-    l.a = ancla;
-    l.b = carga;
+    l.a = anchor;
+    l.b = load;
     l.rest = 1.0f;
     l.motorVel = -1.0f; /* acorta: cabrestante subiendo */
     l.limitMin = 0.3f;
     CHECK(GP_LinkAdd(w, &l) != NULL);
-    float dist0 = sqrtf((carga->x - ancla->x) * (carga->x - ancla->x) +
-                        (carga->y - ancla->y) * (carga->y - ancla->y));
+    float dist0 = sqrtf((load->x - anchor->x) * (load->x - anchor->x) +
+                        (load->y - anchor->y) * (load->y - anchor->y));
     tick(w, 15); /* 0.25 s */
-    float dist1 = sqrtf((carga->x - ancla->x) * (carga->x - ancla->x) +
-                        (carga->y - ancla->y) * (carga->y - ancla->y));
+    float dist1 = sqrtf((load->x - anchor->x) * (load->x - anchor->x) +
+                        (load->y - anchor->y) * (load->y - anchor->y));
     CHECK(dist0 - dist1 > 0.15f && dist0 - dist1 < 0.30f); /* ~1 unid/s */
-    CHECK(carga->y > 9.0f); /* ganó altura contra la gravedad */
+    CHECK(load->y > 9.0f); /* ganó altura contra la gravedad */
     tick(w, 300); /* el motor llega a limitMin y aguanta la carga */
-    float dist2 = sqrtf((carga->x - ancla->x) * (carga->x - ancla->x) +
-                        (carga->y - ancla->y) * (carga->y - ancla->y));
+    float dist2 = sqrtf((load->x - anchor->x) * (load->x - anchor->x) +
+                        (load->y - anchor->y) * (load->y - anchor->y));
     CHECK(fabsf(dist2 - 0.3f) < 0.05f);  /* limitMin respetado */
-    CHECK(carga->y > 9.4f);              /* sigue arriba, no cayó */
+    CHECK(load->y > 9.4f);              /* sigue arriba, no cayó */
     GP_WorldFree(w);
 
     /* 2. dirección opuesta: motor que ALARGA hasta limitMax */
     w = GP_WorldNew(&cfg);
     d.type = GP_STATIC;
     d.y = 10;
-    ancla = GP_AddBody(w, &d);
+    anchor = GP_AddBody(w, &d);
     d.type = GP_DYNAMIC;
     d.y = 9;
-    carga = GP_AddBody(w, &d);
-    l.a = ancla;
-    l.b = carga;
+    load = GP_AddBody(w, &d);
+    l.a = anchor;
+    l.b = load;
     l.rest = 1.0f;
     l.motorVel = 2.0f; /* alarga: bajando cuerda */
     l.limitMin = 0;
     l.limitMax = 3.0f;
     CHECK(GP_LinkAdd(w, &l) != NULL);
     tick(w, 120); /* 2 s: rest 1→3 en 1 s, luego fijo */
-    float dist3 = sqrtf((carga->x - ancla->x) * (carga->x - ancla->x) +
-                        (carga->y - ancla->y) * (carga->y - ancla->y));
+    float dist3 = sqrtf((load->x - anchor->x) * (load->x - anchor->x) +
+                        (load->y - anchor->y) * (load->y - anchor->y));
     CHECK(fabsf(dist3 - 3.0f) < 0.1f); /* limitMax respetado */
-    CHECK(carga->y < 7.5f);            /* colgó hasta abajo */
+    CHECK(load->y < 7.5f);            /* colgó hasta abajo */
     GP_WorldFree(w);
 
     /* 3. link pasivo (motorVel=0): rest intacto — regresión */
     w = GP_WorldNew(&cfg);
     d.type = GP_STATIC;
     d.y = 10;
-    ancla = GP_AddBody(w, &d);
+    anchor = GP_AddBody(w, &d);
     d.type = GP_DYNAMIC;
     d.y = 9;
-    carga = GP_AddBody(w, &d);
-    l.a = ancla;
-    l.b = carga;
+    load = GP_AddBody(w, &d);
+    l.a = anchor;
+    l.b = load;
     l.rest = 1.0f;
     l.motorVel = 0;
     l.limitMin = 0;
     l.limitMax = 0;
     CHECK(GP_LinkAdd(w, &l) != NULL);
     tick(w, 300);
-    float dist4 = sqrtf((carga->x - ancla->x) * (carga->x - ancla->x) +
-                        (carga->y - ancla->y) * (carga->y - ancla->y));
+    float dist4 = sqrtf((load->x - anchor->x) * (load->x - anchor->x) +
+                        (load->y - anchor->y) * (load->y - anchor->y));
     CHECK(fabsf(dist4 - 1.0f) < 0.05f); /* cuelga a rest sin motor */
     GP_WorldFree(w);
 }
@@ -634,17 +634,17 @@ static void test_motor(void) {
 /* ---------------- túnel: el límite del continuo, con números ---------- */
 
 static void test_tunel(void) {
-    GPBodyDesc muro_d = {0};
-    muro_d.shape = GP_SHAPE_BOX;
-    muro_d.type = GP_STATIC;
-    muro_d.hx = 0.25f; /* muro FINO: media extensión 0.25 */
-    muro_d.hy = 10;
-    GPBodyDesc bala_d = {0};
-    bala_d.shape = GP_SHAPE_CIRCLE;
-    bala_d.hx = 0.5f; /* radio */
-    bala_d.type = GP_DYNAMIC;
-    bala_d.mass = 1;
-    bala_d.vx = 200;
+    GPBodyDesc wall_d = {0};
+    wall_d.shape = GP_SHAPE_BOX;
+    wall_d.type = GP_STATIC;
+    wall_d.hx = 0.25f; /* muro FINO: media extensión 0.25 */
+    wall_d.hy = 10;
+    GPBodyDesc bullet_d = {0};
+    bullet_d.shape = GP_SHAPE_CIRCLE;
+    bullet_d.hx = 0.5f; /* radio */
+    bullet_d.type = GP_DYNAMIC;
+    bullet_d.mass = 1;
+    bullet_d.vx = 200;
 
     /* A: 1 subpaso de 1/60 — avance 3.33 por paso, ventana de contacto
      * [-0.75, +0.75]: los inicios de subpaso caen en -1.83 y +1.5, FUERA
@@ -653,11 +653,11 @@ static void test_tunel(void) {
     cfg.fixedDt = 1.0f / 60.0f;
     cfg.gravityY = 0;
     GPWorld* w = GP_WorldNew(&cfg);
-    GP_AddBody(w, &muro_d);
-    bala_d.x = -28.5f; /* -28.5 + 3.333n: ningún inicio cae en la ventana */
-    GPBody* bala = GP_AddBody(w, &bala_d);
+    GP_AddBody(w, &wall_d);
+    bullet_d.x = -28.5f; /* -28.5 + 3.333n: ningún inicio cae en la ventana */
+    GPBody* bullet = GP_AddBody(w, &bullet_d);
     tick(w, 60); /* 1 s: 200 unidades recorridas si cruza */
-    CHECK(bala->x > 20.0f); /* el túnel EXISTE sin substeps suficientes */
+    CHECK(bullet->x > 20.0f); /* el túnel EXISTE sin substeps suficientes */
     GP_WorldFree(w);
 
     /* B: 4 substeps de 1/240 — avance 0.83 por subpaso, dentro de la
@@ -666,29 +666,29 @@ static void test_tunel(void) {
     cfg.fixedDt = 1.0f / 240.0f;
     cfg.maxSubsteps = 4;
     w = GP_WorldNew(&cfg);
-    GP_AddBody(w, &muro_d);
-    bala_d.x = -30; /* avances de 0.83: -0.42 y +0.42 SÍ caen en la ventana */
-    bala = GP_AddBody(w, &bala_d);
+    GP_AddBody(w, &wall_d);
+    bullet_d.x = -30; /* avances de 0.83: -0.42 y +0.42 SÍ caen en la ventana */
+    bullet = GP_AddBody(w, &bullet_d);
     tick(w, 60);
-    CHECK(bala->x < 1.0f);      /* no cruzó */
-    CHECK(bala->vx <= 0.0f);    /* el muro la frenó o rebotó */
+    CHECK(bullet->x < 1.0f);      /* no cruzó */
+    CHECK(bullet->vx <= 0.0f);    /* el muro la frenó o rebotó */
     GP_WorldFree(w);
 }
 
 int main(void) {
     printf("== %s — oráculo ==\n\n", GPHYS_VERSION);
     test_ciclo();
-    test_determinismo();
+    test_determinism();
     test_caida();
-    test_rebote();
+    test_bounce();
     test_apilado();
-    test_capas();
-    test_tipos();
-    test_friccion();
+    test_layers();
+    test_kinds();
+    test_friction();
     test_raycast();
     test_espiral();
     test_coste();
-    test_remove_vivo();
+    test_remove_alive();
     test_links();
     test_motor();
     test_tunel();

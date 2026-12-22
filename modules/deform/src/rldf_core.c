@@ -1,6 +1,6 @@
 /* rldf_core.c — nucleo de Deformacion (19): material + impactos +
  * recuperacion elastica/plastica sobre buffers de vertices.
- * Puro, determinista, sin malloc. Ver docs/MOTOR.md.
+ * Puro, determinista, sin malloc. Ver docs/ENGINE.md.
  */
 #include "rldf.h"
 

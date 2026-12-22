@@ -33,7 +33,7 @@ static double now_ms(void) {
     return (double)ts.tv_sec * 1000.0 + (double)ts.tv_nsec / 1e6;
 }
 
-static void test_fuentes_y_acciones(void) {
+static void test_sources_and_acciones(void) {
     GI_Init(NULL);
     CHECK(GI_AddSource("teclado", 256, 0) == 0);
     CHECK(GI_AddSource("gamepad1", 16, 4) == 1);
@@ -52,7 +52,7 @@ static void test_fuentes_y_acciones(void) {
     GI_Shutdown();
 }
 
-static void test_binario_y_bordes(void) {
+static void test_binario_and_bordes(void) {
     GI_Init(NULL);
     int tec = GI_AddSource("teclado", 256, 0);
     int s = GI_AddAction("saltar");
@@ -178,7 +178,7 @@ static void test_umbral(void) {
     GI_Shutdown();
 }
 
-static void test_remap_en_caliente(void) {
+static void test_remap_in_hot(void) {
     GI_Init(NULL);
     int tec = GI_AddSource("teclado", 256, 0);
     int s = GI_AddAction("saltar");
@@ -259,7 +259,7 @@ static void test_perfiles_serializables(void) {
 }
 
 static void test_coste(void) {
-    /* contrato (docs/MOTOR.md §4): 16 acciones + 32 bindings <= 0.01 ms */
+    /* contrato (docs/ENGINE.md §4): 16 acciones + 32 bindings <= 0.01 ms */
     GI_Init(NULL);
     int tec = GI_AddSource("teclado", 256, 2);
     for (int i = 0; i < 16; i++) {
@@ -275,21 +275,21 @@ static void test_coste(void) {
     double t0 = now_ms();
     for (int i = 0; i < 10000; i++) GI_Update();
     double t1 = now_ms();
-    double medio = (t1 - t0) / 10000.0 * (16.0 + 32.0) / 48.0;
+    double average = (t1 - t0) / 10000.0 * (16.0 + 32.0) / 48.0;
     printf("      Update medio (16 acciones + 32 bindings): %.6f ms "
            "(restriccion <= 0.01)\n",
            (t1 - t0) / 10000.0);
     CHECK((t1 - t0) / 10000.0 < 0.01);
-    (void)medio;
+    (void)average;
     GI_Shutdown();
 }
 
 int main(void) {
-    test_fuentes_y_acciones();
-    test_binario_y_bordes();
+    test_sources_and_acciones();
+    test_binario_and_bordes();
     test_analogico_dead_zone();
     test_umbral();
-    test_remap_en_caliente();
+    test_remap_in_hot();
     test_presupuestos();
     test_perfiles_serializables();
     test_coste();

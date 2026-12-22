@@ -33,7 +33,7 @@
 6. **Semillas legibles**: codificar/decodificar semilla ↔ texto ("TALLER-42")
    para compartir mundos.
 
-## Fuera de alcance deliberado (ver MOTOR.md §4)
+## Fuera de alcance deliberado (ver ENGINE.md §4)
 
 - Simplex/OpenSimplex (portabilidad y patentes).
 - rand()/srand() de la plataforma (no determinista entre máquinas).

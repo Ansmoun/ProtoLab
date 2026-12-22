@@ -31,31 +31,31 @@ static void anotar(const char *txt, Color c)
     }
 }
 
-static int fx_salto = 0;      /* frames restantes del efecto          */
-static int fx_dano = 0;
-static int salto_hechos = 0, dano_despachados = 0, dano_bloqueados = 0;
-static bool logro_dado = false;
+static int fx_jump = 0;      /* frames restantes del efecto          */
+static int fx_damage = 0;
+static int jump_hechos = 0, damage_despachados = 0, damage_bloqueados = 0;
+static bool achievement_dado = false;
 
-static void cb_salto(const GEVEvent *ev, void *ud)
+static void cb_jump(const GEVEvent *ev, void *ud)
 {
     (void)ev; (void)ud;
-    fx_salto = 24;
-    salto_hechos++;
+    fx_jump = 24;
+    jump_hechos++;
     anotar("despachado: salto", (Color){ 90, 200, 120, 255 });
 }
 
-static void cb_dano(const GEVEvent *ev, void *ud)
+static void cb_damage(const GEVEvent *ev, void *ud)
 {
     (void)ev; (void)ud;
-    fx_dano = 24;
-    dano_despachados++;
+    fx_damage = 24;
+    damage_despachados++;
     anotar("despachado: dano (cooldown respetado)", (Color){ 90, 200, 120, 255 });
 }
 
-static void cb_logro(const GEVEvent *ev, void *ud)
+static void cb_achievement(const GEVEvent *ev, void *ud)
 {
     (void)ev; (void)ud;
-    logro_dado = true;
+    achievement_dado = true;
     anotar("despachado ONCE: primer_enemigo (logro)", (Color){ 80, 170, 220, 255 });
 }
 
@@ -69,29 +69,29 @@ int main(int argc, char **argv)
     }
 
     GEV_Init(NULL);
-    int id_salto = GEV_On("salto", cb_salto, NULL, 10);
-    int id_dano  = GEV_On("dano",  cb_dano,  NULL, 8);
-    (void)id_salto;
-    GEV_OnOnce("primer_enemigo", cb_logro, NULL, 5);
-    GEV_SetCooldown(id_dano, 900.0f);   /* el dano no spamea: 1 por segundo */
+    int id_jump = GEV_On("salto", cb_jump, NULL, 10);
+    int id_damage  = GEV_On("dano",  cb_damage,  NULL, 8);
+    (void)id_jump;
+    GEV_OnOnce("primer_enemigo", cb_achievement, NULL, 5);
+    GEV_SetCooldown(id_damage, 900.0f);   /* el dano no spamea: 1 por segundo */
 
     SetTraceLogLevel(LOG_ERROR);
     InitWindow(WIN_W, WIN_H, "gevent: si ocurre, se ejecuta");
     SetTargetFPS(0);
     int frame = 0;
     int emitidos = 0;
-    bool logro_emitido = false;
+    bool achievement_emitido = false;
 
     while (!WindowShouldClose() && (!shot || frame < frames)) {
         frame++;
         if (frame == 40)  { GEV_Emit("salto", NULL, 1); emitidos++; }
         if (frame == 80)  { GEV_Emit("dano", NULL, 1); emitidos++; }
-        if (frame == 84)  { GEV_Emit("dano", NULL, 1); emitidos++; dano_bloqueados++;
+        if (frame == 84)  { GEV_Emit("dano", NULL, 1); emitidos++; damage_bloqueados++;
                             anotar("bloqueado por cooldown: dano", (Color){ 200, 80, 80, 255 }); }
-        if (frame == 88)  { GEV_Emit("dano", NULL, 1); emitidos++; dano_bloqueados++; }
+        if (frame == 88)  { GEV_Emit("dano", NULL, 1); emitidos++; damage_bloqueados++; }
         if (frame == 120) { GEV_Emit("salto", NULL, 1); emitidos++; }
-        if (frame == 160 && !logro_emitido) {
-            GEV_Emit("primer_enemigo", NULL, 1); emitidos++; logro_emitido = true;
+        if (frame == 160 && !achievement_emitido) {
+            GEV_Emit("primer_enemigo", NULL, 1); emitidos++; achievement_emitido = true;
         }
         if (frame == 200) { GEV_Emit("salto", NULL, 1); emitidos++; }
         if (frame == 232) { GEV_Emit("salto", NULL, 1); emitidos++; }
@@ -100,26 +100,26 @@ int main(int argc, char **argv)
         GEV_Tick(1000.0f / 60.0f);
         if (frame == 240) { GEV_Emit("salto", NULL, 1); emitidos++; }
 
-        if (fx_salto > 0) fx_salto--;
-        if (fx_dano > 0) fx_dano--;
+        if (fx_jump > 0) fx_jump--;
+        if (fx_damage > 0) fx_damage--;
 
         BeginDrawing();
         ClearBackground((Color){ 20, 22, 30, 255 });
 
         /* la escena: el mundo que reacciona */
-        int px = 480, py = 400 - (fx_salto > 12 ? (fx_salto - 12) * 6
-                                                : (12 - fx_salto) * 3);
+        int px = 480, py = 400 - (fx_jump > 12 ? (fx_jump - 12) * 6
+                                                : (12 - fx_jump) * 3);
         DrawLine(60, 412, 900, 412, (Color){ 70, 78, 96, 255 });
-        DrawCircle(px, py, 16, fx_dano > 0 ? (Color){ 200, 80, 80, 255 }
+        DrawCircle(px, py, 16, fx_damage > 0 ? (Color){ 200, 80, 80, 255 }
                                            : (Color){ 80, 170, 220, 255 });
         /* barra de vida (el dano que SÍ despachó golpea una vez) */
-        int vida = 100 - dano_despachados * 10;
+        int health = 100 - damage_despachados * 10;
         DrawRectangle(60, 60, 200, 14, (Color){ 40, 44, 56, 255 });
-        DrawRectangle(60, 60, 2 * (vida < 0 ? 0 : vida), 14,
+        DrawRectangle(60, 60, 2 * (health < 0 ? 0 : health), 14,
                       (Color){ 90, 200, 120, 255 });
-        DrawText(TextFormat("vida %d", vida), 270, 58, 16,
+        DrawText(TextFormat("vida %d", health), 270, 58, 16,
                  (Color){ 200, 220, 255, 255 });
-        if (logro_dado)
+        if (achievement_dado)
             DrawText("LOGRO: primer enemigo (once)", 60, 86, 16,
                      (Color){ 80, 170, 220, 255 });
 
@@ -131,7 +131,7 @@ int main(int argc, char **argv)
             DrawRectangle(60 + i * 26, 152, 18, 18, (Color){ 240, 200, 70, 255 });
 
         DrawText(TextFormat("emitidos: %d   despachados dano: %d   bloqueados por cooldown: %d",
-                            emitidos, dano_despachados, dano_bloqueados),
+                            emitidos, damage_despachados, damage_bloqueados),
                  60, 190, 16, (Color){ 200, 220, 255, 255 });
 
         /* registro: despachados verde, once cian */

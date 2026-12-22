@@ -67,10 +67,10 @@ static int fuzz_fifo(uint32_t caso, uint32_t a, uint32_t b, void* ud)
 
 #define N_FILAS 7
 typedef struct {
-    const char* nombre;
+    const char* name;
     uint32_t checks;
-    uint32_t fallos;
-    double medido_ms;   /* para la fila de presupuesto */
+    uint32_t failures;
+    double measured_ms;   /* para la fila de presupuesto */
     double limite_ms;
 } Fila;
 
@@ -89,7 +89,7 @@ int main(int argc, char** argv)
 
     /* cada batería se EJECUTA de verdad, una vez, antes del bucle */
     Fila filas[N_FILAS] = { 0 };
-    const char* nombres[N_FILAS] = {
+    const char* names[N_FILAS] = {
         "checks exactos", "goldens byte a byte", "fuzz fifo 20k",
         "minimo 10k", "presupuesto duro", "comparacion de runs",
         "fallos inyectados (demo)"
@@ -104,7 +104,7 @@ int main(int argc, char** argv)
         GT_Check(t, 3 * 4 == 12, "aritmetica");
         GT_CheckBytes(t, "abc", "abc", 3, "bytes");
         filas[0].checks = GT_Passed(t);
-        filas[0].fallos = GT_Failed(t);
+        filas[0].failures = GT_Failed(t);
         GT_Free(t);
     }
     /* 2: goldens (usar los commiteados; regeneración NO en la demo) */
@@ -113,10 +113,10 @@ int main(int argc, char** argv)
         unsigned char buf[256];
         for (int i = 0; i < 256; i++) buf[i] = (unsigned char)(i * 7 + 13);
         GT_Golden(t, "../../test/gtest/golden/buffer_v1.bin", buf, sizeof(buf));
-        GT_GoldenText(t, "../../test/gtest/golden/reporte_v1.txt",
+        GT_GoldenText(t, "../../test/gtest/golden/report_v1.txt",
                       "gtest: 42 checks, 0 fallos\n");
         filas[1].checks = GT_Passed(t);
-        filas[1].fallos = GT_Failed(t);
+        filas[1].failures = GT_Failed(t);
         GT_Free(t);
     }
     /* 3: fuzz 20k determinista */
@@ -126,7 +126,7 @@ int main(int argc, char** argv)
         fifo_reset(&f);
         GT_Fuzz(t, "fifo", 0xC0FFEEu, 20000u, fuzz_fifo, &f);
         filas[2].checks = GT_Passed(t);
-        filas[2].fallos = GT_Failed(t);
+        filas[2].failures = GT_Failed(t);
         GT_Free(t);
     }
     /* 4: mínimo 10k: 9999 debe FALLAR y 10000 pasar */
@@ -137,7 +137,7 @@ int main(int argc, char** argv)
         GT_Fuzz(t, "corto", 1u, 9999u, fuzz_fifo, &f);
         GT_Fuzz(t, "minimo", 1u, 10000u, fuzz_fifo, &f);
         filas[3].checks = GT_Passed(t);
-        filas[3].fallos = GT_Failed(t);
+        filas[3].failures = GT_Failed(t);
         GT_Free(t);
     }
     /* 5: presupuesto medido con límite duro */
@@ -151,12 +151,12 @@ int main(int argc, char** argv)
             GT_Free(r);
             acum += GT_NowMs() - a;
         }
-        double por100 = acum / 200.0 / 100.0 * 100.0;
-        filas[4].medido_ms = por100;
+        double percent = acum / 200.0 / 100.0 * 100.0;
+        filas[4].measured_ms = percent;
         filas[4].limite_ms = 1.0;
-        GT_Budget(t, "100 checks", por100, 1.0);
+        GT_Budget(t, "100 checks", percent, 1.0);
         filas[4].checks = GT_Passed(t);
-        filas[4].fallos = GT_Failed(t);
+        filas[4].failures = GT_Failed(t);
         GT_Free(t);
     }
     /* 6: comparación de runs (replay determinista) */
@@ -178,7 +178,7 @@ int main(int argc, char** argv)
         GT_CheckEqHash(t, GT_Hash(&a, sizeof(a)), GT_Hash(&b, sizeof(b)),
                        "replay == replay");
         filas[5].checks = GT_Passed(t);
-        filas[5].fallos = GT_Failed(t);
+        filas[5].failures = GT_Failed(t);
         GT_Free(t);
     }
     /* 7: fallos inyectados a propósito (muestra el reporte de fallos) */
@@ -188,18 +188,18 @@ int main(int argc, char** argv)
         GT_CheckEqU64(t, 1, 2, "fallo inyectado");
         GT_Check(t, false, "fallo inyectado 2");
         filas[6].checks = GT_Passed(t);
-        filas[6].fallos = GT_Failed(t);
+        filas[6].failures = GT_Failed(t);
         GT_Free(t);
     }
 
     for (int i = 0; i < N_FILAS; i++)
-        printf("fila %d %s: %u checks, %u fallos\n", i, nombres[i],
-               filas[i].checks, filas[i].fallos);
+        printf("fila %d %s: %u checks, %u fallos\n", i, names[i],
+               filas[i].checks, filas[i].failures);
 
-    uint32_t tot_checks = 0, tot_fallos = 0;
+    uint32_t tot_checks = 0, tot_failures = 0;
     for (int i = 0; i < N_FILAS; i++) {
         tot_checks += filas[i].checks;
-        tot_fallos += filas[i].fallos;
+        tot_failures += filas[i].failures;
     }
 
     for (int fr = 0; fr < frames && !WindowShouldClose(); fr++) {
@@ -209,7 +209,7 @@ int main(int argc, char** argv)
         DrawText("gtest — framework de verificación de ProtoLab",
                  16, 14, 20, (Color) { 255, 220, 200, 255 });
         DrawText(TextFormat("baterias en vivo: %d   checks: %u   fallos: %u",
-                            N_FILAS, tot_checks, tot_fallos),
+                            N_FILAS, tot_checks, tot_failures),
                  16, 40, 18, (Color) { 160, 170, 190, 255 });
 
         DrawText("cada fila EJECUTA su batería real (checks | barra = pasados | tile = veredicto):",
@@ -217,20 +217,20 @@ int main(int argc, char** argv)
 
         for (int i = 0; i < N_FILAS; i++) {
             int ly = 116 + i * 50;
-            bool ok = filas[i].fallos == 0 && filas[i].checks > 0;
+            bool ok = filas[i].failures == 0 && filas[i].checks > 0;
             Color c = ok ? (Color) { 120, 220, 140, 255 }
                          : (Color) { 255, 120, 120, 255 };
-            DrawText(TextFormat("%-26s", nombres[i]), 20, ly + 8, 15, c);
+            DrawText(TextFormat("%-26s", names[i]), 20, ly + 8, 15, c);
 
             /* barra de checks: pasados (verde) / fallos (rojo) */
-            uint32_t total = filas[i].checks + filas[i].fallos;
+            uint32_t total = filas[i].checks + filas[i].failures;
             int bw = 520;
             DrawRectangle(300, ly + 4, bw, 30, (Color) { 30, 34, 48, 255 });
             if (total > 0) {
                 int wok = (int)((double)filas[i].checks / total * bw);
                 DrawRectangle(300, ly + 4, wok, 30,
                               (Color) { 90, 180, 120, 255 });
-                if (filas[i].fallos)
+                if (filas[i].failures)
                     DrawRectangle(300 + wok, ly + 4, bw - wok, 30,
                                   (Color) { 190, 80, 80, 255 });
             }
@@ -250,19 +250,19 @@ int main(int argc, char** argv)
             int ly = 452;
             /* el número medido va al log/oráculo (no es determinista en
              * pantalla); aquí solo el veredicto del límite duro */
-            bool dentro = filas[4].fallos == 0;
-            DrawText("presupuesto: 100 checks vs limite 1.0 ms — medido en el oraculo",
+            bool inside = filas[4].failures == 0;
+            DrawText("presupuesto: 100 checks vs limite 1.0 ms — medido en el oracle",
                      300, ly, 14, (Color) { 160, 170, 190, 255 });
             DrawRectangle(300, ly + 26, 520, 8,
-                          dentro ? (Color) { 120, 200, 255, 255 }
+                          inside ? (Color) { 120, 200, 255, 255 }
                                  : (Color) { 255, 120, 120, 255 });
         }
 
         DrawText(TextFormat("veredicto global: %s (%u checks, %u fallos)  exit=%d",
-                            tot_fallos ? "CON FALLOS (esperado: la fila 7 inyecta)"
+                            tot_failures ? "CON FALLOS (esperado: la fila 7 inyecta)"
                                        : "VERDE",
-                            tot_checks, tot_fallos,
-                            tot_fallos ? 1 : 0),
+                            tot_checks, tot_failures,
+                            tot_failures ? 1 : 0),
                  16, 512, 16, (Color) { 255, 220, 200, 255 });
 
         EndDrawing();

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# pixel_oracle.py — oraculo de pixeles para la demo visual de gpack
+# pixel_oracle.py — oracle de pixeles para la demo visual de gpack
 # (protocolo de madurez autonomo): lee la captura --shot (PNG, solo stdlib)
 # y falla si es pantalla negra o la galeria del paquete no es visible.
 #
-#   python3 ../../test/gpack/pixel_oracle.py ../../examples/gpack/captura_final.png
+#   python3 ../../test/gpack/pixel_oracle.py ../../examples/gpack/capture_final.png
 #
 # Escena (960x540): fondo azul-oscuro (12,14,22), 6 mosaicos 12x12 (uno por
 # textura del .gpk, cada bloque = un pixel del asset empaquetado) en rejilla
@@ -69,31 +69,31 @@ def main():
     fails = []
 
     total = 0
-    negro = 0
+    black = 0
     for y in range(0, h, 3):
         base = y * w * ch
         for x in range(0, w, 3):
             o = base + x * ch
             total += 1
             if max(px[o], px[o + 1], px[o + 2]) < 6:
-                negro += 1
-    if negro > total * 0.05:
-        fails.append('casi pantalla negra (%.1f%%)' % (100.0 * negro / total))
+                black += 1
+    if black > total * 0.05:
+        fails.append('casi pantalla negra (%.1f%%)' % (100.0 * black / total))
 
-    def en_fondo(o):
+    def in_background(o):
         r, g, b = px[o], px[o + 1], px[o + 2]
         return ((abs(r - 12) <= 6 and abs(g - 14) <= 6 and abs(b - 22) <= 6)
                 or (abs(r - 22) <= 6 and abs(g - 14) <= 6 and abs(b - 12) <= 6))
 
-    fondo = sum(1 for y in range(0, h, 3) for x in range(0, w, 3)
-                if en_fondo((y * w + x) * ch))
-    if fondo < total * 0.4:
-        fails.append('fondo no dominante (%.1f%%)' % (100.0 * fondo / total))
+    background = sum(1 for y in range(0, h, 3) for x in range(0, w, 3)
+                if in_background((y * w + x) * ch))
+    if background < total * 0.4:
+        fails.append('fondo no dominante (%.1f%%)' % (100.0 * background / total))
 
     # 6 zonas de mosaico (rejilla 3x2): diversidad de color por zona
-    zonas = [(180, 200), (470, 200), (760, 200),
+    zones = [(180, 200), (470, 200), (760, 200),
              (180, 370), (470, 370), (760, 370)]
-    for k, (tx, ty) in enumerate(zonas):
+    for k, (tx, ty) in enumerate(zones):
         cc = Counter()
         for y in range(max(0, ty - 100), min(h, ty + 100), 3):
             base = y * w * ch
@@ -106,7 +106,7 @@ def main():
     for y in range(0, 70):
         base = y * w * ch
         for x in range(0, w):
-            if not en_fondo(base + x * ch):
+            if not in_background(base + x * ch):
                 hud += 1
     if hud < 500:
         fails.append('HUD de stats no visible (%d px)' % hud)

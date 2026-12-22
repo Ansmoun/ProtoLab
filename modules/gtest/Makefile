@@ -53,5 +53,5 @@ $(BUILD)/demo_visual: ../../examples/gtest/demo_visual.c src/gtest_core.c src/gt
 
 glshot: $(BUILD)/demo_visual
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
-		$(BUILD)/demo_visual --shot ../../examples/gtest/captura_final.png --frames 240
-	python3 ../../test/gtest/pixel_oracle.py ../../examples/gtest/captura_final.png
+		$(BUILD)/demo_visual --shot ../../examples/gtest/capture_final.png --frames 240
+	python3 ../../test/gtest/pixel_oracle.py ../../examples/gtest/capture_final.png

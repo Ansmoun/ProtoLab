@@ -6,7 +6,7 @@
  * inyectables (medir/parte/alinea; cargar TTF es capa raylib), easing
  * barato con tweens, transiciones entre planos (camino PS2), pila de
  * recortes, canvas 3D proyectable y localización por tablas. C99 puro,
- * presupuestos fijos, cero malloc tras Init. Diseño: docs/MOTOR.md.
+ * presupuestos fijos, cero malloc tras Init. Diseño: docs/ENGINE.md.
  */
 #ifndef GUI_H
 #define GUI_H
@@ -52,7 +52,7 @@ void GUI_Shutdown(void);
 /* ------------------------------------------------------------------ */
 
 typedef struct GUIDef {
-    const char* nombre;   /* única; ≤ 31 chars */
+    const char* name;   /* única; ≤ 31 chars */
     int32_t parent;       /* id del padre o -1 = raíz (relativa al viewport) */
     float ax0, ay0;       /* ancla del borde sup-izq (fracción del padre) */
     float ax1, ay1;       /* ancla del borde inf-der */
@@ -63,7 +63,7 @@ typedef struct GUIDef {
 
 int GUI_Define(const GUIDef* def);            /* id o -1 (GUI_GetError) */
 int GUI_DefineAll(const GUIDef* defs, int n); /* primer id o -1 */
-int GUI_Id(const char* nombre);               /* -1 si no declarado */
+int GUI_Id(const char* name);               /* -1 si no declarado */
 const char* GUI_Name(int id);
 int GUI_Parent(int id);
 int GUI_Count(void);
@@ -80,9 +80,9 @@ void GUI_Resolve(float viewportW, float viewportH);
 
 void GUI_Pointer(float x, float y, bool pressed);
 void GUI_Tick(float dt);          /* tweens + estado de hover/click */
-bool GUI_Hover(const char* nombre);   /* el puntero está encima (visible) */
-bool GUI_Down(const char* nombre);    /* hover + botón apretado */
-bool GUI_Clicked(const char* nombre); /* hover + click de este frame */
+bool GUI_Hover(const char* name);   /* el puntero está encima (visible) */
+bool GUI_Down(const char* name);    /* hover + botón apretado */
+bool GUI_Clicked(const char* name); /* hover + click de este frame */
 
 /* ------------------------------------------------------------------ */
 /* 9-slice y atlas: pura matemática de rects                           */
@@ -180,7 +180,7 @@ bool GUI_Canvas3DUnproject(const GUICanvas3D* c, GUIVec3 world, float* outPx,
 /* Localización: tablas clave→cadena, cambio de locale en caliente      */
 /* ------------------------------------------------------------------ */
 
-GUIResult GUI_LocAdd(const char* locale, const char* clave, const char* texto);
+GUIResult GUI_LocAdd(const char* locale, const char* clave, const char* text);
 GUIResult GUI_LocSet(const char* locale);       /* NULL = defecto */
 const char* GUI_Loc(const char* clave);         /* fallback al defecto */
 uint32_t GUI_LocMissing(void);                  /* faltantes en el último tick

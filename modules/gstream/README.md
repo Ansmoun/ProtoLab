@@ -15,8 +15,8 @@ src/gstream_core.c     núcleo: frustum p-vertex, LOD por umbrales, cola
                        presupuestada, histéresis load/unload
 ../../examples/gstream/demo_gstream.c    demo de 8 fases (sin ventana: el director decide)
 ../../test/gstream/test_gstream.c   ORÁCULO: 912 checks (determinismo de 60 frames incluido)
-docs/MOTOR.md          fusión de los dos mundos + hallazgos de implementación
-ESTADO.md              log por versión (qué / por qué / evidencia)
+docs/ENGINE.md          fusión de los dos mundos + hallazgos de implementación
+STATUS.md              log por versión (qué / por qué / evidencia)
 ```
 
 ## En 10 líneas
@@ -55,7 +55,7 @@ make glshot    # demo VISUAL --shot + oráculo de píxeles (raylib real)
 ### Demo visual: "el director en pantalla"
 
 ```sh
-make glshot    # o: ./build/demo_visual --shot ../../examples/gstream/captura_final.png --frames 240
+make glshot    # o: ./build/demo_visual --shot ../../examples/gstream/capture_final.png --frames 240
 ```
 
 Las 32 secciones (8×4 en XZ) vistas desde arriba, cada una pintada con su
@@ -68,7 +68,7 @@ corridas con la misma `--frames` dejan capturas byte a byte idénticas
 solo stdlib, robusto al quirk BGR del backend software) falla si la captura
 es negra o falta alguno de los estados.
 
-Diseño y fusión de los dos mundos: [docs/MOTOR.md](docs/MOTOR.md).
+Diseño y fusión de los dos mundos: [docs/ENGINE.md](docs/ENGINE.md).
 
 ## API pública completa
 
@@ -100,14 +100,14 @@ Occlusión solo por frustum: sin PVS/portales precalculados (camino Quake,
 pendiente de proponer como escalón) ni GPU occlusion. AABB de sección
 alineado a ejes: una sección = una caja (sub-seccionar es tarea del
 generador). El módulo NO carga bytes ni renderiza: entrega listas al dueño
-del render y de los recursos. Detalles: docs/MOTOR.md §6-§7.
+del render y de los recursos. Detalles: docs/ENGINE.md §6-§7.
 
 ## Pase F0 (v0.3.0 — OMEGA, 2026-12-18)
 
 Tres features del hueco de roadmap §1.1: **priorización por distancia**,
 **presupuesto de IO** y **precarga predictiva**. API v0.2 intacta (todo
 aditivo; la cola FIFO pasa a prioridad por distancia, que es el hueco
-declarado). Fuentes: `docs/REFERENCIAS.md` + `docs/DISENO.md`.
+declarado). Fuentes: `docs/REFERENCES.md` + `docs/DESIGN.md`.
 
 - **Prioridad por distancia** (Godot World Partition): cada tick la cola
   se reordena — banda REAL (dist ≤ loadDist) antes que PRECARGA, dentro

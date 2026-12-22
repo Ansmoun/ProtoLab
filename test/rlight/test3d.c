@@ -12,12 +12,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-static int fallos = 0;
+static int failures = 0;
 
 #define CHECK(cond, msg)                                                   \
     do {                                                                   \
         if (cond) printf("  ok  %s\n", msg);                               \
-        else { printf("  FALLO %s\n", msg); fallos++; }                    \
+        else { printf("  FALLO %s\n", msg); failures++; }                    \
     } while (0)
 
 static void test_vertex_light(void)
@@ -66,10 +66,10 @@ static void test_vertex_light_anchored(void)
     float vs[6] = { 0, 0, 0, 3, 0, 0 };
     for (int i = 0; i < 6; i++) m.vertices[i] = vs[i];
 
-    Vector3 cuerpo = { 2.0f, 0.0f, 0.0f };
+    Vector3 body = { 2.0f, 0.0f, 0.0f };
     int id = RL3D_AddLight((Vector3){ 0, 0, 0 }, 3.0f,
                            (Color){ 0, 255, 0, 255 }, 1.0f / 3.0f);
-    RL3D_Attach(id, &cuerpo, (Vector3){ 0, 0, 0 });
+    RL3D_Attach(id, &body, (Vector3){ 0, 0, 0 });
     RL3D_VertexLight(&m, MatrixIdentity());
     // la luz se recoloca en el cuerpo (2,0,0): vert0 d=2 -> att 1/3,
     // vert1 d=1 -> att 2/3; si NO se aplicara el ancla, vert0 daria pleno
@@ -192,8 +192,8 @@ static void test_area_light(void)
     // 2) coste: la capsula del area recorre MUCHO menos bbox que las N
     //    luces de punto que imitari el tubo (aceptacion de la fase 3)
     int areaCells = (int)((18.0f + 2 * 3.0f) * (2 * 3.0f)); // bbox de la capsula
-    int puntosCells = 10 * (int)((2 * 3.0f) * (2 * 3.0f));  // 10 luces de punto
-    CHECK(areaCells < puntosCells / 2,
+    int point_light_count = 10 * (int)((2 * 3.0f) * (2 * 3.0f));  // 10 luces de punto
+    CHECK(areaCells < point_light_count / 2,
           "un area cuesta menos de la mitad que 10 puntos (bbox)");
 
     // 3) vertex light: falloff por distancia vertice->SEGMENTO
@@ -336,15 +336,15 @@ static void test_bake_ao(void)
     // (z=+3.9 -> gz=(3.9+8)/0.25=47) a d~0.1 del segmento
     RL3D_AddWall((Vector3){ -8, 0, 4 }, (Vector3){ 8, 0, 4 }, 3.0f);
     unsigned char mid = RL3D_DebugStaticCell(32, 32);
-    unsigned char junto = RL3D_DebugStaticCell(32, 47);
+    unsigned char together = RL3D_DebugStaticCell(32, 47);
     CHECK(mid > 100, "horneada plena en el centro");
-    CHECK(junto > 0, "horneada llega tambien junto al muro");
+    CHECK(together > 0, "horneada llega tambien junto al muro");
 
     RL3D_BakeAO(1.0f);
     unsigned char midAo = RL3D_DebugStaticCell(32, 32);
-    unsigned char juntoAo = RL3D_DebugStaticCell(32, 47);
+    unsigned char togetherAo = RL3D_DebugStaticCell(32, 47);
     CHECK(midAo == mid, "AO: la celda lejana NO cambia");
-    CHECK(juntoAo < junto / 2,
+    CHECK(togetherAo < together / 2,
           "AO: la celda junto al muro se oscurece (sombra de contacto)");
 
     RL3D_ClearLights();
@@ -496,7 +496,7 @@ int main(void)
     test_bake_gi();
     test_sample_field();
     test_rebake_static();
-    if (fallos) { printf("\n%d fallos\n", fallos); return 1; }
+    if (failures) { printf("\n%d fallos\n", failures); return 1; }
     printf("\ntodo ok\n");
     return 0;
 }

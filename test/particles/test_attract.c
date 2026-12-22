@@ -54,12 +54,12 @@ int main(void)
     RLPT_Init(7u);
     RLPT_Attractor r10 = { { 0.0f, 0.0f, 0.0f }, 50.0f, 10.0f };
     RLPT_SetAttractor(0, &r10);
-    RLPT_Emitter lejos = {0};
-    lejos.pos[0] = 50.0f; /* a 50 > radio 10 */
-    lejos.burst = 1;
-    lejos.life0 = 10.0f; lejos.life1 = 10.0f;
-    lejos.maxLive = RLPT_MAX_PARTICLES;
-    RLPT_AddEmitter(&lejos);
+    RLPT_Emitter far_pos = {0};
+    far_pos.pos[0] = 50.0f; /* a 50 > radio 10 */
+    far_pos.burst = 1;
+    far_pos.life0 = 10.0f; far_pos.life1 = 10.0f;
+    far_pos.maxLive = RLPT_MAX_PARTICLES;
+    RLPT_AddEmitter(&far_pos);
     RLPT_Burst(0);
     RLPT_Tick(DT);
     CHECK(RLPT_GetParticle(0)->vel[0] == 0.0f,
@@ -84,7 +84,7 @@ int main(void)
     chorro.maxLive = RLPT_MAX_PARTICLES;
     chorro.drag = 0.5f;
 
-    static char traza[2][1024 * (int)sizeof(RLPT_Particle)];
+    static char trace[2][1024 * (int)sizeof(RLPT_Particle)];
     int cuenta[2] = {0, 0};
     for (int s = 0; s < 2; s++) {
         RLPT_Init(31u);
@@ -93,17 +93,17 @@ int main(void)
         for (int f = 0; f < 120; f++) RLPT_Tick(1.0f / 60.0f);
         cuenta[s] = RLPT_ParticleCount();
         for (int i = 0; i < cuenta[s]; i++) {
-            memcpy(traza[s] + (size_t)i * sizeof(RLPT_Particle),
+            memcpy(trace[s] + (size_t)i * sizeof(RLPT_Particle),
                    RLPT_GetParticle(i), sizeof(RLPT_Particle));
         }
     }
     CHECK(cuenta[0] == cuenta[1] &&
-              memcmp(traza[0], traza[1],
+              memcmp(trace[0], trace[1],
                      (size_t)cuenta[0] * sizeof(RLPT_Particle)) == 0,
           "traza con atractor ×2 idéntica byte a byte");
     CHECK(cuenta[0] > 10, "escena con partículas vivas suficientes");
 
-    printf(g_fail == 0 ? "checks=%d fallos=0\nORACULO_OK\n"
-                       : "checks=%d fallos=%d\nORACULO_FALLA\n", g_checks, g_fail);
+    printf(g_fail == 0 ? "checks=%d fallos=0\nORACLE_OK\n"
+                       : "checks=%d fallos=%d\nORACLE_FALLA\n", g_checks, g_fail);
     return g_fail == 0 ? 0 : 1;
 }

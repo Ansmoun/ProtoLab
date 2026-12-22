@@ -23,13 +23,13 @@
 
 #include "gvfx.h"
 
-static int g_fases_ok;
-static int g_fases_total;
+static int g_phases_ok;
+static int g_phases_total;
 
-static void fase(const char* nombre, bool ok) {
-    g_fases_total++;
-    printf("%s  %s\n", ok ? "PASS" : "FAIL", nombre);
-    if (ok) g_fases_ok++;
+static void phase(const char* name, bool ok) {
+    g_phases_total++;
+    printf("%s  %s\n", ok ? "PASS" : "FAIL", name);
+    if (ok) g_phases_ok++;
 }
 
 static double now_ms(void) {
@@ -58,15 +58,15 @@ int main(void) {
     }
     GVView v;
     GV_View(&fx, &v);
-    fase("1. impact zone (3 decals + flash + trail) como datos",
+    phase("1. impact zone (3 decals + flash + trail) como datos",
          v.nDecals == 3 && v.nFlashes == 1 && v.nTrails == 1 &&
              v.trails[0].nPts == 5);
 
     /* 2. el fade se ve en los datos */
     bool ok2 = true;
     for (uint32_t i = 0; i < v.nDecals; i++) {
-        float edad = (float)i * 0.1f; /* nadie ha hecho tick: age 0 */
-        (void)edad;
+        float age = (float)i * 0.1f; /* nadie ha hecho tick: age 0 */
+        (void)age;
         ok2 = ok2 && v.decals[i].alpha == 1.f;
     }
     GV_Tick(&fx, 0.2f);
@@ -74,11 +74,11 @@ int main(void) {
     ok2 = ok2 && fabsf(v.decals[0].alpha - 0.8f) < 1e-6f &&
           fabsf(v.decals[1].alpha - 0.75f) < 1e-6f &&
           fabsf(v.decals[2].alpha - 0.6666667f) < 1e-5f &&
-          fabsf(v.flashes[0].intensidad - 0.25f) < 1e-6f;
+          fabsf(v.flashes[0].intensity - 0.25f) < 1e-6f;
     printf("   edad 0.2: alphas %.3f/%.3f/%.3f, flash %.3f\n",
            v.decals[0].alpha, v.decals[1].alpha, v.decals[2].alpha,
-           v.flashes[0].intensidad);
-    fase("2. fade canónico visible (alpha 1-edad/ttl, flash ^2)", ok2);
+           v.flashes[0].intensity);
+    phase("2. fade canónico visible (alpha 1-edad/ttl, flash ^2)", ok2);
 
     /* 3. expiración con orden estable */
     GV_Tick(&fx, 0.2f); /* el decal 2 (ttl 0.6) muere a edad exacta 0.6? no:
@@ -87,7 +87,7 @@ int main(void) {
     GV_View(&fx, &v);
     bool ok3 = v.nDecals == 2 && v.decals[0].pos[0] == 0.f &&
                v.decals[1].pos[0] == 0.3f;
-    fase("3. expiración ttl exacto + orden estable", ok3);
+    phase("3. expiración ttl exacto + orden estable", ok3);
 
     /* 4. trail FIFO */
     GVFx fx2;
@@ -101,7 +101,7 @@ int main(void) {
                v.trails[0].pts[0][0] == 3.f &&
                v.trails[0].alphas[0] <= v.trails[0].alphas[1] &&
                v.trails[0].alphas[GV_TRAIL_POINTS - 1] == 1.f;
-    fase("4. trail FIFO: el más viejo muere y es el más tenue", ok4);
+    phase("4. trail FIFO: el más viejo muere y es el más tenue", ok4);
 
     /* 5. determinismo ×2 */
     GVFx fxa, fxb;
@@ -135,7 +135,7 @@ int main(void) {
     GVView va, vb;
     GV_View(&fxa, &va);
     GV_View(&fxb, &vb);
-    fase("5. determinismo ×2 byte a byte",
+    phase("5. determinismo ×2 byte a byte",
          memcmp(&va, &vb, sizeof va) == 0 && va.nDecals > 0);
 
     /* 6. presupuesto: Tick casa llena ≤ 0.05 ms */
@@ -157,8 +157,8 @@ int main(void) {
     for (int i = 0; i < 500; i++) GV_Tick(&full, 0.001f);
     double tickMs = (now_ms() - t0) / 500.0;
     printf("   presupuesto: Tick casa llena = %.5f ms (<= 0.05)\n", tickMs);
-    fase("6. Tick casa llena en presupuesto", tickMs <= 0.05);
+    phase("6. Tick casa llena en presupuesto", tickMs <= 0.05);
 
-    printf("== %d/%d fases DEMO_OK ==\n", g_fases_ok, g_fases_total);
-    return g_fases_ok == g_fases_total ? 0 : 1;
+    printf("== %d/%d fases DEMO_OK ==\n", g_phases_ok, g_phases_total);
+    return g_phases_ok == g_phases_total ? 0 : 1;
 }

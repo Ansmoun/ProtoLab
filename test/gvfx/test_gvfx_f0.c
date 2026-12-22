@@ -1,12 +1,12 @@
 /* test_gvfx_f0 — oráculo F0 de gvfx (gtest, la casa).
  *
- * Contrato: docs/DISENO.md. La casa:
+ * Contrato: docs/DESIGN.md. La casa:
  *   - H2: la misma secuencia Add/Tick produce vistas BIT A BIT idénticas
  *     (gemelos memcmp + golden del digest)
  *   - errores como valores: -1 SIN efecto parcial (digest de la vista
  *     idéntico tras el rechazo)
  *   - compactación ESTABLE: los supervivientes conservan orden (ids
- *     internos vivos no cambian — lección texturas)
+ *     internos vivos no cambian — lección textures)
  *   - fade con fórmula canónica repetida por el oráculo
  *   - fuzz 20k con modelo espejo por iteración
  *   - presupuesto GT_Budget (Tick/View/Add casa llena)
@@ -26,7 +26,7 @@ static float fade_canonico(float age, float ttl)
     return f < 0.f ? 0.f : f;
 }
 
-static uint64_t digest_vista(const GVView* v)
+static uint64_t digest_view(const GVView* v)
 {
     uint64_t h = 1469598103934665603ull;
     const unsigned char* b = (const unsigned char*)v;
@@ -37,7 +37,7 @@ static uint64_t digest_vista(const GVView* v)
     return h;
 }
 
-static void llena_casa(GVFx* fx)
+static void fill_pools(GVFx* fx)
 {
     float p[3] = {0.5f, 1.f, -0.25f}, n[3] = {0.f, 1.f, 0.f};
     for (uint32_t i = 0; i < GV_MAX_DECALS; i++) {
@@ -53,7 +53,7 @@ static void llena_casa(GVFx* fx)
         }
 }
 
-static int fase_basica(GTTester* t)
+static int phase_basica(GTTester* t)
 {
     GVFx fx;
     GT_CheckEqI64(t, GV_Init(&fx), 0, "init");
@@ -74,7 +74,7 @@ static int fase_basica(GTTester* t)
     GT_CheckEqU64(t, v.trails[0].nPts, 1, "trail con 1 punto");
     GT_CheckEqU64(t, v.trails[0].id, 7u, "id del trail");
     GT_Check(t, fabsf(v.decals[0].alpha - 1.f) == 0.f, "alpha inicial = 1");
-    GT_Check(t, fabsf(v.flashes[0].intensidad - 1.f) == 0.f,
+    GT_Check(t, fabsf(v.flashes[0].intensity - 1.f) == 0.f,
              "intensidad inicial = 1");
 
     /* fade: a mitad de vida alpha 0.5, flash 0.25 (fórmula canónica) */
@@ -82,13 +82,13 @@ static int fase_basica(GTTester* t)
     GV_View(&fx, &v);
     GT_Check(t, fabsf(v.decals[0].alpha - fade_canonico(0.5f, 1.f)) == 0.f,
              "alpha decal = fórmula canónica");
-    GT_Check(t, fabsf(v.flashes[0].intensidad - 0.25f) == 0.f,
+    GT_Check(t, fabsf(v.flashes[0].intensity - 0.25f) == 0.f,
              "intensidad flash = (1-edad/ttl)^2");
 
     /* expiración exacta: edad == ttl muere (borde cerrado) */
     GT_CheckEqI64(t, GV_Tick(&fx, 0.25f), 0, "tick 0.25");
     GV_View(&fx, &v);
-    GT_Check(t, fabsf(v.flashes[0].intensidad - 0.0625f) == 0.f,
+    GT_Check(t, fabsf(v.flashes[0].intensity - 0.0625f) == 0.f,
              "intensidad flash a edad 0.75 = 0.25^2");
     GT_CheckEqI64(t, GV_Tick(&fx, 0.25f), 0, "tick 0.25 final");
     GV_View(&fx, &v);
@@ -100,7 +100,7 @@ static int fase_basica(GTTester* t)
     GV_Decal(&fx2, p, n, 1.f, 1u, 1.f);
     GVView v2;
     GV_View(&fx2, &v2);
-    uint64_t d0 = digest_vista(&v2);
+    uint64_t d0 = digest_view(&v2);
     float nula[3] = {NAN, 0, 0};
     GT_CheckEqI64(t, GV_Decal(&fx2, p, n, 0.f, 1u, 1.f), -1, "size 0");
     GT_CheckEqI64(t, GV_Decal(&fx2, p, n, 1.f, 1u, 0.f), -1, "ttl 0");
@@ -111,7 +111,7 @@ static int fase_basica(GTTester* t)
     GT_CheckEqI64(t, GV_Tick(&fx2, -0.1f), -1, "dt negativo");
     GT_CheckEqI64(t, GV_Tick(NULL, 0.1f), -1, "tick NULL");
     GV_View(&fx2, &v2);
-    GT_Check(t, digest_vista(&v2) == d0,
+    GT_Check(t, digest_view(&v2) == d0,
              "rechazos SIN efecto parcial (digest idéntico)");
 
     /* techos exactos */
@@ -150,7 +150,7 @@ static int fase_basica(GTTester* t)
     return 0;
 }
 
-static int fase_compactacion(GTTester* t)
+static int phase_compactacion(GTTester* t)
 {
     /* ORDEN ESTABLE: expirar intercalados y verificar que los
      * supervivientes conservan el orden relativo de inserción */
@@ -179,7 +179,7 @@ static int fase_compactacion(GTTester* t)
     return 0;
 }
 
-static int fase_gemelos(GTTester* t)
+static int phase_gemelos(GTTester* t)
 {
     /* H2: dos instancias, misma secuencia → vistas memcmp idénticas */
     GVFx a, b;
@@ -222,7 +222,7 @@ static int fase_gemelos(GTTester* t)
     /* golden del digest */
     char golden[32];
     snprintf(golden, sizeof golden, "%016llx",
-             (unsigned long long)digest_vista(&va));
+             (unsigned long long)digest_view(&va));
     GT_Golden(t, "../../test/gvfx/golden/gvfx_digest_v1.txt", golden, strlen(golden));
     return 0;
 }
@@ -241,7 +241,7 @@ typedef struct {
     } mdec[GV_MAX_DECALS];
     uint32_t mndec;
     struct {
-        float ttl, age, radio, x, y, z;
+        float ttl, age, radius, x, y, z;
     } mfld[GV_MAX_FLASHES];
     uint32_t mnfld;
 } FzCtx;
@@ -278,7 +278,7 @@ static int fz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
             if (rc != 0) return 3;
             z->mfld[z->mnfld].ttl = ttl;
             z->mfld[z->mnfld].age = 0.f;
-            z->mfld[z->mnfld].radio = 1.f;
+            z->mfld[z->mnfld].radius = 1.f;
             z->mfld[z->mnfld].x = fx;
             z->mfld[z->mnfld].y = fy;
             z->mfld[z->mnfld].z = fz;
@@ -323,7 +323,7 @@ static int fz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
     return 0;
 }
 
-static int fase_fuzz(GTTester* t)
+static int phase_fuzz(GTTester* t)
 {
     FzCtx* z = calloc(1, sizeof(FzCtx));
     GV_Init(&z->fx);
@@ -334,7 +334,7 @@ static int fase_fuzz(GTTester* t)
 
 /* ---- presupuesto -------------------------------------------------------- */
 
-static int fase_presupuesto(GTTester* t)
+static int phase_budget(GTTester* t)
 {
 #ifdef __SANITIZE_ADDRESS__
     const double factor = 4.0;
@@ -343,7 +343,7 @@ static int fase_presupuesto(GTTester* t)
 #endif
     GVFx fx;
     GV_Init(&fx);
-    llena_casa(&fx);
+    fill_pools(&fx);
 
     const int N = 500;
     double t0 = GT_NowMs();
@@ -374,7 +374,7 @@ static int fase_presupuesto(GTTester* t)
     return 0;
 }
 
-static void fase_pool(GTTester* t)
+static void phase_pool(GTTester* t)
 {
     GVFx fx;
     GV_Init(&fx);
@@ -403,12 +403,12 @@ static void fase_pool(GTTester* t)
 int main(void)
 {
     GTTester* t = GT_New("gvfx-f0");
-    fase_basica(t);
-    fase_compactacion(t);
-    fase_gemelos(t);
-    fase_pool(t);
-    fase_fuzz(t);
-    fase_presupuesto(t);
+    phase_basica(t);
+    phase_compactacion(t);
+    phase_gemelos(t);
+    phase_pool(t);
+    phase_fuzz(t);
+    phase_budget(t);
     GT_Summary(t);
     int rc = GT_ExitCode(t);
     GT_Free(t);

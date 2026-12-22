@@ -8,7 +8,7 @@
  * como trabajos con prerequisito en gjob, y las etiquetas del frame vienen
  * de gloc. Toda la salida de un escenario se captura en un buffer; el
  * escenario corre DOS veces (con Shutdown/Free de TODOS los módulos entre
- * ambas, lección de MOTOR.md) y los dos buffers se comparan byte a byte.
+ * ambas, lección de ENGINE.md) y los dos buffers se comparan byte a byte.
  * C99 puro, solo APIs públicas.
  */
 #include "gtime.h"
@@ -203,10 +203,10 @@ static size_t run_scenario(Cap *cap)
     GLCWorld *lo = GLC_New(&lc);
     CHECK(lo != NULL, "gloc: mundo creado");
     uint32_t langSize = 0;
-    const char *langEs = (const char *)GA_Bytes(idLang, &langSize);
-    CHECK(langEs != NULL && langSize > 0, "gassets: bytes del idioma es");
-    int rcEs = GLC_LoadLanguage(lo, "es", langEs);
-    CHECK(rcEs == 2, "gloc: es cargado desde el asset");
+    const char *spanish_lang = (const char *)GA_Bytes(idLang, &langSize);
+    CHECK(spanish_lang != NULL && langSize > 0, "gassets: bytes del idioma es");
+    int spanish_load_result = GLC_LoadLanguage(lo, "es", spanish_lang);
+    CHECK(spanish_load_result == 2, "gloc: es cargado desde el asset");
     CHECK(GLC_LoadLanguage(lo, "en", "frame.caption=WORLD\nent.label=ENTITY\n") == 2,
           "gloc: en cargado literal");
     CHECK(GLC_SetLanguage(lo, "es") && GLC_SetFallbackLanguage(lo, "en"),

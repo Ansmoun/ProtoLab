@@ -32,7 +32,7 @@ static inline void RLT_Init(RLTelemetry *tl)
     tl->help[0] = 0;
 }
 
-static inline void RLT_Update(RLTelemetry *tl, int luces, int celdas)
+static inline void RLT_Update(RLTelemetry *tl, int lights, int cells)
 {
     if (IsKeyPressed(KEY_F1)) tl->visible = !tl->visible;
     if (IsKeyPressed(KEY_F2)) {
@@ -42,25 +42,25 @@ static inline void RLT_Update(RLTelemetry *tl, int luces, int celdas)
     if (IsKeyPressed(KEY_F3)) tl->smooth = !tl->smooth;
     if (!tl->visible) return;
 
-    char lineas[10][96];
-    snprintf(lineas[0], 96, "RLIGHT TELEMETRIA  (F1 cierra | F2 fps | F3 filtro)");
-    snprintf(lineas[1], 96, "FPS: %d   frame: %.2f ms   limite: %s   filtro: %s",
+    char lines[10][96];
+    snprintf(lines[0], 96, "RLIGHT TELEMETRIA  (F1 cierra | F2 fps | F3 filtro)");
+    snprintf(lines[1], 96, "FPS: %d   frame: %.2f ms   limite: %s   filtro: %s",
              GetFPS(), GetFrameTime() * 1000.0f,
              tl->unlocked ? "LIBRE" : "60 fps", tl->smooth ? "bilinear" : "bloques");
-    snprintf(lineas[2], 96, "luces activas: %d   rejilla: %s", luces,
-             celdas > 0 ? "activa" : "off");
+    snprintf(lines[2], 96, "luces activas: %d   rejilla: %s", lights,
+             cells > 0 ? "activa" : "off");
     for (int i = 0; i < RLT_EXTRA_N; i++)
-        snprintf(lineas[3 + i], 96, "%s", tl->extra[i]);
+        snprintf(lines[3 + i], 96, "%s", tl->extra[i]);
     int n = 3 + RLT_EXTRA_N;
-    if (tl->help[0]) snprintf(lineas[n++], 96, "%s", tl->help);
-    snprintf(lineas[n++], 96, "raylib %s", RAYLIB_VERSION);
+    if (tl->help[0]) snprintf(lines[n++], 96, "%s", tl->help);
+    snprintf(lines[n++], 96, "raylib %s", RAYLIB_VERSION);
 
     int filas = 0;
     for (int i = 0; i < n; i++)
-        if (i >= 3 && i < 3 + RLT_EXTRA_N && !lineas[i][0]) continue; else filas++;
+        if (i >= 3 && i < 3 + RLT_EXTRA_N && !lines[i][0]) continue; else filas++;
     int w = 400;
     for (int i = 0; i < n; i++) {
-        int lw = MeasureText(lineas[i], 18) + 20;
+        int lw = MeasureText(lines[i], 18) + 20;
         if (lw > w) w = lw;
     }
     int h = 20 + filas * 22 + 10;
@@ -68,9 +68,9 @@ static inline void RLT_Update(RLTelemetry *tl, int luces, int celdas)
     DrawRectangleLinesEx((Rectangle){ 10, 10, w, h }, 1, (Color){ 90, 200, 255, 255 });
     int y = 18;
     for (int i = 0; i < n; i++) {
-        if (i >= 3 && i < 3 + RLT_EXTRA_N && !lineas[i][0]) continue;
+        if (i >= 3 && i < 3 + RLT_EXTRA_N && !lines[i][0]) continue;
         Color c = (i == 1) ? (Color){ 120, 255, 140, 255 } : (Color){ 210, 210, 220, 255 };
-        DrawText(lineas[i], 20, y, 18, c);
+        DrawText(lines[i], 20, y, 18, c);
         y += 22;
     }
 }

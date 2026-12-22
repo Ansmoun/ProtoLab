@@ -256,9 +256,9 @@ bool GED_RemoveEntity(int ent)
 {
     if (ent < 0 || ent >= GED_MAX_ENTITIES || S.e[ent].ent < 0) return false;
     /* los hijos del eliminado suben a su padre (sin huérfanos colgantes) */
-    int abuelo = S.e[ent].parent;
+    int ancestor = S.e[ent].parent;
     for (int i = 0; i < GED_MAX_ENTITIES; i++)
-        if (S.e[i].ent >= 0 && S.e[i].parent == ent) S.e[i].parent = abuelo;
+        if (S.e[i].ent >= 0 && S.e[i].parent == ent) S.e[i].parent = ancestor;
     S.e[ent].parent = -1;
     S.e[ent].ent = -1;
     S.e[ent].comp_count = 0;
@@ -331,8 +331,8 @@ bool GED_SetParent(int ent, int parent)
     }
     if (!GED_EntityAlive(parent)) return false;
     /* ciclo: subir desde el padre propuesto; si llego a ent, rechazo */
-    int sube = parent, pasos = 0;
-    while (sube >= 0 && pasos++ < GED_MAX_ENTITIES) {
+    int sube = parent, steps = 0;
+    while (sube >= 0 && steps++ < GED_MAX_ENTITIES) {
         if (sube == ent) return false;
         sube = S.e[sube].parent;
     }
@@ -374,8 +374,8 @@ int GED_ChildAt(int parent, int index)
 int GED_Depth(int ent)
 {
     if (!GED_EntityAlive(ent)) return -1;
-    int d = 0, sube = S.e[ent].parent, pasos = 0;
-    while (sube >= 0 && pasos++ < GED_MAX_ENTITIES) {
+    int d = 0, sube = S.e[ent].parent, steps = 0;
+    while (sube >= 0 && steps++ < GED_MAX_ENTITIES) {
         d++;
         sube = S.e[sube].parent;
     }
@@ -388,23 +388,23 @@ int GED_TreeAt(int root, int index)
 {
     if (!GED_EntityAlive(root) || index < 0) return -1;
     typedef struct { int id, next_child; } Frame;
-    Frame pila[GED_MAX_ENTITIES];
+    Frame stack[GED_MAX_ENTITIES];
     int tope = 0, visitados = 0;
-    pila[tope].id = root;
-    pila[tope].next_child = 0;
+    stack[tope].id = root;
+    stack[tope].next_child = 0;
     tope++;
     while (tope > 0) {
-        Frame* f = &pila[tope - 1];
+        Frame* f = &stack[tope - 1];
         if (f->next_child == 0) {
             if (visitados == index) return f->id;
             visitados++;
         }
-        int hijo = GED_ChildAt(f->id, f->next_child);
-        if (hijo >= 0) {
+        int child = GED_ChildAt(f->id, f->next_child);
+        if (child >= 0) {
             f->next_child++;
             if (tope < GED_MAX_ENTITIES) {
-                pila[tope].id = hijo;
-                pila[tope].next_child = 0;
+                stack[tope].id = child;
+                stack[tope].next_child = 0;
                 tope++;
             }
         } else {
@@ -860,8 +860,8 @@ bool GED_LoadText(const char* text)
     /* validación final: sin ciclos de parent (defensa en profundidad) */
     for (int i = 0; i < GED_MAX_ENTITIES; i++) {
         if (S.e[i].ent < 0) continue;
-        int sube = S.e[i].parent, pasos = 0;
-        while (sube >= 0 && pasos++ <= GED_MAX_ENTITIES) {
+        int sube = S.e[i].parent, steps = 0;
+        while (sube >= 0 && steps++ <= GED_MAX_ENTITIES) {
             if (sube == i) goto fail;
             sube = S.e[sube].parent;
         }

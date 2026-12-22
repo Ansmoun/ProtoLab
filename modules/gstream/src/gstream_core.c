@@ -1,4 +1,4 @@
-/* gstream_core — núcleo del módulo 6. Ver docs/MOTOR.md: secciones AABB,
+/* gstream_core — núcleo del módulo 6. Ver docs/ENGINE.md: secciones AABB,
  * frustum culling por 6 planos (test p-vertex), LOD por umbrales de
  * distancia, cola de carga presupuestada con histéresis. Sin malloc por
  * tick, determinista (mismo orden de inserción = mismas listas). */
@@ -332,11 +332,11 @@ void GST_Tick(GSTWorld* w, const GSTCamera* cam) {
         uint32_t j = k;
         while (j > 0) {
             uint32_t ij = w->qOrder[j - 1];
-            bool menor = w->qCls[ij] > w->qCls[ik] ||
+            bool lower = w->qCls[ij] > w->qCls[ik] ||
                          (w->qCls[ij] == w->qCls[ik] &&
                           (w->qKey[ij] > w->qKey[ik] ||
                            (w->qKey[ij] == w->qKey[ik] && ij > ik)));
-            if (!menor) break;
+            if (!lower) break;
             w->qOrder[j] = w->qOrder[j - 1];
             j--;
         }

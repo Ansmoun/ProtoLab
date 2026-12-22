@@ -37,7 +37,7 @@
 5. **Hook de Físicas (8)**: cuando exista, recibir impulso+contacto de su
    API en vez de datos crudos (el consumidor hace de puente ya hoy).
 
-## Fuera de alcance deliberado (ver MOTOR.md §4)
+## Fuera de alcance deliberado (ver ENGINE.md §4)
 
 - Skinning/huesos (sprites con huesos es otra familia).
 - Deformación en GPU (RLSW del laboratorio no soporta GLSL; hook anotado).

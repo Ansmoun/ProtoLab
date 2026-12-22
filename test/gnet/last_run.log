@@ -1,0 +1,63 @@
+# last_run.log — gnet (CHARLIE, 2026-12-18T02:20Z, unidad F0)
+
+## Oráculo gtest (make test → build/test_gnet)
+gnet oráculo: 226 checks, 0 fallos
+(219 1:1 migrados + 7 de la REGRESIÓN del tag APP: payload que empieza
+por byte 2/1 entregado byte a byte por ReceiveReliable, nada-falso en
+ReceiveEvent)
+
+## BUG CORREGIDO en src/gnet_core.c (regresión del fuzz, semilla 0x6E4BE7)
+El canal fiable multiplexaba APP/EVT/LSCMD por el PRIMER byte del
+payload SIN tag para APP: un payload de aplicación que empezara por 2
+se interpretaba como evento — con (elen+5 != blen) se descartaba SIN
+ACK (retransmisión eterna, entrega imposible); si coincidía, se
+entregaba como evento y jamás por ReceiveReliable. Con lockstep activo,
+byte 1 = comando falso. FIX: SendReliable etiqueta [REL_APP][payload],
+el receptor reparte POR TAG y el payload APP jamás se interpreta.
+El mismo bump de capacidad de pendientes (mm → mm+8) corrige un
+overflow pre-existente: SendEvent con len≈maxMsg escribía body=5+len
+(≤ mm+5) en un buffer de mm bytes. Oráculo 226/226 tras el fix.
+
+## Oráculo A4 snapshot (make test → build/test_gnet_snap)
+gnet A4 oráculo: 245 checks, 0 fallos (1:1 migrado)
+
+## Fuzz gtest (make test → build/test_fuzz)
+gnet fuzz: 2 checks, 0 fallos
+GT_Fuzz 100000 iteraciones (módulo CRÍTICO, techo), semilla 0x6E4BE7,
+3 modos exactos: (0) fiable bajo cable defectuoso — prefijo EN ORDEN
+byte a byte de lo enviado, sin basura/duplicados/saltos, drenaje
+completo EXIGIDO con cable limpio; (1) rápido último-gana con el wire
+calculado exacto (el último datagrama que pasa, JAMÁS un valor viejo);
+(2) lockstep de 2 jugadores — avance sincronizado, comando byte a byte
+en ambos peers, secuencia GNET_Rand idéntica, sesión grabada reproducida
+EXACTA (LockstepCmdAt). Hallazgo del modelo: cable determinista +
+reenvío periódico pueden ALINEARSE y perder los reenvíos de un seq para
+siempre (lazo cerrado determinista; con defectos se exige prefijo +
+primer mensaje, cuyo datagrama k=1 jamás cae en lose/corr ≥ 2).
+
+## Golden byte a byte (GT_Golden)
+tests/golden/fuzz_sesion_v1.bin — digest FNV-1a 64 acumulado.
+Regen ×2 con GT_UPDATE_GOLDEN=1: sha256 IDÉNTICO
+755017c54a82778193989649d3ed2bd3151a408361509866f2ac8d63689310db
+
+## Fragmentación (make fragmentation)
+gnet fragmentation: 37 checks, 0 fallos (1:1 migrado a gtest)
+
+## Demo headless (make demo / make demo-snap)
+8/8 fases en verde; gemelos byte a byte de la grabación: IDÉNTICOS.
+
+## ASan+UBSan (make asan, EXIT 0)
+gnet oráculo: 225 checks, 0 fallos (presupuesto SOLO reporte)
+gnet A4 oráculo: 245 checks, 0 fallos
+gnet fuzz: 2 checks, 0 fallos
+Sin fugas ni errores de sanitizador.
+
+## Coste (GT_Budget a -O2)
+coste: Tick 2 peers con 64 fiables = 0.0002 ms (<= 0.05)
+(bajo ASan 0.0006 ms, SOLO reporte con GT_ASAN=1, método casa)
+
+## Demo visual raylib 6 (make glshot, NO re-corrida)
+`make glshot` no re-corrido esta unidad: raylib 6 no está presente en
+este sandbox (precedente gsprite). La captura commiteada
+demo/capture_final.png re-verificada con su oráculo de píxeles:
+PIXEL_ORACLE_OK (host=710, cliente=643 px convergidos, banner 2183).

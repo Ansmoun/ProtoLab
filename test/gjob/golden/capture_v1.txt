@@ -1,0 +1,23 @@
+FASE 1: 10 frames con presupuesto 8 (ai_corta 3 + ai_larga 6 + stream 4)
+frame  1: ran=2 deferred=1 cost=7  ultimo=stream celdas
+frame  2: ran=2 deferred=1 cost=7  ultimo=stream celdas
+frame  3: ran=2 deferred=1 cost=7  ultimo=stream celdas
+frame  4: ran=2 deferred=1 cost=7  ultimo=stream celdas
+frame  5: ran=2 deferred=1 cost=7  ultimo=stream celdas
+frame  6: ran=2 deferred=1 cost=7  ultimo=stream celdas
+frame  7: ran=2 deferred=1 cost=7  ultimo=stream celdas
+frame  8: ran=2 deferred=1 cost=7  ultimo=stream celdas
+frame  9: ran=2 deferred=1 cost=7  ultimo=stream celdas
+frame 10: ran=2 deferred=1 cost=7  ultimo=stream celdas
+FASE 2: presupuestos ampliados a 16 — ahora caben los tres
+(el contrato expone el presupuesto en Init; aqui reiniciamos con otro)
+frame  1: ran=3 deferred=0 cost=13  ultimo=stream celdas
+frame  2: ran=3 deferred=0 cost=13  ultimo=stream celdas
+frame  3: ran=3 deferred=0 cost=13  ultimo=stream celdas
+FASE 3: prereq — stream depende de ai_larga (base 1: id+1)
+frame  1: ran=1 deferred=2  ai_larga aplazos=1
+frame  2: ran=1 deferred=2  ai_larga aplazos=2
+frame  3: ran=1 deferred=2  ai_larga aplazos=3
+FASE 4: ida y vuelta determinista (dos mundos gemelos, memcmp)
+mundos gemelos: IDÉNTICOS (memcmp)
+DEMO_OK

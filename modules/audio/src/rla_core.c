@@ -1,6 +1,6 @@
 // rla_core.c — nucleo de Audio: DECIDE la mezcla (buses, voces, espacial,
 // ducking, playlist). Sin raylib, sin malloc, tick determinista por dt.
-// Fusion documentada en docs/MOTOR.md (FMOD/Wwise x trackers/PSG/Quake).
+// Fusion documentada en docs/ENGINE.md (FMOD/Wwise x trackers/PSG/Quake).
 
 #include "rla.h"
 #include <string.h>

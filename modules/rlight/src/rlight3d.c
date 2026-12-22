@@ -1,4 +1,4 @@
-// rlight3d v0.4 — implementacion. Ver rlight3d.h y docs/MOTOR.md.
+// rlight3d v0.4 — implementacion. Ver rlight3d.h y docs/ENGINE.md.
 
 #include "rlight3d.h"
 
@@ -1216,11 +1216,11 @@ static void fill_hull_factor_buf(unsigned char *buf, int bw, int bh, float *cov,
             }
             if (hits < 2) continue;
 
-            int ia = (int)((cx0 - ox) / cs);
+            int ai = (int)((cx0 - ox) / cs);
             int ib = (int)((cx1 - ox) / cs);
-            if (ia < 0) ia = 0;
+            if (ai < 0) ai = 0;
             if (ib > bw - 1) ib = bw - 1;
-            for (int i = ia; i <= ib; i++) {
+            for (int i = ai; i <= ib; i++) {
                 // solape real del intervalo [cx0,cx1] con la celda [xa,xa+cs]
                 float xa = ox + i * cs;
                 float lo = (cx0 > xa) ? cx0 : xa;
@@ -1982,15 +1982,15 @@ void RL3D_ApplyGlows(Camera cam)
                 }
                 Color tint = l->color;
                 // neon por capas aditivas concentricas (bloom retro sin post-proceso)
-                const float capa[3] = { 1.0f, 2.4f, 4.6f };
-                const float alfa[3] = { 1.0f, 0.30f, 0.12f };
+                const float layer[3] = { 1.0f, 2.4f, 4.6f };
+                const float alpha[3] = { 1.0f, 0.30f, 0.12f };
                 for (int k = 0; k < 3; k++) {
-                    int a = (int)(eff * RL3D_GLOW * alfa[k] * 255.0f);
+                    int a = (int)(eff * RL3D_GLOW * alpha[k] * 255.0f);
                     if (a <= 0) continue;
                     tint = l->color;
                     tint.a = (unsigned char)((a > 255) ? 255 : a);
                     DrawBillboard(cam, grad, gp,
-                                  2.0f * RL3D_GLOW_RADIUS * capa[k], tint);
+                                  2.0f * RL3D_GLOW_RADIUS * layer[k], tint);
                 }
             }
         }

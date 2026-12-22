@@ -2,7 +2,7 @@
 # pixel_oracle.py — oráculo de píxeles para la demo visual de gsprite
 # (protocolo de madurez autónoma). Solo stdlib (zlib + struct): decodifica
 # el PNG y comprueba que el render esperado es visible — NO pantalla negra,
-# 5000 sprites de 3 texturas y HUD de lotes.
+# 5000 sprites de 3 textures y HUD de lotes.
 #
 # Uso: python3 ../../test/gsprite/pixel_oracle.py <captura.png>
 import sys, zlib, struct
@@ -66,9 +66,9 @@ def main():
     tot = 0
     black = 0
     bg = 0        # fondo (12,14,22) + sombra de sprite (20,22,32)
-    azul = 0      # textura 0 (120,150,240)
-    naranja = 0   # textura 1 (240,200,110)
-    verde = 0     # textura 2 (90,200,120)
+    blue = 0      # textura 0 (120,150,240)
+    orange = 0   # textura 1 (240,200,110)
+    green = 0     # textura 2 (90,200,120)
     hud = 0       # HUD de lotes (200,220,255)
     hint = 0      # ayuda (150,160,190)
     for y in range(0, h, 3):
@@ -83,11 +83,11 @@ def main():
                (abs(r-20) <= 4 and abs(g-22) <= 4 and abs(b-32) <= 4):
                 bg += 1
             if abs(r-120) <= 20 and abs(g-150) <= 20 and abs(b-240) <= 15:
-                azul += 1
+                blue += 1
             if abs(r-240) <= 15 and abs(g-200) <= 20 and abs(b-110) <= 20:
-                naranja += 1
+                orange += 1
             if abs(r-90) <= 20 and abs(g-200) <= 20 and abs(b-120) <= 20:
-                verde += 1
+                green += 1
             if abs(r-200) <= 15 and abs(g-220) <= 15 and abs(b-255) <= 15:
                 hud += 1
             if abs(r-150) <= 15 and abs(g-160) <= 15 and abs(b-190) <= 15:
@@ -99,25 +99,25 @@ def main():
         fails.append('imagen sin contenido (%d colores)' % len(cnt))
     if bg < tot * 0.3:
         fails.append('fondo no visible (%d/%d)' % (bg, tot))
-    if azul < 100:
-        fails.append('sprites de textura 0 no visibles (%d)' % azul)
-    if naranja < 100:
-        fails.append('sprites de textura 1 no visibles (%d)' % naranja)
-    if verde < 100:
-        fails.append('sprites de textura 2 no visibles (%d)' % verde)
+    if blue < 100:
+        fails.append('sprites de textura 0 no visibles (%d)' % blue)
+    if orange < 100:
+        fails.append('sprites de textura 1 no visibles (%d)' % orange)
+    if green < 100:
+        fails.append('sprites de textura 2 no visibles (%d)' % green)
     if hud < 3:
         fails.append('HUD de lotes no visible (%d)' % hud)
     if hint < 1:
         fails.append('ayuda no visible (%d)' % hint)
     print('pixeles: %dx%d muestreo=%d negro=%.4f colores=%d fondo=%d '
           'tex0=%d tex1=%d tex2=%d hud=%d hint=%d'
-          % (w, h, tot, black/tot, len(cnt), bg, azul, naranja, verde,
+          % (w, h, tot, black/tot, len(cnt), bg, blue, orange, green,
              hud, hint))
     if fails:
         for f in fails:
             print('FALLO:', f)
         raise SystemExit(1)
-    print('PIXEL_ORACLE_OK: 5000 sprites en 3 texturas + HUD de lotes visible')
+    print('PIXEL_ORACLE_OK: 5000 sprites en 3 textures + HUD de lotes visible')
 
 
 if __name__ == '__main__':

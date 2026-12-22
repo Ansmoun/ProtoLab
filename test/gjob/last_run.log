@@ -1,0 +1,28 @@
+# last_run.log — gjob (unidad F0: oráculo migrado a gtest + fuzz + bug deferredTotal)
+fecha: 2026-12-18 01:13 UTC
+
+## make test (oráculo gtest 37 checks 1:1 + fuzz 20k + golden + presupuesto, -O2)
+build/test_gjob
+presupuesto: RunAll 256 trabajos = 0.0006 ms/frame (contrato <= 0.05)
+gjob oráculo: 298 checks, 0 fallos
+
+## make asan (ASan+UBSan)
+	tests/test_gjob.c src/gjob_core.c ../gtest/src/gtest_core.c -o build/test_gjob_asan
+build/test_gjob_asan
+presupuesto: RunAll 256 trabajos = 0.0024 ms/frame (contrato <= 0.05)
+gjob oráculo: 298 checks, 0 fallos
+
+## make demo (headless, gemelos memcmp)
+mundos gemelos: IDÉNTICOS (memcmp)
+DEMO_OK
+
+## make golden (captura headless byte a byte)
+GOLDEN: captura = captura_v1 (byte a byte)
+
+## pixel_oracle sobre captura commiteada
+pixeles: 800x480 muestreo=42720 negro=0.0000 colores=10 fondo=29121 filas=8357 banner=2113 verde=901 aplazado=929 azul=838 hud=190 pie=89
+PIXEL_ORACLE_OK: scheduler con presupuesto y aplazos visibles
+
+## golden del fuzz (regen GT_UPDATE_GOLDEN=1 x2 idéntica)
+b924e7e42c254e1819a335400169b6983e3f461118ed3799ceb9f0c22f29e5f3  tests/golden/fuzz_state_v1.bin
+42860bc72a99a6e24cde8120821edfbe8d8115b8ffc40dd9ff4c09d9c66f8909  tests/golden/capture_v1.txt

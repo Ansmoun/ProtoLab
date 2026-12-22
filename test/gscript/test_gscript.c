@@ -131,10 +131,10 @@ static void test_fuzz_gtest(void)
         if (GSCR_DoString(g_s, "return (123) + (456)", g_err,
                           sizeof g_err) != 0) break;
     }
-    double msPorLlamada = (GT_NowMs() - t0) / (double)N;
+    double ms_per_call = (GT_NowMs() - t0) / (double)N;
     printf("coste: DoString expresión corta = %.4f ms (<= 0.05)\n",
-           msPorLlamada);
-    GT_Budget(g_t, "DoString expresión corta", msPorLlamada, 0.05);
+           ms_per_call);
+    GT_Budget(g_t, "DoString expresión corta", ms_per_call, 0.05);
 
     /* fuzz 100k (techo F0 módulos críticos) */
     g_digest = 0xcbf29ce484222325ull;
@@ -230,15 +230,15 @@ int main(void)
      * NOTA F0: la versión previa leía lua_tonumber(-1) de una pila VACÍA
      * (dochunk limpia la pila tras pcall con 0 resultados): comparaba
      * 0 == 0. El resultado llega vía global RD (check REAL ahora). */
-    const char* det = "local t = {}\n"
+    const char* detail = "local t = {}\n"
         "for i = 1, 2000 do t[i] = (i * 2654435761) % 1000003 end\n"
         "local h = 0\n"
         "for i = 1, 2000 do h = (h * 31 + t[i]) % 1000000007 end\n"
         "RD = h";
     double d1 = -1, d2 = -2;
-    CHECK(GSCR_DoString(s, det, err, sizeof err) == 0);
+    CHECK(GSCR_DoString(s, detail, err, sizeof err) == 0);
     CHECK(GSCR_GetNumber(s, "RD", &d1) == 0);
-    CHECK(GSCR_DoString(s, det, err, sizeof err) == 0);
+    CHECK(GSCR_DoString(s, detail, err, sizeof err) == 0);
     CHECK(GSCR_GetNumber(s, "RD", &d2) == 0);
     CHECK(d1 == d2 && d1 >= 0);
 

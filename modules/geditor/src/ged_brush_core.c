@@ -59,9 +59,9 @@ static bool corte3(const GED_BPlane* a, const GED_BPlane* b, const GED_BPlane* c
     float cx = b->ny * c->nz - b->nz * c->ny; /* M11 */
     float cy = b->nz * c->nx - b->nx * c->nz;
     float cz = b->nx * c->ny - b->ny * c->nx;
-    float det = a->nx * cx + a->ny * cy + a->nz * cz;
-    if (fabsf(det) < GED_BRUSH_EPS) return false;
-    float inv = 1.0f / det;
+    float detail = a->nx * cx + a->ny * cy + a->nz * cz;
+    if (fabsf(detail) < GED_BRUSH_EPS) return false;
+    float inv = 1.0f / detail;
     float dx = a->d, dy = b->d, dz = c->d;
     float m11 = cx;
     float m21 = a->ny * c->nz - a->nz * c->ny;
@@ -78,7 +78,7 @@ static bool corte3(const GED_BPlane* a, const GED_BPlane* b, const GED_BPlane* c
     return true;
 }
 
-static bool dentro(const float p[3])
+static bool inside(const float p[3])
 {
     for (int i = 0; i < B_n; i++) {
         float dot = B[i].nx * p[0] + B[i].ny * p[1] + B[i].nz * p[2];
@@ -97,7 +97,7 @@ bool GED_BrushAABB(float mn[3], float mx[3])
             for (int k = j + 1; k < B_n; k++) {
                 float p[3];
                 if (!corte3(&B[i], &B[j], &B[k], p)) continue;
-                if (!dentro(p)) continue;
+                if (!inside(p)) continue;
                 if (vertices == 0) {
                     mnx = mxx = p[0];
                     mny = mxy = p[1];
@@ -130,13 +130,13 @@ int GED_BrushSave(char* out, int cap)
         n += len;                                  \
     } while (0)
     APP("BRUSH 1\n");
-    char linea[96];
+    char line[96];
     for (int i = 0; i < B_n; i++) {
-        int len = snprintf(linea, sizeof linea, "p %g %g %g %g\n",
+        int len = snprintf(line, sizeof line, "p %g %g %g %g\n",
                            (double)B[i].nx, (double)B[i].ny, (double)B[i].nz,
                            (double)B[i].d);
         if (len < 0 || n + len >= cap) return -1;
-        memcpy(out + n, linea, (size_t)len);
+        memcpy(out + n, line, (size_t)len);
         n += len;
     }
 #undef APP
@@ -151,8 +151,8 @@ bool GED_BrushLoad(const char* text)
     int respaldo_n = B_n;
     memcpy(respaldo, B, sizeof(GED_BPlane) * (size_t)B_n);
 
-    GED_BPlane nuevo[GED_BRUSH_MAX_PLANES];
-    int nuevo_n = 0;
+    GED_BPlane fresh[GED_BRUSH_MAX_PLANES];
+    int fresh_n = 0;
     const char* p = text;
     char tok[64];
 
@@ -180,7 +180,7 @@ bool GED_BrushLoad(const char* text)
         }
         tok[tn] = 0;
         if (strcmp(tok, "p") != 0) goto fail;
-        if (nuevo_n >= GED_BRUSH_MAX_PLANES) goto fail;
+        if (fresh_n >= GED_BRUSH_MAX_PLANES) goto fail;
         char* fin = 0;
         float v[4];
         for (int c = 0; c < 4; c++) {
@@ -190,14 +190,14 @@ bool GED_BrushLoad(const char* text)
             p = fin;
         }
         if (v[0] == 0.0f && v[1] == 0.0f && v[2] == 0.0f) goto fail;
-        nuevo[nuevo_n].nx = v[0];
-        nuevo[nuevo_n].ny = v[1];
-        nuevo[nuevo_n].nz = v[2];
-        nuevo[nuevo_n].d = v[3];
-        nuevo_n++;
+        fresh[fresh_n].nx = v[0];
+        fresh[fresh_n].ny = v[1];
+        fresh[fresh_n].nz = v[2];
+        fresh[fresh_n].d = v[3];
+        fresh_n++;
     }
-    memcpy(B, nuevo, sizeof(GED_BPlane) * (size_t)nuevo_n);
-    B_n = nuevo_n;
+    memcpy(B, fresh, sizeof(GED_BPlane) * (size_t)fresh_n);
+    B_n = fresh_n;
     return true;
 
 fail:

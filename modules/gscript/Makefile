@@ -42,7 +42,7 @@ testworld: build/test_gscript_world
 demoworld: build/demo_gscript_world
 	build/demo_gscript_world
 
-# captura commiteada + oráculo de píxeles (protocolo de madurez autónoma)
+# capture commiteada + oráculo de píxeles (protocolo de madurez autónoma)
 RAYLIB_HOME ?= /workspace/raylib-src-6
 X11ROOT ?= /workspace/x11root
 DISPLAY ?= :99
@@ -56,8 +56,8 @@ build/demo_visual: ../../examples/gscript/demo_visual.c src/gscript_core.c src/g
 
 glshot: build/demo_visual
 	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) \
-	  build/demo_visual --shot ../../examples/gscript/captura_final.png --frames 240
-	python3 ../../test/gscript/pixel_oracle.py ../../examples/gscript/captura_final.png
+	  build/demo_visual --shot ../../examples/gscript/capture_final.png --frames 240
+	python3 ../../test/gscript/pixel_oracle.py ../../examples/gscript/capture_final.png
 
 test: build/test_gscript build/test_gscript_world
 	build/test_gscript

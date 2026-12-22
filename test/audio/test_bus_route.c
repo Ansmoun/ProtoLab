@@ -122,6 +122,6 @@ int main(void)
     }
 
     printf("checks=%d fallos=%d\n", g_checks, g_fail);
-    if (g_fail == 0) printf("ORACULO_OK\n");
+    if (g_fail == 0) printf("ORACLE_OK\n");
     return g_fail ? 1 : 0;
 }

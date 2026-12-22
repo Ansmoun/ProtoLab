@@ -17,13 +17,13 @@ usa `src/gevent.h`.
 ```
 src/gevent.h            API pública (suscripción, emisión, tick, stats)
 src/gevent_core.c       núcleo: cola fija, despacho por prioridad, cooldown
-../../examples/gevent/demo_eventos.c     demo "si saltas, el mundo reacciona" (8 fases, con
+../../examples/gevent/demo_events.c     demo "si saltas, el mundo reacciona" (8 fases, con
                         integración ginput por API pública)
 ../../test/gevent/test_gevent.c     ORÁCULO: 75 checks
-../../test/gevent/test_gestos.c     integración de gestos con ginput (opcional, make gesto)
-docs/MOTOR.md           qué ES un evento aquí: fusión de los dos mundos
+../../test/gevent/test_gestures.c     integración de gestos con ginput (opcional, make gesto)
+docs/ENGINE.md           qué ES un evento aquí: fusión de los dos mundos
 docs/API.md             referencia completa + receta + errores comunes
-ESTADO.md               log por versión (qué / por qué / evidencia)
+STATUS.md               log por versión (qué / por qué / evidencia)
 ```
 
 ## En 8 líneas
@@ -39,7 +39,7 @@ GEV_Tick(frameTime * 1000.0f);               // punto fijo del frame
 ```
 
 Referencia completa: [docs/API.md](docs/API.md). Diseño y fusión:
-[docs/MOTOR.md](docs/MOTOR.md).
+[docs/ENGINE.md](docs/ENGINE.md).
 
 ## F0: filtro por tag + tráfico del bus (v0.2.0)
 
@@ -64,8 +64,8 @@ for (uint32_t i = 0; i < GEV_TrafficCount(); i++) {
 ```
 
 `Init` resetea el tráfico; tabla llena = deja de rastrear (el global
-sigue contando todo). Diseño: `docs/DISENO-F0.md` + referencias en
-`docs/REFERENCIAS-F0.md`.
+sigue contando todo). Diseño: `docs/DESIGN-F0.md` + referencias en
+`docs/REFERENCES-F0.md`.
 
 ## Compilar y verificar
 
@@ -77,10 +77,10 @@ make glshot    # demo visual autónoma: el bus renderizado (cola visible,
                # + oráculo de píxeles
 ```
 
-La captura de evidencia es `../../examples/gevent/captura_final.png` (producida por
+La captura de evidencia es `../../examples/gevent/capture_final.png` (producida por
 `make glshot`, verificada por `../../test/gevent/pixel_oracle.py` — stdlib pura:
 0% negro, cola + despachados + cooldown + jugador); resumen en
-`../../test/gevent/ultima_corrida.log`.
+`../../test/gevent/last_run.log`.
 
 ## Garantías (verificadas por el oráculo)
 
@@ -114,7 +114,7 @@ y se despacha en el tick siguiente (un paso por frame, cadenas Doom).
 Un hilo, un bus (singleton); coincidencia exacta de nombres (sin filtros);
 la cola vive un frame (persistencia es trabajo de gsave/13); callbacks
 planos con user-data (sin closures); reloj = deltaMs del juego.
-Detalles: docs/MOTOR.md §6.
+Detalles: docs/ENGINE.md §6.
 - Fuzz determinista de la cola: `make fuzz` / `make fuzz-asan` (OPCIONAL,
   fuera del oráculo) — 20k ops con semilla fija, cola global FIFO,
   maxPerTick global y drops honestos, verificados contra sombra. 40 977

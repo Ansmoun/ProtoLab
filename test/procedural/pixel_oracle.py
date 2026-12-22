@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# pixel_oracle.py — oraculo de pixeles para la demo de procedural (protocolo
+# pixel_oracle.py — oracle de pixeles para la demo de procedural (protocolo
 # de madurez autonomo): corre la demo con --shot y verifica la captura.
 # Solo stdlib (zlib + struct): decodifica el PNG y comprueba que el render
 # esperado es visible — NO pantalla negra, mapa/torreón + HUD presentes.
@@ -70,8 +70,8 @@ def main():
     tot = 0
     black = 0
     bg = 0        # fondo (14,13,18)
-    muro = 0      # celdas del torreón (70,90,130)
-    suelo = 0     # terreno (130,100,60)
+    wall = 0      # celdas del torreón (70,90,130)
+    floor = 0     # terreno (130,100,60)
     hud = 0       # HUD claro (>=180 en todos los canales)
     for y in range(0, h, 3):
         for x in range(0, w, 3):
@@ -84,10 +84,10 @@ def main():
             if abs(r-14) <= 5 and abs(g-13) <= 5 and abs(b-18) <= 5:
                 bg += 1
             if abs(r-70) <= 10 and abs(g-90) <= 12 and abs(b-130) <= 15:
-                muro += 1
+                wall += 1
             if 95 <= r <= 165 and 70 <= g <= 130 and 30 <= b <= 90 \
                and r > g > b:
-                suelo += 1
+                floor += 1
             if r >= 180 and g >= 180 and b >= 180:
                 hud += 1
     fails = []
@@ -97,15 +97,15 @@ def main():
         fails.append('imagen sin contenido (%d colores)' % len(cnt))
     if bg < tot * 0.1:
         fails.append('fondo no visible (%d/%d)' % (bg, tot))
-    if muro < 50:
-        fails.append('muros del mapa no visibles (%d)' % muro)
-    if suelo < 50:
-        fails.append('suelo del mapa no visible (%d)' % suelo)
+    if wall < 50:
+        fails.append('muros del mapa no visibles (%d)' % wall)
+    if floor < 50:
+        fails.append('suelo del mapa no visible (%d)' % floor)
     if hud < 20:
         fails.append('HUD no visible (%d)' % hud)
     print('pixeles: %dx%d muestreo=%d negro=%.4f colores=%d fondo=%d '
           'muro=%d suelo=%d hud=%d'
-          % (w, h, tot, black/tot, len(cnt), bg, muro, suelo, hud))
+          % (w, h, tot, black/tot, len(cnt), bg, wall, floor, hud))
     if fails:
         for f in fails:
             print('FALLO:', f)

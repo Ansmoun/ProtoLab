@@ -23,13 +23,13 @@
 #include "ganim.h"
 #include "ganim_glb.h"
 
-static int g_fases_ok;
-static int g_fases_total;
+static int g_phases_ok;
+static int g_phases_total;
 
-static void fase(const char* nombre, bool ok) {
-    g_fases_total++;
-    printf("%s  %s\n", ok ? "PASS" : "FAIL", nombre);
-    if (ok) g_fases_ok++;
+static void phase(const char* name, bool ok) {
+    g_phases_total++;
+    printf("%s  %s\n", ok ? "PASS" : "FAIL", name);
+    if (ok) g_phases_ok++;
 }
 
 static double now_ms(void) {
@@ -60,12 +60,12 @@ static float euler_z(const GANTransform* t) {
 /* tabla humanoid mínima: raíz -> columna -> pecho + brazo y mano derechos
  * (el schema completo de 25 roles está en el oráculo) */
 typedef struct {
-    const char* nombre;
-    int padre; /* índice en ESTA tabla; -1 = raíz */
+    const char* name;
+    int parent; /* índice en ESTA tabla; -1 = raíz */
     GANHumanoid rol;
-} HuesoTabla;
+} BoneTable;
 
-static const HuesoTabla TABLA[] = {
+static const BoneTable TABLE[] = {
     {"hips", -1, GAN_H_HIPS},
     {"spine", 0, GAN_H_SPINE},
     {"chest", 1, GAN_H_CHEST},
@@ -74,35 +74,35 @@ static const HuesoTabla TABLA[] = {
     {"dedo_r", 4, GAN_H_RIGHT_INDEX},
     {"faldon", 0, GAN_H_NONE}, /* accesorio: el LOD CORE lo congela */
 };
-#define TABLA_N (int)(sizeof TABLA / sizeof TABLA[0])
+#define TABLE_N (int)(sizeof TABLE / sizeof TABLE[0])
 
-static void montar_esqueleto(void) {
-    int mapa[TABLA_N];
-    for (int i = 0; i < TABLA_N; i++) {
-        mapa[i] = GAN_DefineBone(TABLA[i].nombre,
-                                 TABLA[i].padre < 0 ? -1 : mapa[TABLA[i].padre],
-                                 TABLA[i].rol);
+static void setup_skeleton(void) {
+    int map[TABLE_N];
+    for (int i = 0; i < TABLE_N; i++) {
+        map[i] = GAN_DefineBone(TABLE[i].name,
+                                 TABLE[i].parent < 0 ? -1 : map[TABLE[i].parent],
+                                 TABLE[i].rol);
     }
     GANTransform rest;
-    for (int i = 0; i < TABLA_N; i++) {
+    for (int i = 0; i < TABLE_N; i++) {
         memset(&rest, 0, sizeof rest);
         rest.rot.w = 1;
         rest.scale = v3(1, 1, 1);
         /* separa los huesos para que la composición sea visible */
-        if (strcmp(TABLA[i].nombre, "spine") == 0) rest.pos = v3(0, 1, 0);
-        if (strcmp(TABLA[i].nombre, "chest") == 0) rest.pos = v3(0, 1, 0);
-        if (strcmp(TABLA[i].nombre, "arm_r") == 0) rest.pos = v3(1, 0, 0);
-        if (strcmp(TABLA[i].nombre, "hand_r") == 0) rest.pos = v3(1, 0, 0);
-        if (strcmp(TABLA[i].nombre, "dedo_r") == 0) rest.pos = v3(0.2f, 0, 0);
-        if (strcmp(TABLA[i].nombre, "faldon") == 0) rest.pos = v3(0, 0, 0);
-        GAN_SetRest(mapa[i], &rest);
+        if (strcmp(TABLE[i].name, "spine") == 0) rest.pos = v3(0, 1, 0);
+        if (strcmp(TABLE[i].name, "chest") == 0) rest.pos = v3(0, 1, 0);
+        if (strcmp(TABLE[i].name, "arm_r") == 0) rest.pos = v3(1, 0, 0);
+        if (strcmp(TABLE[i].name, "hand_r") == 0) rest.pos = v3(1, 0, 0);
+        if (strcmp(TABLE[i].name, "dedo_r") == 0) rest.pos = v3(0.2f, 0, 0);
+        if (strcmp(TABLE[i].name, "faldon") == 0) rest.pos = v3(0, 0, 0);
+        GAN_SetRest(map[i], &rest);
     }
 }
 
 /* ---- fase 8: carga de un .vrm real (contenedor GLB) ------------------- */
 /* el demo escribe un .vrm mínimo (nodos con nombres humanoid + una
  * animación) y el lector lo convierte en esqueleto + clip por API pública */
-static bool escribir_vrm_demo(const char* path) {
+static bool write_vrm_demo(const char* path) {
     static const float times[3] = {0, 1, 2};
     static const float rots[3][4] = {{0, 0, 0, 1},
                                      {0, 0, 0.70710678f, 0.70710678f},
@@ -150,14 +150,14 @@ static bool escribir_vrm_demo(const char* path) {
     fwrite(&magic, 4, 1, f);
     fwrite(&version, 4, 1, f);
     fwrite(&total, 4, 1, f);
-    uint32_t tipoJson = 0x4E4F534Ju;
+    uint32_t kindJson = 0x4E4F534Ju;
     fwrite(&(uint32_t){(uint32_t)(jsonLen + jsonPad)}, 4, 1, f);
-    fwrite(&tipoJson, 4, 1, f);
+    fwrite(&kindJson, 4, 1, f);
     fwrite(json, 1, jsonLen, f);
     for (size_t i = 0; i < jsonPad; i++) fputc(' ', f);
-    uint32_t tipoBin = 0x004E4942u;
+    uint32_t kindBin = 0x004E4942u;
     fwrite(&(uint32_t){(uint32_t)binLen}, 4, 1, f);
-    fwrite(&tipoBin, 4, 1, f);
+    fwrite(&kindBin, 4, 1, f);
     fwrite(bin, 1, binLen, f);
     fclose(f);
     return true;
@@ -169,19 +169,19 @@ int main(void) {
     /* ---- fase 1: esqueleto humanoide declarado con tabla --------------- */
     CHECK_INIT:;
     GAN_Init(NULL);
-    montar_esqueleto();
-    bool ok = GAN_BoneCount() == TABLA_N &&
+    setup_skeleton();
+    bool ok = GAN_BoneCount() == TABLE_N &&
               GAN_BoneId("hand_r") == 4 && GAN_BoneParent(4) == 3 &&
               GAN_Humanoid(4) == GAN_H_RIGHT_HAND &&
-              GAN_Humanoid(TABLA_N - 1) == GAN_H_NONE; /* faldon */
-    fase("1. esqueleto humanoide declarado con tabla (schema VRM)", ok);
+              GAN_Humanoid(TABLE_N - 1) == GAN_H_NONE; /* faldon */
+    phase("1. esqueleto humanoide declarado con tabla (schema VRM)", ok);
 
     /* ---- fase 2: clip con keyframes, muestreo exacto -------------------- */
     /* saludo: la mano sube de 0 a 90 grados en 1 s y vuelve */
     float times[3] = {0.0f, 1.0f, 2.0f};
-    GANQuat abajo = quat_z(0);
-    GANQuat arriba = quat_z(1.5707963f);
-    GANQuat saludo[3] = {abajo, arriba, abajo};
+    GANQuat down = quat_z(0);
+    GANQuat up = quat_z(1.5707963f);
+    GANQuat saludo[3] = {down, up, down};
     GANVec3 quieto[2] = {v3(0, 0, 0), v3(0, 0, 0)};
     GANVec3 uno[2] = {v3(1, 1, 1), v3(1, 1, 1)};
     int saludo_id;
@@ -199,13 +199,13 @@ int main(void) {
     ok = nearf(euler_z(GAN_GetLocal(GAN_BoneId("hand_r"))), 0.7853982f,
                2e-3f) &&
          nearf(GAN_SamplerTime(s), 0.5f, 1e-5f);
-    fase("2. clip con keyframes: saludo muestreado exacto (45 grados a 0.5 s)",
+    phase("2. clip con keyframes: saludo muestreado exacto (45 grados a 0.5 s)",
          ok);
 
     /* ---- fase 3: loop ---------------------------------------------------- */
     GAN_Shutdown();
     GAN_Init(NULL);
-    montar_esqueleto();
+    setup_skeleton();
     {
         int c = GAN_ClipBegin("saludo", 2.0f);
         int hand = GAN_BoneId("hand_r");
@@ -219,12 +219,12 @@ int main(void) {
     GAN_Tick(2.0f); /* t = 2.5 = 0.5 del siguiente ciclo */
     float a2 = euler_z(GAN_GetLocal(GAN_BoneId("hand_r")));
     ok = GAN_SamplerActive(s) && nearf(a1, a2, 1e-4f);
-    fase("3. loop: t=0.5 y t=2.5 dan la misma pose (el ciclo se repite)", ok);
+    phase("3. loop: t=0.5 y t=2.5 dan la misma pose (el ciclo se repite)", ok);
 
     /* ---- fase 4: cross-fade ---------------------------------------------- */
     GAN_Shutdown();
     GAN_Init(NULL);
-    montar_esqueleto();
+    setup_skeleton();
     {
         float t2[2] = {0, 1};
         GANQuat cero[2] = {quat_z(0), quat_z(0)};
@@ -238,23 +238,23 @@ int main(void) {
         GAN_ClipEnd();
         s = GAN_Play(ca, true, 1);
         GAN_Tick(0.1f);
-        float antes = euler_z(GAN_GetLocal(hand));
+        float before = euler_z(GAN_GetLocal(hand));
         GAN_CrossFade(s, cb, 1.0f, true, 1);
         for (int i = 0; i < 30; i++) GAN_Tick(1.0f / 60.0f);
         float mitad = euler_z(GAN_GetLocal(hand));
         for (int i = 0; i < 90; i++) GAN_Tick(1.0f / 60.0f);
         float final = euler_z(GAN_GetLocal(hand));
         /* sin salto al entrar al fade, a mitad entre ambos, converge en 90 */
-        ok = nearf(antes, 0, 1e-5f) && mitad > 0.2f && mitad < 1.4f &&
+        ok = nearf(before, 0, 1e-5f) && mitad > 0.2f && mitad < 1.4f &&
              nearf(final, 1.5707963f, 2e-3f) && !GAN_SamplerActive(0) &&
              GAN_SamplerActive(1); /* el saliente murió, el entrante vive */
     }
-    fase("4. cross-fade: idle->arriba sin salto y converge en el destino", ok);
+    phase("4. cross-fade: idle->arriba sin salto y converge en el destino", ok);
 
     /* ---- fase 5: LOD de esqueleto ---------------------------------------- */
     GAN_Shutdown();
     GAN_Init(NULL);
-    montar_esqueleto();
+    setup_skeleton();
     {
         float t2[2] = {0, 10};
         GANVec3 sube[2] = {v3(0, 0, 0), v3(0, 9, 0)};
@@ -267,25 +267,25 @@ int main(void) {
         GAN_Play(c, true, 1);
         GAN_SetQuality(GAN_Q_FULL);
         GAN_Tick(1.0f);
-        float dedoFull = GAN_GetLocal(GAN_BoneId("dedo_r"))->pos.y;
+        float fingerFull = GAN_GetLocal(GAN_BoneId("dedo_r"))->pos.y;
         GAN_SetQuality(GAN_Q_NO_FINGERS);
         GAN_Tick(1.0f); /* t=2: el dedo se habría ido a 1.8 */
-        float dedoLod = GAN_GetLocal(GAN_BoneId("dedo_r"))->pos.y;
-        float brazoLod = euler_z(GAN_GetLocal(GAN_BoneId("arm_r")));
+        float fingerLod = GAN_GetLocal(GAN_BoneId("dedo_r"))->pos.y;
+        float armLod = euler_z(GAN_GetLocal(GAN_BoneId("arm_r")));
         GAN_SetQuality(GAN_Q_CORE);
         GAN_Tick(1.0f); /* t=3: el faldón (no-humanoid) también se congela */
         float faldonLod = GAN_GetLocal(GAN_BoneId("faldon"))->pos.y;
-        float brazoCore = euler_z(GAN_GetLocal(GAN_BoneId("arm_r")));
-        ok = nearf(dedoFull, 0.9f, 1e-4f) && nearf(dedoLod, 0.9f, 1e-4f) &&
-             nearf(brazoLod, 0.2f, 2e-3f) && nearf(faldonLod, 1.8f, 1e-4f) &&
-             nearf(brazoCore, 0.3f, 2e-3f);
+        float armCore = euler_z(GAN_GetLocal(GAN_BoneId("arm_r")));
+        ok = nearf(fingerFull, 0.9f, 1e-4f) && nearf(fingerLod, 0.9f, 1e-4f) &&
+             nearf(armLod, 0.2f, 2e-3f) && nearf(faldonLod, 1.8f, 1e-4f) &&
+             nearf(armCore, 0.3f, 2e-3f);
     }
-    fase("5. LOD: NO_FINGERS congela dedos, CORE congela lo accesorio", ok);
+    phase("5. LOD: NO_FINGERS congela dedos, CORE congela lo accesorio", ok);
 
     /* ---- fase 6: composición padres->hijos -------------------------------- */
     GAN_Shutdown();
     GAN_Init(NULL);
-    montar_esqueleto();
+    setup_skeleton();
     {
         float t2[2] = {0, 10};
         GANQuat gira[2] = {quat_z(0), quat_z(1.5707963f)}; /* 90 grados */
@@ -305,7 +305,7 @@ int main(void) {
              nearf(atan2f(dy, dx), 0.7853982f, 1e-3f) &&
              nearf(euler_z(wh), 0.7853982f, 2e-3f);
     }
-    fase("6. composición: pecho a 45 grados arrastra la mano (dist=2, rot=45)",
+    phase("6. composición: pecho a 45 grados arrastra la mano (dist=2, rot=45)",
          ok);
 
     /* ---- fase 7: coste ------------------------------------------------------ */
@@ -315,9 +315,9 @@ int main(void) {
         /* 30 huesos encadenados humanoid */
         int prev = -1;
         for (int i = 0; i < 30; i++) {
-            char nombre[16];
-            snprintf(nombre, sizeof nombre, "b%02d", i);
-            int id = GAN_DefineBone(nombre, prev, GAN_H_SPINE);
+            char name[16];
+            snprintf(name, sizeof name, "b%02d", i);
+            int id = GAN_DefineBone(name, prev, GAN_H_SPINE);
             GANTransform rest = {{0, 0.1f, 0}, {0, 0, 0, 1}, {1, 1, 1}};
             GAN_SetRest(id, &rest);
             prev = id;
@@ -325,9 +325,9 @@ int main(void) {
         float t2[2] = {0, 1};
         GANQuat q[2] = {{0, 0, 0, 1}, {0, 0, 0.1f, 0.995f}};
         for (int k = 0; k < 2; k++) {
-            char nombre[16];
-            snprintf(nombre, sizeof nombre, "clip%d", k);
-            int c = GAN_ClipBegin(nombre, 1.0f);
+            char name[16];
+            snprintf(name, sizeof name, "clip%d", k);
+            int c = GAN_ClipBegin(name, 1.0f);
             for (int i = 0; i < 30; i++)
                 GAN_Track(c, i, GAN_CH_ROT, t2, q, 2);
             GAN_ClipEnd();
@@ -340,7 +340,7 @@ int main(void) {
         printf("     (30 huesos, 2 samplers x 30 pistas = %.4f ms; "
                "contrato <= 0.05)\n",
                ms);
-        fase("7. coste: un Tick O(huesos x samplers) dentro del presupuesto",
+        phase("7. coste: un Tick O(huesos x samplers) dentro del presupuesto",
              ms <= 0.05);
     }
 
@@ -349,7 +349,7 @@ int main(void) {
     /* ---- fase 8: .vrm del disco -> esqueleto + clip reproducido --------- */
     GAN_Init(NULL);
     bool ok8 = false;
-    if (escribir_vrm_demo("build/demo.vrm")) {
+    if (write_vrm_demo("build/demo.vrm")) {
         GANLoadResult r;
         if (GAN_LoadGLB("build/demo.vrm", &r) == GAN_OK && r.clips == 1) {
             int clip = GAN_ClipId("saludo_vrm");
@@ -360,12 +360,12 @@ int main(void) {
                   nearf(euler_z(w), 1.5707963f, 2e-3f);
         }
     }
-    fase("8. .vrm del disco: 5 huesos humanoid + clip cargado y reproducido",
+    phase("8. .vrm del disco: 5 huesos humanoid + clip cargado y reproducido",
          ok8);
 
     GAN_Shutdown();
 
-    printf("\n%d/%d fases en verde%s\n", g_fases_ok, g_fases_total,
-           g_fases_ok == g_fases_total ? "" : "  <<< HAY FALLOS");
-    return g_fases_ok == g_fases_total ? 0 : 1;
+    printf("\n%d/%d fases en verde%s\n", g_phases_ok, g_phases_total,
+           g_phases_ok == g_phases_total ? "" : "  <<< HAY FALLOS");
+    return g_phases_ok == g_phases_total ? 0 : 1;
 }

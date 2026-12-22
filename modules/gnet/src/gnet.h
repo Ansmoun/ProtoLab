@@ -7,7 +7,7 @@
  * C99 puro, sin hilos: todo avanza con GNET_PeerTick — el tiempo es el tick
  * del juego. Presupuestos fijos: cero malloc por tick tras New.
  *
- * Diseño: docs/MOTOR.md. Dependencia declarada: gsave (13, solo API
+ * Diseño: docs/ENGINE.md. Dependencia declarada: gsave (13, solo API
  * pública, para grabar la sesión como semilla+comandos).
  */
 #ifndef GNET_H

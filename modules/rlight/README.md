@@ -30,14 +30,14 @@ src/rlight3d.h/.c      componente 3D: recepcion de luz por VERTICE para cualquie
 ../../test/rlight/test_core.c      prueba sin ventana: styles, fade, sombras LOS, spots, cuantizado
 ../../test/rlight/test3d.c         prueba sin ventana de rlight3d: vertex light (falloff,
                        mezcla aditiva, anclaje), 10 checks
-docs/MOTOR.md          que ES la luz en este motor y como funciona
-docs/ANALISIS-RETRO.md fundamentos: tecnicas retro + mapeo de motor moderno a retro
+docs/ENGINE.md          que ES la luz en este motor y como funciona
+docs/ANALYSIS-RETRO.md fundamentos: tecnicas retro + mapeo de motor moderno a retro
 ```
 
-- Diseño del motor: [docs/MOTOR.md](docs/MOTOR.md)
+- Diseño del motor: [docs/ENGINE.md](docs/ENGINE.md)
 - Referencia de la API y decisiones: [docs/API.md](docs/API.md)
 - Roadmap hasta motor completo: [docs/ROADMAP.md](docs/ROADMAP.md)
-- Análisis de origen: [docs/ANALISIS-RETRO.md](docs/ANALISIS-RETRO.md)
+- Análisis de origen: [docs/ANALYSIS-RETRO.md](docs/ANALYSIS-RETRO.md)
 
 ## Componente 2D (src/rlight2d.h)
 
@@ -151,6 +151,6 @@ docs/ están corregidas.
 
 ## Estado
 
-Ver [ESTADO.md](ESTADO.md). Actual: **v0.8.0** — FASE 2 del
+Ver [STATUS.md](STATUS.md). Actual: **v0.8.0** — FASE 2 del
 [roadmap](docs/ROADMAP.md) completa (presupuesto de luces, culling por sala,
 tests de oro con GPU, contrato de coste). Siguiente: FASE 3 (luces de área).

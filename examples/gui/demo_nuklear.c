@@ -43,9 +43,9 @@
 #define H 480
 #define PITCH (W * 4)
 
-static int fallos = 0;
+static int failures = 0;
 #define CHECK(cond, msg) do { if (cond) printf("  PASS: %s\n", msg); \
-    else { printf("  FALLO: %s\n", msg); fallos++; } } while (0)
+    else { printf("  FALLO: %s\n", msg); failures++; } } while (0)
 
 static unsigned int checksum(const unsigned int* px, int n) {
     unsigned int h = 2166136261u;
@@ -53,8 +53,8 @@ static unsigned int checksum(const unsigned int* px, int n) {
     return h;
 }
 
-static void guardar_bmp(const char* ruta, const unsigned int* px, int w, int h) {
-    FILE* f = fopen(ruta, "wb");
+static void save_bmp(const char* path, const unsigned int* px, int w, int h) {
+    FILE* f = fopen(path, "wb");
     if (!f) return;
     int rowBytes = w * 4;
     int dataSize = rowBytes * h;
@@ -186,7 +186,7 @@ int main(void) {
     /* el click debe nacer en el tirador visual (cursor 16px, padding 2,
      * pista = w - 2*2 - 16): con valor 0.25 el centro queda en x+45.
      * Esta version de Nuklear NO salta al punto del click. */
-    float antes_s = val_slider;
+    float before_s = val_slider;
     frame_input(ctx, (int)rslider.x + 45, (int)rslider.y + 14, 1);
     ui_completa(ctx, &val_slider, &val_prog, &val_combo, buf_edit, &len_edit, NULL);
     nk_rawfb_render(rawfb, nk_rgb(30, 30, 30), 1);
@@ -196,7 +196,7 @@ int main(void) {
     frame_input(ctx, (int)rslider.x + rslider.w - 2, (int)rslider.y + 14, 0);
     ui_completa(ctx, &val_slider, &val_prog, &val_combo, buf_edit, &len_edit, NULL);
     nk_rawfb_render(rawfb, nk_rgb(30, 30, 30), 1);
-    CHECK(val_slider > antes_s + 0.4f, "5. slider + drag real: el valor sube del 0.25");
+    CHECK(val_slider > before_s + 0.4f, "5. slider + drag real: el valor sube del 0.25");
 
     /* ---- 8. edit: click para focus + teclado ---- */
     frame_input(ctx, (int)redit.x + 5, (int)redit.y + 14, 1);
@@ -238,9 +238,9 @@ int main(void) {
     printf("  (presupuesto: %.0f us/frame promedio en 60 frames de software raster a %dx%d)\n", us, W, H);
     CHECK(us < 16666.0, "9. presupuesto: por debajo del frame de 16.6 ms");
 
-    guardar_bmp("build/demo_nk_final.bmp", fb, W, H);
+    save_bmp("build/demo_nk_final.bmp", fb, W, H);
     printf("  evidencia visual: build/demo_nk_final.bmp (%dx%d)\n", W, H);
-    printf("== resultados: %d fallos ==\n", fallos);
+    printf("== resultados: %d fallos ==\n", failures);
     nk_rawfb_shutdown(rawfb);
-    return fallos ? 1 : 0;
+    return failures ? 1 : 0;
 }

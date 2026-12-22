@@ -76,7 +76,7 @@ asan: | $(BUILD)
 clean:
 	rm -rf $(BUILD)
 
-# demo visual autonoma con oraculo de pixeles (protocolo de madurez)
+# demo visual autonoma con oracle de pixeles (protocolo de madurez)
 RAYLIB_HOME ?= /workspace/raylib-src-6
 ifeq ($(strip $(X11ROOT)),)
 RL_LIBS ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread

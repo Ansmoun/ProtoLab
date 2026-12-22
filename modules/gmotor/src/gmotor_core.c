@@ -1,4 +1,4 @@
-/* gmotor — núcleo C99. Ver gmotor.h, docs/MOTOR.md y docs/DISENO.md. */
+/* gmotor — núcleo C99. Ver gmotor.h, docs/ENGINE.md y docs/DESIGN.md. */
 #include "gmotor.h"
 
 #include <string.h>
@@ -12,8 +12,8 @@ GMCfg GM_DefaultCfg(void) {
 }
 
 /* FNV-1a 64 (hash de integridad del snapshot; jamás en la lógica). */
-static uint64_t fnv1a(const void* datos, size_t n, uint64_t h) {
-    const unsigned char* p = (const unsigned char*)datos;
+static uint64_t fnv1a(const void* data, size_t n, uint64_t h) {
+    const unsigned char* p = (const unsigned char*)data;
     for (size_t i = 0; i < n; i++) { h ^= p[i]; h *= 1099511628211ULL; }
     return h;
 }
@@ -37,19 +37,19 @@ GMResult GM_Init(GMotor* m, const GMCfg* cfg, const GMCbs* cbs, void* ud) {
 }
 
 GMResult GM_SetServices(GMotor* m, const GMServiceDef* svcs, int n) {
-    if (!m || n < 0 || n > GM_MAX_SERVICIOS) return GM_ERR_ARG;
+    if (!m || n < 0 || n > GM_MAX_SERVICES) return GM_ERR_ARG;
     if (m->svcs_frozen) return GM_ERR_ARG;     /* solo antes del primer Tick */
     if (n > 0 && !svcs) return GM_ERR_ARG;
     for (int i = 0; i < n; i++) {
-        if (!svcs[i].nombre || !svcs[i].fn) return GM_ERR_ARG;
-        if (strlen(svcs[i].nombre) >= GM_SERVICIO_NOMBRE) return GM_ERR_ARG;
+        if (!svcs[i].name || !svcs[i].fn) return GM_ERR_ARG;
+        if (strlen(svcs[i].name) >= GM_SERVICE_NAME) return GM_ERR_ARG;
         for (int j = 0; j < i; j++) {          /* duplicado = plan inválido */
-            if (strcmp(svcs[i].nombre, svcs[j].nombre) == 0) return GM_ERR_ARG;
+            if (strcmp(svcs[i].name, svcs[j].name) == 0) return GM_ERR_ARG;
         }
     }
     for (int i = 0; i < n; i++) {              /* congela la copia */
-        memset(m->svcs[i].nombre, 0, GM_SERVICIO_NOMBRE);
-        strcpy(m->svcs[i].nombre, svcs[i].nombre);
+        memset(m->svcs[i].name, 0, GM_SERVICE_NAME);
+        strcpy(m->svcs[i].name, svcs[i].name);
         m->svcs[i].fn = svcs[i].fn;
     }
     m->n_svcs = n;
@@ -60,7 +60,7 @@ GMResult GM_SetServices(GMotor* m, const GMServiceDef* svcs, int n) {
 static uint64_t services_hash(const GMotor* m) {
     uint64_t h = 1469598103934665603ULL;
     for (int i = 0; i < m->n_svcs; i++)
-        h = fnv1a(m->svcs[i].nombre, strlen(m->svcs[i].nombre) + 1, h);
+        h = fnv1a(m->svcs[i].name, strlen(m->svcs[i].name) + 1, h);
     return h;
 }
 

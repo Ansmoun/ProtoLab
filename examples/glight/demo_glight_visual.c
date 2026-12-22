@@ -8,13 +8,13 @@
  *                              (corte exacto en el círculo marcado)
  *   P2 spot:   candela 60, r 4, eje +x, cono 20°/45° (bordes marcados)
  *   P3 dir:    lux 30           → irradiancia constante
- *   HUD: barras = contribución de cada luz en el punto sonda (-1.5, 0.5)
+ *   HUD: barras = contribución de cada luz en el punto probe (-1.5, 0.5)
  *        vía GLT_EvalAll (dir > spot > point).
  *
  * Determinista: entrada fija, solo +,*,/ y sqrtf IEEE; H2 ×2 (la imagen
  * se rasteriza dos veces y se compara byte a byte antes de escribir).
  *
- *   ./demo_glight_visual --shot ../../examples/glight/captura_final.png   (make shot)
+ *   ./demo_glight_visual --shot ../../examples/glight/capture_final.png   (make shot)
  */
 #include "glight.h"
 
@@ -72,10 +72,10 @@ static void be32(unsigned char *p, uint32_t v)
     p[3] = (unsigned char)v;
 }
 
-static int escribir_png(const char *ruta, const unsigned char *rgb,
+static int write_png(const char *path, const unsigned char *rgb,
                         int w, int h)
 {
-    FILE *f = fopen(ruta, "wb");
+    FILE *f = fopen(path, "wb");
     if (!f) return -1;
 
     static const unsigned char firma[8] =
@@ -161,7 +161,7 @@ static void pixel(int x, int y, int r, int g, int b)
     p[2] = (unsigned char)b;
 }
 
-static void linea(int x0, int y0, int x1, int y1, int r, int g, int b)
+static void line(int x0, int y0, int x1, int y1, int r, int g, int b)
 {
     int dx = x1 > x0 ? x1 - x0 : x0 - x1;
     int dy = y1 > y0 ? y1 - y0 : y0 - y1;
@@ -256,17 +256,17 @@ static void render(void)
         int ox = 180, oy = PANEL_H / 2 - 1;
         float c45 = 0.70710678f, s45 = 0.70710678f;
         float c20 = 0.93969262f, s20 = 0.34202014f;
-        linea(ox, oy, ox + (int)(80 * c45), oy - (int)(80 * s45), 180, 255, 180);
-        linea(ox, oy, ox + (int)(80 * c45), oy + (int)(80 * s45), 180, 255, 180);
-        linea(ox, oy, ox + (int)(80 * c20), oy - (int)(80 * s20), 120, 200, 120);
-        linea(ox, oy, ox + (int)(80 * c20), oy + (int)(80 * s20), 120, 200, 120);
+        line(ox, oy, ox + (int)(80 * c45), oy - (int)(80 * s45), 180, 255, 180);
+        line(ox, oy, ox + (int)(80 * c45), oy + (int)(80 * s45), 180, 255, 180);
+        line(ox, oy, ox + (int)(80 * c20), oy - (int)(80 * s20), 120, 200, 120);
+        line(ox, oy, ox + (int)(80 * c20), oy + (int)(80 * s20), 120, 200, 120);
     }
 
-    /* HUD: fondo + barras de contribución por luz en la sonda */
+    /* HUD: fondo + barras de contribución por luz en la probe */
     for (int y = HUD_Y; y < H; y++)
         for (int x = 0; x < W; x++)
             pixel(x, y, 12, 12, 16);
-    linea(0, HUD_Y, W - 1, HUD_Y, 70, 70, 70);
+    line(0, HUD_Y, W - 1, HUD_Y, 70, 70, 70);
     {
         float out2[GLT_MAX_LIGHTS];
         GLT_EvalAll(-1.5f, 0.5f, 0.0f, out2, GLT_MAX_LIGHTS);
@@ -278,7 +278,7 @@ static void render(void)
                 for (int y = 0; y < hgt; y++)
                     pixel(x, 350 - y, col[i][0], col[i][1], col[i][2]);
         }
-        linea(0, 351, W - 1, 351, 90, 90, 90);
+        line(0, 351, W - 1, 351, 90, 90, 90);
     }
 }
 
@@ -301,7 +301,7 @@ int main(int argc, char **argv)
     printf("DETERMINISMO OK (2 rasterizados byte a byte)\n");
 
     if (shot) {
-        if (escribir_png(shot, fb, W, H) != 0) {
+        if (write_png(shot, fb, W, H) != 0) {
             printf("captura: FALLO al escribir %s\n", shot);
             return 1;
         }

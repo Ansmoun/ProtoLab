@@ -12,8 +12,8 @@ src/gloc_core.c      núcleo: internado de claves (FNV-1a + abierto), parser
                      key=value, recarga in situ, arena única
 ../../examples/gloc/demo_gloc.c     demo de 7 fases (sin ventana)
 ../../test/gloc/test_gloc.c    ORÁCULO: 73 checks (determinismo y límites incluidos)
-docs/MOTOR.md        modelos de referencia + hallazgos
-ESTADO.md            log por versión
+docs/ENGINE.md        modelos de referencia + hallazgos
+STATUS.md            log por versión
 ```
 
 ## En 10 líneas
@@ -73,7 +73,7 @@ caliente (buffer v2 con textos cambiados): la UI cambia al instante sin
 invalidar a nadie, y el contador de recargas sube en el HUD.
 
 ```sh
-make glshot   # corre 240 frames, deja ../../examples/gloc/captura_final.png y pasa
+make glshot   # corre 240 frames, deja ../../examples/gloc/capture_final.png y pasa
               # ../../test/gloc/pixel_oracle.py (oráculo de píxeles, stdlib)
 ```
 
@@ -87,9 +87,9 @@ certifican a -O2 nativo (precedente gconf/gphys).
 
 ## Madurez autónoma
 
-Paquete de evidencia: `../../examples/gloc/captura_final.png` (corrida real raylib 6 con
+Paquete de evidencia: `../../examples/gloc/capture_final.png` (corrida real raylib 6 con
 `make glshot`), `../../test/gloc/pixel_oracle.py` (falla si pantalla negra o falta
-el menú localizado / banner de recarga), `../../test/gloc/ultima_corrida.log`
+el menú localizado / banner de recarga), `../../test/gloc/last_run.log`
 (oráculo gtest 117/117 + fuzz 20k modelo exacto + golden digest +
 presupuesto GLC_Text <= 0.02 + demo ×gmotor 18/18 + ASan limpio, con
 fecha; unidad F0 2026-12-18).

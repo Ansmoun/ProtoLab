@@ -10,11 +10,11 @@
 #include <string.h>
 
 typedef struct { int x, y, hp; } Pos;
-typedef struct { int tier; } IA;
+typedef struct { int tier; } AI;
 
 int main(void)
 {
-    GTTester* t = GT_New("gworld oraculo");
+    GTTester* t = GT_New("gworld oracle");
 
     /* 1. spawn/destroy/alive + generaciones (lápida: el viejo no resucita) */
     {
@@ -46,7 +46,7 @@ int main(void)
         GWConfig cfg = { 0, 0 };
         GW_Init(&cfg);
         int tPos = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos), .name = "pos" });
-        int tIA  = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(IA),  .name = "ia" });
+        int tAI  = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(AI),  .name = "ai" });
         GWEntity e = GW_Spawn();
         Pos p = { 3, 4, 100 };
         GT_CheckEqI64(t, GW_Attach(e, tPos, &p), GW_OK, "attach");
@@ -55,10 +55,10 @@ int main(void)
         GT_Check(t, q && q->x == 3 && q->hp == 100, "get con datos");
         q->hp = 42;
         GT_CheckEqI64(t, ((Pos *)GW_Get(e, tPos))->hp, 42, "mutación in situ");
-        GT_CheckEqI64(t, GW_Has(e, tIA), 0, "sin IA");
-        GT_CheckEqI64(t, GW_Attach(e, tIA, &(IA){ 2 }), GW_OK, "attach IA");
-        GT_CheckEqI64(t, GW_Detach(e, tIA), GW_OK, "detach IA");
-        GT_Check(t, GW_Get(e, tIA) == NULL, "get tras detach = NULL");
+        GT_CheckEqI64(t, GW_Has(e, tAI), 0, "sin IA");
+        GT_CheckEqI64(t, GW_Attach(e, tAI, &(AI){ 2 }), GW_OK, "attach IA");
+        GT_CheckEqI64(t, GW_Detach(e, tAI), GW_OK, "detach IA");
+        GT_Check(t, GW_Get(e, tAI) == NULL, "get tras detach = NULL");
         GW_Destroy(e);
         GT_Check(t, GW_Get(e, tPos) == NULL, "get de muerto = NULL");
         GWEntity e2 = GW_Spawn();      /* misma ranura, nueva gen */
@@ -71,11 +71,11 @@ int main(void)
         GWConfig cfg = { 0, 0 };
         GW_Init(&cfg);
         int tPos = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos), .name = "pos" });
-        int tIA  = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(IA),  .name = "ia" });
+        int tAI  = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(AI),  .name = "ai" });
         GWEntity a = GW_Spawn(), b = GW_Spawn(), c = GW_Spawn();
         GW_Attach(a, tPos, &(Pos){ 1, 0, 0 });
         GW_Attach(c, tPos, &(Pos){ 2, 0, 0 });
-        GW_Attach(b, tIA,  &(IA){ 1 });
+        GW_Attach(b, tAI,  &(AI){ 1 });
         GWEntity it = GW_QueryFirst(tPos);
         GT_Check(t, it == a, "query primero = a");
         it = GW_QueryNext(tPos, it);
@@ -83,7 +83,7 @@ int main(void)
         it = GW_QueryNext(tPos, it);
         GT_CheckEqU64(t, it, 0, "fin de query");
         GW_Destroy(b);               /* matar durante la vida no rompe la query de pos */
-        it = GW_QueryFirst(tIA);
+        it = GW_QueryFirst(tAI);
         GT_CheckEqU64(t, it, 0, "query tipo de muerto = vacía");
         GT_Check(t, GW_EntityAt(0) == a && GW_EntityAt(1) == 0,
                  "entityAt filtra muertos");
@@ -169,39 +169,39 @@ int main(void)
         GWConfig cfg = { 16, 0 };
         GW_Init(&cfg);
         int tPos = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos), .name = "pos" });
-        int tIA  = GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "ia" });
+        int tAI  = GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "ai" });
         GWEntity a = GW_Spawn(), b = GW_Spawn(), c = GW_Spawn();
         GW_Attach(a, tPos, &(Pos){ 1, 2, 30 });
         GW_Attach(c, tPos, &(Pos){ 5, 6, 70 });
-        GW_Attach(a, tIA, NULL);
+        GW_Attach(a, tAI, NULL);
         GW_Destroy(b);                       /* lápida en ranura 1 */
         GW_Destroy(c);                       /* lápida en ranura 2 */
         GWEntity d = GW_Spawn();            /* reuso LIFO: ranura 2 */
         GW_Attach(d, tPos, &(Pos){ 9, 9, 90 });
         GT_CheckEqI64(t, GW_Save(blob, sizeof blob, &sz), GW_OK, "save");
-        GWEntity vivo_a = a, vivo_d = d;
+        GWEntity alive_a = a, alive_d = d;
         GW_Shutdown();
         /* mundo recién iniciado con los mismos parámetros */
         GW_Init(&cfg);
         GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos), .name = "pos" });
-        GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "ia" });
+        GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "ai" });
         GT_CheckEqI64(t, GW_Load(blob, sz), GW_OK, "load");
         GT_CheckEqU64(t, GW_Stats()->live, 2, "load: 2 vivas");
-        GT_Check(t, GW_Alive(vivo_a) == 1 && GW_Alive(vivo_d) == 1,
+        GT_Check(t, GW_Alive(alive_a) == 1 && GW_Alive(alive_d) == 1,
                  "handles intactos tras roundtrip");
         GT_CheckEqI64(t, GW_Alive(b), 0, "el muerto sigue muerto tras load");
-        Pos *pa = (Pos *)GW_Get(vivo_a, tPos);
+        Pos *pa = (Pos *)GW_Get(alive_a, tPos);
         GT_Check(t, pa && pa->x == 1 && pa->hp == 30, "datos del componente intactos");
-        GT_CheckEqI64(t, GW_Has(vivo_a, tIA), 1, "flag sin datos intacto");
-        GT_CheckEqI64(t, GW_Has(vivo_d, tIA), 0, "sin flag donde no había");
-        GWEntity nuevo = GW_Spawn();
-        GT_Check(t, (nuevo & 0xFFFF) == (b & 0xFFFF)
-                    && GW_Generation(nuevo) > GW_Generation(b),
+        GT_CheckEqI64(t, GW_Has(alive_a, tAI), 1, "flag sin datos intacto");
+        GT_CheckEqI64(t, GW_Has(alive_d, tAI), 0, "sin flag donde no había");
+        GWEntity fresh = GW_Spawn();
+        GT_Check(t, (fresh & 0xFFFF) == (b & 0xFFFF)
+                    && GW_Generation(fresh) > GW_Generation(b),
                  "lista libre reconstruida: la lápida de la ranura 1 sigue ahí");
         GW_Shutdown();
         GW_Init(&cfg);
         GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos), .name = "pos" });
-        GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "ia" });
+        GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "ai" });
         GT_CheckEqI64(t, GW_Load(blob, sz - 1), GW_ERR_ARG, "load truncado");
         GT_CheckEqI64(t, GW_Load("no", 2), GW_ERR_ARG, "load no-GWLD1");
         GW_Shutdown();
@@ -213,7 +213,7 @@ int main(void)
         for (int w = 0; w < 2; w++) {
             GW_Init(&cfg);
             GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos), .name = "pos" });
-            GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "ia" });
+            GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "ai" });
             GWEntity x = GW_Spawn(), y = GW_Spawn();
             GW_Attach(x, tPos, &(Pos){ 1, 1, 1 });
             GW_Attach(y, tPos, &(Pos){ 2, 2, 2 });
@@ -232,25 +232,25 @@ int main(void)
         GWConfig cfg = { 0, 0 };
         GW_Init(&cfg);
         int tPos = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos), .name = "pos" });
-        int tIA  = GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "ia" });
+        int tAI  = GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "ai" });
         GWEntity e[6];
         for (int i = 0; i < 6; i++) { e[i] = GW_Spawn();
             GW_Attach(e[i], tPos, &(Pos){ i, 0, 1 }); }
-        GW_Attach(e[1], tIA, NULL);
-        GW_Attach(e[3], tIA, NULL);
-        GW_Attach(e[5], tIA, NULL);
+        GW_Attach(e[1], tAI, NULL);
+        GW_Attach(e[3], tAI, NULL);
+        GW_Attach(e[5], tAI, NULL);
         GW_Destroy(e[3]);                    /* muerto: fuera de la intersección */
-        GWEntity it = GW_Query2First(tPos, tIA);
+        GWEntity it = GW_Query2First(tPos, tAI);
         GT_Check(t, it == e[1], "intersección primero = e1");
-        it = GW_Query2Next(tPos, tIA, it);
+        it = GW_Query2Next(tPos, tAI, it);
         GT_Check(t, it == e[5], "intersección salta e3 (muerto) y va a e5");
-        it = GW_Query2Next(tPos, tIA, it);
+        it = GW_Query2Next(tPos, tAI, it);
         GT_CheckEqU64(t, it, 0, "fin de intersección");
         it = GW_Query2First(tPos, -1);
         GT_Check(t, it == e[0], "typeIdB=-1 = query simple");
         GT_CheckEqU64(t, GW_Query2First(tPos, 99), 0, "tipo B malo = vacía");
         int n = 0;
-        for (GWEntity q = GW_Query2First(tPos, tIA); q; q = GW_Query2Next(tPos, tIA, q)) n++;
+        for (GWEntity q = GW_Query2First(tPos, tAI); q; q = GW_Query2Next(tPos, tAI, q)) n++;
         GT_CheckEqI64(t, n, 2, "recorrido completo cuenta 2");
         GW_Shutdown();
     }
@@ -260,21 +260,21 @@ int main(void)
         GWConfig cfg = { 0, 0 };
         GW_Init(&cfg);
         int tPos = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos), .name = "pos" });
-        int tIA  = GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "ia" });
+        int tAI  = GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "ai" });
         int tVel = GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "vel" });
         GWEntity e[7];
         for (int i = 0; i < 7; i++) { e[i] = GW_Spawn();
             GW_Attach(e[i], tPos, &(Pos){ i, 0, 1 }); }
-        GW_Attach(e[1], tIA, NULL);
-        GW_Attach(e[2], tIA, NULL);
+        GW_Attach(e[1], tAI, NULL);
+        GW_Attach(e[2], tAI, NULL);
         GW_Attach(e[2], tVel, NULL);
         GW_Attach(e[4], tVel, NULL);
         GW_Destroy(e[2]);                     /* tenía los tres: ahora fuera  */
 
-        uint32_t mPosIA = (1u << tPos) | (1u << tIA);
-        uint32_t m3 = mPosIA | (1u << tVel);
-        GT_Check(t, GW_QueryMaskFirst(mPosIA) == e[1], "máscara pos+ia = e1");
-        GT_CheckEqU64(t, GW_QueryMaskNext(mPosIA, e[1]), 0, "máscara pos+ia se agota");
+        uint32_t mPosAI = (1u << tPos) | (1u << tAI);
+        uint32_t m3 = mPosAI | (1u << tVel);
+        GT_Check(t, GW_QueryMaskFirst(mPosAI) == e[1], "máscara pos+ai = e1");
+        GT_CheckEqU64(t, GW_QueryMaskNext(mPosAI, e[1]), 0, "máscara pos+ai se agota");
         GT_CheckEqU64(t, GW_QueryMaskFirst(m3), 0, "máscara de 3: e2 muerto => vacía");
         GT_Check(t, GW_QueryMaskFirst(1u << tVel) == e[4], "máscara un tipo = e4");
 
@@ -292,12 +292,12 @@ int main(void)
         GT_CheckEqU64(t, GW_QueryMaskFirst(1u << 31), 0, "bit fuera de rango = vacía");
         GT_CheckEqU64(t, GW_QueryMaskFirst((1u << tPos) | (1u << 31)), 0,
                       "bit válido + bit fuera de rango = vacía");
-        GT_CheckEqU64(t, GW_QueryMaskNext(mPosIA, 0), 0, "next con prev 0 = 0");
-        GT_Check(t, GW_QueryMaskNext(mPosIA, e[0]) == e[1],
+        GT_CheckEqU64(t, GW_QueryMaskNext(mPosAI, 0), 0, "next con prev 0 = 0");
+        GT_Check(t, GW_QueryMaskNext(mPosAI, e[0]) == e[1],
                  "next no valida prev: continúa desde su índice (como Query2)");
 
         /* equivalencia con Query2 */
-        GT_Check(t, GW_QueryMaskFirst(mPosIA) == GW_Query2First(tPos, tIA),
+        GT_Check(t, GW_QueryMaskFirst(mPosAI) == GW_Query2First(tPos, tAI),
                  "máscara(2 tipos) == Query2");
         GW_Shutdown();
     }
@@ -309,28 +309,28 @@ int main(void)
         int tPos = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos),
                                                   .maxSlots = 64, .name = "pos" });
         GT_CheckEqI64(t, tPos, 0, "hier: tipo pos");
-        GWEntity raiz = GW_Spawn(), h1 = GW_Spawn(), h2 = GW_Spawn(),
-                 nieto = GW_Spawn(), suelto = GW_Spawn();
-        GT_Check(t, raiz && h1 && h2 && nieto && suelto, "hier: 5 entidades");
-        GT_CheckEqI64(t, GW_SetParent(h1, raiz), GW_OK, "hier: h1 bajo raiz");
-        GT_CheckEqI64(t, GW_SetParent(h2, raiz), GW_OK, "hier: h2 bajo raiz");
-        GT_CheckEqI64(t, GW_SetParent(nieto, h1), GW_OK, "hier: nieto bajo h1");
-        GT_Check(t, GW_Parent(nieto) == h1, "hier: parent de nieto = h1");
-        GT_CheckEqU64(t, GW_Parent(raiz), 0, "hier: raiz sin padre");
+        GWEntity root = GW_Spawn(), h1 = GW_Spawn(), h2 = GW_Spawn(),
+                 descendant = GW_Spawn(), suelto = GW_Spawn();
+        GT_Check(t, root && h1 && h2 && descendant && suelto, "hier: 5 entidades");
+        GT_CheckEqI64(t, GW_SetParent(h1, root), GW_OK, "hier: h1 bajo raiz");
+        GT_CheckEqI64(t, GW_SetParent(h2, root), GW_OK, "hier: h2 bajo raiz");
+        GT_CheckEqI64(t, GW_SetParent(descendant, h1), GW_OK, "hier: nieto bajo h1");
+        GT_Check(t, GW_Parent(descendant) == h1, "hier: parent de nieto = h1");
+        GT_CheckEqU64(t, GW_Parent(root), 0, "hier: raiz sin padre");
         /* hijos en orden de índice ascendente */
-        GWEntity c = GW_ChildFirst(raiz);
+        GWEntity c = GW_ChildFirst(root);
         GT_Check(t, c == h1, "hier: primer hijo = h1");
-        c = GW_ChildNext(raiz, c);
+        c = GW_ChildNext(root, c);
         GT_Check(t, c == h2, "hier: segundo hijo = h2");
-        c = GW_ChildNext(raiz, c);
+        c = GW_ChildNext(root, c);
         GT_CheckEqU64(t, c, 0, "hier: fin de hijos");
         int nh = 0;
-        for (GWEntity q = GW_ChildFirst(raiz); q; q = GW_ChildNext(raiz, q)) nh++;
+        for (GWEntity q = GW_ChildFirst(root); q; q = GW_ChildNext(root, q)) nh++;
         GT_CheckEqI64(t, nh, 2, "hier: raiz cuenta 2 hijos");
         /* rechazos */
-        GT_CheckEqI64(t, GW_SetParent(raiz, raiz), GW_ERR_ARG,
+        GT_CheckEqI64(t, GW_SetParent(root, root), GW_ERR_ARG,
                       "hier: padre=sí misma ARG");
-        GT_CheckEqI64(t, GW_SetParent(raiz, nieto), GW_ERR_ARG,
+        GT_CheckEqI64(t, GW_SetParent(root, descendant), GW_ERR_ARG,
                       "hier: ciclo raiz<-nieto ARG");
         GT_CheckEqI64(t, GW_SetParent(suelto, 0x7FFF0001u), GW_ERR_NOT_FOUND,
                       "hier: padre muerto/inexistente NOT_FOUND");
@@ -338,7 +338,7 @@ int main(void)
         GT_CheckEqI64(t, GW_SetParent(h2, h1), GW_OK, "hier: reparent h2 bajo h1");
         GT_Check(t, GW_Parent(h2) == h1, "hier: h2 ahora bajo h1");
         nh = 0;
-        for (GWEntity q = GW_ChildFirst(raiz); q; q = GW_ChildNext(raiz, q)) nh++;
+        for (GWEntity q = GW_ChildFirst(root); q; q = GW_ChildNext(root, q)) nh++;
         GT_CheckEqI64(t, nh, 1, "hier: raiz quedó con 1 hijo");
         /* desparentar */
         GT_Check(t, GW_SetParent(suelto, 0) == GW_OK && GW_Parent(suelto) == 0,
@@ -346,12 +346,12 @@ int main(void)
         /* cascada: destruir h1 mata nieto y h2 (hijos primero, índice asc);
            raiz y suelto sobreviven */
         GT_CheckEqI64(t, GW_Destroy(h1), GW_OK, "hier: destroy h1 (cascada)");
-        GT_CheckEqI64(t, GW_Alive(nieto), 0, "hier: nieto muerto por cascada");
+        GT_CheckEqI64(t, GW_Alive(descendant), 0, "hier: nieto muerto por cascada");
         GT_CheckEqI64(t, GW_Alive(h2), 0, "hier: h2 muerto por cascada");
-        GT_Check(t, GW_Alive(raiz) && GW_Alive(suelto), "hier: raiz y suelto vivos");
+        GT_Check(t, GW_Alive(root) && GW_Alive(suelto), "hier: raiz y suelto vivos");
         GT_CheckEqU64(t, GW_Stats()->destroyedTotal, 3, "hier: 3 lápidas contables");
         /* handle viejo del nieto no resucita */
-        GT_CheckEqI64(t, GW_Alive(nieto), 0, "hier: handle viejo del nieto muerto");
+        GT_CheckEqI64(t, GW_Alive(descendant), 0, "hier: handle viejo del nieto muerto");
         /* el spawn reusa la lápida con gen nuevo */
         GWEntity re = GW_Spawn();
         /* lápidas apiladas en orden de cascada (h2, nieto, h1): LIFO reusa h1 */
@@ -360,7 +360,7 @@ int main(void)
                  "hier: reuso LIFO de h1 (lápida y reuso suben gen)");
         /* serialización GWLD2 preserva padres */
         GWEntity h3 = GW_Spawn();
-        GT_CheckEqI64(t, GW_SetParent(h3, raiz), GW_OK, "hier: h3 bajo raiz");
+        GT_CheckEqI64(t, GW_SetParent(h3, root), GW_OK, "hier: h3 bajo raiz");
         static uint8_t blob[8192];
         uint32_t sz = 0;
         GT_CheckEqI64(t, GW_Save(blob, sizeof blob, &sz), GW_OK, "hier: save GWLD2");
@@ -371,13 +371,13 @@ int main(void)
                                                         .maxSlots = 64, .name = "pos" }),
                       0, "hier: tipo pos tras re-init");
         GT_CheckEqI64(t, GW_Load(blob, sz), GW_OK, "hier: load GWLD2");
-        GT_Check(t, GW_Parent(h3) == raiz, "hier: padres preservados por GWLD2");
-        GT_Check(t, GW_Alive(raiz) && GW_Alive(h3) && GW_Alive(re),
+        GT_Check(t, GW_Parent(h3) == root, "hier: padres preservados por GWLD2");
+        GT_Check(t, GW_Alive(root) && GW_Alive(h3) && GW_Alive(re),
                  "hier: vivos tras load");
         GW_Shutdown();
     }
 
-    /* 11. REGRESIÓN del bug cazado por la sonda G1 (ASan): con un tipo de
+    /* 11. REGRESIÓN del bug cazado por la probe G1 (ASan): con un tipo de
      * maxSlots < maxEntities, las queries y Destroy NO deben tocar used[]
      * fuera de su buffer (lectura/escritura fuera de rango). */
     {
@@ -389,7 +389,7 @@ int main(void)
         int tMuchos = GW_RegisterType(&(GWCompType){ .slotSize = 0,
                                                      .name = "flag" });
         GT_Check(t, tPocos == 0 && tMuchos == 1, "tipos registrados");
-        GWEntity fuera = 0;
+        GWEntity outside = 0;
         for (int i = 0; i < 64; i++) {
             GWEntity e = GW_Spawn();
             if (i < 8) {
@@ -400,7 +400,7 @@ int main(void)
                               "attach fuera de techo rechazado");
             }
             GT_CheckEqI64(t, GW_Attach(e, tMuchos, NULL), GW_OK, "attach flag");
-            if ((e & 0xFFFF) >= 8) fuera = e;
+            if ((e & 0xFFFF) >= 8) outside = e;
         }
         /* las queries deben recorrer SOLO hasta el techo del tipo */
         int n1 = 0, n2 = 0, nM = 0;
@@ -414,7 +414,7 @@ int main(void)
         GT_CheckEqI64(t, n2, 64, "query tipo sin techo: 64");
         GT_CheckEqI64(t, nM, 8, "query máscara: intersección 8");
         GT_Check(t, GW_Query2First(tPocos, tMuchos) != 0, "query2 con techo anda");
-        GT_CheckEqI64(t, GW_Destroy(fuera), GW_OK, "destroy de entidad fuera de techo");
+        GT_CheckEqI64(t, GW_Destroy(outside), GW_OK, "destroy de entidad fuera de techo");
         GW_Shutdown();
     }
 
@@ -425,13 +425,13 @@ int main(void)
         GWConfig cfg = { 16, 0 };
         GW_Init(&cfg);
         int tPos = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos), .name = "pos" });
-        int tIA  = GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "ia" });
+        int tAI  = GW_RegisterType(&(GWCompType){ .slotSize = 0, .name = "ai" });
         GWEntity a = GW_Spawn(), b = GW_Spawn(), c = GW_Spawn();
         GW_Attach(a, tPos, &(Pos){ 7, 8, 90 });
-        GW_Attach(b, tIA, NULL);
+        GW_Attach(b, tAI, NULL);
         GW_Destroy(c);
         GW_Save(blob, sizeof blob, &sz);
-        GT_Golden(t, "../../test/gworld/golden/gwld1_escena_v1.bin", blob, sz);
+        GT_Golden(t, "../../test/gworld/golden/gwld1_scene_v1.bin", blob, sz);
         /* segundo save: mismo mundo => mismos bytes (determinismo en vivo) */
         static uint8_t blob2[4096];
         uint32_t sz2 = 0;

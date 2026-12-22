@@ -15,7 +15,7 @@
 
 #define ITERS 12000u
 
-static const float CAJA[GBA_PLANES][4] = {
+static const float BOX[GBA_PLANES][4] = {
     { 1, 0, 0, 10 }, { -1, 0, 0, 10 },
     { 0, 1, 0, 10 }, { 0, -1, 0, 10 },
     { 0, 0, 1, 10 }, { 0, 0, -1, 10 }
@@ -39,11 +39,11 @@ static void dump_u32(uint8_t *b, int *n, uint32_t v)
 }
 
 /* modelo del culling: fórmula del CONTRATO, escrita aparte del núcleo */
-static int visibleModelo(const GBADrawable *d)
+static int visibleModel(const GBADrawable *d)
 {
     for (int p = 0; p < GBA_PLANES; p++) {
-        float dist = CAJA[p][0] * d->x + CAJA[p][1] * d->y +
-                     CAJA[p][2] * d->z + CAJA[p][3];
+        float dist = BOX[p][0] * d->x + BOX[p][1] * d->y +
+                     BOX[p][2] * d->z + BOX[p][3];
         if (dist < -d->radius) return 0;
     }
     return 1;
@@ -83,7 +83,7 @@ static int fuzz_frame(uint32_t caso, uint32_t a, uint32_t b, void *ud)
             return 1;
         }
     }
-    if (GBA_Build(CAJA) != GBA_OK) {
+    if (GBA_Build(BOX) != GBA_OK) {
         printf("fuzz caso %u: Build != OK\n", caso);
         return 2;
     }
@@ -92,7 +92,7 @@ static int fuzz_frame(uint32_t caso, uint32_t a, uint32_t b, void *ud)
      * clave (insertion sort: claves ÚNICAS porque seq es única) */
     c->nVis = 0;
     for (int i = 0; i < n; i++)
-        if (visibleModelo(&c->d[i])) c->vis[c->nVis++] = i;
+        if (visibleModel(&c->d[i])) c->vis[c->nVis++] = i;
     for (int i = 1; i < c->nVis; i++) {
         int id = c->vis[i];
         uint64_t k = clave(c, id, (uint32_t)i);

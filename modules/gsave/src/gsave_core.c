@@ -1,4 +1,4 @@
-/* gsave — núcleo del módulo 13 (Guardado de datos). Diseño: docs/MOTOR.md. */
+/* gsave — núcleo del módulo 13 (Guardado de datos). Diseño: docs/ENGINE.md. */
 #define _POSIX_C_SOURCE 200809L
 
 #include "gsave.h"
@@ -426,19 +426,19 @@ const char* GSv_KeyAt(int index) {
  * de cartucho — recorrer y pegar hacia atrás. */
 GSvResult GSv_Defrag(uint32_t* bytesReclamados) {
     if (!g_inited) return GSV_ERR_ARG;
-    uint32_t antes = g_arenaUsed;
-    uint32_t destino = 0;
+    uint32_t before = g_arenaUsed;
+    uint32_t destination = 0;
     for (uint32_t i = 0; i < g_count; i++) {
         GsvEntry* e = &g_entries[i];
         if (e->len == 0) continue;
-        if (e->data != g_arena + destino)
-            memmove(g_arena + destino, e->data, e->len);
-        e->data = g_arena + destino;
-        destino += e->len;
+        if (e->data != g_arena + destination)
+            memmove(g_arena + destination, e->data, e->len);
+        e->data = g_arena + destination;
+        destination += e->len;
     }
-    g_arenaUsed = destino;
-    g_stats.bytes = destino;
-    if (bytesReclamados) *bytesReclamados = antes - destino;
+    g_arenaUsed = destination;
+    g_stats.bytes = destination;
+    if (bytesReclamados) *bytesReclamados = before - destination;
     return GSV_OK;
 }
 

@@ -5,7 +5,7 @@
  * PagedAllocator). El HOST da la memoria: el módulo jamás llama a
  * malloc. Todo determinista y contado para telemetry. C99 puro.
  *
- * Diseño: docs/MOTOR.md.
+ * Diseño: docs/ENGINE.md.
  */
 #ifndef GMEM_H
 #define GMEM_H

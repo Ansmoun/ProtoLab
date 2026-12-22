@@ -16,12 +16,12 @@ headers/      contratos públicos congelados de cabeceras
 
 ## Módulos (48)
 
-audio · camera · deform · ganchos · ganim · garena · gassets · gbatch ·
+audio · camera · deform · hooks · ganim · garena · gassets · gbatch ·
 gci · gconf · gconsole · gdraw · geditor · gevent · ginput · gjob ·
 glight · gloc · gmat · gmath · gmem · gmesh · gmotor · gnav · gnet ·
 goctree · gpack · gphys · gprofile · gsave · gscene · gscript · gsprite ·
-gstream · gtest · gtiles · gtime · gui · gvfx · gworld · ia · particles ·
-postfx · procedural · representa3d · rlight · telemetry · texturas
+gstream · gtest · gtiles · gtime · gui · gvfx · gworld · ai · particles ·
+postfx · procedural · repr3d · rlight · telemetry · textures
 
 El roadmap, las reglas y la documentación operativa viven en **Central**
 (`Ansmoun/Central`):

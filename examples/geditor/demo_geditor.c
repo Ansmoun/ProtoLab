@@ -27,34 +27,34 @@ int main(void)
     strcpy(m.props[0].name, "shader"); m.props[0].type = GED_T_STR;
     strcpy(m.props[1].name, "opacidad"); m.props[1].type = GED_T_FLOAT;
     printf("   schema=%d\n", GED_RegisterSchema(&m));
-    int pared = GED_AddEntity("pared");
-    int suelo = GED_AddEntity("suelo");
-    GED_AddComp(pared, 0);
-    GED_AddComp(suelo, 0);
-    GED_Select(pared);
-    printf("   pared=%d suelo=%d seleccion=%d\n", pared, suelo, GED_Selected());
+    int wall = GED_AddEntity("pared");
+    int ground = GED_AddEntity("suelo");
+    GED_AddComp(wall, 0);
+    GED_AddComp(ground, 0);
+    GED_Select(wall);
+    printf("   pared=%d suelo=%d seleccion=%d\n", wall, ground, GED_Selected());
     dump_doc();
 
     /* FASE 2 — edición: un arrastre continuo de opacidad es UNA op. */
     printf("== fase 2: edicion ==\n");
-    GED_SetStr(pared, 0, "shader", "tex_muro");
-    GED_SetFloat(pared, 0, "opacidad", 0.5f);
-    GED_SetFloat(pared, 0, "opacidad", 0.75f);
-    GED_SetFloat(pared, 0, "opacidad", 1.0f);
+    GED_SetStr(wall, 0, "shader", "tex_muro");
+    GED_SetFloat(wall, 0, "opacidad", 0.5f);
+    GED_SetFloat(wall, 0, "opacidad", 0.75f);
+    GED_SetFloat(wall, 0, "opacidad", 1.0f);
     float f = 0;
     char s[GED_MAX_NAME];
-    GED_GetFloat(pared, 0, "opacidad", &f);
-    GED_GetStr(pared, 0, "shader", s, (int)sizeof s);
+    GED_GetFloat(wall, 0, "opacidad", &f);
+    GED_GetStr(wall, 0, "shader", s, (int)sizeof s);
     printf("   shader=%s opacidad=%.1f ops=%d (arrastre=1)\n", s, (double)f, GED_Ops());
     dump_doc();
 
     /* FASE 3 — undo/redo: el arrastre vuelve al ORIGINAL; redo re-aplica. */
     printf("== fase 3: undo/redo ==\n");
     GED_Undo();
-    GED_GetFloat(pared, 0, "opacidad", &f);
+    GED_GetFloat(wall, 0, "opacidad", &f);
     printf("   undo: opacidad=%.1f undone=%d\n", (double)f, GED_Undone());
     GED_Redo();
-    GED_GetFloat(pared, 0, "opacidad", &f);
+    GED_GetFloat(wall, 0, "opacidad", &f);
     printf("   redo: opacidad=%.1f undone=%d\n", (double)f, GED_Undone());
     dump_doc();
 
@@ -63,7 +63,7 @@ int main(void)
     char buf[4096];
     int bytes = GED_SaveText(buf, (int)sizeof buf);
     printf("   save=%d bytes\n", bytes);
-    GED_ClearDirty(pared);
+    GED_ClearDirty(wall);
     GED_LoadText(buf);
     dump_doc();
     char buf2[4096];
@@ -76,7 +76,7 @@ int main(void)
     GAConfig gacfg = { 0, 0 };
     GA_Init(&gacfg);
     int tex = GA_Id("tex_muro");
-    int b = GED_DockBind(pared, 0, "shader", "tex_muro");
+    int b = GED_DockBind(wall, 0, "shader", "tex_muro");
     GA_Publish(tex, "PNG", 3);
     printf("   bind=%d sync=%d (recarga detectada)\n", b, GED_DockSync());
     GED_BrushClear();

@@ -1,5 +1,5 @@
 // rlp_core.c — nucleo de Post-proceso: la cadena como dato. Sin raylib,
-// sin malloc, decision <= 0.01 ms. Fusion en docs/MOTOR.md
+// sin malloc, decision <= 0.01 ms. Fusion en docs/ENGINE.md
 // (URP/Unreal volumes x paleta+dither Bayer+overlay de la epoca).
 
 #include "rlp.h"

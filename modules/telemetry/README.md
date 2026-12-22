@@ -6,16 +6,16 @@ función** de un proyecto: scopes de tiempo con nombre, contadores, gauges,
 **FUERA del render**: el núcleo no conoce raylib ni 2D/3D (reciclable tal
 cual en cualquier proyecto C); el overlay de raylib es una capa fina opcional.
 
-Fusión de los dos mundos y decisiones: [docs/MOTOR.md](docs/MOTOR.md)
+Fusión de los dos mundos y decisiones: [docs/ENGINE.md](docs/ENGINE.md)
 
 ```
 src/rlt.h          API pública del nucleo ( unico include que consume un proyecto)
 src/rlt_core.c     nucleo: canales, anillos, presupuestos, captura. Sin raylib,
-                   sin malloc, reloj INYECTABLE (determinismo para el oraculo)
+                   sin malloc, reloj INYECTABLE (determinismo para el oracle)
 src/rlt_raylib.h   capa fina: overlay (texto + barras + sparklines), escalones 0-3
 ../../examples/telemetry/demo.c        "la fabrica": escena falsa con 4 subsistemas, F1-F5 en vivo
 ../../test/telemetry/test_core.c  oráculo gtest: 35 checks clásicos 1:1 + fuzz 20k + golden de captura + presupuesto duro (reloj inyectado, sin ventana)
-../../test/telemetry/oracle.c     guion fijo -> captura byte a byte = ../../test/telemetry/golden/captura_v1.txt
+../../test/telemetry/oracle.c     guion fijo -> captura byte a byte = ../../test/telemetry/golden/capture_v1.txt
 ../../test/telemetry/compare.c    comparador de capturas entre corridas (detector de regresiones)
 ../../test/telemetry/ghost.c      prueba del modo fantasma (-DRLT_DISABLED: el modulo NO existe)
 ```
@@ -41,7 +41,7 @@ RLT_FrameEnd();
 RLT_Budget("fisica", 3.0);   // presupuesto por canal -> aviso over al pasarlo
 
 // lectura: RLT_N()/RLT_Get()/RLT_Find()/RLT_FrameMs()/RLT_FrameOverBudget()
-// oraculo: RLT_CaptureStart(f, 1) escribe una fila por frame;
+// oracle: RLT_CaptureStart(f, 1) escribe una fila por frame;
 //          RLT_FrameChecksum() = FNV-1a de la fila (diff sin archivos)
 ```
 
@@ -66,13 +66,13 @@ EndDrawing();
 ## Build
 
 ```bash
-make test                  # oraculo gtest (rlt 38 + rld 1067 + rld_layer 23) + fuzz 20k + goldens + modo fantasma + comparador (headless)
+make test                  # oracle gtest (rlt 38 + rld 1067 + rld_layer 23) + fuzz 20k + goldens + modo fantasma + comparador (headless)
 make demo                  # requiere raylib (entorno del laboratorio, como rlight)
 make golden-update         # regenerar el golden SOLO ante cambio intencional
 ```
 
-Estado: [ESTADO.md](ESTADO.md) · API: [docs/API.md](docs/API.md) ·
-Método: [docs/MOTOR.md](docs/MOTOR.md) ·
+Estado: [STATUS.md](STATUS.md) · API: [docs/API.md](docs/API.md) ·
+Método: [docs/ENGINE.md](docs/ENGINE.md) ·
 Fases hasta v1.0: [docs/ROADMAP.md](docs/ROADMAP.md)
 
 Dependencias: ninguna (núcleo C99 puro). Sin dependencias de otros módulos
@@ -81,14 +81,14 @@ módulo sustituye cuando sus demos migren.
 
 ## Demo visual (madurez autónoma)
 
-"La fábrica": escena falsa con subsistemas (input/ia/fisica/render) cuyo
+"La fábrica": escena falsa con subsistemas (input/ai/fisica/render) cuyo
 coste real pasa por scopes de telemetría, con el overlay REAL de
 `rlt_raylib.h` encendido (escalón 2): cabecera, línea de frame con
 presupuesto, canales ordenados por coste con barras y avisos de over en
 rojo, contadores y gauges.
 
 ```sh
-make glshot   # 240 frames, deja ../../examples/telemetry/captura_final.png y pasa
+make glshot   # 240 frames, deja ../../examples/telemetry/capture_final.png y pasa
               # ../../test/telemetry/pixel_oracle.py (oráculo de píxeles, stdlib)
 ```
 
@@ -100,14 +100,14 @@ apagaba el overlay en modo `--shot` y tomaba la captura dentro del bucle
 ## Presupuesto de rendimiento
 
 Núcleo sin malloc, sin raylib, reloj INYECTABLE (el oráculo es
-determinista byte a byte contra `../../test/telemetry/golden/captura_v1.txt`). Modo
+determinista byte a byte contra `../../test/telemetry/golden/capture_v1.txt`). Modo
 fantasma `-DRLT_DISABLED`: 0 canales, 0 checksum, 0 coste (verificado).
 Bajo ASan/UBSan (-O1 instrumentado) los presupuestos se certifican a -O2
 nativo (precedente gconf/gphys).
 
 ## Madurez autónoma
 
-Paquete de evidencia: `../../examples/telemetry/captura_final.png` (corrida real raylib 6 con
+Paquete de evidencia: `../../examples/telemetry/capture_final.png` (corrida real raylib 6 con
 `make glshot`), `../../test/telemetry/pixel_oracle.py` (falla si pantalla negra o falta
-la fábrica / el overlay), `../../test/telemetry/ultima_corrida.log` (35/35 + golden 8/8 +
+la fábrica / el overlay), `../../test/telemetry/last_run.log` (35/35 + golden 8/8 +
 comparador 0 regresiones + rld 1065/1065 + rld_layer 23/23, con fecha).

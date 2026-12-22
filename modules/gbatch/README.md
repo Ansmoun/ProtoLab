@@ -8,8 +8,8 @@ estable de enteros (contrato bgfx B2) y emite lotes que minimizan
 cambios de estado, marcando instanciado el lote que comparte mesh.
 C99 puro, cero malloc tras Init, determinista byte a byte.
 
-- Diseño completo (puerta 2): `docs/DISENO.md`
-- Referencias del cuartel (puerta 1): `docs/REFERENCIAS.md`
+- Diseño completo (puerta 2): `docs/DESIGN.md`
+- Referencias del cuartel (puerta 1): `docs/REFERENCES.md`
 - Verificación (puerta 4): `../../test/gbatch/test_gbatch.c` + `../../test/gbatch/fuzz_gbatch.c`
 - Demo autónoma (puerta 7): `../../examples/gbatch/demo_gbatch.c`
 
@@ -64,7 +64,7 @@ Salida verificada con el oráculo: 2 drawables visibles (id 0 e id 1) en
 | `GBA_BeginFrame` (reset por frame) | 0.000001 ms | ≤ 0.05 ms |
 
 Holgura ×7. Límite duro en el oráculo (`GT_Budget`); bajo ASan el límite
-se relaja ×4 con nota impresa (precedente de la casa goctree/texturas).
+se relaja ×4 con nota impresa (precedente de la casa goctree/textures).
 
 ## Verificación
 
@@ -72,15 +72,15 @@ se relaja ×4 con nota impresa (precedente de la casa goctree/texturas).
 make test    # oráculo gtest (20216 checks) + fuzz 12000 frames + goldens
 make asan    # ASan+UBSan sobre oráculo + fuzz
 make demo    # demo autónoma 6 fases (--auto) con H2 ×2
-make shot    # captura ../../examples/gbatch/captura_final.png
-python3 ../../test/gbatch/pixel_oracle.py ../../examples/gbatch/captura_final.png
+make shot    # captura ../../examples/gbatch/capture_final.png
+python3 ../../test/gbatch/pixel_oracle.py ../../examples/gbatch/capture_final.png
 ```
 
-Evidencia commiteada: `../../test/gbatch/ultima_corrida.log` (fecha + resumen),
+Evidencia commiteada: `../../test/gbatch/last_run.log` (fecha + resumen),
 `../../test/gbatch/golden/frame_v1.bin`, `../../test/gbatch/golden/fuzz_frame_v1.bin` (regen ×2
-byte a byte), `../../examples/gbatch/captura_final.png` + oráculo de píxeles.
+byte a byte), `../../examples/gbatch/capture_final.png` + oráculo de píxeles.
 
-## Decisiones de diseño (resumen; detalle en docs/DISENO.md)
+## Decisiones de diseño (resumen; detalle en docs/DESIGN.md)
 
 - **Clave de orden de 48 bits** `material | textura | seq` con LSD radix
   de DOS pasadas (bgfx B2): el orden de salida es estable y función pura
@@ -107,7 +107,7 @@ byte a byte), `../../examples/gbatch/captura_final.png` + oráculo de píxeles.
 Adopción de CONCEPTO únicamente (sin código): bgfx (BSD-2, SortKey/radix
 y stats), id Tech 4 y Quake (GPL, lectura-concepto: memoria de frame y
 buffers estáticos), Godot (MIT, políticas de orden), Handmade Hero
-(determinismo). Detalle y citas: `docs/REFERENCIAS.md`.
+(determinismo). Detalle y citas: `docs/REFERENCES.md`.
 
 ## Bridge con gmesh
 

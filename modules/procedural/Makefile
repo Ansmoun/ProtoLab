@@ -18,14 +18,14 @@ test: build build/test_core build/test_bridge
 build/test_core: src/rlpg_core.c src/rlpg.h ../../test/procedural/test_core.c | build
 	$(CC) $(CFLAGS) ../../test/procedural/test_core.c src/rlpg_core.c -Isrc -lm -o $@
 
-# puente procedural -> representa3d, solo API publica (dependencia declarada)
+# puente procedural -> repr3d, solo API publica (dependencia declarada)
 bridge: build build/test_bridge
 	@./build/test_bridge
 
 build/test_bridge: src/rlpg_core.c src/rlpg.h ../../test/procedural/test_bridge_r3.c \
-                   ../representa3d/src/rlr3_core.c ../representa3d/src/rlr3.h | build
+                   ../repr3d/src/rlr3_core.c ../repr3d/src/rlr3.h | build
 	$(CC) $(CFLAGS) ../../test/procedural/test_bridge_r3.c src/rlpg_core.c \
-	  ../representa3d/src/rlr3_core.c -Isrc -I../representa3d/src -lm -o $@
+	  ../repr3d/src/rlr3_core.c -Isrc -I../repr3d/src -lm -o $@
 
 ghost: build build/ghost
 	@./build/ghost && echo "ghost OK: modulo compila fuera con -DRLPG_DISABLED"
@@ -62,9 +62,9 @@ build/demo: src/rlpg_core.c src/rlpg.h ../../examples/procedural/demo.c $(RLT_OB
 clean:
 	rm -rf build
 
-# captura commiteada + oráculo de pixeles (protocolo de madurez autónoma)
+# capture commiteada + oráculo de pixeles (protocolo de madurez autónoma)
 X11ROOT ?= /workspace/x11root
 glshot: demo
 	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu \
-	  ./build/demo --shot ../../examples/procedural/captura_final.png --frames 240
-	python3 ../../test/procedural/pixel_oracle.py ../../examples/procedural/captura_final.png
+	  ./build/demo --shot ../../examples/procedural/capture_final.png --frames 240
+	python3 ../../test/procedural/pixel_oracle.py ../../examples/procedural/capture_final.png

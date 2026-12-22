@@ -15,8 +15,8 @@ byte idénticos antes/después del port, en 2D y 3D.
 
 | Binario | Qué ejercita |
 |---|---|
-| `build/pong2d` | ginput, gphys, gevent, gui, particles, camera, postfx, audio, gconf, gsave, telemetry, texturas, ganchos, ia, procedural (15) |
-| `build/pong3d` | Lo anterior + representa3d, rutas 3D de camera/particles/ganchos, `garena`, `gscene` y `gmath` (19) |
+| `build/pong2d` | ginput, gphys, gevent, gui, particles, camera, postfx, audio, gconf, gsave, telemetry, textures, hooks, ai, procedural (15) |
+| `build/pong3d` | Lo anterior + repr3d, rutas 3D de camera/particles/hooks, `garena`, `gscene` y `gmath` (19) |
 
 La simulación del 2D corre **SOLO sobre la fachada gmotor** (M1-3/G2): el
 loop de siempre quedó reemplazado por `GM_Tick`/`GM_Draw` (paso fijo 60 Hz,
@@ -34,7 +34,7 @@ encajan en un Pong): ganim, gnet, gstream, deform.
 
 `pong3d` usa `gscene` como grafo de transforms y `garena` como geometría
 procedural para bola y palas. Las palas conservan su tamaño variable y la bola
-conserva su halo; no se cargan texturas ni modelos. `PONG_PROCEDURAL=0`
+conserva su halo; no se cargan textures ni modelos. `PONG_PROCEDURAL=0`
 restaura el render clásico para A/B.
 
 ```sh
@@ -43,7 +43,7 @@ make shot3d-procedural   # clásico + procedural + repetición + oráculo A/B
 
 El oráculo comprueba que las dos capturas procedural son idénticas y que el
 modo procedural cambia píxeles reales de la escena. Evidencia en
-`demo/captura_classica.png` y `demo/captura_procedural.png`. El resto de los
+`demo/capture_classic.png` y `demo/capture_procedural.png`. El resto de los
 módulos 2D/3D de la tabla anterior sigue activo.
 
 ## Controles
@@ -95,7 +95,7 @@ audio de Musi).
 ## Oráculo headless (lección A-111)
 
 ```sh
-make oraculo   # tools/test_oraculo.c — núcleo C99 puro, sin raylib ni display
+make oracle   # tools/test_oracle.c — núcleo C99 puro, sin raylib ni display
 ```
 Verifica los casos del FEEDBACK-ADMIN: ángulo degenerado ~90°, powerup
 CRECER en extremos de pala, IA en el saque (8/8 a nivel DIFÍCIL), portales
@@ -124,7 +124,7 @@ o con ESPACIO). `PONG_AUTO=1` salta el menú y saca directo (capturas).
 
 ## Correcciones de módulos salidas de esta demo
 
-- **representa3d**: `RLR3_TerrainCfg` gana `ox`/`oz` — antes la malla de
+- **repr3d**: `RLR3_TerrainCfg` gana `ox`/`oz` — antes la malla de
   terreno nacía SIEMPRE en el origen (cuadrante +X/+Z) y tapaba media
   cancha; ahora el consumidor posiciona la rejilla en el mundo.
 - **rlight**: su tick por-luz `RLC_Tick` colisionaba con el `RLC_Tick`
@@ -145,8 +145,8 @@ o con ESPACIO). `PONG_AUTO=1` salta el menú y saca directo (capturas).
 - **gevent** — bus con despacho en punto fijo: `bola.muro`, `bola.pala`,
   `punto`, `powerup.nace`, `powerup.tomado`, `partida.fin`. Partículas,
   audio, shake y marcador cuelgan como suscriptores, no como llamadas sueltas.
-- **ia** — pala CPU: instinto PERSEGUIR con zigzag (errar) parametrizado;
-  la dificultad es `ia.nivel` (0/1/2) en gconf.
+- **ai** — pala CPU: instinto PERSEGUIR con zigzag (errar) parametrizado;
+  la dificultad es `ai.nivel` (0/1/2) en gconf.
 - **gui** — HUD, marcador, banner de powerups y menú de pausa por anclas;
   localización es/en en caliente; hit-testing de botones.
 - **particles** — estela de la bola (aditivo), chispas de impacto, burst de
@@ -159,19 +159,19 @@ o con ESPACIO). `PONG_AUTO=1` salta el menú y saca directo (capturas).
 - **audio** — buses sfx/master con volumen de gconf; 5 beeps WAV sintetizados
   (assets/generados por `make assets`); el núcleo decide (RLA), la demo aplica
   (RLAB): núcleo sin raylib.
-- **gconf** — schema: postfx.*, ia.nivel, audio.volumen, velocidad.base,
+- **gconf** — schema: postfx.*, ai.nivel, audio.volumen, velocidad.base,
   particulas.calidad, idioma; INI con hot-reload de callbacks.
 - **gsave** — récords (rally máximo, victorias) + overrides de gconf como
   bloque binario; contenedor atómico con espejo y autosave.
 - **telemetry** — scopes por subsistema (física, IA, partículas, GUI),
   gauges en vivo, overlay de escalones con F1.
-- **texturas** — lienzo de cancha compuesto por decals: logo central neón
+- **textures** — lienzo de cancha compuesto por decals: logo central neón
   (textura procedural) con animación ping-pong de rotación.
-- **ganchos** — hospedadores bola/palas; la estela cuelga del ancla
+- **hooks** — hospedadores bola/palas; la estela cuelga del ancla
   `bola.cola` y los destellos de los morros de pala (salida 2D/3D).
 - **procedural** — semilla legible, campo de estrellas, textura del logo
   (fBm), posiciones de powerups y ángulo de saque: todo determinista.
-- **representa3d** (solo 3D) — anillo de terreno fBm alrededor de la cancha
+- **repr3d** (solo 3D) — anillo de terreno fBm alrededor de la cancha
   (centro aplanado), malla por vértices+índices del núcleo.
 
 ## Estructura
@@ -182,7 +182,7 @@ pong/
   demo_pong2d.c        ventana, render 2D, audio-aplicación, capturas
   demo_pong3d.c        ídem + cámara 3D, terreno, billboards
   assets/gen_wav.c     generador de los beeps y la música (make assets)
-  tools/test_oraculo.c oráculo headless de lógica (make oraculo)
+  tools/test_oracle.c oráculo headless de lógica (make oracle)
   tools/diag_audio.sh  diagnóstico de audio en la máquina real
 ```
 
@@ -194,14 +194,14 @@ make                 # build/pong2d y build/pong3d
 make shot2d          # captura PNG de la demo 2D (headless)
 make shot3d          # captura PNG de la demo 3D
 
-make RAYLIB_HOME=... X11ROOT=...   # rutas del sandbox (ver texturas/Makefile)
+make RAYLIB_HOME=... X11ROOT=...   # rutas del sandbox (ver textures/Makefile)
 ```
 
 ## Diagnóstico de render (sandbox/Xvfb)
 
-`PONG_SKIP` (binario) aísla capas al capturar: 1=sin canvas texturas,
+`PONG_SKIP` (binario) aísla capas al capturar: 1=sin canvas textures,
 2=sin estrellas, 4=sin bordes, 8=sin partículas, 16=sin destellos de
-ganchos; `PONG_INIT_SKIP` salta inits de módulos (1=ginput, 2=PONG_Init,
+hooks; `PONG_INIT_SKIP` salta inits de módulos (1=ginput, 2=PONG_Init,
 4=viewport, 8=RLPP_Load, 16=telemetría, 32=cancha, 64=estrellas).
 
 Lecciones fijadas al depurar la captura (no son quirks de rlsw):
@@ -212,7 +212,7 @@ Lecciones fijadas al depurar la captura (no son quirks de rlsw):
   en `PONG_NuevaPartida`.
 - **Blob blanco creciente en el logo**: el canvas se componía con decal
   ADITIVO sin re-base — cada frame sumaba el anillo al anterior hasta
-  saturar. Regla: `RLTX_Compose` espera el lienzo limpio; rellenar el fondo
+  saturar. Regla: `RL_TEX_Compose` espera el lienzo limpio; rellenar el fondo
   antes de componer cada frame.
 - **Segfault en `RGFW_copyImageData64`**: arrancar sin `DISPLAY` (o con un
   display inexistente) hace que RGFW siga con ventana NULL. En sandbox:

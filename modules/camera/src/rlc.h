@@ -19,7 +19,7 @@
 //
 // Compile-out: -DRLC_DISABLED.
 //
-// Restriccion (docs/MOTOR.md): Tick <= 0.01 ms con 8 tomas y blend activo.
+// Restriccion (docs/ENGINE.md): Tick <= 0.01 ms con 8 tomas y blend activo.
 
 #ifndef RLC_H
 #define RLC_H
@@ -53,12 +53,12 @@ static inline void RLC_Follow3D(int id, const float t[3], float speed)
 static inline int RLC_Frustum(float out[6][4]) { (void)out; return 0; }
 static inline int RLC_FrustumSphere(float x, float y, float z, float r)
     { (void)x; (void)y; (void)z; (void)r; return 1; }
-static inline int RLC_StackPush(int id, int orden, unsigned char vx8,
+static inline int RLC_StackPush(int id, int order, unsigned char vx8,
                                 unsigned char vy8, unsigned char vw8,
                                 unsigned char vh8)
-    { (void)id; (void)orden; (void)vx8; (void)vy8; (void)vw8; (void)vh8; return 0; }
+    { (void)id; (void)order; (void)vx8; (void)vy8; (void)vw8; (void)vh8; return 0; }
 static inline int RLC_StackCount(void) { return 0; }
-typedef struct { int id; int orden;
+typedef struct { int id; int order;
         unsigned char vx8, vy8, vw8, vh8; } RLC_StackEntry;
 static inline int RLC_StackAt(int i, RLC_StackEntry *out)
     { (void)i; (void)out; return 0; }
@@ -168,14 +168,14 @@ int RLC_FrustumSphere(float x, float y, float z, float r);
 // Stacking (S3/bgfx B2: N camaras = N views ordenadas del mismo frame).
 typedef struct {
     int   id;
-    int   orden;                      // menor = primero
+    int   order;                      // menor = primero
     unsigned char vx8, vy8, vw8, vh8; // viewport Q8 (0..255)
 } RLC_StackEntry;
 
 // Insercion estable por 'orden' (empates conservan orden de push).
 // Valida shot existente y vw8/vh8 > 0: 1 insertado, 0 rechazado (lleno,
 // id inexistente o rect vacio). RLC_StackClear no toca shots.
-int  RLC_StackPush(int id, int orden, unsigned char vx8, unsigned char vy8,
+int  RLC_StackPush(int id, int order, unsigned char vx8, unsigned char vy8,
                    unsigned char vw8, unsigned char vh8);
 int  RLC_StackCount(void);
 int  RLC_StackAt(int i, RLC_StackEntry* out); // 1 ok, 0 fuera de rango

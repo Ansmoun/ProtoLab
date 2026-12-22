@@ -2,7 +2,7 @@
 //
 // Registro por frame de canales medidos, FUERA del render (agnostico 2D/3D).
 // Tres tipos de canal: scope (tiempo begin/end), contador y gauge.
-// Reloj INYECTABLE (RLT_SetClock) para captura determinista = oraculo.
+// Reloj INYECTABLE (RLT_SetClock) para captura determinista = oracle.
 //
 // Uso minimo:
 //     RLT_Init(16.6);                 // presupuesto global del frame en ms
@@ -21,7 +21,7 @@
 // Compile-out total: compila con -DRLT_DISABLED y el modulo NO EXISTE
 // (las macros se vacian; leccion Tracy: el toggle va a nivel de build).
 //
-// Restriccion de coste (docs/MOTOR.md): <= 0.05 ms por frame con 16 canales
+// Restriccion de coste (docs/ENGINE.md): <= 0.05 ms por frame con 16 canales
 // activos, cero asignacion dinamica en el camino caliente.
 
 #ifndef RLT_H
@@ -139,7 +139,7 @@ int    RLT_Find(const char *name);     // id de canal o -1
 double RLT_FrameMs(void);              // duracion medida del ultimo frame
 int    RLT_FrameOverBudget(void);      // 1 si el frame paso el presupuesto global
 
-// --- captura determinista (oraculo) --------------------------------------
+// --- captura determinista (oracle) --------------------------------------
 // Modo (bitmask): 1 = fila por frame | 2 = resumen al CaptureStop | 3 = ambos.
 // Formato de fila por frame (UNA linea, '\n' final):
 //   f;<frame>;<frameMs %.3f>;<over>;<name>:<ms %.3f>/<count>;<name>:...;
@@ -147,7 +147,7 @@ int    RLT_FrameOverBudget(void);      // 1 si el frame paso el presupuesto glob
 //   scope  s;<name>;t;<frames>;<avg %.3f>;<max %.3f>;<framesOver>;
 //   gauge  s;<name>;g;<frames>;<avg %.3f>;<max %.3f>;0;
 //   cuenta s;<name>;c;<total>;
-// RLT_FrameChecksum devuelve FNV-1a de la fila del frame: oraculo sin archivos.
+// RLT_FrameChecksum devuelve FNV-1a de la fila del frame: oracle sin archivos.
 void RLT_CaptureStart(FILE *f, int mode);     // f=NULL imprime a stdout
 void RLT_CaptureStop(void);
 unsigned long RLT_FrameChecksum(void);        // checksum del ULTIMO frame

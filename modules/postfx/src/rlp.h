@@ -17,7 +17,7 @@
 //
 // Compile-out: -DRLP_DISABLED (mismo patron que rlt/rla).
 //
-// Restriccion de coste (docs/MOTOR.md): decidir la cadena <= 0.01 ms en CPU.
+// Restriccion de coste (docs/ENGINE.md): decidir la cadena <= 0.01 ms en CPU.
 
 #ifndef RLP_H
 #define RLP_H

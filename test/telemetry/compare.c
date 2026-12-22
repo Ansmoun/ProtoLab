@@ -1,7 +1,7 @@
 // compare.c — comparador de capturas de Telemetria: detecta regresiones
 // entre dos corridas (baseline vs actual). Para capturas con reloj REAL
 // (demo F4) la comparacion es por TOLERANCIA; para capturas deterministas
-// la puerta sigue siendo diff byte a byte del oraculo.
+// la puerta sigue siendo diff byte a byte del oracle.
 //
 // Uso: compare baseline.txt actual.txt [tol_pct]     (defecto tol 5.0%)
 // Salida: tabla por canal con max delta; exit 1 si alguna regression.

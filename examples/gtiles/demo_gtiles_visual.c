@@ -19,14 +19,14 @@
 #define WIN_W 960
 #define WIN_H 540
 
-static Color colorDeTile(uint16_t tile, uint16_t tierra, uint16_t hierba,
-                         uint16_t agua0, uint16_t agua1, uint16_t puente)
+static Color colorOfTile(uint16_t tile, uint16_t terrain, uint16_t grass,
+                         uint16_t water0, uint16_t water1, uint16_t bridge)
 {
-    if (tile == hierba) return (Color){ 72, 168, 72, 255 };
-    if (tile == tierra) return (Color){ 122, 88, 62, 255 };
-    if (tile == agua0)  return (Color){ 64, 120, 220, 255 };
-    if (tile == agua1)  return (Color){ 96, 150, 240, 255 };
-    if (tile == puente) return (Color){ 200, 180, 120, 255 };
+    if (tile == grass) return (Color){ 72, 168, 72, 255 };
+    if (tile == terrain) return (Color){ 122, 88, 62, 255 };
+    if (tile == water0)  return (Color){ 64, 120, 220, 255 };
+    if (tile == water1)  return (Color){ 96, 150, 240, 255 };
+    if (tile == bridge) return (Color){ 200, 180, 120, 255 };
     return (Color){ 160, 160, 160, 255 };
 }
 
@@ -47,24 +47,24 @@ int main(int argc, char **argv)
         cfg.margin = 0; cfg.spacing = 0; cfg.atlasW = 512; cfg.atlasH = 512;
         w = GTL_New(&cfg);
     }
-    uint16_t tierra = GTL_AddTile(w, 0, 0);
-    uint16_t hierba = GTL_AddTile(w, 1, 0);
-    uint16_t agua0  = GTL_AddTile(w, 0, 1);
-    uint16_t agua1  = GTL_AddTile(w, 1, 1);
-    uint16_t puente = GTL_AddTile(w, 2, 0);
-    GTL_SetSolid(w, tierra, true, false);
-    GTL_SetSolid(w, hierba, true, false);
-    uint16_t fr[2] = { agua0, agua1 };
-    GTL_SetAnim(w, agua0, 2.0f, fr, 2);
-    GTL_SetTerrain(w, tierra, 1, 0xFF);
-    GTL_SetTerrain(w, hierba, 1, 0xFF & ~(1u << 0));
+    uint16_t terrain = GTL_AddTile(w, 0, 0);
+    uint16_t grass = GTL_AddTile(w, 1, 0);
+    uint16_t water0  = GTL_AddTile(w, 0, 1);
+    uint16_t water1  = GTL_AddTile(w, 1, 1);
+    uint16_t bridge = GTL_AddTile(w, 2, 0);
+    GTL_SetSolid(w, terrain, true, false);
+    GTL_SetSolid(w, grass, true, false);
+    uint16_t fr[2] = { water0, water1 };
+    GTL_SetAnim(w, water0, 2.0f, fr, 2);
+    GTL_SetTerrain(w, terrain, 1, 0xFF);
+    GTL_SetTerrain(w, grass, 1, 0xFF & ~(1u << 0));
 
     /* el mapa de la demo headless: dos pisos, foso, plataforma flotante */
-    GTL_Fill(w, 0, 0, 42, MAP_W - 1, 44, tierra, 0);
+    GTL_Fill(w, 0, 0, 42, MAP_W - 1, 44, terrain, 0);
     GTL_Fill(w, 0, 60, 42, 65, 44, GTL_EMPTY, 0);
-    GTL_Fill(w, 0, 30, 34, 38, 34, hierba, 0);
+    GTL_Fill(w, 0, 30, 34, 38, 34, grass, 0);
     GTL_Autotile(w, 0, 0, 42, MAP_W - 1, 42, 1);
-    GTL_Fill(w, 1, 60, 43, 65, 44, agua0, 0);
+    GTL_Fill(w, 1, 60, 43, 65, 44, water0, 0);
 
     /* jugador apoyado sobre el suelo (x=34 tiles, bajo la plataforma
      * flotante), visible durante TODO el paseo de cámara (320..480) */
@@ -94,8 +94,8 @@ int main(int argc, char **argv)
             for (int i = 0; i < n; i++) {
                 DrawRectangle((int)(quads[i].x - camX), (int)(quads[i].y - camY),
                               (int)quads[i].w, (int)quads[i].h,
-                              colorDeTile(quads[i].tile, tierra, hierba,
-                                          agua0, agua1, puente));
+                              colorOfTile(quads[i].tile, terrain, grass,
+                                          water0, water1, bridge));
             }
             total += n;
         }

@@ -1,5 +1,5 @@
 /* gconsole_core.c — núcleo de gconsole (F0): cvars + comandos +
- * despachador único + log ring. Ver docs/DISENO.md.
+ * despachador único + log ring. Ver docs/DESIGN.md.
  *
  * Detalles de contrato:
  *   - parseo propio int/float/bool SIN locale (determinismo H2)
@@ -18,7 +18,7 @@
 
 /* -------- utilidades sin locale ---------------------------------------- */
 
-static bool nombre_ok(const char* n) {
+static bool name_ok(const char* n) {
     if (!n || !*n || strlen(n) > GCN_NAME_MAX) return false;
     for (const char* p = n; *p; p++)
         if (*p == ' ' || *p < 33) return false;
@@ -88,9 +88,9 @@ int GCN_Init(GCConsole* c)
 
 /* -------- log ring FIFO ------------------------------------------------- */
 
-void GCN_Log(GCConsole* c, const char* texto)
+void GCN_Log(GCConsole* c, const char* text)
 {
-    if (!c || !texto) return;
+    if (!c || !text) return;
     uint32_t pos;
     if (c->logLen < GCN_LOG_LINES) {
         pos = (c->logHead + c->logLen) % GCN_LOG_LINES;
@@ -100,17 +100,17 @@ void GCN_Log(GCConsole* c, const char* texto)
         c->logHead = (c->logHead + 1) % GCN_LOG_LINES;
         c->stats.logDropped++;
     }
-    snprintf(c->log[pos], GCN_LOG_LINE, "%s", texto);
+    snprintf(c->log[pos], GCN_LOG_LINE, "%s", text);
 }
 
 int GCN_LogLine(GCConsole* c, uint32_t i, char* out, uint32_t cap)
 {
     if (!c || i >= c->logLen) return -1;
-    const char* linea = c->log[(c->logHead + i) % GCN_LOG_LINES];
-    uint32_t len = (uint32_t)strlen(linea);
+    const char* line = c->log[(c->logHead + i) % GCN_LOG_LINES];
+    uint32_t len = (uint32_t)strlen(line);
     if (out && cap) {
         uint32_t copiar = len < cap - 1 ? len : cap - 1;
-        memcpy(out, linea, copiar);
+        memcpy(out, line, copiar);
         out[copiar] = 0;
     }
     return (int)len;
@@ -120,42 +120,42 @@ const GCNStats* GCN_GetStats(GCConsole* c) { return c ? &c->stats : NULL; }
 
 /* -------- registro ------------------------------------------------------- */
 
-int GCN_CvarRegister(GCConsole* c, const char* nombre,
+int GCN_CvarRegister(GCConsole* c, const char* name,
                      const char* defecto, uint32_t flags)
 {
-    if (!c || !nombre_ok(nombre)) return -1;
-    if (GCN_CvarId(c, nombre) >= 0) return -1; /* duplicado */
+    if (!c || !name_ok(name)) return -1;
+    if (GCN_CvarId(c, name) >= 0) return -1; /* duplicado */
     if (c->nCvars >= GCN_MAX_CVARS) return -1;
     GCNCvar* v = c->cvars + c->nCvars;
     memset(v, 0, sizeof *v);
-    snprintf(v->nombre, sizeof v->nombre, "%s", nombre);
-    snprintf(v->valor, sizeof v->valor, "%s", defecto ? defecto : "");
+    snprintf(v->name, sizeof v->name, "%s", name);
+    snprintf(v->value, sizeof v->value, "%s", defecto ? defecto : "");
     v->flags = flags;
     return (int)c->nCvars++;
 }
 
-int GCN_CmdRegister(GCConsole* c, const char* nombre, GCNCmdFn fn,
+int GCN_CmdRegister(GCConsole* c, const char* name, GCNCmdFn fn,
                     void* userData)
 {
-    if (!c || !nombre_ok(nombre) || !fn) return -1;
+    if (!c || !name_ok(name) || !fn) return -1;
     for (uint32_t i = 0; i < c->nCmds; i++)
-        if (!strcmp(c->cmds[i].nombre, nombre)) return -1;
+        if (!strcmp(c->cmds[i].name, name)) return -1;
     for (uint32_t i = 0; i < c->nCvars; i++)
-        if (!strcmp(c->cvars[i].nombre, nombre)) return -1; /* colisión */
+        if (!strcmp(c->cvars[i].name, name)) return -1; /* colisión */
     if (c->nCmds >= GCN_MAX_CMDS) return -1;
     GCNCmd* m = c->cmds + c->nCmds;
     memset(m, 0, sizeof *m);
-    snprintf(m->nombre, sizeof m->nombre, "%s", nombre);
+    snprintf(m->name, sizeof m->name, "%s", name);
     m->fn = fn;
     m->fnData = userData;
     return (int)c->nCmds++;
 }
 
-int GCN_CvarId(GCConsole* c, const char* nombre)
+int GCN_CvarId(GCConsole* c, const char* name)
 {
-    if (!c || !nombre) return -1;
+    if (!c || !name) return -1;
     for (uint32_t i = 0; i < c->nCvars; i++)
-        if (!strcmp(c->cvars[i].nombre, nombre)) return (int)i;
+        if (!strcmp(c->cvars[i].name, name)) return (int)i;
     return -1;
 }
 
@@ -164,12 +164,12 @@ int GCN_CvarId(GCConsole* c, const char* nombre)
 const char* GCN_Get(GCConsole* c, int id)
 {
     if (!c || id < 0 || (uint32_t)id >= c->nCvars) return NULL;
-    return c->cvars[id].valor;
+    return c->cvars[id].value;
 }
 
-int GCN_Set(GCConsole* c, int id, const char* valor)
+int GCN_Set(GCConsole* c, int id, const char* value)
 {
-    if (!c || id < 0 || (uint32_t)id >= c->nCvars || !valor) return -1;
+    if (!c || id < 0 || (uint32_t)id >= c->nCvars || !value) return -1;
     GCNCvar* v = c->cvars + id;
     if (v->flags & GCN_F_READONLY) {
         GCN_Log(c, "err: readonly");
@@ -179,8 +179,8 @@ int GCN_Set(GCConsole* c, int id, const char* valor)
         GCN_Log(c, "err: cheat");
         return -1;
     }
-    snprintf(v->valor, sizeof v->valor, "%s", valor);
-    if (!strcmp(v->nombre, "cheats")) c->cheats = parse_bool(valor, false);
+    snprintf(v->value, sizeof v->value, "%s", value);
+    if (!strcmp(v->name, "cheats")) c->cheats = parse_bool(value, false);
     v->modified = true;
     c->stats.cvarSets++;
     if (v->fn) v->fn(id, v->fnData);
@@ -248,11 +248,11 @@ static uint32_t tokenizar(char* buf, char* tokens[], uint32_t max)
     return n;
 }
 
-int GCN_Execute(GCConsole* c, const char* linea)
+int GCN_Execute(GCConsole* c, const char* line)
 {
-    if (!c || !linea || !*linea) return -1;
+    if (!c || !line || !*line) return -1;
     char buf[GCN_LOG_LINE];
-    snprintf(buf, sizeof buf, "%s", linea);
+    snprintf(buf, sizeof buf, "%s", line);
     char* tokens[GCN_MAX_TOKENS];
     uint32_t n = tokenizar(buf, tokens, GCN_MAX_TOKENS);
     if (!n) return -1;
@@ -264,7 +264,7 @@ int GCN_Execute(GCConsole* c, const char* linea)
         if (n == 1) {
             char l[GCN_LOG_LINE];
             snprintf(l, sizeof l, "cvar %s = %s", tokens[0],
-                     c->cvars[id].valor);
+                     c->cvars[id].value);
             GCN_Log(c, l);
             return 0;
         }
@@ -280,7 +280,7 @@ int GCN_Execute(GCConsole* c, const char* linea)
 
     /* 2) comando */
     for (uint32_t i = 0; i < c->nCmds; i++) {
-        if (!strcmp(c->cmds[i].nombre, tokens[0])) {
+        if (!strcmp(c->cmds[i].name, tokens[0])) {
             c->cmds[i].fn((int)i, (int)n, (const char* const*)tokens,
                           c->cmds[i].fnData);
             c->stats.cmdCalls++;

@@ -1,4 +1,4 @@
-/* gphys_core — núcleo del módulo 8. Ver docs/MOTOR.md: semi-implícito Euler,
+/* gphys_core — núcleo del módulo 8. Ver docs/ENGINE.md: semi-implícito Euler,
  * solver de impulsos secuencial con Baumgarte, broadphase sweep-and-prune
  * (insertion sort estable = determinista), capas/máscaras, paso fijo con
  * acumulador. Cero malloc por tick. */

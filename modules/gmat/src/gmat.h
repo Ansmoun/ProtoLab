@@ -9,7 +9,7 @@
  * (UNLIT/LAMBERT/PHONG), uniforms reflejo de la API (tabla canónica por
  * modelo, bloque float[16] con slots) e instancias de material con
  * override por slot (G2: ShaderMaterial sobre base). Fichas:
- * filament/alfa-F1 + godot/alfa-G2. Ver docs/DISENO.md.
+ * filament/alfa-F1 + godot/alfa-G2. Ver docs/DESIGN.md.
  */
 #ifndef GMAT_H
 #define GMAT_H

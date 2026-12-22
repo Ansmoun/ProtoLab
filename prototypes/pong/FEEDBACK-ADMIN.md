@@ -78,13 +78,13 @@ pantalla.
 ## Resolución COORD — 2026-12-17 (rama `vibe/pong-pulido-145b7d`)
 
 Los 11 puntos de este feedback están implementados y verificados con un
-**oráculo headless nuevo** (`tools/test_oraculo.c`, `make oraculo` — núcleo
+**oráculo headless nuevo** (`tools/test_oracle.c`, `make oracle` — núcleo
 C99 puro sin raylib, 21/21 verde + ASan/UBSan limpio), tal como pide la
 regla de verificación de arriba:
 
 1. **IA del saque / "se aparta"**: reescrita por intercepción predictiva con
    reflexiones, error UNA vez por pase (hysteresis) + zona muerta por nivel.
-   Causa raíz hallada y corregida: el agente RLIA orbitaba su objetivo
+   Causa raíz hallada y corregida: el agente RL_AI orbitaba su objetivo
    (steering con arriveRadius 6 y giro limitado) y al llegar conservaba la
    última velocidad (IDLE no frena) — de ahí el "tapa bien y se aparta".
    arriveRadius 30 + deadzone: devuelve 8/8 saques a nivel DIFÍCIL (T3).
@@ -96,7 +96,7 @@ regla de verificación de arriba:
 4. **Saque**: primer saque al azar; después saca el perdedor del punto, y
    el perdedor del set saca el set siguiente; la bola nace en la mitad de
    quien saca (T6).
-5. **Música**: loop sintetizado (`assets/musica.wav`, `make assets`) en
+5. **Música**: loop sintetizado (`assets/music.wav`, `make assets`) en
    RLA_BUS_MUSIC + `tools/diag_audio.sh` (3 caminos ALSA/Pulse/motor,
    `--fix` = `pulseaudio -k` + niveles, informe a fichero — enfoque Musi).
 6. **Cámara 3D**: toma de juego CENITAL; al anotar, replay orbital que se
@@ -119,8 +119,8 @@ cuartel con raylib (`make RAYLIB_HOME=...`) — este sandbox no lo tiene.
 
 Rama `vibe/pong-pulido-145b7d`, commits posteriores al pulido:
 
-1. **ia (11) v0.5**: freno exponencial en IDLE (ya no conserva la última
-   velocidad), `RLIA_SetPos` (teleport con vel/sep a cero; el pong lo usa en
+1. **ai (11) v0.5**: freno exponencial en IDLE (ya no conserva la última
+   velocidad), `RL_AI_SetPos` (teleport con vel/sep a cero; el pong lo usa en
    `PONG_NuevaPartida`: la pala derecha ya no salta tras un reset) y
    anti-órbita en SEEK (freno cuadrático dentro del radio de giro v/ω —
    causa raíz del "tapa y se aparta"). Oráculo 58+7 PASS, ghost OK.
@@ -132,7 +132,7 @@ Rama `vibe/pong-pulido-145b7d`, commits posteriores al pulido:
    stub compile-out completo (`RLA_VoiceAlive`/`RLA_StopBus` faltaban).
    Oráculo + fantasma verdes.
 4. **IA evolutiva estilo antena ST5 (NASA)**: `PONG_SetIaGenoma` (6 genes ×
-   3 niveles) + `make evoluciona` (GA headless determinista que pone cada
+   3 niveles) + `make evolve` (GA headless determinista que pone cada
    candidato a jugar; fitness medido contra tasa objetivo F 0.65 / M 0.85 /
    D máx; verificación con semillas de retención). **Resultado honesto: el
    GA NO supera a las tablas horneadas** (retención difícil 0.89 vs 0.89 con

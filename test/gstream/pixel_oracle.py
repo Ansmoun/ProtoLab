@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# pixel_oracle.py — oraculo de pixeles de gstream (protocolo de madurez
-# autonomo): lee la captura COMMITTEADA (../../examples/gstream/captura_final.png, producida
+# pixel_oracle.py — oracle de pixeles de gstream (protocolo de madurez
+# autonomo): lee la captura COMMITTEADA (../../examples/gstream/capture_final.png, producida
 # por ./build/demo_visual --shot ... --frames 240) y verifica que el panel
 # "el director en pantalla" es visible: NO pantalla negra, y los ESTADOS del
 # director con sus colores EXACTOS — secciones visibles por LOD (verde/
@@ -9,7 +9,7 @@
 # intercambiados): cada color se busca en orden RGB y en orden BGR.
 # Solo stdlib (zlib + struct): decodifica el PNG sin dependencias.
 #
-# Uso: python3 ../../test/gstream/pixel_oracle.py [../../examples/gstream/captura_final.png]
+# Uso: python3 ../../test/gstream/pixel_oracle.py [../../examples/gstream/capture_final.png]
 import sys, zlib, struct
 from collections import Counter
 
@@ -64,7 +64,7 @@ def decode(path):
 
 
 def main():
-    path = sys.argv[1] if len(sys.argv) > 1 else '../../examples/gstream/captura_final.png'
+    path = sys.argv[1] if len(sys.argv) > 1 else '../../examples/gstream/capture_final.png'
     w, h, ch, px = decode(path)
     total = w * h
     counts = Counter()
@@ -73,7 +73,7 @@ def main():
 
     bg = bytes((16, 17, 22))
     bg_n = counts.get(bg, 0) + counts.get(bg[::-1], 0)
-    esperados = {
+    expected = {
         'LOD0 visible (verde)':     ((90, 220, 110), 500),
         'LOD1 visible (ambar)':     ((230, 190, 80), 300),
         'LOD2 visible (naranja)':   ((230, 120, 70), 200),
@@ -85,7 +85,7 @@ def main():
     fails = []
     if bg_n > total * 0.8:
         fails.append('pantalla casi vacia: fondo %d/%d' % (bg_n, total))
-    for name, (rgb, mn) in esperados.items():
+    for name, (rgb, mn) in expected.items():
         c = counts.get(bytes(rgb), 0) + counts.get(bytes(rgb[::-1]), 0)
         print('%-26s %7d muestras (min %d)' % (name, c, mn))
         if c < mn:

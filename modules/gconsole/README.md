@@ -40,7 +40,7 @@ GCN_LogLine(&c, i, l, sizeof l);      /* línea i en orden de llegada */
 - `test_gconsole_ghost`: compile-out `-DGCN_DISABLED` (8 checks).
 - Demo headless `make f0demo`: 6/6 fases DEMO_OK.
 - ASan+UBSan limpio en 3 binarios.
-- Presupuesto (GT_Budget, fecha en ESTADO.md): 9 Execute + 1 Log por
+- Presupuesto (GT_Budget, fecha en STATUS.md): 9 Execute + 1 Log por
   frame ≤ 0.10 ms.
 
 ## Contrato de errores

@@ -1,0 +1,20 @@
+# geditor — última corrida de evidencia (BRAVO, 2026-12-17)
+
+- make test: ghost ok · ged oracle 161/0 · test_ged_docs 148/0 ·
+  test_dock 340/0 · test_brush 80/0 · runtime golden OK · runtime A/B OK
+  — TODO VERDE
+- ASan+UBSan: 0 errores, EXIT 0 en test_ged, test_ged_docs, test_dock y
+  test_brush
+- make glshot (nuevo): demo visual autónoma demo_geditor_visual.c — la
+  sesión de edición EN VIVO del demo-oráculo S4 renderizada: jugador
+  patrulla/persegue según lo que el inspector manda cada frame
+  (GED_SetFloat/GED_SetEnum en f30/f60/f90, GED_Undo f120, GED_Redo
+  f150); estela muestra el efecto de cada edición (azul=patrulla,
+  verde=perseguir), muro rojo, objetivo verde, panel inspector con
+  valores en vivo. dt=1.0, determinista. 180 frames headless (xvfb +
+  llvmpipe, GL 3.3 software), EXIT 0 (frame 180, x=199.0); captura
+  demo/capture_final.png (960x540)
+- tests/pixel_oracle.py demo/capture_final.png: PIXEL_ORACLE_OK —
+  negro 0.0000 · fondo 56784 px · jugador 53 px · muro 27 px ·
+  objetivo 21 px · pista 226 px · overlay 426 px · estela 63 px.
+  Dos corridas glshot: conteos idénticos (determinista).

@@ -74,15 +74,15 @@ void GME_Shutdown(void) { GME_Init(); }
 
 /* ------------------------------------------------------- tabla de mallas */
 
-int GME_MeshCreate(const char* nombre) {
-    if (!nombre) { gme_set_error("nombre NULL"); return -1; }
+int GME_MeshCreate(const char* name) {
+    if (!name) { gme_set_error("nombre NULL"); return -1; }
     uint32_t len = 0;
-    while (nombre[len] && len < GME_MAX_NAME) len++;
+    while (name[len] && len < GME_MAX_NAME) len++;
     if (len >= GME_MAX_NAME) { gme_set_error("nombre largo"); return -1; }
     for (int i = 0; i < GME_MAX_MESHES; i++) {
         if (!g_meshes[i].live) {
             memset(&g_meshes[i], 0, sizeof(GME_Mesh));
-            for (uint32_t k = 0; k <= len; k++) g_meshes[i].name[k] = nombre[k];
+            for (uint32_t k = 0; k <= len; k++) g_meshes[i].name[k] = name[k];
             g_meshes[i].live = 1;
             g_stats.meshesLive++;
             g_stats.meshesTotal++;

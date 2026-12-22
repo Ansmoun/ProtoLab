@@ -1,7 +1,7 @@
 # CAM2D — contrato S3 §2D de la capa de seguimiento 2D (rlc2)
 
 Documento de contrato de la unidad v0.4.0 (ficha alfa-S3, cuartel Central-).
-Lee primero `docs/MOTOR.md` (núcleo de tomas rlc) y `src/rlc2.h` (API).
+Lee primero `docs/ENGINE.md` (núcleo de tomas rlc) y `src/rlc2.h` (API).
 
 ## 1. Qué decide esta capa
 

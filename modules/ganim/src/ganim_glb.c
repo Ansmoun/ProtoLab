@@ -1,4 +1,4 @@
-/* ganim — lector GLB (VRM/VRMA). Diseño: docs/MOTOR.md §6.
+/* ganim — lector GLB (VRM/VRMA). Diseño: docs/ENGINE.md §6.
  *
  * JSON mínimo propio (era limitada): un DOM diminuto construido con malloc
  * durante la carga y liberado al salir — cero asignaciones por frame, el
@@ -205,7 +205,7 @@ static JVal* jat(const JVal* arr, int i) {
 /* ---------------- mapeo humanoid de VRM ---------------------------------- */
 
 typedef struct {
-    const char* nombre;
+    const char* name;
     GANHumanoid rol;
 } RolMap;
 
@@ -236,10 +236,10 @@ static const RolMap ROLES[] = {
     {"rightIndex", GAN_H_RIGHT_INDEX},
 };
 
-static GANHumanoid rol_de(const char* nombre) {
-    if (!nombre) return GAN_H_NONE;
+static GANHumanoid rol_of(const char* name) {
+    if (!name) return GAN_H_NONE;
     for (size_t i = 0; i < sizeof ROLES / sizeof ROLES[0]; i++)
-        if (strcmp(ROLES[i].nombre, nombre) == 0) return ROLES[i].rol;
+        if (strcmp(ROLES[i].name, name) == 0) return ROLES[i].rol;
     return GAN_H_NONE;
 }
 
@@ -254,7 +254,7 @@ typedef struct {
     size_t size;
 } FileBuf;
 
-static bool leer_fichero(const char* path, FileBuf* fb) {
+static bool read_file(const char* path, FileBuf* fb) {
     FILE* f = fopen(path, "rb");
     if (!f) return false;
     fseek(f, 0, SEEK_END);
@@ -309,7 +309,7 @@ static int comp_count(const char* type) {
 
 /* lee el elemento 'i' del accessor como floats (0..nComp); normaliza los
  * enteros si el accessor lo pide. Devuelve false si algo no cuadra. */
-static bool acc_leer(const Glb* g, int accIdx, int i, float* out, int nComp) {
+static bool acc_read(const Glb* g, int accIdx, int i, float* out, int nComp) {
     JVal* acc = jat(g->accessors, accIdx);
     if (!acc || acc->type != J_OBJ) return false;
     JVal* jbv = jget(acc, "bufferView");
@@ -362,7 +362,7 @@ static bool acc_leer(const Glb* g, int accIdx, int i, float* out, int nComp) {
 
 /* ---------------- carga --------------------------------------------------- */
 
-static void trs_de_nodo(JVal* node, GANTransform* rest) {
+static void node_transform(JVal* node, GANTransform* rest) {
     memset(rest, 0, sizeof *rest);
     rest->rot.w = 1;
     rest->scale = (GANVec3){1, 1, 1};
@@ -419,12 +419,12 @@ GANResult GAN_LoadGLB(const char* path, GANLoadResult* out) {
     if (out) memset(out, 0, sizeof *out);
     if (!path) return GAN_ERR_ARG;
     FileBuf fb;
-    if (!leer_fichero(path, &fb)) return GAN_ERR_NOT_FOUND;
+    if (!read_file(path, &fb)) return GAN_ERR_NOT_FOUND;
 
     Glb g;
     memset(&g, 0, sizeof g);
     JVal* root = NULL;
-    int* padre = NULL;
+    int* parent = NULL;
     int* id = NULL;
     unsigned char* querido = NULL;
     GANResult res = GAN_ERR_ARG;
@@ -465,12 +465,12 @@ GANResult GAN_LoadGLB(const char* path, GANLoadResult* out) {
 
     /* jerarquía: padre de cada nodo (glTF no garantiza orden padres primero) */
     int nNodes = nodes->n;
-    padre = malloc((size_t)nNodes * sizeof(int));
+    parent = malloc((size_t)nNodes * sizeof(int));
     id = malloc((size_t)nNodes * sizeof(int));
     querido = calloc((size_t)nNodes, 1);
-    if (!padre || !id || !querido) goto fin;
+    if (!parent || !id || !querido) goto fin;
     for (int i = 0; i < nNodes; i++) {
-        padre[i] = -1;
+        parent[i] = -1;
         id[i] = -1;
     }
     for (int i = 0; i < nNodes; i++) {
@@ -479,7 +479,7 @@ GANResult GAN_LoadGLB(const char* path, GANLoadResult* out) {
         for (int c = 0; c < ch->n; c++) {
             JVal* cj = jat(ch, c);
             if (cj && cj->type == J_NUM && cj->num >= 0 && cj->num < nNodes)
-                padre[(int)cj->num] = i;
+                parent[(int)cj->num] = i;
         }
     }
 
@@ -498,7 +498,7 @@ GANResult GAN_LoadGLB(const char* path, GANLoadResult* out) {
                     int n = (int)nd->num;
                     while (n >= 0 && !querido[n]) {
                         querido[n] = 1;
-                        n = padre[n];
+                        n = parent[n];
                     }
                 }
             }
@@ -512,26 +512,26 @@ GANResult GAN_LoadGLB(const char* path, GANLoadResult* out) {
 
     /* definir huesos: recursivo desde raíces garantiza padres primero */
     for (int i = 0; i < nNodes; i++) {
-        if (padre[i] != -1 || !querido[i]) continue;
+        if (parent[i] != -1 || !querido[i]) continue;
         /* pila iterativa (sin recursión): nodo, definir, apilar hijos */
-        int pila[256];
+        int stack[256];
         int sp = 0;
-        pila[sp++] = i;
+        stack[sp++] = i;
         while (sp > 0) {
-            int n = pila[--sp];
+            int n = stack[--sp];
             if (id[n] != -1 || !querido[n]) continue;
             JVal* node = jat(nodes, n);
             JVal* jname = jget(node, "name");
-            const char* nombre = jname && jname->type == J_STR
+            const char* name = jname && jname->type == J_STR
                                      ? jname->str
                                      : NULL;
-            if (!nombre) continue; /* sin nombre no hay schema posible */
-            int bid = GAN_DefineBone(nombre, padre[n] >= 0 ? id[padre[n]] : -1,
-                                     rol_de(nombre));
+            if (!name) continue; /* sin nombre no hay schema posible */
+            int bid = GAN_DefineBone(name, parent[n] >= 0 ? id[parent[n]] : -1,
+                                     rol_of(name));
             if (bid >= 0) {
                 id[n] = bid;
                 GANTransform rest;
-                trs_de_nodo(node, &rest);
+                node_transform(node, &rest);
                 GAN_SetRest(bid, &rest);
                 out->bones++;
             }
@@ -541,7 +541,7 @@ GANResult GAN_LoadGLB(const char* path, GANLoadResult* out) {
                     JVal* cj = jat(ch, c);
                     if (cj && cj->type == J_NUM && cj->num >= 0 &&
                         cj->num < nNodes)
-                        pila[sp++] = (int)cj->num;
+                        stack[sp++] = (int)cj->num;
                 }
             }
         }
@@ -571,20 +571,20 @@ GANResult GAN_LoadGLB(const char* path, GANLoadResult* out) {
             if (jc && jc->type == J_NUM) count = (int)jc->num;
             for (int k = 0; k < count; k++) {
                 float t;
-                if (acc_leer(&g, (int)inp->num, k, &t, 1) && t > dur)
+                if (acc_read(&g, (int)inp->num, k, &t, 1) && t > dur)
                     dur = t;
             }
         }
         if (dur <= 0) continue;
 
         JVal* jname = jget(anim, "name");
-        char nombre[GAN_MAX_NAME + 1];
+        char name[GAN_MAX_NAME + 1];
         if (jname && jname->type == J_STR && jname->str[0])
-            snprintf(nombre, sizeof nombre, "%s", jname->str);
+            snprintf(name, sizeof name, "%s", jname->str);
         else
-            snprintf(nombre, sizeof nombre, "anim%d", a);
-        if (GAN_ClipId(nombre) != -1) continue; /* duplicado honesto */
-        int clip = GAN_ClipBegin(nombre, dur);
+            snprintf(name, sizeof name, "anim%d", a);
+        if (GAN_ClipId(name) != -1) continue; /* duplicado honesto */
+        int clip = GAN_ClipBegin(name, dur);
         if (clip < 0) continue;
 
         for (int c = 0; c < chs->n; c++) {
@@ -597,16 +597,16 @@ GANResult GAN_LoadGLB(const char* path, GANLoadResult* out) {
                 !jnode || jnode->type != J_NUM || jnode->num >= nNodes ||
                 id[(int)jnode->num] < 0)
                 continue;
-            GANChannel canal;
+            GANChannel channel;
             int nComp;
             if (strcmp(jpath->str, "rotation") == 0) {
-                canal = GAN_CH_ROT;
+                channel = GAN_CH_ROT;
                 nComp = 4;
             } else if (strcmp(jpath->str, "translation") == 0) {
-                canal = GAN_CH_POS;
+                channel = GAN_CH_POS;
                 nComp = 3;
             } else if (strcmp(jpath->str, "scale") == 0) {
-                canal = GAN_CH_SCALE;
+                channel = GAN_CH_SCALE;
                 nComp = 3;
             } else {
                 continue; /* weights y morph targets: fuera de alcance */
@@ -620,45 +620,45 @@ GANResult GAN_LoadGLB(const char* path, GANLoadResult* out) {
             JVal* jc = jget(accIn, "count");
             int count = jc && jc->type == J_NUM ? (int)jc->num : 0;
             if (count <= 0 || count > 65536) continue;
-            float* tiempos = malloc((size_t)count * sizeof(float));
+            float* times = malloc((size_t)count * sizeof(float));
             /* empaquetado: nComp floats por keyframe, tal y como el
              * núcleo copia a la arena */
-            float* valores = malloc((size_t)count * (size_t)nComp *
+            float* values = malloc((size_t)count * (size_t)nComp *
                                     sizeof(float));
-            if (!tiempos || !valores) {
-                free(tiempos);
-                free(valores);
+            if (!times || !values) {
+                free(times);
+                free(values);
                 continue;
             }
             bool okT = true, okV = true;
             for (int k = 0; k < count && okT; k++)
-                okT = acc_leer(&g, (int)jinp->num, k, &tiempos[k], 1);
+                okT = acc_read(&g, (int)jinp->num, k, &times[k], 1);
             for (int k = 0; k < count && okV; k++)
-                okV = acc_leer(&g, (int)jout->num, k, &valores[k * nComp],
+                okV = acc_read(&g, (int)jout->num, k, &values[k * nComp],
                                nComp);
             if (okT && okV) {
-                if (GAN_Track(clip, id[(int)jnode->num], canal, tiempos,
-                              valores, count) != GAN_OK) {
+                if (GAN_Track(clip, id[(int)jnode->num], channel, times,
+                              values, count) != GAN_OK) {
                     /* no cabe en la arena: pista descartada, el resto del
                      * clip sigue (degradación honesta) */
                 }
             }
-            free(tiempos);
-            free(valores);
+            free(times);
+            free(values);
         }
         int idc = GAN_ClipEnd();
         if (idc >= 0 && out->clips < 16) {
             JVal* jn2 = jget(anim, "name");
             snprintf(out->clipNames[out->clips++], GAN_MAX_NAME + 1, "%s",
                      jn2 && jn2->type == J_STR && jn2->str[0] ? jn2->str
-                                                              : nombre);
+                                                              : name);
         }
     }
 
     res = GAN_OK;
 
 fin:
-    free(padre);
+    free(parent);
     free(id);
     free(querido);
     jfree(root);

@@ -1,0 +1,32 @@
+# last_run.log — ganim F0 (2026-12-18, OMEGA)
+
+== make test ==
+ganim oráculo: 175 pasan, 0 fallan
+ganim lector oráculo: 26 pasan, 0 fallan
+ganim-f0: 80 checks, 0 fallos
+visor oráculo: 52 pasan, 0 fallan
+test EXIT=0
+
+== make f0demo ==
+PASS  1. skinning CPU: paleta[mano] == GetMatrix(mano), T·R·S column-major
+PASS  2. capas: enmascarado se mezcla, el resto queda intacto
+PASS  3. IK: el efector persigue el target en un arco de 90 grados
+PASS  4. eventos: cola del Tick en orden (t,id), wrap del loop
+PASS  5. determinismo H2 x2: dos corridas gemelas, paleta byte a byte
+PASS  6. coste: sistema completo dentro del presupuesto
+6/6 fases en verde  DEMO_OK
+f0demo EXIT=0
+
+== make asan (4 binarios + demo, ASan+UBSan) ==
+ganim oráculo: 175 pasan, 0 fallan
+ganim-f0: 80 checks, 0 fallos
+ganim lector oráculo: 26 pasan, 0 fallan
+visor oráculo: 52 pasan, 0 fallan
+asan EXIT=0
+
+== presupuesto (GT_Budget, gcc -O2, 2000 muestras) ==
+Tick+capa+IK+paleta 21 huesos = 0.0028 ms <= 0.10 (contrato DISENO-F0 §5)
+paleta sola 21 matrices = 0.00008 ms <= 0.02
+
+== goldens ==
+tests/golden/f0_palette_v1.bin + f0_fuzz_state_v1.bin: verificación byte a byte en el oráculo (80/0)

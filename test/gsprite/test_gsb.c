@@ -33,7 +33,7 @@ static int f_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
     uint64_t* digest = (uint64_t*)ud;
 
     enum { MAXF = 128 };
-    GSB_Sprite modelo[MAXF];
+    GSB_Sprite model[MAXF];
     int n = (int)(a % MAXF) + 1;
     uint32_t s = a ^ (b * 2654435761u);
 
@@ -48,7 +48,7 @@ static int f_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
         sp.tex = (uint8_t)((s >> 20) % GSB_MAX_TEXTURES);
         sp.flip = (uint8_t)((s >> 24) & 3u);
         if (GSB_Add(&g_b, &sp) < 0) return 1;
-        modelo[i] = sp;
+        model[i] = sp;
     }
     GSB_End(&g_b);
     if (GSB_BatchCount(&g_b) <= 0) return 2;
@@ -59,8 +59,8 @@ static int f_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
     for (int L = 0; L < GSB_MAX_LAYERS; L++) {
         for (int T = 0; T < GSB_MAX_TEXTURES; T++) {
             for (int i = 0; i < n; i++) {
-                if (modelo[i].layer == L && modelo[i].tex == T)
-                    ord[idx++] = modelo[i];
+                if (model[i].layer == L && model[i].tex == T)
+                    ord[idx++] = model[i];
             }
         }
     }
@@ -104,7 +104,7 @@ static int f_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
 
 static void test_fuzz_gtest(void)
 {
-    /* presupuesto duro: Begin + Add×5000 + End (contrato MOTOR.md) */
+    /* presupuesto duro: Begin + Add×5000 + End (contrato ENGINE.md) */
     static GSB_Batcher bb;
     GSB_Init(&bb);
     double t0 = GT_NowMs();
@@ -178,7 +178,7 @@ int main(void)
     CHECK(GSB_SpriteAt(&b, 2)->x == 5.0f);
     CHECK(GSB_SpriteAt(&b, 7) == NULL);
 
-    /* ---- capas y texturas fuera de rango se recortan ---- */
+    /* ---- capas y textures fuera de rango se recortan ---- */
     GSB_Begin(&b);
     GSB_Sprite s;
     memset(&s, 0, sizeof s);

@@ -57,7 +57,7 @@ int main(int argc, char **argv)
     SetTargetFPS(0);
     double time = 0.0;
     int frame = 0;
-    int vivos = 0, genMax = 0, destruidos = 0;
+    int alive = 0, genMax = 0, destruidos = 0;
 
     while (!WindowShouldClose() && (!shot || frame < frames)) {
         /* think: wander determinista (3-senos por indice) */
@@ -92,7 +92,7 @@ int main(int argc, char **argv)
         }
 
         const GWStats *st = GW_Stats();
-        vivos = (int)st->live; genMax = (int)st->genMax;
+        alive = (int)st->live; genMax = (int)st->genMax;
 
         BeginDrawing();
         ClearBackground((Color){ 16, 18, 26, 255 });
@@ -100,13 +100,13 @@ int main(int argc, char **argv)
             if (!GW_Alive(ag[i])) continue;
             Pos *p = GW_Get(ag[i], tPos);
             if (!p) continue;
-            int edad = frame - p->nacido;
-            Color c = (edad < 90) ? (Color){ 240, 200, 70, 255 }
+            int age = frame - p->nacido;
+            Color c = (age < 90) ? (Color){ 240, 200, 70, 255 }
                                   : (Color){ 80, 150, 230, 255 };
             DrawCircle((int)p->x, (int)p->y, 7.0f, c);
         }
         DrawText(TextFormat("gworld  vivos: %d  nacidos: %lld  lapidas: %lld  genMax: %d",
-                            vivos, (long long)st->spawnedTotal,
+                            alive, (long long)st->spawnedTotal,
                             (long long)st->destroyedTotal, genMax),
                  12, 12, 18, (Color){ 200, 220, 255, 255 });
         DrawText("plaga cada 45 frames: lapida + reuso de ranura (nuevos en dorado)",
@@ -120,6 +120,6 @@ int main(int argc, char **argv)
     GW_Shutdown();
     if (shot) TakeScreenshot(shotPath);
     CloseWindow();
-    if (shot) printf("captura: %s (vivos %d, genMax %d)\n", shotPath, vivos, genMax);
+    if (shot) printf("captura: %s (vivos %d, genMax %d)\n", shotPath, alive, genMax);
     return 0;
 }

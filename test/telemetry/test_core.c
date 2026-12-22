@@ -3,7 +3,7 @@
 // clásico (35), ahora contabilizados por GTTester (un fallo jamás
 // aborta; GT_ExitCode decide). Nuevo: fuzz determinista 20k con reloj
 // falso avanzado por LCG + golden TEXTO de la captura
-// (../../test/telemetry/golden/fuzz_captura_v1.txt) + presupuesto como límite duro.
+// (../../test/telemetry/golden/fuzz_capture_v1.txt) + presupuesto como límite duro.
 // El reloj es INYECTADO y manual: mismo guion -> mismos números.
 #define _POSIX_C_SOURCE 199309L
 
@@ -30,7 +30,7 @@ static void   advance(double ms)  { g_t += ms; }
 
 /* -------------------------------------------------------- oráculo 1:1 -- */
 
-static void test_ciclo_y_scope(GTTester* t)
+static void test_ciclo_and_scope(GTTester* t)
 {
     RLT_Info info;
     RLT_Init(16.6);
@@ -51,13 +51,13 @@ static void test_ciclo_y_scope(GTTester* t)
     /* anidación */
     RLT_FrameBegin();
     RLT_Begin("update");
-        RLT_Begin("ia"); advance(3.0); RLT_End();
+        RLT_Begin("ai"); advance(3.0); RLT_End();
         advance(7.0);                        // resto del update
     RLT_End();
     RLT_FrameEnd();
     GT_Check(t, RLT_Get(RLT_Find("update"), &info) && NEAR(info.ms, 10.0),
              "padre = 10 ms");
-    GT_Check(t, RLT_Get(RLT_Find("ia"), &info) && NEAR(info.ms, 3.0),
+    GT_Check(t, RLT_Get(RLT_Find("ai"), &info) && NEAR(info.ms, 3.0),
              "hijo = 3 ms");
 
     /* scope colgado (FrameEnd cierra lo abierto) */
@@ -85,13 +85,13 @@ static void test_ciclo_y_scope(GTTester* t)
              "gauge guarda historia");
 
     /* presupuesto por canal + global */
-    RLT_Budget("ia", 1.0);                   // ia duró 3 ms: pasa
+    RLT_Budget("ai", 1.0);                   // ai duró 3 ms: pasa
     RLT_FrameBegin();
-    RLT_Begin("ia"); advance(2.0); RLT_End();
+    RLT_Begin("ai"); advance(2.0); RLT_End();
     advance(1.0);
     RLT_FrameEnd();
-    GT_Check(t, RLT_Get(RLT_Find("ia"), &info) && info.over == 1,
-             "canal ia over (2.0 > 1.0)");
+    GT_Check(t, RLT_Get(RLT_Find("ai"), &info) && info.over == 1,
+             "canal ai over (2.0 > 1.0)");
     GT_CheckEqI64(t, RLT_FrameOverBudget(), 1, "over de canal sube al frame");
 
     RLT_Shutdown();
@@ -130,7 +130,7 @@ static void test_anillo(GTTester* t)
              "gauge no cuenta");
 }
 
-static void test_checksum_y_toggle(GTTester* t)
+static void test_checksum_and_toggle(GTTester* t)
 {
     /* checksum determinista */
     RLT_Shutdown();
@@ -182,7 +182,7 @@ static void test_checksum_y_toggle(GTTester* t)
     RLT_FrameEnd();                          // cierra todos
 }
 
-static void test_resumen_captura(GTTester* t)
+static void test_summary_capture(GTTester* t)
 {
     RLT_Shutdown();
     RLT_Init(5.0);
@@ -190,10 +190,10 @@ static void test_resumen_captura(GTTester* t)
     FILE *cap = tmpfile();
     GT_Check(t, cap != NULL, "tmpfile para resumen");
     RLT_CaptureStart(cap, RLT_CAP_SUMMARY);
-    RLT_Budget("ia", 1.5);                   // declarado ANTES: 2 frames lo pasan
+    RLT_Budget("ai", 1.5);                   // declarado ANTES: 2 frames lo pasan
     for (int f = 0; f < 4; f++) {
         RLT_FrameBegin();
-        RLT_Begin("ia"); advance(f < 2 ? 1.0 : 2.0); RLT_End();
+        RLT_Begin("ai"); advance(f < 2 ? 1.0 : 2.0); RLT_End();
         advance(0.5);
         RLT_FrameEnd();
     }
@@ -203,14 +203,14 @@ static void test_resumen_captura(GTTester* t)
     char buf[2048]; size_t got = fread(buf, 1, sizeof buf - 1, cap);
     buf[got] = 0;
     fclose(cap);
-    {   /* ia: avg (1+1+2+2)/4 = 1.5, max 2.0, 2 frames over, y NINGUNA fila f; */
-        char *s = strstr(buf, "s;ia;t;");
-        GT_Check(t, s != NULL, "resumen: línea del canal ia");
+    {   /* ai: avg (1+1+2+2)/4 = 1.5, max 2.0, 2 frames over, y NINGUNA fila f; */
+        char *s = strstr(buf, "s;ai;t;");
+        GT_Check(t, s != NULL, "resumen: línea del canal ai");
         double avg = 0, max = 0; long over = 0, fr = 0;
         if (s) sscanf(s, "s;%*[^;];t;%ld;%lf;%lf;%ld;", &fr, &avg, &max, &over);
         GT_Check(t, fr == 4 && NEAR(avg, 1.5) && NEAR(max, 2.0),
-                 "resumen: avg/max de ia");
-        GT_CheckEqI64(t, over, 2, "resumen: 2 frames over en ia");
+                 "resumen: avg/max de ai");
+        GT_CheckEqI64(t, over, 2, "resumen: 2 frames over en ai");
         GT_Check(t, strstr(buf, "\nf;") == NULL && strncmp(buf, "f;", 2) != 0,
                  "resumen: sin filas por frame");
     }
@@ -222,13 +222,13 @@ static void test_resumen_captura(GTTester* t)
  * secuencia de guiones → misma captura. Invariantes por frame: FrameMs
  * == delta exacto del reloj falso; canales ≤ 64; anillo ≤ HISTORY. */
 #define F_NAMES 8
-static const char* F_N[F_NAMES] = { "fisica", "ia", "render", "gui",
+static const char* F_N[F_NAMES] = { "fisica", "ai", "render", "gui",
                                     "audio", "particles", "net", "save" };
 
 typedef struct {
     double frameStart;
     double esperado;      /* ms que debería medir el frame */
-    bool   enFrame;
+    bool   inFrame;
     bool   enabled;
     bool   frameOk;       /* frame begun y NO tocado por un toggle:
                            * FrameBegin/End son no-op apagado (frameStart
@@ -244,11 +244,11 @@ static int f_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
     switch (a % 7) {
     case 0: /* frame begin (si ya hay uno abierto, esta op no hace nada:
              * FrameBegin repetido no es un contrato violado) */
-        if (f->enFrame) return 0;
+        if (f->inFrame) return 0;
         RLT_FrameBegin();
         f->frameStart = g_t;
         f->esperado = 0.0;
-        f->enFrame = true;
+        f->inFrame = true;
         f->frameOk = f->enabled;
         break;
     case 1: { /* scope begin/advance/end */
@@ -256,7 +256,7 @@ static int f_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
         if (RLT_Begin(nom) < 0) { if (f->enabled) return 11; break; }
         advance(delta);
         RLT_End();
-        if (f->enFrame) f->esperado += delta;
+        if (f->inFrame) f->esperado += delta;
         break;
     }
     case 2: { /* contador: id de canal (>=0) si encendido, -1 si apagado */
@@ -273,17 +273,17 @@ static int f_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
         RLT_Budget(nom, (double)(a % 4));
         break;
     case 5: /* frame end + invariantes */
-        if (!f->enFrame) {
+        if (!f->inFrame) {
             RLT_FrameBegin();
             f->frameStart = g_t;
             f->esperado = 0.0;
-            f->enFrame = true;
+            f->inFrame = true;
             f->frameOk = f->enabled;
         }
         advance((double)(b % 3) * 0.5);
         f->esperado += (double)(b % 3) * 0.5;
         RLT_FrameEnd();
-        f->enFrame = false;
+        f->inFrame = false;
         if (f->frameOk && f->enabled && !NEAR(RLT_FrameMs(), f->esperado))
             return 14;
         if (RLT_N() > 64) return 15;
@@ -301,10 +301,10 @@ int main(void)
 {
     GTTester* t = GT_New("telemetry rlt");
 
-    test_ciclo_y_scope(t);
+    test_ciclo_and_scope(t);
     test_anillo(t);
-    test_checksum_y_toggle(t);
-    test_resumen_captura(t);
+    test_checksum_and_toggle(t);
+    test_summary_capture(t);
 
     /* fuzz 20k con reloj falso + golden de captura + presupuesto duro */
     {
@@ -325,11 +325,11 @@ int main(void)
         FILE* cap = tmpfile();
         GT_Check(t, cap != NULL, "tmpfile para golden de captura");
         RLT_CaptureStart(cap, RLT_CAP_PER_FRAME | RLT_CAP_SUMMARY);
-        RLT_Budget("ia", 1.0);
+        RLT_Budget("ai", 1.0);
         for (int k = 0; k < 5; k++) {
             RLT_FrameBegin();
             RLT_Begin("fisica"); advance(1.0 + 0.25 * k); RLT_End();
-            RLT_Begin("ia"); advance(k < 3 ? 0.5 : 1.5); RLT_End();
+            RLT_Begin("ai"); advance(k < 3 ? 0.5 : 1.5); RLT_End();
             RLT_Count("draws", 7 + k);
             RLT_Gauge("memoria_kb", 1000.0 + 10.0 * k);
             advance(0.5);
@@ -342,7 +342,7 @@ int main(void)
         size_t got = fread(capbuf, 1, sizeof capbuf - 1, cap);
         capbuf[got] = 0;
         fclose(cap);
-        GT_GoldenText(t, "../../test/telemetry/golden/fuzz_captura_v1.txt", capbuf);
+        GT_GoldenText(t, "../../test/telemetry/golden/fuzz_capture_v1.txt", capbuf);
         RLT_Shutdown();
 
         /* presupuesto: frame de 16 canales ≤ 0.05 ms (límite duro) */

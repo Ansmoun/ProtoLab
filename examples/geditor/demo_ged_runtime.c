@@ -21,36 +21,36 @@
 #include "ged.h"
 #include "gmotor.h"
 
-#define SCHEMA_BOLA "bola"
+#define SCHEMA_BALL "bola"
 
 typedef struct {
     double x;          /* posición [0,100]                      */
     int    ticks;      /* paso fijo consumido                   */
     int    edit_tick;  /* tick de la edición runtime (0=nunca)  */
     int    undo_tick;  /* tick del undo runtime   (0=nunca)    */
-    char   traza[2048];
+    char   trace[2048];
     int    edits, undoes;
     float  vel_final;
-} Mundo;
+} World;
 
 static int g_schema;
 
-static void traza_add(Mundo* m, const char* fmt, ...) {
+static void trace_add(World* m, const char* fmt, ...) {
     char line[96];
     va_list args;
     va_start(args, fmt);
     vsnprintf(line, sizeof line, fmt, args);
     va_end(args);
-    size_t n = strlen(m->traza);
-    if (n + strlen(line) + 2 < sizeof m->traza) {
-        if (n > 0) m->traza[n++] = '\n';
-        strcpy(m->traza + n, line);
+    size_t n = strlen(m->trace);
+    if (n + strlen(line) + 2 < sizeof m->trace) {
+        if (n > 0) m->trace[n++] = '\n';
+        strcpy(m->trace + n, line);
     }
 }
 
-static void mundo_update(GMotor* mot, double dt, void* ud) {
+static void world_update(GMotor* mot, double dt, void* ud) {
     (void)mot;
-    Mundo* m = (Mundo*)ud;
+    World* m = (World*)ud;
     m->ticks++;
 
     /* edición EN RUNTIME por el inspector */
@@ -69,10 +69,10 @@ static void mundo_update(GMotor* mot, double dt, void* ud) {
     if (m->x <= 0.0)   m->x = -m->x;
 
     if (m->ticks % 60 == 0)
-        traza_add(m, "t=%d x=%.3f vel=%.2f", m->ticks, m->x, vel);
+        trace_add(m, "t=%d x=%.3f vel=%.2f", m->ticks, m->x, vel);
 }
 
-static void mundo_render(GMotor* mot, double alpha, void* ud) {
+static void world_render(GMotor* mot, double alpha, void* ud) {
     (void)mot; (void)alpha; (void)ud;
 }
 
@@ -85,12 +85,12 @@ static uint64_t fnv1a(const char* s) {
     return h;
 }
 
-static void corre(Mundo* m, int edit_tick, int undo_tick) {
+static void corre(World* m, int edit_tick, int undo_tick) {
     memset(m, 0, sizeof *m);
     GED_Init();
     GED_Schema s;
     memset(&s, 0, sizeof s);
-    strcpy(s.name, SCHEMA_BOLA);
+    strcpy(s.name, SCHEMA_BALL);
     strcpy(s.props[0].name, "vel");
     s.props[0].type = GED_T_FLOAT;
     strcpy(s.props[1].name, "skin");
@@ -110,8 +110,8 @@ static void corre(Mundo* m, int edit_tick, int undo_tick) {
     cfg.first_dt_zero = false;
     GMCbs cbs;
     memset(&cbs, 0, sizeof cbs);
-    cbs.update = mundo_update;
-    cbs.render = mundo_render;
+    cbs.update = world_update;
+    cbs.render = world_render;
     GMotor mot;
     if (GM_Init(&mot, &cfg, &cbs, m) != GM_OK) return;
     m->edit_tick = edit_tick;
@@ -124,22 +124,22 @@ static void corre(Mundo* m, int edit_tick, int undo_tick) {
 
 int main(int argc, char** argv) {
     int ab = argc > 1 && !strcmp(argv[1], "--ab");
-    Mundo con, sin;
-    corre(&con, 300, 450);
+    World with, sin;
+    corre(&with, 300, 450);
     if (ab) corre(&sin, 0, 0);
 
-    uint64_t h1 = fnv1a(con.traza);
+    uint64_t h1 = fnv1a(with.trace);
     printf("runtime: ticks=%d edits=%d undoes=%d vel_final=%.2f "
            "hash=%016llx\n",
-           con.ticks, con.edits, con.undoes,
-           con.vel_final, (unsigned long long)h1);
+           with.ticks, with.edits, with.undoes,
+           with.vel_final, (unsigned long long)h1);
     if (ab) {
-        uint64_t h0 = fnv1a(sin.traza);
+        uint64_t h0 = fnv1a(sin.trace);
         printf("ab: hash_con=%016llx hash_sin=%016llx distintos=%d\n",
                (unsigned long long)h1, (unsigned long long)h0,
                h1 != h0);
     } else {
-        puts(con.traza);
+        puts(with.trace);
     }
     return 0;
 }

@@ -14,7 +14,7 @@
 //   EndDrawing();
 // (RL2D_Composite() = ApplyDarkness + ApplyGlows, para el caso sin emisores.)
 //
-// Ver docs/MOTOR.md y docs/ANALISIS-RETRO.md.
+// Ver docs/ENGINE.md y docs/ANALYSIS-RETRO.md.
 
 #include "rlight_core.h"
 

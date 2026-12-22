@@ -3,7 +3,7 @@
 La integración visual 3D (O-F5) se cede a BETA: este sandbox no tiene
 raylib ni stack gráfico. El núcleo (`src/fps_core.[ch]`) es C99 puro,
 determinista y sin dependencias: se compila y enlaza tal cual contra la
-fachada gmotor/representa3d. Este documento define el contrato mínimo.
+fachada gmotor/repr3d. Este documento define el contrato mínimo.
 
 ## Bucle de juego (lado BETA)
 
@@ -32,8 +32,8 @@ Inventario de modelos, mapeo de nodos/anims y licencias: ver `ASSETS.md`.
 | Elemento | Campo | Asset sugerido |
 |---|---|---|
 | Jugador | `playerPos`, `playerYaw`, `playerAlive` (cámara 1ª persona) | — |
-| Bot i | `bots[i].pos`, `bots[i].yaw`, `bots[i].alive`, `bots[i].state` | `assets/bot_soldado.glb` |
-| Arma del jugador | `playerGunCd` (animación de disparo) | `assets/arma_ak47.glb` |
+| Bot i | `bots[i].pos`, `bots[i].yaw`, `bots[i].alive`, `bots[i].state` | `assets/bot_soldier.glb` |
+| Arma del jugador | `playerGunCd` (animación de disparo) | `assets/weapon_ak47.glb` |
 | Sólidos del mapa | `map` (grid de celdas; `FP_MapSolid(cx,cy)`) | `assets/props_barriles_cajas.glb` en cajas/decoración |
 | Bomba (DEMO) | `bombPos`, `bombPlanted`, `bombTimer`, `plantProg`, `defuseProg` | — |
 | Muerte (deathcam) | `FP_SimDeathCam(&s, &pos, &yaw, &killer)` | — |

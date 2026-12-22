@@ -99,7 +99,7 @@ void fps_procedural_shutdown(FpsProcedural* procedural)
     procedural->view_weapon = GARENA_INVALID_ENTITY;
 }
 
-int fps_procedural_spawn(FpsProcedural* procedural, const FpsRango* range)
+int fps_procedural_spawn(FpsProcedural* procedural, const FpsTargetSet* range)
 {
     if (!procedural || !range) return -1;
     for (int i = 0; i < procedural->actor_count; i++) {
@@ -136,7 +136,7 @@ int fps_procedural_spawn(FpsProcedural* procedural, const FpsRango* range)
     return 0;
 }
 
-void fps_procedural_sync(FpsProcedural* procedural, const FpsRango* range,
+void fps_procedural_sync(FpsProcedural* procedural, const FpsTargetSet* range,
                          const FpsPlayer* player, float dt)
 {
     if (!procedural || !range || !player) return;
@@ -147,7 +147,7 @@ void fps_procedural_sync(FpsProcedural* procedural, const FpsRango* range,
         GarenaEntity actor = procedural->actors[i];
         if (actor == GARENA_INVALID_ENTITY) continue;
         float yaw = atan2f(player->x - target->x, player->z - target->z);
-        float death = target->vivo ? 0.0f : -0.45f;
+        float death = target->alive ? 0.0f : -0.45f;
         GM_Vec3 position = { target->x, target->y - target->hy + death, target->z };
         (void)GARENA_SetTransform(&procedural->world, actor, position,
                               GM_QuatFromAxisAngle((GM_Vec3){ 0.0f, 1.0f, 0.0f }, yaw),
@@ -159,7 +159,7 @@ void fps_procedural_sync(FpsProcedural* procedural, const FpsRango* range,
         procedural->last_z[i] = target->z;
         float distance_x = player->x - target->x;
         float distance_z = player->z - target->z;
-        int state = !target->vivo ? GARENA_HUMAN_IDLE
+        int state = !target->alive ? GARENA_HUMAN_IDLE
                           : moving ? GARENA_HUMAN_WALK
                           : distance_x * distance_x + distance_z * distance_z < 144.0f
                               ? GARENA_HUMAN_ATTACK : GARENA_HUMAN_IDLE;

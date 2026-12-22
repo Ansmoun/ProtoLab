@@ -1,6 +1,6 @@
 /* gmath — álgebra lineal determinista unificada de ProtoLab (núcleo, F0).
  *
- * Contrato (docs/DISENO.md): column-major, v' = M·v, mano derecha,
+ * Contrato (docs/DESIGN.md): column-major, v' = M·v, mano derecha,
  * cámara mira -Z, quat (x,y,z,w) unitario, plano n·p + d = 0, rayo con
  * dir normalizado. Funciones PURAS de sus argumentos: mismo input =>
  * mismo output byte a byte (contrato Handmade Hero H2). Prohibido

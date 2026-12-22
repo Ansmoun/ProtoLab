@@ -1,7 +1,7 @@
 /* gjob — demo VISUAL contra raylib real (protocolo de madurez autónoma).
  *
  * Requiere raylib (RAYLIB_HOME). Corre sola y deja captura con --shot:
- *   ./build/demo_visual --shot ../../examples/gjob/captura_final.png --frames 240
+ *   ./build/demo_visual --shot ../../examples/gjob/capture_final.png --frames 240
  *
  * Escena: el scheduler REAL de gjob con 8 trabajos y presupuesto 8/frame.
  * Cada frame: FrameBegin → RunAll → Reduce. Se dibuja la tabla de trabajos
@@ -56,13 +56,13 @@ int main(int argc, char** argv) {
     Ctx ctx;
     memset(&ctx, 0, sizeof ctx);
 
-    const char* nombres[NJ] = {"input", "ia", "fisica", "anim",
+    const char* names[NJ] = {"input", "ai", "fisica", "anim",
                                "particulas", "audio", "culling", "hud"};
     uint32_t costes[NJ] = {1, 3, 4, 2, 5, 2, 3, 1};
-    uint32_t prereqs[NJ] = {0, 0, 2, 0, 0, 0, 0, 0}; /* fisica requiere ia */
+    uint32_t prereqs[NJ] = {0, 0, 2, 0, 0, 0, 0, 0}; /* fisica requiere ai */
     int ids[NJ];
     for (int i = 0; i < NJ; i++) {
-        GJJob j = {.name = nombres[i], .work = trabajo,
+        GJJob j = {.name = names[i], .work = trabajo,
                    .user = (void*)(intptr_t)i, .cost = costes[i],
                    .prereq = prereqs[i]};
         ids[i] = GJ_Define(&j);
@@ -70,15 +70,15 @@ int main(int argc, char** argv) {
     int dep_ok = (ids[0] >= 0 && ids[1] >= 0 && ids[2] >= 0);
 
     int frame = 0;
-    uint32_t ultimo_ran = 0, ultimo_def = 0, ultimo_cost = 0;
+    uint32_t last_ran = 0, last_def = 0, last_cost = 0;
     while (!WindowShouldClose() && (!shot || frame < frames)) {
         GJ_FrameBegin();
         GJ_RunAll(&ctx);
         GJ_Reduce(reduce, &ctx, NULL);
         const GJStats* st = GJ_Stats();
-        ultimo_ran = st->ran;
-        ultimo_def = st->deferred;
-        ultimo_cost = st->costUsed;
+        last_ran = st->ran;
+        last_def = st->deferred;
+        last_cost = st->costUsed;
         frame++;
     }
 
@@ -94,15 +94,15 @@ int main(int argc, char** argv) {
     int y = 64;
     for (int i = 0; i < NJ; i++) {
         uint64_t def = GJ_DeferredCount(ids[i]);
-        bool ejecutado_siempre = (def == 0);
-        Color c = ejecutado_siempre ? (Color){120, 255, 140, 255}
+        bool ejecutado_always = (def == 0);
+        Color c = ejecutado_always ? (Color){120, 255, 140, 255}
                                     : (Color){235, 190, 90, 255};
         DrawRectangle(40, y, 420, 24, (Color){28, 30, 40, 255});
         DrawCircle(56, y + 12, 4, c);
-        DrawText(nombres[i], 70, y + 6, 12, (Color){220, 225, 235, 255});
+        DrawText(names[i], 70, y + 6, 12, (Color){220, 225, 235, 255});
         DrawText(TextFormat("coste %u", costes[i]), 200, y + 7, 10,
                  (Color){160, 170, 190, 255});
-        if (ejecutado_siempre)
+        if (ejecutado_always)
             DrawText("EJECUTADO", 300, y + 7, 10, (Color){120, 255, 140, 255});
         else
             DrawText(TextFormat("APLAZADO x%llu", (unsigned long long)def),
@@ -114,16 +114,16 @@ int main(int argc, char** argv) {
     }
 
     DrawRectangle(40, y + 8, 420, 14, (Color){34, 37, 46, 255});
-    DrawRectangle(40, y + 8, (int)(420.0f * ultimo_cost / 8.0f), 14,
+    DrawRectangle(40, y + 8, (int)(420.0f * last_cost / 8.0f), 14,
                   (Color){90, 200, 255, 255});
-    DrawText(TextFormat("coste del último frame: %u/8", ultimo_cost), 470,
+    DrawText(TextFormat("coste del último frame: %u/8", last_cost), 470,
              y + 9, 10, (Color){160, 170, 190, 255});
 
     DrawRectangle(40, y + 40, 690, 30, (Color){24, 60, 32, 255});
     DrawText(TextFormat(
                  "ORDEN FIJO: %d/8 ejecutados, %u aplazados — "
                  "reducción en orden de declaración (= single-hilo)",
-                 dep_ok ? (int)ultimo_ran : -1, ultimo_def),
+                 dep_ok ? (int)last_ran : -1, last_def),
              52, y + 49, 12, (Color){120, 255, 140, 255});
 
     DrawText("oráculo 37/37   golden byte a byte   ASan limpio   "
@@ -142,8 +142,8 @@ int main(int argc, char** argv) {
     if (shot) TakeScreenshot(shotPath);
     GJ_Shutdown();
     printf("captura: %s\n", shotPath);
-    printf("gjob visual: ran=%u deferred=%u coste=%u\n", ultimo_ran,
-           ultimo_def, ultimo_cost);
+    printf("gjob visual: ran=%u deferred=%u coste=%u\n", last_ran,
+           last_def, last_cost);
     CloseWindow();
     return 0;
 }

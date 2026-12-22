@@ -27,14 +27,14 @@ int main(void) {
     GUI_Init(NULL);
 
     GUIDef hud = {0};
-    hud.nombre = "hud";
+    hud.name = "hud";
     hud.parent = -1;
     hud.ax0 = 0.0f; hud.ay0 = 0.8f; hud.ax1 = 1.0f; hud.ay1 = 1.0f;
     int idHud = GUI_Define(&hud);
     if (idHud < 0) fails++;
 
     GUIDef b = {0};
-    b.nombre = "btn";
+    b.name = "btn";
     b.parent = idHud;
     b.ax0 = 0.05f; b.ay0 = 0.2f; b.ax1 = 0.25f; b.ay1 = 0.8f;
     int idBtn = GUI_Define(&b);

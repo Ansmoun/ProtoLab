@@ -84,7 +84,7 @@ src/gmath_core.c   escalar canónico + rutas SSE2 equivalentes
 ../../test/gmath/test_gmath.c oráculo (55 checks + golden + fuzz + presupuestos)
 ../../test/gmath/goldens/     golden binaria commiteada
 ../../test/gmath/pixel_oracle.py  oráculo de píxeles de la captura
-docs/DISENO.md     API y convenciones (escrito ANTES del código)
-docs/REFERENCIAS.md  puerta 1: qué se tomó de dónde
+docs/DESIGN.md     API y convenciones (escrito ANTES del código)
+docs/REFERENCES.md  puerta 1: qué se tomó de dónde
 CREDITS.md         atribución de conceptos
 ```

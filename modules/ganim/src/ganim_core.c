@@ -1,4 +1,4 @@
-/* ganim — núcleo del módulo 2. Diseño: docs/MOTOR.md. */
+/* ganim — núcleo del módulo 2. Diseño: docs/ENGINE.md. */
 
 #include "ganim.h"
 
@@ -15,7 +15,7 @@
 #define GAN_DEF_EVENTS 32
 
 typedef struct {
-    char nombre[GAN_MAX_NAME + 1];
+    char name[GAN_MAX_NAME + 1];
     int32_t parent;
     GANHumanoid humanoid;
     GANTransform rest;  /* reposo (local) */
@@ -41,7 +41,7 @@ typedef struct {
 } GanEventDecl;
 
 typedef struct {
-    char nombre[GAN_MAX_NAME + 1];
+    char name[GAN_MAX_NAME + 1];
     float dur;
     GanTrack* tracks;
     int trackCount, trackCap;
@@ -55,17 +55,17 @@ typedef struct {
     float t;
     bool loop;
     float speed;
-    float peso;
+    float weight;
     uint64_t mask;
-    bool activa;
+    bool active;
 } GanLayer;
 
 typedef struct {
     int32_t upper, lower;
     float target[3];
     float pole[3];
-    float peso;
-    bool activa;
+    float weight;
+    bool active;
 } GanIK;
 
 typedef struct {
@@ -254,10 +254,10 @@ static bool name_ok(const char* n) {
     return n && n[0] != '\0' && strlen(n) <= GAN_MAX_NAME;
 }
 
-int GAN_DefineBone(const char* nombre, int32_t parent,
+int GAN_DefineBone(const char* name, int32_t parent,
                    GANHumanoid humanoid) {
     g_lastError = GAN_OK;
-    if (!name_ok(nombre) || parent >= (int32_t)g_boneCount) {
+    if (!name_ok(name) || parent >= (int32_t)g_boneCount) {
         g_lastError = GAN_ERR_ARG;
         return -1;
     }
@@ -266,14 +266,14 @@ int GAN_DefineBone(const char* nombre, int32_t parent,
         return -1;
     }
     for (uint32_t i = 0; i < g_boneCount; i++) {
-        if (strcmp(g_bones[i].nombre, nombre) == 0) {
+        if (strcmp(g_bones[i].name, name) == 0) {
             g_lastError = GAN_ERR_ARG;
             return -1;
         }
     }
     GanBone* b = &g_bones[g_boneCount];
     memset(b, 0, sizeof *b);
-    strcpy(b->nombre, nombre);
+    strcpy(b->name, name);
     b->parent = parent;
     b->humanoid = humanoid;
     tr_identity(&b->rest);
@@ -282,16 +282,16 @@ int GAN_DefineBone(const char* nombre, int32_t parent,
     return (int)g_boneCount++;
 }
 
-int GAN_BoneId(const char* nombre) {
-    if (!nombre) return -1;
+int GAN_BoneId(const char* name) {
+    if (!name) return -1;
     for (uint32_t i = 0; i < g_boneCount; i++)
-        if (strcmp(g_bones[i].nombre, nombre) == 0) return (int)i;
+        if (strcmp(g_bones[i].name, name) == 0) return (int)i;
     return -1;
 }
 
 const char* GAN_BoneName(int id) {
     if (id < 0 || (uint32_t)id >= g_boneCount) return NULL;
-    return g_bones[id].nombre;
+    return g_bones[id].name;
 }
 
 int GAN_BoneParent(int id) {
@@ -331,9 +331,9 @@ static void* arena_take(uint32_t bytes) {
     return p;
 }
 
-int GAN_ClipBegin(const char* nombre, float durSec) {
+int GAN_ClipBegin(const char* name, float durSec) {
     g_lastError = GAN_OK;
-    if (!name_ok(nombre) || durSec <= 0) {
+    if (!name_ok(name) || durSec <= 0) {
         g_lastError = GAN_ERR_ARG;
         return -1;
     }
@@ -346,7 +346,7 @@ int GAN_ClipBegin(const char* nombre, float durSec) {
         return -1;
     }
     for (uint32_t i = 0; i < g_clipCount; i++) {
-        if (strcmp(g_clips[i].nombre, nombre) == 0) {
+        if (strcmp(g_clips[i].name, name) == 0) {
             g_lastError = GAN_ERR_ARG;
             return -1;
         }
@@ -366,7 +366,7 @@ int GAN_ClipBegin(const char* nombre, float durSec) {
         c->events = events;
         c->evCap = evCap;
     }
-    strcpy(c->nombre, nombre);
+    strcpy(c->name, name);
     c->dur = durSec;
     c->trackCount = 0;
     c->confirmed = false;
@@ -425,10 +425,10 @@ int GAN_ClipEnd(void) {
     return (int)g_clipCount - 1;
 }
 
-int GAN_ClipId(const char* nombre) {
-    if (!nombre) return -1;
+int GAN_ClipId(const char* name) {
+    if (!name) return -1;
     for (uint32_t i = 0; i < g_clipCount; i++)
-        if (g_clips[i].confirmed && strcmp(g_clips[i].nombre, nombre) == 0)
+        if (g_clips[i].confirmed && strcmp(g_clips[i].name, name) == 0)
             return (int)i;
     return -1;
 }
@@ -560,15 +560,15 @@ GANResult GAN_CrossFade(int samplerId, int clipId, float durSec, bool loop,
         g_lastError = GAN_ERR_ARG;
         return GAN_ERR_ARG;
     }
-    int nuevo = GAN_Play(clipId, loop, speed);
-    if (nuevo < 0) return g_lastError;
+    int fresh = GAN_Play(clipId, loop, speed);
+    if (fresh < 0) return g_lastError;
     g_samp[samplerId].fadeDir = -1;
     g_samp[samplerId].fadeT = 0;
     g_samp[samplerId].fadeDur = durSec;
-    g_samp[nuevo].weight = 0.0f;
-    g_samp[nuevo].fadeDir = 1;
-    g_samp[nuevo].fadeT = 0;
-    g_samp[nuevo].fadeDur = durSec;
+    g_samp[fresh].weight = 0.0f;
+    g_samp[fresh].fadeDir = 1;
+    g_samp[fresh].fadeT = 0;
+    g_samp[fresh].fadeDur = durSec;
     return GAN_OK;
 }
 
@@ -704,19 +704,19 @@ int GAN_SkinPalette(float* out, uint32_t maxBones) {
 /* ---------------- F0: capas ------------------------------------------------ */
 
 int GAN_LayerAdd(int clipId, bool loop, float speed, uint64_t mask,
-                 float peso) {
+                 float weight) {
     g_lastError = GAN_OK;
     if (clipId < 0 || (uint32_t)clipId >= g_clipCount ||
         !g_clips[clipId].confirmed || speed <= 0) {
         g_lastError = GAN_ERR_ARG;
         return -1;
     }
-    if (peso < 0) peso = 0;
-    if (peso > 1) peso = 1;
+    if (weight < 0) weight = 0;
+    if (weight > 1) weight = 1;
     int slot = -1;
     if (g_layerCount >= g_layerCap) {
         for (uint32_t i = 0; i < g_layerCount; i++) {
-            if (!g_layers[i].activa) {
+            if (!g_layers[i].active) {
                 slot = (int)i;
                 break;
             }
@@ -732,40 +732,40 @@ int GAN_LayerAdd(int clipId, bool loop, float speed, uint64_t mask,
     l->t = 0;
     l->loop = loop;
     l->speed = speed;
-    l->peso = peso;
+    l->weight = weight;
     l->mask = mask;
-    l->activa = true;
+    l->active = true;
     if (slot < 0) slot = (int)g_layerCount++;
     return slot;
 }
 
-GANResult GAN_LayerPeso(int layerId, float peso) {
+GANResult GAN_LayerWeight(int layerId, float weight) {
     if (layerId < 0 || (uint32_t)layerId >= g_layerCount ||
-        !g_layers[layerId].activa)
+        !g_layers[layerId].active)
         return GAN_ERR_NOT_FOUND;
-    if (peso < 0) peso = 0;
-    if (peso > 1) peso = 1;
-    g_layers[layerId].peso = peso;
+    if (weight < 0) weight = 0;
+    if (weight > 1) weight = 1;
+    g_layers[layerId].weight = weight;
     return GAN_OK;
 }
 
 GANResult GAN_LayerRemove(int layerId) {
     if (layerId < 0 || (uint32_t)layerId >= g_layerCount ||
-        !g_layers[layerId].activa)
+        !g_layers[layerId].active)
         return GAN_ERR_NOT_FOUND;
-    g_layers[layerId].activa = false; /* lápida: el id queda estable */
+    g_layers[layerId].active = false; /* lápida: el id queda estable */
     return GAN_OK;
 }
 
 bool GAN_LayerActive(int layerId) {
     if (layerId < 0 || (uint32_t)layerId >= g_layerCount) return false;
-    return g_layers[layerId].activa;
+    return g_layers[layerId].active;
 }
 
 int GAN_LayerCount(void) {
     int n = 0;
     for (uint32_t i = 0; i < g_layerCount; i++)
-        if (g_layers[i].activa) n++;
+        if (g_layers[i].active) n++;
     return n;
 }
 
@@ -784,7 +784,7 @@ int GAN_IKAdd(int boneUpper, int boneLower, const float target[3],
     int slot = -1;
     if (g_ikCount >= g_ikCap) {
         for (uint32_t i = 0; i < g_ikCount; i++) {
-            if (!g_iks[i].activa) {
+            if (!g_iks[i].active) {
                 slot = (int)i;
                 break;
             }
@@ -804,14 +804,14 @@ int GAN_IKAdd(int boneUpper, int boneLower, const float target[3],
     ik->pole[0] = poleHint[0];
     ik->pole[1] = poleHint[1];
     ik->pole[2] = poleHint[2];
-    ik->peso = 1.0f;
-    ik->activa = true;
+    ik->weight = 1.0f;
+    ik->active = true;
     if (slot < 0) slot = (int)g_ikCount++;
     return slot;
 }
 
 GANResult GAN_IKTarget(int ikId, float x, float y, float z) {
-    if (ikId < 0 || (uint32_t)ikId >= g_ikCount || !g_iks[ikId].activa)
+    if (ikId < 0 || (uint32_t)ikId >= g_ikCount || !g_iks[ikId].active)
         return GAN_ERR_NOT_FOUND;
     g_iks[ikId].target[0] = x;
     g_iks[ikId].target[1] = y;
@@ -819,25 +819,25 @@ GANResult GAN_IKTarget(int ikId, float x, float y, float z) {
     return GAN_OK;
 }
 
-GANResult GAN_IKPeso(int ikId, float peso) {
-    if (ikId < 0 || (uint32_t)ikId >= g_ikCount || !g_iks[ikId].activa)
+GANResult GAN_IKWeight(int ikId, float weight) {
+    if (ikId < 0 || (uint32_t)ikId >= g_ikCount || !g_iks[ikId].active)
         return GAN_ERR_NOT_FOUND;
-    if (peso < 0) peso = 0;
-    if (peso > 1) peso = 1;
-    g_iks[ikId].peso = peso;
+    if (weight < 0) weight = 0;
+    if (weight > 1) weight = 1;
+    g_iks[ikId].weight = weight;
     return GAN_OK;
 }
 
 GANResult GAN_IKRemove(int ikId) {
-    if (ikId < 0 || (uint32_t)ikId >= g_ikCount || !g_iks[ikId].activa)
+    if (ikId < 0 || (uint32_t)ikId >= g_ikCount || !g_iks[ikId].active)
         return GAN_ERR_NOT_FOUND;
-    g_iks[ikId].activa = false; /* lápida: el id queda estable */
+    g_iks[ikId].active = false; /* lápida: el id queda estable */
     return GAN_OK;
 }
 
 bool GAN_IKActive(int ikId) {
     if (ikId < 0 || (uint32_t)ikId >= g_ikCount) return false;
-    return g_iks[ikId].activa;
+    return g_iks[ikId].active;
 }
 
 /* ---------------- F0: eventos --------------------------------------------- */
@@ -900,9 +900,9 @@ static void ev_emit_clip(const GanClip* c, int clipId, int samplerId,
                          float tPrev, float tNew, bool wrapped) {
     for (int i = 0; i < c->evCount; i++) {
         float t = c->events[i].t;
-        bool dentro = t >= tPrev && t < tNew;
-        if (wrapped) dentro = t >= tPrev || t < tNew;
-        if (dentro) ev_push(clipId, t, c->events[i].id, samplerId);
+        bool inside = t >= tPrev && t < tNew;
+        if (wrapped) inside = t >= tPrev || t < tNew;
+        if (inside) ev_push(clipId, t, c->events[i].id, samplerId);
     }
 }
 
@@ -995,14 +995,14 @@ static bool ik_solve(GanIK* ik) {
                           poleV.y - dirT.y * poleAlong,
                           poleV.z - dirT.z * poleAlong);
     GANVec3 u = dirT;
-    float mejor = -1e30f;
+    float best = -1e30f;
     for (int s = 1; s >= -1; s--) {
         GANQuat q = quat_axis_angle(axis, (float)s * angA);
         GANVec3 cand = GAN_QuatRotate(q, dirT);
         GANVec3 rel = v3(L1 * cand.x, L1 * cand.y, L1 * cand.z);
         float score = v3_dot(rel, polePerp);
-        if (score > mejor) {
-            mejor = score;
+        if (score > best) {
+            best = score;
             u = cand;
         }
     }
@@ -1015,7 +1015,7 @@ static bool ik_solve(GanIK* ik) {
     GANQuat newUp = quat_norm(GAN_QuatMul(
         GAN_QuatMul(quat_conj(P->rot), GAN_QuatMul(qFix, P->rot)),
         rotUpBase));
-    up->local.rot = GAN_QuatNlerp(rotUpBase, newUp, ik->peso);
+    up->local.rot = GAN_QuatNlerp(rotUpBase, newUp, ik->weight);
 
     /* lower: su eje (hijo o implícito) debe apuntar de B al target */
     GANVec3 B = v3(pA.x + L1 * u.x, pA.y + L1 * u.y, pA.z + L1 * u.z);
@@ -1028,7 +1028,7 @@ static bool ik_solve(GanIK* ik) {
         GAN_QuatMul(quat_conj(up->local.rot),
                     GAN_QuatMul(qFixL, up->local.rot)),
         rotLoBase));
-    lo->local.rot = GAN_QuatNlerp(rotLoBase, newLo, ik->peso);
+    lo->local.rot = GAN_QuatNlerp(rotLoBase, newLo, ik->weight);
     return true;
 }
 
@@ -1090,7 +1090,7 @@ void GAN_Tick(float dt) {
         if (g_quality == GAN_Q_NO_FINGERS && b->finger) continue;
         if (g_quality == GAN_Q_CORE && b->humanoid == GAN_H_NONE) continue;
         b->local = b->rest;
-        float pesoTotal = 0;
+        float weightTotal = 0;
         for (uint32_t si = 0; si < g_sampCount; si++) {
             const GanSampler* s = &g_samp[si];
             if (!s->active || s->weight <= 0) continue;
@@ -1111,9 +1111,9 @@ void GAN_Tick(float dt) {
                 }
                 toco = true;
             }
-            if (toco) pesoTotal += s->weight;
+            if (toco) weightTotal += s->weight;
         }
-        (void)pesoTotal;
+        (void)weightTotal;
         b->base = b->local; /* F0: la base de capas/IK es la pose muestreada */
         b->sampled = true;
     }
@@ -1123,7 +1123,7 @@ void GAN_Tick(float dt) {
      * (con una capa: exactamente lerp(localBase, localCapa, peso)) */
     for (uint32_t li = 0; li < g_layerCount; li++) {
         GanLayer* l = &g_layers[li];
-        if (!l->activa) continue;
+        if (!l->active) continue;
         const GanClip* c = &g_clips[l->clip];
         l->t += dt * l->speed;
         if (l->loop) {
@@ -1131,7 +1131,7 @@ void GAN_Tick(float dt) {
         } else if (l->t > c->dur) {
             l->t = c->dur; /* no-loop: retiene su pose final */
         }
-        if (l->peso <= 0) continue; /* inerte: sin coste de mezcla */
+        if (l->weight <= 0) continue; /* inerte: sin coste de mezcla */
         for (uint32_t bi = 0; bi < g_boneCount; bi++) {
             GanBone* b = &g_bones[bi];
             if (!b->sampled) continue;
@@ -1142,11 +1142,11 @@ void GAN_Tick(float dt) {
                 GANTransform tmp;
                 sample_track(c, tr, l->t, &tmp);
                 if (tr->ch == GAN_CH_ROT) {
-                    b->local.rot = GAN_QuatNlerp(b->local.rot, tmp.rot, l->peso);
+                    b->local.rot = GAN_QuatNlerp(b->local.rot, tmp.rot, l->weight);
                 } else if (tr->ch == GAN_CH_POS) {
-                    b->local.pos = v3_lerp(b->local.pos, tmp.pos, l->peso);
+                    b->local.pos = v3_lerp(b->local.pos, tmp.pos, l->weight);
                 } else {
-                    b->local.scale = v3_lerp(b->local.scale, tmp.scale, l->peso);
+                    b->local.scale = v3_lerp(b->local.scale, tmp.scale, l->weight);
                 }
             }
         }
@@ -1160,7 +1160,7 @@ void GAN_Tick(float dt) {
     bool ikHubo = false;
     for (uint32_t ii = 0; ii < g_ikCount; ii++) {
         GanIK* ik = &g_iks[ii];
-        if (!ik->activa || ik->peso <= 0) continue;
+        if (!ik->active || ik->weight <= 0) continue;
         if (ik_solve(ik)) ikHubo = true;
     }
     if (ikHubo) compose_world();
@@ -1219,14 +1219,14 @@ GANResult GAN_GetError(void) {
 const GANStats* GAN_GetStats(void) {
     g_stats.bones = g_boneCount;
     g_stats.clips = g_clipCount;
-    uint32_t activos = 0;
+    uint32_t active_count = 0;
     for (uint32_t i = 0; i < g_sampCount; i++)
-        if (g_samp[i].active) activos++;
-    g_stats.samplersActive = activos;
+        if (g_samp[i].active) active_count++;
+    g_stats.samplersActive = active_count;
     g_stats.layersActive = (uint32_t)GAN_LayerCount();
     g_stats.ikActive = 0;
     for (uint32_t i = 0; i < g_ikCount; i++)
-        if (g_iks[i].activa) g_stats.ikActive++;
+        if (g_iks[i].active) g_stats.ikActive++;
     g_stats.eventsEmitted = (uint32_t)(g_eventsEmitted & 0xFFFFFFFFu);
     return &g_stats;
 }

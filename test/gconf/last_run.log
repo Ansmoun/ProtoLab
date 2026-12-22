@@ -1,0 +1,19 @@
+# gconf — última corrida de evidencia (BRAVO, 2026-12-17)
+
+- make test: gconf oráculo 118/118 checks — TODO VERDE
+- make demo: 7/7 fases en verde (persistencia con gsave por API)
+- make asan: ASan+UBSan, 0 errores, EXIT 0
+- Coste (README, -O2): dump+reload INI 64 ajustes 0.010–0.028 ms; vía
+  binaria 0.017–0.024 ms (contrato <= 0.05 ms)
+- make glshot (nuevo): demo visual autónoma demo_gconf_visual.c —
+  el menú de ajustes del schema jugado en vivo con el estado REAL del
+  núcleo: SETs válidos (f30 volumen 55, f70 ancho 2560), valor fuera de
+  límites CLAMPEADO a 100 con insignia roja (f110), hot-reload con
+  callback contando disparos (7), y persistencia de overrides con
+  GC_DumpOverrides/ResetAll/GC_LoadOverrides (f150, cian). 240 frames
+  headless (xvfb + llvmpipe, GL 3.3 software), EXIT 0; captura
+  demo/capture_final.png (960x540)
+- tests/pixel_oracle.py demo/capture_final.png: PIXEL_ORACLE_OK —
+  negro 0.0000 · fondo 40254 px · filas 15910 px · barra 493 px ·
+  clamp 52 px · override 22 px.
+  Dos corridas glshot: conteos idénticos (determinista).

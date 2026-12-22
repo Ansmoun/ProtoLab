@@ -9,7 +9,7 @@
 #include "raylib.h"
 
 // dibuja todas las vivas en 2D (modo mundo: llamar dentro de BeginMode2D).
-// additive != 0 -> blending aditivo (chispas); 0 -> alpha normal (humo).
+// additive != 0 -> blending aditivo (chispas); 0 -> alpha normal (smoke).
 static void RLPT_Draw2D(int additive)
 {
     if (additive) BeginBlendMode(BLEND_ADDITIVE);

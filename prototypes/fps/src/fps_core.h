@@ -82,10 +82,10 @@ typedef struct FpsInput {
     bool  fire;            /* disparo mantenido (edge lo decide el núcleo) */
     bool  ads;             /* apuntar (botón derecho mantenido) */
     bool  reload;          /* pedir recarga (edge) */
-    bool  cambiar_arma;    /* true = aplicar quiero_arma este paso */
-    int   quiero_arma;     /* FpsWeaponId cuando cambiar_arma */
+    bool  change_weapon;    /* true = aplicar quiero_arma este paso */
+    int   want_weapon;     /* FpsWeaponId cuando cambiar_arma */
     /* B-F6: granada */
-    bool  granada;         /* pedir lanzamiento (edge) */
+    bool  grenade;         /* pedir lanzamiento (edge) */
     float vel_mult;        /* B-F42: multiplicador de velocidad máx (0=1.0) */
     /* B-F8: lean/bordeo */
     int   lean;            /* -1 izquierda, 0 nada, 1 derecha (mantenido) */
@@ -94,63 +94,63 @@ typedef struct FpsInput {
 /* ---- B-F2: armas hitscan --------------------------------------------- */
 
 typedef enum {
-    FPS_W_PISTOLA = 0, FPS_W_RIFLE, FPS_W_SMG, FPS_W_SNIPER,
-    FPS_W_ESCOPETA, FPS_W_LMG, FPS_W_CUCHILLO, FPS_W_COUNT
+    FPS_W_PISTOL = 0, FPS_W_RIFLE, FPS_W_SMG, FPS_W_SNIPER,
+    FPS_W_SHOTGUN, FPS_W_LMG, FPS_W_KNIFE, FPS_W_COUNT
 } FpsWeaponId;
 
-#define FPS_MAX_PATRON 16
+#define FPS_MAX_PATTERN 16
 
 typedef struct FpsWeaponDef {
-    const char *nombre;
-    float dano;                      /* por bala */
-    float cadencia;                  /* disparos por segundo */
+    const char *name;
+    float damage;                      /* por bala */
+    float fire_rate;                  /* disparos por segundo */
     float spread_base;               /* rad, quieto */
     float spread_move;               /* rad añadidos a velocidad plena */
     float spread_air;                /* rad añadidos en el aire */
-    float recarga;                   /* s */
-    int   cargador, reserva_max;
-    float alcance;                   /* m */
-    bool  automatica, melee;
+    float reload;                   /* s */
+    int   magazine, reserve_max;
+    float range;                   /* m */
+    bool  automatic, melee;
     float ads_fov;         /* FOV en ADS (grados verticales) */
     float ads_spread;      /* multiplicador de spread en ADS pleno */
     float ads_vel;         /* transición 0..1 por segundo */
-    int   patron_n;                  /* pasos del patrón de retroceso */
-    float patron[FPS_MAX_PATRON][2]; /* (pitch, yaw) en rad por bala */
-    float rec_recup;                 /* rad/s de recuperación de vista */
-    int   perdigones;                /* B-F7: balas por disparo (0 = 1) */
+    int   pattern_n;                  /* pasos del patrón de retroceso */
+    float pattern[FPS_MAX_PATTERN][2]; /* (pitch, yaw) en rad por bala */
+    float recovery;                 /* rad/s de recuperación de vista */
+    int   pellets;                /* B-F7: balas por disparo (0 = 1) */
 } FpsWeaponDef;
 
 typedef struct FpsWeapon {
-    int   municion, reserva;
-    float cooldown, recargando;      /* s restantes; 0 = inactivo */
-    int   paso_patron;
+    int   ammo, reserve;
+    float cooldown, reloading;      /* s restantes; 0 = inactivo */
+    int   pattern_step;
     float rec_pitch, rec_yaw;        /* retroceso pendiente de recuperar */
 } FpsWeapon;
 
 typedef struct FpsTarget {
     float x, y, z, hx, hy, hz;       /* AABB */
     int   hp;
-    bool  vivo;
+    bool  alive;
 } FpsTarget;
 
 #define FPS_MAX_TARGETS 16
 
-typedef struct FpsRango {
+typedef struct FpsTargetSet {
     FpsTarget targets[FPS_MAX_TARGETS];
     int       count;
-    int       n_estaticos;    /* targets[0..n_estaticos) = galería; el resto, bots */
+    int       n_static_entities;    /* targets[0..n_estaticos) = galería; el resto, bots */
     uint32_t  rng_bots;       /* jitter de disparo de los bots (determinista) */
-} FpsRango;
+} FpsTargetSet;
 
 typedef struct FpsHitEvent {
-    bool  golpe, blanco;
-    float punto[3], normal[3];
-    int   blanco_id;                 /* -1 si pared */
-    float dano;
+    bool  impact, target_hit;
+    float point[3], normal[3];
+    int   target_id;                 /* -1 si pared */
+    float damage;
 } FpsHitEvent;
 
 typedef struct FpsCombat {
-    FpsWeapon armas[FPS_W_COUNT];
+    FpsWeapon weapons[FPS_W_COUNT];
     int       actual;
     bool      fire_prev, reload_prev;
     uint32_t  rng;                   /* LCG determinista del spread */
@@ -159,61 +159,61 @@ typedef struct FpsCombat {
 
 /* B-F4: vida/armadura/marcador (HUD) */
 typedef struct FpsStats {
-    int  vida, armadura;             /* 0..100 */
+    int  health, armor;             /* 0..100 */
     int  kills;
-    bool viva;
+    bool alive;
     /* ronda 6 (feedback admin): proteccion de spawn — mientras > 0, los
      * bots y las granadas NO hacen dano al jugador */
-    float invuln_t;
+    float invulnerability_time;
 } FpsStats;
 
 /* ---- B-F6: granadas (STUB: espera gphys-3D, proyectiles balísticos) ---- */
 
-#define FPS_MAX_GRANADAS 8
-#define FPS_GRANADA_DANO 90.0f    /* a bocajarro */
-#define FPS_GRANADA_RADIO 5.0f    /* radio de daño (m) */
-#define FPS_GRANADA_MECHA 1.8f    /* s desde el lanzamiento */
-#define FPS_GRANADA_REBOTE 0.45f  /* restitución al rebotar */
-#define FPS_GRANADA_RADIO_FISICO 0.09f
-#define FPS_GRANADA_RESERVA 3
-#define FPS_GRANADA_CD 0.8f       /* s entre lanzamientos */
+#define FPS_MAX_GRENADES 8
+#define FPS_GRENADE_DAMAGE 90.0f    /* a bocajarro */
+#define FPS_GRENADE_RADIUS 5.0f    /* radio de daño (m) */
+#define FPS_GRENADE_FUSE 1.8f    /* s desde el lanzamiento */
+#define FPS_GRENADE_BOUNCE 0.45f  /* restitución al rebotar */
+#define FPS_GRENADE_RADIUS_PHYSICAL 0.09f
+#define FPS_GRENADE_RESERVE 3
+#define FPS_GRENADE_CD 0.8f       /* s entre lanzamientos */
 
-typedef struct FpsGranada {
-    bool  activa;
+typedef struct FpsGrenade {
+    bool  active;
     float x, y, z;
     float vx, vy, vz;
-    float mecha;                  /* s restantes */
-} FpsGranada;
+    float fuse;                  /* s restantes */
+} FpsGrenade;
 
-typedef struct FpsGranadas {
-    FpsGranada g[FPS_MAX_GRANADAS];
+typedef struct FpsGrenades {
+    FpsGrenade g[FPS_MAX_GRENADES];
     int   count;                  /* granadas activas */
-    int   reserva;                /* granadas del jugador */
-    int   rebotes_pend;           /* B-F29: rebotes sonoros pendientes */
+    int   reserve;                /* granadas del jugador */
+    int   pending_bounces;           /* B-F29: rebotes sonoros pendientes */
     float cd;                     /* cooldown de lanzamiento (s) */
     float boom[3];                /* centro de la última explosión de ESTE paso */
-    bool  exploto;                /* hubo explosión en ESTE paso */
-} FpsGranadas;
+    bool  exploded;                /* hubo explosión en ESTE paso */
+} FpsGrenades;
 
-void fps_granadas_init(FpsGranadas *gs);
+void fps_grenades_init(FpsGrenades *gs);
 /* lanza desde los ojos del jugador en la dirección de la vista.
  * false si no hay reserva, cooldown o hueco. */
-bool fps_granada_lanzar(FpsGranadas *gs, const FpsPlayer *p);
+bool fps_grenade_launch(FpsGrenades *gs, const FpsPlayer *p);
 /* un paso fijo: integra el arco, rebota contra el mapa, quema la mecha y
  * al explotar aplica daño por área (blancos y jugador). Devuelve el daño
  * recibido por el JUGADOR en este paso (0 si no). */
-float fps_granadas_update(FpsGranadas *gs, const FpsMap *map,
-                          FpsRango *rango, FpsStats *st, const FpsPlayer *p,
+float fps_grenades_update(FpsGrenades *gs, const FpsMap *map,
+                          FpsTargetSet *target_set, FpsStats *st, const FpsPlayer *p,
                           float dt);
 
 const FpsWeaponDef *fps_weapon_def(int id);
 void fps_weapons_init(FpsCombat *c);
-void fps_rango_init(FpsRango *r);    /* blancos de la galería de tiro */
+void fps_target_set_init(FpsTargetSet *r);    /* blancos de la galería de tiro */
 /* un paso fijo: cambia arma, recarga, dispara (semi/auto), retroceso,
  * recuperación y Spread total = base + move·v + air. Devuelve hit del
  * disparo de ESTE paso (golpe=false si no disparó). */
 FpsHitEvent fps_combat_update(FpsCombat *c, FpsPlayer *p, const FpsMap *map,
-                              FpsRango *rango, FpsStats *st,
+                              FpsTargetSet *target_set, FpsStats *st,
                               const FpsInput *in, float dt);
 /* spread total actual del arma (rad) — consultable para HUD/tests */
 float fps_spread_total(const FpsCombat *c, const FpsPlayer *p);

@@ -1,6 +1,6 @@
 /* fuzz_gtime.c — fuzz determinista (gtest) de gtime: 50k operaciones LCG
  * sobre un mundo real (capas, pausas, escalas, timers, tweens, alarms)
- * con las invariantes del diseño (docs/DISENO.md) verificadas en cada
+ * con las invariantes del diseño (docs/DESIGN.md) verificadas en cada
  * iteración + golden byte a byte del estado final + presupuesto de tick
  * con límite duro. Sale 0 solo si TODO pasó. */
 #include "../../modules/gtime/src/gtime.h"
@@ -9,19 +9,19 @@
 #include <stdio.h>
 #include <string.h>
 
-#define N_CAPAS 4
+#define N_LAYERS 4
 
 typedef struct {
     GTMWorld* w;
-    int capa[N_CAPAS];
-    bool pausada[N_CAPAS];
-    double escala[N_CAPAS];
-    double t_prev[N_CAPAS];      /* LayerTime tras la iteración anterior */
+    int layer[N_LAYERS];
+    bool pausada[N_LAYERS];
+    double escala[N_LAYERS];
+    double t_prev[N_LAYERS];      /* LayerTime tras la iteración anterior */
     uint32_t timers[32];
     int n_timers;
     uint32_t tweens[16];
     int n_tweens;
-    uint64_t disparos, vueltas;
+    uint64_t shots, vueltas;
 } Ctx;
 
 /* dt BINARIOS (regla de la casa: sin deriva FP en goldens) */
@@ -33,16 +33,16 @@ static int fuzz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
 {
     Ctx* c = (Ctx*)ud;
     uint32_t op = a % 8;
-    int li = (b >> 3) % N_CAPAS;
+    int li = (b >> 3) % N_LAYERS;
 
     switch (op) {
     case 0:
     case 1: {
         double dt = DTS[op];
-        for (int i = 0; i < N_CAPAS; i++) c->t_prev[i] = GTM_LayerTime(c->w, c->capa[i]);
+        for (int i = 0; i < N_LAYERS; i++) c->t_prev[i] = GTM_LayerTime(c->w, c->layer[i]);
         GTM_Tick(c->w, dt);
-        for (int i = 0; i < N_CAPAS; i++) {
-            double t = GTM_LayerTime(c->w, c->capa[i]);
+        for (int i = 0; i < N_LAYERS; i++) {
+            double t = GTM_LayerTime(c->w, c->layer[i]);
             /* TODAS las capas (master incluida) avanzan continuo con su
              * escala; el reloj de PASO FIJO es GTM_Time, no LayerTime */
             if (c->pausada[i]) {
@@ -52,29 +52,29 @@ static int fuzz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
                 if (t < want - 1e-9 || t > want + 1e-9) return 21; /* delta mal */
             }
         }
-        c->disparos += GTM_TimersFiredCount(c->w);
+        c->shots += GTM_TimersFiredCount(c->w);
         c->vueltas += GTM_TweensFinishedCount(c->w);
         break;
     }
     case 2: { /* pausa/unpause */
         bool p = (b & 1u) != 0;
         if (li == 0) p = false;                        /* master no se pausa */
-        GTM_SetLayerPaused(c->w, c->capa[li], p);
-        c->pausada[li] = GTM_LayerPaused(c->w, c->capa[li]);
+        GTM_SetLayerPaused(c->w, c->layer[li], p);
+        c->pausada[li] = GTM_LayerPaused(c->w, c->layer[li]);
         if (c->pausada[li] != p && li != 0) return 22;
         break;
     }
     case 3: { /* escala */
         double s = ESCALAS[(b >> 8) % 4];
-        GTM_SetLayerScale(c->w, c->capa[li], s);
-        if (GTM_LayerScale(c->w, c->capa[li]) != s) return 23;
+        GTM_SetLayerScale(c->w, c->layer[li], s);
+        if (GTM_LayerScale(c->w, c->layer[li]) != s) return 23;
         c->escala[li] = s;
         break;
     }
     case 4: { /* timer nuevo (duración binaria) */
         if (c->n_timers < 32) {
             double dur = DTS[b % 2] * (double)((b >> 8) % 8 + 1);
-            uint32_t h = GTM_TimerStart(c->w, c->capa[li], dur, (int32_t)(b % 3) - 1);
+            uint32_t h = GTM_TimerStart(c->w, c->layer[li], dur, (int32_t)(b % 3) - 1);
             if (!GTM_TimerActive(c->w, h)) return 24;  /* activo inmediato */
             c->timers[c->n_timers++] = h;
         }
@@ -92,7 +92,7 @@ static int fuzz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
     case 6: { /* tween nuevo */
         if (c->n_tweens < 16) {
             double dur = DTS[b % 2] * (double)((b >> 8) % 4 + 1);
-            uint32_t h = GTM_TweenStart(c->w, c->capa[li], 0.0, 8.0, dur,
+            uint32_t h = GTM_TweenStart(c->w, c->layer[li], 0.0, 8.0, dur,
                                         (GTMEase)(b % 13));
             if (!GTM_TweenActive(c->w, h)) return 26;
             c->tweens[c->n_tweens++] = h;
@@ -129,12 +129,12 @@ int main(void)
     Ctx c;
     memset(&c, 0, sizeof(c));
     c.w = GTM_New(NULL);
-    char nombre[16];
-    for (int i = 0; i < N_CAPAS; i++) {
-        snprintf(nombre, sizeof(nombre), i == 0 ? "master" : "capa%d", i);
-        c.capa[i] = GTM_AddLayer(c.w, nombre, ESCALAS[i]);
+    char name[16];
+    for (int i = 0; i < N_LAYERS; i++) {
+        snprintf(name, sizeof(name), i == 0 ? "master" : "capa%d", i);
+        c.layer[i] = GTM_AddLayer(c.w, name, ESCALAS[i]);
         /* la escala REAL es la del mundo (master ya existía con 1.0) */
-        c.escala[i] = GTM_LayerScale(c.w, c.capa[i]);
+        c.escala[i] = GTM_LayerScale(c.w, c.layer[i]);
     }
     GT_Fuzz(t, "gtime", 0x51E15u, 50000u, fuzz_op, &c);
 
@@ -143,17 +143,17 @@ int main(void)
         struct {
             uint64_t ticks;
             double time;
-            double capa[N_CAPAS];
-            uint64_t disparos, vueltas;
+            double layer[N_LAYERS];
+            uint64_t shots, vueltas;
         } est;
         memset(&est, 0, sizeof(est));
         est.ticks = GTM_TickCount(c.w);
         est.time = GTM_Time(c.w);
-        for (int i = 0; i < N_CAPAS; i++)
-            est.capa[i] = GTM_LayerTime(c.w, c.capa[i]);
-        est.disparos = c.disparos;
+        for (int i = 0; i < N_LAYERS; i++)
+            est.layer[i] = GTM_LayerTime(c.w, c.layer[i]);
+        est.shots = c.shots;
         est.vueltas = c.vueltas;
-        GT_Golden(t, "../../test/gtime/golden/fuzz_estado_v1.bin", &est, sizeof(est));
+        GT_Golden(t, "../../test/gtime/golden/fuzz_state_v1.bin", &est, sizeof(est));
     }
 
     /* F3: presupuesto de tick medido con límite duro (contrato 0.05 ms) */
@@ -168,9 +168,9 @@ int main(void)
                       &bind);
         double t0 = GT_NowMs();
         for (int i = 0; i < 10000; i++) GTM_Tick(w, 1.0 / 64.0);
-        double por_tick = (GT_NowMs() - t0) / 10000.0;
-        GT_Budget(t, "tick con 8 timers + 2 tweens", por_tick, 0.05);
-        printf("presupuesto: %.4f ms por tick (contrato <= 0.05)\n", por_tick);
+        double per_tick = (GT_NowMs() - t0) / 10000.0;
+        GT_Budget(t, "tick con 8 timers + 2 tweens", per_tick, 0.05);
+        printf("presupuesto: %.4f ms por tick (contrato <= 0.05)\n", per_tick);
         GTM_Free(w);
     }
 

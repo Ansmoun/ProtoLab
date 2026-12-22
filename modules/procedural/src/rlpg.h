@@ -4,7 +4,7 @@
  *
  * Compile-out:  -DRLPG_DISABLED  (stubs vacios, cero coste).
  *
- * Modelo (ver docs/MOTOR.md):
+ * Modelo (ver docs/ENGINE.md):
  *   - xorshift64* entero: misma semilla = misma secuencia EN CUALQUIER MAQUINA.
  *   - Streams derivados por sistema: consumir uno no mueve a los demas.
  *   - Value noise entero 2D/3D + fBm por octavas.

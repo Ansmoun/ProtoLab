@@ -61,14 +61,14 @@ GW_Query2First(tPos, tIA);                     /* intersección de dos tipos */
   entidades con plagas periódicas: lápida + reuso de ranura; veteranos
   azules, recién nacidos dorados), 240 frames headless (xvfb+llvmpipe),
   verificada por `../../test/gworld/pixel_oracle.py` (stdlib pura: 0% negro). La
-  captura de evidencia es `../../examples/gworld/captura_final.png`; resumen en
-  `../../test/gworld/ultima_corrida.log`.
+  captura de evidencia es `../../examples/gworld/capture_final.png`; resumen en
+  `../../test/gworld/last_run.log`.
 
 ## Dependencias
 
 NINGUNA en el núcleo. Consumidores naturales: todos los módulos
 interactivos (se alimentan por API pública). Sin jerarquía de padres
-(eso es ganchos, 20), sin eventos (gevent) y sin física (gphys 8).
+(eso es hooks, 20), sin eventos (gevent) y sin física (gphys 8).
 
 ## Serialización (v0.2)
 
@@ -80,7 +80,7 @@ tipos registrados en el mismo orden y tamaños.
 
 ## Documentación
 
-- `docs/MOTOR.md` — dos mundos (edict de Quake/GoldSrc ×
+- `docs/ENGINE.md` — dos mundos (edict de Quake/GoldSrc ×
   Godot/Unity/DOTS), fusión, descartes y coste declarado.
 
 ## Base adoptada (U69, 2026-12-15)

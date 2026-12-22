@@ -14,7 +14,7 @@ int main(void)
     RLT_ENDZ(z);
     RLT_Count("draws", 42);
     RLT_Gauge("memoria_kb", 1024.0);
-    RLT_Budget("ia", 3.0);
+    RLT_Budget("ai", 3.0);
     RLT_FrameBegin();
     RLT_FrameEnd();
     RLT_CaptureStart(NULL, 1);

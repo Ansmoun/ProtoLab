@@ -1,0 +1,21 @@
+# last_run.log — repr3d (CHARLIE, 2026-12-16 23:57 UTC)
+
+## Oráculo headless (make test)
+== Representacion 3D (7): oraculo del nucleo ==
+== 63 PASS / 0 FAIL ==
+
+## Ghost (make ghost)
+ghost OK: modulo compila fuera con -DRLR3_DISABLED
+
+## ASan+UBSan (tests/test_core.c)
+corrida: /tmp/r3_asan → == 62 PASS / 1 FAIL == (solo el check de presupuesto terreno 64x64 bajo sanitizador; contrato a -O2 nativo, precedente gconf/gphys — a -O2: 63/63)
+
+## Coste a -O2
+  PASS presupuesto: terreno 64x64 regenerado <= 0.05 ms   0.02552 ms
+  PASS presupuesto: ruta 64 wp -> 512 pts <= 0.05 ms      0.00533 ms
+  PASS presupuesto: rebuild con indices 32x32 <= 0.2 ms   0.0062 ms (min de 10)
+  PASS presupuesto: voxel 320x200 <= 4 ms                 0.1103 ms (min de 10)
+
+## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
+captura: demo/capture_final.png
+PIXEL_ORACLE_OK: terreno + ruta + waypoints visibles con HUD

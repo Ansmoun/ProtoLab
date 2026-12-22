@@ -237,7 +237,7 @@ typedef struct GSCUiQuad {
 
 typedef struct GSCUiCamera {
     GM_Vec3 eye, target, up;
-    float fov_y_deg, aspect, near_z, far_z;
+    float fov_and_deg, aspect, near_z, far_z;
 } GSCUiCamera;
 
 typedef struct GSCUiProjectedVertex {

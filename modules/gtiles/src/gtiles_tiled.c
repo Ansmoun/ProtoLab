@@ -158,16 +158,16 @@ typedef struct {
     char   pstr[MAX_PROPS][32];
     double pnum[MAX_PROPS];
     int    ptipo[MAX_PROPS];
-} PropDif;
+} PropDiff;
 
-static PropDif g_props[64];
+static PropDiff g_props[64];
 static int     g_nprops = 0;
 
 static void props_defer(int tid, int np, char (*pname)[24],
                         char (*pstr)[32], const double* pnum, const int* ptipo)
 {
     if (g_nprops >= 64) return;
-    PropDif* d = &g_props[g_nprops++];
+    PropDiff* d = &g_props[g_nprops++];
     d->tid = tid;
     d->np = np;
     for (int i = 0; i < np; i++) {
@@ -181,7 +181,7 @@ static void props_defer(int tid, int np, char (*pname)[24],
 static void props_flush(GTLWorld* w)
 {
     for (int i = 0; i < g_nprops; i++) {
-        PropDif* d = &g_props[i];
+        PropDiff* d = &g_props[i];
         if (d->tid < 0) continue;
         uint16_t tile = (uint16_t)(d->tid + 1); /* local 0-based → 1..N    */
         for (int k = 0; k < d->np; k++) {
@@ -227,29 +227,29 @@ typedef struct {
     uint32_t* gid;
     int cells;
     int lw, lh;
-} CapaDif;
+} LayerDiff;
 
 GTLWorld* GTL_FromTiledJson(const char* text, size_t len, char* err, size_t errcap)
 {
     Jp j = { text, text + len, { 0 }, 0 };
     GTLWorld* w = NULL;
-    CapaDif capas[GTL_TILED_MAX_LAYERS];
+    LayerDiff layers[GTL_TILED_MAX_LAYERS];
     int ncapas = 0;
     int mapW = 0, mapH = 0, tileW = 0, tileH = 0;
     int ts_first = -1, ts_cols = 0, ts_imgw = 0, ts_imgh = 0;
     int ts_margin = 0, ts_spacing = 0;
 
     if (err && errcap) err[0] = 0;
-    memset(capas, 0, sizeof capas);
+    memset(layers, 0, sizeof layers);
     g_nprops = 0;
 
-    if (jpeek(&j) != '{') { jfail(&j, "no es un objeto JSON"); goto fallo; }
+    if (jpeek(&j) != '{') { jfail(&j, "no es un objeto JSON"); goto failure; }
     j.p++;
 
-    if (jeat(&j, '}')) { jfail(&j, "mapa vacío"); goto fallo; }
+    if (jeat(&j, '}')) { jfail(&j, "mapa vacío"); goto failure; }
     for (;;) {
         char key[64];
-        if (!jstring(&j, key, sizeof key) || !jeat(&j, ':')) goto fallo;
+        if (!jstring(&j, key, sizeof key) || !jeat(&j, ':')) goto failure;
 
         if (!strcmp(key, "width")) mapW = (int)jnumber(&j);
         else if (!strcmp(key, "height")) mapH = (int)jnumber(&j);
@@ -257,13 +257,13 @@ GTLWorld* GTL_FromTiledJson(const char* text, size_t len, char* err, size_t errc
         else if (!strcmp(key, "tileheight")) tileH = (int)jnumber(&j);
 
         else if (!strcmp(key, "tilesets")) {
-            if (!jeat(&j, '[')) { jfail(&j, "tilesets sin array"); goto fallo; }
+            if (!jeat(&j, '[')) { jfail(&j, "tilesets sin array"); goto failure; }
             if (!jeat(&j, ']')) {
-                if (!jeat(&j, '{')) { jfail(&j, "tileset sin objeto"); goto fallo; }
+                if (!jeat(&j, '{')) { jfail(&j, "tileset sin objeto"); goto failure; }
                 if (!jeat(&j, '}')) {
                     for (;;) {
                         char tk[64];
-                        if (!jstring(&j, tk, sizeof tk) || !jeat(&j, ':')) goto fallo;
+                        if (!jstring(&j, tk, sizeof tk) || !jeat(&j, ':')) goto failure;
                         if (!strcmp(tk, "firstgid")) ts_first = (int)jnumber(&j);
                         else if (!strcmp(tk, "columns")) ts_cols = (int)jnumber(&j);
                         else if (!strcmp(tk, "imagewidth")) ts_imgw = (int)jnumber(&j);
@@ -271,7 +271,7 @@ GTLWorld* GTL_FromTiledJson(const char* text, size_t len, char* err, size_t errc
                         else if (!strcmp(tk, "margin")) ts_margin = (int)jnumber(&j);
                         else if (!strcmp(tk, "spacing")) ts_spacing = (int)jnumber(&j);
                         else if (!strcmp(tk, "tiles")) {
-                            if (!jeat(&j, '[')) { jfail(&j, "tiles sin array"); goto fallo; }
+                            if (!jeat(&j, '[')) { jfail(&j, "tiles sin array"); goto failure; }
                             if (!jeat(&j, ']')) {
                                 for (;;) {
                                     int tid = -1;
@@ -280,136 +280,136 @@ GTLWorld* GTL_FromTiledJson(const char* text, size_t len, char* err, size_t errc
                                     double pnum[MAX_PROPS];
                                     int ptipo[MAX_PROPS]; /* 0 texto, 1 número */
                                     int np = 0;
-                                    if (!jeat(&j, '{')) { jfail(&j, "tile sin objeto"); goto fallo; }
+                                    if (!jeat(&j, '{')) { jfail(&j, "tile sin objeto"); goto failure; }
                                     if (!jeat(&j, '}')) {
                                         for (;;) {
                                             char ik[32];
-                                            if (!jstring(&j, ik, sizeof ik) || !jeat(&j, ':')) goto fallo;
+                                            if (!jstring(&j, ik, sizeof ik) || !jeat(&j, ':')) goto failure;
                                             if (!strcmp(ik, "id")) tid = (int)jnumber(&j);
                                             else if (!strcmp(ik, "properties")) {
-                                                if (!jeat(&j, '[')) { jfail(&j, "properties sin array"); goto fallo; }
+                                                if (!jeat(&j, '[')) { jfail(&j, "properties sin array"); goto failure; }
                                                 if (!jeat(&j, ']')) {
                                                     for (;;) {
                                                         if (np < MAX_PROPS) {
-                                                            if (!jeat(&j, '{')) { jfail(&j, "property sin objeto"); goto fallo; }
+                                                            if (!jeat(&j, '{')) { jfail(&j, "property sin objeto"); goto failure; }
                                                             for (;;) {
                                                                 char pk[32];
-                                                                if (!jstring(&j, pk, sizeof pk) || !jeat(&j, ':')) goto fallo;
+                                                                if (!jstring(&j, pk, sizeof pk) || !jeat(&j, ':')) goto failure;
                                                                 if (!strcmp(pk, "name"))
                                                                     jstring(&j, pname[np], sizeof pname[0]);
                                                                 else if (!strcmp(pk, "value"))
                                                                     jscalar(&j, pstr[np], sizeof pstr[0], &pnum[np], &ptipo[np]);
-                                                                else if (!jskip_value(&j)) goto fallo;
+                                                                else if (!jskip_value(&j)) goto failure;
                                                                 if (jeat(&j, ',')) continue;
                                                                 if (jeat(&j, '}')) break;
-                                                                jfail(&j, "property mal formada"); goto fallo;
+                                                                jfail(&j, "property mal formada"); goto failure;
                                                             }
                                                             np++;
-                                                        } else if (!jskip_value(&j)) goto fallo;
+                                                        } else if (!jskip_value(&j)) goto failure;
                                                         if (jeat(&j, ',')) continue;
                                                         if (jeat(&j, ']')) break;
-                                                        jfail(&j, "properties mal formadas"); goto fallo;
+                                                        jfail(&j, "properties mal formadas"); goto failure;
                                                     }
                                                 }
                                             }
-                                            else if (!jskip_value(&j)) goto fallo;
+                                            else if (!jskip_value(&j)) goto failure;
                                             if (jeat(&j, ',')) continue;
                                             if (jeat(&j, '}')) break;
-                                            jfail(&j, "tile mal formado"); goto fallo;
+                                            jfail(&j, "tile mal formado"); goto failure;
                                         }
                                     }
                                     /* la property se aplica tras crear el mundo */
                                     if (tid >= 0) props_defer(tid, np, pname, pstr, pnum, ptipo);
                                     if (jeat(&j, ',')) continue;
                                     if (jeat(&j, ']')) break;
-                                    jfail(&j, "tiles mal formados"); goto fallo;
+                                    jfail(&j, "tiles mal formados"); goto failure;
                                 }
                             }
                         }
-                        else if (!jskip_value(&j)) goto fallo;
+                        else if (!jskip_value(&j)) goto failure;
                         if (jeat(&j, ',')) continue;
                         if (jeat(&j, '}')) break;
-                        jfail(&j, "tileset mal formado"); goto fallo;
+                        jfail(&j, "tileset mal formado"); goto failure;
                     }
                 }
                 while (jeat(&j, ',')) { /* tilesets extra: descartados */
-                    if (!jskip_value(&j)) goto fallo;
+                    if (!jskip_value(&j)) goto failure;
                 }
-                if (!jeat(&j, ']')) { jfail(&j, "tilesets sin cerrar"); goto fallo; }
+                if (!jeat(&j, ']')) { jfail(&j, "tilesets sin cerrar"); goto failure; }
             }
         }
 
         else if (!strcmp(key, "layers")) {
-            if (!jeat(&j, '[')) { jfail(&j, "layers sin array"); goto fallo; }
+            if (!jeat(&j, '[')) { jfail(&j, "layers sin array"); goto failure; }
             if (!jeat(&j, ']')) {
                 for (;;) {
-                    int es_tilelayer = 0, lw = 0, lh = 0;
+                    int is_tilelayer = 0, lw = 0, lh = 0;
                     uint32_t* gids = NULL;
                     int ngids = 0, capgids = 0;
-                    if (!jeat(&j, '{')) { jfail(&j, "layer sin objeto"); goto fallo; }
+                    if (!jeat(&j, '{')) { jfail(&j, "layer sin objeto"); goto failure; }
                     if (!jeat(&j, '}')) {
                         for (;;) {
                             char ik[32];
-                            if (!jstring(&j, ik, sizeof ik) || !jeat(&j, ':')) goto fallo;
+                            if (!jstring(&j, ik, sizeof ik) || !jeat(&j, ':')) goto failure;
                             if (!strcmp(ik, "type")) {
                                 char t[24];
-                                if (!jstring(&j, t, sizeof t)) goto fallo;
-                                es_tilelayer = !strcmp(t, "tilelayer");
+                                if (!jstring(&j, t, sizeof t)) goto failure;
+                                is_tilelayer = !strcmp(t, "tilelayer");
                             }
                             else if (!strcmp(ik, "width")) lw = (int)jnumber(&j);
                             else if (!strcmp(ik, "height")) lh = (int)jnumber(&j);
                             else if (!strcmp(ik, "data")) {
-                                if (!jeat(&j, '[')) { jfail(&j, "data sin array"); goto fallo; }
+                                if (!jeat(&j, '[')) { jfail(&j, "data sin array"); goto failure; }
                                 if (!jeat(&j, ']')) {
                                     for (;;) {
                                         if (ngids == capgids) {
                                             capgids = capgids ? capgids * 2 : 256;
                                             gids = realloc(gids, (size_t)capgids * sizeof(uint32_t));
-                                            if (!gids) { jfail(&j, "sin memoria"); goto fallo; }
+                                            if (!gids) { jfail(&j, "sin memoria"); goto failure; }
                                         }
                                         gids[ngids++] = (uint32_t)jnumber(&j);
                                         if (jeat(&j, ',')) continue;
                                         if (jeat(&j, ']')) break;
-                                        jfail(&j, "data mal formada"); goto fallo;
+                                        jfail(&j, "data mal formada"); goto failure;
                                     }
                                 }
                             }
-                            else if (!jskip_value(&j)) goto fallo;
+                            else if (!jskip_value(&j)) goto failure;
                             if (jeat(&j, ',')) continue;
                             if (jeat(&j, '}')) break;
-                            jfail(&j, "layer mal formado"); goto fallo;
+                            jfail(&j, "layer mal formado"); goto failure;
                         }
                     }
-                    if (es_tilelayer && gids && ncapas < GTL_TILED_MAX_LAYERS) {
+                    if (is_tilelayer && gids && ncapas < GTL_TILED_MAX_LAYERS) {
                         /* la validación lw/lh va al FINAL: Tiled escribe
                          * "layers" antes que "width" del mapa              */
-                        capas[ncapas].gid = gids;
-                        capas[ncapas].cells = ngids;
-                        capas[ncapas].lw = lw;
-                        capas[ncapas].lh = lh;
+                        layers[ncapas].gid = gids;
+                        layers[ncapas].cells = ngids;
+                        layers[ncapas].lw = lw;
+                        layers[ncapas].lh = lh;
                         ncapas++;
                     } else {
                         free(gids);
                     }
                     if (jeat(&j, ',')) continue;
                     if (jeat(&j, ']')) break;
-                    jfail(&j, "layers mal formados"); goto fallo;
+                    jfail(&j, "layers mal formados"); goto failure;
                 }
             }
         }
 
-        else if (!jskip_value(&j)) goto fallo;
+        else if (!jskip_value(&j)) goto failure;
 
         if (jeat(&j, ',')) continue;
         if (jeat(&j, '}')) break;
         jfail(&j, "mapa mal formado");
-        goto fallo;
+        goto failure;
     }
 
     if (mapW <= 0 || mapH <= 0 || tileW <= 0 || tileH <= 0 || ts_first < 0
         || ts_cols <= 0 || ts_imgw <= 0 || ts_imgh <= 0) {
         jfail(&j, "faltan campos del mapa o del tileset");
-        goto fallo;
+        goto failure;
     }
 
     {
@@ -419,7 +419,7 @@ GTLWorld* GTL_FromTiledJson(const char* text, size_t len, char* err, size_t errc
         cfg.mapH = (uint16_t)mapH;
         int ncap_ok = 0;
         for (int l = 0; l < ncapas; l++)
-            if (capas[l].lw == mapW && capas[l].lh == mapH) ncap_ok++;
+            if (layers[l].lw == mapW && layers[l].lh == mapH) ncap_ok++;
         cfg.layerCount = (uint8_t)(ncap_ok > 0 ? ncap_ok : 1);
         cfg.texId = 1;
         cfg.tileW = (uint16_t)tileW;
@@ -429,19 +429,19 @@ GTLWorld* GTL_FromTiledJson(const char* text, size_t len, char* err, size_t errc
         cfg.atlasW = (uint16_t)ts_imgw;
         cfg.atlasH = (uint16_t)ts_imgh;
         w = GTL_New(&cfg);
-        if (!w) { jfail(&j, "no se pudo crear el mundo"); goto fallo; }
+        if (!w) { jfail(&j, "no se pudo crear el mundo"); goto failure; }
     }
 
     /* capas → celdas                                                       */
     int layer_idx = 0;
     for (int l = 0; l < ncapas; l++) {
-        if (capas[l].lw != mapW || capas[l].lh != mapH) {
-            free(capas[l].gid);
-            capas[l].gid = NULL;
+        if (layers[l].lw != mapW || layers[l].lh != mapH) {
+            free(layers[l].gid);
+            layers[l].gid = NULL;
             continue;
         }
-        for (int c = 0; c < capas[l].cells && c < mapW * mapH; c++) {
-            uint32_t g = capas[l].gid[c];
+        for (int c = 0; c < layers[l].cells && c < mapW * mapH; c++) {
+            uint32_t g = layers[l].gid[c];
             if (!g) continue;
             uint8_t mask = 0;
             if (g & GID_FLIP_H) mask |= GTL_FLIP_H;
@@ -458,8 +458,8 @@ GTLWorld* GTL_FromTiledJson(const char* text, size_t len, char* err, size_t errc
                         (uint16_t)(c / mapW), (uint16_t)(local + 1), mask);
         }
         layer_idx++;
-        free(capas[l].gid);
-        capas[l].gid = NULL;
+        free(layers[l].gid);
+        layers[l].gid = NULL;
     }
 
     /* propiedades diferidas → solid/oneway (los tiles ya existen)          */
@@ -469,8 +469,8 @@ GTLWorld* GTL_FromTiledJson(const char* text, size_t len, char* err, size_t errc
     if (j.failed) { GTL_Free(w); return NULL; }
     return w;
 
-fallo:
-    for (int l = 0; l < ncapas; l++) free(capas[l].gid);
+failure:
+    for (int l = 0; l < ncapas; l++) free(layers[l].gid);
     GTL_Free(w);
     if (err && errcap) snprintf(err, errcap, "%s", j.err[0] ? j.err : "JSON inválido");
     return NULL;

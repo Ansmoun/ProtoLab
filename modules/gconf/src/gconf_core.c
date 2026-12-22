@@ -1,4 +1,4 @@
-/* gconf — núcleo del módulo 17 (Configuración). Diseño: docs/MOTOR.md. */
+/* gconf — núcleo del módulo 17 (Configuración). Diseño: docs/ENGINE.md. */
 
 #include "gconf.h"
 
@@ -10,8 +10,8 @@
 #define GC_MAX_WATCHERS 32
 
 typedef struct {
-    char nombre[GC_MAX_NAME + 1];
-    GCType tipo;
+    char name[GC_MAX_NAME + 1];
+    GCType kind;
     double defNum;
     double min, max;
     char defStr[GC_MAX_STR + 1];
@@ -23,7 +23,7 @@ typedef struct {
 } GcEntry;
 
 typedef struct {
-    char nombre[GC_MAX_NAME + 1];
+    char name[GC_MAX_NAME + 1];
     GCChangeFn fn;
     void* userData;
     bool active;
@@ -53,14 +53,14 @@ static void notify(const GcEntry* e) {
     g_stats.changes++;
     for (uint32_t i = 0; i < g_watcherCount; i++) {
         GcWatcher* w = &g_watchers[i];
-        if (w->active && strcmp(w->nombre, e->nombre) == 0)
-            w->fn(e->nombre, w->userData);
+        if (w->active && strcmp(w->name, e->name) == 0)
+            w->fn(e->name, w->userData);
     }
 }
 
 /* clamp con aviso: la validación nunca es silenciosa (devuelve si cambió) */
 static double clamp_range(const GcEntry* e, double v, GCResult* res) {
-    if (e->tipo == GC_INT || e->tipo == GC_FLOAT) {
+    if (e->kind == GC_INT || e->kind == GC_FLOAT) {
         if (v < e->min) {
             *res = GC_OK; /* clamp: satura */
             return e->min;
@@ -113,45 +113,45 @@ const GCStats* GC_GetStats(void) {
 
 /* ---------------- schema ----------------------------------------------- */
 
-GCResult GC_Define(const char* nombre, GCType tipo, double defNum,
+GCResult GC_Define(const char* name, GCType kind, double defNum,
                    const char* defStr, double min, double max) {
     if (!g_inited) return GC_ERR_ARG;
-    if (!name_valid(nombre)) return GC_ERR_ARG;
-    if (tipo < GC_INT || tipo > GC_STR) return GC_ERR_ARG;
-    if (GC_Id(nombre) >= 0) return GC_ERR_ARG; /* duplicado: error explícito */
+    if (!name_valid(name)) return GC_ERR_ARG;
+    if (kind < GC_INT || kind > GC_STR) return GC_ERR_ARG;
+    if (GC_Id(name) >= 0) return GC_ERR_ARG; /* duplicado: error explícito */
     if (g_entryCount >= g_entryCap) return GC_ERR_FULL;
-    if (tipo == GC_STR && (!defStr || strlen(defStr) > GC_MAX_STR))
+    if (kind == GC_STR && (!defStr || strlen(defStr) > GC_MAX_STR))
         return GC_ERR_ARG;
     GcEntry* e = &g_entries[g_entryCount++];
     memset(e, 0, sizeof *e);
-    strcpy(e->nombre, nombre);
-    e->tipo = tipo;
+    strcpy(e->name, name);
+    e->kind = kind;
     e->defNum = defNum;
     e->min = min;
     e->max = max;
-    if (tipo == GC_STR) strcpy(e->defStr, defStr ? defStr : "");
+    if (kind == GC_STR) strcpy(e->defStr, defStr ? defStr : "");
     e->valInt = (int64_t)defNum;
     e->valFloat = defNum;
     e->valBool = defNum != 0.0;
-    if (tipo == GC_STR) strcpy(e->valStr, e->defStr);
+    if (kind == GC_STR) strcpy(e->valStr, e->defStr);
     return GC_OK;
 }
 
-int GC_Id(const char* nombre) {
-    if (!g_inited || !nombre) return -1;
+int GC_Id(const char* name) {
+    if (!g_inited || !name) return -1;
     for (uint32_t i = 0; i < g_entryCount; i++)
-        if (strcmp(g_entries[i].nombre, nombre) == 0) return (int)i;
+        if (strcmp(g_entries[i].name, name) == 0) return (int)i;
     return -1;
 }
 
 const char* GC_Name(int id) {
     GcEntry* e = entry_at(id);
-    return e ? e->nombre : NULL;
+    return e ? e->name : NULL;
 }
 
 GCType GC_Type(int id) {
     GcEntry* e = entry_at(id);
-    return e ? e->tipo : (GCType)-1;
+    return e ? e->kind : (GCType)-1;
 }
 
 /* ---------------- setters (validación en la frontera) ------------------ */
@@ -160,7 +160,7 @@ static GCResult apply_num(GcEntry* e, double v) {
     GCResult r = GC_OK;
     double c = clamp_range(e, v, &r);
     if (g_mode == GC_MODE_STRICT && c != v) return GC_ERR_REJECT;
-    if (e->tipo == GC_INT) e->valInt = (int64_t)c;
+    if (e->kind == GC_INT) e->valInt = (int64_t)c;
     else e->valFloat = c;
     e->overridden = true;
     notify(e);
@@ -170,21 +170,21 @@ static GCResult apply_num(GcEntry* e, double v) {
 GCResult GC_SetInt(int id, int64_t v) {
     GcEntry* e = entry_at(id);
     if (!e) return GC_ERR_NOT_FOUND;
-    if (e->tipo != GC_INT) return GC_ERR_TYPE;
+    if (e->kind != GC_INT) return GC_ERR_TYPE;
     return apply_num(e, (double)v);
 }
 
 GCResult GC_SetFloat(int id, double v) {
     GcEntry* e = entry_at(id);
     if (!e) return GC_ERR_NOT_FOUND;
-    if (e->tipo != GC_FLOAT) return GC_ERR_TYPE;
+    if (e->kind != GC_FLOAT) return GC_ERR_TYPE;
     return apply_num(e, v);
 }
 
 GCResult GC_SetBool(int id, bool v) {
     GcEntry* e = entry_at(id);
     if (!e) return GC_ERR_NOT_FOUND;
-    if (e->tipo != GC_BOOL) return GC_ERR_TYPE;
+    if (e->kind != GC_BOOL) return GC_ERR_TYPE;
     e->valBool = v;
     e->overridden = true;
     notify(e);
@@ -194,7 +194,7 @@ GCResult GC_SetBool(int id, bool v) {
 GCResult GC_SetStr(int id, const char* v) {
     GcEntry* e = entry_at(id);
     if (!e) return GC_ERR_NOT_FOUND;
-    if (e->tipo != GC_STR) return GC_ERR_TYPE;
+    if (e->kind != GC_STR) return GC_ERR_TYPE;
     if (!v) return GC_ERR_ARG;
     if (strlen(v) > GC_MAX_STR) return GC_ERR_REJECT;
     strcpy(e->valStr, v);
@@ -207,25 +207,25 @@ GCResult GC_SetStr(int id, const char* v) {
 
 int64_t GC_GetInt(int id, int64_t defecto) {
     GcEntry* e = entry_at(id);
-    if (!e || e->tipo != GC_INT) return defecto;
+    if (!e || e->kind != GC_INT) return defecto;
     return e->valInt;
 }
 
 double GC_GetFloat(int id, double defecto) {
     GcEntry* e = entry_at(id);
-    if (!e || e->tipo != GC_FLOAT) return defecto;
+    if (!e || e->kind != GC_FLOAT) return defecto;
     return e->valFloat;
 }
 
 bool GC_GetBool(int id, bool defecto) {
     GcEntry* e = entry_at(id);
-    if (!e || e->tipo != GC_BOOL) return defecto;
+    if (!e || e->kind != GC_BOOL) return defecto;
     return e->valBool;
 }
 
 const char* GC_GetStr(int id, const char* defecto) {
     GcEntry* e = entry_at(id);
-    if (!e || e->tipo != GC_STR) return defecto;
+    if (!e || e->kind != GC_STR) return defecto;
     return e->valStr;
 }
 
@@ -252,13 +252,13 @@ void GC_ResetAll(void) {
 
 /* ---------------- hot-reload: callbacks de cambio ----------------------- */
 
-int GC_OnChange(const char* nombre, GCChangeFn fn, void* userData) {
-    if (!g_inited || !name_valid(nombre) || !fn) return -1;
-    if (GC_Id(nombre) < 0) return -1; /* el schema manda: sin declaración */
+int GC_OnChange(const char* name, GCChangeFn fn, void* userData) {
+    if (!g_inited || !name_valid(name) || !fn) return -1;
+    if (GC_Id(name) < 0) return -1; /* el schema manda: sin declaración */
     if (g_watcherCount >= GC_MAX_WATCHERS) return -1;
     GcWatcher* w = &g_watchers[g_watcherCount++];
     memset(w, 0, sizeof *w);
-    strcpy(w->nombre, nombre);
+    strcpy(w->name, name);
     w->fn = fn;
     w->userData = userData;
     w->active = true;
@@ -287,7 +287,7 @@ static bool parse_bool(const char* v) {
            strcmp(v, "si") == 0 || strcmp(v, "on") == 0;
 }
 
-static void apply_text_pair(const char* clave, char* valor) {
+static void apply_text_pair(const char* clave, char* value) {
     int id = GC_Id(clave);
     if (id < 0) {
         g_stats.unknown++;
@@ -295,11 +295,11 @@ static void apply_text_pair(const char* clave, char* valor) {
     }
     GcEntry* e = &g_entries[id];
     GCResult r;
-    switch (e->tipo) {
+    switch (e->kind) {
         case GC_INT: {
             char* fin = NULL;
-            long long v = strtoll(valor, &fin, 10);
-            if (fin == valor) {
+            long long v = strtoll(value, &fin, 10);
+            if (fin == value) {
                 g_stats.badLines++;
                 return;
             }
@@ -308,8 +308,8 @@ static void apply_text_pair(const char* clave, char* valor) {
         }
         case GC_FLOAT: {
             char* fin = NULL;
-            double v = strtod(valor, &fin);
-            if (fin == valor) {
+            double v = strtod(value, &fin);
+            if (fin == value) {
                 g_stats.badLines++;
                 return;
             }
@@ -317,15 +317,15 @@ static void apply_text_pair(const char* clave, char* valor) {
             break;
         }
         case GC_BOOL:
-            r = GC_SetBool(id, parse_bool(valor));
+            r = GC_SetBool(id, parse_bool(value));
             break;
         case GC_STR: {
-            size_t n = strlen(valor);
-            if (n >= 2 && valor[0] == '"' && valor[n - 1] == '"') {
-                valor[n - 1] = '\0';
-                valor++;
+            size_t n = strlen(value);
+            if (n >= 2 && value[0] == '"' && value[n - 1] == '"') {
+                value[n - 1] = '\0';
+                value++;
             }
-            r = GC_SetStr(id, valor);
+            r = GC_SetStr(id, value);
             break;
         }
         default:
@@ -335,21 +335,21 @@ static void apply_text_pair(const char* clave, char* valor) {
     if (r != GC_OK) g_stats.badLines++;
 }
 
-GCResult GC_ReloadText(const char* texto) {
+GCResult GC_ReloadText(const char* text) {
     if (!g_inited) return GC_ERR_ARG;
-    if (!texto) return GC_ERR_ARG;
+    if (!text) return GC_ERR_ARG;
     g_stats.badLines = 0;
     g_stats.unknown = 0;
-    static char linea[256]; /* una pasada, buffer fijo */
-    const char* p = texto;
+    static char line[256]; /* una pasada, buffer fijo */
+    const char* p = text;
     while (*p) {
         size_t n = 0;
-        while (p[n] && p[n] != '\n' && n < sizeof linea - 1) n++;
-        memcpy(linea, p, n);
-        linea[n] = '\0';
+        while (p[n] && p[n] != '\n' && n < sizeof line - 1) n++;
+        memcpy(line, p, n);
+        line[n] = '\0';
         p += n;
         while (*p == '\n') p++;
-        char* s = trim(linea);
+        char* s = trim(line);
         if (*s == '\0' || *s == '#' || *s == ';') continue;
         char* eq = strchr(s, '=');
         if (!eq) {
@@ -358,12 +358,12 @@ GCResult GC_ReloadText(const char* texto) {
         }
         *eq = '\0';
         char* clave = trim(s);
-        char* valor = trim(eq + 1);
-        if (*clave == '\0' || *valor == '\0') {
+        char* value = trim(eq + 1);
+        if (*clave == '\0' || *value == '\0') {
             g_stats.badLines++;
             continue;
         }
-        apply_text_pair(clave, valor);
+        apply_text_pair(clave, value);
     }
     g_stats.reloads++;
     return GC_OK;
@@ -372,17 +372,17 @@ GCResult GC_ReloadText(const char* texto) {
 static void dump_entry(const GcEntry* e, char* buf, uint32_t cap,
                        uint32_t* pos) {
     int n;
-    if (e->tipo == GC_STR)
-        n = snprintf(buf + *pos, cap - *pos, "%s = \"%s\"\n", e->nombre,
+    if (e->kind == GC_STR)
+        n = snprintf(buf + *pos, cap - *pos, "%s = \"%s\"\n", e->name,
                      e->valStr);
-    else if (e->tipo == GC_BOOL)
-        n = snprintf(buf + *pos, cap - *pos, "%s = %s\n", e->nombre,
+    else if (e->kind == GC_BOOL)
+        n = snprintf(buf + *pos, cap - *pos, "%s = %s\n", e->name,
                      e->valBool ? "true" : "false");
-    else if (e->tipo == GC_INT)
-        n = snprintf(buf + *pos, cap - *pos, "%s = %lld\n", e->nombre,
+    else if (e->kind == GC_INT)
+        n = snprintf(buf + *pos, cap - *pos, "%s = %lld\n", e->name,
                      (long long)e->valInt);
     else
-        n = snprintf(buf + *pos, cap - *pos, "%s = %.17g\n", e->nombre,
+        n = snprintf(buf + *pos, cap - *pos, "%s = %.17g\n", e->name,
                      e->valFloat);
     if (n > 0 && (uint32_t)n < cap - *pos) *pos += (uint32_t)n;
 }
@@ -405,8 +405,8 @@ uint32_t GC_DumpOverrides(uint8_t* buf, uint32_t cap) {
         if (!g_entries[i].overridden) continue;
         nOver++;
         GcEntry* e = &g_entries[i];
-        need += 1 + (uint32_t)strlen(e->nombre); /* nombre */
-        need += (e->tipo == GC_STR) ? 1 + strlen(e->valStr) : 9;
+        need += 1 + (uint32_t)strlen(e->name); /* nombre */
+        need += (e->kind == GC_STR) ? 1 + strlen(e->valStr) : 9;
     }
     if (need > cap) return 0;
     uint32_t pos = 0;
@@ -415,19 +415,19 @@ uint32_t GC_DumpOverrides(uint8_t* buf, uint32_t cap) {
     for (uint32_t i = 0; i < g_entryCount; i++) {
         GcEntry* e = &g_entries[i];
         if (!e->overridden) continue;
-        uint32_t nl = (uint32_t)strlen(e->nombre);
+        uint32_t nl = (uint32_t)strlen(e->name);
         buf[pos++] = (uint8_t)nl;
-        memcpy(buf + pos, e->nombre, nl);
+        memcpy(buf + pos, e->name, nl);
         pos += nl;
-        if (e->tipo == GC_STR) {
+        if (e->kind == GC_STR) {
             uint32_t sl = (uint32_t)strlen(e->valStr);
             buf[pos++] = (uint8_t)sl;
             memcpy(buf + pos, e->valStr, sl);
             pos += sl;
         } else {
             uint64_t bits;
-            if (e->tipo == GC_INT) bits = (uint64_t)e->valInt;
-            else if (e->tipo == GC_FLOAT) memcpy(&bits, &e->valFloat, 8);
+            if (e->kind == GC_INT) bits = (uint64_t)e->valInt;
+            else if (e->kind == GC_FLOAT) memcpy(&bits, &e->valFloat, 8);
             else bits = e->valBool ? 1u : 0u;
             for (int k = 0; k < 8; k++)
                 buf[pos++] = (uint8_t)((bits >> (8 * k)) & 0xFF);
@@ -444,17 +444,17 @@ GCResult GC_LoadOverrides(const uint8_t* buf, uint32_t len) {
         if (pos >= len) return GC_ERR_ARG;
         uint32_t nl = buf[pos++];
         if (nl == 0 || nl > GC_MAX_NAME || pos + nl > len) return GC_ERR_ARG;
-        char nombre[GC_MAX_NAME + 1];
-        memcpy(nombre, buf + pos, nl);
-        nombre[nl] = '\0';
+        char name[GC_MAX_NAME + 1];
+        memcpy(name, buf + pos, nl);
+        name[nl] = '\0';
         pos += nl;
-        int id = GC_Id(nombre);
+        int id = GC_Id(name);
         if (id < 0) { /* ajuste no declarado: el schema manda, se salta */
             /* no sabemos el tamaño del valor: error de formato honesto */
             return GC_ERR_ARG;
         }
         GcEntry* e = &g_entries[id];
-        if (e->tipo == GC_STR) {
+        if (e->kind == GC_STR) {
             if (pos >= len) return GC_ERR_ARG;
             uint32_t sl = buf[pos++];
             if (sl > GC_MAX_STR || pos + sl > len) return GC_ERR_ARG;
@@ -468,8 +468,8 @@ GCResult GC_LoadOverrides(const uint8_t* buf, uint32_t len) {
             uint64_t bits = 0;
             for (int k = 0; k < 8; k++)
                 bits |= (uint64_t)buf[pos++] << (8 * k);
-            if (e->tipo == GC_INT) GC_SetInt(id, (int64_t)bits);
-            else if (e->tipo == GC_FLOAT) {
+            if (e->kind == GC_INT) GC_SetInt(id, (int64_t)bits);
+            else if (e->kind == GC_FLOAT) {
                 double f;
                 memcpy(&f, &bits, 8);
                 GC_SetFloat(id, f);

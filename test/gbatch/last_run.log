@@ -1,0 +1,41 @@
+# gbatch U-3 puerta 4 — corrida de evidencia 2026-12-18T12:05Z
+## make test (nativo, gcc -O2 -std=c99 -Wall -Wextra)
+presupuesto: Build 10k drawables (min de 1000) = 0.141560 ms (<= 1.00)
+presupuesto: BeginFrame = 0.000001 ms (<= 0.05)
+gbatch: 20216 checks, 0 fallos
+gbatch-fuzz: 4 checks, 0 fallos
+## make asan (ASan+UBSan, -O1)
+	tests/test_gbatch.c src/gbatch_core.c ../gtest/src/gtest_core.c -lm -o build/test_gbatch_asan
+nota ASan: limite relajado x4 bajo sanitizers (metodo de la casa, precedente goctree/textures); medicion de ESTA corrida (ASan) = 1.068696 ms; el limite duro 1.00 ms §5 se mide nativo a -O2
+presupuesto: BeginFrame = 0.000065 ms (<= 0.05)
+gbatch: 20216 checks, 0 fallos
+	tests/fuzz_gbatch.c src/gbatch_core.c ../gtest/src/gtest_core.c -lm -o build/fuzz_gbatch_asan
+gbatch-fuzz: 4 checks, 0 fallos
+## golden regen x2
+f9e2503f8a61bea1d101cadb766acb604ff9676dff511bca29ebb8b24a1b67bf  tests/golden/frame_v1.bin
+f9e2503f8a61bea1d101cadb766acb604ff9676dff511bca29ebb8b24a1b67bf  tests/golden/frame_v1.bin
+80cc3dd095062ec93fa2e77f5d851a794a3f3a59074da46e01ba0be5f55cb087  tests/golden/fuzz_frame_v1.bin
+80cc3dd095062ec93fa2e77f5d851a794a3f3a59074da46e01ba0be5f55cb087  tests/golden/fuzz_frame_v1.bin
+
+## make demo (6 fases, H2 x2) + make shot + pixel_oracle
+FASE 1 OK (Init+Add×120+Build de la escena, rc=0)
+FASE 2 OK (added=120 visible=87 culled=33 lotes=12 drawCalls=87)
+FASE 3 OK (batching: 12 lotes < 87 drawables)
+FASE 4 OK (orden Build ×2 idéntico)
+FASE 5 OK (PNG corrida ×2 byte a byte, 691678 bytes)
+FASE 6 OK (10k mismo mesh: 1 lote instanciado, 1 draw call)
+demo_gbatch DEMO_OK captura=demo/capture_final.png (0 fallos)
+PASS dimensiones 640x360 | 640x360
+PASS fondo ajedrez presente (imagen renderizada) | 15098/33120 muestreados
+PASS drawables visibles pintados con colores de lote | 6623 px de paleta (87 visibles × 81 px)
+PASS colores de lote distintos presentes >= 6 | 12 colores
+PASS culleados grises visibles | 297 px (33 × 9)
+PASS frustum-caja dibujado | 1294 px
+PASS fila de lotes: 12 bloques de lote | 12 bloques
+PASS ancho de bloque = 2 + 4*count (count >= 1 por lote) | anchos=[54, 38, 22, 38, 26, 34, 42, 38, 14, 14, 22, 30]
+PASS HUD barra de visibilidad (87/120) | 3480 px (esperado ~3480)
+
+PIXEL_ORACLE_OK
+## captura ×2 md5 (determinismo de la captura)
+7a0d4f4722d2b0b09ad779f0461162f3  demo/capture_final.png
+7a0d4f4722d2b0b09ad779f0461162f3  /tmp/c2.png

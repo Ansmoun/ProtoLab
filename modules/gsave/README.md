@@ -19,9 +19,9 @@ src/gsave_core.c       núcleo: contenedor binario, CRC32, atómica, arena de
                        sin ventana: el guardado no es visual)
 ../../test/gsave/test_gsave.c     ORÁCULO: 94 checks + golden determinista del formato
 ../../test/gsave/golden.sh        golden del formato: ver / regenerar a propósito
-docs/MOTOR.md          qué ES el guardado aquí: fusión de los dos mundos
+docs/ENGINE.md          qué ES el guardado aquí: fusión de los dos mundos
 docs/API.md            referencia completa + recetas + errores comunes
-ESTADO.md              log por versión (qué / por qué / evidencia)
+STATUS.md              log por versión (qué / por qué / evidencia)
 ```
 
 ## En 10 líneas
@@ -41,7 +41,7 @@ GSv_Shutdown();
 ```
 
 Referencia completa y recetas: [docs/API.md](docs/API.md). Diseño y fusión
-de los dos mundos: [docs/MOTOR.md](docs/MOTOR.md).
+de los dos mundos: [docs/ENGINE.md](docs/ENGINE.md).
 
 ## Compilar y verificar
 
@@ -61,7 +61,7 @@ recupera del espejo y repara solo (banner RECUPERADO DEL ESPEJO, contador
 `recoveries` en verde). Todo determinista.
 
 ```sh
-make glshot   # corre 240 ticks, deja ../../examples/gsave/captura_final.png y pasa
+make glshot   # corre 240 ticks, deja ../../examples/gsave/capture_final.png y pasa
               # ../../test/gsave/pixel_oracle.py (oráculo de píxeles, stdlib)
 ```
 
@@ -75,9 +75,9 @@ gconf/gphys).
 
 ## Madurez autónoma
 
-Paquete de evidencia: `../../examples/gsave/captura_final.png` (corrida real raylib 6 con
+Paquete de evidencia: `../../examples/gsave/capture_final.png` (corrida real raylib 6 con
 `make glshot`), `../../test/gsave/pixel_oracle.py` (falla si pantalla negra o falta
-la memory card / banner de recuperación), `../../test/gsave/ultima_corrida.log`
+la memory card / banner de recuperación), `../../test/gsave/last_run.log`
 (oráculo gtest 390/390 + golden CRC 0x55EA3170 + fuzz gtest 100k + demo
 7/7 + ASan limpio + presupuesto del commit, con fecha; unidad F0
 2026-12-18).
@@ -109,7 +109,7 @@ la memory card / banner de recuperación), `../../test/gsave/ultima_corrida.log`
 Sin cifrado ni firma; compresión solo RLE adaptativo por entrada (sin LZMA:
 coste impredecible en frame); un contenedor = un dueño (sin hilos); la
 arena no se compacta hasta el próximo `Init`/`Load`; nombres case-sensitive
-≤ 31 bytes. Detalles y porqués: docs/MOTOR.md §6.
+≤ 31 bytes. Detalles y porqués: docs/ENGINE.md §6.
 
 ## API pública completa
 
@@ -132,5 +132,5 @@ completan la superficie (referencia canónica: `src/gsave.h`):
   100k iteraciones (techo F0 módulos críticos), semilla 0x65A17E, ops
   set(5 tipos)/delete/verificar contra sombra clave a clave + defrag
   periódico + commit→apagón→load EXACTO; golden byte a byte del archivo
-  final (`../../test/gsave/golden/fuzz_archivo_v1.bin`, regen estable) y presupuesto
+  final (`../../test/gsave/golden/fuzz_file_v1.bin`, regen estable) y presupuesto
   duro `GT_Budget` del commit sin fsync ≤ 1 ms.

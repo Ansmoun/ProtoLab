@@ -14,7 +14,7 @@ static int g_pass, g_fail;
     } while (0)
 
 /* cubo axial [0,2]³ con normales exteriores */
-static void cubo02(void)
+static void cube02(void)
 {
     GED_BrushClear();
     CHECK(GED_BrushPlaneN(-1, 0, 0, 0) == true);   /* x >= 0 */
@@ -26,9 +26,9 @@ static void cubo02(void)
     CHECK(GED_BrushPlanes() == 6);
 }
 
-static void test_cubo_y_validaciones(void)
+static void test_cube_and_validaciones(void)
 {
-    cubo02();
+    cube02();
     float mn[3], mx[3];
     CHECK(GED_BrushAABB(mn, mx) == true);
     CHECK(mn[0] == 0.0f && mn[1] == 0.0f && mn[2] == 0.0f);
@@ -54,7 +54,7 @@ static void test_cubo_y_validaciones(void)
     CHECK(GED_BrushPlaneAt(-1) == 0);
 }
 
-static void test_cubo_cap_y_vacio(void)
+static void test_cube_cap_and_empty(void)
 {
     /* techo de planos: el 9º cae, el brush queda con 8 */
     GED_BrushClear();
@@ -81,7 +81,7 @@ static void test_cubo_cap_y_vacio(void)
     CHECK(GED_BrushAABB(mn, mx) == false);
 }
 
-static void test_cubo_desplazado(void)
+static void test_cube_desplazado(void)
 {
     /* cubo [-1,1]³ */
     GED_BrushClear();
@@ -111,7 +111,7 @@ static void test_cubo_desplazado(void)
 
 static void test_save_load(void)
 {
-    cubo02();
+    cube02();
     char buf[1024];
     int bytes = GED_BrushSave(buf, (int)sizeof buf);
     CHECK(bytes > 0);
@@ -143,9 +143,9 @@ static void test_save_load(void)
 
 int main(void)
 {
-    test_cubo_y_validaciones();
-    test_cubo_cap_y_vacio();
-    test_cubo_desplazado();
+    test_cube_and_validaciones();
+    test_cube_cap_and_empty();
+    test_cube_desplazado();
     test_save_load();
     printf("test_brush: %d ok, %d fallas\n", g_pass, g_fail);
     return g_fail != 0;

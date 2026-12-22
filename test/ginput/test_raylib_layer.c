@@ -29,9 +29,9 @@ int main(void) {
     CHECK(GI2_ConnectKeyboard() == tec);  /* idempotente */
     CHECK(GI2_ConnectGamepad(0, "x") == pad);
 
-    int saltar = GI_AddAction("saltar");
+    int jump = GI_AddAction("saltar");
     int mx = GI_AddAction("mover_x");
-    GI_Bind(saltar, tec, 32, false); /* KEY_SPACE = 32 en raylib */
+    GI_Bind(jump, tec, 32, false); /* KEY_SPACE = 32 en raylib */
     GI_Bind(mx, pad, 0, true);       /* GAMEPAD_AXIS_LEFT_X = 0 */
 
     /* frame con espacio pulsado y stick a la derecha */
@@ -54,8 +54,8 @@ int main(void) {
     CHECK(GI_Value("mover_x") == 0.0f);
 
     /* botón de pad binario también llega */
-    int disparar = GI_AddAction("disparar");
-    GI_Bind(disparar, pad, 0, false); /* GAMEPAD_BUTTON_RIGHT_FACE_DOWN */
+    int shoot = GI_AddAction("disparar");
+    GI_Bind(shoot, pad, 0, false); /* GAMEPAD_BUTTON_RIGHT_FACE_DOWN */
     stub_padDown[0][0] = true;
     GI2_Poll();
     GI_Update();

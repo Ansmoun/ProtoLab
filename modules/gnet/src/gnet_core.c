@@ -1,4 +1,4 @@
-/* gnet — núcleo del módulo 15. Diseño: docs/MOTOR.md.
+/* gnet — núcleo del módulo 15. Diseño: docs/ENGINE.md.
  *
  * Sin hilos y sin reloj del sistema: el tiempo es el tick lógico del peer.
  * El canal fiable es estrictamente ordenado; la pérdida se recupera por

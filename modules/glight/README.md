@@ -14,7 +14,7 @@ glight es el **modelo de datos + física de la luz**, separado a propósito
 del backend: la misma escena de luces alimenta el rasterizador software
 de la demo, un shader de raylib, o el oráculo determinista de gtest.
 
-## Modelo fotométrico (docs/REFERENCIAS.md, filament F2)
+## Modelo fotométrico (docs/REFERENCES.md, filament F2)
 
 - `GLT_DIRECTIONAL` (sol): irradiancia constante = `lux`, sin caída.
 - `GLT_POINT`: `E = candela · w(d) / (d² + 1e-4)` con
@@ -65,7 +65,7 @@ Compilación (desde `modules/glight`):
 cc -std=c99 -Isrc ejemplo.c src/glight_core.c -lm -o ejemplo
 ```
 
-## API (contrato completo en `docs/DISENO.md`, header `src/glight.h`)
+## API (contrato completo en `docs/DESIGN.md`, header `src/glight.h`)
 
 | Función | Éxito | Fracaso |
 |---|---|---|
@@ -77,7 +77,7 @@ cc -std=c99 -Isrc ejemplo.c src/glight_core.c -lm -o ejemplo
 
 **Contrato de ids**: los ids son ÍNDICES; `GLT_Remove` hace
 swap-with-last y los ids posteriores se reasignan (mismo contrato
-documentado de gworld/texturas; el fuzz lo modela exactamente).
+documentado de gworld/textures; el fuzz lo modela exactamente).
 
 **Validación honesta**: tipo malo, lux/candela negativos, radio ≤ 0,
 dirección nula, `cosOuter > cosInner` → `GLT_ERR_ARG`/`-1` sin corromper
@@ -92,9 +92,9 @@ señalado por ASan) — null-check antes de copiar, con checks de regresión.
 | `GLT_EvalAll` 8 luces, gcc -O2, método de la casa (bucle cerrado, 10 000 pasos, mín-muestras GT_Budget) | **0.000019–0.000022 ms** | 0.005 ms |
 
 Fecha de medición: **2026-12-19** (sandbox, gcc -O2; bajo ASan 0.00008 ms,
-×56 de margen, patrón texturas/gworld documentado). Cada llamada
+×56 de margen, patrón textures/gworld documentado). Cada llamada
 `GLT_Eval` es O(1) con solo `+`, `*`, `/` y una `sqrtf` IEEE — sin
-trascendentes, determinista bit a bit. Números en `../../test/glight/ultima_corrida.log`.
+trascendentes, determinista bit a bit. Números en `../../test/glight/last_run.log`.
 
 ## Verificación (puerta 4) y demo (puerta 7)
 
@@ -108,11 +108,11 @@ trascendentes, determinista bit a bit. Números en `../../test/glight/ultima_cor
   en C99 puro (sin raylib, sin X11, PNG con deflate stored) que pinta
   las contribuciones REALES de `GLT_EvalAll` en 3 paneles — point con
   círculo de ventanado, spot con bordes de cono, direccional constante —
-  más HUD con las 3 barras de contribución en el punto sonda. H2 ×2:
+  más HUD con las 3 barras de contribución en el punto probe. H2 ×2:
   dos rasterizados comparados byte a byte antes de escribir.
-  Evidencia: `../../examples/glight/captura_final.png` + `../../test/glight/pixel_oracle.py`
+  Evidencia: `../../examples/glight/capture_final.png` + `../../test/glight/pixel_oracle.py`
   (14 checks: perfil de caída monótono, corte exacto en r, cono visible,
-  plano constante, barras ordenadas) + `../../test/glight/ultima_corrida.log`.
+  plano constante, barras ordenadas) + `../../test/glight/last_run.log`.
   100 % reproducible en este sandbox: `make shot`.
 
 ```sh
@@ -140,4 +140,4 @@ make asan   # todo lo anterior bajo ASan+UBSan
 Conceptos (no código): Filament (unidades fotométricas lux/candela,
 epsilon y ventanado), Doom 3 (luces como datos del mundo), bgfx (array
 fijo de luces como uniform, orden determinista), id Tech (dominio: las
-luces no poseen materiales). Detalle y descartes en `docs/REFERENCIAS.md`.
+luces no poseen materiales). Detalle y descartes en `docs/REFERENCES.md`.

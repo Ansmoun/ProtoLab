@@ -41,7 +41,7 @@ typedef struct {
     /* estado del juego (update con paso fijo) */
     double x, v;
     double render_x;
-    int    rebotes;
+    int    bounces;
 
     /* historia por frame (tira) */
     int    upd[HIST_FRAMES];
@@ -66,10 +66,10 @@ typedef struct {
     /* observables para el HUD */
     double alpha_last;
     int    vetos;
-    int    orden_fiel;
-} Mundo;
+    int    order_faithful;
+} World;
 
-static void ev_push(Mundo* w, const char* txt, Color c)
+static void ev_push(World* w, const char* txt, Color c)
 {
     if (w->n_ev < 8) {
         snprintf(w->ev[w->n_ev], sizeof w->ev[w->n_ev], "%.90s", txt);
@@ -83,54 +83,54 @@ static void ev_push(Mundo* w, const char* txt, Color c)
 static void svc_telemetria(GMotor* m, int updates, void* ud)
 {
     (void)m; (void)updates;
-    ((Mundo*)ud)->svc_llamadas++;
+    ((World*)ud)->svc_llamadas++;
 }
 
 static void svc_guardia(GMotor* m, int updates, void* ud)
 {
     (void)m; (void)updates;
-    ((Mundo*)ud)->svc_llamadas++;
+    ((World*)ud)->svc_llamadas++;
 }
 
-static void juego_update(GMotor* m, double dt, void* ud)
+static void game_update(GMotor* m, double dt, void* ud)
 {
     (void)m;
-    Mundo* w = (Mundo*)ud;
+    World* w = (World*)ud;
     w->x += w->v * dt;
-    if (w->x >= 1.0) { w->x = 2.0 - w->x; w->v = -w->v; w->rebotes++; }
-    else if (w->x <= 0.0) { w->x = -w->x; w->v = -w->v; w->rebotes++; }
+    if (w->x >= 1.0) { w->x = 2.0 - w->x; w->v = -w->v; w->bounces++; }
+    else if (w->x <= 0.0) { w->x = -w->x; w->v = -w->v; w->bounces++; }
 }
 
-static void juego_render(GMotor* m, double alpha, void* ud)
+static void game_render(GMotor* m, double alpha, void* ud)
 {
     (void)m;
-    Mundo* w = (Mundo*)ud;
+    World* w = (World*)ud;
     w->render_x = w->x + w->v * alpha / 60.0;
     w->alpha_last = alpha;
 }
 
-static bool juego_quit(GMotor* m, int code, void* ud)
+static bool game_quit(GMotor* m, int code, void* ud)
 {
     (void)m; (void)code;
-    Mundo* w = (Mundo*)ud;
+    World* w = (World*)ud;
     w->vetos++;
     return true;
 }
 
-static void juego_error(GMotor* m, GMError err, void* ud)
+static void game_error(GMotor* m, GMError err, void* ud)
 {
     (void)m;
-    Mundo* w = (Mundo*)ud;
+    World* w = (World*)ud;
     if (err == GM_ERR_SPIRAL)
         ev_push(w, "f80: espiral cortada (8.5 pasos > techo 5), deuda descartada",
                 (Color){ 200, 80, 80, 255 });
 }
 
 /* capas del plan declarativo: el ORDEN de estas llamadas ES el frame */
-static void capa_juego(int idx, void* ud)
+static void layer_game(int idx, void* ud)
 {
     (void)idx;
-    Mundo* w = (Mundo*)ud;
+    World* w = (World*)ud;
     const int x0 = 60, x1 = 900;
     DrawRectangle(x0, 96, x1 - x0, 2, (Color){ 52, 58, 74, 255 });
     int bx = x0 + (int)(w->render_x * (x1 - x0));
@@ -141,10 +141,10 @@ static void capa_juego(int idx, void* ud)
              (Color){ 150, 160, 190, 255 });
 }
 
-static void capa_hud(int idx, void* ud)
+static void layer_hud(int idx, void* ud)
 {
     (void)idx;
-    Mundo* w = (Mundo*)ud;
+    World* w = (World*)ud;
     const int x0 = 60;
     const float colw = 3.0f;
 
@@ -171,15 +171,15 @@ static void capa_hud(int idx, void* ud)
     DrawText("acc → alpha", 60, 378, 14, (Color){ 130, 140, 160, 255 });
 
     /* chips del plan declarativo (orden = declaración) */
-    static const char* nombres[3] = { "juego", "hud", "log" };
+    static const char* names[3] = { "juego", "hud", "log" };
     for (int i = 0; i < 3; i++) {
         int cx = 620 + i * 96;
         DrawRectangleRec((Rectangle){ (float)cx, 360, 88, 26 },
                          (Color){ 52, 58, 74, 255 });
         DrawRectangleLinesEx((Rectangle){ (float)cx, 360, 88, 26 }, 1.5f,
-                             w->orden_fiel ? (Color){ 90, 200, 120, 255 }
+                             w->order_faithful ? (Color){ 90, 200, 120, 255 }
                                            : (Color){ 200, 80, 80, 255 });
-        DrawText(nombres[i], cx + 10, 366, 14, (Color){ 200, 220, 255, 255 });
+        DrawText(names[i], cx + 10, 366, 14, (Color){ 200, 220, 255, 255 });
     }
     /* servicios F0: contador visible (orden = declaración, 1×/Tick) */
     char svctxt[96];
@@ -190,10 +190,10 @@ static void capa_hud(int idx, void* ud)
              (Color){ 130, 140, 160, 255 });
 }
 
-static void capa_log(int idx, void* ud)
+static void layer_log(int idx, void* ud)
 {
     (void)idx;
-    Mundo* w = (Mundo*)ud;
+    World* w = (World*)ud;
     DrawText("registro de eventos", 60, 424, 14, (Color){ 150, 160, 190, 255 });
     for (int i = 0; i < w->n_ev; i++)
         DrawText(w->ev[i], 60, 444 + i * 18, 14, w->ev_color[i]);
@@ -215,16 +215,16 @@ int main(int argc, char** argv)
     InitWindow(WIN_W, WIN_H, "gmotor: loop de paso fijo + plan declarativo");
     SetTargetFPS(0);
 
-    Mundo w;
+    World w;
     memset(&w, 0, sizeof w);
     w.x = 0.0; w.v = 0.5;
 
     GMCfg cfg = GM_DefaultCfg();
     GMCbs cbs = {
-        .update = juego_update,
-        .render = juego_render,
-        .quit   = juego_quit,
-        .error  = juego_error,
+        .update = game_update,
+        .render = game_render,
+        .quit   = game_quit,
+        .error  = game_error,
     };
     GMotor m;
     GMResult r = GM_Init(&m, &cfg, &cbs, &w);
@@ -238,24 +238,24 @@ int main(int argc, char** argv)
 
     GMFPlan plan;
     GMF_Init(&plan);
-    GMF_Declara(&plan, "juego", capa_juego);
-    GMF_Declara(&plan, "hud", capa_hud);
-    GMF_Declara(&plan, "log", capa_log);
+    GMF_Declara(&plan, "juego", layer_game);
+    GMF_Declara(&plan, "hud", layer_hud);
+    GMF_Declara(&plan, "log", layer_log);
 
-    char linea[128];
-    snprintf(linea, sizeof linea, "GM_Init: %s · primer dt anulado (0 updates)",
+    char line[128];
+    snprintf(line, sizeof line, "GM_Init: %s · primer dt anulado (0 updates)",
              r == GM_OK ? "OK" : "ERR");
-    ev_push(&w, linea, (Color){ 130, 140, 160, 255 });
+    ev_push(&w, line, (Color){ 130, 140, 160, 255 });
 
     int frame = 0;
     while (!WindowShouldClose() && (!shot || frame < frames)) {
         frame++;
 
         /* dt del HOST, guionizado (determinista; el núcleo no lee relojes) */
-        double pasos = 1.0;
-        if (frame >= 40 && frame <= 42) pasos = 4.5;
-        if (frame == 80) pasos = 8.5;
-        double dt = pasos / 60.0;
+        double steps = 1.0;
+        if (frame >= 40 && frame <= 42) steps = 4.5;
+        if (frame == 80) steps = 8.5;
+        double dt = steps / 60.0;
 
         int n = GM_Tick(&m, dt);
         if (frame <= HIST_FRAMES) {
@@ -296,7 +296,7 @@ int main(int argc, char** argv)
         }
 
         GM_Draw(&m);
-        w.orden_fiel = GMF_OrdenFiel(&plan);
+        w.order_faithful = GMF_OrderFaithful(&plan);
 
         BeginDrawing();
         ClearBackground((Color){ 22, 24, 32, 255 });

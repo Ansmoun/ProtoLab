@@ -5,7 +5,7 @@
  * const (punto-esfera y AABB, resultados ASC por id), ray-vs-AABB slab.
  * C99 headless: sin malloc tras Init, sin hilos, sin SIMD.
  *
- * Contratos (docs/DISENO.md):
+ * Contratos (docs/DESIGN.md):
  *   - mismo conjunto de puntos = mismo árbol byte a byte (split por eje
  *     mayor del extents, punto medio exacto, hijo por bits x/y/z)
  *   - resultados SIEMPRE ASC por id (orden de recorrido 0→7 + inserción)
@@ -65,14 +65,14 @@ void GOT_Clear(GOTree* t);
 int GOT_Build(GOTree* t, const GOTPoint* pts, uint32_t n);
 
 /* queries: n resultados (ASC por id) | -1 = args malos o no cabe */
-int GOT_QueryPoint(GOTree* t, float x, float y, float z, float radio,
+int GOT_QueryPoint(GOTree* t, float x, float y, float z, float radius,
                    int32_t* idsOut, uint32_t cap);
-int GOT_QueryAabb(GOTree* t, const GOTAabb* caja, int32_t* idsOut,
+int GOT_QueryAabb(GOTree* t, const GOTAabb* box, int32_t* idsOut,
                   uint32_t cap);
 /* ray-vs-AABB slab: 1 = cruza dentro de maxDist | 0 = no (dir sin
  * normalizar: maxDist en unidades del parámetro t) */
 int GOT_RayAabb(GOTree* t, const float orig[3], const float dir[3],
-                float maxDist, const GOTAabb* caja);
+                float maxDist, const GOTAabb* box);
 
 /* estructura (del último Build) */
 uint32_t GOT_NodeCount(GOTree* t);

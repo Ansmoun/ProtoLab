@@ -66,9 +66,9 @@ static int fuzz_fifo(uint32_t caso, uint32_t a, uint32_t b, void* ud)
 }
 
 /* secuencia determinista sobre la FIFO (para comparación de runs) */
-static uint64_t run_fifo(uint32_t semilla, uint32_t nops, Fifo* f)
+static uint64_t run_fifo(uint32_t seed, uint32_t nops, Fifo* f)
 {
-    uint32_t s = semilla ? semilla : 1u;
+    uint32_t s = seed ? seed : 1u;
     fifo_reset(f);
     for (uint32_t i = 0; i < nops; i++) {
         s = s * 1664525u + 1013904223u;
@@ -80,14 +80,14 @@ static uint64_t run_fifo(uint32_t semilla, uint32_t nops, Fifo* f)
     return GT_Hash(f, sizeof(*f));
 }
 
-static int fases_ok = 0, fases_tot = 0;
-#define FASE_NOMBRE(n) #n
+static int phases_ok = 0, phases_tot = 0;
+#define PHASE_NAME(n) #n
 
 int main(void)
 {
     /* F1: checks exactos — contador y protocolo de fallo inyectado */
     {
-        fases_tot++;
+        phases_tot++;
         GTTester* t = GT_New("inyectado");
         GT_CheckEqU64(t, 7, 7, "u64 pasa");
         GT_CheckEqU64(t, 7, 8, "u64 falla");
@@ -103,29 +103,29 @@ int main(void)
         uint32_t p = GT_Passed(t), f = GT_Failed(t);
         GT_Free(t);
         printf("F1 %s: ", "checks exactos");
-        if (p == 5 && f == 6) { fases_ok++; printf("OK (5 pasan, 6 fallan exactos)\n"); }
+        if (p == 5 && f == 6) { phases_ok++; printf("OK (5 pasan, 6 fallan exactos)\n"); }
         else printf("FALLO (p=%u f=%u, esperado 5/6)\n", p, f);
     }
 
     /* F2: golden binario + golden de texto (byte a byte) */
     {
-        fases_tot++;
+        phases_tot++;
         GTTester* t = GT_New("goldens");
         unsigned char buf[256];
         for (int i = 0; i < 256; i++) buf[i] = (unsigned char)(i * 7 + 13);
         GT_Golden(t, "../../test/gtest/golden/buffer_v1.bin", buf, sizeof(buf));
-        GT_GoldenText(t, "../../test/gtest/golden/reporte_v1.txt",
+        GT_GoldenText(t, "../../test/gtest/golden/report_v1.txt",
                       "gtest: 42 checks, 0 fallos\n");
         uint32_t f = GT_Failed(t);
         GT_Free(t);
         printf("F2 %s: ", "goldens byte a byte");
-        if (f == 0) { fases_ok++; printf("OK\n"); }
+        if (f == 0) { phases_ok++; printf("OK\n"); }
         else printf("FALLO (%u fallos)\n", f);
     }
 
     /* F3: fuzz determinista 50k sobre la FIFO (invariantes exactas) */
     {
-        fases_tot++;
+        phases_tot++;
         GTTester* t = GT_New("fuzz fifo");
         Fifo f;
         fifo_reset(&f);
@@ -141,7 +141,7 @@ int main(void)
         for (uint32_t i = 0; i < count; i++)
             recomputada += f_final[i];
         if (p == 1 && fal == 0 && count == FIFO_CAP && suma == recomputada) {
-            fases_ok++;
+            phases_ok++;
             printf("OK (llena tras 50k ops: count=%u suma=%llu)\n",
                    count, (unsigned long long)suma);
         } else
@@ -151,7 +151,7 @@ int main(void)
 
     /* F4: protocolo de mínimo 10k iteraciones */
     {
-        fases_tot++;
+        phases_tot++;
         GTTester* t = GT_New("protocolo fuzz");
         Fifo f;
         fifo_reset(&f);
@@ -161,13 +161,13 @@ int main(void)
         uint32_t p2 = GT_Passed(t);
         GT_Free(t);
         printf("F4 %s: ", "mínimo 10k obligatorio");
-        if (fal == 1 && p2 == 1) { fases_ok++; printf("OK\n"); }
+        if (fal == 1 && p2 == 1) { phases_ok++; printf("OK\n"); }
         else printf("FALLO (fallos=%u, passed 10k=%u)\n", fal, p2);
     }
 
     /* F5: presupuesto con límite duro (medido, no estimado) */
     {
-        fases_tot++;
+        phases_tot++;
         GTTester* t = GT_New("presupuesto");
         /* medición de la casa: bucle cerrado, 1000 muestras */
         double acum = 0.0;
@@ -178,24 +178,24 @@ int main(void)
             GT_Free(r);
             acum += GT_NowMs() - a;
         }
-        double por100 = acum / 1000.0 / 100.0 * 100.0; /* ms por 100 checks */
-        GT_Budget(t, "100 checks", por100, 1.0);       /* límite duro */
+        double percent = acum / 1000.0 / 100.0 * 100.0; /* ms por 100 checks */
+        GT_Budget(t, "100 checks", percent, 1.0);       /* límite duro */
         GT_Budget(t, "pasado-de-línea", 5.0, 1.0);     /* DEBE fallar */
         uint32_t fal = GT_Failed(t);
         GT_Free(t);
         printf("F5 %s: ", "presupuesto duro");
         if (fal == 1) {
-            fases_ok++;
+            phases_ok++;
             printf("OK (medido: %.4f ms por 100 checks, límite 1.0)\n",
-                   por100);
+                   percent);
         } else
-            printf("FALLO (fallos=%u, medido=%.4f)\n", fal, por100);
+            printf("FALLO (fallos=%u, medido=%.4f)\n", fal, percent);
     }
 
     /* F6: comparación de runs — misma semilla = mismo hash; mutado =
      * otro hash (replay determinista a lo Handmade Hero H2) */
     {
-        fases_tot++;
+        phases_tot++;
         GTTester* t = GT_New("runs");
         Fifo a, b, c;
         uint64_t h1 = run_fifo(42u, 2000u, &a);
@@ -206,14 +206,14 @@ int main(void)
         uint32_t fal = GT_Failed(t);
         GT_Free(t);
         printf("F6 %s: ", "comparación de runs");
-        if (fal == 0) { fases_ok++; printf("OK (hash=%llx)\n",
+        if (fal == 0) { phases_ok++; printf("OK (hash=%llx)\n",
                                          (unsigned long long)h1); }
         else printf("FALLO (%u fallos)\n", fal);
     }
 
     /* F7: summary + exit code como contrato */
     {
-        fases_tot++;
+        phases_tot++;
         GTTester* t = GT_New("salida");
         GT_CheckEqU64(t, 1, 1, "ok");
         GT_CheckEqU64(t, 1, 2, "fallo");
@@ -222,10 +222,10 @@ int main(void)
         GT_Summary(t);
         GT_Free(t);
         printf("F7 %s: ", "summary y exit code");
-        if (rc == 1 && p == 1 && f == 1) { fases_ok++; printf("OK\n"); }
+        if (rc == 1 && p == 1 && f == 1) { phases_ok++; printf("OK\n"); }
         else printf("FALLO (rc=%d p=%u f=%u)\n", rc, p, f);
     }
 
-    printf("gtest oráculo: %d/%d fases OK\n", fases_ok, fases_tot);
-    return fases_ok == fases_tot ? 0 : 1;
+    printf("gtest oráculo: %d/%d fases OK\n", phases_ok, phases_tot);
+    return phases_ok == phases_tot ? 0 : 1;
 }

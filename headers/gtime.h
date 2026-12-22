@@ -7,7 +7,7 @@
  * sistema — el dueño del loop alimenta el dt real de cada frame y la misma
  * secuencia produce el mismo estado bit a bit (contrato con gnet/gsave).
  *
- * Modelos fusionados (ver docs/MOTOR.md):
+ * Modelos fusionados (ver docs/ENGINE.md):
  *   - acumulador de paso fijo con guardia anti-espiral (Glenn Fiedler, Godot,
  *     determinismo de sims competitivas)
  *   - capas con escala independiente (Unity timeScale, cues de replay)

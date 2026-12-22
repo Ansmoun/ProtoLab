@@ -1,4 +1,4 @@
-// test_core.c — oraculo de Particulas (1): determinista, sin raylib.
+// test_core.c — oracle de Particulas (1): determinista, sin raylib.
 #define _POSIX_C_SOURCE 199309L
 #include "../../modules/particles/src/rlpt.h"
 #include <stdio.h>
@@ -176,10 +176,10 @@ int main(void)
     e = base(60.0f, 5.0f);
     id = RLPT_AddEmitter(&e);
     RLPT_Tick(1.0f / 6.0f);
-    int vivas = RLPT_LiveCount();
+    int alive = RLPT_LiveCount();
     RLPT_RemoveEmitter(id);
     RLPT_Tick(1.0f / 6.0f);
-    CHECK(RLPT_LiveCount() == vivas);       // sin nuevos spawns
+    CHECK(RLPT_LiveCount() == alive);       // sin nuevos spawns
     CHECK(RLPT_EmitterCount() == 0);
 
     // ---- determinismo: misma semilla -> estado identico ----
@@ -232,13 +232,13 @@ int main(void)
     }
     // llena hasta ~256 vivas
     for (int i = 0; i < 120; i++) RLPT_Tick(1.0f / 60.0f);
-    int vivas4 = RLPT_LiveCount();
-    CHECK(vivas4 >= 200);
+    int alive4 = RLPT_LiveCount();
+    CHECK(alive4 >= 200);
     const int N = 2000;
     double t0 = now_ms();
     for (int i = 0; i < N; i++) RLPT_Tick(1.0f / 60.0f);
     double per = (now_ms() - t0) / N;
-    printf("coste Tick: %.6f ms con %d vivas (contrato <= 0.05)\n", per, vivas4);
+    printf("coste Tick: %.6f ms con %d vivas (contrato <= 0.05)\n", per, alive4);
     CHECK(per <= 0.05);
 
     printf("\n%d/%d checks en verde\n", checks - fails, checks);

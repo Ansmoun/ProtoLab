@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-# pixel_oracle.py — oraculo de pixeles para la demo visual de gtest
+# pixel_oracle.py — oracle de pixeles para la demo visual de gtest
 # (F0 #2, protocolo de madurez 8 puertas). Solo stdlib (zlib+struct).
 #
-#   python3 ../../test/gtest/pixel_oracle.py ../../examples/gtest/captura_final.png
+#   python3 ../../test/gtest/pixel_oracle.py ../../examples/gtest/capture_final.png
 #
 # Escena (960x540): tablero de 7 filas; CADA fila ejecuto su bateria
 # real de gtest antes de pintarse. Esperado: filas 0,1,2,4,5 VERDES
@@ -63,8 +63,8 @@ def decode(path):
     return w, h, ch, b''.join(rows)
 
 
-VERDE = (120, 220, 140)
-ROJO = (255, 120, 120)
+GREEN = (120, 220, 140)
+RED = (255, 120, 120)
 
 
 def main():
@@ -84,7 +84,7 @@ def main():
                 or (abs(b - ref[0]) <= tol and abs(g - ref[1]) <= tol
                     and abs(r - ref[2]) <= tol))
 
-    def cuenta(x0, y0, x1, y1, ref, tol=12):
+    def count(x0, y0, x1, y1, ref, tol=12):
         n = 0
         for y in range(y0, y1, 2):
             for x in range(x0, x1, 2):
@@ -93,44 +93,44 @@ def main():
         return n
 
     total = 0
-    negro = 0
+    black = 0
     for y in range(0, h, 3):
         for x in range(0, w, 3):
             total += 1
             if max(color_at(x, y)) < 6:
-                negro += 1
-    if negro > total * 0.05:
-        fails.append('casi pantalla negra (%.1f%%)' % (100.0 * negro / total))
+                black += 1
+    if black > total * 0.05:
+        fails.append('casi pantalla negra (%.1f%%)' % (100.0 * black / total))
 
-    def en_fondo(c):
+    def in_background(c):
         r, g, b = c
         return ((abs(r - 12) <= 6 and abs(g - 14) <= 6 and abs(b - 22) <= 6)
                 or (abs(r - 22) <= 6 and abs(g - 14) <= 6 and abs(b - 12) <= 6))
 
-    fondo = sum(1 for y in range(0, h, 3) for x in range(0, w, 3)
-                if en_fondo(color_at(x, y)))
-    if fondo < total * 0.35:
-        fails.append('fondo no dominante (%.1f%%)' % (100.0 * fondo / total))
+    background = sum(1 for y in range(0, h, 3) for x in range(0, w, 3)
+                if in_background(color_at(x, y)))
+    if background < total * 0.35:
+        fails.append('fondo no dominante (%.1f%%)' % (100.0 * background / total))
 
     # tiles de veredicto (x 844-940) por fila: verdes donde toca, rojas donde toca
-    verdes = [0, 1, 2, 4, 5]
-    rojas = [3, 6]
-    for i in verdes:
-        n = cuenta(844, 116 + i * 50 + 2, 944, 116 + i * 50 + 36, VERDE)
+    greens = [0, 1, 2, 4, 5]
+    reds = [3, 6]
+    for i in greens:
+        n = count(844, 116 + i * 50 + 2, 944, 116 + i * 50 + 36, GREEN)
         if n < 100:
             fails.append('tile PASS de fila %d no visible (%d px)' % (i, n))
-    for i in rojas:
-        n = cuenta(844, 116 + i * 50 + 2, 944, 116 + i * 50 + 36, ROJO)
+    for i in reds:
+        n = count(844, 116 + i * 50 + 2, 944, 116 + i * 50 + 36, RED)
         if n < 100:
             fails.append('tile FALLO de fila %d no visible (%d px)' % (i, n))
     # una fila verde no debe tener rojo grande (y viceversa)
-    for i in verdes:
-        n = cuenta(844, 116 + i * 50 + 2, 944, 116 + i * 50 + 36, ROJO)
+    for i in greens:
+        n = count(844, 116 + i * 50 + 2, 944, 116 + i * 50 + 36, RED)
         if n > 20:
             fails.append('fila %d marcada verde tiene rojo (%d px)' % (i, n))
 
     # barra de presupuesto (cyan) bajo la fila 4
-    cyan = cuenta(300, 476, 830, 490, (120, 200, 255), tol=30)
+    cyan = count(300, 476, 830, 490, (120, 200, 255), tol=30)
     if cyan < 10:
         fails.append('barra de presupuesto no visible (%d px)' % cyan)
 
@@ -138,7 +138,7 @@ def main():
     hud = 0
     for y in range(0, 60):
         for x in range(0, w):
-            if not en_fondo(color_at(x, y)):
+            if not in_background(color_at(x, y)):
                 hud += 1
     if hud < 500:
         fails.append('HUD de stats no visible (%d px)' % hud)

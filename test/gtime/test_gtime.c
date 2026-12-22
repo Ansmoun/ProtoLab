@@ -375,7 +375,7 @@ static void run_scenario(GTMWorld* w)
     }
 }
 
-static void test_determinismo(GTTester* t)
+static void test_determinism(GTTester* t)
 {
     GTMWorld* a = GTM_New(NULL);
     GTMWorld* b = GTM_New(NULL);
@@ -396,7 +396,7 @@ static void test_determinismo(GTTester* t)
     GT_CheckBytes(t, &sa, &sc, sizeof(Snapshot), "re-run: foto bit a bit");
 
     /* golden de la run: la secuencia exacta de dt fija el estado final */
-    GT_Golden(t, "../../test/gtime/golden/determinismo_v1.bin", &sa, sizeof(Snapshot));
+    GT_Golden(t, "../../test/gtime/golden/determinism_v1.bin", &sa, sizeof(Snapshot));
 
     GTM_Free(a);
     GTM_Free(b);
@@ -405,7 +405,7 @@ static void test_determinismo(GTTester* t)
 
 /* --------------------------------------------------------- 8. pausa + stats */
 
-static void test_pausa_capa(GTTester* t)
+static void test_pause_layer(GTTester* t)
 {
     GTMWorld* w = GTM_New(NULL);
     int sim = GTM_AddLayer(w, "sim", 1.0);
@@ -477,7 +477,7 @@ static void test_stats(GTTester* t)
 
 int main(void)
 {
-    GTTester* t = GT_New("gtime oraculo");
+    GTTester* t = GT_New("gtime oracle");
 
     test_acumulador(t);
     test_espiral(t);
@@ -485,8 +485,8 @@ int main(void)
     test_timers(t);
     test_alarms(t);
     test_tweens(t);
-    test_determinismo(t);
-    test_pausa_capa(t);
+    test_determinism(t);
+    test_pause_layer(t);
     test_stats(t);
 
     GT_Summary(t);

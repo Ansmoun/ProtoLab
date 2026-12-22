@@ -29,18 +29,18 @@
 #include "ginput.h"
 #include "ginput_raylib.h"
 
-#define CAPTURA "build/ginput.png"
+#define CAPTURE "build/ginput.png"
 
-static int g_fases_ok, g_fases_total;
+static int g_phases_ok, g_phases_total;
 
-static void fase(const char* nombre, bool ok, const char* detalle) {
-    g_fases_total++;
-    printf("%s  %s  (%s)\n", ok ? "PASS" : "FAIL", nombre, detalle);
-    if (ok) g_fases_ok++;
+static void phase(const char* name, bool ok, const char* detalle) {
+    g_phases_total++;
+    printf("%s  %s  (%s)\n", ok ? "PASS" : "FAIL", name, detalle);
+    if (ok) g_phases_ok++;
 }
 
 /* ---- captura enderezada (quirk RLSW: framebuffer abajo-izquierda) ------ */
-static void capturar(const char* path) {
+static void capture(const char* path) {
     TakeScreenshot("__ginput_tmp.png");
     Image img = LoadImage("__ginput_tmp.png");
     if (img.data != NULL) {
@@ -52,7 +52,7 @@ static void capturar(const char* path) {
 }
 
 /* ---- oráculo de píxeles de la captura (en el demo, como ganim) --------- */
-static bool verificar_captura(const char* path, char* detalle, size_t cap) {
+static bool verify_capture(const char* path, char* detalle, size_t cap) {
     if (!FileExists(path)) {
         snprintf(detalle, cap, "sin captura");
         return false;
@@ -62,63 +62,63 @@ static bool verificar_captura(const char* path, char* detalle, size_t cap) {
         snprintf(detalle, cap, "captura ilegible");
         return false;
     }
-    Color fondo = {15, 18, 28, 255};
-    long nFondo = 0, nVerde = 0, nOscuro = 0, nTotal = 0;
+    Color background = {15, 18, 28, 255};
+    long nBackground = 0, nGreen = 0, nDark = 0, nTotal = 0;
     for (int y = 0; y < img.height; y += 3) {
         for (int x = 0; x < img.width; x += 3) {
             Color p = GetImageColor(img, x, y);
             nTotal++;
-            bool esFondo = (p.r == fondo.r && p.g == fondo.g &&
-                            p.b == fondo.b) ||
-                           (p.r == fondo.b && p.g == fondo.g &&
-                            p.b == fondo.r);
-            if (esFondo) nFondo++;
-            if (p.g > p.r + 40 && p.g > p.b + 40 && p.g > 120) nVerde++;
-            if (p.r < 8 && p.g < 8 && p.b < 8) nOscuro++;
+            bool isBackground = (p.r == background.r && p.g == background.g &&
+                            p.b == background.b) ||
+                           (p.r == background.b && p.g == background.g &&
+                            p.b == background.r);
+            if (isBackground) nBackground++;
+            if (p.g > p.r + 40 && p.g > p.b + 40 && p.g > 120) nGreen++;
+            if (p.r < 8 && p.g < 8 && p.b < 8) nDark++;
         }
     }
     UnloadImage(img);
-    bool ok = nOscuro * 20 < nTotal && nFondo > nTotal / 4 && nVerde > 40;
+    bool ok = nDark * 20 < nTotal && nBackground > nTotal / 4 && nGreen > 40;
     snprintf(detalle, cap, "muestras=%ld fondo=%ld verde=%ld negro=%ld",
-             nTotal, nFondo, nVerde, nOscuro);
+             nTotal, nBackground, nGreen, nDark);
     return ok;
 }
 
 /* =================== sesión ginput (fuentes + acciones) ================== */
 
 typedef struct {
-    int teclado;  /* botones 0..3 */
+    int keyboard;  /* botones 0..3 */
     int pad;      /* botones 0..1, ejes 0..1 */
-    int saltar, disparar, moverX, apuntarY;
+    int jump, shoot, moveX, apuntarY;
     int comboSD;  /* F0: saltar -> disparar */
 } Sesion;
 
-static void montar(Sesion* s) {
+static void setup(Sesion* s) {
     GI_Init(NULL);
-    s->teclado = GI_AddSource("teclado", 4, 0);
+    s->keyboard = GI_AddSource("teclado", 4, 0);
     s->pad = GI_AddSource("pad", 2, 2);
     GI_SetDeadZone(s->pad, 0, 0.12f);
     GI_SetDeadZone(s->pad, 1, 0.12f);
-    s->saltar = GI_AddAction("saltar");
-    s->disparar = GI_AddAction("disparar");
-    s->moverX = GI_AddAction("mover_x");
+    s->jump = GI_AddAction("saltar");
+    s->shoot = GI_AddAction("disparar");
+    s->moveX = GI_AddAction("mover_x");
     s->apuntarY = GI_AddAction("apuntar_y");
-    GI_Bind(s->saltar, s->teclado, 0, false);
-    GI_Bind(s->disparar, s->teclado, 1, false);
-    GI_Bind(s->moverX, s->pad, 0, true);
+    GI_Bind(s->jump, s->keyboard, 0, false);
+    GI_Bind(s->shoot, s->keyboard, 1, false);
+    GI_Bind(s->moveX, s->pad, 0, true);
     GI_Bind(s->apuntarY, s->pad, 1, true);
-    GI_SetCurve(s->moverX, GI_CURVE_EXPO);
+    GI_SetCurve(s->moveX, GI_CURVE_EXPO);
     GI_SetInvert(s->apuntarY, true);
     /* F0: repeat de disparar (delay 3, rate 2) y combo saltar->disparar */
-    GI_SetRepeatId(s->disparar, 3, 2);
-    int seq[2] = {s->saltar, s->disparar};
+    GI_SetRepeatId(s->shoot, 3, 2);
+    int seq[2] = {s->jump, s->shoot};
     s->comboSD = GI_ComboAdd(seq, 2, 10);
 }
 
 /* el guion del --auto: señales crudas por frame (determinista) */
 static void guion_auto(const Sesion* s, int frame) {
-    GI_SetButton(s->teclado, 0, frame >= 10 && frame < 40);
-    GI_SetButton(s->teclado, 1, frame >= 50 && frame < 80);
+    GI_SetButton(s->keyboard, 0, frame >= 10 && frame < 40);
+    GI_SetButton(s->keyboard, 1, frame >= 50 && frame < 80);
     if (frame >= 35 && frame < 50) {
         GI_SetAxis(s->pad, 0, 0.06f); /* dentro de la dead zone */
     } else if (frame >= 50 && frame < 90) {
@@ -130,49 +130,49 @@ static void guion_auto(const Sesion* s, int frame) {
     }
     GI_SetAxis(s->pad, 1, frame >= 60 && frame < 100 ? -0.8f : 0.0f);
     /* tras el remapeo (frame 100): el botón 2 es el nuevo "disparar" */
-    GI_SetButton(s->teclado, 2, frame >= 105 && frame < 125);
+    GI_SetButton(s->keyboard, 2, frame >= 105 && frame < 125);
     /* F0: combo saltar->disparar (141 edge + 146 edge = dispara en 146);
      * disparar queda PRESIONADO -> auto-repeat visible; luego la UI
      * roba "saltar" (158..165) con el botón físico aún presionado */
-    GI_SetButton(s->teclado, 0, (frame >= 141 && frame < 144) ||
+    GI_SetButton(s->keyboard, 0, (frame >= 141 && frame < 144) ||
                                 (frame >= 155 && frame < 170));
-    GI_SetButton(s->teclado, 1, frame >= 146 && frame < 170);
+    GI_SetButton(s->keyboard, 1, frame >= 146 && frame < 170);
 }
 
 /* =================== dibujo ============================================= */
 
-static Color cFondo = {15, 18, 28, 255};
+static Color cBackground = {15, 18, 28, 255};
 static Color cPanel = {30, 36, 52, 255};
 static Color cApagado = {70, 78, 96, 255};
-static Color cVerde = {90, 200, 120, 255};
+static Color cGreen = {90, 200, 120, 255};
 static Color cAmbar = {230, 170, 60, 255};
-static Color cTexto = {225, 228, 236, 255};
+static Color cText = {225, 228, 236, 255};
 
-static void barra(int x, int y, const char* nombre, float v, bool down,
+static void barra(int x, int y, const char* name, float v, bool down,
                   Color color) {
     Rectangle r = {(float)x, (float)y, 260, 24};
     DrawRectangleRec(r, cPanel);
     DrawRectangleLinesEx(r, 1, cApagado);
-    Rectangle lleno = r;
-    lleno.width = (v < 0 ? 0 : v > 1 ? 1 : v) * 258;
-    if (lleno.width > 1) DrawRectangleRec(lleno, color);
-    DrawText(nombre, x, y - 20, 18, cTexto);
+    Rectangle full = r;
+    full.width = (v < 0 ? 0 : v > 1 ? 1 : v) * 258;
+    if (full.width > 1) DrawRectangleRec(full, color);
+    DrawText(name, x, y - 20, 18, cText);
     char val[32];
     snprintf(val, sizeof val, "%.3f%s", (double)v, down ? "  DOWN" : "");
-    DrawText(val, x + 270, y + 2, 18, down ? cVerde : cApagado);
+    DrawText(val, x + 270, y + 2, 18, down ? cGreen : cApagado);
 }
 
-static void stick(int cx, int cy, const char* nombre, float rawX,
+static void stick(int cx, int cy, const char* name, float rawX,
                   float rawY) {
     DrawCircleLines(cx, cy, 46, cApagado);
     DrawCircleLines(cx, cy, 46 * 0.12f, cAmbar); /* la dead zone, a la vista */
     float kx = cx + rawX * 44, ky = cy - rawY * 44;
     DrawCircleV((Vector2){(float)kx, (float)ky}, 12,
-                (rawX != 0 || rawY != 0) ? cVerde : cApagado);
+                (rawX != 0 || rawY != 0) ? cGreen : cApagado);
     char r[64];
-    snprintf(r, sizeof r, "%s crudo (%.2f, %.2f)", nombre, (double)rawX,
+    snprintf(r, sizeof r, "%s crudo (%.2f, %.2f)", name, (double)rawX,
              (double)rawY);
-    DrawText(r, cx - 100, cy + 56, 16, cTexto);
+    DrawText(r, cx - 100, cy + 56, 16, cText);
 }
 
 int main(int argc, char** argv) {
@@ -181,7 +181,7 @@ int main(int argc, char** argv) {
     mkdir("build", 0755);
 
     Sesion ses;
-    montar(&ses);
+    setup(&ses);
 
     InitWindow(1280, 720, "ProtoLab — ginput: el input en pantalla");
     if (autoMode) SetTargetFPS(0); /* fps REAL, sin cap */
@@ -193,10 +193,10 @@ int main(int argc, char** argv) {
     double accUpdateMs = 0;
     long framesRend = 0;
     int rumbleDrenados = 0;      /* F0: comandos drenados por el adaptador */
-    int repeatDisparos = 0;      /* F0: ticks con GI_Repeated */
+    int repeat_shots = 0;      /* F0: ticks con GI_Repeated */
     int comboFlash = 0;          /* F0: frames restantes del flash COMBO */
-    float saltoDown = 0; /* GI_Value de mover_x para la traza */
-    float traza[240] = {0};
+    float jumpDown = 0; /* GI_Value de mover_x para la traza */
+    float trace[240] = {0};
     int frame = 0;
     while (!WindowShouldClose()) {
         if (autoMode) {
@@ -213,37 +213,37 @@ int main(int argc, char** argv) {
         /* F0: la UI roba "saltar" en 158..165 (después del Update: el
          * orden dentro del frame ES la prioridad) */
         if (autoMode && frame >= 158 && frame < 166)
-            GI_ConsumeId(ses.saltar);
+            GI_ConsumeId(ses.jump);
         /* F0: el adaptador drena su cola de vibración (1/frame) */
         if (autoMode) {
             GIRumble r;
             if (GI_RumblePop(ses.pad, &r)) rumbleDrenados++;
         }
 
-        saltoDown = GI_Value("mover_x");
-        memmove(traza, traza + 1, sizeof traza - sizeof(float));
-        traza[239] = saltoDown;
+        jumpDown = GI_Value("mover_x");
+        memmove(trace, trace + 1, sizeof trace - sizeof(float));
+        trace[239] = jumpDown;
 
         if (autoMode) {
             if (frame == 10) {
                 char d[64];
                 snprintf(d, sizeof d, "f10 Pressed=%d Down=%d",
                          GI_Pressed("saltar"), GI_Down("saltar"));
-                fase("borde Pressed exacto en el frame del cruce",
+                phase("borde Pressed exacto en el frame del cruce",
                      GI_Pressed("saltar") && GI_Down("saltar"), d);
             }
             if (frame == 11) {
                 char d[64];
                 snprintf(d, sizeof d, "f11 Pressed=%d Down=%d",
                          GI_Pressed("saltar"), GI_Down("saltar"));
-                fase("sin repetición del borde (f11 Down pero no Pressed)",
+                phase("sin repetición del borde (f11 Down pero no Pressed)",
                      !GI_Pressed("saltar") && GI_Down("saltar"), d);
             }
             if (frame == 40) {
                 char d[128];
                 snprintf(d, sizeof d, "raw 0.06 -> procesado %.4f (dz 0.12)",
                          (double)GI_Value("mover_x"));
-                fase("dead zone: 0.06 dentro de la zona = 0",
+                phase("dead zone: 0.06 dentro de la zona = 0",
                      GI_Value("mover_x") < 0.001f, d);
             }
             if (frame == 55) {
@@ -254,29 +254,29 @@ int main(int argc, char** argv) {
                 snprintf(d, sizeof d, "0.5 crudo -> %.4f escal -> %.4f EXPO",
                          (double)GI_RawValue("mover_x"),
                          (double)GI_Value("mover_x"));
-                fase("dead zone escalada + EXPO: 0.5 -> 0.1865 exacto", ok, d);
+                phase("dead zone escalada + EXPO: 0.5 -> 0.1865 exacto", ok, d);
             }
             if (frame == 100) {
-                GI_UnbindAll(ses.disparar);
-                GI_Bind(ses.disparar, ses.teclado, 2, false);
+                GI_UnbindAll(ses.shoot);
+                GI_Bind(ses.shoot, ses.keyboard, 2, false);
             }
             if (frame == 130) {
-                GI_SetButton(ses.teclado, 1, true);
-                GI_SetButton(ses.teclado, 2, false);
+                GI_SetButton(ses.keyboard, 1, true);
+                GI_SetButton(ses.keyboard, 2, false);
                 GI_Update();
                 bool ok = GI_Down("disparar");
-                GI_SetButton(ses.teclado, 1, false);
+                GI_SetButton(ses.keyboard, 1, false);
                 char d[64];
                 snprintf(d, sizeof d, "btn1 (viejo) Down=%d", GI_Down("disparar"));
                 /* el remapeo: el VIEJO murió; el nuevo se prueba en f135 */
-                fase("remap en vivo: la tecla vieja queda muerta", !ok, d);
+                phase("remap en vivo: la tecla vieja queda muerta", !ok, d);
             }
             if (frame == 135) {
-                GI_SetButton(ses.teclado, 2, true);
+                GI_SetButton(ses.keyboard, 2, true);
                 GI_Update();
                 bool ok = GI_Down("disparar");
-                GI_SetButton(ses.teclado, 2, false);
-                fase("remap en vivo: la nueva tecla dispara", ok, "");
+                GI_SetButton(ses.keyboard, 2, false);
+                phase("remap en vivo: la nueva tecla dispara", ok, "");
             }
             /* ---- F0 ---- */
             if (frame == 146) {
@@ -285,14 +285,14 @@ int main(int argc, char** argv) {
                     GI_Rumble(ses.pad, 120, 30000, 8000); /* el juego vibra */
                     comboFlash = 8;
                 }
-                fase("combo saltar->disparar dispara y encola vibración", ok,
+                phase("combo saltar->disparar dispara y encola vibración", ok,
                      "ventana 10 ticks, FIFO con el adaptador");
             }
             if (frame == 149) {
                 char d[64];
                 snprintf(d, sizeof d, "Repeated=%d (held desde f146)",
                          GI_Repeated("disparar"));
-                fase("auto-repeat: borde cada 2 ticks tras delay 3",
+                phase("auto-repeat: borde cada 2 ticks tras delay 3",
                      GI_Repeated("disparar"), d);
             }
             if (frame == 160) {
@@ -301,7 +301,7 @@ int main(int argc, char** argv) {
                          "Down=%d Consumed=%d raw=%.1f (botón físico ON)",
                          GI_Down("saltar"), GI_Consumed("saltar"),
                          (double)GI_RawValue("saltar"));
-                fase("UI consume 'saltar': Down oculto, Consumed y raw "
+                phase("UI consume 'saltar': Down oculto, Consumed y raw "
                      "honestos",
                      !GI_Down("saltar") && GI_Consumed("saltar") &&
                          GI_RawValue("saltar") > 0.9f, d);
@@ -309,29 +309,29 @@ int main(int argc, char** argv) {
             if (frame == 166) {
                 char d[64];
                 snprintf(d, sizeof d, "drenados=%d", rumbleDrenados);
-                fase("cola de vibración drenada por el adaptador (FIFO)",
+                phase("cola de vibración drenada por el adaptador (FIFO)",
                      rumbleDrenados >= 1, d);
             }
         }
-        if (autoMode && GI_Repeated("disparar")) repeatDisparos++;
+        if (autoMode && GI_Repeated("disparar")) repeat_shots++;
         if (comboFlash > 0) comboFlash--;
 
         /* ---- dibujo (2D puro, cero shaders) ---- */
         BeginDrawing();
-        ClearBackground(cFondo);
+        ClearBackground(cBackground);
         DrawText("PROTO LAB — ginput: el input en pantalla", 20, 14, 20,
-                 cTexto);
+                 cText);
 
         barra(20, 90, GI_Consumed("saltar") ? "saltar [ROBADA POR UI]"
                                             : "saltar",
               GI_Value("saltar"), GI_Down("saltar"),
-              GI_Consumed("saltar") ? cAmbar : cVerde);
+              GI_Consumed("saltar") ? cAmbar : cGreen);
         barra(20, 160, "disparar", GI_Value("disparar"), GI_Down("disparar"),
-              GI_Pressed("disparar") ? cAmbar : cVerde);
+              GI_Pressed("disparar") ? cAmbar : cGreen);
         barra(20, 230, "mover_x (dz + EXPO)", GI_Value("mover_x"),
-              GI_Down("mover_x"), cVerde);
+              GI_Down("mover_x"), cGreen);
         barra(20, 300, "apuntar_y (invertido)", GI_Value("apuntar_y"),
-              GI_Down("apuntar_y"), cVerde);
+              GI_Down("apuntar_y"), cGreen);
 
         /* bordes del frame */
         char borde[96];
@@ -344,36 +344,36 @@ int main(int argc, char** argv) {
 
         /* traza de mover_x: últimos 240 frames */
         int tx = 20, ty = 520;
-        DrawText("traza mover_x (240 frames)", tx, ty - 24, 16, cTexto);
+        DrawText("traza mover_x (240 frames)", tx, ty - 24, 16, cText);
         DrawRectangle(tx, ty, 480, 90, cPanel);
         DrawLineEx((Vector2){(float)tx, (float)ty + 45},
                    (Vector2){(float)tx + 480, (float)ty + 45}, 1, cApagado);
         for (int i = 0; i < 240; i++) {
-            float v = traza[i];
+            float v = trace[i];
             if (v <= 0.001f) continue;
             float h = v * 42;
             DrawRectangle(tx + i * 2, ty + 45 - (int)h, 2, (int)h + 1,
-                          cVerde);
+                          cGreen);
         }
 
         /* panel F0: combo + repeat + vibración + consumo */
         {
             int px = 560, py = 380;
             DrawText("F0: combo · repeat · vibración · consumo", px, py - 24,
-                     16, cTexto);
+                     16, cText);
             DrawRectangle(px, py, 240, 110, cPanel);
             DrawRectangleLinesEx((Rectangle){(float)px, (float)py, 240, 110},
                                  1, cApagado);
             /* combo: dos puntos de progreso + flash */
             bool f1 = GI_Down("saltar"), f2 = GI_Down("disparar");
-            DrawCircle(px + 30, py + 24, 10, f1 ? cVerde : cApagado);
-            DrawCircle(px + 60, py + 24, 10, f2 ? cVerde : cApagado);
+            DrawCircle(px + 30, py + 24, 10, f1 ? cGreen : cApagado);
+            DrawCircle(px + 60, py + 24, 10, f2 ? cGreen : cApagado);
             DrawText("saltar -> disparar (ventana 10)", px + 80, py + 16, 14,
-                     cTexto);
+                     cText);
             char rep[64];
-            snprintf(rep, sizeof rep, "repeat disparar: %d", repeatDisparos);
+            snprintf(rep, sizeof rep, "repeat disparar: %d", repeat_shots);
             DrawText(rep, px + 14, py + 46, 14,
-                     repeatDisparos > 0 ? cAmbar : cApagado);
+                     repeat_shots > 0 ? cAmbar : cApagado);
             char vib[64];
             snprintf(vib, sizeof vib, "vibración drenada: %d",
                      rumbleDrenados);
@@ -386,18 +386,18 @@ int main(int argc, char** argv) {
         }
 
         /* pad virtual (estado CRUDO de la fuente) */
-        stick(880, 200, "stick L", traza[239], 0);
+        stick(880, 200, "stick L", trace[239], 0);
         stick(1080, 200, "stick R", 0, 0);
         Rectangle btns[2] = {{820, 330, 70, 70}, {920, 330, 70, 70}};
         const char* nb[2] = {"salta", "disp"};
         bool bd[2] = {GI_Down("saltar"), GI_Down("disparar")};
         for (int i = 0; i < 2; i++) {
-            DrawRectangleRec(btns[i], bd[i] ? cVerde : cPanel);
+            DrawRectangleRec(btns[i], bd[i] ? cGreen : cPanel);
             DrawRectangleLinesEx(btns[i], 2, cApagado);
             DrawText(nb[i], (int)btns[i].x + 8, (int)btns[i].y + 26, 18,
-                     bd[i] ? cFondo : cTexto);
+                     bd[i] ? cBackground : cText);
         }
-        DrawText("pad: botones y sticks crudos", 820, 430, 16, cTexto);
+        DrawText("pad: botones y sticks crudos", 820, 430, 16, cText);
 
         /* HUD */
         const GIStats* st = GI_GetStats();
@@ -418,16 +418,16 @@ int main(int argc, char** argv) {
             /* captura en un frame VIVO: ¡COMBO! en pantalla, disparar con
              * repeat activo, vibración ya drenada — la UI mostrando las
              * features F0 + las barras v0.2 */
-            capturar(CAPTURA);
-            char det[128];
-            bool pix = verificar_captura(CAPTURA, det, sizeof det);
-            fase("captura + oraculo de pixeles", pix, det);
+            capture(CAPTURE);
+            char detail[128];
+            bool pix = verify_capture(CAPTURE, detail, sizeof detail);
+            phase("captura + oracle de pixeles", pix, detail);
         }
         if (autoMode && frame == 300) {
             double fps = 1000.0 / (accUpdateMs / framesRend);
             char d[64];
             snprintf(d, sizeof d, "%.0f fps en %ld frames", fps, framesRend);
-            fase("rendimiento >= 60 fps", fps >= 60.0, d);
+            phase("rendimiento >= 60 fps", fps >= 60.0, d);
         }
         if (autoMode && frame == 300) break;
         frame++;
@@ -437,9 +437,9 @@ int main(int argc, char** argv) {
     GI_Shutdown();
 
     if (autoMode) {
-        printf("\nginput visual: %d/%d fases  EXIT %d\n", g_fases_ok,
-               g_fases_total, g_fases_ok == g_fases_total ? 0 : 1);
-        return g_fases_ok == g_fases_total ? 0 : 1;
+        printf("\nginput visual: %d/%d fases  EXIT %d\n", g_phases_ok,
+               g_phases_total, g_phases_ok == g_phases_total ? 0 : 1);
+        return g_phases_ok == g_phases_total ? 0 : 1;
     }
     return 0;
 }

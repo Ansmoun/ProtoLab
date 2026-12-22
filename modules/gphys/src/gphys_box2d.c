@@ -25,13 +25,13 @@ GPB_World* GPB_Create(float gravityY) {
     return w;
 }
 
-static int registrar(GPB_World* w, b2BodyId body) {
+static int register_item(GPB_World* w, b2BodyId body) {
     if (!w || w->count >= GPB_MAX_BODIES) return -1;
     w->bodies[w->count] = body;
     return w->count++;
 }
 
-static bool valido(const GPB_World* w, int body) {
+static bool valid(const GPB_World* w, int body) {
     return w && body >= 0 && body < w->count;
 }
 
@@ -50,7 +50,7 @@ int GPB_Box(GPB_World* w, float x, float y, float hx, float hy, float density) {
     sd.density = density;
     sd.material.friction = 0.6f;
     b2CreatePolygonShape(body, &sd, &box);
-    return registrar(w, body);
+    return register_item(w, body);
 }
 
 int GPB_Plane(GPB_World* w, float y) {
@@ -66,7 +66,7 @@ int GPB_Plane(GPB_World* w, float y) {
     b2ShapeDef sd = b2DefaultShapeDef();
     sd.material.friction = 0.9f;
     b2CreatePolygonShape(body, &sd, &box);
-    return registrar(w, body);
+    return register_item(w, body);
 }
 
 void GPB_Step(GPB_World* w, float dt) {
@@ -76,7 +76,7 @@ void GPB_Step(GPB_World* w, float dt) {
 
 bool GPB_GetTransform(const GPB_World* w, int body,
                       float* x, float* y, float* angle) {
-    if (!valido(w, body)) return false;
+    if (!valid(w, body)) return false;
     b2Vec2 p = b2Body_GetPosition(w->bodies[body]);
     b2Rot r = b2Body_GetRotation(w->bodies[body]);
     if (x) *x = p.x;
@@ -86,7 +86,7 @@ bool GPB_GetTransform(const GPB_World* w, int body,
 }
 
 bool GPB_GetVelocity(const GPB_World* w, int body, float* vx, float* vy) {
-    if (!valido(w, body)) return false;
+    if (!valid(w, body)) return false;
     b2Vec2 v = b2Body_GetLinearVelocity(w->bodies[body]);
     if (vx) *vx = v.x;
     if (vy) *vy = v.y;

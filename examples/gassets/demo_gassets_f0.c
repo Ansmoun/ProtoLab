@@ -20,13 +20,13 @@
 
 #include "gassets.h"
 
-static int g_fases_ok;
-static int g_fases_total;
+static int g_phases_ok;
+static int g_phases_total;
 
-static void fase(const char* nombre, bool ok) {
-    g_fases_total++;
-    printf("%s  %s\n", ok ? "PASS" : "FAIL", nombre);
-    if (ok) g_fases_ok++;
+static void phase(const char* name, bool ok) {
+    g_phases_total++;
+    printf("%s  %s\n", ok ? "PASS" : "FAIL", name);
+    if (ok) g_phases_ok++;
 }
 
 static double now_ms(void) {
@@ -42,7 +42,7 @@ static bool bytes_son(const void* b, uint32_t sz, const char* espera) {
 int main(void) {
     printf("== gassets F0 (v0.3.0) — demo headless ==\n");
     GAConfig cfg = {0};
-    fase("init", GA_Init(&cfg) == 0);
+    phase("init", GA_Init(&cfg) == 0);
 
     /* 1. handles: refs + STALE por publish (contrato gen-based: el handle
      *    adquirido antes del primer publish no ve bytes) */
@@ -63,7 +63,7 @@ int main(void) {
     GA_Release(h1);
     GA_Release(h2);
     GA_Release(h3);
-    fase("1. handles refs + STALE por publish", ok1);
+    phase("1. handles refs + STALE por publish", ok1);
 
     /* 2. bundle: serialize -> Shutdown -> Init -> load idempotente */
     int mat = GA_Id("demo_mat"), mod = GA_Id("demo_mod");
@@ -81,17 +81,17 @@ int main(void) {
     int tex2 = GA_Find("demo_tex");
     ok2 = ok2 && tex2 >= 0 && GA_Version(tex2) == 2; /* dos publishes viajan */
     static uint8_t buf2[64 * 1024];
-    int de_nuevo[3] = {tex2, GA_Find("demo_mat"), GA_Find("demo_mod")};
-    uint32_t nb2 = GA_BundleSerialize(de_nuevo, 3, buf2, sizeof buf2);
+    int of_fresh[3] = {tex2, GA_Find("demo_mat"), GA_Find("demo_mod")};
+    uint32_t nb2 = GA_BundleSerialize(of_fresh, 3, buf2, sizeof buf2);
     ok2 = ok2 && nb2 == nb && memcmp(buf, buf2, nb) == 0;
-    fase("2. bundle GAB1 roundtrip idempotente", ok2);
+    phase("2. bundle GAB1 roundtrip idempotente", ok2);
 
     /* 3. deps vivas: republish de la causa ensucia la cadena */
     GA_DrainReloads(NULL, NULL);
     GA_Publish(tex2, "TEX-v3", 6);
     bool ok3 = GA_IsDirty(GA_Find("demo_mat")) == 1 &&
                GA_IsDirty(GA_Find("demo_mod")) == 1;
-    fase("3. suciedad transitiva al republish de la causa", ok3);
+    phase("3. suciedad transitiva al republish de la causa", ok3);
 
     /* 4. async: request -> fulfill publica; cancel no publica */
     int son = GA_Id("demo_son"), amb = GA_Id("demo_amb");
@@ -102,7 +102,7 @@ int main(void) {
           GA_Version(amb) == 0;
     ok4 = ok4 && GA_Fulfill(son, "SON-1", 5) == GA_OK &&
           !GA_Pending(son) && GA_Version(son) == 1;
-    fase("4. request/fulfill/cancel sin hilos", ok4);
+    phase("4. request/fulfill/cancel sin hilos", ok4);
 
     /* 5. determinismo x2: mismo orden de Fulfill = mismas versiones */
     uint64_t firma[2];
@@ -116,18 +116,18 @@ int main(void) {
         GA_Fulfill(x, "X", 1);
         firma[run] = (uint64_t)GA_Version(x) * 10 + GA_Version(y);
     }
-    fase("5. determinismo x2 (mismas versiones)", firma[0] == firma[1]);
+    phase("5. determinismo x2 (mismas versiones)", firma[0] == firma[1]);
 
     /* 6. coste: serialize/load de 64 assets en presupuesto */
     GA_Shutdown();
     GA_Init(&cfg);
     int ids[64];
-    char nombre[32], datos[32];
+    char name[32], data[32];
     for (int i = 0; i < 64; i++) {
-        snprintf(nombre, sizeof nombre, "coste_%02d", i);
-        ids[i] = GA_Id(nombre);
-        snprintf(datos, sizeof datos, "DATOS-%02d", i);
-        GA_Publish(ids[i], datos, (uint32_t)strlen(datos) + 1);
+        snprintf(name, sizeof name, "coste_%02d", i);
+        ids[i] = GA_Id(name);
+        snprintf(data, sizeof data, "DATOS-%02d", i);
+        GA_Publish(ids[i], data, (uint32_t)strlen(data) + 1);
         if (i) GA_Depend(ids[i], ids[i - 1]);
     }
     nb = GA_BundleSerialize(ids, 64, buf, sizeof buf);
@@ -145,10 +145,10 @@ int main(void) {
     printf("presupuesto: serialize 64 = %.5f ms (<= 0.05) | load 64 = %.5f ms"
            " (<= 0.10)\n",
            ser, load);
-    fase("6. serialize+load de 64 assets en presupuesto",
+    phase("6. serialize+load de 64 assets en presupuesto",
          ser <= 0.05 && load <= 0.10 && nb > 0);
 
-    printf("== %d/%d fases DEMO_OK ==\n", g_fases_ok, g_fases_total);
+    printf("== %d/%d fases DEMO_OK ==\n", g_phases_ok, g_phases_total);
     GA_Shutdown();
-    return g_fases_ok == g_fases_total ? 0 : 1;
+    return g_phases_ok == g_phases_total ? 0 : 1;
 }

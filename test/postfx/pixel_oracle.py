@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# pixel_oracle.py — oraculo de pixeles para la demo de postfx (protocolo
+# pixel_oracle.py — oracle de pixeles para la demo de postfx (protocolo
 # de madurez autonomo): corre la demo con --shot y verifica la captura.
 # Solo stdlib (zlib + struct): decodifica el PNG y comprueba que el render
 # esperado es visible — NO pantalla negra, escena cuantizada presente.
@@ -58,7 +58,7 @@ def decode(path):
     return w, h, ch, out
 
 
-def luma_media(path):
+def mean_luma(path):
     w, h, ch, px = decode(path)
     tot, acc = 0, 0
     for y in range(0, h, 5):
@@ -71,7 +71,7 @@ def luma_media(path):
 
 def main():
     if len(sys.argv) < 2:
-        raise SystemExit('uso: pixel_oracle.py <captura.png> [captura_transicion.png]')
+        raise SystemExit('uso: pixel_oracle.py <captura.png> [capture_transition.png]')
     w, h, ch, px = decode(sys.argv[1])
     cnt = Counter()
     tot = 0
@@ -108,8 +108,8 @@ def main():
     print('pixeles: %dx%d muestreo=%d negro=%.4f colores=%d fondo_cu=%d barras=%d halo=%d'
           % (w, h, tot, black/tot, len(cnt), bg_q, warm, halo))
     if len(sys.argv) >= 3:
-        l1 = luma_media(sys.argv[1])
-        l2 = luma_media(sys.argv[2])
+        l1 = mean_luma(sys.argv[1])
+        l2 = mean_luma(sys.argv[2])
         print('luma normal=%.1f transicion=%.1f' % (l1, l2))
         if l2 >= l1 * 0.8:
             fails.append('FADE_OUT no visible: la captura de transicion '

@@ -10,7 +10,7 @@ GINPUT_DIR = ../ginput/src
 
 BUILD = build
 
-all: $(BUILD)/test_gevent $(BUILD)/demo_eventos
+all: $(BUILD)/test_gevent $(BUILD)/demo_events
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -18,12 +18,12 @@ $(BUILD):
 $(BUILD)/test_gevent: ../../test/gevent/test_gevent.c src/gevent_core.c src/gevent.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gevent_core.c -o $@
 
-$(BUILD)/demo_eventos: ../../examples/gevent/demo_eventos.c src/gevent_core.c $(GINPUT_DIR)/ginput_core.c | $(BUILD)
+$(BUILD)/demo_events: ../../examples/gevent/demo_events.c src/gevent_core.c $(GINPUT_DIR)/ginput_core.c | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(GINPUT_DIR) $< src/gevent_core.c $(GINPUT_DIR)/ginput_core.c -o $@
 
-# Integración de gestos (receta de docs/API.md): consume ginput por API
+# Integración de gestures (receta de docs/API.md): consume ginput por API
 # pública. OPCIONAL, fuera del oráculo headless (que es puro por diseño).
-$(BUILD)/test_gestos: ../../test/gevent/test_gestos.c src/gevent_core.c $(GINPUT_DIR)/ginput_core.c | $(BUILD)
+$(BUILD)/test_gestures: ../../test/gevent/test_gestures.c src/gevent_core.c $(GINPUT_DIR)/ginput_core.c | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(GINPUT_DIR) $< src/gevent_core.c $(GINPUT_DIR)/ginput_core.c -o $@
 
 # Fuzz determinista de la cola (semilla fija, sin rand()). OPCIONAL,
@@ -51,17 +51,17 @@ test: $(BUILD)/test_gevent $(BUILD)/test_gevent_f0
 	$(BUILD)/test_gevent
 	$(BUILD)/test_gevent_f0
 
-gesto: $(BUILD)/test_gestos
-	$(BUILD)/test_gestos
+gesture: $(BUILD)/test_gestures
+	$(BUILD)/test_gestures
 
-gesto-asan:
+gesture-asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I$(GINPUT_DIR) \
-		../../test/gevent/test_gestos.c src/gevent_core.c $(GINPUT_DIR)/ginput_core.c \
-		-o $(BUILD)/test_gestos_asan
-	$(BUILD)/test_gestos_asan
+		../../test/gevent/test_gestures.c src/gevent_core.c $(GINPUT_DIR)/ginput_core.c \
+		-o $(BUILD)/test_gestures_asan
+	$(BUILD)/test_gestures_asan
 
-demo: $(BUILD)/demo_eventos
-	$(BUILD)/demo_eventos
+demo: $(BUILD)/demo_events
+	$(BUILD)/demo_events
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
@@ -71,7 +71,7 @@ asan: | $(BUILD)
 		../../test/gevent/test_gevent_f0.c $(GTS) -o $(BUILD)/test_gevent_f0_asan
 	$(BUILD)/test_gevent_f0_asan
 
-# demo visual autonoma con oraculo de pixeles (protocolo de madurez)
+# demo visual autonoma con oracle de pixeles (protocolo de madurez)
 RAYLIB_HOME ?= /workspace/raylib-src-6
 ifeq ($(strip $(X11ROOT)),)
 RL_LIBS ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread
@@ -93,4 +93,4 @@ glshot: $(BUILD)/demo_gevent_visual
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all test gesto gesto-asan demo asan fuzz fuzz-asan clean
+.PHONY: all test gesture gesture-asan demo asan fuzz fuzz-asan clean

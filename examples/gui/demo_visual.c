@@ -1,7 +1,7 @@
 /* gui — demo VISUAL contra raylib real (protocolo de madurez autónoma).
  *
  * Requiere raylib (RAYLIB_HOME). Corre sola y deja captura con --shot:
- *   ./build/demo_visual --shot ../../examples/gui/captura_final.png --frames 240
+ *   ./build/demo_visual --shot ../../examples/gui/capture_final.png --frames 240
  *
  * Escena: menú anclado (HUD inferior con 3 botones y puntero simulado
  * encima de "Jugar" -> hover), panel 9-slice con texto partido por
@@ -16,20 +16,20 @@
 #include <stdlib.h>
 #include <string.h>
 
-static float g_anchos[96];
+static float g_widths[96];
 static GUIFont g_font;
 
-static void fuente_raylib(void) {
+static void source_raylib(void) {
     Font f = GetFontDefault();
     for (int i = 0; i < 96; i++) {
         int gi = GetGlyphIndex(f, 32 + i);
-        g_anchos[i] = f.recs[gi].width > 0.0f ? f.recs[gi].width : 6.0f;
+        g_widths[i] = f.recs[gi].width > 0.0f ? f.recs[gi].width : 6.0f;
     }
     g_font.lineHeight = 12.0f;
     g_font.baseline = 9.0f;
     g_font.first = 32;
     g_font.count = 96;
-    g_font.widths = g_anchos;
+    g_font.widths = g_widths;
     g_font.defaultWidth = 6.0f;
     GUI_SetFont(&g_font);
 }
@@ -57,39 +57,39 @@ int main(int argc, char** argv) {
     if (shot) SetTargetFPS(0);
 
     GUI_Init(NULL);
-    fuente_raylib();
+    source_raylib();
 
     /* HUD inferior anclado + 3 botones */
     GUIDef hud = {0};
-    hud.nombre = "hud"; hud.parent = -1;
+    hud.name = "hud"; hud.parent = -1;
     hud.ax0 = 0.0f; hud.ay0 = 0.8f; hud.ax1 = 1.0f; hud.ay1 = 1.0f;
     int idHud = GUI_Define(&hud);
 
-    GUIDef bJugar = {0};
-    bJugar.nombre = "btn_jugar"; bJugar.parent = idHud;
-    bJugar.ax0 = 0.05f; bJugar.ay0 = 0.25f; bJugar.ax1 = 0.25f; bJugar.ay1 = 0.75f;
-    int idJugar = GUI_Define(&bJugar);
+    GUIDef bPlay = {0};
+    bPlay.name = "btn_jugar"; bPlay.parent = idHud;
+    bPlay.ax0 = 0.05f; bPlay.ay0 = 0.25f; bPlay.ax1 = 0.25f; bPlay.ay1 = 0.75f;
+    int idPlay = GUI_Define(&bPlay);
 
     GUIDef bOpc = {0};
-    bOpc.nombre = "btn_opciones"; bOpc.parent = idHud;
+    bOpc.name = "btn_opciones"; bOpc.parent = idHud;
     bOpc.ax0 = 0.30f; bOpc.ay0 = 0.25f; bOpc.ax1 = 0.50f; bOpc.ay1 = 0.75f;
     int idOpc = GUI_Define(&bOpc);
 
-    GUIDef bSalir = {0};
-    bSalir.nombre = "btn_salir"; bSalir.parent = idHud;
-    bSalir.ax0 = 0.55f; bSalir.ay0 = 0.25f; bSalir.ax1 = 0.75f; bSalir.ay1 = 0.75f;
-    int idSalir = GUI_Define(&bSalir);
+    GUIDef bExit = {0};
+    bExit.name = "btn_salir"; bExit.parent = idHud;
+    bExit.ax0 = 0.55f; bExit.ay0 = 0.25f; bExit.ax1 = 0.75f; bExit.ay1 = 0.75f;
+    int exit_id = GUI_Define(&bExit);
 
     /* panel con 9-slice arriba-izquierda + lista con clip a la derecha */
     GUIDef panel = {0};
-    panel.nombre = "panel"; panel.parent = -1;
+    panel.name = "panel"; panel.parent = -1;
     panel.ax0 = 0.03f; panel.ay0 = 0.06f; panel.ax1 = 0.42f; panel.ay1 = 0.70f;
     int idPanel = GUI_Define(&panel);
 
-    GUIDef lista = {0};
-    lista.nombre = "lista"; lista.parent = -1;
-    lista.ax0 = 0.55f; lista.ay0 = 0.10f; lista.ax1 = 0.93f; lista.ay1 = 0.62f;
-    int idLista = GUI_Define(&lista);
+    GUIDef list = {0};
+    list.name = "lista"; list.parent = -1;
+    list.ax0 = 0.55f; list.ay0 = 0.10f; list.ax1 = 0.93f; list.ay1 = 0.62f;
+    int idList = GUI_Define(&list);
 
     /* tween elástico ping-pong para el banner */
     int tw = GUI_Tween(0.0f, 1.0f, 1.2f, GUI_EASE_ELASTIC_LITE);
@@ -97,8 +97,8 @@ int main(int argc, char** argv) {
     int frame = 0;
     while (!WindowShouldClose() && (!shot || frame < frames)) {
         float t = (float)frame / 60.0f;
-        float fase = t / 1.2f;
-        float ciclo = fase - 2.0f * (float)((int)(fase / 2.0f));
+        float phase = t / 1.2f;
+        float ciclo = phase - 2.0f * (float)((int)(phase / 2.0f));
         if (GUI_TweenDone(tw) && ciclo < 1.0f) {
             GUI_TweenKill(tw);
             tw = GUI_Tween(0.0f, 1.0f, 1.2f, GUI_EASE_ELASTIC_LITE);
@@ -106,8 +106,8 @@ int main(int argc, char** argv) {
 
         /* puntero simulado: quieto sobre "Jugar" (hover estable) */
         GUI_Resolve(800.0f, 480.0f);
-        GUIRect rJugar = GUI_Rect(idJugar);
-        GUI_Pointer(rJugar.x + rJugar.w * 0.5f, rJugar.y + rJugar.h * 0.5f,
+        GUIRect rPlay = GUI_Rect(idPlay);
+        GUI_Pointer(rPlay.x + rPlay.w * 0.5f, rPlay.y + rPlay.h * 0.5f,
                     false);
         GUI_Tick(1.0f / 60.0f);
 
@@ -139,7 +139,7 @@ int main(int argc, char** argv) {
                      rp.w - 36.0f, (Color){220, 224, 232, 255});
 
         /* lista con clip: el ítem 6 queda cortado por el borde */
-        GUIRect rl = GUI_Rect(idLista);
+        GUIRect rl = GUI_Rect(idList);
         GUI_PushClip(rl);
         for (int i = 0; i < 8; i++) {
             GUIRect item = {rl.x, rl.y + i * 26.0f, rl.w, 24.0f};
@@ -156,12 +156,12 @@ int main(int argc, char** argv) {
         GUIRect rh = GUI_Rect(idHud);
         DrawRectangleRec((Rectangle){rh.x, rh.y, rh.w, rh.h},
                          (Color){40, 44, 56, 255});
-        const char* nombres[3] = {"btn_jugar", "btn_opciones", "btn_salir"};
+        const char* names[3] = {"btn_jugar", "btn_opciones", "btn_salir"};
         const char* etiquetas[3] = {"Jugar", "Opciones", "Salir"};
-        int ids[3] = {idJugar, idOpc, idSalir};
+        int ids[3] = {idPlay, idOpc, exit_id};
         for (int i = 0; i < 3; i++) {
             GUIRect rb = GUI_Rect(ids[i]);
-            Color c = GUI_Hover(nombres[i])
+            Color c = GUI_Hover(names[i])
                           ? (Color){200, 120, 40, 255}
                           : (Color){90, 96, 112, 255};
             DrawRectangleRec((Rectangle){rb.x, rb.y, rb.w, rb.h}, c);

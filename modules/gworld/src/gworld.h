@@ -7,7 +7,7 @@
  * queries por tipo en orden de índice (determinista). El tick es por
  * fases con orden fijo: el consumidor llama; el mundo garantiza orden
  * y que los muertos no piensan. C99 puro, cero malloc tras Init.
- * Diseño: docs/MOTOR.md.
+ * Diseño: docs/ENGINE.md.
  */
 #ifndef GWORLD_H
 #define GWORLD_H
@@ -77,10 +77,10 @@ GWEntity GW_QueryNext(int typeId, GWEntity prev);
  * rechazados; GW_Destroy de un padre destruye en cascada (hijos primero,
  * índice ascendente, lápidas contables). Los handles se validan: un
  * padre muerto no se ve por ninguna consulta. */
-int      GW_SetParent(GWEntity e, GWEntity padre); /* OK/ARG/NOT_FOUND */
+int      GW_SetParent(GWEntity e, GWEntity parent); /* OK/ARG/NOT_FOUND */
 GWEntity GW_Parent(GWEntity e);                    /* 0 = sin padre */
-GWEntity GW_ChildFirst(GWEntity padre);            /* índice ascendente */
-GWEntity GW_ChildNext(GWEntity padre, GWEntity prev);
+GWEntity GW_ChildFirst(GWEntity parent);            /* índice ascendente */
+GWEntity GW_ChildNext(GWEntity parent, GWEntity prev);
 
 /* Query multi-tipo (v0.3): intersección de DOS tipos, mismo orden
  * determinista. typeIdB < 0 = solo A. */

@@ -119,9 +119,9 @@ int main(int argc, char **argv)
             // v0.4: la tension de la capa 1 sigue a la cercania del NPC
             {
                 float dnc = (nx - px) * (nx - px) + (ny - py) * (ny - py);
-                float cerca = 1.0f - (dnc > 320.0f * 320.0f ? 320.0f * 320.0f : dnc) / (320.0f * 320.0f);
-                RLA_SetLayerWeight(1, cerca);
-                RLA_SetLayerWeight(0, 1.0f - cerca * 0.5f);
+                float near = 1.0f - (dnc > 320.0f * 320.0f ? 320.0f * 320.0f : dnc) / (320.0f * 320.0f);
+                RLA_SetLayerWeight(1, near);
+                RLA_SetLayerWeight(0, 1.0f - near * 0.5f);
             }
         } else if (npcVoice >= 0) {
             RLA_Stop(npcVoice);

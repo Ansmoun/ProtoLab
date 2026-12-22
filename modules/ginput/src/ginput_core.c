@@ -1,4 +1,4 @@
-/* ginput — núcleo del módulo 12 (Input). Diseño: docs/MOTOR.md. */
+/* ginput — núcleo del módulo 12 (Input). Diseño: docs/ENGINE.md. */
 
 #include "ginput.h"
 
@@ -53,7 +53,7 @@ typedef struct {
 typedef struct {
     int seq[GIN_MAX_COMBO];
     uint32_t n;
-    uint32_t ventana;
+    uint32_t window;
     uint32_t progress;
     uint32_t windowStart;
     uint32_t lastFired; /* tick de la última culminación */
@@ -62,7 +62,7 @@ typedef struct {
 
 /* F0: cola FIFO global de comandos de vibración (drena el adaptador). */
 typedef struct {
-    int fuente;
+    int source;
     GIRumble cmd;
 } GinRumbleEntry;
 
@@ -167,23 +167,23 @@ const GIStats* GI_GetStats(void) {
 
 /* ---------------- fuentes --------------------------------------------- */
 
-int GI_AddSource(const char* nombre, uint32_t botones, uint32_t ejes) {
-    if (!g_inited || !name_valid(nombre)) return -1;
+int GI_AddSource(const char* name, uint32_t botones, uint32_t axes) {
+    if (!g_inited || !name_valid(name)) return -1;
     if (g_sourceCount >= g_sourceCap) return -1;
-    if (botones > 1024u || ejes > 64u) return -1;
+    if (botones > 1024u || axes > 64u) return -1;
     GinSource* s = &g_sources[g_sourceCount];
     memset(s, 0, sizeof *s);
-    strcpy(s->name, nombre);
+    strcpy(s->name, name);
     s->buttons = botones;
-    s->axes = ejes;
+    s->axes = axes;
     s->alive = true;
     if (botones > 0) {
         s->btnState = (uint8_t*)calloc(botones, 1);
         if (!s->btnState) return -1;
     }
-    if (ejes > 0) {
-        s->axisVal = (float*)calloc(ejes, sizeof(float));
-        s->deadZone = (float*)calloc(ejes, sizeof(float));
+    if (axes > 0) {
+        s->axisVal = (float*)calloc(axes, sizeof(float));
+        s->deadZone = (float*)calloc(axes, sizeof(float));
         if (!s->axisVal || !s->deadZone) {
             free(s->btnState);
             free(s->axisVal);
@@ -191,64 +191,64 @@ int GI_AddSource(const char* nombre, uint32_t botones, uint32_t ejes) {
             memset(s, 0, sizeof *s);
             return -1;
         }
-        for (uint32_t i = 0; i < ejes; i++) s->deadZone[i] = GIN_DEF_DEADZONE;
+        for (uint32_t i = 0; i < axes; i++) s->deadZone[i] = GIN_DEF_DEADZONE;
     }
     return (int)g_sourceCount++;
 }
 
-int GI_FindSource(const char* nombre) {
-    if (!g_inited || !nombre) return -1;
+int GI_FindSource(const char* name) {
+    if (!g_inited || !name) return -1;
     for (uint32_t i = 0; i < g_sourceCount; i++)
-        if (strcmp(g_sources[i].name, nombre) == 0) return (int)i;
+        if (strcmp(g_sources[i].name, name) == 0) return (int)i;
     return -1;
 }
 
-void GI_SetButton(int fuente, uint32_t boton, bool down) {
-    if (!g_inited || fuente < 0 || (uint32_t)fuente >= g_sourceCount) return;
-    GinSource* s = &g_sources[fuente];
+void GI_SetButton(int source, uint32_t boton, bool down) {
+    if (!g_inited || source < 0 || (uint32_t)source >= g_sourceCount) return;
+    GinSource* s = &g_sources[source];
     if (boton >= s->buttons) return;
     s->btnState[boton] = down ? 1u : 0u;
 }
 
-void GI_SetAxis(int fuente, uint32_t eje, float valor) {
-    if (!g_inited || fuente < 0 || (uint32_t)fuente >= g_sourceCount) return;
-    GinSource* s = &g_sources[fuente];
-    if (eje >= s->axes) return;
-    if (valor < -1.0f) valor = -1.0f;
-    if (valor > 1.0f) valor = 1.0f;
-    s->axisVal[eje] = valor;
+void GI_SetAxis(int source, uint32_t axis, float value) {
+    if (!g_inited || source < 0 || (uint32_t)source >= g_sourceCount) return;
+    GinSource* s = &g_sources[source];
+    if (axis >= s->axes) return;
+    if (value < -1.0f) value = -1.0f;
+    if (value > 1.0f) value = 1.0f;
+    s->axisVal[axis] = value;
 }
 
-GIResult GI_SetDeadZone(int fuente, uint32_t eje, float dz) {
+GIResult GI_SetDeadZone(int source, uint32_t axis, float dz) {
     if (!g_inited) return GIN_ERR_STATE;
-    if (fuente < 0 || (uint32_t)fuente >= g_sourceCount) return GIN_ERR_NOT_FOUND;
-    GinSource* s = &g_sources[fuente];
-    if (eje >= s->axes) return GIN_ERR_ARG;
+    if (source < 0 || (uint32_t)source >= g_sourceCount) return GIN_ERR_NOT_FOUND;
+    GinSource* s = &g_sources[source];
+    if (axis >= s->axes) return GIN_ERR_ARG;
     if (dz < 0.0f) dz = 0.0f;
     if (dz > 0.9f) dz = 0.9f;
-    s->deadZone[eje] = dz;
+    s->deadZone[axis] = dz;
     return GIN_OK;
 }
 
 /* ---------------- acciones --------------------------------------------- */
 
-int GI_AddAction(const char* nombre) {
-    if (!g_inited || !name_valid(nombre)) return -1;
-    if (GI_FindAction(nombre) >= 0) return -1;
+int GI_AddAction(const char* name) {
+    if (!g_inited || !name_valid(name)) return -1;
+    if (GI_FindAction(name) >= 0) return -1;
     if (g_actionCount >= g_actionCap) return -1;
     GinAction* a = &g_actions[g_actionCount];
     memset(a, 0, sizeof *a);
-    strcpy(a->name, nombre);
+    strcpy(a->name, name);
     a->threshold = 0.5f;
     a->sens = 1.0f;
     a->curve = GI_CURVE_LINEAR;
     return (int)g_actionCount++;
 }
 
-int GI_FindAction(const char* nombre) {
-    if (!g_inited || !nombre) return -1;
+int GI_FindAction(const char* name) {
+    if (!g_inited || !name) return -1;
     for (uint32_t i = 0; i < g_actionCount; i++)
-        if (strcmp(g_actions[i].name, nombre) == 0) return (int)i;
+        if (strcmp(g_actions[i].name, name) == 0) return (int)i;
     return -1;
 }
 
@@ -258,20 +258,20 @@ static GinAction* action_at(int accion) {
     return &g_actions[accion];
 }
 
-GIResult GI_Bind(int accion, int fuente, uint32_t control, bool esEje) {
+GIResult GI_Bind(int accion, int source, uint32_t control, bool isAxis) {
     if (!g_inited) return GIN_ERR_STATE;
     if (!action_at(accion)) return GIN_ERR_NOT_FOUND;
-    if (fuente < 0 || (uint32_t)fuente >= g_sourceCount)
+    if (source < 0 || (uint32_t)source >= g_sourceCount)
         return GIN_ERR_NOT_FOUND;
-    GinSource* s = &g_sources[fuente];
-    if (esEje ? (control >= s->axes) : (control >= s->buttons))
+    GinSource* s = &g_sources[source];
+    if (isAxis ? (control >= s->axes) : (control >= s->buttons))
         return GIN_ERR_ARG;
     if (g_bindCount >= g_bindCap) return GIN_ERR_FULL;
     GinBinding* b = &g_bindings[g_bindCount++];
     b->action = accion;
-    b->source = fuente;
+    b->source = source;
     b->control = control;
-    b->isAxis = esEje;
+    b->isAxis = isAxis;
     return GIN_OK;
 }
 
@@ -284,11 +284,11 @@ void GI_UnbindAll(int accion) {
     g_bindCount = w;
 }
 
-GIResult GI_SetCurve(int accion, GICurve curva) {
+GIResult GI_SetCurve(int accion, GICurve curve) {
     GinAction* a = action_at(accion);
     if (!a) return GIN_ERR_NOT_FOUND;
-    if (curva < GI_CURVE_LINEAR || curva > GI_CURVE_BINARY) return GIN_ERR_ARG;
-    a->curve = curva;
+    if (curve < GI_CURVE_LINEAR || curve > GI_CURVE_BINARY) return GIN_ERR_ARG;
+    a->curve = curve;
     return GIN_OK;
 }
 
@@ -385,20 +385,20 @@ void GI_Update(void) {
     for (uint32_t c = 0; c < g_comboCount; c++) {
         GinCombo* cb = &g_combos[c];
         if (!cb->alive) continue;
-        if (cb->progress > 0 && g_tick - cb->windowStart >= cb->ventana)
+        if (cb->progress > 0 && g_tick - cb->windowStart >= cb->window)
             cb->progress = 0;
         for (uint32_t p = 0; p < g_actionCount; p++) {
             GinAction* a = &g_actions[p];
             if (!(a->value >= a->threshold && a->prev < a->threshold))
                 continue;
-            bool enCombo = false;
+            bool inCombo = false;
             for (uint32_t k = 0; k < cb->n; k++) {
                 if (cb->seq[k] == (int)p) {
-                    enCombo = true;
+                    inCombo = true;
                     break;
                 }
             }
-            if (!enCombo) continue; /* acción ajena: no afecta */
+            if (!inCombo) continue; /* acción ajena: no afecta */
             if (cb->seq[cb->progress] == (int)p) {
                 /* el paso esperado: avanza */
                 cb->progress++;
@@ -550,11 +550,11 @@ GIResult GI_LoadBindings(const uint8_t* buf, uint32_t len) {
         uint32_t control = 0;
         for (int k = 0; k < 4; k++)
             control |= (uint32_t)buf[pos++] << (8 * k);
-        bool esEje = buf[pos++] != 0;
+        bool isAxis = buf[pos++] != 0;
         int act = GI_FindAction(aname);
         int src = GI_FindSource(sname);
         if (act < 0 || src < 0) continue; /* se salta, no aborta */
-        GI_Bind(act, src, control, esEje); /* FULL: se salta también */
+        GI_Bind(act, src, control, isAxis); /* FULL: se salta también */
     }
     return GIN_OK;
 }
@@ -621,10 +621,10 @@ bool GI_Repeated(const char* accion) {
 
 /* ---------------- F0: combos -------------------------------------------- */
 
-int GI_ComboAdd(const int* acciones, uint32_t n, uint32_t ventanaTicks) {
+int GI_ComboAdd(const int* acciones, uint32_t n, uint32_t windowTicks) {
     if (!g_inited || !acciones) return -1;
     if (n == 0 || n > GIN_MAX_COMBO) return -1;
-    if (ventanaTicks == 0) return -1;
+    if (windowTicks == 0) return -1;
     for (uint32_t k = 0; k < n; k++) {
         if (!action_at(acciones[k])) return -1;
     }
@@ -633,7 +633,7 @@ int GI_ComboAdd(const int* acciones, uint32_t n, uint32_t ventanaTicks) {
     memset(cb, 0, sizeof *cb);
     for (uint32_t k = 0; k < n; k++) cb->seq[k] = acciones[k];
     cb->n = n;
-    cb->ventana = ventanaTicks;
+    cb->window = windowTicks;
     cb->alive = true;
     return (int)g_comboCount++;
 }
@@ -654,31 +654,31 @@ bool GI_ComboFired(int combo) {
 
 /* ---------------- F0: vibración (cola FIFO para el adaptador) ----------- */
 
-GIResult GI_Rumble(int fuente, uint32_t ms, uint16_t fuerte, uint16_t debil) {
+GIResult GI_Rumble(int source, uint32_t ms, uint16_t strong, uint16_t weak) {
     if (!g_inited) return GIN_ERR_STATE;
-    if (fuente < 0 || (uint32_t)fuente >= g_sourceCount)
+    if (source < 0 || (uint32_t)source >= g_sourceCount)
         return GIN_ERR_NOT_FOUND;
     if (ms == 0) return GIN_ERR_ARG;
     if (g_rumbleCount >= g_rumbleCap) return GIN_ERR_FULL;
-    g_rumble[g_rumbleCount].fuente = fuente;
+    g_rumble[g_rumbleCount].source = source;
     g_rumble[g_rumbleCount].cmd.ms = ms;
-    g_rumble[g_rumbleCount].cmd.fuerte = fuerte;
-    g_rumble[g_rumbleCount].cmd.debil = debil;
+    g_rumble[g_rumbleCount].cmd.strong = strong;
+    g_rumble[g_rumbleCount].cmd.weak = weak;
     g_rumbleCount++;
     g_stats.rumbles++;
     return GIN_OK;
 }
 
-bool GI_RumblePop(int fuente, GIRumble* out) {
+bool GI_RumblePop(int source, GIRumble* out) {
     if (out) {
         out->ms = 0;
-        out->fuerte = 0;
-        out->debil = 0;
+        out->strong = 0;
+        out->weak = 0;
     }
-    if (!g_inited || fuente < 0 || (uint32_t)fuente >= g_sourceCount)
+    if (!g_inited || source < 0 || (uint32_t)source >= g_sourceCount)
         return false;
     for (uint32_t i = 0; i < g_rumbleCount; i++) {
-        if (g_rumble[i].fuente != fuente) continue;
+        if (g_rumble[i].source != source) continue;
         if (out) *out = g_rumble[i].cmd;
         for (uint32_t j = i; j + 1 < g_rumbleCount; j++)
             g_rumble[j] = g_rumble[j + 1]; /* compacta: conserva FIFO */

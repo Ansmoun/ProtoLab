@@ -81,7 +81,7 @@ bool GED_DockAt(int binding, GED_DockItem* out)
 
 int GED_DockSync(void)
 {
-    int cambios = 0;
+    int changes = 0;
     for (int i = 0; i < GED_DOCK_MAX; i++) {
         if (!D[i].used) continue;
         if (!GED_EntityAlive(D[i].ent)) continue;      /* entidad muerta: ignorar */
@@ -90,10 +90,10 @@ int GED_DockSync(void)
         if (v != D[i].version) {
             D[i].version = v;
             GED_MarkDirty(D[i].ent);
-            cambios++;
+            changes++;
         }
     }
-    return cambios;
+    return changes;
 }
 
 #endif /* GED_DOCK_DISABLED */

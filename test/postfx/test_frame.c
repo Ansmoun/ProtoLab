@@ -56,7 +56,7 @@ static void test_hooks_defaults(void) {
     RLPF_SetNeeds(RLP_QUANTIZE, 0);
 }
 
-static void test_tonemap_tabla(void) {
+static void test_tonemap_table(void) {
     RLPF_ToneCfg cfg = { RLPF_TM_LINEAR, 256 };
     RLPF_SetTonemap(&cfg);
     CHECK(RLPF_ToneLuma(100, RLPF_TM_LINEAR, 256) == 100);
@@ -87,7 +87,7 @@ static void test_tonemap_tabla(void) {
     CHECK(RLPF_TonemapCfg()->exposure_q8 == 256);
 }
 
-static void test_on_demand_y_orden(void) {
+static void test_on_demand_and_order(void) {
     RLP_Init();
     RLP_Add(RLP_QUANTIZE, 0.8f, RLP_PRI_HIGH);
     RLP_Add(RLP_VIGNETTE, 0.5f, RLP_PRI_HIGH);
@@ -126,7 +126,7 @@ static void test_on_demand_y_orden(void) {
 }
 
 /* escenario golden: 3 frames con cadena y presupuesto cambiantes */
-static void escenario_golden(void) {
+static void arena_golden(void) {
     RLP_Init();
     RLP_Add(RLP_QUANTIZE, 0.9f, RLP_PRI_HIGH);
     RLP_Add(RLP_DITHER, 0.4f, RLP_PRI_HIGH);
@@ -155,11 +155,11 @@ static void escenario_golden(void) {
 
 int main(void) {
     test_hooks_defaults();
-    test_tonemap_tabla();
-    test_on_demand_y_orden();
+    test_tonemap_table();
+    test_on_demand_and_order();
 
     memset(g_trace, 0, sizeof g_trace);
-    escenario_golden();
+    arena_golden();
 
 #ifdef RLPF_GEN_GOLDEN
     FILE* out = fopen("../../test/postfx/golden/postfx_frame_trace.golden", "w");

@@ -1,6 +1,6 @@
 /* gmat — oráculo F0 v0.3.0. Sin ventana, sin dependencias.
  *
- * Cubre (docs/DISENO.md §6): tablas de uniforms congeladas, defaults de
+ * Cubre (docs/DESIGN.md §6): tablas de uniforms congeladas, defaults de
  * Register, Set/GetUniform ida y vuelta con errores sin escritura, shading
  * en el hash de pipeline (transiciones reales de Walk), instancias
  * (herencia bit a bit, override con mask, resolve, errores), presupuesto
@@ -80,7 +80,7 @@ static int register_basic(GMatSystem* s, const char* name, GMatShading sh,
 
 /* ---- 1. tablas congeladas -------------------------------------------- */
 
-static void test_tablas(void) {
+static void test_tables(void) {
     const GMatUniformDesc* tab = NULL;
     CHECK(GMAT_UniformDescs(GMAT_SH_UNLIT, &tab) == 2);
     CHECK(strcmp(tab[0].name, "base_color") == 0 && tab[0].type == GMAT_U_VEC4 &&
@@ -201,8 +201,8 @@ static void test_pipeline_hash(void) {
     CHECK(GMAT_Submit(&s, b, 0.5f, GMAT_SORT_SEQ, 1) == GMAT_OK);
     GMAT_Sort(&s);
     GMAT_Walk(&s);
-    uint32_t cambios_distintos = GMAT_Stats(&s)->state_changes;
-    CHECK(cambios_distintos == 2);
+    uint32_t changes_different = GMAT_Stats(&s)->state_changes;
+    CHECK(changes_different == 2);
 
     /* dos materiales con TODO igual ⇒ sin transición extra (delta 1) */
     GMAT_QueueInit(&s, keys, idx, tk, ti, 64);
@@ -213,13 +213,13 @@ static void test_pipeline_hash(void) {
     CHECK(GMAT_Submit(&s, c, 0.5f, GMAT_SORT_SEQ, 1) == GMAT_OK);
     GMAT_Sort(&s);
     GMAT_Walk(&s);
-    CHECK(GMAT_Stats(&s)->state_changes == cambios_distintos + 1);
+    CHECK(GMAT_Stats(&s)->state_changes == changes_different + 1);
     trace_add("pipeline: lambert!=phong (2 cambios), lam==lam2 (1 cambio)");
 }
 
 /* ---- 5. instancias ------------------------------------------------------ */
 
-static void test_instancias(void) {
+static void test_instances(void) {
     GMatSystem s;
     init_sys(&s);
     int base = -1;
@@ -315,7 +315,7 @@ static double bench_descs(int n) {
     return (t1 - t0) / 1000.0 / n;
 }
 
-static void test_presupuesto(void) {
+static void test_budget(void) {
     double set_ms = bench_set(100000);
     double res_ms = bench_resolve(100000);
     double des_ms = bench_descs(100000);
@@ -349,12 +349,12 @@ static void test_golden(void) {
 }
 
 int main(void) {
-    test_tablas();
+    test_tables();
     test_defaults();
     test_setget();
     test_pipeline_hash();
-    test_instancias();
-    test_presupuesto();
+    test_instances();
+    test_budget();
     test_golden();
 
     printf("gmat F0 v0.3.0: %d checks, %d fallos\n", g_pass, g_fail);

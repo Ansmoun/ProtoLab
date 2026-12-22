@@ -17,7 +17,7 @@ las bases externas abajo, UNA API amable arriba.
   opcional. Reemplazable: el juego puede llamar Tick/Draw a mano.
 - `GM_ShouldExit(m)` — consulta del host.
 
-## Decisiones de diseño (docs/MOTOR.md tiene la fusión completa)
+## Decisiones de diseño (docs/ENGINE.md tiene la fusión completa)
 
 1. El núcleo NO lee relojes: el host es dueño del dt (determinismo;
    reloj/sleep inyectados por puntero de función en GM_Run).
@@ -106,7 +106,7 @@ a byte en corridas repetidas (verificado con `cmp`).
 
 ## Presupuesto de rendimiento
 
-Medido 2026-12-17 (cc -O2, sandbox; sonda 10000 iteraciones ×5,
+Medido 2026-12-17 (cc -O2, sandbox; probe 10000 iteraciones ×5,
 mediana; oráculo `build/test_gmotor_f0` con GT_Budget en verde):
 
 - Par `GM_Snapshot`+`GM_Restore` (104 B): **0.0001 ms** mediano

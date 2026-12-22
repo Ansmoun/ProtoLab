@@ -1,5 +1,5 @@
 /* test_gstream_f0 — oráculo F0 de gstream v0.3.0 (gtest, la casa).
- * docs/DISENO.md es el contrato: prioridad por distancia en 2 clases,
+ * docs/DESIGN.md es el contrato: prioridad por distancia en 2 clases,
  * presupuesto de IO por coste con anti-hambre, precarga predictiva con
  * sesgo por velocidad. Cada semántica de la §1-§3 queda fijada por número.
  */
@@ -43,7 +43,7 @@ static void tick0(GSTWorld* w) {
 /* 1. prioridad por distancia (reemplaza FIFO)                         */
 /* ------------------------------------------------------------------ */
 
-static int fase_prioridad(GTTester* t) {
+static int phase_priority(GTTester* t) {
     GSTConfig cfg = {0};
     cfg.loadBudget = 1;
     GSTWorld* w = GST_New(&cfg);
@@ -79,7 +79,7 @@ static int fase_prioridad(GTTester* t) {
 /* 2. clase real antes que precarga                                    */
 /* ------------------------------------------------------------------ */
 
-static int fase_clases(GTTester* t) {
+static int phase_kinds(GTTester* t) {
     GSTConfig cfg = {0};
     cfg.loadBudget = 1;
     cfg.preloadDist = 120;
@@ -101,7 +101,7 @@ static int fase_clases(GTTester* t) {
 /* 3. presupuesto de IO por coste                                      */
 /* ------------------------------------------------------------------ */
 
-static int fase_io(GTTester* t) {
+static int phase_io(GTTester* t) {
     GSTConfig cfg = {0};
     cfg.loadBudget = 10;
     cfg.ioBudget = 5;
@@ -167,7 +167,7 @@ static int fase_io(GTTester* t) {
 /* 4. precarga predictiva: banda + sesgo por velocidad                 */
 /* ------------------------------------------------------------------ */
 
-static int fase_predictiva(GTTester* t) {
+static int phase_predictiva(GTTester* t) {
     GSTConfig cfg = {0};
     cfg.loadBudget = 1;
     cfg.loadDist = 40;
@@ -232,7 +232,7 @@ static void guion(GSTWorld* w, char* out, size_t cap) {
     }
 }
 
-static int fase_golden(GTTester* t) {
+static int phase_golden(GTTester* t) {
     GSTConfig cfg = {0};
     cfg.loadBudget = 2;
     cfg.ioBudget = 6;
@@ -275,16 +275,16 @@ typedef struct {
     uint32_t order[FZ_N], nOrder;
     uint32_t ioLeft;
     uint32_t nSec;
-} FzMundo;
+} FzWorld;
 
-static float fz_dist(const FzMundo* m, int i) {
+static float fz_dist(const FzWorld* m, int i) {
     float lo = m->cz[i] - m->half, hi = m->cz[i] + m->half;
     if (m->camz < lo) return lo - m->camz;
     if (m->camz > hi) return m->camz - hi;
     return 0;
 }
 
-static int fz_tick(FzMundo* m) {
+static int fz_tick(FzWorld* m) {
     float v = m->hasCam ? m->camz - m->prevz : 0;
     m->prevz = m->camz;
     m->hasCam = true;
@@ -321,19 +321,19 @@ static int fz_tick(FzMundo* m) {
         key[i] = k;
     }
     for (uint32_t a = 1; a < n; a++) {
-        uint32_t ia = m->order[a];
+        uint32_t ai = m->order[a];
         uint32_t b = a;
         while (b > 0) {
             uint32_t ib = m->order[b - 1];
-            bool menor = cls[ib] > cls[ia] ||
-                         (cls[ib] == cls[ia] &&
-                          (key[ib] > key[ia] ||
-                           (key[ib] == key[ia] && ib > ia)));
-            if (!menor) break;
+            bool lower = cls[ib] > cls[ai] ||
+                         (cls[ib] == cls[ai] &&
+                          (key[ib] > key[ai] ||
+                           (key[ib] == key[ai] && ib > ai)));
+            if (!lower) break;
             m->order[b] = m->order[b - 1];
             b--;
         }
-        m->order[b] = ia;
+        m->order[b] = ai;
     }
     /* drenar */
     uint32_t budget = m->loadBudget;
@@ -362,7 +362,7 @@ static int fz_tick(FzMundo* m) {
 
 static int fz_caso(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
     GTTester* t = ud;
-    FzMundo m;
+    FzWorld m;
     memset(&m, 0, sizeof m);
     m.half = 5;
     m.nSec = FZ_N;
@@ -431,7 +431,7 @@ static int fz_caso(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
     return 0;
 }
 
-static int fase_fuzz(GTTester* t) {
+static int phase_fuzz(GTTester* t) {
     GT_Fuzz(t, "gstream_f0_espejo", 0x65A2B3C4u, 12000, fz_caso, t);
     return 0;
 }
@@ -440,7 +440,7 @@ static int fase_fuzz(GTTester* t) {
 /* 7. presupuesto: tick 512 secciones + cola llena                     */
 /* ------------------------------------------------------------------ */
 
-static int fase_presupuesto(GTTester* t) {
+static int phase_budget(GTTester* t) {
     GSTConfig cfg = {0};
     cfg.loadBudget = 2;
     cfg.ioBudget = 4;
@@ -468,13 +468,13 @@ static int fase_presupuesto(GTTester* t) {
 
 int main(void) {
     GTTester* t = GT_New("gstream_f0");
-    fase_prioridad(t);
-    fase_clases(t);
-    fase_io(t);
-    fase_predictiva(t);
-    fase_golden(t);
-    fase_fuzz(t);
-    fase_presupuesto(t);
+    phase_priority(t);
+    phase_kinds(t);
+    phase_io(t);
+    phase_predictiva(t);
+    phase_golden(t);
+    phase_fuzz(t);
+    phase_budget(t);
     GT_Summary(t);
     int rc = GT_ExitCode(t);
     GT_Free(t);

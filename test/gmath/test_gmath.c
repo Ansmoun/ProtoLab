@@ -59,7 +59,7 @@ static float xs_f(float lo, float hi) {
 }
 
 /* ---------- 1. checks exactos ---------- */
-static void test_exacto(void) {
+static void test_exact(void) {
     GM_Vec3 cx = GM_Vec3Cross((GM_Vec3){ 1, 0, 0 }, (GM_Vec3){ 0, 1, 0 });
     CHECK(cx.x == 0.0f && cx.y == 0.0f && cx.z == 1.0f, "cross X×Y=Z exacto");
 
@@ -403,7 +403,7 @@ static void b_rayobb(void) { GM_RayOBB(&bro, &bo, &bt); }
 #endif
 #endif
 
-static void test_presupuesto(void) {
+static void test_budget(void) {
 #ifdef GM_ASAN_BUILD
     printf("  (bajo ASan: limites x20 — el contrato se mide a -O2 nativo)\n");
 #endif
@@ -442,11 +442,11 @@ static void test_presupuesto(void) {
 }
 
 int main(void) {
-    printf("== gmath: oraculo del nucleo ==\n");
-    test_exacto();
+    printf("== gmath: oracle del nucleo ==\n");
+    test_exact();
     test_golden();
     test_fuzz();
-    test_presupuesto();
+    test_budget();
     printf("== %d PASS / %d FAIL ==\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }

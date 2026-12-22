@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# pixel_oracle.py — oraculo de pixeles para la demo visual de gui (protocolo
+# pixel_oracle.py — oracle de pixeles para la demo visual de gui (protocolo
 # de madurez autonomo): corre la demo con --shot y verifica la captura.
 # Solo stdlib (zlib + struct): decodifica el PNG y comprueba que el render
 # esperado es visible — NO pantalla negra, menu + 9-slice + banner + lista.
@@ -70,7 +70,7 @@ def main():
     hover = 0     # boton en hover (200,120,40)
     panel = 0     # centro 9-slice (44,48,60), zona del panel
     banner = 0    # banner elastic (235,190,90)
-    texto = 0     # texto claro (>=200 en todos los canales)
+    text = 0     # texto claro (>=200 en todos los canales)
     for y in range(0, h, 3):
         for x in range(0, w, 3):
             o = (y*w + x) * ch
@@ -91,7 +91,7 @@ def main():
             if abs(r-235) <= 20 and abs(g-190) <= 20 and abs(b-90) <= 25:
                 banner += 1
             if r >= 200 and g >= 200 and b >= 200:
-                texto += 1
+                text += 1
     fails = []
     if black / tot > 0.5:
         fails.append('pantalla negra (%.2f de pixeles en negro)' % (black/tot))
@@ -107,12 +107,12 @@ def main():
         fails.append('panel 9-slice no visible (%d)' % panel)
     if banner < 5:
         fails.append('banner con tween no visible (%d)' % banner)
-    if texto < 20:
-        fails.append('texto no visible (%d)' % texto)
+    if text < 20:
+        fails.append('texto no visible (%d)' % text)
     print('pixeles: %dx%d muestreo=%d negro=%.4f colores=%d fondo=%d hud=%d '
           'hover=%d panel=%d banner=%d texto=%d'
           % (w, h, tot, black/tot, len(cnt), bg, hud, hover, panel, banner,
-             texto))
+             text))
     if fails:
         for f in fails:
             print('FALLO:', f)

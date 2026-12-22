@@ -1,6 +1,6 @@
 /* gsb_raylib.h — capa fina de gsprite: dibuja los lotes que el núcleo
  * ya decidió. Nada de decisión aquí: por lote liga la textura y dibuja
- * sus sprites en orden. El atlas/texturas del consumidor mapea tex→Texture2D. */
+ * sus sprites en orden. El atlas/textures del consumidor mapea tex→Texture2D. */
 #ifndef GSB_RAYLIB_H
 #define GSB_RAYLIB_H
 

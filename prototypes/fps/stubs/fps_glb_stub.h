@@ -12,6 +12,6 @@
 #include "raylib.h"
 
 /* carga un .glb; Model con meshCount=0 si falla o no existe */
-Model fps_stub_cargar_glb(const char *ruta);
+Model fps_stub_load_glb(const char *path);
 
 #endif

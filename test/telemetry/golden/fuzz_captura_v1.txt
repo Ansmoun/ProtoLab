@@ -1,9 +1,0 @@
-f;1;2.000;0;ia:0.500/1;fisica:1.000/1;draws:c7;memoria_kb:g1000.000;
-f;2;2.250;0;ia:0.500/1;fisica:1.250/1;draws:c8;memoria_kb:g1010.000;
-f;3;2.500;0;ia:0.500/1;fisica:1.500/1;draws:c9;memoria_kb:g1020.000;
-f;4;3.750;1;ia:1.500/1;fisica:1.750/1;draws:c10;memoria_kb:g1030.000;
-f;5;4.000;1;ia:1.500/1;fisica:2.000/1;draws:c11;memoria_kb:g1040.000;
-s;ia;t;5;0.900;1.500;2;
-s;fisica;t;5;1.500;2.000;0;
-s;draws;c;45;
-s;memoria_kb;g;5;1020.000;1040.000;0;

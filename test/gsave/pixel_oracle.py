@@ -66,13 +66,13 @@ def main():
     tot = 0
     black = 0
     bg = 0        # fondo (18,20,26)
-    filas = 0     # filas de la memory card (28,30,40)
+    rows = 0     # filas de la memory card (28,30,40)
     banner = 0    # banner de recuperación (24,60,32)
-    verde = 0     # acentos verdes (120,255,140)
-    azul = 0      # acentos azules CRC/estado (90,200,255)
+    green = 0     # acentos verdes (120,255,140)
+    blue = 0      # acentos azules CRC/estado (90,200,255)
     hud = 0       # HUD gris (160,170,190)
     footer = 0    # pie azul grisáceo (90,110,150)
-    icono = 0     # iconos morados/amarillos (200,140,255 / 235,190,90)
+    icon = 0     # iconos morados/amarillos (200,140,255 / 235,190,90)
     for y in range(0, h, 3):
         for x in range(0, w, 3):
             o = (y*w + x) * ch
@@ -84,20 +84,20 @@ def main():
             if abs(r-18) <= 5 and abs(g-20) <= 5 and abs(b-26) <= 5:
                 bg += 1
             if abs(r-28) <= 6 and abs(g-30) <= 6 and abs(b-40) <= 6:
-                filas += 1
+                rows += 1
             if abs(r-24) <= 8 and abs(g-60) <= 12 and abs(b-32) <= 10:
                 banner += 1
             if abs(r-120) <= 20 and abs(g-255) <= 20 and abs(b-140) <= 20:
-                verde += 1
+                green += 1
             if abs(r-90) <= 20 and abs(g-200) <= 20 and abs(b-255) <= 20:
-                azul += 1
+                blue += 1
             if abs(r-160) <= 15 and abs(g-170) <= 15 and abs(b-190) <= 15:
                 hud += 1
             if abs(r-90) <= 15 and abs(g-110) <= 15 and abs(b-150) <= 15:
                 footer += 1
             if (abs(r-200) <= 20 and abs(g-140) <= 20 and abs(b-255) <= 20) or \
                (abs(r-235) <= 20 and abs(g-190) <= 20 and abs(b-90) <= 20):
-                icono += 1
+                icon += 1
     fails = []
     if black / tot > 0.5:
         fails.append('pantalla negra (%.2f de pixeles en negro)' % (black/tot))
@@ -105,24 +105,24 @@ def main():
         fails.append('imagen sin contenido (%d colores)' % len(cnt))
     if bg < tot * 0.2:
         fails.append('fondo no visible (%d/%d)' % (bg, tot))
-    if filas < 20:
-        fails.append('filas de la memory card no visibles (%d)' % filas)
+    if rows < 20:
+        fails.append('filas de la memory card no visibles (%d)' % rows)
     if banner < 20:
         fails.append('banner de recuperación no visible (%d)' % banner)
-    if verde < 10:
-        fails.append('acentos verdes no visibles (%d)' % verde)
-    if azul < 10:
-        fails.append('estado en disco (azul) no visible (%d)' % azul)
+    if green < 10:
+        fails.append('acentos verdes no visibles (%d)' % green)
+    if blue < 10:
+        fails.append('estado en disco (azul) no visible (%d)' % blue)
     if hud < 10:
         fails.append('HUD de estadísticas no visible (%d)' % hud)
     if footer < 1:
         fails.append('pie de frame no visible (%d)' % footer)
-    if icono < 1:
-        fails.append('iconos de entrada no visibles (%d)' % icono)
+    if icon < 1:
+        fails.append('iconos de entrada no visibles (%d)' % icon)
     print('pixeles: %dx%d muestreo=%d negro=%.4f colores=%d fondo=%d '
           'filas=%d banner=%d verde=%d azul=%d hud=%d pie=%d icono=%d'
-          % (w, h, tot, black/tot, len(cnt), bg, filas, banner, verde,
-             azul, hud, footer, icono))
+          % (w, h, tot, black/tot, len(cnt), bg, rows, banner, green,
+             blue, hud, footer, icon))
     if fails:
         for f in fails:
             print('FALLO:', f)

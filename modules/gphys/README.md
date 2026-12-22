@@ -14,8 +14,8 @@ src/gphys_core.c       núcleo: integración, broadphase SAP, solver de impulsos
                        raycast, presupuestos fijos
 ../../examples/gphys/demo_gphys.c      demo de 9 fases (sin ventana: la física es simulación)
 ../../test/gphys/test_gphys.c     ORÁCULO: 51 checks (determinismo memcmp exacto incluido)
-docs/MOTOR.md          fusión de los dos mundos + hallazgos de implementación
-ESTADO.md              log por versión (qué / por qué / evidencia)
+docs/ENGINE.md          fusión de los dos mundos + hallazgos de implementación
+STATUS.md              log por versión (qué / por qué / evidencia)
 ```
 
 ## En 10 líneas
@@ -59,7 +59,7 @@ make glshot    # demo VISUAL autónoma: --shot bajo Xvfb/GL 3.3 + oráculo de
                # píxeles (la captura debe mostrar el estado de la física)
 ```
 
-Diseño y fusión de los dos mundos: [docs/MOTOR.md](docs/MOTOR.md).
+Diseño y fusión de los dos mundos: [docs/ENGINE.md](docs/ENGINE.md).
 
 ## Verificación opcional contra raylib real
 
@@ -118,6 +118,6 @@ convexos genéricos ni OBB 3D. Sin fricción rodante ni physique de
 vehículos (curvas arcade: capa del proyecto sobre `GP_LinkAdd` y
 velocidades). Sin continuo/CCD (túneles a velocidades extremas: substeps y
 tamaños de cuerpo lo ATENÚAN, verificado con números en el oráculo —
-regla de la ventana en docs/MOTOR.md §11; el empate del centro exacto se
+regla de la ventana en docs/ENGINE.md §11; el empate del centro exacto se
 resuelve por velocidad relativa, fix U76). Sin sleeping (128 cuerpos caben en el
-presupuesto). Detalles: docs/MOTOR.md §6-§7.
+presupuesto). Detalles: docs/ENGINE.md §6-§7.

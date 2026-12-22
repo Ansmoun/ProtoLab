@@ -1,6 +1,6 @@
 /* glight_core.c — núcleo de datos de glight (sin GPU, sin malloc tras Init).
  *
- * Semántica fotométrica (docs/REFERENCIAS.md, filament F2):
+ * Semántica fotométrica (docs/REFERENCES.md, filament F2):
  * - direccional: irradiancia constante = lux (sin caída).
  * - point: E = candela * w(d) / (d² + eps), w(d) = max(0, 1-(d/r)²)
  *   (ventanado: E(r) = 0 exacto; epsilon: nunca divide por 0).
@@ -45,7 +45,7 @@ void GLT_Shutdown(void)
 }
 
 /* valida y normaliza IN SITU una copia de la luz; 0 ok, -1 arg */
-static int validar(GLLight *l)
+static int validate(GLLight *l)
 {
     if (!l) { set_err("luz nula"); return -1; }
     if (l->type < GLT_DIRECTIONAL || l->type > GLT_SPOT) {
@@ -81,7 +81,7 @@ int GLT_Add(const GLLight *l)
     if (g_count >= GLT_MAX_LIGHTS) { set_err("8 luces ocupadas"); return -1; }
     if (!l) { set_err("luz nula"); return -1; }
     GLLight c = *l;
-    if (validar(&c) != 0) return -1;
+    if (validate(&c) != 0) return -1;
     g_lights[g_count] = c;
     g_stats.live = (uint32_t)(g_count + 1);
     g_stats.addedTotal++;
@@ -101,7 +101,7 @@ int GLT_Set(int id, const GLLight *l)
     if (id < 0 || id >= g_count) { set_err("id inválido"); return GLT_ERR_ARG; }
     if (!l) { set_err("luz nula"); return GLT_ERR_ARG; }
     GLLight c = *l;
-    if (validar(&c) != 0) return GLT_ERR_ARG;
+    if (validate(&c) != 0) return GLT_ERR_ARG;
     g_lights[id] = c;
     return GLT_OK;
 }

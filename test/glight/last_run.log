@@ -1,0 +1,53 @@
+# ultima_corrida — glight (U-1 puertas 5-7, BETA)
+fecha: 2026-12-18T12:03:11Z
+entorno: sandbox, gcc 14, x86_64
+
+== make test ==
+presupuesto: EvalAll 8 luces = 0.000019 ms (<= 0.005)
+glight oraculo: 62 checks, 0 fallos
+glight fuzz: 3 checks, 0 fallos
+
+== make demo ==
+F1 1: OK
+F2 2: OK
+F3 3: OK
+F4 4: OK
+F5 5: OK
+F6 6: OK
+F7 7: OK
+F8 8: OK
+F9 9: OK
+demo_glight: 9/9 fases OK
+
+== make shot ==
+DETERMINISMO OK (2 rasterizados byte a byte)
+captura: demo/capture_final.png (480x360, PNG stored)
+stats: live=3 added=3 removed=0 evals=446403
+python3 tests/pixel_oracle.py demo/capture_final.png
+pixel_oracle: 14 checks OK, 0 fallos
+PIXEL_ORACLE_OK
+
+== make asan ==
+cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src \
+	tests/test_glight.c src/glight_core.c ../gtest/src/gtest_core.c -lm -o build/test_glight_asan
+presupuesto: EvalAll 8 luces = 0.000076 ms (<= 0.005)
+glight oraculo: 62 checks, 0 fallos
+cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src \
+	tests/fuzz_glight.c src/glight_core.c ../gtest/src/gtest_core.c -lm -o build/fuzz_glight_asan
+glight fuzz: 3 checks, 0 fallos
+cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+	demo/demo_glight.c src/glight_core.c -lm -o build/demo_glight_asan
+F1 1: OK
+F2 2: OK
+F3 3: OK
+F4 4: OK
+F5 5: OK
+F6 6: OK
+F7 7: OK
+F8 8: OK
+F9 9: OK
+demo_glight: 9/9 fases OK
+cc -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+	demo/demo_glight_visual.c src/glight_core.c -lm -o build/demo_glight_visual_asan
+DETERMINISMO OK (2 rasterizados byte a byte)
+stats: live=3 added=3 removed=0 evals=446403

@@ -33,26 +33,26 @@ static void svc_b(GMotor* m, int updates, void* ud) {
         svc_log_n++;
     }
 }
-static void juego_update(GMotor* m, double dt, void* ud) {
+static void game_update(GMotor* m, double dt, void* ud) {
     (void)m; (void)dt; (void)ud;
 }
-static void juego_render(GMotor* m, double alpha, void* ud) {
+static void game_render(GMotor* m, double alpha, void* ud) {
     (void)m; (void)alpha; (void)ud;
 }
 
 static GMServiceDef defs_ab[2] = { { "a", svc_a }, { "b", svc_b } };
 
-static GMotor* nuevo_motor(GTTester* t, GMotor* m) {
+static GMotor* fresh_motor(GTTester* t, GMotor* m) {
     GMCfg cfg = GM_DefaultCfg();
-    GMCbs cbs = { .update = juego_update, .render = juego_render };
+    GMCbs cbs = { .update = game_update, .render = game_render };
     GMResult r = GM_Init(m, &cfg, &cbs, NULL);
     GT_CheckEqI64(t, r, GM_OK, "Init OK");
     return (r == GM_OK) ? m : NULL;
 }
 
-static int fase_servicios(GTTester* t) {
+static int phase_services(GTTester* t) {
     GMotor m;
-    if (!nuevo_motor(t, &m)) return 1;
+    if (!fresh_motor(t, &m)) return 1;
 
     /* orden = declaración */
     GT_CheckEqI64(t, GM_SetServices(&m, defs_ab, 2), GM_OK, "SetServices OK");
@@ -78,20 +78,20 @@ static int fase_servicios(GTTester* t) {
 
     /* validaciones de declaración */
     GMotor m2;
-    if (!nuevo_motor(t, &m2)) return 1;
+    if (!fresh_motor(t, &m2)) return 1;
     GMServiceDef dup[2] = { { "x", svc_a }, { "x", svc_b } };
     GT_CheckEqI64(t, GM_SetServices(&m2, dup, 2), GM_ERR_ARG, "duplicado = error");
     GMServiceDef nulo[1] = { { NULL, svc_a } };
     GT_CheckEqI64(t, GM_SetServices(&m2, nulo, 1), GM_ERR_ARG, "nombre NULL = error");
     GMServiceDef fnnulo[1] = { { "y", NULL } };
     GT_CheckEqI64(t, GM_SetServices(&m2, fnnulo, 1), GM_ERR_ARG, "fn NULL = error");
-    char largo[GM_SERVICIO_NOMBRE + 1];
-    memset(largo, 'z', sizeof largo - 1);
-    largo[sizeof largo - 1] = 0;
-    GMServiceDef deflargo[1] = { { largo, svc_a } };
+    char long_name[GM_SERVICE_NAME + 1];
+    memset(long_name, 'z', sizeof long_name - 1);
+    long_name[sizeof long_name - 1] = 0;
+    GMServiceDef deflargo[1] = { { long_name, svc_a } };
     GT_CheckEqI64(t, GM_SetServices(&m2, deflargo, 1), GM_ERR_ARG,
                   "nombre >= 32 = error");
-    GT_CheckEqI64(t, GM_SetServices(&m2, defs_ab, GM_MAX_SERVICIOS + 1), GM_ERR_ARG,
+    GT_CheckEqI64(t, GM_SetServices(&m2, defs_ab, GM_MAX_SERVICES + 1), GM_ERR_ARG,
                   "n > 16 = error");
     return 0;
 }
@@ -101,14 +101,14 @@ static void corromper_version(unsigned char* p) {
     memset(p + 4, 0xFF, 4);
 }
 
-static int fase_snapshot(GTTester* t) {
+static int phase_snapshot(GTTester* t) {
     const size_t cap = GM_SnapshotSize();
     GT_Check(t, cap >= 104 && cap <= 128, "tamaño fijo razonable");
 
     /* gemelas A/B: mismos servicios declarados, mismo snapshot y misma
      * secuencia de dt variable = memcmp idéntico tras 20 Ticks */
     GMotor a, b;
-    if (!nuevo_motor(t, &a) || !nuevo_motor(t, &b)) return 1;
+    if (!fresh_motor(t, &a) || !fresh_motor(t, &b)) return 1;
     GT_CheckEqI64(t, GM_SetServices(&a, defs_ab, 2), GM_OK, "servicios en A");
     GT_CheckEqI64(t, GM_SetServices(&b, defs_ab, 2), GM_OK, "servicios en B");
 
@@ -134,7 +134,7 @@ static int fase_snapshot(GTTester* t) {
 
     /* rechazos con error como valor */
     GMotor c;
-    if (!nuevo_motor(t, &c)) return 1;
+    if (!fresh_motor(t, &c)) return 1;
     GT_CheckEqI64(t, GM_Restore(&c, snap, cap - 1), GM_ERR_ARG, "cap chico = error");
     static unsigned char malo[128];
     memcpy(malo, snap, cap);
@@ -172,25 +172,25 @@ static int fase_snapshot(GTTester* t) {
 
 int main(void) {
     GTTester* t = GT_New("gmotor-f0");
-    fase_servicios(t);
-    fase_snapshot(t);
+    phase_services(t);
+    phase_snapshot(t);
 
     /* presupuesto: 8 servicios vacíos por Tick ≤ 0.01 ms */
     {
         GMotor m;
-        if (nuevo_motor(t, &m)) {
+        if (fresh_motor(t, &m)) {
             GMServiceDef defs[8];
-            char nombres[8][8];
+            char names[8][8];
             for (int i = 0; i < 8; i++) {
-                snprintf(nombres[i], 8, "s%d", i);
-                defs[i].nombre = nombres[i];
+                snprintf(names[i], 8, "s%d", i);
+                defs[i].name = names[i];
                 defs[i].fn = svc_a;
             }
             GT_CheckEqI64(t, GM_SetServices(&m, defs, 8), GM_OK, "8 servicios OK");
             double t0 = GT_NowMs();
             for (int i = 0; i < 1000; i++) GM_Tick(&m, 1.0 / 60.0);
-            double por_tick = (GT_NowMs() - t0) / 1000.0;
-            GT_Budget(t, "8 servicios por Tick", por_tick, 0.01);
+            double per_tick = (GT_NowMs() - t0) / 1000.0;
+            GT_Budget(t, "8 servicios por Tick", per_tick, 0.01);
         }
     }
 

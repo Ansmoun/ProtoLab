@@ -6,18 +6,18 @@
 #include <string.h>
 
 typedef struct { int x, y, hp; } Pos;
-typedef struct { int  tier; }  IA;
+typedef struct { int  tier; }  AI;
 
 typedef struct {
-    int     pasos;
-    char    ultimo[48];
-} Mundo;
+    int     steps;
+    char    last[48];
+} World;
 
-static Mundo g_m;
+static World g_m;
 
-static void mover(GWEntity e, Pos *p)
+static void move(GWEntity e, Pos *p)
 {
-    p->x += (g_m.pasos % 3) ? 1 : -1;
+    p->x += (g_m.steps % 3) ? 1 : -1;
     (void)e;
 }
 
@@ -27,14 +27,14 @@ int main(void)
     GWConfig cfg = { 0, 0 };
     if (GW_Init(&cfg) != 0) return 1;
     int tPos = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos), .name = "pos" });
-    int tIA  = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(IA),  .name = "ia" });
+    int tAI  = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(AI),  .name = "ai" });
 
     printf("FASE 1: fundar la colonia — 8 entidades con pos + 4 con IA\n");
     GWEntity enjambre[8];
     for (int i = 0; i < 8; i++) {
         enjambre[i] = GW_Spawn();
         GW_Attach(enjambre[i], tPos, &(Pos){ .x = i, .y = i * 2, .hp = 100 - i * 5 });
-        if (i < 4) GW_Attach(enjambre[i], tIA, &(IA){ .tier = i % 3 });
+        if (i < 4) GW_Attach(enjambre[i], tAI, &(AI){ .tier = i % 3 });
     }
     printf("live=%u  spawned=%llu\n", GW_Stats()->live,
            (unsigned long long)GW_Stats()->spawnedTotal);
@@ -42,11 +42,11 @@ int main(void)
     printf("FASE 2: 3 frames de tick (fase think sobre la query de IA, "
            "fase move sobre pos)\n");
     for (int f = 1; f <= 3; f++) {
-        g_m.pasos = f;
+        g_m.steps = f;
         int piensan = 0;
-        for (GWEntity e = GW_QueryFirst(tIA); e; e = GW_QueryNext(tIA, e)) piensan++;
+        for (GWEntity e = GW_QueryFirst(tAI); e; e = GW_QueryNext(tAI, e)) piensan++;
         for (GWEntity e = GW_QueryFirst(tPos); e; e = GW_QueryNext(tPos, e))
-            mover(e, (Pos *)GW_Get(e, tPos));
+            move(e, (Pos *)GW_Get(e, tPos));
         printf("frame %d: piensan=%d  pos[0]=(%d,%d) hp=%d\n", f, piensan,
                ((Pos *)GW_Get(enjambre[0], tPos))->x,
                ((Pos *)GW_Get(enjambre[0], tPos))->y,
@@ -55,7 +55,7 @@ int main(void)
 
     printf("FASE 3: una plaga — mueren los tier 0; el handle viejo no resucita\n");
     for (int i = 0; i < 4; i++) {
-        if (((IA *)GW_Get(enjambre[i], tIA))->tier == 0) {
+        if (((AI *)GW_Get(enjambre[i], tAI))->tier == 0) {
             GWEntity viejo = enjambre[i];
             GW_Destroy(viejo);
             printf("muere idx=%u  viejo vivo=%d\n", viejo & 0xFFFF, GW_Alive(viejo));
@@ -78,12 +78,12 @@ int main(void)
             GWConfig c2 = { 16, 0 };
             if (GW_Init(&c2) != 0) { printf("DEMO_ERROR init\n"); return 1; }
             int tp = GW_RegisterType(&(GWCompType){ .slotSize = sizeof(Pos), .name = "p" });
-            GWEntity es[6];
+            GWEntity is[6];
             for (int i = 0; i < 6; i++) {
-                es[i] = GW_Spawn();
-                GW_Attach(es[i], tp, &(Pos){ i, 0, 10 });
+                is[i] = GW_Spawn();
+                GW_Attach(is[i], tp, &(Pos){ i, 0, 10 });
             }
-            GW_Destroy(es[2]); GW_Destroy(es[4]);
+            GW_Destroy(is[2]); GW_Destroy(is[4]);
             GWEntity r = GW_Spawn();
             GW_Attach(r, tp, &(Pos){ 77, 0, 1 });
             for (GWEntity e = GW_QueryFirst(tp); e; e = GW_QueryNext(tp, e)) {

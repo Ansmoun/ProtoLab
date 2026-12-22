@@ -7,7 +7,7 @@
  * humanos y overrides binarios compactos para gsave (13).
  *
  * C99 puro. La persistencia NO es de este módulo: gsave ya da atomicidad,
- * CRC y espejo (laboratorio: no se duplica). Diseño: docs/MOTOR.md.
+ * CRC y espejo (laboratorio: no se duplica). Diseño: docs/ENGINE.md.
  */
 #ifndef GCONF_H
 #define GCONF_H
@@ -49,7 +49,7 @@ typedef struct GCConfig {
     GCMode mode;          /* defecto GC_MODE_CLAMP */
 } GCConfig;
 
-typedef void (*GCChangeFn)(const char* nombre, void* userData);
+typedef void (*GCChangeFn)(const char* name, void* userData);
 
 /* ------------------------------------------------------------------ */
 
@@ -57,10 +57,10 @@ GCResult GC_Init(const GCConfig* cfg);
 void GC_Shutdown(void);
 
 /* Schema: declarar es CREAR. Sin declaración no hay lectura. */
-GCResult GC_Define(const char* nombre, GCType tipo, double defNum,
+GCResult GC_Define(const char* name, GCType kind, double defNum,
                    const char* defStr, double min, double max);
 
-int GC_Id(const char* nombre); /* -1 si no declarado */
+int GC_Id(const char* name); /* -1 si no declarado */
 const char* GC_Name(int id);
 GCType GC_Type(int id);
 
@@ -81,7 +81,7 @@ GCResult GC_Reset(int id);    /* vuelve al default del schema */
 void GC_ResetAll(void);
 
 /* Hot-reload: el juego decide CUÁNDO; los callbacks corren al aplicar. */
-int GC_OnChange(const char* nombre, GCChangeFn fn, void* userData);
+int GC_OnChange(const char* name, GCChangeFn fn, void* userData);
 GCResult GC_OffChange(int id);
 
 /* TOML (capa de adopción, 2026-12-15): parser base tomlc99 (MIT, vendor/).
@@ -89,12 +89,12 @@ GCResult GC_OffChange(int id);
  * bool/int/double/string detectados automáticamente; toda validación pasa
  * por GC_Set* (la base ajena jamás toca estado). El INI de ReloadText queda
  * intacto: TOML es una capa AÑADIDA, no un reemplazo destructivo. */
-GCResult GC_ReloadTomlFile(const char* ruta);
+GCResult GC_ReloadTomlFile(const char* path);
 
 /* INI plano de la era: parser de una pasada, tolerante, con conteo.
  * Líneas: "clave = valor". Comentarios '#' y ';'. Valor inválido o ajuste
  * no declarado se SALTA con conteo (nunca aborta el archivo entero). */
-GCResult GC_ReloadText(const char* texto);
+GCResult GC_ReloadText(const char* text);
 uint32_t GC_DumpText(char* buf, uint32_t cap); /* 0 = no cabe */
 
 /* Overrides binarios compactos (solo lo no-default) para gsave (13). */

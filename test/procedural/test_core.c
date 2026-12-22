@@ -1,4 +1,4 @@
-/* test_core.c — oraculo de Generacion Procedural (9): determinista. */
+/* test_core.c — oracle de Generacion Procedural (9): determinista. */
 #define _POSIX_C_SOURCE 199309L
 #include "../../modules/procedural/src/rlpg.h"
 #include <stdio.h>
@@ -13,7 +13,7 @@ static int g_pass = 0, g_fail = 0;
 } while (0)
 
 int main(void) {
-    printf("== Generacion Procedural (9): oraculo del nucleo ==\n");
+    printf("== Generacion Procedural (9): oracle del nucleo ==\n");
 
     /* ---------- 1. PRNG: misma semilla = misma secuencia ---------- */
     {

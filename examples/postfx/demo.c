@@ -88,7 +88,7 @@ int main(int argc, char **argv)
             }
             /* fase pi: el sol cruza el centro exacto en el frame 157 (con
              * 0.02) — la captura (160) lo pilla centrado, fuera del alcance
-             * de la vineta, para que el oraculo vea el halo de bloom */
+             * de la vineta, para que el oracle vea el halo de bloom */
             float ox = 480 + 380 * sinf((float)frame * 0.02f);
             float oy = 270 + 180 * sinf((float)frame * 0.02f + 3.14159f);
             DrawCircle((int)ox, (int)oy, 60, (Color){ 250, 210, 120, 255 });

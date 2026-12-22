@@ -1,7 +1,7 @@
 /* nogame — el motor vive SIN assets (M1-4/G3).
  *
  * Binario que arranca sobre la fachada gmotor y muestra una demo interna
- * 100% procedural: CERO archivos de assets (sin .pak, sin texturas, sin
+ * 100% procedural: CERO archivos de assets (sin .pak, sin textures, sin
  * fuentes, sin sonidos — solo la fuente por defecto embebida de raylib y
  * primitivas de dibujo). Espejo del nogame.lua de LÖVE (fichas L1/L12):
  * "el motor corre sin assets" como requisito demostrable.
@@ -19,17 +19,17 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define ANCHO 960
-#define ALTO 600
+#define WIDTH 960
+#define HEIGHT 600
 
 typedef struct {
     float x, y, vx, vy, r;
     Color c;
-} Bola;
+} Ball;
 
 #define NBOLAS 12
-static Bola bolas[NBOLAS];
-static float reloj;
+static Ball balls[NBOLAS];
+static float clock;
 
 typedef struct {
     bool shot;
@@ -55,28 +55,28 @@ static void nogame_load(GMotor* m, void* ud)
     /* semilla FIJA: cero aleatoriedad sin sembrar (contrato determinista) */
     for (int i = 0; i < NBOLAS; i++) {
         float a = i * 2.39996f; /* espiral dorada, determinista */
-        bolas[i].x = ANCHO * 0.5f + 200.0f * cosf(a);
-        bolas[i].y = ALTO * 0.5f + 150.0f * sinf(a);
-        bolas[i].vx = 120.0f * cosf(a * 1.13f);
-        bolas[i].vy = 90.0f * sinf(a * 1.13f);
-        bolas[i].r = 14.0f + 8.0f * (i % 4);
-        bolas[i].c = color_i(i);
+        balls[i].x = WIDTH * 0.5f + 200.0f * cosf(a);
+        balls[i].y = HEIGHT * 0.5f + 150.0f * sinf(a);
+        balls[i].vx = 120.0f * cosf(a * 1.13f);
+        balls[i].vy = 90.0f * sinf(a * 1.13f);
+        balls[i].r = 14.0f + 8.0f * (i % 4);
+        balls[i].c = color_i(i);
     }
-    reloj = 0.0f;
+    clock = 0.0f;
 }
 
 static void nogame_update(GMotor* m, double dt, void* ud)
 {
     (void)m; (void)ud;
-    reloj += (float)dt;
+    clock += (float)dt;
     for (int i = 0; i < NBOLAS; i++) {
-        Bola* b = &bolas[i];
+        Ball* b = &balls[i];
         b->x += b->vx * (float)dt;
         b->y += b->vy * (float)dt;
         if (b->x < b->r) { b->x = b->r; b->vx = -b->vx; }
-        if (b->x > ANCHO - b->r) { b->x = ANCHO - b->r; b->vx = -b->vx; }
+        if (b->x > WIDTH - b->r) { b->x = WIDTH - b->r; b->vx = -b->vx; }
         if (b->y < b->r) { b->y = b->r; b->vy = -b->vy; }
-        if (b->y > ALTO - b->r) { b->y = ALTO - b->r; b->vy = -b->vy; }
+        if (b->y > HEIGHT - b->r) { b->y = HEIGHT - b->r; b->vy = -b->vy; }
     }
     if (ctx.shot && ctx.frame >= ctx.frames - 1) GM_Quit(m, 0);
 }
@@ -87,21 +87,21 @@ static void nogame_render(GMotor* m, double alpha, void* ud)
     ClearBackground((Color){ 12, 14, 24, 255 });
 
     /* rejilla procedural */
-    for (int gx = 0; gx <= ANCHO; gx += 48)
-        DrawLine(gx, 0, gx, ALTO, (Color){ 255, 255, 255, 10 });
-    for (int gy = 0; gy <= ALTO; gy += 48)
-        DrawLine(0, gy, ANCHO, gy, (Color){ 255, 255, 255, 10 });
+    for (int gx = 0; gx <= WIDTH; gx += 48)
+        DrawLine(gx, 0, gx, HEIGHT, (Color){ 255, 255, 255, 10 });
+    for (int gy = 0; gy <= HEIGHT; gy += 48)
+        DrawLine(0, gy, WIDTH, gy, (Color){ 255, 255, 255, 10 });
 
     /* halo pulsante (función del reloj del paso fijo) */
-    float pulso = 0.5f + 0.5f * sinf(reloj * 2.0f);
-    DrawCircleLines(ANCHO / 2, ALTO / 2, 90 + 30 * pulso,
+    float pulso = 0.5f + 0.5f * sinf(clock * 2.0f);
+    DrawCircleLines(WIDTH / 2, HEIGHT / 2, 90 + 30 * pulso,
                     (Color){ 80, 255, 200, (unsigned char)(90 + 100 * pulso) });
 
     for (int i = 0; i < NBOLAS; i++)
-        DrawCircleV((Vector2){ bolas[i].x, bolas[i].y }, bolas[i].r, bolas[i].c);
+        DrawCircleV((Vector2){ balls[i].x, balls[i].y }, balls[i].r, balls[i].c);
 
     DrawText("ProtoLab: el motor vive SIN assets", 24, 24, 22, RAYWHITE);
-    DrawText(TextFormat("t=%.2f  bolas=%d", reloj, NBOLAS), 24, 52, 18,
+    DrawText(TextFormat("t=%.2f  bolas=%d", clock, NBOLAS), 24, 52, 18,
              (Color){ 160, 200, 255, 220 });
 }
 
@@ -118,7 +118,7 @@ int main(int argc, char** argv)
     ctx.frames = frames;
 
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
-    InitWindow(ANCHO, ALTO, "nogame - ProtoLab (sin assets)");
+    InitWindow(WIDTH, HEIGHT, "nogame - ProtoLab (sin assets)");
     SetTargetFPS(60);
 
     GMotor gm;
@@ -142,7 +142,7 @@ int main(int argc, char** argv)
             TakeScreenshot(shotPath);
             fprintf(stderr,
                     "estado=%d t=%.2f bola0=(%.2f,%.2f) v=(%.2f,%.2f) ticks=%llu updates=%llu draws=%llu\n",
-                    0, reloj, bolas[0].x, bolas[0].y, bolas[0].vx, bolas[0].vy,
+                    0, clock, balls[0].x, balls[0].y, balls[0].vx, balls[0].vy,
                     (unsigned long long)gm.stats.ticks,
                     (unsigned long long)gm.stats.updates,
                     (unsigned long long)gm.stats.draws);

@@ -1,6 +1,6 @@
 /* test_goctree_f0 — oráculo F0 de goctree (gtest, la casa).
  *
- * Contrato: docs/DISENO.md. La casa:
+ * Contrato: docs/DESIGN.md. La casa:
  *   - construcción determinista verificada CONTRA FUERZA BRUTA: cada
  *     query del oráculo se compara con un barrido lineal de los puntos
  *     (el oráculo no confía en el árbol para la CORRECTITUD, solo el
@@ -19,9 +19,9 @@
 #include "gtest.h"
 
 /* fuerza bruta: id ASC de los puntos que pasan el test fino */
-static int bruta_punto(const GOTPoint* pts, uint32_t n, float x, float y,
-                       float z, float radio, int32_t* out, uint32_t cap) {
-    float r2 = radio * radio;
+static int raw_point(const GOTPoint* pts, uint32_t n, float x, float y,
+                       float z, float radius, int32_t* out, uint32_t cap) {
+    float r2 = radius * radius;
     uint32_t m = 0;
     for (uint32_t i = 0; i < n; i++) {
         float dx = pts[i].x - x, dy = pts[i].y - y, dz = pts[i].z - z;
@@ -40,7 +40,7 @@ static int bruta_punto(const GOTPoint* pts, uint32_t n, float x, float y,
     return (int)m;
 }
 
-static int bruta_aabb(const GOTPoint* pts, uint32_t n, const GOTAabb* c,
+static int raw_aabb(const GOTPoint* pts, uint32_t n, const GOTAabb* c,
                       int32_t* out, uint32_t cap) {
     uint32_t m = 0;
     for (uint32_t i = 0; i < n; i++) {
@@ -60,7 +60,7 @@ static int bruta_aabb(const GOTPoint* pts, uint32_t n, const GOTAabb* c,
     return (int)m;
 }
 
-static int fase_basica(GTTester* t) {
+static int phase_basica(GTTester* t) {
     GOTree tr;
     GT_CheckEqI64(t, GOT_Init(&tr), 0, "init");
     GT_CheckEqI64(t, GOT_Init(NULL), -1, "init NULL");
@@ -99,8 +99,8 @@ static int fase_basica(GTTester* t) {
     GT_CheckEqI64(t, ids[0], 0, "id 0 en el origen");
 
     /* query AABB del octante (-,-,+): id 8 */
-    GOTAabb caja = {-1.f, -1.f, 0.25f, 0.f, 0.f, 1.f};
-    n = GOT_QueryAabb(&tr, &caja, ids, 16);
+    GOTAabb box = {-1.f, -1.f, 0.25f, 0.f, 0.f, 1.f};
+    n = GOT_QueryAabb(&tr, &box, ids, 16);
     GT_CheckEqI64(t, n, 1, "aabb del octante ---/+ = 1");
     GT_CheckEqI64(t, ids[0], 8, "id 8");
     /* caja que toca límites cerrados: incluye bordes */
@@ -113,7 +113,7 @@ static int fase_basica(GTTester* t) {
                             {0.9f, 0.9f, 0.9f}};
     const float rs[4] = {0.2f, 0.3f, 0.5f, 1.f};
     for (int q = 0; q < 4; q++) {
-        int nb = bruta_punto(pts, 9, qs[q][0], qs[q][1], qs[q][2], rs[q],
+        int nb = raw_point(pts, 9, qs[q][0], qs[q][1], qs[q][2], rs[q],
                              ids, 16);
         int32_t idsT[16];
         int nt = GOT_QueryPoint(&tr, qs[q][0], qs[q][1], qs[q][2], rs[q],
@@ -143,30 +143,30 @@ static int fase_basica(GTTester* t) {
     return 0;
 }
 
-static int fase_ray(GTTester* t) {
+static int phase_ray(GTTester* t) {
     GOTree tr;
     GOT_Init(&tr);
-    GOTAabb caja = {-1, -1, -1, 1, 1, 1};
+    GOTAabb box = {-1, -1, -1, 1, 1, 1};
     float o[3] = {0, 0, -5}, d[3] = {0, 0, 1};
-    GT_CheckEqI64(t, GOT_RayAabb(&tr, o, d, 10.f, &caja), 1,
+    GT_CheckEqI64(t, GOT_RayAabb(&tr, o, d, 10.f, &box), 1,
                   "rayo cruza la caja");
-    GT_CheckEqI64(t, GOT_RayAabb(&tr, o, d, 3.f, &caja), 0,
+    GT_CheckEqI64(t, GOT_RayAabb(&tr, o, d, 3.f, &box), 0,
                   "maxDist corto: no llega");
     float d2[3] = {0, 0, -1};
-    GT_CheckEqI64(t, GOT_RayAabb(&tr, o, d2, 10.f, &caja), 0,
+    GT_CheckEqI64(t, GOT_RayAabb(&tr, o, d2, 10.f, &box), 0,
                   "rayo al revés no cruza");
     float o2[3] = {0, 5, 0}, d3[3] = {0.001f, 1, 0};
-    GT_CheckEqI64(t, GOT_RayAabb(&tr, o2, d3, 100.f, &caja), 0,
+    GT_CheckEqI64(t, GOT_RayAabb(&tr, o2, d3, 100.f, &box), 0,
                   "rayo que pasa lejos");
     /* rayo dentro de la caja: cruza */
     float o3[3] = {0, 0, 0}, d4[3] = {1, 0, 0};
-    GT_CheckEqI64(t, GOT_RayAabb(&tr, o3, d4, 0.5f, &caja), 1,
+    GT_CheckEqI64(t, GOT_RayAabb(&tr, o3, d4, 0.5f, &box), 1,
                   "origen dentro = cruza");
-    GT_CheckEqI64(t, GOT_RayAabb(NULL, o, d, 1.f, &caja), -1, "t NULL");
+    GT_CheckEqI64(t, GOT_RayAabb(NULL, o, d, 1.f, &box), -1, "t NULL");
     return 0;
 }
 
-static int fase_gemelos(GTTester* t) {
+static int phase_gemelos(GTTester* t) {
     GOTPoint pts[GOT_MAX_POINTS];
     uint32_t x = 123456789u;
     for (uint32_t i = 0; i < GOT_MAX_POINTS; i++) {
@@ -204,7 +204,7 @@ static int fase_gemelos(GTTester* t) {
         float qz = (float)(xx % 2000) / 1000.f - 1.f;
         float qr = 0.05f + (float)(xx % 100) / 1000.f;
         int nt = GOT_QueryPoint(&t1, qx, qy, qz, qr, idsT, 64);
-        int nb = bruta_punto(pts, GOT_MAX_POINTS, qx, qy, qz, qr, idsB, 64);
+        int nb = raw_point(pts, GOT_MAX_POINTS, qx, qy, qz, qr, idsB, 64);
         if (nt != nb) {
             GT_Check(t, false, "query %d: árbol %d vs bruta %d", q, nt, nb);
             break;
@@ -274,7 +274,7 @@ static int fz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
         float qr = (float)(a % 50) / 100.f;
         int32_t idsT[128], idsB[128];
         int nt = GOT_QueryPoint(&z->t, qx, qy, qz, qr, idsT, 128);
-        int nb = bruta_punto(z->pts, z->n, qx, qy, qz, qr, idsB, 128);
+        int nb = raw_point(z->pts, z->n, qx, qy, qz, qr, idsB, 128);
         if (nt != nb) return 3;
         if (nt > 0 && memcmp(idsT, idsB, (size_t)nt * 4) != 0) return 4;
         break;
@@ -290,15 +290,15 @@ static int fz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
         c.maxz = 0.5f;
         int32_t idsT[128], idsB[128];
         int nt = GOT_QueryAabb(&z->t, &c, idsT, 128);
-        int nb = bruta_aabb(z->pts, z->n, &c, idsB, 128);
+        int nb = raw_aabb(z->pts, z->n, &c, idsB, 128);
         if (nt != nb) return 5;
         if (nt > 0 && memcmp(idsT, idsB, (size_t)nt * 4) != 0) return 6;
         break;
     }
     default: { /* cap insuficiente = -1 sin recortar */
         if (z->n == 0) break;
-        int32_t solo[1];
-        int nt = GOT_QueryPoint(&z->t, 0, 0, 0, 100.f, solo, 1);
+        int32_t single[1];
+        int nt = GOT_QueryPoint(&z->t, 0, 0, 0, 100.f, single, 1);
         if (z->n > 1 && nt != -1) return 7;
         if (z->n <= 1 && nt < 0) return 8;
         break;
@@ -307,7 +307,7 @@ static int fz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
     return 0;
 }
 
-static int fase_fuzz(GTTester* t) {
+static int phase_fuzz(GTTester* t) {
     FzCtx* z = calloc(1, sizeof(FzCtx));
     GOT_Init(&z->t);
     GT_Fuzz(t, "goctree-f0-fuzz", 0x474F5431u, 20000u, fz_op, z);
@@ -315,9 +315,9 @@ static int fase_fuzz(GTTester* t) {
     return 0;
 }
 
-/* ---- presupuesto (DISENO.md: Build ≤ 0.50; 1000 queries ≤ 0.50) -------- */
+/* ---- presupuesto (DESIGN.md: Build ≤ 0.50; 1000 queries ≤ 0.50) -------- */
 
-static int fase_presupuesto(GTTester* t) {
+static int phase_budget(GTTester* t) {
     GOTPoint pts[GOT_MAX_POINTS];
     uint32_t x = 424242u;
     for (uint32_t i = 0; i < GOT_MAX_POINTS; i++) {
@@ -362,11 +362,11 @@ static int fase_presupuesto(GTTester* t) {
 
 int main(void) {
     GTTester* t = GT_New("goctree-f0");
-    fase_basica(t);
-    fase_ray(t);
-    fase_gemelos(t);
-    fase_fuzz(t);
-    fase_presupuesto(t);
+    phase_basica(t);
+    phase_ray(t);
+    phase_gemelos(t);
+    phase_fuzz(t);
+    phase_budget(t);
     GT_Summary(t);
     int rc = GT_ExitCode(t);
     GT_Free(t);

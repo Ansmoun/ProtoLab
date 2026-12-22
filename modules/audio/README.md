@@ -7,7 +7,7 @@ misma fórmula, ducking, rotación de música) y **el backend la APLICA**
 puro, sin raylib, sin malloc, tick determinista — testeable headless con
 números exactos.
 
-Fusión de los dos mundos y decisiones: [docs/MOTOR.md](docs/MOTOR.md)
+Fusión de los dos mundos y decisiones: [docs/ENGINE.md](docs/ENGINE.md)
 
 ```
 src/rla.h          API publica del nucleo (decide, no genera)
@@ -16,7 +16,7 @@ src/rla_raylib.h   capa fina: bind de Sound/Music y aplicacion de efectivos
 ../../examples/audio/demo.c        "el laberinto sonoro": oyente-jugador, NPC orbital, ping,
                    musica opcional; SE MIDE con Telemetria (14) por API
 ../../test/audio/test_core.c  34 checks deterministas (numeros exactos, sin device)
-../../test/audio/test_f0.c    oraculo F0 v0.4: 24 checks (capas + low-pass Q8) + golden
+../../test/audio/test_f0.c    oracle F0 v0.4: 24 checks (capas + low-pass Q8) + golden
 ../../test/audio/ghost.c      modo fantasma (-DRLA_DISABLED)
 ```
 
@@ -84,7 +84,7 @@ raylib 6 real bajo GL 3.3 (llvmpipe/Xvfb) y verifica la captura con
 su posición determinista y overlay de Telemetría (0% negro). Sin device de
 audio el módulo degrada a silencio por diseño.
 
-Estado: [ESTADO.md](ESTADO.md) · API: [docs/API.md](docs/API.md) · Fases: [docs/ROADMAP.md](docs/ROADMAP.md)
+Estado: [STATUS.md](STATUS.md) · API: [docs/API.md](docs/API.md) · Fases: [docs/ROADMAP.md](docs/ROADMAP.md)
 
 **Dependencias declaradas**: ninguna en el núcleo. El DEMO consume
 **Telemetría (14) por su API pública** (`-I../telemetry/src`, regla en el

@@ -22,7 +22,7 @@
  *     }
  *
  * Compile-out: -DGSB_DISABLED (stubs vacíos, cero coste).
- * Contrato de coste (docs/MOTOR.md): Begin+Add*+End con 5000 sprites
+ * Contrato de coste (docs/ENGINE.md): Begin+Add*+End con 5000 sprites
  * <= 0.1 ms MEDIDOS 0.055 ms/frame (counting sort O(n), sin malloc). */
 #ifndef GSB_H
 #define GSB_H

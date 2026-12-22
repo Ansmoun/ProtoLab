@@ -13,7 +13,7 @@ static int g_pass, g_fail;
         else { g_fail++; printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond); } \
     } while (0)
 
-static int registrar_transform(void)
+static int register_transform(void)
 {
     GED_Schema t;
     memset(&t, 0, sizeof t);
@@ -50,7 +50,7 @@ static void test_doc_principal(void)
     CHECK(GED_DocClose(99) == false);
 }
 
-static void test_apertura_y_aislamiento(void)
+static void test_apertura_and_aislamiento(void)
 {
     reset_pool();
     CHECK(GED_DocOpen() == 1);       /* ranura libre más baja */
@@ -58,7 +58,7 @@ static void test_apertura_y_aislamiento(void)
     CHECK(GED_DocCount() == 2);
 
     /* schemas POR documento: doc 1 registra los suyos */
-    CHECK(registrar_transform() == 0);
+    CHECK(register_transform() == 0);
     int e1 = GED_AddEntity("doc1");
     CHECK(e1 == 0);
     CHECK(GED_AddComp(e1, 0) == 1);
@@ -72,7 +72,7 @@ static void test_apertura_y_aislamiento(void)
     CHECK(GED_GetInt(e1, 0, "rot", &v) == false);
 
     /* el principal edita en paralelo sin tocar doc 1 */
-    CHECK(registrar_transform() == 0);
+    CHECK(register_transform() == 0);
     int e0 = GED_AddEntity("doc0");
     CHECK(e0 == 0);
     CHECK(GED_AddComp(e0, 0) == 1);
@@ -85,10 +85,10 @@ static void test_apertura_y_aislamiento(void)
     CHECK(GED_GetInt(e0, 0, "rot", &v) == true && v == 11);
 }
 
-static void test_undo_por_documento(void)
+static void test_undo_per_documento(void)
 {
     reset_pool();
-    CHECK(registrar_transform() == 0);
+    CHECK(register_transform() == 0);
     int a = GED_AddEntity("a");
     CHECK(a == 0);
     CHECK(GED_AddComp(a, 0) == 1);
@@ -96,7 +96,7 @@ static void test_undo_por_documento(void)
     CHECK(GED_SetInt(a, 0, "rot", 2) == true);
 
     CHECK(GED_DocOpen() == 1);
-    CHECK(registrar_transform() == 0);
+    CHECK(register_transform() == 0);
     int b = GED_AddEntity("b");
     CHECK(b == 0);
     CHECK(GED_AddComp(b, 0) == 1);
@@ -126,16 +126,16 @@ static void test_undo_por_documento(void)
     CHECK(GED_GetInt(b, 0, "rot", &v) == true && v == 20);
 }
 
-static void test_cierre_y_reapertura(void)
+static void test_close_and_reapertura(void)
 {
     reset_pool();
-    CHECK(registrar_transform() == 0);
+    CHECK(register_transform() == 0);
     int e = GED_AddEntity("raiz");
     CHECK(e == 0);
     CHECK(GED_AddComp(e, 0) == 1);
 
     CHECK(GED_DocOpen() == 1);
-    CHECK(registrar_transform() == 0);
+    CHECK(register_transform() == 0);
     CHECK(GED_AddEntity("otro") == 0);
 
     /* cerrar un doc NO activo: el activo no cambia */
@@ -162,7 +162,7 @@ static void test_cierre_y_reapertura(void)
     CHECK(GED_Selected() == -1);
 }
 
-static void test_pool_lleno(void)
+static void test_pool_full(void)
 {
     reset_pool();
     CHECK(GED_DocOpen() == 1);
@@ -170,18 +170,18 @@ static void test_pool_lleno(void)
     CHECK(GED_DocOpen() == 3);
     CHECK(GED_DocCount() == GED_MAX_DOCS);
     CHECK(GED_DocActive() == 3);
-    int antes = GED_DocActive();
+    int before = GED_DocActive();
     CHECK(GED_DocOpen() == -1);      /* lleno: -1 y el activo NO cambia */
-    CHECK(GED_DocActive() == antes);
+    CHECK(GED_DocActive() == before);
     CHECK(GED_DocClose(2) == true);
     CHECK(GED_DocOpen() == 2);       /* reaprovecha la ranura libre */
     CHECK(GED_DocActive() == 2);
 }
 
-static void test_save_load_en_doc_no_activo(void)
+static void test_save_load_in_doc_no_active(void)
 {
     reset_pool();
-    CHECK(registrar_transform() == 0);
+    CHECK(register_transform() == 0);
     int a = GED_AddEntity("raiz");
     CHECK(a == 0);
     CHECK(GED_AddComp(a, 0) == 1);
@@ -213,16 +213,16 @@ static void test_save_load_en_doc_no_activo(void)
     CHECK(GED_EntityCount() == 1);
 }
 
-static void test_merge_y_seleccion_por_doc(void)
+static void test_merge_and_seleccion_per_doc(void)
 {
     reset_pool();
-    CHECK(registrar_transform() == 0);
+    CHECK(register_transform() == 0);
     int a = GED_AddEntity("a");
     CHECK(a == 0);
     CHECK(GED_AddComp(a, 0) == 1);
 
     CHECK(GED_DocOpen() == 1);
-    CHECK(registrar_transform() == 0);
+    CHECK(register_transform() == 0);
     int b = GED_AddEntity("b");
     CHECK(b == 0);
     CHECK(GED_AddComp(b, 0) == 1);
@@ -250,10 +250,10 @@ static void test_merge_y_seleccion_por_doc(void)
     CHECK(GED_GetFloat(b, 0, "x", &f) == true && f == 0.0f);
 }
 
-static void test_dirty_por_doc(void)
+static void test_dirty_per_doc(void)
 {
     reset_pool();
-    CHECK(registrar_transform() == 0);
+    CHECK(register_transform() == 0);
     int a = GED_AddEntity("a");
     CHECK(a == 0);
     CHECK(GED_AddComp(a, 0) == 1);
@@ -261,7 +261,7 @@ static void test_dirty_por_doc(void)
     CHECK(GED_DirtyCount() == 1);
 
     CHECK(GED_DocOpen() == 1);
-    CHECK(registrar_transform() == 0);
+    CHECK(register_transform() == 0);
     int b = GED_AddEntity("b");
     CHECK(b == 0);
     CHECK(GED_AddComp(b, 0) == 1);
@@ -280,13 +280,13 @@ static void test_dirty_por_doc(void)
 int main(void)
 {
     test_doc_principal();
-    test_apertura_y_aislamiento();
-    test_undo_por_documento();
-    test_cierre_y_reapertura();
-    test_pool_lleno();
-    test_save_load_en_doc_no_activo();
-    test_merge_y_seleccion_por_doc();
-    test_dirty_por_doc();
+    test_apertura_and_aislamiento();
+    test_undo_per_documento();
+    test_close_and_reapertura();
+    test_pool_full();
+    test_save_load_in_doc_no_active();
+    test_merge_and_seleccion_per_doc();
+    test_dirty_per_doc();
     printf("test_ged_docs: %d ok, %d fallas\n", g_pass, g_fail);
     return g_fail != 0;
 }

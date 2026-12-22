@@ -14,8 +14,8 @@ src/gtiles_core.c      núcleo: celdas índice+máscara, atlas con margin/spacin
 ../../examples/gtiles/demo_gtiles.c     demo de 8 fases: mapa de plataformas "jugado" headless
 ../../test/gtiles/test_gtiles.c    ORÁCULO: 128 checks (determinismo de cull incluido)
 ../../test/gtiles/test_gtiles_tiled.c ORÁCULO: +47 checks (cargador JSON Tiled real)
-docs/MOTOR.md          fusión Godot/Defold/Phaser + hallazgos
-ESTADO.md              log por versión
+docs/ENGINE.md          fusión Godot/Defold/Phaser + hallazgos
+STATUS.md              log por versión
 ```
 
 ## En 10 líneas
@@ -53,7 +53,7 @@ make glshot    # demo visual autónoma: el mapa jugado RENDERIZADO, 240
 Presupuesto de rendimiento: cull completo del mapa 256x64 con cámara =
 **0.011 ms** (la decisión de qué se ve cabe 90× en el frame de 60 fps).
 
-La captura de evidencia es `../../examples/gtiles/captura_final.png` (producida por
+La captura de evidencia es `../../examples/gtiles/capture_final.png` (producida por
 `make glshot`, verificada por `../../test/gtiles/pixel_oracle.py` — stdlib pura:
 0% negro, tierra + hierba de autotile + agua animada + jugador + overlay);
-resumen de la corrida en `../../test/gtiles/ultima_corrida.log`.
+resumen de la corrida en `../../test/gtiles/last_run.log`.

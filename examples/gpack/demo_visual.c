@@ -1,7 +1,7 @@
 #define _GNU_SOURCE
 /* demo_visual.c — demo visual de gpack (módulo 25, P-11).
  * El paquete es el dueño de los recursos: se construye UN .gpk en memoria
- * con 6 texturas RGBA procedurales (galería) + textos de etiqueta, se
+ * con 6 textures RGBA procedurales (galería) + textos de etiqueta, se
  * MONTA y TODO lo que se pinta sale del paquete por GPK_Find + GPK_Data
  * (cero recursos sueltos en el binario). HUD con GPK_Count, versión del
  * formato (GPK2), GPK_Verify y bytes totales. Determinista: paso fijo
@@ -20,7 +20,7 @@
 #define TEX_N 6
 #define TEX_PX 96
 
-typedef struct { const unsigned char *datos[TEX_N]; } Galeria;
+typedef struct { const unsigned char *data[TEX_N]; } Galeria;
 
 /* textura procedural determinista k: patrón distinto por semilla */
 static void tex_procedural(unsigned char *px, int size, int k)
@@ -60,15 +60,15 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--frames") && i + 1 < argc) frames = atoi(argv[++i]);
     }
 
-    /* ---- construir el paquete: 6 texturas + 2 etiquetas -------------- */
+    /* ---- construir el paquete: 6 textures + 2 etiquetas -------------- */
     GPKBuilder *b = GPKB_New();
     if (!b) return 1;
     static unsigned char px[TEX_N][TEX_PX * TEX_PX * 4];
-    char nombre[32];
+    char name[32];
     for (int k = 0; k < TEX_N; k++) {
         tex_procedural(px[k], TEX_PX, k);
-        snprintf(nombre, sizeof nombre, "tex_galeria_%d.rgba", k);
-        if (GPKB_Add(b, nombre, px[k], TEX_PX * TEX_PX * 4) < 0) return 1;
+        snprintf(name, sizeof name, "tex_galeria_%d.rgba", k);
+        if (GPKB_Add(b, name, px[k], TEX_PX * TEX_PX * 4) < 0) return 1;
     }
     static unsigned char lbl1[64 * 16 * 4], lbl2[64 * 16 * 4];
     label_rgba(lbl1, 64, 16, "paquete");
@@ -90,11 +90,11 @@ int main(int argc, char **argv)
 
     Galeria g;
     for (int k = 0; k < TEX_N; k++) {
-        snprintf(nombre, sizeof nombre, "tex_galeria_%d.rgba", k);
-        int32_t idx = GPK_Find(p, nombre);
+        snprintf(name, sizeof name, "tex_galeria_%d.rgba", k);
+        int32_t idx = GPK_Find(p, name);
         if (idx < 0) return 1;
-        g.datos[k] = (const unsigned char *)GPK_Data(p, (uint32_t)idx);
-        if (!g.datos[k] || GPK_Size(p, (uint32_t)idx) != TEX_PX * TEX_PX * 4)
+        g.data[k] = (const unsigned char *)GPK_Data(p, (uint32_t)idx);
+        if (!g.data[k] || GPK_Size(p, (uint32_t)idx) != TEX_PX * TEX_PX * 4)
             return 1;
     }
 
@@ -116,7 +116,7 @@ int main(int argc, char **argv)
             for (int by = 0; by < 12; by++)
                 for (int bx = 0; bx < 12; bx++) {
                     int sx = bx * 8 + 4, sy = by * 8 + 4;
-                    const unsigned char *d = g.datos[k] + (sy * TEX_PX + sx) * 4;
+                    const unsigned char *d = g.data[k] + (sy * TEX_PX + sx) * 4;
                     DrawRectangle((int)ox + bx * 20, (int)oy + by * 20, 20, 20,
                                   (Color){ d[0], d[1], d[2], 255 });
                 }

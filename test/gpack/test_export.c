@@ -61,7 +61,7 @@ static uint32_t read_file(const char* path, uint8_t* buf, uint32_t cap)
 
 static char FIX[256];
 static char PK1[512], PK2[512], MF1[512], MF2[512];
-static char P_CFG[512], P_TEX[512], P_BOOM[512], P_SHOT[512], P_JUEGO[512], P_BIN1[512];
+static char P_CFG[512], P_TEX[512], P_BOOM[512], P_SHOT[512], P_GAME[512], P_BIN1[512];
 
 static void build_paths(void)
 {
@@ -69,13 +69,13 @@ static void build_paths(void)
     snprintf(P_TEX, sizeof(P_TEX), "%s/assets/tex_hero.rla", FIX);
     snprintf(P_BOOM, sizeof(P_BOOM), "%s/assets/snd/boom.rla", FIX);
     snprintf(P_SHOT, sizeof(P_SHOT), "%s/assets/snd/shot.rla", FIX);
-    snprintf(P_JUEGO, sizeof(P_JUEGO), "%s/juego.bin", FIX);
+    snprintf(P_GAME, sizeof(P_GAME), "%s/juego.bin", FIX);
     snprintf(P_BIN1, sizeof(P_BIN1), "%s_1.bin", FIX);
 }
 
 static void build_fixture(void)
 {
-    static uint8_t bin[1024], tex[333], shot[77], boom[211], juego[4096];
+    static uint8_t bin[1024], tex[333], shot[77], boom[211], game[4096];
     char sub[512];
 
     snprintf(sub, sizeof(sub), "rm -rf %s", FIX);
@@ -89,7 +89,7 @@ static void build_fixture(void)
     fill_fnv(tex, sizeof(tex), 0x12345678u);
     fill_fnv(shot, sizeof(shot), 0xDEADBEEFu);
     fill_fnv(boom, sizeof(boom), 0x00C0FFEEu);
-    fill_fnv(juego, sizeof(juego), 0x0BADF00Du);
+    fill_fnv(game, sizeof(game), 0x0BADF00Du);
 
     static const char CFG[] = "[juego]\nnombre = \"pong\"\n";
     build_paths();
@@ -97,7 +97,7 @@ static void build_fixture(void)
     write_file(P_TEX, tex, sizeof(tex));
     write_file(P_SHOT, shot, sizeof(shot));
     write_file(P_BOOM, boom, sizeof(boom));
-    write_file(P_JUEGO, juego, sizeof(juego));
+    write_file(P_GAME, game, sizeof(game));
 }
 
 /* devuelve 1 si dos archivos son idénticos byte a byte */
@@ -161,7 +161,7 @@ int main(int argc, char** argv)
     CHECK(WIFEXITED(rc) && WEXITSTATUS(rc) == 0);
     CHECK(same_file(PK1, PK2));   /* paquete jugable idéntico ×2 */
     CHECK(same_file(MF1, MF2));   /* manifiesto idéntico ×2      */
-    CHECK(same_file(P_JUEGO, P_BIN1)); /* binario copiado */
+    CHECK(same_file(P_GAME, P_BIN1)); /* binario copiado */
 
     /* ---- carga: montar el paquete y verificar íntegro ---- */
     static uint8_t buf[64 * 1024 * 1024];
@@ -185,7 +185,7 @@ int main(int argc, char** argv)
     check_entry(p, "assets_snd_shot.rla", P_SHOT, 0x1f3d461cu);
     check_entry(p, "assets_tex_hero.rla", P_TEX, 0xff7f0b1eu);
     check_entry(p, "config.toml", P_CFG, 0xaf9927d5u);
-    check_entry(p, "juego.bin", P_JUEGO, 0x235e2437u);
+    check_entry(p, "juego.bin", P_GAME, 0x235e2437u);
 
     /* ---- arranque del juego: config por nombre ---- */
     int32_t cfg = GPK_Find(p, "config.toml");

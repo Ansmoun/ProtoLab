@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-# pixel_oracle.py — oraculo de pixeles para la demo visual de ginput
+# pixel_oracle.py — oracle de pixeles para la demo visual de ginput
 # (protocolo de madurez autonomo): lee la captura COMMITTEADA
-# (../../examples/ginput/captura_final.png, producida por demo_ginput_visual --auto) y
+# (../../examples/ginput/capture_final.png, producida por demo_ginput_visual --auto) y
 # verifica que el render esperado es visible — NO pantalla negra, fondo
 # del visor, barras/pad encendidos en verde y HUD claro.
 # Solo stdlib (zlib + struct): decodifica el PNG sin dependencias.
 #
-# Uso: python3 ../../test/ginput/pixel_oracle.py [../../examples/ginput/captura_final.png]
+# Uso: python3 ../../test/ginput/pixel_oracle.py [../../examples/ginput/capture_final.png]
 import sys, zlib, struct
 from collections import Counter
 
@@ -61,7 +61,7 @@ def decode(path):
 
 
 def main():
-    cap = sys.argv[1] if len(sys.argv) > 1 else '../../examples/ginput/captura_final.png'
+    cap = sys.argv[1] if len(sys.argv) > 1 else '../../examples/ginput/capture_final.png'
     w, h, ch, px = decode(cap)
     cnt = Counter()
     tot = 0

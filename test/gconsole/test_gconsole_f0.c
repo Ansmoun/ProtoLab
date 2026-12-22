@@ -1,6 +1,6 @@
 /* test_gconsole_f0 — oráculo F0 de gconsole (gtest, la casa).
  *
- * Contrato: docs/DISENO.md. La casa:
+ * Contrato: docs/DESIGN.md. La casa:
  *   - despachador único verificado (cvar get/set → comando → error,
  *     SIEMPRE con línea de log)
  *   - flags de semántica: readonly y cheat (cheats 1 los habilita)
@@ -27,18 +27,18 @@ static uint64_t digest_log(const GCConsole* c) {
     h ^= c->nCvars;              h *= 1099511628211ull;
     for (uint32_t i = 0; i < c->nCvars; i++) {
         const GCNCvar* v = c->cvars + i;
-        for (const char* p = v->nombre; *p; p++) {
+        for (const char* p = v->name; *p; p++) {
             h ^= (uint8_t)*p; h *= 1099511628211ull;
         }
-        for (const char* p = v->valor; *p; p++) {
+        for (const char* p = v->value; *p; p++) {
             h ^= (uint8_t)*p; h *= 1099511628211ull;
         }
         h ^= v->modified; h *= 1099511628211ull;
     }
     for (uint32_t i = 0; i < c->logLen; i++) {
-        char linea[GCN_LOG_LINE];
-        GCN_LogLine((GCConsole*)c, i, linea, sizeof linea);
-        for (const char* p = linea; *p; p++) {
+        char line[GCN_LOG_LINE];
+        GCN_LogLine((GCConsole*)c, i, line, sizeof line);
+        for (const char* p = line; *p; p++) {
             h ^= (uint8_t)*p; h *= 1099511628211ull;
         }
     }
@@ -56,13 +56,13 @@ static void cmd_spawn(int id, int nTokens, const char* const* tokens,
     if (nTokens >= 2 && !strcmp(tokens[1], "orco")) g_spawn_ok = true;
 }
 
-static int g_cambios;
+static int g_changes;
 static void on_change(int id, void* ud) {
     (void)id; (void)ud;
-    g_cambios++;
+    g_changes++;
 }
 
-static int fase_registro(GTTester* t) {
+static int phase_registration(GTTester* t) {
     GCConsole c;
     GT_CheckEqI64(t, GCN_Init(&c), 0, "init");
     GT_CheckEqI64(t, GCN_Init(NULL), -1, "init NULL");
@@ -72,10 +72,10 @@ static int fase_registro(GTTester* t) {
                   "duplicado rechazado");
     GT_CheckEqI64(t, GCN_CvarRegister(&c, "", "0", 0), -1, "nombre vacío");
     GT_CheckEqI64(t, GCN_CvarRegister(&c, NULL, "0", 0), -1, "nombre NULL");
-    char largo[GCN_NAME_MAX + 2];
-    memset(largo, 'x', sizeof largo - 1);
-    largo[sizeof largo - 1] = 0;
-    GT_CheckEqI64(t, GCN_CvarRegister(&c, largo, "0", 0), -1,
+    char long_name[GCN_NAME_MAX + 2];
+    memset(long_name, 'x', sizeof long_name - 1);
+    long_name[sizeof long_name - 1] = 0;
+    GT_CheckEqI64(t, GCN_CvarRegister(&c, long_name, "0", 0), -1,
                   "nombre demasiado largo");
     int m1 = GCN_CmdRegister(&c, "spawn", cmd_spawn, NULL);
     GT_Check(t, m1 >= 0, "comando registrado");
@@ -103,19 +103,19 @@ static int fase_registro(GTTester* t) {
     return 0;
 }
 
-static int fase_set_flags(GTTester* t) {
+static int phase_set_flags(GTTester* t) {
     GCConsole c;
     GCN_Init(&c);
     int v = GCN_CvarRegister(&c, "sv_gravedad", "800", 0);
     int ro = GCN_CvarRegister(&c, "sv_version", "1.0", GCN_F_READONLY);
     int ch = GCN_CvarRegister(&c, "god", "0", GCN_F_CHEAT);
-    g_cambios = 0;
+    g_changes = 0;
     GCN_OnChange(&c, v, on_change, NULL);
 
     GT_CheckEqI64(t, GCN_Set(&c, v, "900"), 0, "set ok");
     GT_Check(t, strcmp(GCN_Get(&c, v), "900") == 0, "valor aplicado");
     GT_CheckEqI64(t, GCN_IsModified(&c, v) ? 1 : 0, 1, "marcado modified");
-    GT_CheckEqI64(t, g_cambios, 1, "callback de cambio disparado");
+    GT_CheckEqI64(t, g_changes, 1, "callback de cambio disparado");
     GT_CheckEqI64(t, (int)GCN_ModifiedCount(&c), 1, "modified contable");
     GCN_ClearModified(&c, v);
     GT_CheckEqI64(t, (int)GCN_ModifiedCount(&c), 0, "clear modified");
@@ -134,11 +134,11 @@ static int fase_set_flags(GTTester* t) {
     GT_CheckEqI64(t, GCN_Set(&c, vc, "0"), 0, "cheats 0");
     GT_CheckEqI64(t, GCN_Set(&c, ch, "2"), -1, "cheat vuelve a bloquearse");
     /* callback por cvar: solo el de v dispara */
-    GT_CheckEqI64(t, g_cambios, 1, "callback SOLO del cvar suyo");
+    GT_CheckEqI64(t, g_changes, 1, "callback SOLO del cvar suyo");
     return 0;
 }
 
-static int fase_despachador(GTTester* t) {
+static int phase_despachador(GTTester* t) {
     GCConsole c;
     GCN_Init(&c);
     cmd_llamadas = 0;
@@ -184,7 +184,7 @@ static int fase_despachador(GTTester* t) {
     return 0;
 }
 
-static int fase_log_ring(GTTester* t) {
+static int phase_log_ring(GTTester* t) {
     GCConsole c;
     GCN_Init(&c);
     /* llenar el ring: init(1) + 128 líneas más = 129 emitidas */
@@ -216,7 +216,7 @@ static int fase_log_ring(GTTester* t) {
     return 0;
 }
 
-static int fase_gemelos(GTTester* t) {
+static int phase_gemelos(GTTester* t) {
     GCConsole c1, c2;
     for (int run = 0; run < 2; run++) {
         GCConsole* c = run ? &c2 : &c1;
@@ -264,35 +264,35 @@ typedef struct {
 
 static int fz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
     FzCtx* z = (FzCtx*)ud;
-    char nombre[GCN_NAME_MAX + 1], linea[64];
+    char name[GCN_NAME_MAX + 1], line[64];
     int rc = 0;
     switch (caso % 4) {
     case 0:
-        snprintf(nombre, sizeof nombre, "v%u", a % 300);
-        rc = GCN_CvarRegister(&z->c, nombre, "0", 0);
+        snprintf(name, sizeof name, "v%u", a % 300);
+        rc = GCN_CvarRegister(&z->c, name, "0", 0);
         if (rc >= 0) {
             if (z->cvars >= GCN_MAX_CVARS) return 1; /* el núcleo no llena */
             z->cvars++;
-        } else if (GCN_CvarId(&z->c, nombre) < 0 &&
+        } else if (GCN_CvarId(&z->c, name) < 0 &&
                    z->cvars < GCN_MAX_CVARS) {
             /* rechazo legítimo: duplicado o nombre largo no ocurre aquí */
             return 2;
         }
         break;
     case 1:
-        snprintf(linea, sizeof linea, "v%u %u", a % 300, b % 1000);
-        rc = GCN_Execute(&z->c, linea);
+        snprintf(line, sizeof line, "v%u %u", a % 300, b % 1000);
+        rc = GCN_Execute(&z->c, line);
         z->ejec++;
         if (rc != 0 && rc != -1) return 3;
         break;
     case 2:
-        snprintf(linea, sizeof linea, "cm%u", b % 40);
-        rc = GCN_Execute(&z->c, linea);
+        snprintf(line, sizeof line, "cm%u", b % 40);
+        rc = GCN_Execute(&z->c, line);
         z->ejec++;
         break;
     default:
-        snprintf(nombre, sizeof nombre, "linea %u", a);
-        GCN_Log(&z->c, nombre);
+        snprintf(name, sizeof name, "linea %u", a);
+        GCN_Log(&z->c, name);
         if (z->c.logLen < GCN_LOG_LINES) {
             /* sin dropped: el ring crece */
         }
@@ -306,7 +306,7 @@ static int fz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
     return 0;
 }
 
-static int fase_fuzz(GTTester* t) {
+static int phase_fuzz(GTTester* t) {
     FzCtx* z = calloc(1, sizeof(FzCtx));
     GCN_Init(&z->c);
     /* registrar comandos cm0..cm39 para el caso 2 */
@@ -326,7 +326,7 @@ static int fase_fuzz(GTTester* t) {
 
 /* ---- presupuesto --------------------------------------------------------- */
 
-static int fase_presupuesto(GTTester* t) {
+static int phase_budget(GTTester* t) {
     GCConsole c;
     GCN_Init(&c);
     char n[GCN_NAME_MAX + 1];
@@ -363,13 +363,13 @@ static int fase_presupuesto(GTTester* t) {
 int main(void) {
     GTTester* t = GT_New("gconsole-f0");
     g_t = t;
-    fase_registro(t);
-    fase_set_flags(t);
-    fase_despachador(t);
-    fase_log_ring(t);
-    fase_gemelos(t);
-    fase_fuzz(t);
-    fase_presupuesto(t);
+    phase_registration(t);
+    phase_set_flags(t);
+    phase_despachador(t);
+    phase_log_ring(t);
+    phase_gemelos(t);
+    phase_fuzz(t);
+    phase_budget(t);
     GT_Summary(t);
     int rc = GT_ExitCode(t);
     GT_Free(t);

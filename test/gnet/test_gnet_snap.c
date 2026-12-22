@@ -24,7 +24,7 @@ static GTTester* g_t;
 typedef struct {
     uint32_t seq;
     int32_t val[NIDS];
-} SnapPaso;
+} SnapStep;
 
 static void ambos_tick(GNETPeer* h, GNETPeer* c, int n) {
     for (int i = 0; i < n; i++) {
@@ -35,7 +35,7 @@ static void ambos_tick(GNETPeer* h, GNETPeer* c, int n) {
     }
 }
 
-static bool iguales(GNETPeer* h, GNETPeer* c) {
+static bool equal(GNETPeer* h, GNETPeer* c) {
     for (uint16_t i = 0; i < NIDS; i++) {
         int32_t vh = 0, vc = 0;
         if (!GNET_SnapHostGet(h, i, &vh)) return false;
@@ -68,9 +68,9 @@ static void test_contrato(void) {
     /* frontera exacta: (100-11)/6 = 14 ids caben */
     GNETSnapCfg justo = {.maxIds = 14};
     CHECK(GNET_SnapHostStart(q, &justo) == GNET_OK);
-    GNETSnapCfg unoMas = {.maxIds = 15};
+    GNETSnapCfg one_more = {.maxIds = 15};
     GNETPeer* r = GNET_PeerNew(&c2);
-    CHECK(GNET_SnapClientStart(r, &unoMas) == GNET_ERR_ARG);
+    CHECK(GNET_SnapClientStart(r, &one_more) == GNET_ERR_ARG);
     GNET_SnapStop(q);
     GNET_SnapStop(r);
     GNET_PeerFree(q);
@@ -94,7 +94,7 @@ static void test_convergencia(void) {
     }
     CHECK(GNET_SnapClientReady(c));
     CHECK(GNET_SnapClientSeq(c) == GNET_SnapHostSeq(h));
-    CHECK(iguales(h, c));
+    CHECK(equal(h, c));
     CHECK(GNET_SnapClientGet(c, NIDS, NULL) == false);
     GNET_SnapStop(h);
     GNET_SnapStop(c);
@@ -102,7 +102,7 @@ static void test_convergencia(void) {
     GNET_PeerFree(c);
 }
 
-static void test_cadencia_y_delta(void) {
+static void test_cadencia_and_delta(void) {
     GNETPeer* h = GNET_PeerNew(NULL);
     GNETPeer* c = GNET_PeerNew(NULL);
     GNETWireCfg w = {0};
@@ -116,14 +116,14 @@ static void test_cadencia_y_delta(void) {
     ambos_tick(h, c, 1);
     uint32_t bytesFull = GNET_Stats(h)->bytesOut; /* ping no: tick 1 */
     CHECK(GNET_SnapClientReady(c));
-    CHECK(iguales(h, c));
+    CHECK(equal(h, c));
 
     /* delta de UN id: 12 + 6*1 = 18 bytes en el cable < FULL (12 + 6*8 = 60) */
     for (uint16_t i = 0; i < NIDS; i++) GNET_SnapHostPublish(h, i, (int32_t)i);
     GNET_SnapHostPublish(h, 3, 777);
-    uint32_t antes = GNET_Stats(h)->bytesOut;
+    uint32_t before = GNET_Stats(h)->bytesOut;
     GNET_SnapHostTick(h);
-    uint32_t bytesDelta = GNET_Stats(h)->bytesOut - antes;
+    uint32_t bytesDelta = GNET_Stats(h)->bytesOut - before;
     GNET_PeerTick(h);
     GNET_PeerTick(c);
     GNET_SnapClientTick(c);
@@ -134,9 +134,9 @@ static void test_cadencia_y_delta(void) {
     CHECK(GNET_SnapClientGet(c, 5, &v) && v == 5); /* intacto por el delta */
 
     /* tick sin cambios y sin cadencia (tick 3 de 4): 0 bytes */
-    antes = GNET_Stats(h)->bytesOut;
+    before = GNET_Stats(h)->bytesOut;
     GNET_SnapHostTick(h);
-    CHECK(GNET_Stats(h)->bytesOut == antes);
+    CHECK(GNET_Stats(h)->bytesOut == before);
 
     GNET_SnapStop(h);
     GNET_SnapStop(c);
@@ -155,7 +155,7 @@ static void test_resync(void) {
 
     for (uint16_t i = 0; i < NIDS; i++) GNET_SnapHostPublish(h, i, (int32_t)i);
     ambos_tick(h, c, 2); /* FULL inicial */
-    CHECK(GNET_SnapClientReady(c) && iguales(h, c));
+    CHECK(GNET_SnapClientReady(c) && equal(h, c));
     uint32_t seqVieja = GNET_SnapClientSeq(c);
     int32_t viejo5 = 0;
     CHECK(GNET_SnapClientGet(c, 5, &viejo5));
@@ -177,7 +177,7 @@ static void test_resync(void) {
         ambos_tick(h, c, 1);
     }
     CHECK(GNET_SnapClientSeq(c) == GNET_SnapHostSeq(h));
-    CHECK(iguales(h, c));
+    CHECK(equal(h, c));
     int32_t v = 0;
     CHECK(GNET_SnapClientGet(c, 5, &v) && v == 505);
 
@@ -187,7 +187,7 @@ static void test_resync(void) {
     GNET_PeerFree(c);
 }
 
-static void test_resync_corte_largo(void) {
+static void test_resync_corte_long_name(void) {
     GNETPeer* h = GNET_PeerNew(NULL);
     GNETPeer* c = GNET_PeerNew(NULL);
     GNETWireCfg w = {0};
@@ -209,7 +209,7 @@ static void test_resync_corte_largo(void) {
     GNET_WireRestore(h);
     ambos_tick(h, c, 8);
     CHECK(GNET_SnapClientSeq(c) == GNET_SnapHostSeq(h));
-    CHECK(iguales(h, c));
+    CHECK(equal(h, c));
     int32_t v = 0;
     CHECK(GNET_SnapClientGet(c, 0, &v) && v == 1234);
 
@@ -219,7 +219,7 @@ static void test_resync_corte_largo(void) {
     GNET_PeerFree(c);
 }
 
-static void guion(SnapPaso* pasos, int nPasos) {
+static void guion(SnapStep* steps, int nSteps) {
     GNETPeer* h = GNET_PeerNew(NULL);
     GNETPeer* c = GNET_PeerNew(NULL);
     GNETWireCfg w = {.latencyTicks = 2, .loseEvery = 13};
@@ -227,17 +227,17 @@ static void guion(SnapPaso* pasos, int nPasos) {
     GNETSnapCfg cfg = {.fullEvery = 5, .maxIds = NIDS};
     CHECK(GNET_SnapHostStart(h, &cfg) == GNET_OK);
     CHECK(GNET_SnapClientStart(c, &cfg) == GNET_OK);
-    int paso = 0;
-    for (uint32_t t = 1; t <= 120 && paso < nPasos; t++) {
+    int step = 0;
+    for (uint32_t t = 1; t <= 120 && step < nSteps; t++) {
         /* publicación determinista (sin azar: fórmulas de t) */
         GNET_SnapHostPublish(h, 0, (int32_t)(t * 3));
         if (t % 7 == 0) GNET_SnapHostPublish(h, 4, (int32_t)(t * t));
         if (t % 11 == 0) GNET_SnapHostPublish(h, 2, -(int32_t)t);
         ambos_tick(h, c, 1);
-        pasos[paso].seq = GNET_SnapClientSeq(c);
+        steps[step].seq = GNET_SnapClientSeq(c);
         for (uint16_t i = 0; i < NIDS; i++)
-            GNET_SnapClientGet(c, i, &pasos[paso].val[i]);
-        paso++;
+            GNET_SnapClientGet(c, i, &steps[step].val[i]);
+        step++;
     }
     GNET_SnapStop(h);
     GNET_SnapStop(c);
@@ -247,7 +247,7 @@ static void guion(SnapPaso* pasos, int nPasos) {
 
 static void test_gemelos(void) {
     enum { MAX = 120 };
-    static SnapPaso a[MAX], b[MAX];
+    static SnapStep a[MAX], b[MAX];
     guion(a, MAX);
     guion(b, MAX);
     CHECK(memcmp(a, b, sizeof(a)) == 0); /* mismo guion = misma réplica */
@@ -258,9 +258,9 @@ int main(void) {
     printf("== gnet %s — oráculo A4 snapshot ==\n\n", GNET_VERSION);
     test_contrato();
     test_convergencia();
-    test_cadencia_y_delta();
+    test_cadencia_and_delta();
     test_resync();
-    test_resync_corte_largo();
+    test_resync_corte_long_name();
     test_gemelos();
     GT_Summary(g_t);
     return GT_ExitCode(g_t);

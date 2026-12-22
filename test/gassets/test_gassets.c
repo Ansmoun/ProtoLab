@@ -25,12 +25,12 @@ int main(void)
     {
         GAConfig cfg = { 0, 0 };
         CHECK(GA_Init(&cfg) == 0, "init");
-        int a = GA_Id("texturas/hero.png");
+        int a = GA_Id("textures/hero.png");
         CHECK(a == 0, "primer id = 0");
-        CHECK(GA_Id("texturas/hero.png") == a, "id estable (misma cadena)");
-        CHECK(GA_Find("texturas/hero.png") == a, "find");
+        CHECK(GA_Id("textures/hero.png") == a, "id estable (misma cadena)");
+        CHECK(GA_Find("textures/hero.png") == a, "find");
         CHECK(GA_Find("no_existe") == -1, "find inexistente = -1");
-        CHECK(strcmp(GA_Name(a), "texturas/hero.png") == 0, "name");
+        CHECK(strcmp(GA_Name(a), "textures/hero.png") == 0, "name");
         CHECK(GA_Id("") == GA_ERR_ARG, "nombre vacío");
         CHECK(GA_Id(NULL) == GA_ERR_ARG, "nombre NULL");
         CHECK(GA_Version(a) == 0, "versión inicial 0");

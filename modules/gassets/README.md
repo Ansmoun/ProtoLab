@@ -88,12 +88,12 @@ GA_DrainReloads(fn, user);              /* el juego consume los recargados */
   tick; fichero borrado cuenta error y no corrompe el estado.
 - Oráculo hot-reload 43/43 (edición en vivo, cero churn, dos ediciones
   en el mismo tick en orden de id, borrado/reintento, gemelos memcmp),
-  ASAN+UBSAN limpio, demo S2 con golden propio (captura_hot_v1).
+  ASAN+UBSAN limpio, demo S2 con golden propio (capture_hot_v1).
 - Aviso por gevent: pendiente (v0.4).
 
 ## F0 (v0.4.0) — handles con refs, bundles GAB1 y carga asíncrona
 
-Según `docs/DISENO-F0.md`: el consumidor referencia assets por HANDLE
+Según `docs/DESIGN-F0.md`: el consumidor referencia assets por HANDLE
 (GA_ERR_STALE si caducó), el mundo completo viaja en un bundle GAB1
 serializable y la carga diferida se resuelve sin hilos.
 
@@ -142,7 +142,7 @@ con Shutdown+Init = 0.045 ms (≤ 0.10); Acquire+Release = 0.0000038 ms
 
 ## Documentación
 
-- `docs/MOTOR.md` — dos mundos (WAD/PK3/GRP con búsqueda por nombre
+- `docs/ENGINE.md` — dos mundos (WAD/PK3/GRP con búsqueda por nombre
   ficha X20 × UIDs/manifiestos Godot-Unity-Unreal ficha G2), fusión,
   descartes y coste declarado.
 
@@ -159,5 +159,5 @@ El stat POSIX por defecto (`GA_HOST_Tick` sin fns inyectadas) mide el
 mtime con `st_mtim` (segundos × 1e9 + nanosegundos): dos escrituras en el
 mismo SEGUNDO ya se detectan — antes, un par de regeneraciones rápidas
 era invisible para el vigía. Los oráculos no cambian (reloj inyectado);
-lo ejercita el oráculo del visor del soldado (`modules/ganim`,
-`test_ganim_solidado`, 52 checks).
+lo ejercita el oráculo del visor del soldier (`modules/ganim`,
+`test_ganim_soldier`, 52 checks).

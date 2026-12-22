@@ -39,7 +39,7 @@ test: $(BUILD)/test_gstream
 demo: $(BUILD)/demo_gstream
 	$(BUILD)/demo_gstream
 
-# captura commiteada + oráculo de píxeles (protocolo de madurez autónoma)
+# capture commiteada + oráculo de píxeles (protocolo de madurez autónoma)
 RAYLIB_HOME ?= /workspace/raylib-src-6
 X11ROOT ?= /workspace/x11root
 DISPLAY ?= :99
@@ -58,8 +58,8 @@ $(BUILD)/demo_visual: ../../examples/gstream/demo_visual.c src/gstream_core.c sr
 
 glshot: $(BUILD)/demo_visual
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
-	  $(BUILD)/demo_visual --shot ../../examples/gstream/captura_final.png --frames 240
-	python3 ../../test/gstream/pixel_oracle.py ../../examples/gstream/captura_final.png
+	  $(BUILD)/demo_visual --shot ../../examples/gstream/capture_final.png --frames 240
+	python3 ../../test/gstream/pixel_oracle.py ../../examples/gstream/capture_final.png
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \

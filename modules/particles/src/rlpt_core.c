@@ -1,6 +1,6 @@
 // rlpt_core.c — nucleo de particulas: emisores-como-dato sobre pool fijo.
 // C99, sin raylib, sin malloc, determinista (xorshift32 + paso fijo).
-// Fusion y descartes en docs/MOTOR.md.
+// Fusion y descartes en docs/ENGINE.md.
 #include "rlpt.h"
 #include <string.h>
 #include <math.h>
@@ -399,7 +399,7 @@ static void rlpt_step(void)
             float dist = pl->n[0] * p->pos[0] + pl->n[1] * p->pos[1]
                        + pl->n[2] * p->pos[2] - pl->d;
             if (dist >= 1e-3f) continue;
-            if (pl->kill) { P[i] = P[--P_n]; goto siguiente; }
+            if (pl->kill) { P[i] = P[--P_n]; goto next; }
             // proyeccion al plano y respuesta de velocidad
             p->pos[0] -= pl->n[0] * dist;
             p->pos[1] -= pl->n[1] * dist;
@@ -416,7 +416,7 @@ static void rlpt_step(void)
             p->vel[1] = ty * ft + pl->n[1] * rn;
             p->vel[2] = tz * ft + pl->n[2] * rn;
         }
-siguiente: ;
+next: ;
     }
 }
 

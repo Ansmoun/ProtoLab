@@ -28,16 +28,16 @@
 #define DEMO_DIR "/tmp/ginput_demo"
 #define DEMO_SAVE DEMO_DIR "/config.bin"
 
-static int g_fases_ok;
-static int g_fases_total;
+static int g_phases_ok;
+static int g_phases_total;
 
-static void fase(const char* nombre, bool ok) {
-    g_fases_total++;
+static void phase(const char* name, bool ok) {
+    g_phases_total++;
     if (ok) {
-        g_fases_ok++;
-        printf("PASS  %s\n", nombre);
+        g_phases_ok++;
+        printf("PASS  %s\n", name);
     } else {
-        printf("FAIL  %s\n", nombre);
+        printf("FAIL  %s\n", name);
     }
 }
 
@@ -55,13 +55,13 @@ int main(void) {
     GI_Init(NULL);
     int tec = GI_AddSource("teclado", 256, 0);
     int pad = GI_AddSource("gamepad1", 16, 2);
-    int saltar = GI_AddAction("saltar");
+    int jump = GI_AddAction("saltar");
     int mx = GI_AddAction("mover_x");
-    GI_Bind(saltar, tec, 32, false); /* espacio */
-    GI_Bind(saltar, pad, 0, false);  /* botón A: OR */
+    GI_Bind(jump, tec, 32, false); /* espacio */
+    GI_Bind(jump, pad, 0, false);  /* botón A: OR */
     GI_Bind(mx, pad, 0, true);       /* stick X */
     GI_SetDeadZone(pad, 0, 0.2f);
-    fase("1. mapa de mandos: 2 fuentes, 2 acciones, 3 bindings",
+    phase("1. mapa de mandos: 2 fuentes, 2 acciones, 3 bindings",
          GI_GetStats()->bindings == 3);
 
     /* FASE 2 — binario con bordes */
@@ -69,17 +69,17 @@ int main(void) {
     GI_Update();
     bool sube = GI_Pressed("saltar") && GI_Down("saltar");
     GI_Update();
-    bool sinRepetir = !GI_Pressed("saltar") && GI_Down("saltar");
+    bool without_repeat = !GI_Pressed("saltar") && GI_Down("saltar");
     GI_SetButton(tec, 32, false);
     GI_Update();
     bool baja = GI_Released("saltar") && !GI_Down("saltar");
-    fase("2. binario: Pressed una vez, Released limpio",
-         sube && sinRepetir && baja);
+    phase("2. binario: Pressed una vez, Released limpio",
+         sube && without_repeat && baja);
 
     /* FASE 3 — analógico: dead zone escalada y digitalización de la era */
     GI_SetAxis(pad, 0, 0.1f);
     GI_Update();
-    bool zonaMuerta = GI_Value("mover_x") == 0.0f;
+    bool zonaDead = GI_Value("mover_x") == 0.0f;
     GI_SetAxis(pad, 0, 0.6f);
     GI_Update();
     float escalado = GI_Value("mover_x"); /* (0.6-0.2)/0.8 = 0.5 */
@@ -88,28 +88,28 @@ int main(void) {
     GI_Update();
     bool digital = GI_Value("mover_x") == 1.0f;
     GI_SetCurve(mx, GI_CURVE_LINEAR);
-    fase("3. analógico: dead zone muerta, escalada suave, curva BINARIA",
-         zonaMuerta && reapareceSuave && digital);
+    phase("3. analógico: dead zone muerta, escalada suave, curva BINARIA",
+         zonaDead && reapareceSuave && digital);
 
     /* FASE 4 — option screen: el jugador remapea EN VIVO */
-    GI_UnbindAll(saltar);
-    GI_Bind(saltar, tec, 75, false); /* K */
+    GI_UnbindAll(jump);
+    GI_Bind(jump, tec, 75, false); /* K */
     GI_SetButton(tec, 75, true);
     GI_Update();
-    bool nuevoMando = GI_Down("saltar");
+    bool freshMando = GI_Down("saltar");
     GI_SetButton(tec, 75, false);
-    fase("4. re-bind en caliente sin reiniciar nada", nuevoMando);
+    phase("4. re-bind en caliente sin reiniciar nada", freshMando);
 
     /* FASE 5 — perfil: los bindings son datos. Serializa el estado ACTUAL:
      * tras el remapeo en caliente de la fase 4 son 2 (K y stick X). */
-    static uint8_t perfil[4096];
-    uint32_t n = GI_SerializeBindings(perfil, sizeof perfil);
-    GI_UnbindAll(saltar);
+    static uint8_t profile[4096];
+    uint32_t n = GI_SerializeBindings(profile, sizeof profile);
+    GI_UnbindAll(jump);
     GI_UnbindAll(mx);
     GI_Update();
-    bool vacio = !GI_Down("saltar") && GI_GetStats()->bindings == 0;
-    fase("5. perfil serializado y recargado en memoria",
-         vacio && n > 0 && GI_LoadBindings(perfil, n) == GIN_OK &&
+    bool empty = !GI_Down("saltar") && GI_GetStats()->bindings == 0;
+    phase("5. perfil serializado y recargado en memoria",
+         empty && n > 0 && GI_LoadBindings(profile, n) == GIN_OK &&
              GI_GetStats()->bindings == 2);
 
     /* FASE 6 — integración gsave: el perfil SOBREVIVE al reinicio */
@@ -119,7 +119,7 @@ int main(void) {
         cfg.integrity = GSV_INTEGRITY_MIRROR;
         GSv_Init(&cfg);
         GSv_Load();
-        GSv_PutBlock("bindings", 1, perfil, n);
+        GSv_PutBlock("bindings", 1, profile, n);
         GSv_Commit();
         GSv_Shutdown(); /* "se apaga el proceso" */
 
@@ -142,7 +142,7 @@ int main(void) {
         GI_Update();
         bool saltando = GI_Down("saltar");
         bool analogo = GI_FindSource("gamepad1") == pad2;
-        fase("6. integración gsave: el perfil sobrevive al reinicio (API pública)",
+        phase("6. integración gsave: el perfil sobrevive al reinicio (API pública)",
              ok && saltando && analogo);
         GI_SetButton(tec2, 75, false);
     }
@@ -159,17 +159,17 @@ int main(void) {
         double t0 = now_ms();
         for (int i = 0; i < 10000; i++) GI_Update();
         double t1 = now_ms();
-        double medio = (t1 - t0) / 10000.0;
+        double average = (t1 - t0) / 10000.0;
         printf("      Update medio (16 acciones, 17 bindings): %.6f ms "
                "(contrato: <= 0.01)\n",
-               medio);
-        fase("7. coste del snapshot por frame", medio <= 0.01);
+               average);
+        phase("7. coste del snapshot por frame", average <= 0.01);
     }
 
     GI_Shutdown();
-    printf("\n%d/%d fases ok — %s\n", g_fases_ok, g_fases_total,
-           g_fases_ok == g_fases_total
+    printf("\n%d/%d fases ok — %s\n", g_phases_ok, g_phases_total,
+           g_phases_ok == g_phases_total
                ? "EL MANDO SE REMAPEA SOLO"
                : "HAY UN FALLO: ver arriba");
-    return g_fases_ok == g_fases_total ? 0 : 1;
+    return g_phases_ok == g_phases_total ? 0 : 1;
 }

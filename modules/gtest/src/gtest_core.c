@@ -11,7 +11,7 @@
 #include <stdlib.h>
 
 struct GTTester {
-    char     nombre[64];
+    char     name[64];
     uint32_t passed;
     uint32_t failed;
     uint32_t grupos;
@@ -19,12 +19,12 @@ struct GTTester {
 
 /* ------------------------------------------------------------------ vida */
 
-GTTester* GT_New(const char* nombre)
+GTTester* GT_New(const char* name)
 {
     GTTester* t = (GTTester*)calloc(1, sizeof(GTTester));
     if (!t) return NULL;
-    snprintf(t->nombre, sizeof(t->nombre), "%s",
-             nombre ? nombre : "sin-nombre");
+    snprintf(t->name, sizeof(t->name), "%s",
+             name ? name : "sin-nombre");
     return t;
 }
 
@@ -35,7 +35,7 @@ void GT_Free(GTTester* t)
 
 /* ---------------------------------------------------------------- internos */
 
-static void falla(GTTester* t, const char* fmt, ...)
+static void fail(GTTester* t, const char* fmt, ...)
 {
     va_list ap;
     if (!t) return;
@@ -63,45 +63,45 @@ void GT_Check(GTTester* t, bool cond, const char* fmt, ...)
     va_start(ap, fmt);
     vsnprintf(buf, sizeof(buf), fmt ? fmt : "(sin descripcion)", ap);
     va_end(ap);
-    falla(t, "%s", buf);
+    fail(t, "%s", buf);
 }
 
-void GT_CheckEqU64(GTTester* t, uint64_t got, uint64_t want, const char* que)
+void GT_CheckEqU64(GTTester* t, uint64_t got, uint64_t want, const char* message)
 {
     if (!t) return;
     if (got == want) { pasa(t); return; }
-    falla(t, "%s: got=%llu want=%llu", que ? que : "?",
+    fail(t, "%s: got=%llu want=%llu", message ? message : "?",
           (unsigned long long)got, (unsigned long long)want);
 }
 
-void GT_CheckEqI64(GTTester* t, int64_t got, int64_t want, const char* que)
+void GT_CheckEqI64(GTTester* t, int64_t got, int64_t want, const char* message)
 {
     if (!t) return;
     if (got == want) { pasa(t); return; }
-    falla(t, "%s: got=%lld want=%lld", que ? que : "?",
+    fail(t, "%s: got=%lld want=%lld", message ? message : "?",
           (long long)got, (long long)want);
 }
 
 void GT_CheckEqF64(GTTester* t, double got, double want, double eps,
-                   const char* que)
+                   const char* message)
 {
     if (!t) return;
     if (!(eps > 0.0)) {
-        falla(t, "%s: eps debe ser > 0 (near sin eps explícito prohibido)",
-              que ? que : "?");
+        fail(t, "%s: eps debe ser > 0 (near sin eps explícito prohibido)",
+              message ? message : "?");
         return;
     }
     if (got >= want - eps && got <= want + eps) { pasa(t); return; }
-    falla(t, "%s: got=%.17g want=%.17g (eps=%g)", que ? que : "?",
+    fail(t, "%s: got=%.17g want=%.17g (eps=%g)", message ? message : "?",
           got, want, eps);
 }
 
 void GT_CheckBytes(GTTester* t, const void* got, const void* want,
-                   size_t n, const char* que)
+                   size_t n, const char* message)
 {
     if (!t) return;
     if (!got || !want) {
-        falla(t, "%s: puntero NULL (%s%s%s)", que ? que : "?",
+        fail(t, "%s: puntero NULL (%s%s%s)", message ? message : "?",
               got ? "" : "got",
               (!got && !want) ? " y " : (got ? "want" : ""),
               want ? "" : "want");
@@ -111,14 +111,14 @@ void GT_CheckBytes(GTTester* t, const void* got, const void* want,
     for (size_t i = 0; i < n; i++) {
         if (((const unsigned char*)got)[i]
             != ((const unsigned char*)want)[i]) {
-            falla(t, "%s: difieren en offset %zu de %zu (got=%02x want=%02x)",
-                  que ? que : "?", i, n,
+            fail(t, "%s: difieren en offset %zu de %zu (got=%02x want=%02x)",
+                  message ? message : "?", i, n,
                   ((const unsigned char*)got)[i],
                   ((const unsigned char*)want)[i]);
             return;
         }
     }
-    falla(t, "%s: difieren (n=%zu)", que ? que : "?", n);
+    fail(t, "%s: difieren (n=%zu)", message ? message : "?", n);
 }
 
 /* ---------------------------------------------------------------- golden */
@@ -129,74 +129,74 @@ static bool golden_update(void)
     return e && e[0] && strcmp(e, "0") != 0;
 }
 
-static void golden_comun(GTTester* t, const char* ruta, const void* datos,
+static void golden_comun(GTTester* t, const char* path, const void* data,
                          size_t n)
 {
     if (!t) return;
     t->grupos++;
-    if (!ruta || !datos) {
-        falla(t, "golden: ruta o datos NULL");
+    if (!path || !data) {
+        fail(t, "golden: ruta o datos NULL");
         return;
     }
     if (golden_update()) {
-        FILE* f = fopen(ruta, "wb");
-        if (!f) { falla(t, "golden: no se pudo escribir %s", ruta); return; }
-        if (fwrite(datos, 1, n, f) != n) {
+        FILE* f = fopen(path, "wb");
+        if (!f) { fail(t, "golden: no se pudo escribir %s", path); return; }
+        if (fwrite(data, 1, n, f) != n) {
             fclose(f);
-            falla(t, "golden: escritura incompleta en %s", ruta);
+            fail(t, "golden: escritura incompleta en %s", path);
             return;
         }
         fclose(f);
         pasa(t);
         return;
     }
-    FILE* f = fopen(ruta, "rb");
+    FILE* f = fopen(path, "rb");
     if (!f) {
-        falla(t, "golden: %s no existe (regenéralo con GT_UPDATE_GOLDEN=1)",
-              ruta);
+        fail(t, "golden: %s no existe (regenéralo con GT_UPDATE_GOLDEN=1)",
+              path);
         return;
     }
     unsigned char buf[4096];
-    size_t leido = 0;
-    int dif = 0;
+    size_t read = 0;
+    int diff = 0;
     size_t off = 0, want_len = n;
-    while (!dif && leido < n) {
+    while (!diff && read < n) {
         size_t k = fread(buf, 1, sizeof(buf), f);
-        if (k == 0) { dif = 1; want_len = leido; off = leido; break; }
-        size_t cmp = k < (n - leido) ? k : (n - leido);
+        if (k == 0) { diff = 1; want_len = read; off = read; break; }
+        size_t cmp = k < (n - read) ? k : (n - read);
         for (size_t i = 0; i < cmp; i++) {
-            if (buf[i] != ((const unsigned char*)datos)[leido + i]) {
-                dif = 1;
-                off = leido + i;
+            if (buf[i] != ((const unsigned char*)data)[read + i]) {
+                diff = 1;
+                off = read + i;
                 break;
             }
         }
-        leido += cmp;
+        read += cmp;
     }
-    if (!dif) {
+    if (!diff) {
         if (fread(buf, 1, 1, f) == 1) {
-            dif = 1;                 /* el golden tiene datos de más */
+            diff = 1;                 /* el golden tiene datos de más */
             off = n;
         }
     }
     fclose(f);
-    if (dif) {
-        falla(t, "golden %s: difiere en offset %zu (golden con %zu bytes,"
+    if (diff) {
+        fail(t, "golden %s: difiere en offset %zu (golden con %zu bytes,"
                 " esperados %zu; regenéralo con GT_UPDATE_GOLDEN=1 si el"
-                " cambio es intencional)", ruta, off, want_len, n);
+                " cambio es intencional)", path, off, want_len, n);
         return;
     }
     pasa(t);
 }
 
-void GT_Golden(GTTester* t, const char* ruta, const void* datos, size_t n)
+void GT_Golden(GTTester* t, const char* path, const void* data, size_t n)
 {
-    golden_comun(t, ruta, datos, n);
+    golden_comun(t, path, data, n);
 }
 
-void GT_GoldenText(GTTester* t, const char* ruta, const char* texto)
+void GT_GoldenText(GTTester* t, const char* path, const char* text)
 {
-    golden_comun(t, ruta, texto, texto ? strlen(texto) : 0);
+    golden_comun(t, path, text, text ? strlen(text) : 0);
 }
 
 /* ------------------------------------------------------------------ fuzz */
@@ -207,33 +207,33 @@ static uint32_t lcg_next(uint32_t* s)
     return *s;
 }
 
-void GT_Fuzz(GTTester* t, const char* nombre, uint32_t semilla,
+void GT_Fuzz(GTTester* t, const char* name, uint32_t seed,
              uint32_t iteraciones, GTFuzzFn fn, void* ud)
 {
     if (!t) return;
     t->grupos++;
-    if (!fn) { falla(t, "fuzz %s: fn NULL", nombre ? nombre : "?"); return; }
+    if (!fn) { fail(t, "fuzz %s: fn NULL", name ? name : "?"); return; }
     if (iteraciones < 10000u) {
-        falla(t, "fuzz %s: %u iteraciones < 10000 (mínimo de la casa)",
-              nombre ? nombre : "?", iteraciones);
+        fail(t, "fuzz %s: %u iteraciones < 10000 (mínimo de la casa)",
+              name ? name : "?", iteraciones);
         return;
     }
-    uint32_t s = semilla ? semilla : 1u;
-    uint32_t fallos = 0;
+    uint32_t s = seed ? seed : 1u;
+    uint32_t failures = 0;
     for (uint32_t i = 0; i < iteraciones; i++) {
         uint32_t a = lcg_next(&s);
         uint32_t b = lcg_next(&s);
         int rc = fn(i, a, b, ud);
         if (rc != 0) {
-            fallos++;
-            if (fallos <= 8)
-                falla(t, "fuzz %s[%u] (a=%u b=%u) -> código %d",
-                      nombre ? nombre : "?", i, a, b, rc);
+            failures++;
+            if (failures <= 8)
+                fail(t, "fuzz %s[%u] (a=%u b=%u) -> código %d",
+                      name ? name : "?", i, a, b, rc);
         }
     }
-    if (fallos) {
-        falla(t, "fuzz %s: %u/%u casos fallaron", nombre ? nombre : "?",
-              fallos, iteraciones);
+    if (failures) {
+        fail(t, "fuzz %s: %u/%u casos fallaron", name ? name : "?",
+              failures, iteraciones);
         return;
     }
     pasa(t);
@@ -248,19 +248,19 @@ double GT_NowMs(void)
     return (double)ts.tv_sec * 1000.0 + (double)ts.tv_nsec / 1.0e6;
 }
 
-void GT_Budget(GTTester* t, const char* nombre, double medido_ms,
+void GT_Budget(GTTester* t, const char* name, double measured_ms,
                double limite_ms)
 {
     if (!t) return;
     t->grupos++;
     if (!(limite_ms > 0.0)) {
-        falla(t, "budget %s: límite inválido (%g)", nombre ? nombre : "?",
+        fail(t, "budget %s: límite inválido (%g)", name ? name : "?",
               limite_ms);
         return;
     }
-    if (medido_ms > limite_ms) {
-        falla(t, "budget %s: %.4f ms > límite %.4f ms (regresión de"
-                " rendimiento)", nombre ? nombre : "?", medido_ms,
+    if (measured_ms > limite_ms) {
+        fail(t, "budget %s: %.4f ms > límite %.4f ms (regresión de"
+                " rendimiento)", name ? name : "?", measured_ms,
               limite_ms);
         return;
     }
@@ -269,9 +269,9 @@ void GT_Budget(GTTester* t, const char* nombre, double medido_ms,
 
 /* -------------------------------------------------------- comparación runs */
 
-uint64_t GT_Hash(const void* datos, size_t n)
+uint64_t GT_Hash(const void* data, size_t n)
 {
-    const unsigned char* p = (const unsigned char*)datos;
+    const unsigned char* p = (const unsigned char*)data;
     uint64_t h = 1469598103934665603ull;   /* FNV-1a 64 basis */
     for (size_t i = 0; i < n; i++) {
         h ^= p[i];
@@ -280,9 +280,9 @@ uint64_t GT_Hash(const void* datos, size_t n)
     return h;
 }
 
-void GT_CheckEqHash(GTTester* t, uint64_t h1, uint64_t h2, const char* que)
+void GT_CheckEqHash(GTTester* t, uint64_t h1, uint64_t h2, const char* message)
 {
-    GT_CheckEqU64(t, h1, h2, que);
+    GT_CheckEqU64(t, h1, h2, message);
 }
 
 /* ---------------------------------------------------------------- reporte */
@@ -293,7 +293,7 @@ uint32_t GT_Failed(const GTTester* t)  { return t ? t->failed : 0; }
 void GT_Summary(const GTTester* t)
 {
     if (!t) return;
-    printf("%s: %u checks, %u fallos\n", t->nombre, t->passed, t->failed);
+    printf("%s: %u checks, %u fallos\n", t->name, t->passed, t->failed);
 }
 
 int GT_ExitCode(const GTTester* t)

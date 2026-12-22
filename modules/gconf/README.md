@@ -39,8 +39,8 @@ Presupuesto parametrizable: `maxEntries` (0 = 64 ajustes).
   (SETs que validan, CLAMP en rojo, hot-reload contado, overrides
   persistidos y recargados en cian), 240 frames headless (xvfb+llvmpipe),
   verificada por `../../test/gconf/pixel_oracle.py` (stdlib pura: 0% negro). Captura
-  de evidencia: `../../examples/gconf/captura_final.png`; resumen en
-  `../../test/gconf/ultima_corrida.log`.
+  de evidencia: `../../examples/gconf/capture_final.png`; resumen en
+  `../../test/gconf/last_run.log`.
 - Coste medido (oráculo y demo, `-O2`): dump+reload INI de 64 ajustes =
   0.010–0.028 ms; vía binaria = 0.017–0.024 ms. Contrato: ≤ 0.05 ms.
 
@@ -52,11 +52,11 @@ Presupuesto parametrizable: `maxEntries` (0 = 64 ajustes).
 
 ## Documentación
 
-- `docs/MOTOR.md` — método de los dos mundos: qué se toma de los motores
+- `docs/ENGINE.md` — método de los dos mundos: qué se toma de los motores
   modernos (schema, validación en frontera, hot-reload con callbacks) y qué
   de la era (INI de una pasada, clamp silencioso, presupuestos fijos), qué
   se descarta y por qué. Leelo ANTES de tocar el núcleo.
-- `ESTADO.md` — unidades cerradas con evidencia y siguiente paso.
+- `STATUS.md` — unidades cerradas con evidencia y siguiente paso.
 
 ## Uso típico
 
@@ -103,4 +103,4 @@ Strings de hasta 63 bytes (`GC_MAX_STR`); sin tipos anidados, listas ni
 structs (un ajuste = un escalar). Sin persistencia propia: gsave (13) ya da
 atomicidad, CRC y espejo — no se duplica. INI plano sin secciones
 (clave = valor). Un solo hilo, un solo bus (singleton como todo el
-laboratorio). Detalles: docs/MOTOR.md.
+laboratorio). Detalles: docs/ENGINE.md.

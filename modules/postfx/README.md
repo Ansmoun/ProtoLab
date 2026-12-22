@@ -8,7 +8,7 @@ APLICA** (render-to-texture + un pase GLSL por efecto, con uniforme de
 intensidad). El orden es canónico del módulo: paleta → cuantizar → dither →
 scanline → viñeta (la época manda: cuantizar ANTES de dither).
 
-Fusión de los dos mundos: [docs/MOTOR.md](docs/MOTOR.md)
+Fusión de los dos mundos: [docs/ENGINE.md](docs/ENGINE.md)
 
 ```
 src/rlp.h          API publica del nucleo (la cadena como dato)
@@ -19,7 +19,7 @@ src/rlpf.h + rlpf_core.c  capa FRAME: cuando y con que recursos corre el post (v
 ../../test/postfx/test_core.c  31 checks deterministas (orden, presupuesto, toggle en vivo, coste)
 ../../test/postfx/test_frame.c 26 checks de la capa frame (golden de frames incluido)
 ../../test/postfx/ghost.c      modo fantasma (-DRLP_DISABLED)
-../../test/postfx/test_f0.c    oraculo F0 v0.5: 47 checks (ACES, orden-en-datos, RLPX,
+../../test/postfx/test_f0.c    oracle F0 v0.5: 47 checks (ACES, orden-en-datos, RLPX,
                    presupuesto) + golden + fuzz 20k con twin
 ```
 
@@ -63,7 +63,7 @@ Escalón global: `RLP_SetQuality(0..3)` — 0 post apagado, 1 cuantizar+dither,
 ```bash
 make test                  # 31 checks (nucleo) + 26 (capa frame) + fantasmas, headless
 make demo                  # raylib + GPU (laboratorio); X11ROOT cae a libs del sistema si no existe
-make glshot                # demo autonomo: --shot bajo Xvfb/GL 3.3 + oraculo de pixeles
+make glshot                # demo autonomo: --shot bajo Xvfb/GL 3.3 + oracle de pixeles
 ```
 
 **Coste medido (sandbox, -O2, 2026-12-18)**: decision 0.0002 ms/Tick
@@ -75,9 +75,9 @@ los pesos por tipo siguen declarados para la GPU real.
 uniforme MVP del VS debe llamarse `mvp` (nombre que rlgl busca); con
 `mvpMatrix` la matriz no se sube y todo pase rasteriza negro. Verificado en
 raylib 6 real + GL 3.3 core (llvmpipe/Xvfb): cadena de 3 pases visible,
-0% negro. Detalle y bisect: [ESTADO.md](ESTADO.md).
+0% negro. Detalle y bisect: [STATUS.md](STATUS.md).
 
-Estado: [ESTADO.md](ESTADO.md) · Método: [docs/MOTOR.md](docs/MOTOR.md) · Fases: [docs/ROADMAP.md](docs/ROADMAP.md)
+Estado: [STATUS.md](STATUS.md) · Método: [docs/ENGINE.md](docs/ENGINE.md) · Fases: [docs/ROADMAP.md](docs/ROADMAP.md)
 
 **Dependencias**: ninguna en el núcleo. Los pesos de coste por efecto son
 declarados (0.01–0.03) y se verifican en GPU real en Fase 3 (ROADMAP).

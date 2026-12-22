@@ -34,10 +34,10 @@ const GMemTagStats* s = GMEM_ArenaTagStats(&a, fis);
 - Semántica SERVIDO documentada: Rollback y PoolFree NO descuentan
   etiquetas (el global bytes_used/peak sí es vivo). `Reset` pone
   bytes a 0 por etiqueta y conserva peak y allocs.
-- Diseño completo: `docs/DISENO.md`; referencias con fichas de cuartel
-  en `docs/REFERENCIAS.md`.
+- Diseño completo: `docs/DESIGN.md`; referencias con fichas de cuartel
+  en `docs/REFERENCES.md`.
 
-## Decisiones (docs/MOTOR.md tiene la fusión)
+## Decisiones (docs/ENGINE.md tiene la fusión)
 
 1. Highwater de primera clase (T7 DOOM-3: memoryHighwater; G22 Godot:
    PagedAllocator; B4 bgfx: presupuesto por chunks con mínimo).
@@ -56,7 +56,7 @@ trabajo es fijo (100k ops); el reloj solo mide, nunca decide.
 - Oráculo 19/0 en verde (también bajo ASan/UBSan) + golden espejo de
   la traza de offsets/stats (`../../test/gmem/golden/gmem_trace.golden`).
 - Pendiente v0.2: allocador de frame "con marca" (marcar/retroceder en
-  la arena para sub-frames), y gancho para el presupuesto de gjob.
+  la arena para sub-frames), y hook para el presupuesto de gjob.
 
 ## Demo visual + glshot (madurez BRAVO)
 
@@ -81,7 +81,7 @@ byte en corridas repetidas (verificado con `cmp`).
 
 ## Presupuesto de rendimiento
 
-Medido 2026-12-17 (cc -O2, sandbox; sonda 100000 allocs ×5, mediana):
+Medido 2026-12-17 (cc -O2, sandbox; probe 100000 allocs ×5, mediana):
 
 - Arena: ~1.6 ns/op (bump + alineación 16), sandbox O2.
 - Pool: ~2.1 ns/op (freelist en sitio), sandbox O2.

@@ -29,7 +29,7 @@ static uint32_t g_lenBytes[NKEYS];
 /* verifica una clave contra la sombra (o su ausencia); códigos de
  * fallo del fuzz: 1 set falló, 2 presencia/kind mal, 3 valor mal,
  * 4 iteración mal, 5 defrag mal */
-static int verifica(int k) {
+static int verify(int k) {
     const char* key = g_keys[k];
     if (GSv_HasKey(key) != g_alive[k]) return 2;
     if (!g_alive[k]) {
@@ -65,24 +65,24 @@ static int verifica(int k) {
 }
 
 /* la iteración completa debe coincidir con la sombra, clave a clave */
-static int verifica_todo(void) {
-    int vivas = 0;
+static int verify_all(void) {
+    int alive = 0;
     for (int k = 0; k < NKEYS; k++)
-        if (g_alive[k]) vivas++;
-    if (GSv_KeyCount() != vivas) return 4;
-    bool vistas[NKEYS] = {false};
-    for (int i = 0; i < vivas; i++) {
+        if (g_alive[k]) alive++;
+    if (GSv_KeyCount() != alive) return 4;
+    bool views[NKEYS] = {false};
+    for (int i = 0; i < alive; i++) {
         const char* k = GSv_KeyAt(i);
         if (!k) return 4;
         int idx = -1;
         for (int j = 0; j < NKEYS; j++)
             if (g_alive[j] && strcmp(g_keys[j], k) == 0) idx = j;
         if (idx < 0) return 4; /* clave iterada muerta en la sombra */
-        vistas[idx] = true;
+        views[idx] = true;
     }
-    if (GSv_KeyAt(vivas) != NULL) return 4; /* fuera de rango: NULL */
+    if (GSv_KeyAt(alive) != NULL) return 4; /* fuera de rango: NULL */
     for (int k = 0; k < NKEYS; k++)
-        if (g_alive[k] && !vistas[k]) return 4; /* viva sin iterar */
+        if (g_alive[k] && !views[k]) return 4; /* viva sin iterar */
     return 0;
 }
 
@@ -145,13 +145,13 @@ static int f_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
         GSv_DeleteKey(key);
         g_alive[k] = false;
     } else { /* verificar contra la sombra */
-        return verifica(k);
+        return verify(k);
     }
 
     if (caso % 2500 == 2499) { /* defrag periódico + verificación total */
         uint32_t reclamados = 0;
         if (GSv_Defrag(&reclamados) != GSV_OK) return 5;
-        int rc = verifica_todo();
+        int rc = verify_all();
         if (rc != 0) return rc;
         if (GSv_GetStats()->bytes == 0 && GSv_KeyCount() > 0) return 5;
     }
@@ -174,7 +174,7 @@ int main(void) {
 
     GT_Fuzz(g_t, "gsave", 0x65A17Eu, 100000u, f_op, NULL);
 
-    CHECK(verifica_todo() == 0);
+    CHECK(verify_all() == 0);
 
     /* commit → apagón → load: la sombra debe sobrevivir EXACTA */
     double ms0 = GT_NowMs();
@@ -185,16 +185,16 @@ int main(void) {
     /* golden byte a byte del archivo final (formato determinista) */
     FILE* f = fopen(PATH, "rb");
     CHECK(f != NULL);
-    static uint8_t archivo[65536];
-    size_t n = fread(archivo, 1, sizeof archivo, f);
+    static uint8_t file[65536];
+    size_t n = fread(file, 1, sizeof file, f);
     fclose(f);
     CHECK(n > 20);
-    GT_Golden(g_t, "../../test/gsave/golden/fuzz_archivo_v1.bin", archivo, n);
+    GT_Golden(g_t, "../../test/gsave/golden/fuzz_file_v1.bin", file, n);
 
     GSv_Shutdown();
     CHECK(GSv_Init(&cfg) == GSV_OK);
     CHECK(GSv_Load() == GSV_OK);
-    CHECK(verifica_todo() == 0);
+    CHECK(verify_all() == 0);
     GSv_Shutdown();
 
     GT_Summary(g_t);

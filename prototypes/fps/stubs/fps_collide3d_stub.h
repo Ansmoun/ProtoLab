@@ -16,9 +16,9 @@ bool fps_stub_resolve(FpsPlayer *p, const FpsMap *map, float dt);
 /* STUB: espera gphys-3D (raycast 3D). Slab test contra AABBs del mapa y
  * de los blancos; devuelve el hit más cercano (0 si no hay). */
 typedef struct FpsRayHit {
-    bool  golpe;
+    bool  impact;
     float t;                /* distancia a lo largo del rayo */
-    float punto[3], normal[3];
+    float point[3], normal[3];
     int   box_id;           /* índice en map, o -1 */
 } FpsRayHit;
 

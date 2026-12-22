@@ -6,7 +6,7 @@
  * máquina de recarga con consumo en orden determinista. El HOST detecta
  * el cambio (mtime, GPK, red) y llama publish: aquí solo estado.
  * C99 puro, cero malloc tras Init, cero reloj del sistema.
- * Diseño: docs/MOTOR.md.
+ * Diseño: docs/ENGINE.md.
  */
 #ifndef GASSETS_H
 #define GASSETS_H

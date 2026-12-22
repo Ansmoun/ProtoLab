@@ -23,13 +23,13 @@
 #include "gnet.h"
 #include "gsave.h"
 
-static int g_fases_ok;
-static int g_fases_total;
+static int g_phases_ok;
+static int g_phases_total;
 
-static void fase(const char* nombre, bool ok) {
-    g_fases_total++;
-    printf("%s  %s\n", ok ? "PASS" : "FAIL", nombre);
-    if (ok) g_fases_ok++;
+static void phase(const char* name, bool ok) {
+    g_phases_total++;
+    printf("%s  %s\n", ok ? "PASS" : "FAIL", name);
+    if (ok) g_phases_ok++;
 }
 
 static double now_ms(void) {
@@ -75,7 +75,7 @@ int main(void) {
         if (n <= 0 || strcmp(buf, esperado) != 0) ok = false;
     }
     ok = ok && GNET_ReceiveReliable(b, buf, sizeof buf) == 0;
-    fase("1. fiable: 12 mensajes llegan EN ORDEN con latencia 2 y pérdida "
+    phase("1. fiable: 12 mensajes llegan EN ORDEN con latencia 2 y pérdida "
          "1/3",
          ok);
 
@@ -91,16 +91,16 @@ int main(void) {
     printf("     (6 snapshots con pérdida 1/3 -> sin retransmisión; el "
            "último vivo: \"%.*s\")\n",
            n > 0 ? n : 0, buf);
-    fase("2. rápido: sin ACK ni retransmisión, gana el último que sobrevive",
+    phase("2. rápido: sin ACK ni retransmisión, gana el último que sobrevive",
          ok);
 
     /* ---- fase 3: integridad ----------------------------------------------- */
     uint8_t podrido[16];
     memset(podrido, 0xAB, sizeof podrido);
-    uint32_t antes = GNET_Stats(b)->droppedCorrupt;
+    uint32_t before = GNET_Stats(b)->droppedCorrupt;
     GNET_Inject(b, podrido, sizeof podrido);
-    ok = GNET_Stats(b)->droppedCorrupt == antes + 1;
-    fase("3. integridad: un paquete podrido se descarta por CRC", ok);
+    ok = GNET_Stats(b)->droppedCorrupt == before + 1;
+    phase("3. integridad: un paquete podrido se descarta por CRC", ok);
 
     /* ---- fase 4: corte y reconexión ---------------------------------------- */
     tick_n(a, b, 1);
@@ -112,7 +112,7 @@ int main(void) {
     tick_n(a, b, 10); /* el pendiente recae SOLO, sin ayuda */
     ok = ok && GNET_ReceiveReliable(b, buf, sizeof buf) == 10 &&
          strcmp(buf, "sobrevivi") == 0 && GNET_LinkUp(a);
-    fase("4. reconexión: el fiable pendiente recae al volver el cable", ok);
+    phase("4. reconexión: el fiable pendiente recae al volver el cable", ok);
 
     /* ---- fase 5: eventos ----------------------------------------------------- */
     GNET_SendEvent(a, 100, "logro", 6);
@@ -122,7 +122,7 @@ int main(void) {
     ok = GNET_ReceiveEvent(b, &id, buf, sizeof buf) == 6 && id == 100 &&
          strcmp(buf, "logro") == 0;
     ok = ok && GNET_ReceiveEvent(b, &id, buf, sizeof buf) == 0 && id == 101;
-    fase("5. eventos fiables con id y payload, entregados en orden", ok);
+    phase("5. eventos fiables con id y payload, entregados en orden", ok);
 
     /* ---- fase 6: lockstep determinista --------------------------------------- */
     GNETPeer* c = GNET_PeerNew(NULL);
@@ -164,14 +164,14 @@ int main(void) {
     }
     /* c y d simularon la MISMA sesión: sus estados son el mismo hash */
     ok = hA == hB && hA != 0;
-    fase("6. lockstep: misma semilla+mismos comandos = mismo estado en dos "
+    phase("6. lockstep: misma semilla+mismos comandos = mismo estado en dos "
          "peers",
          ok);
 
     /* ---- fase 7: sesión persistente con gsave (13) ---------------------------- */
     /* la sesión entera cabe en semilla + comandos: eso ES un replay.
      * Se graba como bloque de gsave por su API pública (dependencia
-     * declarada en MOTOR.md §5). */
+     * declarada en ENGINE.md §5). */
     GSvConfig gc = {0};
     gc.path = "build/demo_gnet_sesion.bin";
     gc.syncWrites = 1;
@@ -184,10 +184,10 @@ int main(void) {
     off += 4;
     uint32_t rec = GNET_LockstepRecorded(c);
     for (uint32_t i = 0; i < rec; i++) {
-        uint8_t jugador;
+        uint8_t player;
         uint32_t cmd, len;
-        GNET_LockstepCmdAt(c, i, &jugador, &cmd, sizeof cmd, &len);
-        sesion[off++] = jugador;
+        GNET_LockstepCmdAt(c, i, &player, &cmd, sizeof cmd, &len);
+        sesion[off++] = player;
         memcpy(sesion + off, &len, 4);
         off += 4;
         if (len) {
@@ -216,11 +216,11 @@ int main(void) {
     uint64_t hR = 1469598103934665603ull;
     for (int t = 0; ok && t < 8; t++) {
         for (int k = 0; k < 2; k++) {
-            uint8_t jugador = *p++;
+            uint8_t player = *p++;
             uint32_t len;
             memcpy(&len, p, 4);
             p += 4;
-            GNET_LockstepSubmit(r, jugador, p, len);
+            GNET_LockstepSubmit(r, player, p, len);
             p += len;
         }
         GNET_LockstepAdvance(r);
@@ -229,7 +229,7 @@ int main(void) {
         hR = hash_cmd(hR, *(const uint32_t*)GNET_LockstepCmd(r, 1, &l));
     }
     ok = ok && hR == hA; /* el replay reconstruye el MISMO estado */
-    fase("7. sesión persistente: semilla+comandos a gsave (13), replay "
+    phase("7. sesión persistente: semilla+comandos a gsave (13), replay "
          "exacto sin red",
          ok);
 
@@ -251,7 +251,7 @@ int main(void) {
     printf("     (Tick de 2 peers con 64 fiables en vuelo = %.4f ms; "
            "contrato <= 0.05)\n",
            ms);
-    fase("8. coste: tick O(pendientes) dentro del presupuesto", ms <= 0.05);
+    phase("8. coste: tick O(pendientes) dentro del presupuesto", ms <= 0.05);
 
     GNET_PeerFree(a);
     GNET_PeerFree(b);
@@ -262,7 +262,7 @@ int main(void) {
     GNET_PeerFree(y);
     GSv_Shutdown();
 
-    printf("\n%d/%d fases en verde%s\n", g_fases_ok, g_fases_total,
-           g_fases_ok == g_fases_total ? "" : "  <<< HAY FALLOS");
-    return g_fases_ok == g_fases_total ? 0 : 1;
+    printf("\n%d/%d fases en verde%s\n", g_phases_ok, g_phases_total,
+           g_phases_ok == g_phases_total ? "" : "  <<< HAY FALLOS");
+    return g_phases_ok == g_phases_total ? 0 : 1;
 }

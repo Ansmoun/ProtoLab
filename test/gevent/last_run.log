@@ -1,0 +1,24 @@
+# gevent v0.2.0 — last_run.log (F0: filtro por tag + tráfico del bus)
+# fecha UTC: 2026-12-17T02:52:37Z
+
+== make test ==
+      Emit+Tick medio (32 suscriptores): 0.001771 ms (restriccion <= 0.05)
+gevent oráculo: 75/75 checks ok
+gevent-f0: 32 checks, 0 fallos
+
+== make asan (address+undefined) ==
+      Emit+Tick medio (32 suscriptores): 0.009132 ms (restriccion <= 0.05)
+gevent oráculo: 75/75 checks ok
+gevent-f0: 32 checks, 0 fallos
+
+== make fuzz (hormigonera) ==
+fuzz (gevent): 40977 pasan, 0 fallan
+
+== make gesto (integración ginput) ==
+gestos integración: 12/12 checks ok
+
+== make glshot x2 (determinismo) ==
+pixeles: 960x540 muestreo=57600 negro=0.0000 fondo=55865 despachado=671 cooldown=127 jugador=158 cola=36
+PIXEL_ORACLE_OK: bus visible (cola + despachados + cooldown + jugador)
+PIXEL_ORACLE_OK: bus visible (cola + despachados + cooldown + jugador)
+cmp: IDENTICAS byte a byte

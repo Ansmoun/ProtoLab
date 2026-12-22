@@ -1,0 +1,31 @@
+# gmotor v0.2.0 — last_run.log (F0: servicios + snapshot/restore)
+# fecha UTC: 2026-12-17T02:47:26Z
+
+== make test ==
+gmotor oracle: 13 pass, 0 fail
+== gmotor v0.2.0 / gm-time v0.1.0 (P17xP19) ==
+OK: test_gmotor_time 100%
+gmotor-f0: 38 checks, 0 fallos
+gm-frame: capas=5 bytes=248 hash=14dd3614227fe705
+gm-frame oracle: 18 pass, 0 fail
+nogame golden OK (M1-4/G3)
+
+== make asan (address+undefined) ==
+gmotor oracle: 13 pass, 0 fail
+== gmotor v0.2.0 / gm-time v0.1.0 (P17xP19) ==
+OK: test_gmotor_time 100%
+gm-frame: capas=5 bytes=248 hash=14dd3614227fe705
+gm-frame oracle: 18 pass, 0 fail
+gmotor-f0: 38 checks, 0 fallos
+
+== glshot x2 (determinismo) ==
+pixeles: 960x540 muestreo=57100 negro=0.0000 fondo=53033 base=1783 updates=1074 espiral=109 bola=49 alpha_veto=27 restore=376 overlay=649
+PIXEL_ORACLE_OK: motor visible (tira + updates + espiral + bola + alpha + restore)
+pixeles: 960x540 muestreo=57100 negro=0.0000 fondo=53033 base=1783 updates=1074 espiral=109 bola=49 alpha_veto=27 restore=376 overlay=649
+PIXEL_ORACLE_OK: motor visible (tira + updates + espiral + bola + alpha + restore)
+cmp: IDENTICAS byte a byte
+
+== presupuesto medido (probe 10000 it x5, mediana, cc -O2, 2026-12-17) ==
+par snapshot+restore: mediana 0.000085 ms  min 0.000084 ms  (presupuesto 0.05)
+Tick con 8 servicios: mediana 0.000014 ms  min 0.000013 ms  (presupuesto 0.01)
+(presupuestos: par <= 0.05 ms, 8 servicios/Tick <= 0.01 ms — GT_Budget en verde dentro del oraculo F0)

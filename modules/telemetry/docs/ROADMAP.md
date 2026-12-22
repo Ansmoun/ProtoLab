@@ -55,8 +55,8 @@ condicionado — y cache del canal de último acceso).
 - Instrumentar un módulo ALFA de muestra (Post-proceso o Cámara) con scopes
   y presupuesto por efecto: el desglose por subsistema es el producto que
   los demás consumen. **(HECHO — 2026-12-15: las 8 demos ALFA
-  posteriores a Telemetría — postfx, camera, particles, ia, deform,
-  texturas, representa3d, procedural — llaman a `RLT_Begin`/`RLT_Gauge`/
+  posteriores a Telemetría — postfx, camera, particles, ai, deform,
+  textures, repr3d, procedural — llaman a `RLT_Begin`/`RLT_Gauge`/
   `RLT_Budget` por API pública; ver `RLT scopes` en cada demo.)**
 - Los "STATS por stderr" de open-aurum y el árbitro de bench de LaneTK son
   los consumidores de referencia a consultar (idea, no código).

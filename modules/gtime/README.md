@@ -13,8 +13,8 @@ src/gtime_core.c     núcleo: acumulador fijo, capas, pools de timers/tweens,
                      bancos de alarmas, 13 easings
 ../../examples/gtime/demo_gtime.c    demo de 8 fases (sin ventana: el reloj corre y se mide)
 ../../test/gtime/test_gtime.c   ORÁCULO gtest: 332 checks (determinismo memcmp + golden incluidos)
-docs/MOTOR.md        fusión de los dos mundos + hallazgos de implementación
-ESTADO.md            log por versión (qué / por qué / evidencia)
+docs/ENGINE.md        fusión de los dos mundos + hallazgos de implementación
+STATUS.md            log por versión (qué / por qué / evidencia)
 ```
 
 ## En 10 líneas
@@ -45,7 +45,7 @@ efectos y la UI siguen la escala de su capa sin cuantizar.
 make test      # oráculo gtest: 332 checks + fuzz 50k (debe estar verde)
 make demo      # demo de 9 fases; sale 0 solo si TODO pasó
 make asan      # oráculo + fuzz bajo ASAN+UBSAN
-make g4        # sonda G4: 2 escalas simultáneas + pausa por capa
+make g4        # probe G4: 2 escalas simultáneas + pausa por capa
 make glshot    # demo visual + captura + oráculo de píxeles (ver abajo)
 ```
 
@@ -63,8 +63,8 @@ make glshot  # o, a mano:
 cc -O2 -std=c99 -D_GNU_SOURCE -Isrc -I$(RAYLIB_HOME)/src \
     ../../examples/gtime/demo_visual.c src/gtime_core.c -o build/demo_visual \
     -L$(RAYLIB_HOME)/src -lraylib $(RLIBS)
-build/demo_visual --shot ../../examples/gtime/captura_final.png --frames 240
-python3 ../../test/gtime/pixel_oracle.py ../../examples/gtime/captura_final.png
+build/demo_visual --shot ../../examples/gtime/capture_final.png --frames 240
+python3 ../../test/gtime/pixel_oracle.py ../../examples/gtime/capture_final.png
 ```
 
 El oráculo (`../../test/gtime/pixel_oracle.py`, solo stdlib) decodifica el PNG y
@@ -73,8 +73,8 @@ proporcional a la escala de cada capa; la capa pausada SIN llenado),
 pulsos del timer, bloque del tween y HUD. Acepta los dos quirks del
 rasterizador software (RLSW) documentados: R/B intercambiado e imagen
 volteada verticalmente. Evidencia de la última corrida:
-`../../test/gtime/ultima_corrida.log`.
+`../../test/gtime/last_run.log`.
 
 ## Estado
 
-v0.2.0 — ver `ESTADO.md`.
+v0.2.0 — ver `STATUS.md`.

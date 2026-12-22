@@ -1,7 +1,7 @@
 /* gmath — demo VISUAL contra raylib real (puerta 7, protocolo de madurez).
  *
  * Requiere raylib (RAYLIB_HOME). Corre sola y deja captura con --shot:
- *   ./build/demo_visual --shot ../../examples/gmath/captura_final.png --frames 240
+ *   ./build/demo_visual --shot ../../examples/gmath/capture_final.png --frames 240
  *
  * Escena: "el laboratorio de álgebra" — TODO lo que se ve pasa por la
  * API pública de gmath: la proyección (GM_Mat4Persp·LookAt·modelo con

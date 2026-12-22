@@ -1,7 +1,7 @@
 // rlpt.h — Particulas (modulo 1): API publica del nucleo puro.
 // Nucleo: C99, sin raylib, sin malloc, determinista (semilla inyectable).
 // La capa raylib (rlpt_raylib.h) APLICA: billboards 2D / sprites 3D.
-// Fusion en docs/MOTOR.md (Niagara/Unity x Doom/Quake + pool fijo).
+// Fusion en docs/ENGINE.md (Niagara/Unity x Doom/Quake + pool fijo).
 #ifndef RLPT_H
 #define RLPT_H
 

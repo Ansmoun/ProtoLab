@@ -7,7 +7,7 @@
  * sin malloc por frame. DETERMINISTA: el tiempo entra por parámetro en el
  * cull y el recorrido de celdas es fila a fila.
  *
- * Fusión (docs/MOTOR.md): Godot (TileSet: atlas + animación + terrain sets,
+ * Fusión (docs/ENGINE.md): Godot (TileSet: atlas + animación + terrain sets,
  * física por tile), Defold (celda índice+máscara, arrays planos, regiones
  * sucias), Phaser (colisión por caras/rect, culling, fill).
  */

@@ -38,7 +38,7 @@ test: $(BUILD)/test_gui $(BUILD)/test_sdf
 demo: $(BUILD)/demo_gui
 	$(BUILD)/demo_gui
 
-# demo visual raylib real + captura commiteada + oráculo de pixeles
+# demo visual raylib real + capture commiteada + oráculo de pixeles
 # (protocolo de madurez autónoma)
 $(BUILD)/demo_visual: ../../examples/gui/demo_visual.c src/gui_core.c src/gui.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(RAYLIB_HOME)/src $< src/gui_core.c -o $@ \
@@ -47,8 +47,8 @@ $(BUILD)/demo_visual: ../../examples/gui/demo_visual.c src/gui_core.c src/gui.h 
 
 glshot: $(BUILD)/demo_visual
 	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) \
-	  $(BUILD)/demo_visual --shot ../../examples/gui/captura_final.png --frames 240
-	python3 ../../test/gui/pixel_oracle.py ../../examples/gui/captura_final.png
+	  $(BUILD)/demo_visual --shot ../../examples/gui/capture_final.png --frames 240
+	python3 ../../test/gui/pixel_oracle.py ../../examples/gui/capture_final.png
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \

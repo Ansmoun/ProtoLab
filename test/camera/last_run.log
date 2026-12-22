@@ -1,0 +1,19 @@
+# camera — última corrida de evidencia (BRAVO, 2026-12-18, pase F0 v0.4.0)
+
+- make test: test_core 38/38 · test_cam2d 26/26 · test_frustum 11/11 ·
+  test_env 41/41 · test_bridge_route 7/7 · test_f0 85/0 — TODO VERDE
+- Oráculo F0 (tests/test_f0.c): follow exponencial exacto (k=0.5 con
+  speed=ln2, convergencia 1e-3, apagado/2D/inactivo), frustum analítico
+  fov90 (izq (0.8,0,-0.6), tangentes 1/0/-1, near -0.1, far +100,
+  transformada final tras blend), stacking estable con empates Q8 y tope 8;
+  golden de traza byte a byte (FNV-1a 2797657721, 3 corridas idénticas)
+- Presupuesto (límite duro, holgura ASan x10): Tick+follow 0.00001 ms
+  (<= 0.0005) · FrustumSphere 0.00004 (<= 0.0002) · StackPush 0.00000
+  (<= 0.0001); bajo ASan dentro de los límites x10
+- ASan (-O1 -fsanitize=address): f0 limpio, suite previa intacta
+- make glshot: demo headless 240 frames (xvfb + llvmpipe), 3 corridas
+  byte a byte idénticas (cmp), PIXEL_ORACLE_OK — negro 0.0000 ·
+  cielo 28517 px · actor 228 px · cartel 40 px · suelo 1680 px
+  (captura idéntica a demo/capture_final.png, md5 e8aa9af3)
+- Ruta 3D de la demo verificada headless (--mode3d): suelo/cielo/columnas/
+  actor visibles, HUD v0.4.0 (follow+stack+culling) presente, 0% negro

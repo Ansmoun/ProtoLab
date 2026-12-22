@@ -9,13 +9,13 @@
 #include <stdio.h>
 #include <string.h>
 
-static int fases_ok = 0;
-static int fases_total = 0;
+static int phases_ok = 0;
+static int phases_total = 0;
 
-static void fase(int n, const char* nombre, int ok) {
-    fases_total++;
-    if (ok) fases_ok++;
-    printf("FASE %d %s: %s\n", n, nombre, ok ? "OK" : "FALLO");
+static void phase(int n, const char* name, int ok) {
+    phases_total++;
+    if (ok) phases_ok++;
+    printf("FASE %d %s: %s\n", n, name, ok ? "OK" : "FALLO");
 }
 
 static void pu32(uint8_t* p, uint32_t v) {
@@ -129,7 +129,7 @@ static size_t serializa(uint8_t* out, uint32_t cap) {
 
 /* construye la escena fija: mesh 0 construido a mano (3 LODs),
  * mesh 1 cargado del GLB */
-static int construye_escena(const uint8_t* glb, uint32_t glbLen) {
+static int construye_scene(const uint8_t* glb, uint32_t glbLen) {
     GME_Init();
     if (GME_MeshCreate("quad") != 0) return 0;
     if (GME_MeshCreate("glb") != 1) return 0;
@@ -180,12 +180,12 @@ int main(int argc, char** argv) {
     uint32_t glbLen = build_glb(glb, sizeof glb);
 
     /* FASE 1: escena construida (builder + 3 LODs sellados) */
-    fase(1, "escena construida (3 LODs + GLB)", construye_escena(glb, glbLen));
+    phase(1, "escena construida (3 LODs + GLB)", construye_scene(glb, glbLen));
 
     /* FASE 2: slices y datos exactos */
     const GMELodInfo* I0 = GME_GetLODInfo(0, 0);
     const GMELodInfo* I1 = GME_GetLODInfo(1, 0);
-    fase(2, "slices exactos (4v/6i stride 32; GLB 6v/9i re-basado)",
+    phase(2, "slices exactos (4v/6i stride 32; GLB 6v/9i re-basado)",
          I0 && I0->vertCount == 4 && I0->indexCount == 6 &&
          I0->stride == 32 && I0->sealed == 1 &&
          I1 && I1->vertCount == 6 && I1->indexCount == 9 &&
@@ -194,45 +194,45 @@ int main(int argc, char** argv) {
     /* FASE 3: índices del GLB re-basados (u32 y u16 → 4,5,4) */
     const uint16_t* ip = GME_IndexPtr(1, 0);
     int reb = ip && ip[6] == 4 && ip[7] == 5 && ip[8] == 4;
-    fase(3, "GLB primitives re-basados y u32→u16", reb);
+    phase(3, "GLB primitives re-basados y u32→u16", reb);
 
     /* FASE 4: SelectLOD exacto sobre la escena */
     int sel = GME_SelectLOD(0, 0.5f) == 0 && GME_SelectLOD(0, 0.51f) == 1 &&
               GME_SelectLOD(0, 8.0f) == 2 && GME_SelectLOD(0, 100.0f) == 2;
-    fase(4, "SelectLOD determinista (0.5→0, 0.51→1, 8→2, 100→2)", sel);
+    phase(4, "SelectLOD determinista (0.5→0, 0.51→1, 8→2, 100→2)", sel);
 
     /* FASE 5: errores como valores (contratos) */
     int errs = GME_LODBegin(0, 0, GME_VF_POS, 3, 3) == GME_ERR_LOCKED &&
                GME_Index(1, 0, 99) == GME_ERR_LOCKED &&
                GME_LoadGLB(0, 3, glb, glbLen) == GME_ERR_ARG &&
                GME_GetError() != 0;
-    fase(5, "errores como valores (LOCKED/ARG sin corromper)", errs);
+    phase(5, "errores como valores (LOCKED/ARG sin corromper)", errs);
 
     /* FASE 6: stats del sistema */
     const GMEStats* S = GME_GetStats();
-    fase(6, "stats (2 mallas, 14 verts, 21 índices, 1 GLB)",
+    phase(6, "stats (2 mallas, 14 verts, 21 índices, 1 GLB)",
          S->meshesLive == 2 && S->vertsServed == 14 &&
          S->indicesServed == 21 && S->glbLoadsTotal == 1);
 
     /* FASE 7: H2 ×2 — reconstrucción byte a byte idéntica */
     static uint8_t s1[8192], s2[8192];
     size_t n1 = serializa(s1, sizeof s1);
-    int h2 = construye_escena(glb, glbLen);
+    int h2 = construye_scene(glb, glbLen);
     size_t n2 = serializa(s2, sizeof s2);
     h2 = h2 && n1 == n2 && memcmp(s1, s2, n1) == 0;
-    fase(7, "H2 ×2: dos corridas byte a byte idénticas", h2);
+    phase(7, "H2 ×2: dos corridas byte a byte idénticas", h2);
 
     /* FASE 8: reset post-Init (lección OMEGA) y escena reconstruida */
     GME_Init();
     int reset = GME_MeshCount() == 0 && GME_GetLODInfo(0, 0) == 0 &&
-                construye_escena(glb, glbLen);
-    fase(8, "reset post-Init + reconstrucción desde cero", reset);
+                construye_scene(glb, glbLen);
+    phase(8, "reset post-Init + reconstrucción desde cero", reset);
 
-    printf("gmesh demo: %d/%d fases OK\n", fases_ok, fases_total);
+    printf("gmesh demo: %d/%d fases OK\n", phases_ok, phases_total);
     printf("GME_Stats: mallas=%u verts=%u indices=%u glb=%u\n",
            (unsigned)GME_GetStats()->meshesLive,
            (unsigned)GME_GetStats()->vertsServed,
            (unsigned)GME_GetStats()->indicesServed,
            (unsigned)GME_GetStats()->glbLoadsTotal);
-    return fases_ok == fases_total ? 0 : 1;
+    return phases_ok == phases_total ? 0 : 1;
 }

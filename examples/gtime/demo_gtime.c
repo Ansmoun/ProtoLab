@@ -8,29 +8,29 @@
 #include <string.h>
 #include <time.h>
 
-static int fases_ok = 0, fases_tot = 0;
+static int phases_ok = 0, phases_tot = 0;
 
-#define INICIO(n) fases_tot++; printf("F%d %s: ", n, #n)
+#define START(n) phases_tot++; printf("F%d %s: ", n, #n)
 #define OK(cond)                                                        \
     do {                                                                \
-        if (cond) { fases_ok++; printf("OK\n"); }                       \
+        if (cond) { phases_ok++; printf("OK\n"); }                       \
         else printf("FALLO\n");                                         \
     } while (0)
 
 static bool near(double a, double b, double eps) { return fabs(a - b) <= eps; }
 
-static uint32_t golpes;
+static uint32_t impacts;
 static void contar(GTMWorld* w, uint32_t h, void* ud)
 {
     (void)w; (void)h;
-    golpes += (uint32_t)(uintptr_t)ud;
+    impacts += (uint32_t)(uintptr_t)ud;
 }
 
 int main(void)
 {
     /* F1: reloj maestro de paso fijo con interpolación */
     {
-        INICIO(1);
+        START(1);
         GTMWorld* w = GTM_New(NULL);
         for (int f = 0; f < 60; f++)
             GTM_Tick(w, 1.0 / 60.0);
@@ -46,7 +46,7 @@ int main(void)
 
     /* F2: guardia anti-espiral (frame de hambre) */
     {
-        INICIO(2);
+        START(2);
         GTMConfig cfg = {0};
         cfg.maxStepsPerFrame = 5;
         GTMWorld* w = GTM_New(&cfg);
@@ -60,44 +60,44 @@ int main(void)
 
     /* F3: escalas — slowmo global, capa congelada, capa acelerada */
     {
-        INICIO(3);
+        START(3);
         GTMWorld* w = GTM_New(NULL);
         GTM_SetTimeScale(w, 0.5);
         for (int f = 0; f < 60; f++)
             GTM_Tick(w, 1.0 / 60.0);
         bool ok = GTM_TickCount(w) == 30 && near(GTM_RealTime(w), 1.0, 1e-9);
         int congelada = GTM_AddLayer(w, "menu", 0.0);
-        int rapida = GTM_AddLayer(w, "fast", 2.0);
+        int fast = GTM_AddLayer(w, "fast", 2.0);
         for (int f = 0; f < 60; f++)
             GTM_Tick(w, 1.0 / 60.0);
         ok = ok && near(GTM_LayerTime(w, congelada), 0.0, 0.0)
-           && near(GTM_LayerTime(w, rapida), 2.0, 1e-9);
+           && near(GTM_LayerTime(w, fast), 2.0, 1e-9);
         OK(ok);
         GTM_Free(w);
     }
 
     /* F4: timers GameMaker (one-shot, repite, infinito, callback) */
     {
-        INICIO(4);
+        START(4);
         GTMWorld* w = GTM_New(NULL);
-        golpes = 0;
+        impacts = 0;
         uint32_t inf = GTM_TimerStart(w, 0, 0.25, -1);
         GTM_TimerSetCallback(w, inf, contar, (void*)(uintptr_t)1);
         for (int f = 0; f < 64; f++)
             GTM_Tick(w, 1.0 / 64.0); /* 4 disparos exactos */
-        bool ok = golpes == 4 && GTM_TimerActive(w, inf);
+        bool ok = impacts == 4 && GTM_TimerActive(w, inf);
         GTM_TimerCancel(w, inf);
         ok = ok && !GTM_TimerActive(w, inf);
         for (int f = 0; f < 32; f++)
             GTM_Tick(w, 1.0 / 64.0);
-        ok = ok && golpes == 4; /* cancelado: no vuelve a disparar */
+        ok = ok && impacts == 4; /* cancelado: no vuelve a disparar */
         OK(ok);
         GTM_Free(w);
     }
 
     /* F5: alarms — banco por dueño, convención -1 = apagada */
     {
-        INICIO(5);
+        START(5);
         GTMWorld* w = GTM_New(NULL);
         GTM_AlarmSet(w, 7, 0, 0.5);
         GTM_AlarmSet(w, 7, 5, 1.0);
@@ -119,7 +119,7 @@ int main(void)
 
     /* F6: tweens — aterrizaje exacto, capa lenta, bind a variable */
     {
-        INICIO(6);
+        START(6);
         GTMWorld* w = GTM_New(NULL);
         float x = -1.0f;
         uint32_t tw = GTM_TweenStart(w, 0, 0.0, 8.0, 1.0, GTM_EASE_BACK_OUT);
@@ -140,13 +140,13 @@ int main(void)
 
     /* F7: determinismo — dos mundos gemelos, misma foto bit a bit */
     {
-        INICIO(7);
+        START(7);
         GTMWorld* a = GTM_New(NULL);
         GTMWorld* b = GTM_New(NULL);
-        GTMWorld* mundos[2] = { a, b };
+        GTMWorld* worlds[2] = { a, b };
         GTMStats fotos[2];
         for (int i = 0; i < 2; i++) {
-            GTMWorld* w = mundos[i];
+            GTMWorld* w = worlds[i];
             GTM_AddLayer(w, "ui", 1.0);
             GTM_AddLayer(w, "fx", 0.5);
             GTM_TimerStart(w, 0, 0.4, 2);
@@ -167,7 +167,7 @@ int main(void)
 
     /* F8: coste — 256 timers + 256 tweens vivos, tick barato */
     {
-        INICIO(8);
+        START(8);
         GTMWorld* w = GTM_New(NULL);
         for (int i = 0; i < 256; i++)
             GTM_TimerStart(w, 0, 0.5 + 0.001 * i, -1);
@@ -177,19 +177,19 @@ int main(void)
         for (int f = 0; f < 10000; f++)
             GTM_Tick(w, 1.0 / 60.0);
         double ms = 1000.0 * (double)(clock() - t0) / CLOCKS_PER_SEC;
-        double por_tick = ms / 10000.0;
+        double per_tick = ms / 10000.0;
         GTMStats st;
         GTM_GetStats(w, &st);
         bool ok = st.activeTimers == 256 && st.activeTweens == 256
-               && por_tick < 0.05; /* contrato: tick completo < 0.05 ms */
-        printf("(%.4f ms/tick) ", por_tick);
+               && per_tick < 0.05; /* contrato: tick completo < 0.05 ms */
+        printf("(%.4f ms/tick) ", per_tick);
         OK(ok);
         GTM_Free(w);
     }
 
     /* F9: pausa por capa — el mundo sigue, el menú se congela */
     {
-        INICIO(9);
+        START(9);
         GTMWorld* w = GTM_New(NULL);
         int menu = GTM_AddLayer(w, "menu", 1.0);
         GTM_SetLayerPaused(w, menu, true);
@@ -209,6 +209,6 @@ int main(void)
         GTM_Free(w);
     }
 
-    printf("\ngtime demo: %d/%d fases OK\n", fases_ok, fases_tot);
-    return (fases_ok == fases_tot) ? 0 : 1;
+    printf("\ngtime demo: %d/%d fases OK\n", phases_ok, phases_tot);
+    return (phases_ok == phases_tot) ? 0 : 1;
 }

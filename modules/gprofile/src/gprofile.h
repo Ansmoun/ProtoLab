@@ -10,7 +10,7 @@
  * de 64), errores como valores, límites contados honestamente.
  * Compile-out: -DGPR_DISABLED (patrón rld de telemetry).
  *
- * Diseño: docs/DISENO.md. Referencias: docs/REFERENCIAS.md.
+ * Diseño: docs/DESIGN.md. Referencias: docs/REFERENCES.md.
  */
 #ifndef GPROFILE_H
 #define GPROFILE_H

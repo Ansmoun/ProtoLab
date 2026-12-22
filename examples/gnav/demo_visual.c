@@ -1,7 +1,7 @@
 /* gnav — demo VISUAL contra raylib real (protocolo de madurez autónoma).
  *
  * Requiere raylib (RAYLIB_HOME). Corre sola y deja captura con --shot:
- *   ./build/demo_visual --shot ../../examples/gnav/captura_final.png --frames 240
+ *   ./build/demo_visual --shot ../../examples/gnav/capture_final.png --frames 240
  *
  * Escena: el A* REAL de gnav sobre un grid 24x13 con muros. El objetivo
  * patrulla un patrón determinista; el cazador replanifica cada 30 ticks

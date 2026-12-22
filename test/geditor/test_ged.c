@@ -29,7 +29,7 @@ static void trace_add(const char* fmt, ...) {
 }
 
 /* schema de prueba: transform (posición/escala) y light (color/tipo) */
-static void registrar_schemas(int* transform, int* light)
+static void register_schemas(int* transform, int* light)
 {
     GED_Schema t;
     memset(&t, 0, sizeof t);
@@ -56,11 +56,11 @@ static void registrar_schemas(int* transform, int* light)
     CHECK(*light == 1);
 }
 
-static void test_schema_y_entidades(void)
+static void test_schema_and_entities(void)
 {
     GED_Init();
     int t, l;
-    registrar_schemas(&t, &l);
+    register_schemas(&t, &l);
 
     GED_Schema bad = {0};
     CHECK(GED_RegisterSchema(&bad) == -1);   /* sin props: inválido */
@@ -86,11 +86,11 @@ static void test_schema_y_entidades(void)
     (void)e0;
 }
 
-static void test_componentes_y_edicion(void)
+static void test_components_and_edicion(void)
 {
     GED_Init();
     int t, l;
-    registrar_schemas(&t, &l);
+    register_schemas(&t, &l);
 
     int e = GED_AddEntity("e");
     CHECK(GED_AddComp(e, t) == 1);
@@ -110,14 +110,14 @@ static void test_componentes_y_edicion(void)
     CHECK(!GED_SetFloat(e, t, "no_existe", 1.0f));   /* prop inexistente */
     CHECK(!GED_SetInt(e, t, "x", 3));                /* tipo equivocado */
     CHECK(!GED_SetFloat(e, t, "x", 1.0f) || true);   /* mismo valor: ok sin op */
-    float antes;
-    GED_GetFloat(e, t, "x", &antes);
-    int ops_antes = GED_Ops();
+    float before;
+    GED_GetFloat(e, t, "x", &before);
+    int ops_before = GED_Ops();
     CHECK(GED_SetFloat(e, t, "x", 1.5f));            /* mismo valor: válido */
-    CHECK(GED_Ops() == ops_antes);                   /* pero SIN op nueva */
-    GED_GetFloat(e, t, "x", &antes);
-    CHECK(antes == 1.5f);
-    (void)antes;
+    CHECK(GED_Ops() == ops_before);                   /* pero SIN op nueva */
+    GED_GetFloat(e, t, "x", &before);
+    CHECK(before == 1.5f);
+    (void)before;
 
     /* enum en rango / fuera de rango */
     CHECK(GED_SetEnum(e, l, "kind", 2));
@@ -138,19 +138,19 @@ static void test_componentes_y_edicion(void)
     CHECK(!GED_Dirty(e) && GED_DirtyCount() == 0);
 
     /* edición sobre entidad muerta / componente ausente */
-    int muerto = GED_AddEntity("temp");
-    GED_RemoveEntity(muerto);
-    CHECK(!GED_SetInt(muerto, t, "rot", 5));
-    int otro = GED_AddEntity("otro");
-    CHECK(!GED_SetInt(otro, l, "intensity", 1));     /* light no presente */
-    (void)otro;
+    int dead = GED_AddEntity("temp");
+    GED_RemoveEntity(dead);
+    CHECK(!GED_SetInt(dead, t, "rot", 5));
+    int other = GED_AddEntity("otro");
+    CHECK(!GED_SetInt(other, l, "intensity", 1));     /* light no presente */
+    (void)other;
 }
 
 static void test_undo_redo_merge(void)
 {
     GED_Init();
     int t, l;
-    registrar_schemas(&t, &l);
+    register_schemas(&t, &l);
     int e = GED_AddEntity("e");
     GED_AddComp(e, t);
 
@@ -174,7 +174,7 @@ static void test_undo_redo_merge(void)
 
     /* ediciones a props DISTINTAS NO se mezclan */
     GED_Init();
-    registrar_schemas(&t, &l);
+    register_schemas(&t, &l);
     e = GED_AddEntity("e");
     GED_AddComp(e, t);
     GED_SetFloat(e, t, "x", 1.0f);
@@ -220,58 +220,58 @@ static void test_undo_redo_merge(void)
 static void test_jerarquia(void)
 {
     GED_Init();
-    int mundo = GED_AddEntity("mundo");   /* 0 */
+    int world = GED_AddEntity("mundo");   /* 0 */
     int casa = GED_AddEntity("casa");     /* 1 */
-    int techo = GED_AddEntity("techo");   /* 2 */
-    int arbol = GED_AddEntity("arbol");   /* 3 */
-    CHECK(GED_SetParent(casa, mundo));
-    CHECK(GED_SetParent(techo, casa));
-    CHECK(GED_SetParent(arbol, mundo));
+    int ceiling = GED_AddEntity("techo");   /* 2 */
+    int tree = GED_AddEntity("arbol");   /* 3 */
+    CHECK(GED_SetParent(casa, world));
+    CHECK(GED_SetParent(ceiling, casa));
+    CHECK(GED_SetParent(tree, world));
 
-    CHECK(GED_Parent(casa) == mundo && GED_Parent(techo) == casa);
-    CHECK(GED_Parent(mundo) == -1);
-    CHECK(GED_Depth(mundo) == 0 && GED_Depth(casa) == 1 && GED_Depth(techo) == 2);
+    CHECK(GED_Parent(casa) == world && GED_Parent(ceiling) == casa);
+    CHECK(GED_Parent(world) == -1);
+    CHECK(GED_Depth(world) == 0 && GED_Depth(casa) == 1 && GED_Depth(ceiling) == 2);
 
     /* hijos por ID ASCENDENTE */
-    CHECK(GED_ChildCount(mundo) == 2);
-    CHECK(GED_ChildAt(mundo, 0) == casa && GED_ChildAt(mundo, 1) == arbol);
-    CHECK(GED_ChildAt(mundo, 2) == -1 && GED_ChildAt(techo, 0) == -1);
+    CHECK(GED_ChildCount(world) == 2);
+    CHECK(GED_ChildAt(world, 0) == casa && GED_ChildAt(world, 1) == tree);
+    CHECK(GED_ChildAt(world, 2) == -1 && GED_ChildAt(ceiling, 0) == -1);
 
     /* preorden DFS */
-    CHECK(GED_TreeAt(mundo, 0) == mundo);
-    CHECK(GED_TreeAt(mundo, 1) == casa);
-    CHECK(GED_TreeAt(mundo, 2) == techo);
-    CHECK(GED_TreeAt(mundo, 3) == arbol);
-    CHECK(GED_TreeAt(mundo, 4) == -1);
-    CHECK(GED_TreeAt(casa, 0) == casa && GED_TreeAt(casa, 1) == techo);
+    CHECK(GED_TreeAt(world, 0) == world);
+    CHECK(GED_TreeAt(world, 1) == casa);
+    CHECK(GED_TreeAt(world, 2) == ceiling);
+    CHECK(GED_TreeAt(world, 3) == tree);
+    CHECK(GED_TreeAt(world, 4) == -1);
+    CHECK(GED_TreeAt(casa, 0) == casa && GED_TreeAt(casa, 1) == ceiling);
     CHECK(GED_TreeAt(casa, 2) == -1);
 
     /* ciclos rechazados */
-    CHECK(!GED_SetParent(mundo, techo));  /* techo → casa → mundo: ciclo */
+    CHECK(!GED_SetParent(world, ceiling));  /* techo → casa → mundo: ciclo */
     CHECK(!GED_SetParent(casa, casa));    /* auto-padre */
-    CHECK(!GED_SetParent(mundo, 99));     /* padre muerto */
+    CHECK(!GED_SetParent(world, 99));     /* padre muerto */
 
     /* mover subárbol entero */
-    CHECK(GED_SetParent(techo, mundo));
-    CHECK(GED_Parent(techo) == mundo && GED_Depth(techo) == 1);
+    CHECK(GED_SetParent(ceiling, world));
+    CHECK(GED_Parent(ceiling) == world && GED_Depth(ceiling) == 1);
     /* reparent sin cambio: válido y SIN op nueva */
     int ops = GED_Ops();
-    CHECK(GED_SetParent(techo, mundo) && GED_Ops() == ops);
+    CHECK(GED_SetParent(ceiling, world) && GED_Ops() == ops);
 
     /* el reparent es op de undo (sin merge) */
-    CHECK(GED_SetParent(arbol, casa));
-    CHECK(GED_Parent(arbol) == casa);
+    CHECK(GED_SetParent(tree, casa));
+    CHECK(GED_Parent(tree) == casa);
     CHECK(GED_Undo());
-    CHECK(GED_Parent(arbol) == mundo);
+    CHECK(GED_Parent(tree) == world);
     CHECK(GED_Redo());
-    CHECK(GED_Parent(arbol) == casa);
+    CHECK(GED_Parent(tree) == casa);
 
     /* quitar un padre re-parenta los hijos a su abuelo */
     CHECK(GED_RemoveEntity(casa));
-    CHECK(GED_Parent(techo) == mundo);   /* techo sube a mundo */
-    CHECK(GED_Parent(arbol) == mundo);   /* arbol también */
-    CHECK(GED_ChildCount(mundo) == 2);
-    CHECK(GED_TreeAt(mundo, 1) == techo || GED_TreeAt(mundo, 1) == arbol);
+    CHECK(GED_Parent(ceiling) == world);   /* techo sube a mundo */
+    CHECK(GED_Parent(tree) == world);   /* arbol también */
+    CHECK(GED_ChildCount(world) == 2);
+    CHECK(GED_TreeAt(world, 1) == ceiling || GED_TreeAt(world, 1) == tree);
 
     /* raíz inválida / muerta */
     CHECK(!GED_SetParent(99, -1));
@@ -299,11 +299,11 @@ static void test_seleccion(void)
 }
 
 /* escenario golden: sesión de edición completa del inspector */
-static void escenario_golden(void)
+static void arena_golden(void)
 {
     GED_Init();
     int t, l;
-    registrar_schemas(&t, &l);
+    register_schemas(&t, &l);
 
     int hero = GED_AddEntity("heroe");
     GED_AddComp(hero, t);
@@ -357,7 +357,7 @@ static void test_save_load(void)
     char buf[8192];
     GED_Init();
     int t, l;
-    registrar_schemas(&t, &l);
+    register_schemas(&t, &l);
     int hero = GED_AddEntity("heroe");
     GED_AddComp(hero, t);
     CHECK(GED_SetFloat(hero, t, "x", 1.25f));
@@ -429,7 +429,7 @@ static void test_save_load(void)
 #include <stdlib.h>
 int main(void)
 {
-    escenario_golden();
+    arena_golden();
     FILE* f = fopen("../../test/geditor/golden/geditor_inspector_trace.golden", "w");
     if (!f) { printf("golden: no se puede escribir\n"); return 1; }
     fputs(g_trace, f);
@@ -440,13 +440,13 @@ int main(void)
 #else
 int main(void)
 {
-    test_schema_y_entidades();
-    test_componentes_y_edicion();
+    test_schema_and_entities();
+    test_components_and_edicion();
     test_undo_redo_merge();
     test_jerarquia();
     test_save_load();
     test_seleccion();
-    escenario_golden();
+    arena_golden();
 
     char golden[TRACE_MAX] = {0};
     FILE* f = fopen("../../test/geditor/golden/geditor_inspector_trace.golden", "r");

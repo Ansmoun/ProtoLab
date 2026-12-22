@@ -51,13 +51,13 @@ demo: build/demo_glight
 	@./build/demo_glight
 
 # demo visual AUTÓNOMA (rasterizador software propio, sin raylib/X11):
-# captura PNG + oráculo de píxeles. Evidencia reproducible en este sandbox.
+# capture PNG + oráculo de píxeles. Evidencia reproducible en este sandbox.
 build/demo_glight_visual: ../../examples/glight/demo_glight_visual.c src/glight_core.c src/glight.h | build
 	$(CC) $(CFLAGS) -Isrc $< src/glight_core.c -lm -o $@
 
 shot: build/demo_glight_visual
-	@./build/demo_glight_visual --shot ../../examples/glight/captura_final.png
-	python3 ../../test/glight/pixel_oracle.py ../../examples/glight/captura_final.png
+	@./build/demo_glight_visual --shot ../../examples/glight/capture_final.png
+	python3 ../../test/glight/pixel_oracle.py ../../examples/glight/capture_final.png
 
 clean:
 	rm -rf build

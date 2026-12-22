@@ -11,12 +11,12 @@
 
 #define DIR "build/hot_demo"
 
-typedef struct { char eventos[32][48]; int n; } Log;
+typedef struct { char events[32][48]; int n; } Log;
 
 static void r_log(int id, uint32_t ver, void *user)
 {
     Log *l = (Log *)user;
-    snprintf(l->eventos[l->n++], sizeof l->eventos[0], "%s v%u", GA_Name(id), ver);
+    snprintf(l->events[l->n++], sizeof l->events[0], "%s v%u", GA_Name(id), ver);
 }
 
 /* reloj inyectado: el "frame" del editor es la fuente del mtime */
@@ -70,7 +70,7 @@ int main(void)
     printf("primer tick: %u cargas iniciales (v1 en orden de registro)\n", pub);
     Log l0 = { { { 0 } }, 0 };
     GA_DrainReloads(r_log, &l0);
-    for (int i = 0; i < l0.n; i++) printf("  %s\n", l0.eventos[i]);
+    for (int i = 0; i < l0.n; i++) printf("  %s\n", l0.events[i]);
 
     printf("FASE 3: tick sin edición — cero churn (mtime igual)\n");
     GA_HOST_Tick(&pub);
@@ -87,7 +87,7 @@ int main(void)
     printf("el juego ya sirviendo: '%.*s' (%u bytes)\n", b ? (int)sz : 0, b ? b : "", sz);
     Log l1 = { { { 0 } }, 0 };
     GA_DrainReloads(r_log, &l1);
-    for (int i = 0; i < l1.n; i++) printf("  %s\n", l1.eventos[i]);
+    for (int i = 0; i < l1.n; i++) printf("  %s\n", l1.events[i]);
 
     printf("FASE 5: touch sin cambios (guardar igual no genera churn)\n");
     escribe(DIR "/tex/hero.png", "HERO-PIXELS-V2-EDITADA");
@@ -103,7 +103,7 @@ int main(void)
            pub, GA_Version(atlas), GA_Version(ui));
     Log l2 = { { { 0 } }, 0 };
     GA_DrainReloads(r_log, &l2);
-    for (int i = 0; i < l2.n; i++) printf("  %s\n", l2.eventos[i]);
+    for (int i = 0; i < l2.n; i++) printf("  %s\n", l2.events[i]);
 
     printf("FASE 7: determinismo — dos mundos gemelos, memcmp\n");
     GA_HOST_Shutdown();
@@ -131,7 +131,7 @@ int main(void)
             off += (size_t)snprintf(dst + off, 64, "pub=%u v=%u,%u\n", p1,
                     GA_Version(t), GA_Version(GA_Find("mat")));
             for (int i = 0; i < lg.n; i++)
-                off += (size_t)snprintf(dst + off, 56, "%s\n", lg.eventos[i]);
+                off += (size_t)snprintf(dst + off, 56, "%s\n", lg.events[i]);
             GA_HOST_Shutdown();
             GA_Shutdown();
         }

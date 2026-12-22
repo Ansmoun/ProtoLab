@@ -21,23 +21,23 @@
 
 static int g_ok, g_total;
 
-static void fase(const char* nombre, bool ok, const char* detalle) {
+static void phase(const char* name, bool ok, const char* detalle) {
     g_total++;
-    printf("%s  %s  (%s)\n", ok ? "PASS" : "FAIL", nombre, detalle);
+    printf("%s  %s  (%s)\n", ok ? "PASS" : "FAIL", name, detalle);
     if (ok) g_ok++;
 }
 
 int main(void) {
     GI_Init(NULL);
-    int tec = GI_AddSource("teclado", 8, 0);
-    int sal = GI_AddAction("saltar");
-    int dis = GI_AddAction("disparar");
-    GI_Bind(sal, tec, 0, false);
-    GI_Bind(dis, tec, 1, false);
-    GI_SetRepeatId(dis, 3, 2);
-    int seq[2] = {sal, dis};
+    int keyboard_source = GI_AddSource("teclado", 8, 0);
+    int jump_action = GI_AddAction("saltar");
+    int shoot_action = GI_AddAction("disparar");
+    GI_Bind(jump_action, keyboard_source, 0, false);
+    GI_Bind(shoot_action, keyboard_source, 1, false);
+    GI_SetRepeatId(shoot_action, 3, 2);
+    int seq[2] = {jump_action, shoot_action};
     int combo = GI_ComboAdd(seq, 2, 10);
-    if (combo < 0 || tec < 0 || sal < 0 || dis < 0) {
+    if (combo < 0 || keyboard_source < 0 || jump_action < 0 || shoot_action < 0) {
         printf("montaje fallido\n");
         return 1;
     }
@@ -55,17 +55,17 @@ int main(void) {
     for (int t = 1; t <= 30; t++) {
         bool b0 = (t >= 5 && t < 8) || (t >= 15 && t < 30);
         bool b1 = (t >= 10 && t < 30);
-        GI_SetButton(tec, 0, b0);
-        GI_SetButton(tec, 1, b1);
+        GI_SetButton(keyboard_source, 0, b0);
+        GI_SetButton(keyboard_source, 1, b1);
         GI_Update();
-        if (t == 16) GI_ConsumeId(sal); /* la UI roba, botón aún presionado */
+        if (t == 16) GI_ConsumeId(jump_action); /* la UI roba, botón aún presionado */
         bool fired = GI_ComboFired(combo);
         if (fired) {
             tickFired = t;
-            GI_Rumble(tec, 120, 65535, 32768); /* el juego encola el pulso */
+            GI_Rumble(keyboard_source, 120, 65535, 32768); /* el juego encola el pulso */
         }
         /* el ADAPTADOR drena 1 comando por frame, como en demo visual */
-        if (GI_RumblePop(tec, &r)) {
+        if (GI_RumblePop(keyboard_source, &r)) {
             drenados++;
             if (primerDrenaje < 0) {
                 primerDrenaje = t;
@@ -73,16 +73,16 @@ int main(void) {
             }
         }
         bool rep = GI_Repeated("disparar");
-        bool con = GI_Consumed("saltar");
+        bool with = GI_Consumed("saltar");
         if (rep) {
             repeats++;
             if (primerRepeat < 0) primerRepeat = t;
         }
-        if (t == 16 && !GI_Down("saltar") && con && GI_RawValue("saltar") > 0.9f)
+        if (t == 16 && !GI_Down("saltar") && with && GI_RawValue("saltar") > 0.9f)
             consumeOk = true;
         if (t == 20 && GI_Down("saltar") && !GI_Consumed("saltar")) rearmado = true;
         printf("%4d %-6d %-6d | %-7d %-8d %-7d | %-6d %s%s\n", t, (int)b0,
-               (int)b1, (int)fired, (int)rep, (int)con,
+               (int)b1, (int)fired, (int)rep, (int)with,
                (primerDrenaje == t) ? rumbleMs : -1,
                fired ? "¡COMBO! (encola vibración 120ms) " : "",
                rep ? "<- repeat" : "");
@@ -92,7 +92,7 @@ int main(void) {
     {
         char d[96];
         snprintf(d, sizeof d, "disparó en tick %d (btn0@5, btn1@10)", tickFired);
-        fase("combo saltar->disparar dispara dentro de la ventana",
+        phase("combo saltar->disparar dispara dentro de la ventana",
              tickFired == 10, d);
     }
     {
@@ -101,24 +101,24 @@ int main(void) {
                  primerRepeat, repeats);
         /* btn1 presionado desde t=10: repeat dispara en 10+3=13 y luego
          * cada 2 → ticks 13,15,17,19,21,23,25,27,29 = 9 bordes */
-        fase("auto-repeat: delay 3, rate 2 (9 bordes exactos)",
+        phase("auto-repeat: delay 3, rate 2 (9 bordes exactos)",
              primerRepeat == 13 && repeats == 9, d);
     }
     {
         char d[96];
         snprintf(d, sizeof d, "tick16: Down oculto, Consumed=true, raw=1.0");
-        fase("la UI roba 'saltar': consulta oculta, física honesta",
+        phase("la UI roba 'saltar': consulta oculta, física honesta",
              consumeOk, d);
     }
     {
         char d[96];
         snprintf(d, sizeof d, "tick20: Down restaurado, Consumed=false");
-        fase("el consumo muere al iniciar el siguiente frame", rearmado, d);
+        phase("el consumo muere al iniciar el siguiente frame", rearmado, d);
     }
     {
         char d[96];
         snprintf(d, sizeof d, "comando 120 ms encolado por el combo (t10)");
-        fase("vibración: el juego encola, el adaptador drena FIFO",
+        phase("vibración: el juego encola, el adaptador drena FIFO",
              rumbleMs == 120 && drenados >= 1, d);
     }
     {
@@ -126,7 +126,7 @@ int main(void) {
         snprintf(d, sizeof d, "combos=%u rumbles=%u updates=%u",
                  GI_GetStats()->combos, GI_GetStats()->rumbles,
                  GI_GetStats()->updates);
-        fase("stats del bus de señales cuadran con la corrida",
+        phase("stats del bus de señales cuadran con la corrida",
              GI_GetStats()->combos == 1 && GI_GetStats()->rumbles == 1 &&
                  GI_GetStats()->updates == 30,
              d);
@@ -152,15 +152,15 @@ int main(void) {
         }
         char d[64];
         snprintf(d, sizeof d, "fired2=%d (esperado 10)", fired2);
-        fase("determinismo ×2: misma entrada → mismo tick de combo",
+        phase("determinismo ×2: misma entrada → mismo tick de combo",
              fired2 == 10, d);
     }
     {
         char d[64];
         GIRumble v;
-        bool vacia = !GI_RumblePop(tec, &v);
+        bool rumble_empty = !GI_RumblePop(keyboard_source, &v);
         snprintf(d, sizeof d, "cola agotada tras el drenaje");
-        fase("la cola queda vacía (drenaje selectivo completo)", vacia, d);
+        phase("la cola queda vacía (drenaje selectivo completo)", rumble_empty, d);
     }
 
     GI_Shutdown();

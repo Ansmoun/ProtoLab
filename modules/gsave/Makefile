@@ -51,7 +51,7 @@ golden-update: $(BUILD)/test_gsave
 demo: $(BUILD)/demo_save
 	$(BUILD)/demo_save
 
-# captura commiteada + oráculo de píxeles (protocolo de madurez autónoma)
+# capture commiteada + oráculo de píxeles (protocolo de madurez autónoma)
 RAYLIB_HOME ?= /workspace/raylib-src-6
 X11ROOT ?= /workspace/x11root
 DISPLAY ?= :99
@@ -72,8 +72,8 @@ $(BUILD)/demo_visual: ../../examples/gsave/demo_visual.c src/gsave_core.c src/gs
 
 glshot: $(BUILD)/demo_visual
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
-	  $(BUILD)/demo_visual --shot ../../examples/gsave/captura_final.png --frames 240
-	python3 ../../test/gsave/pixel_oracle.py ../../examples/gsave/captura_final.png
+	  $(BUILD)/demo_visual --shot ../../examples/gsave/capture_final.png --frames 240
+	python3 ../../test/gsave/pixel_oracle.py ../../examples/gsave/capture_final.png
 
 asan: $(BUILD)/test_gsave_asan $(BUILD)/test_fuzz_asan
 
