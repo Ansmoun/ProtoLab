@@ -13,7 +13,7 @@ de 256 KB preasignada: cero malloc por consulta y por recarga.
 **Bugs cazados por el oráculo (corregidos en tests, no en núcleo)**:
 1. El oráculo asumía que una recarga UNÍA tablas: la semántica correcta es
    REEMPLAZO completo (una clave no re-declarada cae al fallback) — fijado y
-   documentado en docs/MOTOR.md §3.
+   documentado en docs/ENGINE.md §3.
 2. `strcmp(x, NULL)` en dos checks (SEGV real del oráculo, no del módulo):
    sustituidos por checks de NULL directos.
 3. entries vs retorno de carga: el retorno cuenta pares parseados (dup suma),
@@ -76,12 +76,12 @@ desde archivo por parte del host/hotloader.
   3 idiomas del mundo real (es/en/ja), texto consultado cada frame por ids
   internados estables, marcador por GLC_FormatById con {0}, y RECARGA EN
   CALIENTE de 'es' en el tick 120 (la UI cambia al instante).
-- `../../examples/gloc/captura_final.png` — captura real (240 frames, raylib 6.0 +
+- `../../examples/gloc/capture_final.png` — captura real (240 frames, raylib 6.0 +
   Xvfb/llvmpipe, EXIT 0; reloads>0). Comando exacto en README (target
   `make glshot`).
 - `../../test/gloc/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; filas 3394 px,
   banner 2312 px, verdes 402 px, azul formato 97 px, textos 83 px).
-- `../../test/gloc/ultima_corrida.log` — corrida completa: oráculo 113/113, demo
+- `../../test/gloc/last_run.log` — corrida completa: oráculo 113/113, demo
   ×gmotor 18/18, ASan+UBSan limpio, demo visual EXIT 0, pixel oracle OK.
 
 **MADURO** según los 4 requisitos del registry.
@@ -96,7 +96,7 @@ Verificado en sandbox, TODA la evidencia REPRODUCE:
   (wildcard libGLdispatch.so + xvfb-run + LIBGL_ALWAYS_SOFTWARE).
 - Post-fix: `make glshot` ×2 → PIXEL_ORACLE_OK (menú localizado con
   recarga en caliente) y capturas byte a byte idénticas ENTRE SÍ y a la
-  `../../examples/gloc/captura_final.png` commiteada (`cmp`).
+  `../../examples/gloc/capture_final.png` commiteada (`cmp`).
 - Veredicto: MADURO se SOSTIENE (bloqueador solo de enlazado, corregido).
 
 ## Unidad F0 (CHARLIE, 2026-12-18 02:35 UTC) — oráculo y fuzz bajo gtest
@@ -114,5 +114,5 @@ Verificado en sandbox, TODA la evidencia REPRODUCE:
   ids): `../../test/gloc/golden/fuzz_digest_v1.bin` (regen ×2 idéntico).
 - Makefile: test_gloc enlaza gtest_core; asan instrumenta oráculo+fuzz
   (ASan+UBSan limpio); cero cambios en `src/`.
-- Evidencia: ../../test/gloc/ultima_corrida.log (2026-12-18); demo ×gmotor 18/18,
+- Evidencia: ../../test/gloc/last_run.log (2026-12-18); demo ×gmotor 18/18,
   pixel_oracle OK.

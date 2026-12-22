@@ -116,11 +116,11 @@ GWEntity GW_Spawn(void)
     return mk_handle(idx, c->gen);
 }
 
-static GWEntity child_from(uint32_t padreIdx, uint32_t from)
+static GWEntity child_from(uint32_t parentIdx, uint32_t from)
 {
     for (uint32_t i = from; i < g_nextFree; i++) {
         if (!g_cells[i].flags) continue;
-        if (g_parent[i] == mk_handle(padreIdx, g_cells[padreIdx].gen))
+        if (g_parent[i] == mk_handle(parentIdx, g_cells[parentIdx].gen))
             return mk_handle(i, g_cells[i].gen);
     }
     return 0;
@@ -154,23 +154,23 @@ int GW_Destroy(GWEntity e)
     return GW_OK;
 }
 
-int GW_SetParent(GWEntity e, GWEntity padre)
+int GW_SetParent(GWEntity e, GWEntity parent)
 {
     if (!g_inited || e == 0) { set_err("handle malo"); return GW_ERR_NOT_FOUND; }
     if (!GW_Alive(e)) { set_err("entidad muerta"); return GW_ERR_NOT_FOUND; }
     uint32_t idx = idx_of(e);
-    if (padre == 0) { g_parent[idx] = 0; return GW_OK; }  /* desparentar */
-    if (!GW_Alive(padre)) { set_err("padre muerto"); return GW_ERR_NOT_FOUND; }
-    if (idx_of(padre) == idx) { set_err("padre = sí misma"); return GW_ERR_ARG; }
+    if (parent == 0) { g_parent[idx] = 0; return GW_OK; }  /* desparentar */
+    if (!GW_Alive(parent)) { set_err("padre muerto"); return GW_ERR_NOT_FOUND; }
+    if (idx_of(parent) == idx) { set_err("padre = sí misma"); return GW_ERR_ARG; }
     /* anti-ciclo: subir los ancestros del padre; si aparezco yo, ARG */
-    GWEntity anc = padre;
+    GWEntity anc = parent;
     while (anc) {
         if (anc == e) { set_err("ciclo de jerarquía"); return GW_ERR_ARG; }
         uint32_t ai = idx_of(anc);
         anc = g_parent[ai];
         if (anc && !GW_Alive(anc)) break;
     }
-    g_parent[idx] = padre;
+    g_parent[idx] = parent;
     return GW_OK;
 }
 
@@ -182,16 +182,16 @@ GWEntity GW_Parent(GWEntity e)
     return (p && GW_Alive(p)) ? p : 0;
 }
 
-GWEntity GW_ChildFirst(GWEntity padre)
+GWEntity GW_ChildFirst(GWEntity parent)
 {
-    if (!g_inited || padre == 0 || !GW_Alive(padre)) return 0;
-    return child_from(idx_of(padre), 0);
+    if (!g_inited || parent == 0 || !GW_Alive(parent)) return 0;
+    return child_from(idx_of(parent), 0);
 }
 
-GWEntity GW_ChildNext(GWEntity padre, GWEntity prev)
+GWEntity GW_ChildNext(GWEntity parent, GWEntity prev)
 {
-    if (!g_inited || padre == 0 || prev == 0 || !GW_Alive(padre)) return 0;
-    return child_from(idx_of(padre), idx_of(prev) + 1);
+    if (!g_inited || parent == 0 || prev == 0 || !GW_Alive(parent)) return 0;
+    return child_from(idx_of(parent), idx_of(prev) + 1);
 }
 
 int GW_Alive(GWEntity e)

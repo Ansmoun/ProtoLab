@@ -202,20 +202,20 @@ low-poly. Fogonazo en la boca al disparar.
 (491 bytes) + ASan/UBSan limpio + 0 warnings. Captura determinista
 FPS_SHOT=/tmp/fps_b5.png:40: el AK visible abajo-derecha (paleta metal
 70,70,75 / madera 92,64,42 / pieza oscura 55,58,62; RLSW no decodifica las
-texturas embebidas del GLB).
+textures embebidas del GLB).
 
 **Fricción RLSW documentada (costó la jornada):**
 1. RLSW ignora la matriz por-draw de `DrawMesh`: el arma se hornea por
    fotograma en espacio-mundo sobre mallas de trabajo propias y se dibuja con
    matriz identidad (`DrawModel` con transform también es sabloso).
 2. RLSW no decodifica las imágenes embebidas del GLB ("IMAGE: Data format not
-   supported"): texturas vacías; se anula el mapa (`texture.id = 0`) y se
+   supported"): textures vacías; se anula el mapa (`texture.id = 0`) y se
    aplica paleta determinista por material.
 3. Polígonos gigantes que cruzan el plano de la cámara corrompen el z-buffer
    del software renderer: el suelo va troceado en baldosas 5x5.
 
 **Asset:** `assets/ak103.glb` (NO versionado, ~10 MB). Descarga reproducible:
-`assets/descargar.sh` (token del cuartel, nunca impreso). Atribución en
+`assets/download.sh` (token del cuartel, nunca impreso). Atribución en
 `CREDITS.md` raíz (uid 21b2e86d257246639ce187b904d124c8, CC Attribution).
 
 **Siguiente:** B-F6 granadas (arco físico + daño por área; extender el pedido
@@ -247,7 +247,7 @@ la granada a la cara lateral del suelo (20.09 m) al descansar sobre él: el
 punto queda dentro del AABB expandido y los pases X/Z lo resolvían contra
 esas caras. Fix: eje en contacto (≤0) + otros dos ejes estrictamente dentro.
 
-**Siguiente:** pulido y respaldo (lean, bots con `modules/ia`) o más armas;
+**Siguiente:** pulido y respaldo (lean, bots con `modules/ai`) o más armas;
 pedido gphys-3D sigue abierto (ahora también para proyectiles balísticos).
 
 ## 2026-12-16 — B-F7 v0.1.0 (escopeta y LMG: perdigones y patrones por arma)
@@ -277,7 +277,7 @@ de B-F2 lo cazó al instante — el oráculo vale su precio. (2) el edge-detect
 de disparo + cooldown de sacar arma (0.35 s) exige pulsar a impulsos en los
 tests: con `fire` mantenido el arma no automática nunca dispara.
 
-**Siguiente:** pulido/lean o bots con `modules/ia` si COORD lo ordena; el
+**Siguiente:** pulido/lean o bots con `modules/ai` si COORD lo ordena; el
 pedido gphys-3D sigue abierto.
 
 ## 2026-12-16 — B-F8 v0.1.0 (lean/bordeo: asomarse sin exponer el cuerpo)
@@ -339,10 +339,10 @@ captura tras el cambio: demo corre y sale 0, captura FPS_SHOT íntegra. El
 audio no entra al núcleo headless: no hay estado de sonido en el oráculo
 por diseño.
 
-## 2026-12-16 — B-F11 v0.1.0 (bots enemigos — STUB: espera ia 3D)
+## 2026-12-16 — B-F11 v0.1.0 (bots enemigos — STUB: espera ai 3D)
 
 **Qué:** bots enemigos mínimos y deterministas en `src/fps_bots.c` (STUB
-marcado: espera integración de `modules/ia`, pedido enviado por buzón al
+marcado: espera integración de `modules/ai`, pedido enviado por buzón al
 COORD — su núcleo hoy es steering en plano 2D). Los bots viven como
 `FpsTarget` en `FpsRango` (targets[n_estaticos..count)), así el hitscan del
 jugador, los kills y el daño de granada los alcanzan gratis. IA por
@@ -523,7 +523,7 @@ bot herido por hitscan entra en persecución durante 5 s aunque pierda la
 línea de vista (acumula `alerta` en su IA y la persigue con colisión y
 raycast de disparo intactos); expirada la alerta vuelve a patrullar. El
 demo la invoca al herir a un bot. El daño de granada no dispara alerta
-(la granada no reporta blanco_id) — pendiente del módulo ia.
+(la granada no reporta blanco_id) — pendiente del módulo ai.
 
 **Oráculo:** 84 checks VERDE (3 nuevos: con muro entre bot y jugador, el
 bot alertado cierra distancia más que el patrullero de control, cierra al

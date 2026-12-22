@@ -1,4 +1,4 @@
-# gnet — REFERENCIAS.md (puerta 1: referencias consultadas)
+# gnet — REFERENCES.md (puerta 1: referencias consultadas)
 
 Unidad F0 de la cola del roadmap §3.1 sobre el módulo 15 (MADURO,
 commit 0e98e42). Cero cambios en `src/`: la F0 añade la unidad de
@@ -17,7 +17,7 @@ No hay ficha específica de lockstep/snapshot delta en el cuartel
 (buscado: netcode, reliable, lockstep, snapshot, udp). La fusión
 moderno/época (ENet dos canales, Quake snapshot+delta, lockstep RTS,
 GGPO input delay, CRC por paquete vs presupuestos 56k) ya está
-documentada en `docs/MOTOR.md` §2-4 de la ronda de madurez; la F0 no
+documentada en `docs/ENGINE.md` §2-4 de la ronda de madurez; la F0 no
 la reabre.
 
 ## Base vendored

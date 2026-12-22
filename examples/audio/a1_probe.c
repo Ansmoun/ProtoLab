@@ -1,4 +1,4 @@
-/* a1_sonda.c — criterio A1 del MANIFIESTO-PARIDAD: 2 buses con mute
+/* a1_probe.c — criterio A1 del MANIFIESTO-PARIDAD: 2 buses con mute
  * independiente. Solo API pública del núcleo headless de rla: MUSIC y
  * SFX con volúmenes propios; el mute de uno NO toca al otro; master
  * mute silencia ambos; todo medido por RLA_GetEffective tras RLA_Tick.
@@ -7,7 +7,7 @@
 
 #include <stdio.h>
 
-static float gain_de(int voice)
+static float gain_of(int voice)
 {
     RLA_Eff e = { -1.0f, 0.0f };
     if (RLA_GetEffective(voice, &e) != 1)
@@ -20,7 +20,7 @@ static int vm = -1, vs = -1;
 static void esperar(const char* etiqueta, float m, float s)
 {
     RLA_Tick(1.0f / 60.0f);
-    float gm = gain_de(vm), gs = gain_de(vs);
+    float gm = gain_of(vm), gs = gain_of(vs);
     printf("%-28s musica=%.3f sfx=%.3f\n", etiqueta, gm, gs);
     if (gm < m - 0.001f || gm > m + 0.001f)
         printf("FALLO: musica esperaba %.3f\n", m);

@@ -11,7 +11,7 @@
 
 #define EPS 1e-4f
 
-static GLLight sol(void)
+static GLLight sun(void)
 {
     GLLight l;
     memset(&l, 0, sizeof l);
@@ -35,7 +35,7 @@ static GLLight bombilla(float radius, float candela)
 
 /* GLT_Add toma puntero: helper para literales construidos por helpers */
 static int agrega(GLLight l) { return GLT_Add(&l); }
-static int fija(int id, GLLight l) { return GLT_Set(id, &l); }
+static int fixed(int id, GLLight l) { return GLT_Set(id, &l); }
 
 static GLLight foco(void)
 {
@@ -49,12 +49,12 @@ static GLLight foco(void)
 
 int main(void)
 {
-    GTTester* t = GT_New("glight oraculo");
+    GTTester* t = GT_New("glight oracle");
 
     /* 1. direccional: lux constante, sin atenuación por distancia */
     {
         GT_CheckEqI64(t, GLT_Init(), 0, "init");
-        int s = agrega(sol());
+        int s = agrega(sun());
         GT_CheckEqI64(t, s, 0, "primera luz = índice 0");
         GT_CheckEqF64(t, (double)GLT_Eval(0, 0, 0, 0), 3.0, 1e-6, "lux en origen");
         GT_CheckEqF64(t, (double)GLT_Eval(0, 100, -50, 7), 3.0, 1e-6,
@@ -85,17 +85,17 @@ int main(void)
     {
         int id = agrega(foco());
         GT_CheckEqI64(t, id, 2, "foco = índice 2");
-        float eje = GLT_Eval(2, 2.0f, 0, 0);          /* sobre el eje: cos=1 */
-        float fuera = GLT_Eval(2, 1.0f, 3.0f, 0);      /* cos ~ 0.316 < outer */
+        float axis = GLT_Eval(2, 2.0f, 0, 0);          /* sobre el eje: cos=1 */
+        float outside = GLT_Eval(2, 1.0f, 3.0f, 0);      /* cos ~ 0.316 < outer */
         float borde = GLT_Eval(2, 2.0f, 2.0f, 0);      /* cos = 1/√2 ~ 0.707 */
-        GT_Check(t, eje > 0.0f, "spot sobre el eje ilumina");
-        GT_CheckEqF64(t, (double)fuera, 0.0, 1e-7, "spot fuera del cono = 0");
-        GT_Check(t, borde > 0.0f && borde < eje,
+        GT_Check(t, axis > 0.0f, "spot sobre el eje ilumina");
+        GT_CheckEqF64(t, (double)outside, 0.0, 1e-7, "spot fuera del cono = 0");
+        GT_Check(t, borde > 0.0f && borde < axis,
                  "falloff: entre inner y outer ilumina menos que el eje");
-        GLLight escalon = foco();
-        escalon.cosInner = 0.7f;
-        escalon.cosOuter = 0.7f;                       /* escalón exacto */
-        GT_CheckEqI64(t, GLT_Set(2, &escalon), GLT_OK, "set cono escalón");
+        GLLight step = foco();
+        step.cosInner = 0.7f;
+        step.cosOuter = 0.7f;                       /* escalón exacto */
+        GT_CheckEqI64(t, GLT_Set(2, &step), GLT_OK, "set cono escalón");
         GT_Check(t, GLT_Eval(2, 2.0f, 2.0f, 0) > 0.0f, "cos == inner: dentro");
         GT_CheckEqF64(t, (double)GLT_Eval(2, 2.0f, 2.1f, 0), 0.0, 1e-7,
                       "cos < inner (escalón): 0");
@@ -104,19 +104,19 @@ int main(void)
     /* 4. validación honesta: errores como valores, nada corrompe */
     {
         int n0 = GLT_Count();
-        GLLight mala = sol();
+        GLLight mala = sun();
         mala.type = 99;
         GT_CheckEqI64(t, agrega(mala), -1, "tipo malo = -1");
-        mala = sol(); mala.lux = -1.0f;
+        mala = sun(); mala.lux = -1.0f;
         GT_CheckEqI64(t, agrega(mala), -1, "lux negativo = -1");
-        mala = sol(); mala.dx = 0; mala.dy = 0; mala.dz = 0;
+        mala = sun(); mala.dx = 0; mala.dy = 0; mala.dz = 0;
         GT_CheckEqI64(t, agrega(mala), -1, "dirección nula = -1");
         GLLight p = bombilla(0.0f, 1.0f);
         GT_CheckEqI64(t, agrega(p), -1, "radio 0 = -1");
         GLLight s = foco(); s.cosInner = 0.3f; s.cosOuter = 0.6f;
         GT_CheckEqI64(t, agrega(s), -1, "outer > inner = -1");
         GT_CheckEqI64(t, GLT_Add(NULL), -1, "luz nula = -1");
-        GT_CheckEqI64(t, fija(99, sol()), GLT_ERR_ARG, "set id malo");
+        GT_CheckEqI64(t, fixed(99, sun()), GLT_ERR_ARG, "set id malo");
         GT_Check(t, GLT_Get(99) == NULL, "get id malo = NULL");
         GT_CheckEqF64(t, (double)GLT_Eval(99, 0, 0, 0), 0.0, 1e-7,
                       "eval id malo = 0 (documentado)");
@@ -146,7 +146,7 @@ int main(void)
     {
         GLT_Shutdown();
         GLT_Init();
-        GLLight a = sol(), b = bombilla(2, 100), c = foco();
+        GLLight a = sun(), b = bombilla(2, 100), c = foco();
         GT_CheckEqI64(t, GLT_Add(&a), 0, "a = 0");
         GT_CheckEqI64(t, GLT_Add(&b), 1, "b = 1");
         GT_CheckEqI64(t, GLT_Add(&c), 2, "c = 2");
@@ -164,31 +164,31 @@ int main(void)
     {
         GLT_Shutdown();
         GLT_Init();
-        agrega(sol());
+        agrega(sun());
         agrega(bombilla(3.0f, 25.0f));
         agrega(foco());
-        struct { float x, y, z; } puntos[16];
+        struct { float x, y, z; } points[16];
         for (int i = 0; i < 16; i++) {
-            puntos[i].x = -3.0f + 0.5f * (float)i;
-            puntos[i].y = 1.0f + 0.25f * (float)(i % 5);
-            puntos[i].z = 0.5f * (float)(i % 3);
+            points[i].x = -3.0f + 0.5f * (float)i;
+            points[i].y = 1.0f + 0.25f * (float)(i % 5);
+            points[i].z = 0.5f * (float)(i % 3);
         }
         float out[GLT_MAX_LIGHTS];
-        static float tabla[16][GLT_MAX_LIGHTS];
-        memset(tabla, 0, sizeof tabla);   /* EvalAll escribe n: el resto cero */
+        static float table[16][GLT_MAX_LIGHTS];
+        memset(table, 0, sizeof table);   /* EvalAll escribe n: el resto cero */
         for (int i = 0; i < 16; i++) {
             memset(out, 0, sizeof out);
-            GLT_EvalAll(puntos[i].x, puntos[i].y, puntos[i].z, out, 8);
-            memcpy(tabla[i], out, sizeof out);
+            GLT_EvalAll(points[i].x, points[i].y, points[i].z, out, 8);
+            memcpy(table[i], out, sizeof out);
         }
         /* determinismo en vivo: segunda pasada idéntica */
-        static float tabla2[16][GLT_MAX_LIGHTS];
-        memset(tabla2, 0, sizeof tabla2);
+        static float table2[16][GLT_MAX_LIGHTS];
+        memset(table2, 0, sizeof table2);
         for (int i = 0; i < 16; i++)
-            GLT_EvalAll(puntos[i].x, puntos[i].y, puntos[i].z, tabla2[i], 8);
-        GT_CheckBytes(t, tabla, tabla2, sizeof tabla,
+            GLT_EvalAll(points[i].x, points[i].y, points[i].z, table2[i], 8);
+        GT_CheckBytes(t, table, table2, sizeof table,
                       "dos pasadas de la escena byte a byte");
-        GT_Golden(t, "../../test/glight/golden/escena_luces_v1.bin", tabla, sizeof tabla);
+        GT_Golden(t, "../../test/glight/golden/scene_luces_v1.bin", table, sizeof table);
     }
 
     /* 8. presupuesto: EvalAll de 8 luces con límite duro */

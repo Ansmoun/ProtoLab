@@ -52,9 +52,9 @@ static const char* SCRIPT_V2 =   /* corregido */
 
 typedef struct {
     char traza[16384];
-    int aciertos_fase1;
-    int aciertos_fase2;
-    int shots_fase2;
+    int aciertos_phase1;
+    int aciertos_phase2;
+    int shots_phase2;
 } Corrida;
 
 static double obj_x(int t) { return 6.0 + 5.0 * cos(6.283185307 * t / 120.0); }
@@ -78,7 +78,7 @@ static void corre(Corrida* c)
     memset(&g_t, 0, sizeof g_t);
     g_t.aim_x = g_t.aim_y = -999;
     c->traza[0] = '\0';
-    c->aciertos_fase1 = c->aciertos_fase2 = c->shots_fase2 = 0;
+    c->aciertos_phase1 = c->aciertos_phase2 = c->shots_phase2 = 0;
 
     GSCR_Table(s, "torreta", TORRETA_API);
     if (GSCR_DoFile(s, "build/behavior.lua", err, sizeof err) != 0) {
@@ -101,10 +101,10 @@ static void corre(Corrida* c)
             double dx = g_t.aim_x - tx, dy = g_t.aim_y - ty;
             int hit = (dx * dx + dy * dy) < 0.25;
             if (t <= TICKS / 2) {
-                if (hit) c->aciertos_fase1++;
+                if (hit) c->aciertos_phase1++;
             } else {
-                c->shots_fase2++;
-                if (hit) c->aciertos_fase2++;
+                c->shots_phase2++;
+                if (hit) c->aciertos_phase2++;
             }
             if (hit) g_t.hits += 1.0;
 
@@ -136,11 +136,11 @@ int main(void)
 
     int identica = memcmp(a.traza, b.traza, sizeof a.traza) == 0;
 
-    Corrida sin_fix;              /* A/B: el hotfix es la causa */
+    Corrida without_fix;              /* A/B: el hotfix es la causa */
     escribe_script(SCRIPT_V1);
     GSCR* s = GSCR_New(NULL, NULL);
     char err[1024];
-    memset(&sin_fix, 0, sizeof sin_fix);
+    memset(&without_fix, 0, sizeof without_fix);
     memset(&g_t, 0, sizeof g_t);
     g_t.aim_x = g_t.aim_y = -999;
     GSCR_Table(s, "torreta", TORRETA_API);
@@ -153,20 +153,20 @@ int main(void)
             GSCR_Call(s, "apuntar", args, 2, rets, 2, &nret, err, sizeof err);
             if (nret == 2) { g_t.aim_x = rets[0]; g_t.aim_y = rets[1]; }
             double dx = g_t.aim_x - tx, dy = g_t.aim_y - ty;
-            if (dx * dx + dy * dy < 0.25) sin_fix.aciertos_fase2++;
+            if (dx * dx + dy * dy < 0.25) without_fix.aciertos_phase2++;
         }
     }
     GSCR_Free(s);
-    int ab_distinta = (a.aciertos_fase2 != sin_fix.aciertos_fase2);
+    int ab_distinta = (a.aciertos_phase2 != without_fix.aciertos_phase2);
 
-    printf("fase 1 (bug): aciertos=%d (esperado 0)\n", a.aciertos_fase1);
+    printf("fase 1 (bug): aciertos=%d (esperado 0)\n", a.aciertos_phase1);
     printf("fase 2 (tras hotfix en vivo): aciertos=%d/%d\n",
-           a.aciertos_fase2, a.shots_fase2);
+           a.aciertos_phase2, a.shots_phase2);
     printf("A/B sin hotfix: aciertos=%d (distinto=%d)\n",
-           sin_fix.aciertos_fase2, ab_distinta);
+           without_fix.aciertos_phase2, ab_distinta);
     printf("determinismo x2: %s\n",
            identica ? "IDENTICO (memcmp)" : "DIFIERE");
-    int ok = a.aciertos_fase1 == 0 && a.aciertos_fase2 >= 8 &&
+    int ok = a.aciertos_phase1 == 0 && a.aciertos_phase2 >= 8 &&
              ab_distinta && identica;
     printf("HOTFIX_SIN_RECOMPILAR: %s\n", ok ? "OK" : "FALLO");
     remove("build/behavior.lua");

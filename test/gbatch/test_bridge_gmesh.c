@@ -11,7 +11,7 @@ static int g_pass, g_fail;
     else { g_fail++; printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond); } \
 } while (0)
 
-static const float CAJA[GBA_PLANES][4] = {
+static const float BOX[GBA_PLANES][4] = {
     { 1, 0, 0, 10 }, { -1, 0, 0, 10 },
     { 0, 1, 0, 10 }, { 0, -1, 0, 10 },
     { 0, 0, 1, 10 }, { 0, 0, -1, 10 }
@@ -38,7 +38,7 @@ int main(void) {
     d.mesh = (uint32_t)merged;
     CHECK(GBA_Add(&d) == 0);
     CHECK(GBA_Add(&d) == 1);
-    CHECK(GBA_Build(CAJA) == GBA_OK);
+    CHECK(GBA_Build(BOX) == GBA_OK);
     const GBAStats *st = GBA_Stats();
     CHECK(st->visible == 2);
     CHECK(st->batches == 1);

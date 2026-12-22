@@ -56,8 +56,8 @@ DISPLAY ?= :99
 
 glshot: build/demo
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
-	  ./build/demo --shot ../../examples/gsprite/captura_final.png --frames 120
-	python3 ../../test/gsprite/pixel_oracle.py ../../examples/gsprite/captura_final.png
+	  ./build/demo --shot ../../examples/gsprite/capture_final.png --frames 120
+	python3 ../../test/gsprite/pixel_oracle.py ../../examples/gsprite/capture_final.png
 
 build/demo: src/gsb_core.c src/gsb.h src/gsb_raylib.h ../../examples/gsprite/demo.c | build
 	$(CC) $(CFLAGS) ../../examples/gsprite/demo.c src/gsb_core.c $(RAYLIB_LIBS) \

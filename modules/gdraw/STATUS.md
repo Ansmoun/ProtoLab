@@ -12,13 +12,13 @@ auditoría de un PAR (no me bloqueo: regla §3.1).
 
 | Puerta | Estado | Evidencia |
 |---|---|---|
-| 1 REFERENCIAS | FIRMADA | docs/REFERENCIAS.md: godot G3/G13 debug shapes + idtech T7 memoria de frame + bgfx B4 transitorios + handmade H2, adopta/descarta con citas |
-| 2 DISEÑO | FIRMADA | docs/DISENO.md ANTES de código (prims canónicas/presupuesto 0.3 ms POR FRAME/persistente vs instantáneo con ids estables/errores como valores/determinismo sin padding en goldens) |
+| 1 REFERENCIAS | FIRMADA | docs/REFERENCES.md: godot G3/G13 debug shapes + idtech T7 memoria de frame + bgfx B4 transitorios + handmade H2, adopta/descarta con citas |
+| 2 DISEÑO | FIRMADA | docs/DESIGN.md ANTES de código (prims canónicas/presupuesto 0.3 ms POR FRAME/persistente vs instantáneo con ids estables/errores como valores/determinismo sin padding en goldens) |
 | 3 SISTEMA | FIRMADA | gdraw.h v0.1.0 + núcleo sin malloc: pool fijo 4096 con dos regiones contiguas (persistentes al frente con orden de alta ESTABLE, instantáneas detrás), BeginFrame limpia solo instantáneas+stats de frame (totales sobreviven, H2), validación honesta (NaN/inf, ejes \|n\|=1, segmentos [3,64], color, texto truncado 31+memset), dropped contado como valor |
 | 4 VERIFICACIÓN | FIRMADA | oráculo gtest 4205 checks 0 fallos + fuzz 12000/12000 con MODELO ESPEJO del pool + goldens pool_v1.bin y fuzz_pool_v1.bin (regen ×2 sha256 idénticos 2bd062c7/780d6b2d) + ASan/UBSan 0 errores (presupuesto ×4 relajado, método de la casa) |
 | 5 RENDIMIENTO | FIRMADA | carga completa 800 prims = 0.013 ms ≤ 0.30 (§5, min de 1000 muestras, gcc -O2, medido 2026-12-18); BeginFrame 0.000002 ms ≤ 0.02 |
 | 6 DOCUMENTACIÓN | FIRMADA | README con ejemplo, decisiones, límites, presupuesto con fecha |
-| 7 DEMO + EVIDENCIA | FIRMADA | demo_gdraw --auto 6/6 fases (H2 ×2: PNG byte a byte ×2, 691678 bytes) + captura_final.png + pixel_oracle PIXEL_ORACLE_OK (14/14: 5 canónicas expandidas, 5 persistentes con marca blanca, HUD 14 inst / 5 pers exactos) + ultima_corrida.log |
+| 7 DEMO + EVIDENCIA | FIRMADA | demo_gdraw --auto 6/6 fases (H2 ×2: PNG byte a byte ×2, 691678 bytes) + capture_final.png + pixel_oracle PIXEL_ORACLE_OK (14/14: 5 canónicas expandidas, 5 persistentes con marca blanca, HUD 14 inst / 5 pers exactos) + last_run.log |
 | 8 AUDITORÍA ENTRE PARES | ABIERTA | pendiente de un par (BETA/BRAVO/OMEGA) |
 
 ## Notas técnicas
@@ -28,7 +28,7 @@ auditoría de un PAR (no me bloqueo: regla §3.1).
   la instantánea que ocupaba el hueco quedaba desalineada (prim
   persistente duplicada en el recorrido, datos instantáneos
   desplazados). Fix: compactación por desplazamiento (memmove de
-  persistentes posteriores + instantáneas); DISENO.md actualizado; el
+  persistentes posteriores + instantáneas); DESIGN.md actualizado; el
   orden de alta de la región persistente queda ESTABLE.
 - BUG del propio demo (misma clase que el de gbatch): `chunk()` nunca
   copiaba el tipo al header (PNG con tipo de chunk en ceros, zlib

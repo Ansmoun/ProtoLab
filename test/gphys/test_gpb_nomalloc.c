@@ -1,5 +1,5 @@
 /* test_gpb_nomalloc.c — medición honesta de asignaciones del vendor Box2D
- * durante GPB_Step (gancho --wrap). El contrato del módulo: el código
+ * durante GPB_Step (hook --wrap). El contrato del módulo: el código
  * PROPIO no hace malloc por frame; aquí se mide también el vendor. */
 #include "gphys_box2d.h"
 
@@ -21,9 +21,9 @@ void __wrap_free(void* p) { __real_free(p); }
 int main(void) {
     printf("== gphys/Box2D: mallocs por frame del vendor (medido) ==\n");
     GPB_World* w = GPB_Create(-10.0f);
-    int plano = GPB_Plane(w, 0.0f);
-    int caja = GPB_Box(w, 0.0f, 5.0f, 0.5f, 0.5f, 1.0f);
-    if (plano < 0 || caja < 0) { printf("FALLO: cuerpos\n"); return 1; }
+    int plane = GPB_Plane(w, 0.0f);
+    int box = GPB_Box(w, 0.0f, 5.0f, 0.5f, 0.5f, 1.0f);
+    if (plane < 0 || box < 0) { printf("FALLO: cuerpos\n"); return 1; }
 
     const float dt = 1.0f / 60.0f;
     /* bootstrap: frame 1 (puede asignar: aprovisiona arenas) */

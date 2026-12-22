@@ -28,9 +28,9 @@ MOD_SRC = src/pong_core.c \
   ../../modules/ginput/src/ginput_core.c ../../modules/gphys/src/gphys_core.c ../../modules/gevent/src/gevent_core.c \
   ../../modules/gui/src/gui_core.c ../../modules/particles/src/rlpt_core.c ../../modules/camera/src/rlc_core.c \
   ../../modules/postfx/src/rlp_core.c ../../modules/audio/src/rla_core.c ../../modules/gconf/src/gconf_core.c \
-  ../../modules/gsave/src/gsave_core.c ../../modules/telemetry/src/rlt_core.c ../../modules/texturas/src/rltx_core.c \
-  ../../modules/ganchos/src/ganchos_core.c ../../modules/ia/src/rlia_core.c ../../modules/procedural/src/rlpg_core.c \
-  ../../modules/representa3d/src/rlr3_core.c \
+  ../../modules/gsave/src/gsave_core.c ../../modules/telemetry/src/rlt_core.c ../../modules/textures/src/rl_tex_core.c \
+  ../../modules/hooks/src/hooks_core.c ../../modules/ai/src/rl_ai_core.c ../../modules/procedural/src/rlpg_core.c \
+  ../../modules/repr3d/src/rlr3_core.c \
   ../../modules/rlight/src/rlight_core.c ../../modules/rlight/src/rlight2d.c ../../modules/rlight/src/rlight3d.c
 
 GARENA_SRC = ../../modules/garena/src/garena_core.c ../../modules/garena/src/garena_map.c \
@@ -40,11 +40,11 @@ GSCENE_SRC = ../../modules/gscene/src/gscene_core.c ../../modules/gscene/src/gsc
 
 MOD_INC = -Isrc -I../../modules/gmotor/src -I../../modules/ginput/src -I../../modules/gphys/src -I../../modules/gevent/src -I../../modules/gui/src \
   -I../../modules/particles/src -I../../modules/camera/src -I../../modules/postfx/src -I../../modules/audio/src -I../../modules/gconf/src \
-  -I../../modules/gsave/src -I../../modules/telemetry/src -I../../modules/texturas/src -I../../modules/ganchos/src -I../../modules/ia/src \
-  -I../../modules/procedural/src -I../../modules/representa3d/src -I../../modules/rlight/src \
+  -I../../modules/gsave/src -I../../modules/telemetry/src -I../../modules/textures/src -I../../modules/hooks/src -I../../modules/ai/src \
+  -I../../modules/procedural/src -I../../modules/repr3d/src -I../../modules/rlight/src \
   -I../../modules/garena/src -I../../modules/gmath/src -I../../modules/gscene/src -I$(RLDIR)
 
-.PHONY: all assets shot2d shot3d shot3d-procedural oraculo evoluciona export export-test clean
+.PHONY: all assets shot2d shot3d shot3d-procedural oracle evolve export export-test clean
 
 all: assets build/pong2d build/pong3d
 
@@ -94,8 +94,8 @@ export: build/pack_tool
 	@cp assets/*.wav build/pkg/
 	./build/pack_tool build/pkg build/juego.gpk
 
-build/test_carga: tools/test_carga.c $(GPACK)/src/gpack_core.c $(GPACK)/src/gpack.h | build
-	$(CC) $(CFLAGS) -I$(GPACK)/src tools/test_carga.c $(GPACK)/src/gpack_core.c -o $@
+build/test_carga: tools/test_load.c $(GPACK)/src/gpack_core.c $(GPACK)/src/gpack.h | build
+	$(CC) $(CFLAGS) -I$(GPACK)/src tools/test_load.c $(GPACK)/src/gpack_core.c -o $@
 
 export-test: export build/test_carga
 	./build/test_carga build/juego.gpk build/pkg
@@ -108,18 +108,18 @@ ORACLE_SRC = src/pong_core.c \
   ../../modules/ginput/src/ginput_core.c ../../modules/gphys/src/gphys_core.c ../../modules/gevent/src/gevent_core.c \
   ../../modules/gui/src/gui_core.c ../../modules/particles/src/rlpt_core.c ../../modules/camera/src/rlc_core.c \
   ../../modules/postfx/src/rlp_core.c ../../modules/audio/src/rla_core.c ../../modules/gconf/src/gconf_core.c \
-  ../../modules/gsave/src/gsave_core.c ../../modules/telemetry/src/rlt_core.c ../../modules/texturas/src/rltx_core.c \
-  ../../modules/ganchos/src/ganchos_core.c ../../modules/ia/src/rlia_core.c ../../modules/procedural/src/rlpg_core.c \
-  ../../modules/representa3d/src/rlr3_core.c
+  ../../modules/gsave/src/gsave_core.c ../../modules/telemetry/src/rlt_core.c ../../modules/textures/src/rl_tex_core.c \
+  ../../modules/hooks/src/hooks_core.c ../../modules/ai/src/rl_ai_core.c ../../modules/procedural/src/rlpg_core.c \
+  ../../modules/repr3d/src/rlr3_core.c
 
-oraculo: build/test_oraculo
-	./build/test_oraculo
+oracle: build/test_oracle
+	./build/test_oracle
 
-evoluciona: build/evoluciona_ia
-	./build/evoluciona_ia
+evolve: build/evolve_ai
+	./build/evolve_ai
 
-build/test_oraculo: tools/test_oraculo.c $(ORACLE_SRC) | build
-	$(CC) $(CFLAGS) -Isrc $(MOD_INC) tools/test_oraculo.c $(ORACLE_SRC) -lm -o $@
+build/test_oracle: tools/test_oracle.c $(ORACLE_SRC) | build
+	$(CC) $(CFLAGS) -Isrc $(MOD_INC) tools/test_oracle.c $(ORACLE_SRC) -lm -o $@
 
-build/evoluciona_ia: tools/evoluciona_ia.c $(ORACLE_SRC) | build
-	$(CC) $(CFLAGS) -Isrc $(MOD_INC) tools/evoluciona_ia.c $(ORACLE_SRC) -lm -o $@
+build/evolve_ai: tools/evolve_ai.c $(ORACLE_SRC) | build
+	$(CC) $(CFLAGS) -Isrc $(MOD_INC) tools/evolve_ai.c $(ORACLE_SRC) -lm -o $@

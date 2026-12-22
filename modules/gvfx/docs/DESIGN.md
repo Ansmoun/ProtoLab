@@ -1,6 +1,6 @@
 # gvfx — DISEÑO (puerta 2, catálogo §6.10 F3 #12)
 
-Contrato verificable del módulo. El PORQUÉ vive en `docs/REFERENCIAS.md`;
+Contrato verificable del módulo. El PORQUÉ vive en `docs/REFERENCES.md`;
 la fuente de verdad de la API es `src/gvfx.h`. Escrito ANTES del código
 de la unidad F0 (testamento v1.0: docs antes que código).
 

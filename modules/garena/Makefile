@@ -33,9 +33,9 @@ demo: build/garena_demo
 	./build/garena_demo --auto
 
 shot: build/garena_demo
-	./build/garena_demo --shot ../../examples/garena/captura_final.png
+	./build/garena_demo --shot ../../examples/garena/capture_final.png
 	./build/garena_demo --shot build/captura_repetida.png
-	python3 ../../test/garena/pixel_oracle.py ../../examples/garena/captura_final.png build/captura_repetida.png
+	python3 ../../test/garena/pixel_oracle.py ../../examples/garena/capture_final.png build/captura_repetida.png
 
 asan: build/test_garena
 	$(CC) $(CPPFLAGS) -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer $(CORE) $(TEST) $(LDLIBS) -o build/test_garena_asan

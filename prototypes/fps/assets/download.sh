@@ -5,7 +5,7 @@
 # (Ansmoun/Central-, ordenes/universales/TOKEN-SKETCHFAB.md).
 # Regla del cuartel: el token se usa solo en memoria y JAMAS se imprime.
 #
-# Uso:  sh assets/descargar.sh [ruta-del-cuartel]
+# Uso:  sh assets/download.sh [ruta-del-cuartel]
 set -eu
 CUARTEL="${1:-$HOME/github__Ansmoun__Central-}"
 TOKEN_FILE="$CUARTEL/ordenes/universales/TOKEN-SKETCHFAB.md"

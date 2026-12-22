@@ -27,7 +27,7 @@ RLPT_Draw2D(0);              // capa raylib (rlpt_raylib.h)
 ## Construir y probar
 
 ```bash
-make test                  # oraculo determinista (92/92 + puente 7 + atractores 15)
+make test                  # oracle determinista (92/92 + puente 7 + atractores 15)
 make ghost                 # compile-out con -DRLPT_DISABLED
 make bridge                # puente procedural -> partículas (solo API publica)
 make r6                    # 10k partículas vivas sin pico de frame
@@ -45,15 +45,15 @@ El paquete de evidencia del registry se reproduce exacto con:
 make demo                  # RAYLIB_HOME=/workspace/raylib-src-6/src
 DISPLAY=:99 make glshot
 # (equivalente: LD_LIBRARY_PATH=/workspace/x11root/usr/lib/x86_64-linux-gnu \
-#  ./build/demo --shot ../../examples/particles/captura_final.png --frames 300)
-python3 ../../test/particles/pixel_oracle.py ../../examples/particles/captura_final.png   # PIXEL_ORACLE_OK
+#  ./build/demo --shot ../../examples/particles/capture_final.png --frames 300)
+python3 ../../test/particles/pixel_oracle.py ../../examples/particles/capture_final.png   # PIXEL_ORACLE_OK
 ```
 
-La captura commiteada es `../../examples/particles/captura_final.png` (960x540, 300 frames de
+La captura commiteada es `../../examples/particles/capture_final.png` (960x540, 300 frames de
 "la forja"): el oráculo de píxeles (`../../test/particles/pixel_oracle.py`, solo stdlib)
 falla si la imagen es negra, sin contenido, o si no ve la escena (fondo,
 suelo, yunque) ni partículas brillantes vivas. La corrida completa queda
-registrada en `../../test/particles/ultima_corrida.log`.
+registrada en `../../test/particles/last_run.log`.
 
 ## Controles de la demo ("la forja")
 
@@ -105,19 +105,19 @@ El pool se escala por compilación (`-DRLPT_MAX_PARTICLES=10240`, defecto
 ## Verificación (protocolo 8 puertas)
 
 ```bash
-make f0        # oraculo gtest: 50 exactos + golden byte a byte + fuzz 20k
+make f0        # oracle gtest: 50 exactos + golden byte a byte + fuzz 20k
 make f0-asan   # ASan + UBSan limpio
 make test      # suite completa (v0.3 intacta: 92+7+15 + F0)
-make glshot    # demo raylib 6 real + captura + oraculo de pixeles
-python3 ../../test/particles/pixel_oracle.py ../../examples/particles/captura_final.png
+make glshot    # demo raylib 6 real + captura + oracle de pixeles
+python3 ../../test/particles/pixel_oracle.py ../../examples/particles/capture_final.png
 ```
 
-La captura commiteada (`../../examples/particles/captura_final.png`, 960x540, 270 frames de
+La captura commiteada (`../../examples/particles/capture_final.png`, 960x540, 270 frames de
 "la forja" con martillazos scripted) muestra el vórtice de las chispas y
 el rebote de la lluvia en el plano-suelo; el oráculo de píxeles verifica
 fondo/suelo/yunque, partículas vivas, **anillo del vórtice** y **banda de
 rebote**. Tres corridas consecutivas byte a byte idénticas. Corrida
-completa en `../../test/particles/ultima_corrida.log` (2026-12-18).
+completa en `../../test/particles/last_run.log` (2026-12-18).
 
 ## Dependencias declaradas (solo la DEMO, por API publica)
 
@@ -134,11 +134,11 @@ particles/
   src/rlpt_raylib.h   aplicacion: RLPT_Draw2D (2D) + lectura 3D
   ../../examples/particles/demo.c         "la forja" (humo en movimiento + vortice + lluvia que rebota)
   ../../examples/particles/demo_10k.c     escala R6: 10k vivas sin pico (make r6)
-  ../../test/particles/              oraculo (core + atractores + puente + F0 gtest) + ghost + golden
+  ../../test/particles/              oracle (core + atractores + puente + F0 gtest) + ghost + golden
   docs/               MOTOR (dos mundos), API, ROADMAP
-  ESTADO.md           bitacora de unidades y madurez
+  STATUS.md           bitacora de unidades y madurez
   Makefile            test / f0 / f0-asan / ghost / bridge / r6 / demo / glshot / clean
 ```
 
-Docs: [docs/MOTOR.md](docs/MOTOR.md) · [docs/API.md](docs/API.md) ·
-[docs/ROADMAP.md](docs/ROADMAP.md) · [ESTADO.md](ESTADO.md)
+Docs: [docs/ENGINE.md](docs/ENGINE.md) · [docs/API.md](docs/API.md) ·
+[docs/ROADMAP.md](docs/ROADMAP.md) · [STATUS.md](STATUS.md)

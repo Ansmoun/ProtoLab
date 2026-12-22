@@ -1,52 +1,52 @@
-/* rltx_core.c — nucleo de Texturas/decals (5): entidades con transform,
+/* rl_tex_core.c — nucleo de Texturas/decals (5): entidades con transform,
  * picking, persistencia y compositor software de validacion.
- * Puro, determinista, sin malloc. Ver docs/MOTOR.md.
+ * Puro, determinista, sin malloc. Ver docs/ENGINE.md.
  */
-#include "rltx.h"
+#include "rl_tex.h"
 
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
 
-#ifndef RLTX_DISABLED
+#ifndef RL_TEX_DISABLED
 
-#ifndef RLTX_PI
-#define RLTX_PI 3.14159265358979f
+#ifndef RL_TEX_PI
+#define RL_TEX_PI 3.14159265358979f
 #endif
 
-#define RLTX_MAGIC   0x58544C52u   /* "RLTX" little-endian */
-#define RLTX_VERSION 1u
+#define RL_TEX_MAGIC   0x58544C52u   /* "RL_TEX" little-endian */
+#define RL_TEX_VERSION 1u
 
-static int rltx_quality = 3;
-static int rltx_texCount = 0;
-static int rltx_decalCount = 0;
+static int rl_tex_quality = 3;
+static int rl_tex_texCount = 0;
+static int rl_tex_decalCount = 0;
 
-typedef struct RLTX_Tex {
+typedef struct RL_TEX_Tex {
     int      used;
     int      w, h;
-    uint8_t  px[RLTX_MAX_TEXSIZE * RLTX_MAX_TEXSIZE * 4];
-} RLTX_Tex;
+    uint8_t  px[RL_TEX_MAX_TEXSIZE * RL_TEX_MAX_TEXSIZE * 4];
+} RL_TEX_Tex;
 
-static RLTX_Tex  g_tex[RLTX_MAX_TEXTURES];
-static RLTX_Decal g_decals[RLTX_MAX_DECALS];
+static RL_TEX_Tex  g_tex[RL_TEX_MAX_TEXTURES];
+static RL_TEX_Decal g_decals[RL_TEX_MAX_DECALS];
 
-#ifndef RLTX_MAX_ANIMS
-#define RLTX_MAX_ANIMS 16
+#ifndef RL_TEX_MAX_ANIMS
+#define RL_TEX_MAX_ANIMS 16
 #endif
-typedef struct RLTX_AnimS {
+typedef struct RL_TEX_AnimS {
     int      used;
     int      playing;
     int      decalId;
-    RLTX_Decal a, b;
+    RL_TEX_Decal a, b;
     float    duration;
     int      ease;
     float    t;          /* fases acumuladas (ciclos completos) */
-} RLTX_AnimS;
-static RLTX_AnimS g_anims[RLTX_MAX_ANIMS];
-static int rltx_animCount = 0;
+} RL_TEX_AnimS;
+static RL_TEX_AnimS g_anims[RL_TEX_MAX_ANIMS];
+static int rl_tex_animCount = 0;
 
 /* ---------------- CRC32 (tabla menor, sin malloc) ------------------ */
-static uint32_t rltx_crc32(const uint8_t *data, size_t len) {
+static uint32_t rl_tex_crc32(const uint8_t *data, size_t len) {
     uint32_t crc = 0xFFFFFFFFu;
     for (size_t i = 0; i < len; i++) {
         crc ^= data[i];
@@ -57,76 +57,76 @@ static uint32_t rltx_crc32(const uint8_t *data, size_t len) {
 }
 
 /* ---------------- ciclo de vida ------------------------------------ */
-int RLTX_Init(uint32_t seed) {
+int RL_TEX_Init(uint32_t seed) {
     (void)seed;
-    rltx_quality = 3;
-    rltx_texCount = 0;
-    rltx_decalCount = 0;
+    rl_tex_quality = 3;
+    rl_tex_texCount = 0;
+    rl_tex_decalCount = 0;
     memset(g_tex, 0, sizeof(g_tex));
     memset(g_decals, 0, sizeof(g_decals));
     return 0;
 }
 
-void RLTX_Shutdown(void) {
-    rltx_texCount = 0;
-    rltx_decalCount = 0;
+void RL_TEX_Shutdown(void) {
+    rl_tex_texCount = 0;
+    rl_tex_decalCount = 0;
     memset(g_tex, 0, sizeof(g_tex));
     memset(g_decals, 0, sizeof(g_decals));
 }
 
-/* ---------------- texturas ----------------------------------------- */
-int RLTX_AddTexture(const uint8_t *rgba, int w, int h) {
+/* ---------------- textures ----------------------------------------- */
+int RL_TEX_AddTexture(const uint8_t *rgba, int w, int h) {
     if (!rgba || w <= 0 || h <= 0) return -1;
-    if (w > RLTX_MAX_TEXSIZE || h > RLTX_MAX_TEXSIZE) return -1;
-    if (rltx_texCount >= RLTX_MAX_TEXTURES) return -1;
-    RLTX_Tex *t = &g_tex[rltx_texCount];
+    if (w > RL_TEX_MAX_TEXSIZE || h > RL_TEX_MAX_TEXSIZE) return -1;
+    if (rl_tex_texCount >= RL_TEX_MAX_TEXTURES) return -1;
+    RL_TEX_Tex *t = &g_tex[rl_tex_texCount];
     t->used = 1;
     t->w = w;
     t->h = h;
     memcpy(t->px, rgba, (size_t)w * h * 4);
-    return rltx_texCount++;
+    return rl_tex_texCount++;
 }
 
-int RLTX_TextureCount(void) { return rltx_texCount; }
+int RL_TEX_TextureCount(void) { return rl_tex_texCount; }
 
-int RLTX_TextureSize(int texId, int *w, int *h) {
-    if (texId < 0 || texId >= rltx_texCount) return -1;
+int RL_TEX_TextureSize(int texId, int *w, int *h) {
+    if (texId < 0 || texId >= rl_tex_texCount) return -1;
     if (w) *w = g_tex[texId].w;
     if (h) *h = g_tex[texId].h;
     return 0;
 }
 
-const uint8_t *RLTX_TexturePixels(int texId) {
-    if (texId < 0 || texId >= rltx_texCount) return 0;
+const uint8_t *RL_TEX_TexturePixels(int texId) {
+    if (texId < 0 || texId >= rl_tex_texCount) return 0;
     return g_tex[texId].px;
 }
 
 /* ---------------- decals ------------------------------------------- */
-int RLTX_AddDecal(const RLTX_Decal *cfg) {
-    if (!cfg || rltx_decalCount >= RLTX_MAX_DECALS) return -1;
-    RLTX_Decal d = *cfg;
-    if (d.texId >= rltx_texCount) return -1;
+int RL_TEX_AddDecal(const RL_TEX_Decal *cfg) {
+    if (!cfg || rl_tex_decalCount >= RL_TEX_MAX_DECALS) return -1;
+    RL_TEX_Decal d = *cfg;
+    if (d.texId >= rl_tex_texCount) return -1;
     if (d.w <= 0 || d.h <= 0) return -1;
     /* normalizacion suave: mantener en el lienzo, no rechazar */
     if (d.u < 0) d.u = 0;
     if (d.u > 1) d.u = 1;
     if (d.v < 0) d.v = 0;
     if (d.v > 1) d.v = 1;
-    g_decals[rltx_decalCount] = d;
-    return rltx_decalCount++;
+    g_decals[rl_tex_decalCount] = d;
+    return rl_tex_decalCount++;
 }
 
-int RLTX_DecalCount(void) { return rltx_decalCount; }
+int RL_TEX_DecalCount(void) { return rl_tex_decalCount; }
 
-const RLTX_Decal *RLTX_GetDecal(int id) {
-    if (id < 0 || id >= rltx_decalCount) return 0;
+const RL_TEX_Decal *RL_TEX_GetDecal(int id) {
+    if (id < 0 || id >= rl_tex_decalCount) return 0;
     return &g_decals[id];
 }
 
-void RLTX_SetDecal(int id, const RLTX_Decal *cfg) {
-    if (id < 0 || id >= rltx_decalCount || !cfg) return;
-    RLTX_Decal d = *cfg;
-    if (d.texId >= rltx_texCount) return;
+void RL_TEX_SetDecal(int id, const RL_TEX_Decal *cfg) {
+    if (id < 0 || id >= rl_tex_decalCount || !cfg) return;
+    RL_TEX_Decal d = *cfg;
+    if (d.texId >= rl_tex_texCount) return;
     if (d.w <= 0 || d.h <= 0) return;
     if (d.u < 0) d.u = 0;
     if (d.u > 1) d.u = 1;
@@ -135,18 +135,18 @@ void RLTX_SetDecal(int id, const RLTX_Decal *cfg) {
     g_decals[id] = d;
 }
 
-void RLTX_RemoveDecal(int id) {
-    if (id < 0 || id >= rltx_decalCount) return;
-    g_decals[id] = g_decals[rltx_decalCount - 1];
-    rltx_decalCount--;
+void RL_TEX_RemoveDecal(int id) {
+    if (id < 0 || id >= rl_tex_decalCount) return;
+    g_decals[id] = g_decals[rl_tex_decalCount - 1];
+    rl_tex_decalCount--;
 }
 
 /* ---------------- animacion por capas (v0.6) ----------------------- */
-int RLTX_AddAnim(const RLTX_Anim *cfg) {
-    if (!cfg || rltx_animCount >= RLTX_MAX_ANIMS) return -1;
+int RL_TEX_AddAnim(const RL_TEX_Anim *cfg) {
+    if (!cfg || rl_tex_animCount >= RL_TEX_MAX_ANIMS) return -1;
     if (cfg->duration <= 0.0f) return -1;
-    if (cfg->ease < RLTX_EASE_LINEAR || cfg->ease > RLTX_EASE_SMOOTH) return -1;
-    RLTX_AnimS *s = &g_anims[rltx_animCount];
+    if (cfg->ease < RL_TEX_EASE_LINEAR || cfg->ease > RL_TEX_EASE_SMOOTH) return -1;
+    RL_TEX_AnimS *s = &g_anims[rl_tex_animCount];
     s->used = 1;
     s->playing = cfg->playing ? 1 : 0;
     s->decalId = cfg->decalId;
@@ -155,14 +155,14 @@ int RLTX_AddAnim(const RLTX_Anim *cfg) {
     s->duration = cfg->duration;
     s->ease = (int)cfg->ease;
     s->t = 0.0f;
-    return rltx_animCount++;
+    return rl_tex_animCount++;
 }
 
-void RLTX_SetAnim(int id, const RLTX_Anim *cfg) {
-    if (id < 0 || id >= rltx_animCount || !cfg) return;
+void RL_TEX_SetAnim(int id, const RL_TEX_Anim *cfg) {
+    if (id < 0 || id >= rl_tex_animCount || !cfg) return;
     if (cfg->duration <= 0.0f) return;
-    if (cfg->ease < RLTX_EASE_LINEAR || cfg->ease > RLTX_EASE_SMOOTH) return;
-    RLTX_AnimS *s = &g_anims[id];
+    if (cfg->ease < RL_TEX_EASE_LINEAR || cfg->ease > RL_TEX_EASE_SMOOTH) return;
+    RL_TEX_AnimS *s = &g_anims[id];
     s->playing = cfg->playing ? 1 : 0;
     s->decalId = cfg->decalId;
     s->a = cfg->a;
@@ -172,104 +172,104 @@ void RLTX_SetAnim(int id, const RLTX_Anim *cfg) {
     s->t = 0.0f;
 }
 
-void RLTX_RemoveAnim(int id) {
-    if (id < 0 || id >= rltx_animCount) return;
-    g_anims[id] = g_anims[rltx_animCount - 1];
-    memset(&g_anims[rltx_animCount - 1], 0, sizeof(RLTX_AnimS));
-    rltx_animCount--;
+void RL_TEX_RemoveAnim(int id) {
+    if (id < 0 || id >= rl_tex_animCount) return;
+    g_anims[id] = g_anims[rl_tex_animCount - 1];
+    memset(&g_anims[rl_tex_animCount - 1], 0, sizeof(RL_TEX_AnimS));
+    rl_tex_animCount--;
 }
 
-int RLTX_AnimCount(void) { return rltx_animCount; }
+int RL_TEX_AnimCount(void) { return rl_tex_animCount; }
 
-void RLTX_AnimTick(float dt) {
+void RL_TEX_AnimTick(float dt) {
     if (dt <= 0) return;
-    for (int i = 0; i < rltx_animCount; i++) {
-        RLTX_AnimS *s = &g_anims[i];
+    for (int i = 0; i < rl_tex_animCount; i++) {
+        RL_TEX_AnimS *s = &g_anims[i];
         if (!s->used || !s->playing) continue;
-        if (s->decalId < 0 || s->decalId >= rltx_decalCount) continue;
+        if (s->decalId < 0 || s->decalId >= rl_tex_decalCount) continue;
         /* reloj propio: fase ping-pong en [0,1] */
         s->t += dt / s->duration;
         float x = s->t - floorf(s->t);
         float tri = (x < 0.5f) ? x * 2.0f : 2.0f - x * 2.0f;
-        float p = (s->ease == RLTX_EASE_SMOOTH)
+        float p = (s->ease == RL_TEX_EASE_SMOOTH)
                 ? tri * tri * (3.0f - 2.0f * tri) : tri;
-        RLTX_Decal d = s->a;
+        RL_TEX_Decal d = s->a;
         d.u      = s->a.u      + (s->b.u      - s->a.u)      * p;
         d.v      = s->a.v      + (s->b.v      - s->a.v)      * p;
         d.w      = s->a.w      + (s->b.w      - s->a.w)      * p;
         d.h      = s->a.h      + (s->b.h      - s->a.h)      * p;
         d.rotDeg = s->a.rotDeg + (s->b.rotDeg - s->a.rotDeg) * p;
-        RLTX_SetDecal(s->decalId, &d);
+        RL_TEX_SetDecal(s->decalId, &d);
     }
 }
 
 /* ---------------- atlas dinamico (v0.7) ----------------------------- */
-static uint8_t g_atlas[RLTX_ATLAS_SIZE * RLTX_ATLAS_SIZE * 4];
-static int rltx_atlasReady = 0;
-static struct { int x, y, w, h; } rltx_atlasReg[RLTX_MAX_TEXTURES];
+static uint8_t g_atlas[RL_TEX_ATLAS_SIZE * RL_TEX_ATLAS_SIZE * 4];
+static int rl_tex_atlasReady = 0;
+static struct { int x, y, w, h; } rl_tex_atlasReg[RL_TEX_MAX_TEXTURES];
 
-int RLTX_AtlasBuild(void) {
-    if (rltx_texCount <= 0) { rltx_atlasReady = 0; return -1; }
+int RL_TEX_AtlasBuild(void) {
+    if (rl_tex_texCount <= 0) { rl_tex_atlasReady = 0; return -1; }
     memset(g_atlas, 0, sizeof(g_atlas));
-    memset(rltx_atlasReg, 0, sizeof(rltx_atlasReg));
+    memset(rl_tex_atlasReg, 0, sizeof(rl_tex_atlasReg));
     int cx = 0, cy = 0, shelfH = 0;
-    for (int i = 0; i < rltx_texCount; i++) {
+    for (int i = 0; i < rl_tex_texCount; i++) {
         int tw = g_tex[i].w, th = g_tex[i].h;
-        if (cx + tw > RLTX_ATLAS_SIZE) {       /* shelf nueva */
+        if (cx + tw > RL_TEX_ATLAS_SIZE) {       /* shelf nueva */
             cx = 0;
             cy += shelfH;
             shelfH = 0;
         }
-        if (cy + th > RLTX_ATLAS_SIZE) { rltx_atlasReady = 0; return -1; }
+        if (cy + th > RL_TEX_ATLAS_SIZE) { rl_tex_atlasReady = 0; return -1; }
         for (int j = 0; j < th; j++)
-            memcpy(&g_atlas[(((size_t)(cy + j) * RLTX_ATLAS_SIZE) + cx) * 4],
+            memcpy(&g_atlas[(((size_t)(cy + j) * RL_TEX_ATLAS_SIZE) + cx) * 4],
                    &g_tex[i].px[((size_t)j * tw) * 4],
                    (size_t)tw * 4);
-        rltx_atlasReg[i].x = cx;
-        rltx_atlasReg[i].y = cy;
-        rltx_atlasReg[i].w = tw;
-        rltx_atlasReg[i].h = th;
+        rl_tex_atlasReg[i].x = cx;
+        rl_tex_atlasReg[i].y = cy;
+        rl_tex_atlasReg[i].w = tw;
+        rl_tex_atlasReg[i].h = th;
         cx += tw;
         if (th > shelfH) shelfH = th;          /* altura de la shelf */
     }
-    rltx_atlasReady = 1;
+    rl_tex_atlasReady = 1;
     return 0;
 }
 
-const uint8_t *RLTX_AtlasPixels(void) {
-    return rltx_atlasReady ? g_atlas : 0;
+const uint8_t *RL_TEX_AtlasPixels(void) {
+    return rl_tex_atlasReady ? g_atlas : 0;
 }
 
-int RLTX_AtlasSize(void) { return RLTX_ATLAS_SIZE; }
+int RL_TEX_AtlasSize(void) { return RL_TEX_ATLAS_SIZE; }
 
-int RLTX_AtlasRegion(int texId, float *u0, float *v0,
+int RL_TEX_AtlasRegion(int texId, float *u0, float *v0,
                      float *w, float *h) {
-    if (!rltx_atlasReady || texId < 0 || texId >= rltx_texCount) return -1;
-    const float S = (float)RLTX_ATLAS_SIZE;
-    if (u0) *u0 = (float)rltx_atlasReg[texId].x / S;
-    if (v0) *v0 = (float)rltx_atlasReg[texId].y / S;
-    if (w)  *w  = (float)rltx_atlasReg[texId].w / S;
-    if (h)  *h  = (float)rltx_atlasReg[texId].h / S;
+    if (!rl_tex_atlasReady || texId < 0 || texId >= rl_tex_texCount) return -1;
+    const float S = (float)RL_TEX_ATLAS_SIZE;
+    if (u0) *u0 = (float)rl_tex_atlasReg[texId].x / S;
+    if (v0) *v0 = (float)rl_tex_atlasReg[texId].y / S;
+    if (w)  *w  = (float)rl_tex_atlasReg[texId].w / S;
+    if (h)  *h  = (float)rl_tex_atlasReg[texId].h / S;
     return 0;
 }
 
 /* ---------------- interaccion: picking ------------------------------ */
 /* punto UV -> espacio local del decal (rectangulo unitario rotado) */
-static bool rltx_hit(const RLTX_Decal *d, float u, float v) {
+static bool rl_tex_hit(const RL_TEX_Decal *d, float u, float v) {
     float du = u - d->u, dv = v - d->v;
-    float rad = -d->rotDeg * (RLTX_PI / 180.0f);
+    float rad = -d->rotDeg * (RL_TEX_PI / 180.0f);
     float c = cosf(rad), s = sinf(rad);
     float lu =  du * c - dv * s;
     float lv =  du * s + dv * c;
     return fabsf(lu) <= d->w * 0.5f && fabsf(lv) <= d->h * 0.5f;
 }
 
-int RLTX_Pick(float u, float v) {
+int RL_TEX_Pick(float u, float v) {
     int best = -1;
     int bestLayer = -1;
-    for (int i = 0; i < rltx_decalCount; i++) {
-        const RLTX_Decal *d = &g_decals[i];
-        if (!d->visible || !rltx_hit(d, u, v)) continue;
+    for (int i = 0; i < rl_tex_decalCount; i++) {
+        const RL_TEX_Decal *d = &g_decals[i];
+        if (!d->visible || !rl_tex_hit(d, u, v)) continue;
         if (d->layer >= bestLayer) { bestLayer = d->layer; best = i; }
     }
     return best;
@@ -277,130 +277,130 @@ int RLTX_Pick(float u, float v) {
 
 /* ---------------- persistencia -------------------------------------- */
 #include <stdint.h>
-static bool rltx_write(FILE *f, const void *p, size_t n) {
+static bool rl_tex_write(FILE *f, const void *p, size_t n) {
     return fwrite(p, 1, n, f) == n;
 }
-static bool rltx_read(FILE *f, void *p, size_t n) {
+static bool rl_tex_read(FILE *f, void *p, size_t n) {
     return fread(p, 1, n, f) == n;
 }
 
-int RLTX_Save(const char *path) {
+int RL_TEX_Save(const char *path) {
     if (!path) return -1;
     FILE *f = fopen(path, "wb");
     if (!f) return -1;
     uint8_t buf[16];
-    uint32_t magic = RLTX_MAGIC, ver = RLTX_VERSION;
-    uint32_t nt = (uint32_t)rltx_texCount, nd = (uint32_t)rltx_decalCount;
-    bool ok = rltx_write(f, &magic, 4) && rltx_write(f, &ver, 4)
-           && rltx_write(f, &nt, 4);
-    for (int i = 0; ok && i < rltx_texCount; i++) {
+    uint32_t magic = RL_TEX_MAGIC, ver = RL_TEX_VERSION;
+    uint32_t nt = (uint32_t)rl_tex_texCount, nd = (uint32_t)rl_tex_decalCount;
+    bool ok = rl_tex_write(f, &magic, 4) && rl_tex_write(f, &ver, 4)
+           && rl_tex_write(f, &nt, 4);
+    for (int i = 0; ok && i < rl_tex_texCount; i++) {
         uint32_t w = (uint32_t)g_tex[i].w, h = (uint32_t)g_tex[i].h;
-        ok = rltx_write(f, &w, 4) && rltx_write(f, &h, 4)
-           && rltx_write(f, g_tex[i].px, (size_t)w * h * 4);
+        ok = rl_tex_write(f, &w, 4) && rl_tex_write(f, &h, 4)
+           && rl_tex_write(f, g_tex[i].px, (size_t)w * h * 4);
     }
-    ok = ok && rltx_write(f, &nd, 4);
-    for (int i = 0; ok && i < rltx_decalCount; i++) {
-        const RLTX_Decal *d = &g_decals[i];
+    ok = ok && rl_tex_write(f, &nd, 4);
+    for (int i = 0; ok && i < rl_tex_decalCount; i++) {
+        const RL_TEX_Decal *d = &g_decals[i];
         memset(buf, 0, sizeof(buf));
         int32_t tex = d->texId, layer = d->layer, blend = (int32_t)d->blend;
         int32_t vis = d->visible ? 1 : 0;
-        ok = rltx_write(f, &tex, 4) && rltx_write(f, &d->u, 4)
-           && rltx_write(f, &d->v, 4) && rltx_write(f, &d->w, 4)
-           && rltx_write(f, &d->h, 4) && rltx_write(f, &d->rotDeg, 4)
-           && rltx_write(f, &layer, 4) && rltx_write(f, &blend, 4)
-           && rltx_write(f, &vis, 4);
+        ok = rl_tex_write(f, &tex, 4) && rl_tex_write(f, &d->u, 4)
+           && rl_tex_write(f, &d->v, 4) && rl_tex_write(f, &d->w, 4)
+           && rl_tex_write(f, &d->h, 4) && rl_tex_write(f, &d->rotDeg, 4)
+           && rl_tex_write(f, &layer, 4) && rl_tex_write(f, &blend, 4)
+           && rl_tex_write(f, &vis, 4);
     }
     if (ok) {
         /* CRC sobre todo lo escrito: releer es caro; CRC del estado vivo */
-        uint32_t crc = rltx_crc32((const uint8_t *)g_decals,
-                                  sizeof(RLTX_Decal) * (size_t)rltx_decalCount);
-        ok = rltx_write(f, &crc, 4);
+        uint32_t crc = rl_tex_crc32((const uint8_t *)g_decals,
+                                  sizeof(RL_TEX_Decal) * (size_t)rl_tex_decalCount);
+        ok = rl_tex_write(f, &crc, 4);
     }
     fclose(f);
     return ok ? 0 : -1;
 }
 
-int RLTX_Load(const char *path) {
+int RL_TEX_Load(const char *path) {
     if (!path) return -1;
     FILE *f = fopen(path, "rb");
     if (!f) return -1;
     uint32_t magic = 0, ver = 0, nt = 0, nd = 0;
-    bool ok = rltx_read(f, &magic, 4) && rltx_read(f, &ver, 4);
-    if (!ok || magic != RLTX_MAGIC || ver != RLTX_VERSION) { fclose(f); return -2; }
-    ok = rltx_read(f, &nt, 4);
-    if (!ok || nt > RLTX_MAX_TEXTURES) { fclose(f); return -2; }
-    rltx_texCount = 0;
+    bool ok = rl_tex_read(f, &magic, 4) && rl_tex_read(f, &ver, 4);
+    if (!ok || magic != RL_TEX_MAGIC || ver != RL_TEX_VERSION) { fclose(f); return -2; }
+    ok = rl_tex_read(f, &nt, 4);
+    if (!ok || nt > RL_TEX_MAX_TEXTURES) { fclose(f); return -2; }
+    rl_tex_texCount = 0;
     memset(g_tex, 0, sizeof(g_tex));
     for (uint32_t i = 0; ok && i < nt; i++) {
         uint32_t w = 0, h = 0;
-        ok = rltx_read(f, &w, 4) && rltx_read(f, &h, 4);
-        if (ok && (w == 0 || h == 0 || w > RLTX_MAX_TEXSIZE || h > RLTX_MAX_TEXSIZE)) {
+        ok = rl_tex_read(f, &w, 4) && rl_tex_read(f, &h, 4);
+        if (ok && (w == 0 || h == 0 || w > RL_TEX_MAX_TEXSIZE || h > RL_TEX_MAX_TEXSIZE)) {
             ok = false;
             break;
         }
-        ok = rltx_read(f, g_tex[rltx_texCount].px, (size_t)w * h * 4);
-        if (ok) { g_tex[rltx_texCount].w = (int)w; g_tex[rltx_texCount].h = (int)h; rltx_texCount++; }
+        ok = rl_tex_read(f, g_tex[rl_tex_texCount].px, (size_t)w * h * 4);
+        if (ok) { g_tex[rl_tex_texCount].w = (int)w; g_tex[rl_tex_texCount].h = (int)h; rl_tex_texCount++; }
     }
-    ok = ok && rltx_read(f, &nd, 4);
-    if (!ok || nd > RLTX_MAX_DECALS) { fclose(f); return -2; }
-    rltx_decalCount = 0;
+    ok = ok && rl_tex_read(f, &nd, 4);
+    if (!ok || nd > RL_TEX_MAX_DECALS) { fclose(f); return -2; }
+    rl_tex_decalCount = 0;
     memset(g_decals, 0, sizeof(g_decals));
     for (uint32_t i = 0; ok && i < nd; i++) {
-        RLTX_Decal *d = &g_decals[rltx_decalCount];
+        RL_TEX_Decal *d = &g_decals[rl_tex_decalCount];
         int32_t tex, layer, blend, vis;
-        ok = rltx_read(f, &tex, 4) && rltx_read(f, &d->u, 4)
-           && rltx_read(f, &d->v, 4) && rltx_read(f, &d->w, 4)
-           && rltx_read(f, &d->h, 4) && rltx_read(f, &d->rotDeg, 4)
-           && rltx_read(f, &layer, 4) && rltx_read(f, &blend, 4)
-           && rltx_read(f, &vis, 4);
+        ok = rl_tex_read(f, &tex, 4) && rl_tex_read(f, &d->u, 4)
+           && rl_tex_read(f, &d->v, 4) && rl_tex_read(f, &d->w, 4)
+           && rl_tex_read(f, &d->h, 4) && rl_tex_read(f, &d->rotDeg, 4)
+           && rl_tex_read(f, &layer, 4) && rl_tex_read(f, &blend, 4)
+           && rl_tex_read(f, &vis, 4);
         if (!ok) break;
-        if (tex < -1 || tex >= (int32_t)rltx_texCount || blend < 0 || blend > 2) {
+        if (tex < -1 || tex >= (int32_t)rl_tex_texCount || blend < 0 || blend > 2) {
             ok = false;
             break;
         }
-        d->texId = tex; d->layer = layer; d->blend = (RLTX_Blend)blend;
+        d->texId = tex; d->layer = layer; d->blend = (RL_TEX_Blend)blend;
         d->visible = vis != 0;
-        rltx_decalCount++;
+        rl_tex_decalCount++;
     }
     if (ok) {
         uint32_t crcFile = 0;
-        ok = rltx_read(f, &crcFile, 4);
+        ok = rl_tex_read(f, &crcFile, 4);
         if (ok) {
-            uint32_t crc = rltx_crc32((const uint8_t *)g_decals,
-                                      sizeof(RLTX_Decal) * (size_t)rltx_decalCount);
+            uint32_t crc = rl_tex_crc32((const uint8_t *)g_decals,
+                                      sizeof(RL_TEX_Decal) * (size_t)rl_tex_decalCount);
             if (crc != crcFile) ok = false;
         }
     }
     fclose(f);
-    if (!ok) { rltx_decalCount = 0; return -2; }
+    if (!ok) { rl_tex_decalCount = 0; return -2; }
     return 0;
 }
 
 /* ---------------- compositor software (validacion) ------------------ */
-void RLTX_SetQuality(int q) {
+void RL_TEX_SetQuality(int q) {
     if (q < 0) q = 0;
     if (q > 3) q = 3;
-    rltx_quality = q;
+    rl_tex_quality = q;
 }
 
-static inline unsigned rltx_clamp255(int v) {
+static inline unsigned rl_tex_clamp255(int v) {
     return (unsigned)(v < 0 ? 0 : (v > 255 ? 255 : v));
 }
 
-/* Compositor por scanline afin (la epoca: PSX/N64 mapean texturas asi).
+/* Compositor por scanline afin (la epoca: PSX/N64 mapean textures asi).
  * Cada decal es un quad rotado: por linea de canvas se intersecta el
  * quad (4 aristas), se interpolan las coordenadas de textura de extremo
  * a extremo y se pinta el tramo — sin rechazar muestras. */
-void RLTX_Compose(uint8_t *canvas, int w, int h) {
+void RL_TEX_Compose(uint8_t *canvas, int w, int h) {
     if (!canvas || w <= 0 || h <= 0) return;
-    int step = (rltx_quality >= 2) ? 1 : (rltx_quality == 1 ? 2 : 4);
-    for (int i = 0; i < rltx_decalCount; i++) {
-        const RLTX_Decal *d = &g_decals[i];
-        if (!d->visible || d->texId < 0 || d->texId >= rltx_texCount) continue;
-        const RLTX_Tex *t = &g_tex[d->texId];
+    int step = (rl_tex_quality >= 2) ? 1 : (rl_tex_quality == 1 ? 2 : 4);
+    for (int i = 0; i < rl_tex_decalCount; i++) {
+        const RL_TEX_Decal *d = &g_decals[i];
+        if (!d->visible || d->texId < 0 || d->texId >= rl_tex_texCount) continue;
+        const RL_TEX_Tex *t = &g_tex[d->texId];
 
         /* 4 esquinas locales (UV, centro=0) -> canvas (pixeles) */
-        float rad = d->rotDeg * (RLTX_PI / 180.0f);
+        float rad = d->rotDeg * (RL_TEX_PI / 180.0f);
         float cR = cosf(rad), sR = sinf(rad);
         float hw = d->w * 0.5f, hh = d->h * 0.5f;
         float lx[4] = { -hw,  hw,  hw, -hw };
@@ -475,25 +475,25 @@ void RLTX_Compose(uint8_t *canvas, int w, int h) {
                 uint8_t *dp = &row[(size_t)xc * 4];
                 int alpha = sp[3];
                 if (alpha == 0) continue;
-                if (d->blend == RLTX_BLEND_ALPHA) {
+                if (d->blend == RL_TEX_BLEND_ALPHA) {
                     if (alpha == 255) {
                         dp[0] = sp[0]; dp[1] = sp[1]; dp[2] = sp[2];
                     } else {
                         float a = alpha / 255.0f;
-                        dp[0] = (uint8_t)rltx_clamp255((int)(sp[0]*a + dp[0]*(1-a)));
-                        dp[1] = (uint8_t)rltx_clamp255((int)(sp[1]*a + dp[1]*(1-a)));
-                        dp[2] = (uint8_t)rltx_clamp255((int)(sp[2]*a + dp[2]*(1-a)));
+                        dp[0] = (uint8_t)rl_tex_clamp255((int)(sp[0]*a + dp[0]*(1-a)));
+                        dp[1] = (uint8_t)rl_tex_clamp255((int)(sp[1]*a + dp[1]*(1-a)));
+                        dp[2] = (uint8_t)rl_tex_clamp255((int)(sp[2]*a + dp[2]*(1-a)));
                     }
-                } else if (d->blend == RLTX_BLEND_ADD) {
+                } else if (d->blend == RL_TEX_BLEND_ADD) {
                     float a = alpha / 255.0f;
-                    dp[0] = (uint8_t)rltx_clamp255(dp[0] + (int)(sp[0]*a));
-                    dp[1] = (uint8_t)rltx_clamp255(dp[1] + (int)(sp[1]*a));
-                    dp[2] = (uint8_t)rltx_clamp255(dp[2] + (int)(sp[2]*a));
+                    dp[0] = (uint8_t)rl_tex_clamp255(dp[0] + (int)(sp[0]*a));
+                    dp[1] = (uint8_t)rl_tex_clamp255(dp[1] + (int)(sp[1]*a));
+                    dp[2] = (uint8_t)rl_tex_clamp255(dp[2] + (int)(sp[2]*a));
                 } else {
                     float a = alpha / 255.0f;
-                    dp[0] = (uint8_t)rltx_clamp255((int)(dp[0]*(1-a) + dp[0]*(sp[0]/255.0f)*a));
-                    dp[1] = (uint8_t)rltx_clamp255((int)(dp[1]*(1-a) + dp[1]*(sp[1]/255.0f)*a));
-                    dp[2] = (uint8_t)rltx_clamp255((int)(dp[2]*(1-a) + dp[2]*(sp[2]/255.0f)*a));
+                    dp[0] = (uint8_t)rl_tex_clamp255((int)(dp[0]*(1-a) + dp[0]*(sp[0]/255.0f)*a));
+                    dp[1] = (uint8_t)rl_tex_clamp255((int)(dp[1]*(1-a) + dp[1]*(sp[1]/255.0f)*a));
+                    dp[2] = (uint8_t)rl_tex_clamp255((int)(dp[2]*(1-a) + dp[2]*(sp[2]/255.0f)*a));
                 }
             }
         }
@@ -502,49 +502,49 @@ void RLTX_Compose(uint8_t *canvas, int w, int h) {
 
 /* ---------------- streaming de atlas (R8, v0.9.0) ------------------- */
 
-void RLTX_StreamInit(RLTX_Stream *s)
+void RL_TEX_StreamInit(RL_TEX_Stream *s)
 {
     if (!s) return;
     memset(s, 0, sizeof *s);
-    s->pagePx = RLTX_STREAM_PAGE;
-    s->grid   = RLTX_STREAM_GRID;
+    s->pagePx = RL_TEX_STREAM_PAGE;
+    s->grid   = RL_TEX_STREAM_GRID;
     s->maxEvict = 2;
-    for (int i = 0; i < RLTX_STREAM_PAGES; i++) s->owner[i] = -1;
+    for (int i = 0; i < RL_TEX_STREAM_PAGES; i++) s->owner[i] = -1;
 }
 
-void RLTX_StreamBudget(RLTX_Stream *s, int maxEvict)
+void RL_TEX_StreamBudget(RL_TEX_Stream *s, int maxEvict)
 {
     if (!s || maxEvict < 1) return;
     s->maxEvict = maxEvict;
 }
 
-static int rltx_stream_find_owner(const RLTX_Stream *s, int32_t user)
+static int rl_tex_stream_find_owner(const RL_TEX_Stream *s, int32_t user)
 {
-    for (int i = 0; i < RLTX_STREAM_PAGES; i++)
+    for (int i = 0; i < RL_TEX_STREAM_PAGES; i++)
         if (s->owner[i] == user) return i;
     return -1;
 }
 
-static int rltx_stream_find_lru(const RLTX_Stream *s)
+static int rl_tex_stream_find_lru(const RL_TEX_Stream *s)
 {
     int best = 0;
-    for (int i = 1; i < RLTX_STREAM_PAGES; i++)
+    for (int i = 1; i < RL_TEX_STREAM_PAGES; i++)
         if (s->lastUse[i] < s->lastUse[best]) best = i;   /* empate: gana el menor */
     return best;
 }
 
-int RLTX_StreamAcquire(RLTX_Stream *s, int32_t user, int *pageOut)
+int RL_TEX_StreamAcquire(RL_TEX_Stream *s, int32_t user, int *pageOut)
 {
     if (!s) return -1;
     /* hit: el dueno ya tiene pagina */
-    int p = rltx_stream_find_owner(s, user);
+    int p = rl_tex_stream_find_owner(s, user);
     if (p >= 0) {
         s->lastUse[p] = s->frame;
         if (pageOut) *pageOut = p;
         return 0;
     }
     /* libre mas baja (determinista) */
-    for (int i = 0; i < RLTX_STREAM_PAGES; i++) {
+    for (int i = 0; i < RL_TEX_STREAM_PAGES; i++) {
         if (s->owner[i] < 0) {
             s->owner[i] = user;
             s->lastUse[i] = s->frame;
@@ -554,7 +554,7 @@ int RLTX_StreamAcquire(RLTX_Stream *s, int32_t user, int *pageOut)
     }
     /* eviccion LRU con presupuesto por frame */
     if (s->evictedLast >= s->maxEvict) { s->refusedLast++; return -1; }
-    p = rltx_stream_find_lru(s);
+    p = rl_tex_stream_find_lru(s);
     s->owner[p] = user;
     s->lastUse[p] = s->frame;
     s->evictions++;
@@ -563,19 +563,19 @@ int RLTX_StreamAcquire(RLTX_Stream *s, int32_t user, int *pageOut)
     return 0;
 }
 
-void RLTX_StreamTouch(RLTX_Stream *s, int page)
+void RL_TEX_StreamTouch(RL_TEX_Stream *s, int page)
 {
-    if (!s || page < 0 || page >= RLTX_STREAM_PAGES) return;
+    if (!s || page < 0 || page >= RL_TEX_STREAM_PAGES) return;
     s->lastUse[page] = s->frame;
 }
 
-void RLTX_StreamRelease(RLTX_Stream *s, int page)
+void RL_TEX_StreamRelease(RL_TEX_Stream *s, int page)
 {
-    if (!s || page < 0 || page >= RLTX_STREAM_PAGES) return;
+    if (!s || page < 0 || page >= RL_TEX_STREAM_PAGES) return;
     s->owner[page] = -1;
 }
 
-void RLTX_StreamFrame(RLTX_Stream *s)
+void RL_TEX_StreamFrame(RL_TEX_Stream *s)
 {
     if (!s) return;
     s->frame++;
@@ -583,65 +583,65 @@ void RLTX_StreamFrame(RLTX_Stream *s)
     s->refusedLast = 0;
 }
 
-int RLTX_StreamRegion(const RLTX_Stream *s, int page, int *x, int *y)
+int RL_TEX_StreamRegion(const RL_TEX_Stream *s, int page, int *x, int *y)
 {
-    if (!s || page < 0 || page >= RLTX_STREAM_PAGES) return -1;
+    if (!s || page < 0 || page >= RL_TEX_STREAM_PAGES) return -1;
     if (x) *x = (page % s->grid) * s->pagePx;
     if (y) *y = (page / s->grid) * s->pagePx;
     return 0;
 }
 
-int RLTX_StreamOwner(const RLTX_Stream *s, int page)
+int RL_TEX_StreamOwner(const RL_TEX_Stream *s, int page)
 {
-    if (!s || page < 0 || page >= RLTX_STREAM_PAGES) return -1;
+    if (!s || page < 0 || page >= RL_TEX_STREAM_PAGES) return -1;
     return s->owner[page];
 }
 
-int RLTX_StreamFree(const RLTX_Stream *s)
+int RL_TEX_StreamFree(const RL_TEX_Stream *s)
 {
     if (!s) return 0;
     int n = 0;
-    for (int i = 0; i < RLTX_STREAM_PAGES; i++)
+    for (int i = 0; i < RL_TEX_STREAM_PAGES; i++)
         if (s->owner[i] < 0) n++;
     return n;
 }
 
-#else /* RLTX_DISABLED: stubs vacios */
+#else /* RL_TEX_DISABLED: stubs vacios */
 
-int      RLTX_Init(uint32_t seed) { (void)seed; return 0; }
-void     RLTX_Shutdown(void) {}
-int      RLTX_AddTexture(const uint8_t *rgba, int w, int h) { (void)rgba;(void)w;(void)h; return -1; }
-int      RLTX_TextureCount(void) { return 0; }
-int      RLTX_TextureSize(int texId, int *w, int *h) { (void)texId;(void)w;(void)h; return -1; }
-const uint8_t *RLTX_TexturePixels(int texId) { (void)texId; return 0; }
-int      RLTX_AddDecal(const RLTX_Decal *cfg) { (void)cfg; return -1; }
-int      RLTX_DecalCount(void) { return 0; }
-const RLTX_Decal *RLTX_GetDecal(int id) { (void)id; return 0; }
-void     RLTX_SetDecal(int id, const RLTX_Decal *cfg) { (void)id;(void)cfg; }
-void     RLTX_RemoveDecal(int id) { (void)id; }
-int      RLTX_Pick(float u, float v) { (void)u;(void)v; return -1; }
-int      RLTX_Save(const char *path) { (void)path; return -1; }
-int      RLTX_Load(const char *path) { (void)path; return -1; }
-void     RLTX_Compose(uint8_t *canvas, int w, int h) { (void)canvas;(void)w;(void)h; }
-void     RLTX_SetQuality(int q) { (void)q; }
-int      RLTX_AtlasBuild(void) { return -1; }
-const uint8_t *RLTX_AtlasPixels(void) { return 0; }
-int      RLTX_AtlasSize(void) { return 0; }
-int      RLTX_AtlasRegion(int id, float *a, float *b, float *c, float *d) { (void)id;(void)a;(void)b;(void)c;(void)d; return -1; }
-int      RLTX_AddAnim(const RLTX_Anim *c) { (void)c; return -1; }
-void     RLTX_SetAnim(int id, const RLTX_Anim *c) { (void)id;(void)c; }
-void     RLTX_RemoveAnim(int id) { (void)id; }
-int      RLTX_AnimCount(void) { return 0; }
-void     RLTX_AnimTick(float dt) { (void)dt; }
+int      RL_TEX_Init(uint32_t seed) { (void)seed; return 0; }
+void     RL_TEX_Shutdown(void) {}
+int      RL_TEX_AddTexture(const uint8_t *rgba, int w, int h) { (void)rgba;(void)w;(void)h; return -1; }
+int      RL_TEX_TextureCount(void) { return 0; }
+int      RL_TEX_TextureSize(int texId, int *w, int *h) { (void)texId;(void)w;(void)h; return -1; }
+const uint8_t *RL_TEX_TexturePixels(int texId) { (void)texId; return 0; }
+int      RL_TEX_AddDecal(const RL_TEX_Decal *cfg) { (void)cfg; return -1; }
+int      RL_TEX_DecalCount(void) { return 0; }
+const RL_TEX_Decal *RL_TEX_GetDecal(int id) { (void)id; return 0; }
+void     RL_TEX_SetDecal(int id, const RL_TEX_Decal *cfg) { (void)id;(void)cfg; }
+void     RL_TEX_RemoveDecal(int id) { (void)id; }
+int      RL_TEX_Pick(float u, float v) { (void)u;(void)v; return -1; }
+int      RL_TEX_Save(const char *path) { (void)path; return -1; }
+int      RL_TEX_Load(const char *path) { (void)path; return -1; }
+void     RL_TEX_Compose(uint8_t *canvas, int w, int h) { (void)canvas;(void)w;(void)h; }
+void     RL_TEX_SetQuality(int q) { (void)q; }
+int      RL_TEX_AtlasBuild(void) { return -1; }
+const uint8_t *RL_TEX_AtlasPixels(void) { return 0; }
+int      RL_TEX_AtlasSize(void) { return 0; }
+int      RL_TEX_AtlasRegion(int id, float *a, float *b, float *c, float *d) { (void)id;(void)a;(void)b;(void)c;(void)d; return -1; }
+int      RL_TEX_AddAnim(const RL_TEX_Anim *c) { (void)c; return -1; }
+void     RL_TEX_SetAnim(int id, const RL_TEX_Anim *c) { (void)id;(void)c; }
+void     RL_TEX_RemoveAnim(int id) { (void)id; }
+int      RL_TEX_AnimCount(void) { return 0; }
+void     RL_TEX_AnimTick(float dt) { (void)dt; }
 
-void     RLTX_StreamInit(RLTX_Stream *s) { (void)s; }
-int      RLTX_StreamAcquire(RLTX_Stream *s, int32_t u, int *p) { (void)s;(void)u;(void)p; return -1; }
-void     RLTX_StreamTouch(RLTX_Stream *s, int p) { (void)s;(void)p; }
-void     RLTX_StreamRelease(RLTX_Stream *s, int p) { (void)s;(void)p; }
-void     RLTX_StreamFrame(RLTX_Stream *s) { (void)s; }
-void     RLTX_StreamBudget(RLTX_Stream *s, int m) { (void)s;(void)m; }
-int      RLTX_StreamRegion(const RLTX_Stream *s, int p, int *x, int *y) { (void)s;(void)p;(void)x;(void)y; return -1; }
-int      RLTX_StreamOwner(const RLTX_Stream *s, int p) { (void)s;(void)p; return -1; }
-int      RLTX_StreamFree(const RLTX_Stream *s) { (void)s; return RLTX_STREAM_PAGES; }
+void     RL_TEX_StreamInit(RL_TEX_Stream *s) { (void)s; }
+int      RL_TEX_StreamAcquire(RL_TEX_Stream *s, int32_t u, int *p) { (void)s;(void)u;(void)p; return -1; }
+void     RL_TEX_StreamTouch(RL_TEX_Stream *s, int p) { (void)s;(void)p; }
+void     RL_TEX_StreamRelease(RL_TEX_Stream *s, int p) { (void)s;(void)p; }
+void     RL_TEX_StreamFrame(RL_TEX_Stream *s) { (void)s; }
+void     RL_TEX_StreamBudget(RL_TEX_Stream *s, int m) { (void)s;(void)m; }
+int      RL_TEX_StreamRegion(const RL_TEX_Stream *s, int p, int *x, int *y) { (void)s;(void)p;(void)x;(void)y; return -1; }
+int      RL_TEX_StreamOwner(const RL_TEX_Stream *s, int p) { (void)s;(void)p; return -1; }
+int      RL_TEX_StreamFree(const RL_TEX_Stream *s) { (void)s; return RL_TEX_STREAM_PAGES; }
 
-#endif /* RLTX_DISABLED */
+#endif /* RL_TEX_DISABLED */

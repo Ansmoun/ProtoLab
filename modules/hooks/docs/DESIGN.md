@@ -1,8 +1,8 @@
-# ganchos — DISEÑO (puerta 2, contrato de la unidad F0)
+# hooks — DISEÑO (puerta 2, contrato de la unidad F0)
 
 Motor de puntos de enganche 2D/3D (roadmap F0, grupo 3). C99 puro, sin
 dependencias, cero malloc tras `GA_Init`. Este documento fija el contrato
-que el oráculo y el fuzz verifican; `docs/MOTOR.md` cuenta el PORQUÉ.
+que el oráculo y el fuzz verifican; `docs/ENGINE.md` cuenta el PORQUÉ.
 
 ## API pública (contrato)
 
@@ -93,12 +93,12 @@ const GAStats* GA_GetStats(void);   /* anchors, attachments, resolves,
 | Operación | Medido | Contrato |
 |---|---|---|
 | `GA_Resolve` 128 anclas en cadena + 128 acoplamientos | 0.0049 ms | ≤ 0.05 ms |
-| `GA_Resolve` con presupuesto del fuzz (límite duro GT_Budget) | ver `../../../test/ganchos/ultima_corrida.log` | ≤ 0.05 ms |
+| `GA_Resolve` con presupuesto del fuzz (límite duro GT_Budget) | ver `../../../test/hooks/last_run.log` | ≤ 0.05 ms |
 
 El presupuesto es UN TEST: superarlo hace fallar el oráculo.
 
 ## Goldens
 
-- `../../../test/ganchos/golden/fuzz_estado_v1.bin`: estado final del fuzz (stats +
+- `../../../test/hooks/golden/fuzz_state_v1.bin`: estado final del fuzz (stats +
   hash FNV-1a de las mundiales de anclas y acoplamientos) byte a byte.
   Regeneración explícita con `GT_UPDATE_GOLDEN=1` + `cmp`.

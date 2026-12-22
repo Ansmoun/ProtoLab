@@ -3,7 +3,7 @@
 Empaquetado del juego (P-11, módulo 25). Formato GPK1/GPK2, constructor
 en memoria y lector zero-copy. C99 puro, sin malloc por consulta, sin
 dependencias. Este documento fija el contrato que el oráculo y el fuzz
-verifican; `docs/MOTOR.md` cuenta el PORQUÉ y `docs/REFERENCIAS.md` el
+verifican; `docs/ENGINE.md` cuenta el PORQUÉ y `docs/REFERENCES.md` el
 DE DÓNDE.
 
 ## Formato

@@ -18,8 +18,8 @@ src/gnet_core.c        núcleo: transporte vtable + loopback determinista,
 ../../examples/gnet/demo_gnet.c       demo de 8 fases (sin ventana; la red no es visual)
 ../../test/gnet/test_gnet.c      ORÁCULO: 213 checks (transporte, canales, defectos,
                        lockstep, sesión, coste)
-docs/MOTOR.md          fusión de los dos mundos + hallazgos de implementación
-ESTADO.md              log por versión (qué / por qué / evidencia)
+docs/ENGINE.md          fusión de los dos mundos + hallazgos de implementación
+STATUS.md              log por versión (qué / por qué / evidencia)
 ```
 
 ## En 10 líneas
@@ -55,7 +55,7 @@ make demo      # demo de 8 fases; sale 0 solo si TODO pasó
 make asan      # oráculo bajo ASAN+UBSAN, fugas incluidas
 ```
 
-Diseño y fusión de los dos mundos: [docs/MOTOR.md](docs/MOTOR.md).
+Diseño y fusión de los dos mundos: [docs/ENGINE.md](docs/ENGINE.md).
 
 ## API pública completa
 
@@ -110,7 +110,7 @@ grabado exacto) y golden `../../test/gnet/golden/fuzz_sesion_v1.bin` (regen ×2
 sha256 idéntico 755017c5…). El fuzz CAZÓ un bug real de protocolo
 (payload APP confundido con evento/lockstep por su primer byte) —
 corregido con tag explícito y regresión en el oráculo. Detalles en
-`../../test/gnet/ultima_corrida.log`.
+`../../test/gnet/last_run.log`.
 
 Snapshot delta (v0.2.0): los snapshots viajan por tipos de paquete PROPIOS
 (PK_SNAP/PK_SNAPREQ, último-gana cada sentido) — no roban mensajes al canal
@@ -132,7 +132,7 @@ eventos internos): el payload de aplicación puede EMPEZAR por cualquier
 byte y jamás se interpreta (fix F0 2026-12-18, antes se comía un payload
 que empezara por 1 o 2). Loopback simétrico por defecto; un
 transporte de verdad necesita su propia cola de sockets. Detalles:
-docs/MOTOR.md.
+docs/ENGINE.md.
 
 ## Demo visual (madurez autónoma)
 
@@ -144,7 +144,7 @@ azules = réplica del cliente), el banner CONVERGIDO (los 4 ids iguales y
 seq sincronizadas) y los contadores del cable (`GNET_Stats`).
 
 ```sh
-make glshot   # corre 240 ticks deterministas, deja ../../examples/gnet/captura_final.png
+make glshot   # corre 240 ticks deterministas, deja ../../examples/gnet/capture_final.png
               # y pasa ../../test/gnet/pixel_oracle.py (oráculo de píxeles, stdlib)
 ```
 
@@ -157,7 +157,7 @@ contratos se certifican a -O2 nativo (precedente gconf/gphys).
 
 ## Madurez autónoma
 
-Paquete de evidencia: `../../examples/gnet/captura_final.png` (corrida real raylib 6 con
+Paquete de evidencia: `../../examples/gnet/capture_final.png` (corrida real raylib 6 con
 `make glshot`), `../../test/gnet/pixel_oracle.py` (falla si pantalla negra o falta
-el render esperado), `../../test/gnet/ultima_corrida.log` (oráculo 219 + snapshot
+el render esperado), `../../test/gnet/last_run.log` (oráculo 219 + snapshot
 245 + fragmenta 37/37 + demo 8/8 + ASan limpio + coste, con fecha).

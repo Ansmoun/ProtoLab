@@ -1,4 +1,4 @@
-# gnav — MOTOR.md (fusión documentada antes de programar)
+# gnav — ENGINE.md (fusión documentada antes de programar)
 
 M3-3: navegación en grid para la IA del laboratorio. El problema: un
 perseguidor que encuentra ruta evitando muros, con coste de CPU por

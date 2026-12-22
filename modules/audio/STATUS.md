@@ -1,7 +1,7 @@
 # ESTADO — ProtoLab/audio (módulo 16)
 
 - Sesión ALFA 2026-12-15 (inicio 02:51 UTC). Módulo anterior: Telemetría (14)
-  cerrada en su mejor estado posible este entorno (ver telemetry/ESTADO.md).
+  cerrada en su mejor estado posible este entorno (ver telemetry/STATUS.md).
 - v0.1.0 — UNIDAD 1 verde: núcleo de decisión de mezcla.
   - `src/rla.h` API pública: buses (volumen/mute), presupuesto de voces con
     **robo por prioridad** (empate: la más vieja; rechazo si el nuevo es de
@@ -15,7 +15,7 @@
     silencio del modelo LINEAR, y el ataque del ducking no era "tiempo hasta
     el amount completo").
   - **Coste medido: 0.00009 ms/tick con 32 voces** (restricción ≤ 0.02 ms;
-    ~220× de margen). Cero malloc. docs/MOTOR.md (dos mundos) ANTES de
+    ~220× de margen). Cero malloc. docs/ENGINE.md (dos mundos) ANTES de
     programar; docs/API.md completa con decisiones y errores comunes.
   - Pendiente (siguiente unidad): capa fina raylib `rla_raylib.h` (aplicar
     efectivos con SetSoundVolume/Pan + streams), demo de audio con escena
@@ -86,7 +86,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
 
 ## Sonda A1 (ALFA, j4, M2-5 BACKLOG): 2 buses con mute independiente
 
-`../../examples/audio/a1_sonda.c` (make a1): criterio A1 del MANIFIESTO-PARIDAD sobre el
+`../../examples/audio/a1_probe.c` (make a1): criterio A1 del MANIFIESTO-PARIDAD sobre el
 núcleo headless — MUSIC (0.6) y SFX (0.8) con volúmenes por bus medidos
 por RLA_GetEffective tras Tick; mute de MUSIC no toca SFX y viceversa;
 unmute restaura el valor exacto del bus. Semántica documentada: el mute
@@ -154,8 +154,8 @@ Stream único será el de gassets (L22), no se duplica.
 **Evidencia**: oráculo 24/0 con golden FNV 3884886808 byte a byte, suite
 v0.3 intacta (34+9+29+15 + ghost), ASan/UBSan limpio, presupuesto duro
 (Tick 32v+4capas 0.00020 ms ≤ 0.0005), glshot PIXEL_ORACLE_OK con capas
-(tensión sigue al NPC) y filtro activos. Detalle en docs/DISENO.md y
-../../test/audio/ultima_corrida.log.
+(tensión sigue al NPC) y filtro activos. Detalle en docs/DESIGN.md y
+../../test/audio/last_run.log.
 
 ## Extensión síntesis code-first
 

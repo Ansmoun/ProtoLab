@@ -48,12 +48,12 @@ static void test_layout(void) {
     /* menú raíz a media pantalla + botón anclado a su centro */
     GUIDef menu = {"menu", -1, 0.25f, 0.25f, 0.75f, 0.75f, 0, 0, 0, 0, 0.5f,
                    0.5f};
-    GUIDef titulo = {"titulo", 0, 0.0f, 0.0f, 1.0f, 0.0f, 0, 0, 0, 24, 0.5f,
+    GUIDef title = {"titulo", 0, 0.0f, 0.0f, 1.0f, 0.0f, 0, 0, 0, 24, 0.5f,
                      0.5f};
     GUIDef btn = {"jugar", 0, 0.5f, 0.5f, 0.5f, 0.5f, -50, 10, 50, 34, 0.5f,
                   0.5f};
     CHECK(GUI_Define(&menu) == 0);
-    CHECK(GUI_Define(&titulo) == 1);
+    CHECK(GUI_Define(&title) == 1);
     CHECK(GUI_Define(&btn) == 2);
 
     GUI_Resolve(800, 600);
@@ -82,8 +82,8 @@ static void test_layout(void) {
     CHECK(GUI_Define(&duplicado) == -1 && GUI_GetError() == GUI_ERR_ARG);
     GUIDef huerfano = {"x", 99, 0, 0, 1, 1, 0, 0, 0, 0, 0.5f, 0.5f};
     CHECK(GUI_Define(&huerfano) == -1);
-    GUIDef sinNombre = {"", -1, 0, 0, 1, 1, 0, 0, 0, 0, 0.5f, 0.5f};
-    CHECK(GUI_Define(&sinNombre) == -1);
+    GUIDef unnamed = {"", -1, 0, 0, 1, 1, 0, 0, 0, 0, 0.5f, 0.5f};
+    CHECK(GUI_Define(&unnamed) == -1);
     CHECK(GUI_DefineAll(NULL, 0) == -1);
 
     CHECK(GUI_GetStats()->resolves >= 2);
@@ -163,12 +163,12 @@ static void test_texto(void) {
     CHECK(GUI_Init(NULL) == GUI_OK);
 
     /* tabla de la era: anchos por glifo, inyectada a mano */
-    static float anchos[96]; /* ASCII 32..127 */
-    for (int i = 0; i < 96; i++) anchos[i] = 6.0f;
-    anchos['i' - 32] = 2.0f;
-    anchos['l' - 32] = 2.0f;
-    anchos['M' - 32] = 9.0f;
-    GUIFont f = {12.0f, 9.0f, 32, 96, anchos, 6.0f};
+    static float widths[96]; /* ASCII 32..127 */
+    for (int i = 0; i < 96; i++) widths[i] = 6.0f;
+    widths['i' - 32] = 2.0f;
+    widths['l' - 32] = 2.0f;
+    widths['M' - 32] = 9.0f;
+    GUIFont f = {12.0f, 9.0f, 32, 96, widths, 6.0f};
     GUI_SetFont(&f);
 
     float h = 0;
@@ -255,7 +255,7 @@ static void test_easing_tweens(void) {
     GUI_Shutdown();
 }
 
-static void test_planos_clips_canvas(void) {
+static void test_planes_clips_canvas(void) {
     CHECK(GUI_Init(NULL) == GUI_OK);
 
     /* planos PS2: en t=0 las capas están fuera; en t=1 en su sitio */
@@ -289,8 +289,8 @@ static void test_planos_clips_canvas(void) {
     float px, py;
     CHECK(GUI_Canvas3DUnproject(&cv, p, &px, &py) == true);
     CHECK(nearf(px, 50, 1e-4f) && nearf(py, 25, 1e-4f));
-    GUIVec3 fuera = {99, 99, 99};
-    CHECK(GUI_Canvas3DUnproject(&cv, fuera, &px, &py) == false);
+    GUIVec3 outside = {99, 99, 99};
+    CHECK(GUI_Canvas3DUnproject(&cv, outside, &px, &py) == false);
     CHECK(GUI_Canvas3DProject(NULL, 1, 1).x == 0);
 
     GUI_Shutdown();
@@ -313,9 +313,9 @@ static void test_localizacion(void) {
     /* clave ausente en 'en': fallback al defecto ('' o cualquiera) */
     CHECK(strcmp(GUI_Loc("menu.salir"), "Salir") == 0);
     /* clave que no existe en ningún lado: la clave misma, contada */
-    uint32_t antes = GUI_LocMissing();
+    uint32_t before = GUI_LocMissing();
     CHECK(strcmp(GUI_Loc("clave.fantasma"), "clave.fantasma") == 0);
-    CHECK(GUI_LocMissing() == antes + 1);
+    CHECK(GUI_LocMissing() == before + 1);
 
     CHECK(GUI_GetStats()->entries == 3);
 
@@ -325,9 +325,9 @@ static void test_localizacion(void) {
 static void test_coste(void) {
     CHECK(GUI_Init(NULL) == GUI_OK);
 
-    char nombre[32];
+    char name[32];
     GUIDef d;
-    d.nombre = nombre;
+    d.name = name;
     d.parent = -1;
     d.ax0 = 0;
     d.ay0 = 0;
@@ -339,7 +339,7 @@ static void test_coste(void) {
     d.oy1 = 10;
     d.pivotX = d.pivotY = 0.5f;
     for (int i = 0; i < 256; i++) {
-        snprintf(nombre, sizeof nombre, "w%03d", i);
+        snprintf(name, sizeof name, "w%03d", i);
         CHECK(GUI_Define(&d) == i);
     }
     const int REPS = 2000;
@@ -347,9 +347,9 @@ static void test_coste(void) {
     for (int i = 0; i < REPS; i++) GUI_Resolve(1280, 720);
     double msRes = (now_ms() - t0) / REPS;
 
-    static float anchos[96];
-    for (int i = 0; i < 96; i++) anchos[i] = 6.0f;
-    GUIFont f = {12.0f, 9.0f, 32, 96, anchos, 6.0f};
+    static float widths[96];
+    for (int i = 0; i < 96; i++) widths[i] = 6.0f;
+    GUIFont f = {12.0f, 9.0f, 32, 96, widths, 6.0f};
     GUI_SetFont(&f);
     static char texto[513];
     for (int i = 0; i < 512; i++) texto[i] = 'a' + (i % 26);
@@ -414,7 +414,7 @@ static int f_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
         memset(&d, 0, sizeof d);
         char nom[GUI_MAX_KEY + 1];
         snprintf(nom, sizeof nom, "fw%d", f->nWidgets);
-        d.nombre = nom;
+        d.name = nom;
         d.parent = (f->nWidgets > 0 && (b & 1u)) ? (int32_t)(b % f->nWidgets) : -1;
         d.ax0 = 0.0f; d.ay0 = 0.0f; d.ax1 = 0.1f; d.ay1 = 0.1f;
         d.ox0 = (int)(b % 20); d.oy0 = (int)(a % 20);
@@ -496,7 +496,7 @@ int main(void) {
     test_nine_slice_atlas();
     test_texto();
     test_easing_tweens();
-    test_planos_clips_canvas();
+    test_planes_clips_canvas();
     test_localizacion();
     test_coste();
     test_reinit_limpio();
@@ -536,7 +536,7 @@ int main(void) {
             memcpy(buf + off, &d, sizeof d);
             off += sizeof d;
         }
-        GT_Golden(g_t, "../../test/gui/golden/fuzz_estado_v1.bin", buf, off);
+        GT_Golden(g_t, "../../test/gui/golden/fuzz_state_v1.bin", buf, off);
         GUI_Shutdown();
     }
 

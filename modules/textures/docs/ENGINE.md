@@ -15,10 +15,10 @@
   la pantalla; en 3D, la cara del objeto. El núcleo NO sabe dibujar: el
   compositor software existe para VALIDAR con números (y para calidad
   baja) — la capa raylib rasteriza lo mismo con blending de GPU.
-- **Picking**: `RLTX_Pick(uv)` devuelve el decal más alto bajo un punto —
+- **Picking**: `RL_TEX_Pick(uv)` devuelve el decal más alto bajo un punto —
   es lo que hace el sticker amigable (agarrar con el ratón).
-- **Persistencia**: `RLTX_Save`/`RLTX_Load` escriben el estado COMPLETO de
-  la bandeja de decals (transformes, capas, modos, texturas importadas) a
+- **Persistencia**: `RL_TEX_Save`/`RL_TEX_Load` escriben el estado COMPLETO de
+  la bandeja de decals (transformes, capas, modos, textures importadas) a
   disco con magic + versión + CRC — pegar una foto y recuperarla tras
   cerrar es parte del contrato, no un extra.
 - **Importar**: la textura llega como bytes RGBA (el consumidor la trae de
@@ -47,8 +47,8 @@ misma composición, memcmp = 0).
   superficie, baratos de rasterizar — se adopta el compositor software con
   blending por modo (alfa/aditivo/multiplicativo) como camino de validación
   y calidad baja.
-- **Atlas de texturas**: se adopta la disciplina del almacén estático
-  acotado (n texturas registradas, referenciadas por índice) — sin cargas
+- **Atlas de textures**: se adopta la disciplina del almacén estático
+  acotado (n textures registradas, referenciadas por índice) — sin cargas
   dinámicas dentro del núcleo.
 - **Sprites con paleta/LUT**: la moderación del coste: en calidad baja el
   compositor salta píxeles (submuestreo), como el arte de la época.
@@ -69,7 +69,7 @@ imagen propios (el PNG lo trae el consumidor; aquí solo bytes RGBA).
 
 ## 5. Relación con otros módulos (por API pública)
 
-- **Telemetría (14)**: la demo se mide (scope `rltx_compose`).
+- **Telemetría (14)**: la demo se mide (scope `rl_tex_compose`).
 - **Cámara (3)**: el consumidor aplica la toma; los decals viven en UV de
   superficie, no en píxeles de pantalla.
 - **Representación 3D (7) — NO EXISTE AÚN**: los decals 3D proyectados

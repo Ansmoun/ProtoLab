@@ -11,13 +11,13 @@ pendientes de puerta 8 = auditoría de un PAR (no me bloqueo: regla §3.1).
 
 | Puerta | Estado | Evidencia |
 |---|---|---|
-| 1 REFERENCIAS | FIRMADA | docs/REFERENCIAS.md: bgfx B1/B2 + idtech T3/T7 + godot G1 + handmade H2, adopta/descarta con citas |
-| 2 DISEÑO | FIRMADA | docs/DISENO.md ANTES de código (API/estados/culling/clave48/lotes/errores/presupuesto) |
+| 1 REFERENCIAS | FIRMADA | docs/REFERENCES.md: bgfx B1/B2 + idtech T3/T7 + godot G1 + handmade H2, adopta/descarta con citas |
+| 2 DISEÑO | FIRMADA | docs/DESIGN.md ANTES de código (API/estados/culling/clave48/lotes/errores/presupuesto) |
 | 3 SISTEMA | FIRMADA | gbatch.h v0.1.0 + núcleo: mínimo de la ficha (batching por material, frustum culling por planos, orden estable) + techo instancing (lote de mesh común = 1 draw) |
 | 4 VERIFICACIÓN | FIRMADA | oráculo gtest 20216 checks 0 fallos + fuzz 12000 frames modelo espejo + goldens frame_v1.bin y fuzz_frame_v1.bin (regen ×2 idénticas) + ASan/UBSan 0 errores |
 | 5 RENDIMIENTO | FIRMADA | Build 10k drawables = 0.14 ms ≤ 1.00 (§5, min de 1000 muestras, gcc -O2, medido 2026-12-18); BeginFrame 0.000001 ms ≤ 0.05 |
 | 6 DOCUMENTACIÓN | FIRMADA | README con ejemplo que compila (salida verificada), decisiones, límites, presupuesto con fecha |
-| 7 DEMO + EVIDENCIA | FIRMADA | demo_gbatch --auto 6/6 fases (H2 ×2: PNG byte a byte ×2, 691678 bytes) + captura_final.png + pixel_oracle PIXEL_ORACLE_OK (12 bloques de lota exactos, 87 visibles, 33 culleados, HUD 87/120) + ultima_corrida.log |
+| 7 DEMO + EVIDENCIA | FIRMADA | demo_gbatch --auto 6/6 fases (H2 ×2: PNG byte a byte ×2, 691678 bytes) + capture_final.png + pixel_oracle PIXEL_ORACLE_OK (12 bloques de lota exactos, 87 visibles, 33 culleados, HUD 87/120) + last_run.log |
 | 8 AUDITORÍA ENTRE PARES | ABIERTA | pendiente de un par (BETA/BRAVO/OMEGA) |
 
 ## Notas técnicas

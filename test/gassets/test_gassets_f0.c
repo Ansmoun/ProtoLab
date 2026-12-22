@@ -1,5 +1,5 @@
 /* test_gassets_f0 — oráculo F0 de gassets v0.3.0 (gtest, la casa).
- * docs/DISENO-F0.md es el contrato: handles con referencia contada
+ * docs/DESIGN-F0.md es el contrato: handles con referencia contada
  * (GA_ERR_STALE), bundles GAB1 serializables (orden canónico id ASC,
  * carga atómica) y Request/Fulfill/Cancel sin hilos.
  *
@@ -16,7 +16,7 @@
 
 #define BUF_CAP (64 * 1024)
 
-static int fase_refcount(GTTester* t) {
+static int phase_refcount(GTTester* t) {
     GAConfig cfg = {0};
     GT_CheckEqI64(t, GA_Init(&cfg), 0, "init");
     int a = GA_Id("atlas");
@@ -38,16 +38,16 @@ static int fase_refcount(GTTester* t) {
 
     /* §1: bytes SOLO por handle; el handle adquirido ANTES del primer
      * publish caduca (gen distinta) — el contrato es gen-based */
-    const char datos[] = "PNGDISCO";
+    const char data[] = "PNGDISCO";
     uint32_t sz = 0;
     GT_Check(t, GA_HandleBytes(h2, &sz) == NULL,
              "handle previo al publish = NULL (aún sin bytes)");
     GT_CheckEqI64(t, GA_GetErrorCode(), GA_OK,
                   "sin bytes no es caducidad");
-    GT_CheckEqI64(t, GA_Publish(a, datos, 8), GA_OK, "publish v1");
+    GT_CheckEqI64(t, GA_Publish(a, data, 8), GA_OK, "publish v1");
     GA_Handle hv = GA_Acquire(a);
     const void* b = GA_HandleBytes(hv, &sz);
-    GT_Check(t, b && sz == 8 && memcmp(b, datos, 8) == 0,
+    GT_Check(t, b && sz == 8 && memcmp(b, data, 8) == 0,
              "handle vigente devuelve los bytes");
     GT_CheckEqI64(t, GA_GetErrorCode(), GA_OK, "sin error");
     GT_CheckEqI64(t, (int)GA_Version(a), 1, "versión 1");
@@ -67,7 +67,7 @@ static int fase_refcount(GTTester* t) {
 }
 
 /* mundo de la era: textura <- material <- modelo (deps encadenadas) */
-static void montar_mundo(int* tex, int* mat, int* mod) {
+static void setup_world(int* tex, int* mat, int* mod) {
     *tex = GA_Id("tex_ladrillo");
     *mat = GA_Id("mat_ladrillo");
     *mod = GA_Id("mod_casa");
@@ -78,11 +78,11 @@ static void montar_mundo(int* tex, int* mat, int* mod) {
     GA_Depend(*mod, *mat);
 }
 
-static int fase_bundle(GTTester* t) {
+static int phase_bundle(GTTester* t) {
     GAConfig cfg = {0};
     GA_Init(&cfg);
     int tex, mat, mod;
-    montar_mundo(&tex, &mat, &mod);
+    setup_world(&tex, &mat, &mod);
 
     /* orden canónico: ids desordenados → bytes en id ASC (dedupe) */
     int pedidos[5] = {mod, tex, mod, mat, tex};
@@ -101,8 +101,8 @@ static int fase_bundle(GTTester* t) {
     /* roundtrip completo: serialize -> Shutdown -> Init -> load */
     GA_Shutdown();
     GA_Init(&cfg);
-    int cargados = GA_BundleLoad(buf, n);
-    GT_CheckEqI64(t, cargados, 3, "bundle carga 3");
+    int loaded = GA_BundleLoad(buf, n);
+    GT_CheckEqI64(t, loaded, 3, "bundle carga 3");
     int tex2 = GA_Find("tex_ladrillo"), mat2 = GA_Find("mat_ladrillo"),
         mod2 = GA_Find("mod_casa");
     GT_Check(t, tex2 >= 0 && mat2 >= 0 && mod2 >= 0, "nombres registrados");
@@ -133,11 +133,11 @@ static int fase_bundle(GTTester* t) {
     return 0;
 }
 
-static int fase_bundle_robusto(GTTester* t) {
+static int phase_bundle_robusto(GTTester* t) {
     GAConfig cfg = {0};
     GA_Init(&cfg);
     int tex, mat, mod;
-    montar_mundo(&tex, &mat, &mod);
+    setup_world(&tex, &mat, &mod);
     int pedidos[3] = {tex, mat, mod};
     uint8_t buf[BUF_CAP];
     uint32_t n = GA_BundleSerialize(pedidos, 3, buf, sizeof buf);
@@ -146,10 +146,10 @@ static int fase_bundle_robusto(GTTester* t) {
     for (uint32_t corte = 0; corte < n; corte += 7) {
         GA_Shutdown();
         GA_Init(&cfg);
-        uint32_t antes = GA_Stats()->assets;
+        uint32_t before = GA_Stats()->assets;
         int rc = GA_BundleLoad(buf, corte);
         GT_Check(t, rc < 0, "truncado a %u bytes se rechaza", corte);
-        GT_CheckEqU64(t, GA_Stats()->assets, antes,
+        GT_CheckEqU64(t, GA_Stats()->assets, before,
                       "nada se registra con bundle truncado");
     }
     /* cabecera corrupta */
@@ -159,10 +159,10 @@ static int fase_bundle_robusto(GTTester* t) {
     GT_CheckEqI64(t, GA_BundleLoad(buf, n), GA_ERR_ARG, "mágica corrupta");
     buf[0] ^= 0xFF;
     /* bytes sobrantes */
-    uint8_t largo[BUF_CAP];
-    memcpy(largo, buf, n);
-    largo[n] = 0;
-    GT_Check(t, GA_BundleLoad(largo, n + 1) < 0, "bytes sobrantes rechazados");
+    uint8_t long_name[BUF_CAP];
+    memcpy(long_name, buf, n);
+    long_name[n] = 0;
+    GT_Check(t, GA_BundleLoad(long_name, n + 1) < 0, "bytes sobrantes rechazados");
     /* buffer que no cabe */
     uint8_t chico[8];
     GT_CheckEqU64(t, GA_BundleSerialize(pedidos, 3, chico, sizeof chico), 0,
@@ -171,9 +171,9 @@ static int fase_bundle_robusto(GTTester* t) {
     GA_Shutdown();
     GA_Init(&cfg);
     int t3, m3, d3;
-    montar_mundo(&t3, &m3, &d3);
-    int solo[1] = {m3};
-    uint32_t nb = GA_BundleSerialize(solo, 1, buf, sizeof buf);
+    setup_world(&t3, &m3, &d3);
+    int single[1] = {m3};
+    uint32_t nb = GA_BundleSerialize(single, 1, buf, sizeof buf);
     GA_Shutdown();
     GA_Init(&cfg);
     int rc = GA_BundleLoad(buf, nb);
@@ -187,7 +187,7 @@ static int fase_bundle_robusto(GTTester* t) {
     return 0;
 }
 
-static int fase_async(GTTester* t) {
+static int phase_async(GTTester* t) {
     GAConfig cfg = {0};
     GA_Init(&cfg);
     int a = GA_Id("sonido"), b = GA_Id("musica"), c = GA_Id("ambient");
@@ -236,7 +236,7 @@ static int fase_async(GTTester* t) {
 
 /* ---- fuzz 20k: modelo espejo de refs/pendientes + roundtrip -------------- */
 
-static const char* nombres_fuzz(int i) {
+static const char* names_fuzz(int i) {
     static const char* N[8] = {"a", "b", "c", "d", "e", "f", "g", "h"};
     return N[i];
 }
@@ -271,9 +271,9 @@ static int fuzz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
         }
         break;
     case 2: {
-        char datos[8] = "v0";
-        datos[1] = (char)('0' + (b % 10));
-        if (GA_Publish(id, datos, 4) != GA_OK) return 12;
+        char data[8] = "v0";
+        data[1] = (char)('0' + (b % 10));
+        if (GA_Publish(id, data, 4) != GA_OK) return 12;
         c->version[idx]++;
         break;
     }
@@ -310,7 +310,7 @@ static int fuzz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
             GA_Shutdown();
             GAConfig cfg = {0};
             GA_Init(&cfg);
-            for (int i = 0; i < 8; i++) c->ids[i] = GA_Id(nombres_fuzz(i));
+            for (int i = 0; i < 8; i++) c->ids[i] = GA_Id(names_fuzz(i));
             memset(c->refs, 0, sizeof c->refs);
             memset(c->pending, 0, sizeof c->pending);
             memset(c->version, 0, sizeof c->version);
@@ -323,12 +323,12 @@ static int fuzz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
         break;
     }
     /* invariantes por iteración: el espejo y el núcleo de acuerdo */
-    uint32_t vivas = 0;
+    uint32_t alive = 0;
     for (int i = 0; i < 8; i++) {
         if (GA_Refs(c->ids[i]) != c->refs[i]) return 1;
         if (GA_Pending(c->ids[i]) != c->pending[i]) return 2;
         if ((uint32_t)GA_Version(c->ids[i]) != c->version[i]) return 3;
-        vivas += c->refs[i];
+        alive += c->refs[i];
         if (c->handle[i]) {
             uint32_t sz;
             const void* bb = GA_HandleBytes(c->handle[i], &sz);
@@ -337,25 +337,25 @@ static int fuzz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
             if (bb && c->version[i] == 0) return 7; /* sin publicar: nada */
         }
     }
-    if (GA_Stats()->handlesLive != vivas) return 5;
+    if (GA_Stats()->handlesLive != alive) return 5;
     uint32_t pend = 0;
     for (int i = 0; i < 8; i++) pend += c->pending[i] ? 1 : 0;
     if (GA_Stats()->pendingNow != pend) return 6;
     return 0;
 }
 
-static int fase_fuzz(GTTester* t) {
+static int phase_fuzz(GTTester* t) {
     GAConfig cfg = {0};
     GA_Init(&cfg);
     FuzzCtx* c = calloc(1, sizeof(FuzzCtx));
-    for (int i = 0; i < 8; i++) c->ids[i] = GA_Id(nombres_fuzz(i));
+    for (int i = 0; i < 8; i++) c->ids[i] = GA_Id(names_fuzz(i));
     GA_Publish(c->ids[0], "A", 1);
     c->version[0] = 1;
     GT_Fuzz(t, "gassets-f0-fuzz", 0x67414231u, 20000u, fuzz_op, c);
     /* golden del estado final: bundle de los 8 assets */
-    int todos[8];
-    for (int i = 0; i < 8; i++) todos[i] = c->ids[i];
-    uint32_t nb = GA_BundleSerialize(todos, 8, c->buf, BUF_CAP);
+    int all[8];
+    for (int i = 0; i < 8; i++) all[i] = c->ids[i];
+    uint32_t nb = GA_BundleSerialize(all, 8, c->buf, BUF_CAP);
     GT_Check(t, nb > 0, "bundle final del fuzz");
     GT_Golden(t, "../../test/gassets/golden/gab1_fuzz_final_v1.bin", c->buf, nb);
     free(c);
@@ -365,17 +365,17 @@ static int fase_fuzz(GTTester* t) {
 
 /* ---- presupuesto (DISENO-F0 §4) ------------------------------------------ */
 
-static int fase_presupuesto(GTTester* t) {
+static int phase_budget(GTTester* t) {
     GAConfig cfg = {0};
     GA_Init(&cfg);
     int ids[64];
-    char nombre[32];
-    char datos[32];
+    char name[32];
+    char data[32];
     for (int i = 0; i < 64; i++) {
-        snprintf(nombre, sizeof nombre, "asset_%02d", i);
-        ids[i] = GA_Id(nombre);
-        snprintf(datos, sizeof datos, "DATOS-%02d", i);
-        GA_Publish(ids[i], datos, (uint32_t)strlen(datos) + 1);
+        snprintf(name, sizeof name, "asset_%02d", i);
+        ids[i] = GA_Id(name);
+        snprintf(data, sizeof data, "DATOS-%02d", i);
+        GA_Publish(ids[i], data, (uint32_t)strlen(data) + 1);
         if (i) GA_Depend(ids[i], ids[i - 1]);
     }
     uint8_t buf[BUF_CAP];
@@ -423,12 +423,12 @@ static int fase_presupuesto(GTTester* t) {
 
 int main(void) {
     GTTester* t = GT_New("gassets-f0");
-    fase_refcount(t);
-    fase_bundle(t);
-    fase_bundle_robusto(t);
-    fase_async(t);
-    fase_fuzz(t);
-    fase_presupuesto(t);
+    phase_refcount(t);
+    phase_bundle(t);
+    phase_bundle_robusto(t);
+    phase_async(t);
+    phase_fuzz(t);
+    phase_budget(t);
     GT_Summary(t);
     int rc = GT_ExitCode(t);
     GT_Free(t);

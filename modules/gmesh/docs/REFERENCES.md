@@ -24,7 +24,7 @@ Todas zlib/MIT/Apache/BSD: se adopta CONCEPTO, jamás código.
 - **ADOPTA — stats honestas del recurso**: contadores de mallas vivas,
   vértices e índices servidos, cargas GLB.
 - **DESCARTA** — vtable de 55 métodos y command buffer: gmesh NO toca la
-  GPU; es el almacén de datos de malla que gbatch/representa3d
+  GPU; es el almacén de datos de malla que gbatch/repr3d
   consumen por punteros (capa de presentación aparte).
 
 ## id Tech 3/Quake — `alfa-T3-bsp-pvs.md`

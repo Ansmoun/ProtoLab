@@ -1,4 +1,4 @@
-/* gmat — núcleo C99. Ver gmat.h y docs/MOTOR.md. */
+/* gmat — núcleo C99. Ver gmat.h y docs/ENGINE.md. */
 #include "gmat.h"
 
 #include <string.h>

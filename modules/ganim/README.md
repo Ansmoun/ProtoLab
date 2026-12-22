@@ -8,7 +8,7 @@ compone padres→hijos en UNA pasada. C99 puro, cero malloc tras `GAN_Init`.
 **Alcance v0.1.1:** núcleo de animación + lector .VRM/.VRMA (contenedor
 GLB de glTF 2.0: huesos humanoid por nombre, rest desde el TRS del nodo,
 animaciones → clips). Fuera de alcance honesto: skinning de vértices,
-morph targets, IK, blend trees (documentado en docs/MOTOR.md §6).
+morph targets, IK, blend trees (documentado en docs/ENGINE.md §6).
 
 ## API pública (v0.1.1)
 
@@ -61,14 +61,14 @@ GAN_SetQuality(GAN_Q_CORE);        /* congela todo lo no-humanoid */
   corrupto = ARG); con animaciones solo definen huesos animados + ancestros
   (un .VRM real arrastra cientos de nodos de malla, el presupuesto manda).
 - nlerp SOLO para mezclar samplers (caminos < 1 rad, barato); slerp para
-  muestrear keyframes (precisión en toda la pista). Decisión en MOTOR.md.
+  muestrear keyframes (precisión en toda la pista). Decisión en ENGINE.md.
 - Arena sin retroceso: un track que no cabe falla limpio y no consume.
 - Los no-loop mueren DESPUÉS de dejar puesta su pose final.
 
 ## Dependencias
 
 NINGUNA (C99 puro, -lm). Otros módulos pueden consumir `GAN_GetWorld` por
-API pública (ganchos alimenta sus anclas con la transformada del hueso).
+API pública (hooks alimenta sus anclas con la transformada del hueso).
 
 ## Uso
 
@@ -122,11 +122,11 @@ nlerp, no slerp (la era pagaba nlerp; visualmente suficiente a 30-60 Hz
 para ángulos pequeños). Cross-fade global (sin máscaras parciales por
 hueso). Sin IK ni root motion: la pose es local; el desplazamiento del
 personaje lo integra el juego. Solo humanoid VRM mapeado; esqueletos
-personalizados = `GAN_H_NONE` con nombres propios. Detalles: docs/MOTOR.md.
+personalizados = `GAN_H_NONE` con nombres propios. Detalles: docs/ENGINE.md.
 
 ## Visor del soldado aligerado (v0.2, con gassets — demo visual de madurez)
 
-`../../examples/ganim/demo_ganim_solidado.c` (raylib 6): un soldado humanoid de 21 huesos
+`../../examples/ganim/demo_ganim_soldier.c` (raylib 6): un soldado humanoid de 21 huesos
 cuyo esqueleto y 3 clips (idle / caminar / saludo) viven en un .vrm del
 disco; gassets lo vigila (GA_HOST por mtime) y el visor lo RECARGA EN
 VIVO cuando cambia (tecla R). Render "aligerado": cápsula por hueso con
@@ -139,25 +139,25 @@ triángulos. Cross-fade con 1/2/3, LOD de esqueleto con Q.
 
 - **Corre solo en el sandbox** (Xvfb + raylib software RLSW): 7/7 fases
   EXIT 0 (79 fps sin cap, renderer 100% software). Paquete de evidencia
-  committeado (protocolo de madurez): `../../examples/ganim/captura_final.png` +
+  committeado (protocolo de madurez): `../../examples/ganim/capture_final.png` +
   `../../test/ganim/pixel_oracle.py` (stdlib pura, lee la captura y falla si es
-  negra o no muestra el esqueleto) + `../../test/ganim/ultima_corrida.log`
+  negra o no muestra el esqueleto) + `../../test/ganim/last_run.log`
   (oráculos + ASan + corrida del visor + PIXEL_ORACLE_OK).
 
     # reproducir la captura committeada:
     make visor RAYLIB_HOME=<raylib-src>     # corre --auto, deja build/visor_soldado.png
-    cp build/visor_soldado.png ../../examples/ganim/captura_final.png
-    python3 ../../test/ganim/pixel_oracle.py ../../examples/ganim/captura_final.png   # PIXEL_ORACLE_OK
+    cp build/visor_soldado.png ../../examples/ganim/capture_final.png
+    python3 ../../test/ganim/pixel_oracle.py ../../examples/ganim/capture_final.png   # PIXEL_ORACLE_OK
 - **Presupuesto medido**: 76 fps sin cap en renderer 100% software
   (1280x720, ~2k tris); Tick de ganim 0.0002 ms; GL 3.3 con GPU sobra.
 - **Oráculo headless propio** (52 checks, en `make test`): generador del
   fixture + lector + pipeline gassets completo (v1→v2, drain, recarga en
   vivo, touch sin churn, coste) — el camino disco→gassets→ganim→pose sin
-  ventana. Detalles y referencias: `docs/MOTOR.md` §8.
+  ventana. Detalles y referencias: `docs/ENGINE.md` §8.
 
 ## F0 — skinning CPU, capas, IK 2-bone y eventos (v0.2.0, OMEGA)
 
-El pase F0 (testamento v1.0, puertas 1-2 en `docs/DISENO-F0.md`) añade,
+El pase F0 (testamento v1.0, puertas 1-2 en `docs/DESIGN-F0.md`) añade,
 de forma ADITIVA sobre la API v0.1.1, las cuatro features del hueco del
 roadmap §1.1. Orden del Tick: samplers → **capas** (mask64, orden
 layerId ASC) → compose mundo → **IK** (ikId ASC, re-compone) → cola de
@@ -199,7 +199,7 @@ target a 1e-4; codo en (0.3, 0.4, ±0.866) según el pole; fuera de
 alcance = apunta al target con clamp L1+L2), eventos en orden (t, id)
 con wrap de loop y cola fija (`maxEvents`, 0=32), determinismo ×2
 (paleta byte a byte), goldens `../../test/ganim/golden/f0_paleta_v1.bin` y
-`f0_fuzz_estado_v1.bin`, fuzz 20k con réplica EXACTA del compose del
+`f0_fuzz_state_v1.bin`, fuzz 20k con réplica EXACTA del compose del
 núcleo verificada bit a bit por iteración, presupuesto con límite
 duro. BUG de puerta 4 con regresión: `GAN_ClipBegin` hacía memset y
 borraba la cola de eventos preasignada (`GAN_EventAdd` → ERR_FULL).
@@ -207,7 +207,7 @@ borraba la cola de eventos preasignada (`GAN_EventAdd` → ERR_FULL).
 `make f0demo` = demo headless 6/6 fases (H2 ×2 incluido); `make asan`
 cubre los 4 binarios + demo, ASan+UBSan limpio.
 
-**Contratos F0 (detalle en docs/DISENO-F0.md):** capas aplicadas en
+**Contratos F0 (detalle en docs/DESIGN-F0.md):** capas aplicadas en
 orden de layerId ASC, cada una mezcla SOLO los canales que su clip
 pista sobre el resultado de la anterior (con una capa es exactamente
 `lerp(localBase, localCapa, peso)`); peso 0 = capa inerte sin coste de

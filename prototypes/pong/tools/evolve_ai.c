@@ -1,4 +1,4 @@
-/* evoluciona_ia — evolucion de la IA del pong estilo antena ST5 de la NASA.
+/* evolve_ai — evolucion de la IA del pong estilo antena ST5 de la NASA.
  *
  * La NASA evoluciono los parametros de la antena ST5 (algoritmo de Horn)
  * contra fitness MEDIDO, no disenado: la antena resultante batio records.
@@ -8,12 +8,12 @@
  * tasa de devolucion contra un objetivo por nivel (facil debe fallar a
  * proposito ~65%, medio ~85%, dificil maximiza) menos goles recibidos.
  *
- * Honestidad ST5: se evoluciona con semillas de entrenamiento y el mejor
+ * Honestidad ST5: se evolve con semillas de entrenamiento y el mejor
  * genoma se verifica con semillas de retencion que jamas vio el buscador.
  *
  * RESULTADO (sesion de maduracion): el GA NO supera a las tablas horneadas
  * en retencion (dificil 0.89 vs 0.89, tanto con 2 como con 4 semillas de
- * train; los genomas evolucionados sobreajustan hacia "devolver todo").
+ * train; los genomas evolvedos sobreajustan hacia "devolver todo").
  * Conclusion: las tablas actuales son un optimo local de esta arquitectura
  * (la tasa maxima ~0.89 la pone el predictor + deadzone, no los
  * parametros) y quedan VALIDADAS por el metodo, no reemplazadas. El
@@ -21,7 +21,7 @@
  * para futuras arquitecturas de IA.
  *
  *
- * Uso:  make evoluciona          (imprime el mejor genoma como C literal)
+ * Uso:  make evolve          (imprime el mejor genoma como C literal)
  */
 #include <math.h>
 #include <stdio.h>
@@ -33,7 +33,7 @@
 #define POP        16
 #define GENS       15
 #define ELITE      3
-#define NIVEL_EPS  4                 /* episodios por nivel (semillas train) */
+#define LEVEL_EPS  4                 /* episodios por nivel (semillas train) */
 #define EP_FRAMES  1200              /* 20 s de juego por episodio */
 #define MAX_GOL_EP 5                 /* corte temprano: la IA ya fue goleada */
 
@@ -44,9 +44,9 @@ static const float HI[6] = { 600.0f, 8.0f, 220.0f, 0.45f, 90.0f, 60.0f };
 static const float SIG[6] = { 45.0f, 0.5f, 22.0f, 0.05f, 10.0f, 9.0f };
 
 /* tasas de devolucion objetivo: facil falla a proposito, dificil maximiza */
-static const float OBJETIVO[3] = { 0.65f, 0.85f, 1.02f };
+static const float TARGET[3] = { 0.65f, 0.85f, 1.02f };
 
-static const float DEF_GEN[PONG_IA_GEN_N] = {
+static const float DEF_GEN[PONG_AI_GEN_N] = {
     300.0f, 2.2f, 160.0f, 0.38f, 70.0f, 30.0f,     /* facil  */
     400.0f, 3.4f,  60.0f, 0.20f, 42.0f, 30.0f,     /* medio  */
     520.0f, 5.0f,  14.0f, 0.07f, 18.0f, 30.0f      /* dificil*/
@@ -69,64 +69,64 @@ static float gauss(void)  /* Box-Muller con el xorshift */
 
 typedef struct { float dev, gol; int maxRally; } Ep;
 
-static void correr_episodio(unsigned long long semilla, int nivel, int tag, Ep *out)
+static void run_episodio(unsigned long long seed, int level, int tag, Ep *out)
 {
     char save[64];
     snprintf(save, sizeof save, "/tmp/pong_evol_%d.save", tag & 1);
-    PONG_Init(semilla, save, false);
-    GC_SetInt(GC_Id("ia.nivel"), nivel);
-    PONG_NuevaPartida();
+    PONG_Init(seed, save, false);
+    GC_SetInt(GC_Id("ai.nivel"), level);
+    PONG_FreshMatch();
     out->dev = 0.0f; out->gol = 0.0f; out->maxRally = 0;
     PONG_TestSacar(0);                    /* saca la izquierda: bola a la IA */
-    int prevEstado = P.estado, lastI = 0;
+    int prevState = P.state, lastI = 0;
     float prevVx = 0.0f;
     for (int f = 0; f < EP_FRAMES; f++) {
         PONG_Update(1.0f / 60.0f);
-        float vx = P.bola.vx;
+        float vx = P.ball.vx;
         /* devolucion de la IA: la bola venia hacia la derecha y vuelve */
-        if (prevVx > 120.0f && vx < -120.0f && P.bola.x > PONG_CAMPO_W * 0.4f)
+        if (prevVx > 120.0f && vx < -120.0f && P.ball.x > PONG_FIELD_W * 0.4f)
             out->dev += 1.0f;
         prevVx = vx;
-        if (P.puntosI > lastI) {          /* la izquierda anota: gol a la IA */
-            out->gol += (float)(P.puntosI - lastI);
-            lastI = P.puntosI;
+        if (P.left_score > lastI) {          /* la izquierda anota: gol a la IA */
+            out->gol += (float)(P.left_score - lastI);
+            lastI = P.left_score;
         }
         if (P.maxRally > out->maxRally) out->maxRally = P.maxRally;
-        if (P.estado == PONG_SACANDO && prevEstado != PONG_SACANDO)
+        if (P.state == PONG_SACANDO && prevState != PONG_SACANDO)
             PONG_TestSacar(0);            /* re-sacar hacia la IA siempre */
-        prevEstado = P.estado;
+        prevState = P.state;
         if (out->gol >= MAX_GOL_EP) break;
     }
     PONG_Shutdown();
 }
 
-static float fitness(const float g[PONG_IA_GEN_N], float fitNivel[3], float tasaOut[3])
+static float fitness(const float g[PONG_AI_GEN_N], float fitLevel[3], float tasaOut[3])
 {
-    PONG_SetIaGenoma(g);
-    static const unsigned long long sems[NIVEL_EPS] = { 777, 4242, 1234, 5555 };
+    PONG_SetAiGenome(g);
+    static const unsigned long long sems[LEVEL_EPS] = { 777, 4242, 1234, 5555 };
     float total = 0.0f;
-    for (int nivel = 0; nivel < 3; nivel++) {
+    for (int level = 0; level < 3; level++) {
         float dev = 0.0f, gol = 0.0f;
         int maxRally = 0;
-        for (int e = 0; e < NIVEL_EPS; e++) {
+        for (int e = 0; e < LEVEL_EPS; e++) {
             Ep ep;
-            correr_episodio(sems[e], nivel, e, &ep);
+            run_episodio(sems[e], level, e, &ep);
             dev += ep.dev; gol += ep.gol;
             if (ep.maxRally > maxRally) maxRally = ep.maxRally;
         }
         float tasa = dev / (dev + gol + 1.0f);
-        tasaOut[nivel] = tasa;
+        tasaOut[level] = tasa;
         /* fitness medido: cerca del objetivo por nivel, pocos goles, rallies */
-        float f = 100.0f * (1.0f - fabsf(tasa - OBJETIVO[nivel]))
+        float f = 100.0f * (1.0f - fabsf(tasa - TARGET[level]))
                 - 6.0f * gol + 0.5f * dev + 0.2f * (float)maxRally;
-        fitNivel[nivel] = f;
+        fitLevel[level] = f;
         total += f;
     }
-    PONG_SetIaGenoma(NULL);               /* vuelve a las tablas horneadas */
+    PONG_SetAiGenome(NULL);               /* vuelve a las tablas horneadas */
     return total;
 }
 
-static void clamp_gen(float g[PONG_IA_GEN_N])
+static void clamp_gen(float g[PONG_AI_GEN_N])
 {
     for (int l = 0; l < 3; l++)
         for (int k = 0; k < 6; k++) {
@@ -137,9 +137,9 @@ static void clamp_gen(float g[PONG_IA_GEN_N])
         }
 }
 
-static void mutar(const float base[PONG_IA_GEN_N], float out[PONG_IA_GEN_N], float escala)
+static void mutar(const float base[PONG_AI_GEN_N], float out[PONG_AI_GEN_N], float escala)
 {
-    memcpy(out, base, PONG_IA_GEN_N * sizeof(float));
+    memcpy(out, base, PONG_AI_GEN_N * sizeof(float));
     for (int l = 0; l < 3; l++)
         for (int k = 0; k < 6; k++) {
             if (rnd01() < 0.45f)
@@ -150,18 +150,18 @@ static void mutar(const float base[PONG_IA_GEN_N], float out[PONG_IA_GEN_N], flo
 
 int main(void)
 {
-    printf("== evoluciona_ia: antena ST5 del pong (pop %d, gens %d) ==\n", POP, GENS);
+    printf("== evolve_ai: antena ST5 del pong (pop %d, gens %d) ==\n", POP, GENS);
 
-    float gen[POP][PONG_IA_GEN_N];
+    float gen[POP][PONG_AI_GEN_N];
     float fit[POP], fitN[POP][3], tasa[POP][3];
     for (int i = 0; i < POP; i++) {
         if (i == 0) memcpy(gen[i], DEF_GEN, sizeof(gen[i]));
         else        mutar(DEF_GEN, gen[i], 1.0f);
     }
 
-    float mejor[PONG_IA_GEN_N];
-    float mejorFit = -1e30f, mejorN[3] = {0,0,0}, mejorT[3] = {0,0,0};
-    memcpy(mejor, DEF_GEN, sizeof(mejor));
+    float best_genome[PONG_AI_GEN_N];
+    float bestFit = -1e30f, bestN[3] = {0,0,0}, bestT[3] = {0,0,0};
+    memcpy(best_genome, DEF_GEN, sizeof(best_genome));
 
     for (int g = 0; g < GENS; g++) {
         for (int i = 0; i < POP; i++)
@@ -169,11 +169,11 @@ int main(void)
         /* estadisticas + elitismo */
         int best = 0;
         for (int i = 1; i < POP; i++) if (fit[i] > fit[best]) best = i;
-        if (fit[best] > mejorFit) {
-            mejorFit = fit[best];
-            memcpy(mejor, gen[best], sizeof(mejor));
-            memcpy(mejorN, fitN[best], sizeof(mejorN));
-            memcpy(mejorT, tasa[best], sizeof(mejorT));
+        if (fit[best] > bestFit) {
+            bestFit = fit[best];
+            memcpy(best_genome, gen[best], sizeof(best_genome));
+            memcpy(bestN, fitN[best], sizeof(bestN));
+            memcpy(bestT, tasa[best], sizeof(bestT));
         }
         printf("gen %2d  mejor=%7.1f  tasas F/M/D = %.2f/%.2f/%.2f\n",
                g, fit[best], tasa[best][0], tasa[best][1], tasa[best][2]);
@@ -182,7 +182,7 @@ int main(void)
         if (g == GENS - 1) break;
 
         /* siguientes: elites + descendencia por torneo */
-        float next[POP][PONG_IA_GEN_N];
+        float next[POP][PONG_AI_GEN_N];
         int idx[POP];
         for (int i = 0; i < POP; i++) idx[i] = i;
         for (int i = 0; i < POP; i++)          /* orden por fitness (sel. simple) */
@@ -192,54 +192,54 @@ int main(void)
         float escala = 1.0f - 0.6f * (float)g / (float)(GENS - 1);
         for (int i = ELITE; i < POP; i++) {
             int a = idx[rnd64() % POP], b = idx[rnd64() % POP];
-            float hijo[PONG_IA_GEN_N];
-            for (int k = 0; k < PONG_IA_GEN_N; k++)
-                hijo[k] = (rnd01() < 0.5f) ? gen[a][k] : gen[b][k];
-            mutar(hijo, next[i], escala);
+            float child[PONG_AI_GEN_N];
+            for (int k = 0; k < PONG_AI_GEN_N; k++)
+                child[k] = (rnd01() < 0.5f) ? gen[a][k] : gen[b][k];
+            mutar(child, next[i], escala);
         }
         memcpy(gen, next, sizeof(gen));
     }
 
-    /* ---- verificacion con semilla de retencion (nunca evolucionada) ---- */
+    /* ---- verificacion con semilla de retencion (nunca evolveda) ---- */
     printf("\n-- verificacion (retencion, semilla 90210 x2) --\n");
-    PONG_SetIaGenoma(mejor);
+    PONG_SetAiGenome(best_genome);
     float devM = 0, golM = 0;
     float devD = 0, golD = 0;
-    for (int nivel = 0; nivel < 3; nivel++) {
+    for (int level = 0; level < 3; level++) {
         /* el mejor genoma por nivel: mide con semillas nuevas */
         unsigned long long hold[2] = { 90210, 31337 };
-        PONG_SetIaGenoma(mejor);
+        PONG_SetAiGenome(best_genome);
         for (int e = 0; e < 2; e++) {
             Ep ep;
-            correr_episodio(hold[e], nivel, e, &ep);
+            run_episodio(hold[e], level, e, &ep);
             devM += ep.dev; golM += ep.gol;
         }
-        PONG_SetIaGenoma(DEF_GEN);
+        PONG_SetAiGenome(DEF_GEN);
         for (int e = 0; e < 2; e++) {
             Ep ep;
-            correr_episodio(hold[e], nivel, e, &ep);
+            run_episodio(hold[e], level, e, &ep);
             devD += ep.dev; golD += ep.gol;
         }
         float tM = devM / (devM + golM + 1.0f);
         float tD = devD / (devD + golD + 1.0f);
-        printf("nivel %d: horneada dev=%.0f gol=%.0f (%.2f)  evolucionada dev=%.0f gol=%.0f (%.2f)\n",
-               nivel, devD, golD, tD, devM, golM, tM);
+        printf("nivel %d: horneada dev=%.0f gol=%.0f (%.2f)  evolveda dev=%.0f gol=%.0f (%.2f)\n",
+               level, devD, golD, tD, devM, golM, tM);
         devM = golM = devD = golD = 0.0f;
     }
-    PONG_SetIaGenoma(NULL);
+    PONG_SetAiGenome(NULL);
 
     printf("\n-- mejor genoma (C literal, orden F/M/D) --\n");
     printf("static const float iaGenEvol[18] = {\n");
     for (int l = 0; l < 3; l++) {
         printf("    ");
         for (int k = 0; k < 6; k++)
-            printf("%s%.1ff, ", k == 3 ? "" : "", mejor[l * 6 + k]);
+            printf("%s%.1ff, ", k == 3 ? "" : "", best_genome[l * 6 + k]);
         printf("     /* %s */\n", l == 0 ? "facil" : l == 1 ? "medio" : "dificil");
     }
     printf("};\n");
     printf("fitness final (train) = %.1f  [F=%.1f M=%.1f D=%.1f]\n",
-           mejorFit, mejorN[0], mejorN[1], mejorN[2]);
+           bestFit, bestN[0], bestN[1], bestN[2]);
     printf("tasas train           = %.2f/%.2f/%.2f\n",
-           mejorT[0], mejorT[1], mejorT[2]);
+           bestT[0], bestT[1], bestT[2]);
     return 0;
 }

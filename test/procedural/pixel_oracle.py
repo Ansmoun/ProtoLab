@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# pixel_oracle.py — oraculo de pixeles para la demo de procedural (protocolo
+# pixel_oracle.py — oracle de pixeles para la demo de procedural (protocolo
 # de madurez autonomo): corre la demo con --shot y verifica la captura.
 # Solo stdlib (zlib + struct): decodifica el PNG y comprueba que el render
 # esperado es visible — NO pantalla negra, mapa/torreón + HUD presentes.

@@ -7,7 +7,7 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 
 ### UNIDAD 1 — Núcleo determinista (VERDE, commit c5fc2ee)
 
-- `docs/MOTOR.md` escrito ANTES de programar (dos mundos: streams de PCG +
+- `docs/ENGINE.md` escrito ANTES de programar (dos mundos: streams de PCG +
   xorshift64* entero de la época + mazos de Rogue; descartados simplex/
   OpenSimplex, WFC en unidad 1, rand() de plataforma).
 - `src/rlpg.h` + `src/rlpg_core.c`: xorshift64* portable, streams
@@ -66,7 +66,7 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 
 - **Qué**: composabilidad real entre módulos, SOLO API pública:
   `RLPG_Fbm2Field` (procedural) alimenta `RLR3_TerrainFromHeight`
-  (representa3d). Oráculo nuevo `../../test/procedural/test_bridge_r3.c`, target
+  (repr3d). Oráculo nuevo `../../test/procedural/test_bridge_r3.c`, target
   `make bridge`, integrado en `make test`.
 - **Evidencia**: 14/14 PASS. Correspondencia exacta verificada
   (`vert.y == altura_fBm * heightScale` en muestra central), pipeline
@@ -74,7 +74,7 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
   otra semilla → terreno distinto.
 - **Presupuesto**: campo fBm 64×64 + construcción de terreno completo
   = **0.1208 ms** (< 1 ms de presupuesto).
-- **Dependencia declarada**: `representa3d` (API pública, compilación
+- **Dependencia declarada**: `repr3d` (API pública, compilación
   por fuentes, sin copiar código interno).
 
 ### Unidad 3, ampliación — puente mazo → ruta 3D (2026-12-15)
@@ -94,12 +94,12 @@ consumidores, cada uno con su oráculo puente en verde:
 
 | Consumidor | Oráculo | Evidencia |
 |---|---|---|
-| representa3d (7) | procedural/tests/test_bridge_r3.c | 23/23 |
+| repr3d (7) | procedural/tests/test_bridge_r3.c | 23/23 |
 | camara (3) | camera/tests/test_bridge_route.c | 7/7 |
 | particulas (1) | particles/tests/test_bridge_noise.c | 7/7 |
 | deform (19) | deform/tests/test_bridge_noise.c | 6/6 |
-| texturas (5) | texturas/tests/test_bridge_noise.c | 9/9 |
-| ia (11) | ia/tests/test_bridge_route.c | 7/7 (+bug 3D cazado) |
+| textures (5) | textures/tests/test_bridge_noise.c | 9/9 |
+| ai (11) | ai/tests/test_bridge_route.c | 7/7 (+bug 3D cazado) |
 | audio (16) | audio/tests/test_bridge_dungeon.c | 9/9 |
 | telemetria (14) | telemetry/tests/test_bridge_lab.c | 10/10 (frame completo de 6 módulos) |
 
@@ -192,7 +192,7 @@ consumidores, cada uno con su oráculo puente en verde:
   Moore 8). Todo parametrizado: fill, steps (0 = solo siembra), birth,
   survive, fbmBias (0 = siembra uniforme clásica), fbmScale, border
   (1 = cueva cerrada). Sin malloc; sin estado (out w*h bytes, 1 = muro).
-- **Dos mundos** (añadido a MOTOR.md en espíritu): época = Rogue/Brogue
+- **Dos mundos** (añadido a ENGINE.md en espíritu): época = Rogue/Brogue
   esculpían cuevas con CA de la Vida; moderno = Noita/Quilez siembran con
   ruido para estratos y dirección. Fusión: seed fBm + smoothing CA.
 - **Demo v0.2.1**: las cuevas son la 5ª vista (TAB cicla 5 mundos con UNA
@@ -230,13 +230,13 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada hec
 ## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 00:15 UTC) — protocolo de madurez autónoma
 
 **Paquete de evidencia (commiteado con esta declaración):**
-- `../../examples/procedural/captura_final.png` — captura real (240 frames, vista torreón,
+- `../../examples/procedural/capture_final.png` — captura real (240 frames, vista torreón,
   raylib 6.0 + Xvfb/llvmpipe, EXIT 0). Comando exacto en README
   (target `make glshot`).
 - `../../test/procedural/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; celdas del
   torreón 8959 px, terreno 7028 px, HUD 322 px).
-- `../../test/procedural/ultima_corrida.log` — corrida completa: oráculo 89/89 + puente
-  ×representa3d 23/23, ghost OK, costes a -O2 dentro de contrato, ASan
+- `../../test/procedural/last_run.log` — corrida completa: oráculo 89/89 + puente
+  ×repr3d 23/23, ghost OK, costes a -O2 dentro de contrato, ASan
   limpio salvo el check de presupuesto bajo sanitizador (contrato a -O2
   nativo, precedente gconf/gphys — documentado en el log), demo visual
   EXIT 0, pixel oracle OK.

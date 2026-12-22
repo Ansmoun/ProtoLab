@@ -64,7 +64,7 @@ static bool tr_quit(GMotor* m, int code, void* ud) {
 static void reset_trace(void) { g_trace[0] = '\0'; }
 
 /* Escenario A: ticks manuales — orden, alpha y espiral. */
-static void escenario_a(void) {
+static void arena_a(void) {
     GMCfg cfg = GM_DefaultCfg();
     GMCbs cbs;
     memset(&cbs, 0, sizeof cbs);
@@ -118,7 +118,7 @@ static void run_update(GMotor* m, double dt, void* ud) {
     if (g_updates_b == 5) GM_Quit(m, 0); /* aceptado */
 }
 
-static void escenario_b(void) {
+static void arena_b(void) {
     GMCfg cfg = GM_DefaultCfg();
     GMCbs cbs;
     memset(&cbs, 0, sizeof cbs);
@@ -155,12 +155,12 @@ static void test_argumentos(void) {
     GMCfg hz_mala = cfg;
     hz_mala.hz = 0.0;
     CHECK(GM_Init(&m, &hz_mala, &cbs, NULL) == GM_ERR_ARG);
-    GMCfg techo_malo = cfg;
-    techo_malo.max_updates_per_frame = 0;
-    CHECK(GM_Init(&m, &techo_malo, &cbs, NULL) == GM_ERR_ARG);
+    GMCfg ceiling_malo = cfg;
+    ceiling_malo.max_updates_per_frame = 0;
+    CHECK(GM_Init(&m, &ceiling_malo, &cbs, NULL) == GM_ERR_ARG);
 }
 
-static void test_orden_y_alpha(void) {
+static void test_order_and_alpha(void) {
     GMCfg cfg = GM_DefaultCfg();
     GMCbs cbs;
     memset(&cbs, 0, sizeof cbs);
@@ -181,13 +181,13 @@ static void test_orden_y_alpha(void) {
 
 int main(void) {
     test_argumentos();
-    test_orden_y_alpha();
+    test_order_and_alpha();
 
     /* GOLDEN ESPEJO: regenerar con `make golden` si el contrato cambia
      * de forma deliberada; el diff manual ES la revisión. */
     reset_trace();
-    escenario_a();
-    escenario_b();
+    arena_a();
+    arena_b();
 
 #ifdef GMOTOR_GEN_GOLDEN
     FILE* out = fopen("../../test/gmotor/golden/gmotor_trace.golden", "w");

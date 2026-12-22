@@ -24,7 +24,7 @@ static int        nexts[MAX_MATS];
 static uint64_t   keys[MAX_ITEMS], tmpk[MAX_ITEMS];
 static uint16_t   idxs[MAX_ITEMS], tmpi[MAX_ITEMS];
 
-enum { M_DEFAULT = 0, M_MURO, M_CRISTAL, M_FUEGO, M_BRILLO };
+enum { M_DEFAULT = 0, M_WALL, M_CRYSTAL, M_FIRE, M_BRIGHTNESS };
 
 static void registra(void) {
     GMatDef d;
@@ -51,17 +51,17 @@ static void registra(void) {
     d.shader_id = 24;
     GMAT_Register(&s, &d, &(int){0});
 
-    GMAT_SetNextPass(&s, M_CRISTAL, M_BRILLO);
+    GMAT_SetNextPass(&s, M_CRYSTAL, M_BRIGHTNESS);
 }
 
-static void arma_frame(void) {
+static void weapon_frame(void) {
     /* UN frame, ítems en orden REVUELTO: sin sorting manual del host. */
-    GMAT_Submit(&s, M_FUEGO,   0.5f, GMAT_SORT_DEPTH, 0);
-    GMAT_Submit(&s, M_MURO,    0.8f, GMAT_SORT_SEQ,   1);
-    GMAT_Submit(&s, M_CRISTAL, 0.9f, GMAT_SORT_DEPTH, 2);
-    GMAT_Submit(&s, M_MURO,    0.2f, GMAT_SORT_SEQ,   3);
-    GMAT_Submit(&s, M_CRISTAL, 0.3f, GMAT_SORT_DEPTH, 4);
-    GMAT_Submit(&s, M_FUEGO,   0.7f, GMAT_SORT_DEPTH, 5);
+    GMAT_Submit(&s, M_FIRE,   0.5f, GMAT_SORT_DEPTH, 0);
+    GMAT_Submit(&s, M_WALL,    0.8f, GMAT_SORT_SEQ,   1);
+    GMAT_Submit(&s, M_CRYSTAL, 0.9f, GMAT_SORT_DEPTH, 2);
+    GMAT_Submit(&s, M_WALL,    0.2f, GMAT_SORT_SEQ,   3);
+    GMAT_Submit(&s, M_CRYSTAL, 0.3f, GMAT_SORT_DEPTH, 4);
+    GMAT_Submit(&s, M_FIRE,   0.7f, GMAT_SORT_DEPTH, 5);
     GMAT_Sort(&s);
 }
 
@@ -103,7 +103,7 @@ int main(void) {
     GMAT_Init(&s, mats, MAX_MATS, names, sizeof names, nexts);
     GMAT_QueueInit(&s, keys, idxs, tmpk, tmpi, MAX_ITEMS);
     registra();
-    arma_frame();
+    weapon_frame();
     vuelca(a, sizeof a, &la);
 
     /* orden de dibujo observable (con cadenas next_pass) */
@@ -129,30 +129,30 @@ int main(void) {
     GMAT_Init(&s, mats, MAX_MATS, names, sizeof names, nexts);
     GMAT_QueueInit(&s, keys, idxs, tmpk, tmpi, MAX_ITEMS);
     registra();
-    arma_frame();
+    weapon_frame();
     vuelca(b, sizeof b, &lb);
     int draws2 = GMAT_Walk(&s);
 
     /* ---- checks ---- */
-    CHECK(GMAT_Find(&s, "muro") == M_MURO, "muro opaco registrado");
-    CHECK(GMAT_Find(&s, "cristal") == M_CRISTAL, "cristal alfa registrado");
-    CHECK(GMAT_Find(&s, "fuego") == M_FUEGO, "fuego aditivo registrado");
-    CHECK(GMAT_NextPass(&s, M_CRISTAL) == M_BRILLO, "pasada del cristal encadenada");
+    CHECK(GMAT_Find(&s, "muro") == M_WALL, "muro opaco registrado");
+    CHECK(GMAT_Find(&s, "cristal") == M_CRYSTAL, "cristal alfa registrado");
+    CHECK(GMAT_Find(&s, "fuego") == M_FIRE, "fuego aditivo registrado");
+    CHECK(GMAT_NextPass(&s, M_CRYSTAL) == M_BRIGHTNESS, "pasada del cristal encadenada");
 
     CHECK(GMAT_QueueCount(&s) == 6, "1 frame = 6 ítems en cola");
     CHECK(st->ooms == 0, "sin ooms");
 
     /* opacos primero, cerca->lejos (SEQ) */
-    CHECK(GMAT_QueueMat(&s, 0) == M_MURO && GMAT_QueueMat(&s, 1) == M_MURO,
+    CHECK(GMAT_QueueMat(&s, 0) == M_WALL && GMAT_QueueMat(&s, 1) == M_WALL,
           "opacos primero sin sorting manual");
     CHECK(GMAT_QueueKey(&s, 0) < GMAT_QueueKey(&s, 1),
           "opaco cerca->lejos (front-to-back)");
 
     /* transparentes lejos->cerca (DEPTH): cristal.9, fuego.7, fuego.5, cristal.3 */
-    CHECK(GMAT_QueueMat(&s, 2) == M_CRISTAL, "transparente más lejos primero");
-    CHECK(GMAT_QueueMat(&s, 3) == M_FUEGO, "fuego 0.7 tras cristal 0.9");
-    CHECK(GMAT_QueueMat(&s, 4) == M_FUEGO, "fuego 0.5 tras fuego 0.7");
-    CHECK(GMAT_QueueMat(&s, 5) == M_CRISTAL, "cristal 0.3 al final");
+    CHECK(GMAT_QueueMat(&s, 2) == M_CRYSTAL, "transparente más lejos primero");
+    CHECK(GMAT_QueueMat(&s, 3) == M_FIRE, "fuego 0.7 tras cristal 0.9");
+    CHECK(GMAT_QueueMat(&s, 4) == M_FIRE, "fuego 0.5 tras fuego 0.7");
+    CHECK(GMAT_QueueMat(&s, 5) == M_CRYSTAL, "cristal 0.3 al final");
     CHECK(GMAT_QueueKey(&s, 2) < GMAT_QueueKey(&s, 3) &&
           GMAT_QueueKey(&s, 3) < GMAT_QueueKey(&s, 4) &&
           GMAT_QueueKey(&s, 4) < GMAT_QueueKey(&s, 5),

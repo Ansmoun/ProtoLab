@@ -26,7 +26,7 @@ para la era (WorkerThreadPool con grupos y espera por grupo).
    (resultado visible) no: los resultados se aplican en orden fijo.
 2. **Dependencias por índice, padres antes que hijos** (task graph de
    Unreal, simplificado): un trabajo declara su prerequisito; los ciclos
-   son imposibles por construcción (igual que ganchos: declarar antes).
+   son imposibles por construcción (igual que hooks: declarar antes).
 3. **Presupuesto por frame en unidades de coste declaradas por el propio
    trabajo** (era clásica, hecha dato): cada trabajo declara un coste
    entero; el frame ejecuta en orden hasta agotar el presupuesto; los

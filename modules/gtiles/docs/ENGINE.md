@@ -62,6 +62,6 @@ intercambiables, y Wangsets como formato de autotiling.
 ## Qué NO es gtiles
 
 No dibuja (entrega quads con UVs: el host los manda a raylib o a los meshes
-de representa3d), no hace físicas (entrega sólidos y one-way), no carga
+de repr3d), no hace físicas (entrega sólidos y one-way), no carga
 Tiled JSON (el host parsea y llama SetTile — el formato de Phaser sobra
 hasta que haya editor).

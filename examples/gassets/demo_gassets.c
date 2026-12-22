@@ -5,12 +5,12 @@
 #include <stdio.h>
 #include <string.h>
 
-typedef struct { char eventos[64][32]; int n; } Log;
+typedef struct { char events[64][32]; int n; } Log;
 
 static void r_log(int id, uint32_t ver, void *user)
 {
     Log *l = (Log *)user;
-    snprintf(l->eventos[l->n++], sizeof l->eventos[0], "%s v%u", GA_Name(id), ver);
+    snprintf(l->events[l->n++], sizeof l->events[0], "%s v%u", GA_Name(id), ver);
 }
 
 int main(void)
@@ -40,7 +40,7 @@ int main(void)
     Log l0 = { { { 0 } }, 0 };
     GA_DrainReloads(r_log, &l0);
     printf("carga consumida en orden de id:\n");
-    for (int i = 0; i < l0.n; i++) printf("  %s\n", l0.eventos[i]);
+    for (int i = 0; i < l0.n; i++) printf("  %s\n", l0.events[i]);
 
     printf("FASE 3: el mod pisa el atlas v2 — la suciedad se propaga transitiva\n");
     GA_Publish(atlas, "ATLASBYTES-V2-MOD", 17);
@@ -55,7 +55,7 @@ int main(void)
     Log l1 = { { { 0 } }, 0 };
     GA_DrainReloads(r_log, &l1);
     printf("recarga consumida en orden de id:\n");
-    for (int i = 0; i < l1.n; i++) printf("  %s\n", l1.eventos[i]);
+    for (int i = 0; i < l1.n; i++) printf("  %s\n", l1.events[i]);
 
     printf("FASE 4: determinismo — dos mundos gemelos, memcmp\n");
     GA_Shutdown();
@@ -75,7 +75,7 @@ int main(void)
             Log lm = { { { 0 } }, 0 };
             GA_DrainReloads(r_log, &lm);
             for (int i = 0; i < lm.n; i++)
-                off += (size_t)snprintf(dst + off, 40, "%s\n", lm.eventos[i]);
+                off += (size_t)snprintf(dst + off, 40, "%s\n", lm.events[i]);
             off += (size_t)snprintf(dst + off, 40, "v=%u,%u,%u r=%u,%u,%u\n",
                     GA_Version(a), GA_Version(t), GA_Version(m),
                     GA_Reloads(a), GA_Reloads(t), GA_Reloads(m));

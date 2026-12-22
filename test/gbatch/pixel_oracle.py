@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """pixel_oracle.py — oráculo de píxeles de la demo de gbatch (U-3).
 
-Lee ../../examples/gbatch/captura_final.png (PNG RGB 8-bit, filtros 0) y falla si la
+Lee ../../examples/gbatch/capture_final.png (PNG RGB 8-bit, filtros 0) y falla si la
 captura no muestra el batching REAL del módulo: drawables visibles
 coloreados por lote dentro del frustum-caja, culleados grises fuera,
 12 bloques de lote en la fila de lotes y HUD de visibilidad. Números
@@ -15,7 +15,7 @@ import sys
 import struct
 import zlib
 
-RUTA = sys.argv[1] if len(sys.argv) > 1 else "../../examples/gbatch/captura_final.png"
+RUTA = sys.argv[1] if len(sys.argv) > 1 else "../../examples/gbatch/capture_final.png"
 
 PALETA = [
     (231, 76, 60), (46, 204, 113), (52, 152, 219), (241, 196, 15),

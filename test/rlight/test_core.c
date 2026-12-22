@@ -10,9 +10,9 @@
 #include <stdio.h>
 #include <string.h>
 
-static int fallos = 0;
+static int failures = 0;
 
-// stubs: la prueba no abre ventana; RLC_GenGradient (texturas) no se usa aqui
+// stubs: la prueba no abre ventana; RLC_GenGradient (textures) no se usa aqui
 Image GenImageColor(int width, int height, Color color);
 Texture2D LoadTextureFromImage(Image image);
 void UnloadImage(Image image);
@@ -23,7 +23,7 @@ void UnloadImage(Image image) { (void)image; }
 #define CHECK(cond, msg)                                                   \
     do {                                                                   \
         if (cond) printf("  ok  %s\n", msg);                               \
-        else { printf("  FALLO %s\n", msg); fallos++; }                    \
+        else { printf("  FALLO %s\n", msg); failures++; }                    \
     } while (0)
 
 static void test_styles(void)
@@ -70,7 +70,7 @@ static void test_fade(void)
     CHECK(fabsf(RLC_Effective(&l, 0.0f) - 0.5f) < 0.02f, "fade-out simetrico");
 }
 
-static void test_sombras(void)
+static void test_shadows(void)
 {
     printf("oclusion y sombras (raycast LOS):\n");
     RLGrid g;
@@ -89,12 +89,12 @@ static void test_sombras(void)
     memset(g.level, 0, 64 * 64);
     RLC_Splat(&g, &si);
 
-    int frente = g.level[32 * 64 + 20]; // entre luz y muro
-    int detras = g.level[32 * 64 + 27]; // detras del muro, dentro del radio
-    int cara = g.level[32 * 64 + 24];   // cara iluminada del muro
-    CHECK(frente > 100, "nivel alto frente al muro");
-    CHECK(cara > 0, "el muro recibe luz en su cara");
-    CHECK(detras == 0, "nivel 0 en sombra detras del muro");
+    int front = g.level[32 * 64 + 20]; // entre luz y muro
+    int behind = g.level[32 * 64 + 27]; // detras del muro, dentro del radio
+    int face = g.level[32 * 64 + 24];   // cara iluminada del muro
+    CHECK(front > 100, "nivel alto frente al muro");
+    CHECK(face > 0, "el muro recibe luz en su cara");
+    CHECK(behind == 0, "nivel 0 en sombra detras del muro");
 
     // luz que atraviesa oclusores (SetBlocked(false))
     si.ignoreOcc = 1;
@@ -123,14 +123,14 @@ static void test_cuantizado(void)
     RLC_InitGrid(&g, 8, 8);
     for (int i = 0; i < 64; i++) g.level[i] = (unsigned char)(i * 4);
     RLC_Quantize(&g, 4);
-    int seen[256] = {0}, distintos = 0;
+    int seen[256] = {0}, different = 0;
     for (int i = 0; i < 64; i++)
-        if (!seen[g.level[i]]) { seen[g.level[i]] = 1; distintos++; }
-    CHECK(distintos > 0 && distintos <= 5, "levels=4 -> maximo 5 valores (incluye 0)");
+        if (!seen[g.level[i]]) { seen[g.level[i]] = 1; different++; }
+    CHECK(different > 0 && different <= 5, "levels=4 -> maximo 5 valores (incluye 0)");
     RLC_FreeGrid(&g);
 }
 
-static void test_disco(void)
+static void test_disk(void)
 {
     printf("disco de luz sin huecos (densidad de rayos por radio):\n");
     RLGrid g;
@@ -168,10 +168,10 @@ int main(void)
     printf("rlight_core: prueba sin ventana\n");
     test_styles();
     test_fade();
-    test_sombras();
-    test_disco();
+    test_shadows();
+    test_disk();
     test_cuantizado();
-    if (fallos) { printf("\n%d fallos\n", fallos); return 1; }
+    if (failures) { printf("\n%d fallos\n", failures); return 1; }
     printf("\ntodo ok\n");
     return 0;
 }

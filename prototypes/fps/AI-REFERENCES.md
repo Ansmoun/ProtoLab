@@ -27,7 +27,7 @@ Lo que YA hacemos y de dónde venía (a veces sin saberlo):
 | Percepción: LOS + ruido → last-known | Half-Life `COND_SEE_ENEMY`/`COND_HEAR_SOUND`; Q3 "cognitive world model" |
 | Reacción humana al primer avistamiento (`reacc_t`) | Q3 bot: nivel de habilidad retrasa reacción/precisión |
 | Caza por last-known, caduca al llegar | Q3: enemy memory con timestamp; HL: agenda de búsqueda |
-| Ráfagas + cadencia + spread por genoma evolutivo | Q3: pesos difusos por arma; el genoma de `evoluciona_bots` = esos pesos, ajustados por evolución en vez de a mano |
+| Ráfagas + cadencia + spread por genoma evolutivo | Q3: pesos difusos por arma; el genoma de `evolve_bots` = esos pesos, ajustados por evolución en vez de a mano |
 | Strafe en rango ideal | Reynolds: pursuit + strafe orbit |
 | Flanqueo por BFS alrededor de muros | Q3 AAS reachabilities (versión pobre); AssaultCube waypoints |
 | Spawn lejos del jugador + protección | L4D Director: nunca spawnear a la vista; pacing |
@@ -67,7 +67,7 @@ Antes de tocar `fps_bots.c`/`fps_core.c` por una mejora de IA:
 ## Análisis profundo (leído del código real)
 
 El HOW de estos bots —algoritmos y números exactos extraídos leyendo
-ioq3 y hlsdk-portable— está en **[modules/ia/docs/ANALISIS-BOTS-Q3-HL.md](../../modules/ia/docs/ANALISIS-BOTS-Q3-HL.md)**:
+ioq3 y hlsdk-portable— está en **[modules/ai/docs/ANALYSIS-BOTS-Q3-HL.md](../../modules/ai/docs/ANALYSIS-BOTS-Q3-HL.md)**:
 visibilidad 3-puntos, memoria de enemigo congelada a 0.5 s, reactiontime
 y firethrottle, strafe por attack_skill, AAS con cachés Dijkstra
 inversas, pesos difusos normalizados por traveltime, condiciones-bitmask

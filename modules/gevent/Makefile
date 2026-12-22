@@ -18,7 +18,7 @@ $(BUILD):
 $(BUILD)/test_gevent: ../../test/gevent/test_gevent.c src/gevent_core.c src/gevent.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gevent_core.c -o $@
 
-$(BUILD)/demo_eventos: ../../examples/gevent/demo_eventos.c src/gevent_core.c $(GINPUT_DIR)/ginput_core.c | $(BUILD)
+$(BUILD)/demo_eventos: ../../examples/gevent/demo_events.c src/gevent_core.c $(GINPUT_DIR)/ginput_core.c | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(GINPUT_DIR) $< src/gevent_core.c $(GINPUT_DIR)/ginput_core.c -o $@
 
 # Integración de gestos (receta de docs/API.md): consume ginput por API
@@ -71,7 +71,7 @@ asan: | $(BUILD)
 		../../test/gevent/test_gevent_f0.c $(GTS) -o $(BUILD)/test_gevent_f0_asan
 	$(BUILD)/test_gevent_f0_asan
 
-# demo visual autonoma con oraculo de pixeles (protocolo de madurez)
+# demo visual autonoma con oracle de pixeles (protocolo de madurez)
 RAYLIB_HOME ?= /workspace/raylib-src-6
 ifeq ($(strip $(X11ROOT)),)
 RL_LIBS ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread

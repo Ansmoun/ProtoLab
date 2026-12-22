@@ -36,7 +36,7 @@ demo: build build/demo_gdraw
 	@./build/demo_gdraw --auto
 
 shot: build build/demo_gdraw
-	@./build/demo_gdraw --shot ../../examples/gdraw/captura_final.png
+	@./build/demo_gdraw --shot ../../examples/gdraw/capture_final.png
 
 asan: | build
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \

@@ -1,7 +1,7 @@
 # FRAME — contrato S2 de la capa frame de postfx (rlpf)
 
 Documento de contrato de la unidad v0.4.0 (ficha alfa-S2, cuartel Central-).
-Lee primero `docs/MOTOR.md` (núcleo de decisión RLP) y `src/rlpf.h` (API).
+Lee primero `docs/ENGINE.md` (núcleo de decisión RLP) y `src/rlpf.h` (API).
 
 ## 1. Qué decide esta capa
 
@@ -15,7 +15,7 @@ canónico). La capa frame decide **CUÁNDO** y **CON QUÉ RECURSOS**:
 C99 puro, cero malloc, cero relojes (los timestamps son contadores de
 frame). Determinista: mismo estado de entrada → mismos bytes de salida.
 
-## 2. Dos mundos (misma partición que MOTOR.md)
+## 2. Dos mundos (misma partición que ENGINE.md)
 
 - **Época PS2/GC/XB (por defecto)**: post-proceso barato. Los efectos
   retro (paleta, cuantizar, dither, scanline, viñeta) corren en hooks
@@ -65,7 +65,7 @@ un swap contable (`stats.blits`). Sin efectos activos → 0 blits. La capa
 headless cuenta; la capa raylib (`rlp_raylib.h`, v0.3.0) es quien permuta
 los `RenderTexture` reales. Integración v0.4.0: los shaders GLSL de la
 capa raylib siguen sin verificarse en RLSW (bloqueo conocido de
-ESTADO.md, exige GPU); el camino nuevo se valida headless con oráculo.
+STATUS.md, exige GPU); el camino nuevo se valida headless con oráculo.
 
 ## 6. Tonemap final fijo (S2 §3.4, G4)
 
@@ -86,7 +86,7 @@ ESTADO.md, exige GPU); el camino nuevo se valida headless con oráculo.
 
 Decidir el frame (5 hooks × cadena) es un recorrido de tabla por tipos
 presentes: O(efectos presentes), cero alloc, cero reloj. El límite del
-módulo (≤ 0.01 ms por decisión, MOTOR.md) se hereda; el oráculo mide el
+módulo (≤ 0.01 ms por decisión, ENGINE.md) se hereda; el oráculo mide el
 Tick del núcleo, no el render.
 
 ## 8. Oráculo y verificación

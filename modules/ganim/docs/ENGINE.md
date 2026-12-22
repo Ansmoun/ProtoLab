@@ -1,4 +1,4 @@
-# MOTOR.md — qué es animar un esqueleto aquí (módulo 2, VRM/VRMA)
+# ENGINE.md — qué es animar un esqueleto aquí (módulo 2, VRM/VRMA)
 
 ## 1. Qué ES aquí
 
@@ -8,7 +8,7 @@ escala por hueso, con tiempos), **muestreo con interpolación** (lerp para
 posición/escala, slerp para rotación — sin gimbal lock), **blending por
 pesos** (cross-fade con transición limpia entre clips), **máquina de
 reproducción** (loop, velocidad, stop) y **composición de la pose mundial**
-en una pasada padres→hijos (el mismo camino que ganchos demostró).
+en una pasada padres→hijos (el mismo camino que hooks demostró).
 Presupuesto de huesos parametrizable por calidad (LOD de esqueleto, lección
 directa de la era). La lectura del fichero .VRMA real (contenedor glTF-Binary
 + JSON) es la capa de recursos: el núcleo consume clips ya en memoria con
@@ -64,14 +64,14 @@ la MISMA estructura de datos que define VRMA (canales por hueso humanoide).
    `maxSamplers` 0=4; `GAN_Tick` = muestrear samplers activos + blend +
    componer mundo, todo O(huesos), cero malloc.
 7. **Composición mundial compartida** (ecosistema): la matemática quat es
-   la misma lección de rlight/ganchos — implementación propia mínima, sin
+   la misma lección de rlight/hooks — implementación propia mínima, sin
    librerías.
 
 **Lo que se DESCARTA y por qué:**
 - **Parseo de glTF/JSON en el núcleo v0.1**: la capa de recursos (lectura
   del contenedor GLB y del JSON de VRMA) es un paso aparte y honesto; el
   runtime consume la estructura YA extraída. Anotado como siguiente unidad
-  en ESTADO.md, no escondido.
+  en STATUS.md, no escondido.
 - **IK, retarget completo, blend trees arbitrarios**: el cross-fade cubre
   la transición limpia que pide el módulo; grafos generales son otro módulo.
 - **Skinning de vértices**: consume poses; el skinning real pertenece a la
@@ -87,7 +87,7 @@ la MISMA estructura de datos que define VRMA (canales por hueso humanoide).
 
 ## 5. Lecciones de las bases del ecosistema (revisadas, NO copiadas)
 
-- **ganchos (20)**: composición padres→hijos con quats y orden de
+- **hooks (20)**: composición padres→hijos con quats y orden de
   declaración como pasada topológica — mismo método, probado aquí también.
 - **open-aurum**: animación con nombres de hueso sueltos y búsqueda por
   strcmp en caliente cada frame; aquí los ids se resuelven UNA vez al
@@ -108,7 +108,7 @@ la MISMA estructura de datos que define VRMA (canales por hueso humanoide).
   nodos nombrados. JSON parser mínimo propio (DOM desechable con malloc
   solo durante la carga; cero asignaciones por frame). Fuera de alcance:
   morph targets/weights, skins de vértices, ficheros .bin externos,
-  texturas y mallas — eso es de otros módulos.
+  textures y mallas — eso es de otros módulos.
 
 ## 7. v0.1.1 — el lector .VRM/.VRMA (unidad U4)
 
@@ -148,7 +148,7 @@ de animación pintan huesos como cajas/líneas; el coste es O(huesos),
   (fixture determinista por variante) y entran por el pipeline —
   GA_HOST (vigía mtime) publica, GA_DrainReloads consume, la recarga es
   Shutdown/Init + GAN_LoadGLB. El hot-reload en vivo (tecla R) es el
-  camino G2 de gassets documentado en su MOTOR.md, ejercido de verdad.
+  camino G2 de gassets documentado en su ENGINE.md, ejercido de verdad.
 - **Quirk de captura RLSW**: el framebuffer nace abajo-izquierda; la
   captura se endereza (ImageFlipVertical) antes de exportar la PNG.
 

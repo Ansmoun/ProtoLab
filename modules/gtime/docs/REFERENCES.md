@@ -1,7 +1,7 @@
 # gtime — REFERENCIAS (puerta 1, estándar roadmap §3.1)
 
 Qué se estudió, qué se adopta, qué se descarta. Complementa
-`docs/MOTOR.md` (fusión de motores v0.1.0); este archivo lo firma bajo
+`docs/ENGINE.md` (fusión de motores v0.1.0); este archivo lo firma bajo
 el estándar de las 8 puertas del roadmap.
 
 ## Fichas del cuartel estudiadas
@@ -14,7 +14,7 @@ el estándar de las 8 puertas del roadmap.
 | `handmade-hero` (H2 replay determinismo) | RNG sembrado y replay bit-exacto | CERO reloj del sistema: `GTM_Tick(w, dt)` es la única puerta de tiempo. Dos mundos con la misma secuencia de dt son bit a bit iguales (memcmp en el oráculo F-gemelos). |
 | `verificacion/*` (práctica de la casa) | oráculos con números exactos | Fuzz 50k con gtest (nuevo): invariants de capas/timers/tweens bajo 50 mil operaciones LCG; golden del estado final de contadores. |
 
-## Modelos documentados en docs/MOTOR.md (ya en v0.1.0)
+## Modelos documentados en docs/ENGINE.md (ya en v0.1.0)
 
 - Fiedler "Fix Your Timestep": acumulador + cap + descarte (adoptado);
   time smoothing con media móvil (descartado: complejidad sin beneficio
@@ -26,7 +26,7 @@ el estándar de las 8 puertas del roadmap.
 
 ## Qué se descarta y por qué
 
-- **Time smoothing de Fiedler** (ver MOTOR.md §1): rompe la
+- **Time smoothing de Fiedler** (ver ENGINE.md §1): rompe la
   reproducibilidad bit a bit.
 - **Reloj de red en F0** (hueco del roadmap §1.1): es la fase F6;
   no se mete aquí para no inflar la API antes de gnet.

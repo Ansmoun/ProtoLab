@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-# pixel_oracle.py — oraculo de pixeles de gmath (puerta 7): lee la captura
-# COMMITTEADA (../../examples/gmath/captura_final.png, producida por ./build/demo_visual
+# pixel_oracle.py — oracle de pixeles de gmath (puerta 7): lee la captura
+# COMMITTEADA (../../examples/gmath/capture_final.png, producida por ./build/demo_visual
 # --shot ... --frames 240) y verifica que el laboratorio de algebra es
 # visible: NO pantalla negra, huesos del brazo, articulaciones verdes,
 # aristas de OBB ambar, esferas de slerp cian, rayo magenta, rejilla y HUD.
 # Robusto al quirk del backend software (canales R/B intercambiados).
 # Solo stdlib (zlib + struct).
 #
-# Uso: python3 ../../test/gmath/pixel_oracle.py [../../examples/gmath/captura_final.png]
+# Uso: python3 ../../test/gmath/pixel_oracle.py [../../examples/gmath/capture_final.png]
 import sys, zlib, struct
 from collections import Counter
 
@@ -62,7 +62,7 @@ def decode(path):
 
 
 def main():
-    path = sys.argv[1] if len(sys.argv) > 1 else '../../examples/gmath/captura_final.png'
+    path = sys.argv[1] if len(sys.argv) > 1 else '../../examples/gmath/capture_final.png'
     w, h, ch, px = decode(path)
     total = w * h
     counts = Counter()

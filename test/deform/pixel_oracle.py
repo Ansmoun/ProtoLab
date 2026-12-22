@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# pixel_oracle.py — oraculo de pixeles para la demo de deform (protocolo
+# pixel_oracle.py — oracle de pixeles para la demo de deform (protocolo
 # de madurez autonomo): corre la demo con --shot y verifica la captura.
 # Solo stdlib (zlib + struct): decodifica el PNG y comprueba que el render
 # esperado es visible — NO pantalla negra, chapa wireframe + HUD + marca.
@@ -9,7 +9,7 @@
 # en DOS modos:
 #   python3 ../../test/deform/pixel_oracle.py captura.png
 #     -> estructura: fondo 3D + chapa wireframe + HUD visibles, no negra.
-#   python3 ../../test/deform/pixel_oracle.py captura_antes.png captura_final.png
+#   python3 ../../test/deform/pixel_oracle.py capture_before.png capture_final.png
 #     -> además EXIGE que las dos capturas difieran >= 0.3% de pixeles
 #        muestreados (la abolladura del frame 60 llega al render), el
 #        mismo criterio de la doble pasada original (diff 7.505 px =

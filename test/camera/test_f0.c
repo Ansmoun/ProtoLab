@@ -1,6 +1,6 @@
 /* camera — oráculo F0 v0.4.0. Sin ventana, sin raylib, sin dependencias.
  *
- * Cubre (docs/DISENO.md §4): follow 3D exponencial exacto (k por eje,
+ * Cubre (docs/DESIGN.md §4): follow 3D exponencial exacto (k por eje,
  * apagado, shot inactivo/2D, convergencia), frustum analítico de 6 planos
  * (normalización, clasificación de esferas dentro/interseca/fuera, near/far,
  * 2D => 0 planos), stacking estable con Q8 (empates, rechazos, tope),
@@ -297,11 +297,11 @@ static void test_stack(void)
     CHECK(RLC_StackPush(s3, 1, 0, 0, 64, 64) == 1);
     CHECK(RLC_StackCount() == 3);
     RLC_StackEntry e;
-    CHECK(RLC_StackAt(0, &e) == 1 && e.id == s3 && e.orden == 1 &&
+    CHECK(RLC_StackAt(0, &e) == 1 && e.id == s3 && e.order == 1 &&
           e.vw8 == 64 && e.vh8 == 64);
-    CHECK(RLC_StackAt(1, &e) == 1 && e.id == s1 && e.orden == 5 &&
+    CHECK(RLC_StackAt(1, &e) == 1 && e.id == s1 && e.order == 5 &&
           e.vw8 == 255);
-    CHECK(RLC_StackAt(2, &e) == 1 && e.id == s2 && e.orden == 5 &&
+    CHECK(RLC_StackAt(2, &e) == 1 && e.id == s2 && e.order == 5 &&
           e.vw8 == 128);
     CHECK(RLC_StackAt(3, &e) == 0);
     trace_add("stack estable: s3,s1,s2 (empate 5 conserva push)");
@@ -388,7 +388,7 @@ static double bench_stack_push(int n)
     return (t1 - t0) / (n * 8.0);
 }
 
-static void test_presupuesto(void)
+static void test_budget(void)
 {
     double tick_ms = bench_tick_follow(5000);
     double sphere_ms = bench_frustum_sphere(20000);
@@ -432,7 +432,7 @@ int main(void) {
     test_follow();
     test_frustum();
     test_stack();
-    test_presupuesto();
+    test_budget();
     test_golden();
 
     printf("camera F0 v0.4.0: %d checks, %d fallos\n", g_pass, g_fail);

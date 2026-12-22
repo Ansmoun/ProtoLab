@@ -1,8 +1,8 @@
-f;1;11.300;0;ia:1.200/1;fisica:2.000/1;render:6.000/1;input:0.400/1;update:3.400/1;draws:c120;npcs:c8;memoria_kb:g8192.000;
-f;2;11.600;0;ia:1.400/1;fisica:2.100/1;render:6.100/1;input:0.400/1;update:3.700/1;draws:c118;npcs:c8;memoria_kb:g8192.000;
-f;3;11.400;0;ia:1.100/1;fisica:2.200/1;render:5.900/1;input:0.400/1;update:3.500/1;draws:c121;npcs:c9;memoria_kb:g8448.000;
-f;4;14.100;1;ia:3.800/1;fisica:2.000/1;render:6.200/1;input:0.400/1;update:6.000/1;draws:c124;npcs:c12;memoria_kb:g8832.000;
-f;5;14.900;1;ia:4.200/1;fisica:2.100/1;render:6.400/1;input:0.400/1;update:6.500/1;draws:c130;npcs:c12;memoria_kb:g8832.000;
-f;6;11.500;0;ia:1.300/1;fisica:2.200/1;render:6.000/1;input:0.400/1;update:3.700/1;draws:c119;npcs:c9;memoria_kb:g8576.000;
-f;7;11.100;0;ia:1.200/1;fisica:2.000/1;render:5.800/1;input:0.400/1;update:3.400/1;draws:c117;npcs:c8;memoria_kb:g8448.000;
-f;8;11.500;0;ia:1.100/1;fisica:2.100/1;render:6.100/1;input:0.400/1;update:3.400/1;draws:c120;npcs:c8;memoria_kb:g8320.000;
+f;1;11.300;0;ai:1.200/1;fisica:2.000/1;render:6.000/1;input:0.400/1;update:3.400/1;draws:c120;npcs:c8;memoria_kb:g8192.000;
+f;2;11.600;0;ai:1.400/1;fisica:2.100/1;render:6.100/1;input:0.400/1;update:3.700/1;draws:c118;npcs:c8;memoria_kb:g8192.000;
+f;3;11.400;0;ai:1.100/1;fisica:2.200/1;render:5.900/1;input:0.400/1;update:3.500/1;draws:c121;npcs:c9;memoria_kb:g8448.000;
+f;4;14.100;1;ai:3.800/1;fisica:2.000/1;render:6.200/1;input:0.400/1;update:6.000/1;draws:c124;npcs:c12;memoria_kb:g8832.000;
+f;5;14.900;1;ai:4.200/1;fisica:2.100/1;render:6.400/1;input:0.400/1;update:6.500/1;draws:c130;npcs:c12;memoria_kb:g8832.000;
+f;6;11.500;0;ai:1.300/1;fisica:2.200/1;render:6.000/1;input:0.400/1;update:3.700/1;draws:c119;npcs:c9;memoria_kb:g8576.000;
+f;7;11.100;0;ai:1.200/1;fisica:2.000/1;render:5.800/1;input:0.400/1;update:3.400/1;draws:c117;npcs:c8;memoria_kb:g8448.000;
+f;8;11.500;0;ai:1.100/1;fisica:2.100/1;render:6.100/1;input:0.400/1;update:3.400/1;draws:c120;npcs:c8;memoria_kb:g8320.000;

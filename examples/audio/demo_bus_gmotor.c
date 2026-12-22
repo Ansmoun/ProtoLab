@@ -25,12 +25,12 @@ typedef struct {
     int   frame;
     int   v_music, v_sfx;
     float g_music[FRAMES], g_sfx[FRAMES];   /* gain efectivo capturado */
-} Mundo;
+} World;
 
 static void update(GMotor* m, double dt, void* ud)
 {
     (void)m;
-    Mundo* w = (Mundo*)ud;
+    World* w = (World*)ud;
     w->frame++;
     if (w->frame == 30) RLA_SetBusVolume(RLA_BUS_MASTER, 0.5f);
     if (w->frame == 60) RLA_BusMute(RLA_BUS_SFX, 1);
@@ -41,13 +41,13 @@ static void update(GMotor* m, double dt, void* ud)
 static void render(GMotor* m, double alpha, void* ud)
 {
     (void)m; (void)alpha;
-    Mundo* w = (Mundo*)ud;
+    World* w = (World*)ud;
     if (w->frame < 1 || w->frame > FRAMES) return;
-    RLA_Eff em, es;
+    RLA_Eff em, is;
     RLA_GetEffective(w->v_music, &em);
-    RLA_GetEffective(w->v_sfx, &es);
+    RLA_GetEffective(w->v_sfx, &is);
     w->g_music[w->frame - 1] = em.gain;
-    w->g_sfx[w->frame - 1]   = es.gain;
+    w->g_sfx[w->frame - 1]   = is.gain;
 }
 
 int main(void)
@@ -55,7 +55,7 @@ int main(void)
     printf("== audio × gmotor: buses con volumen por grupo y mute independiente ==\n");
 
     RLA_Init(32);
-    Mundo w;
+    World w;
     memset(&w, 0, sizeof w);
     w.v_music = RLA_Play(RLA_BUS_MUSIC, 5, 1, 1.0f);
     w.v_sfx   = RLA_Play(RLA_BUS_SFX,   5, 1, 1.0f);
@@ -106,7 +106,7 @@ int main(void)
         for (int g = 0; g < 2; g++) {
             RLA_Shutdown();
             RLA_Init(32);
-            Mundo t;
+            World t;
             memset(&t, 0, sizeof t);
             t.v_music = RLA_Play(RLA_BUS_MUSIC, 5, 1, 1.0f);
             t.v_sfx   = RLA_Play(RLA_BUS_SFX,   5, 1, 1.0f);

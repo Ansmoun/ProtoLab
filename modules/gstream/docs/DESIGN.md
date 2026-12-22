@@ -1,7 +1,7 @@
 # gstream — DISEÑO (puerta 2, testamento v1.0)
 
-Contrato verificable del pase F0. El PORQUÉ vive en `docs/MOTOR.md` y
-`docs/REFERENCIAS.md`. Fuente de verdad de la API: `src/gstream.h`.
+Contrato verificable del pase F0. El PORQUÉ vive en `docs/ENGINE.md` y
+`docs/REFERENCES.md`. Fuente de verdad de la API: `src/gstream.h`.
 Escrito ANTES de la unidad de verificación F0. API v0.2 intacta:
 todo lo de abajo es ADITIVO salvo el cambio de SEMÁNTICA de la cola
 (FIFO → prioridad por distancia), que es el hueco del roadmap §1.1.

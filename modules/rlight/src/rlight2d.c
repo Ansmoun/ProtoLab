@@ -1,4 +1,4 @@
-// rlight2d v0.4 — implementacion. Ver rlight2d.h y docs/MOTOR.md.
+// rlight2d v0.4 — implementacion. Ver rlight2d.h y docs/ENGINE.md.
 
 #include "rlight2d.h"
 

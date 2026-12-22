@@ -1,4 +1,4 @@
-# ESTADO.md — gmat (módulo 24, P-03/B7, ALFA)
+# STATUS.md — gmat (módulo 24, P-03/B7, ALFA)
 
 ## Versión: v0.2.0 — next_pass encadenable (G2), oráculo 28/0 + 25 checks en verde
 
@@ -35,7 +35,7 @@
 
 ### Unidades cerradas
 
-**U1 — docs (dos mundos).** `docs/MOTOR.md`: fusión documentada ANTES
+**U1 — docs (dos mundos).** `docs/ENGINE.md`: fusión documentada ANTES
 de programar. Mecánica de bgfx (sort key 64, radix, cache por hash),
 formato de DOOM-3 (clases de época + coverage + material por defecto),
 inventario de Irrlicht (minimización de cambios de estado), interfaz
@@ -153,4 +153,4 @@ intacta (28+25+17), ASan/UBSan limpio, presupuesto con límite duro
 (SetUniform 0.00001, InstResolve 0.00000, UniformDescs 0.000001),
 glshot PIXEL_ORACLE_OK 8/8 (fila v0.3: el override de instancia SE VE
 en pantalla) y 3 corridas byte a byte idénticas. Detalle en
-docs/DISENO.md (§5 presupuestos, §6 oráculo) y ../../test/gmat/ultima_corrida.log.
+docs/DESIGN.md (§5 presupuestos, §6 oráculo) y ../../test/gmat/last_run.log.

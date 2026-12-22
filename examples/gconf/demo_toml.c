@@ -12,9 +12,9 @@
 #include <string.h>
 #include <stdint.h>
 
-static int fallos = 0;
+static int failures = 0;
 #define CHECK(cond, msg) do { if (cond) printf("  PASS: %s\n", msg); \
-    else { printf("  FALLO: %s\n", msg); fallos++; } } while (0)
+    else { printf("  FALLO: %s\n", msg); failures++; } } while (0)
 
 int main(void) {
     GCConfig cfg = {0};
@@ -26,8 +26,8 @@ int main(void) {
     GC_Define("video.brillo", GC_FLOAT, 0.8, NULL, 0.0, 1.0);
     GC_Define("video.escala", GC_INT, 2, NULL, 1, 4);
 
-    const char* ruta = "build/demo.toml";
-    FILE* f = fopen(ruta, "w");
+    const char* path = "build/demo.toml";
+    FILE* f = fopen(path, "w");
     if (!f) { printf("no puedo escribir build/demo.toml\n"); return 1; }
     fprintf(f,
         "# configuracion del juego (TOML, parser base tomlc99)\n"
@@ -44,7 +44,7 @@ int main(void) {
     fclose(f);
 
     printf("== demo gconf+TOML (adopcion tomlc99) ==\n");
-    GCResult r = GC_ReloadTomlFile(ruta);
+    GCResult r = GC_ReloadTomlFile(path);
     CHECK(r == GC_OK, "GC_ReloadTomlFile devuelve GC_OK");
 
     int vol_id = GC_Id("volumen");
@@ -63,7 +63,7 @@ int main(void) {
     printf("  (stats: entries=%u overridden=%u reloads=%u)\n",
            st->entries, st->overridden, st->reloads);
 
-    printf("== resultados: %d fallos ==\n", fallos);
+    printf("== resultados: %d fallos ==\n", failures);
     GC_Shutdown();
-    return fallos ? 1 : 0;
+    return failures ? 1 : 0;
 }

@@ -1,7 +1,7 @@
 # gassets — DISEÑO F0 (puerta 2, testamento v1.0)
 
-Contrato verificable del pase F0. El PORQUÉ vive en `docs/MOTOR.md` y
-`docs/REFERENCIAS-F0.md`. Fuente de verdad: `src/gassets.h`. API v0.2.0
+Contrato verificable del pase F0. El PORQUÉ vive en `docs/ENGINE.md` y
+`docs/REFERENCES-F0.md`. Fuente de verdad: `src/gassets.h`. API v0.2.0
 INTACTA: todo aditivo.
 
 ## 1. Handles con referencia contada

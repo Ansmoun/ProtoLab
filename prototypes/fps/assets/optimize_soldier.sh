@@ -1,12 +1,12 @@
 #!/bin/sh
-# aligerar_soldado.sh — produce `soldado_tactico.glb` (versión aligerada, 4.5 MB)
+# optimize_soldier.sh — produce `soldier_tactical.glb` (versión aligerada, 4.5 MB)
 # a partir del original de Sketchfab (25.7 MB).
 #
 # Original: "Tactical Soldier game-ready" de MissingTray1151 (CC Attribution),
 # uid 2bfce585144d4403a3ddf76a0e65767a.
 #
 # Qué hace el aligerado (determinista, sin tocar geometría ni animaciones):
-#   1. Las 14 texturas PNG 1024x1024 se reescalan a 512x512 (Lanczos) y se
+#   1. Las 14 textures PNG 1024x1024 se reescalan a 512x512 (Lanczos) y se
 #      re-comprimen como JPEG (baseColor q85, normal map q88): 21.1 MB -> 0.8 MB.
 #   2. Se elimina TEXCOORD_1 de los 7 primitivos (ningún material lo referencia:
 #      solo usan TEXCOORD_0 para baseColor y normal).
@@ -18,13 +18,13 @@
 # (Ansmoun/Central-, ordenes/universales/TOKEN-SKETCHFAB.md).
 # Regla del cuartel: el token se usa solo en memoria y JAMAS se imprime.
 #
-# Uso:  sh assets/aligerar_soldado.sh [ruta-del-cuartel]
+# Uso:  sh assets/optimize_soldier.sh [ruta-del-cuartel]
 # Requiere: python3 con Pillow (pip install Pillow).
 set -eu
 CUARTEL="${1:-$HOME/github__Ansmoun__Central-}"
 TOKEN_FILE="$CUARTEL/ordenes/universales/TOKEN-SKETCHFAB.md"
 UID_S="2bfce585144d4403a3ddf76a0e65767a"
-DEST="$(dirname "$0")/soldado_tactico.glb"
+DEST="$(dirname "$0")/soldier_tactical.glb"
 ORIG="$(mktemp /tmp/soldado_orig.XXXXXX.glb)"
 
 [ -f "$TOKEN_FILE" ] || { echo "No se encontro $TOKEN_FILE (clona/actualiza el cuartel)" >&2; exit 1; }
@@ -69,7 +69,7 @@ def raw_bytes(bv):
     o = bv.get("byteOffset", 0)
     return binchunk[o:o+bv["byteLength"]]
 
-# texturas: 512x512, JPEG (baseColor q85, normal q88)
+# textures: 512x512, JPEG (baseColor q85, normal q88)
 new_imgs = []
 for i, img in enumerate(g.get("images", [])):
     im = Image.open(io.BytesIO(raw_bytes(bvs[img["bufferView"]]))).convert("RGB")

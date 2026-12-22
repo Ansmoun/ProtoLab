@@ -17,42 +17,42 @@
 typedef struct {
     double x, v;
     double render_x;
-    int    rebotes;
-} Bola;
+    int    bounces;
+} Ball;
 
-static Bola g_bola;
+static Ball g_ball;
 
-static void juego_load(GMotor* m, void* ud) {
+static void game_load(GMotor* m, void* ud) {
     (void)m; (void)ud;
-    g_bola.x = 0.0;
-    g_bola.v = 1.0; /* 1 unidad por segundo */
-    printf("load: bola en %.3f\n", g_bola.x);
+    g_ball.x = 0.0;
+    g_ball.v = 1.0; /* 1 unidad por segundo */
+    printf("load: bola en %.3f\n", g_ball.x);
 }
 
-static void juego_update(GMotor* m, double dt, void* ud) {
+static void game_update(GMotor* m, double dt, void* ud) {
     (void)m; (void)ud;
-    g_bola.x += g_bola.v * dt;
-    if (g_bola.x >= 1.0) {
-        g_bola.x = 2.0 - g_bola.x; /* reflejo determinista */
-        g_bola.v = -g_bola.v;
-        g_bola.rebotes++;
-    } else if (g_bola.x <= 0.0) {
-        g_bola.x = -g_bola.x;
-        g_bola.v = -g_bola.v;
-        g_bola.rebotes++;
+    g_ball.x += g_ball.v * dt;
+    if (g_ball.x >= 1.0) {
+        g_ball.x = 2.0 - g_ball.x; /* reflejo determinista */
+        g_ball.v = -g_ball.v;
+        g_ball.bounces++;
+    } else if (g_ball.x <= 0.0) {
+        g_ball.x = -g_ball.x;
+        g_ball.v = -g_ball.v;
+        g_ball.bounces++;
     }
 }
 
-static void juego_render(GMotor* m, double alpha, void* ud) {
+static void game_render(GMotor* m, double alpha, void* ud) {
     (void)m; (void)ud;
     /* interpolación: render entre el estado previo y el actual */
-    g_bola.render_x = g_bola.x + g_bola.v * (alpha / 60.0);
+    g_ball.render_x = g_ball.x + g_ball.v * (alpha / 60.0);
     printf("draw x=%.4f (alpha=%.3f, rebotes=%d)\n",
-           g_bola.render_x, alpha, g_bola.rebotes);
+           g_ball.render_x, alpha, g_ball.bounces);
 }
 
 static double g_clock;
-static double reloj(void* ud) { (void)ud; return g_clock; }
+static double clock(void* ud) { (void)ud; return g_clock; }
 
 /* ---------------- modo NOGAME (G3): el motor arranca sin assets ---------
  *
@@ -92,7 +92,7 @@ static void nogame_render(GMotor* m, double alpha, void* ud) {
                (unsigned long long)(a->hash & 0xffffffffu));
 }
 
-static int modo_nogame(void) {
+static int mode_nogame(void) {
     GMCfg cfg = GM_DefaultCfg();
     GMCbs cbs;
     memset(&cbs, 0, sizeof cbs);      /* SIN load: es opcional */
@@ -118,14 +118,14 @@ static int modo_nogame(void) {
 }
 
 int main(int argc, char** argv) {
-    if (argc > 1 && !strcmp(argv[1], "--nogame")) return modo_nogame();
+    if (argc > 1 && !strcmp(argv[1], "--nogame")) return mode_nogame();
 
     GMCfg cfg = GM_DefaultCfg();
     GMCbs cbs;
     memset(&cbs, 0, sizeof cbs);
-    cbs.load = juego_load;
-    cbs.update = juego_update;
-    cbs.render = juego_render;
+    cbs.load = game_load;
+    cbs.update = game_update;
+    cbs.render = game_render;
 
     GMotor m;
     GMResult r = GM_Init(&m, &cfg, &cbs, NULL);
@@ -139,8 +139,8 @@ int main(int argc, char** argv) {
     double last = 0.0;
     for (int f = 0; f < 120 && !GM_ShouldExit(&m); f++) {
         g_clock += 1.0 / 60.0;
-        double dt = reloj(NULL) - last; /* el host mide; aquí constante */
-        last = reloj(NULL);
+        double dt = clock(NULL) - last; /* el host mide; aquí constante */
+        last = clock(NULL);
         GM_Tick(&m, dt);
         GM_Draw(&m);
     }

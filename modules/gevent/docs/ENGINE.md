@@ -1,4 +1,4 @@
-# MOTOR.md — qué es un evento en gevent (módulo 10)
+# ENGINE.md — qué es un evento en gevent (módulo 10)
 
 Documento de diseño de gevent v0.1. Responde la pregunta central: **¿qué es
 "si X ocurre, ejecutar Y" en el código y cuándo se ejecuta?**, con la fusión

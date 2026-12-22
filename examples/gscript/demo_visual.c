@@ -1,7 +1,7 @@
 /* gscript — demo VISUAL contra raylib real (protocolo de madurez autónoma).
  *
  * Requiere raylib (RAYLIB_HOME). Corre sola y deja captura con --shot:
- *   ./build/demo_visual --shot ../../examples/gscript/captura_final.png --frames 240
+ *   ./build/demo_visual --shot ../../examples/gscript/capture_final.png --frames 240
  *
  * Escena: 8 entidades en pantalla cuyo movimiento lo calcula UN SCRIPT LUA
  * corriendo en el sandbox real de gscript (LuaJIT 2.1, sin io/os/math.random).
@@ -23,7 +23,7 @@
 static char ultimas_prints[3][96];
 static int n_prints = 0;
 
-static void captura_print(const char* line, void* user) {
+static void capture_print(const char* line, void* user) {
     (void)user;
     if (n_prints < 3) {
         snprintf(ultimas_prints[n_prints], sizeof ultimas_prints[0], "%.95s",
@@ -58,7 +58,7 @@ int main(int argc, char** argv) {
     SetTraceLogLevel(LOG_ERROR);
     InitWindow(800, 480, "gscript demo visual");
 
-    GSCR* s = GSCR_New(captura_print, NULL);
+    GSCR* s = GSCR_New(capture_print, NULL);
     char err[256] = {0};
     int do_ok = (GSCR_DoString(s, SCRIPT, err, sizeof err) == 0);
     double seg = 0;
@@ -66,7 +66,7 @@ int main(int argc, char** argv) {
 
     char banner[96] = "SCRIPT LUA DIRIGIENDO LAS 8 ENTIDADES (sandbox real)";
     Color bannerBg = {24, 60, 32, 255};
-    int errores_capturados = 0;
+    int errors_capturados = 0;
 
     int frame = 0;
     while (!WindowShouldClose() && (!shot || frame < frames)) {
@@ -76,7 +76,7 @@ int main(int argc, char** argv) {
             char e2[256] = {0};
             if (GSCR_DoString(s, "error('peta a proposito')", e2,
                               sizeof e2) != 0) {
-                errores_capturados++;
+                errors_capturados++;
                 snprintf(banner, sizeof banner,
                          "ERROR CAPTURADO: %.48s", e2);
                 bannerBg = (Color){70, 24, 28, 255};
@@ -97,7 +97,7 @@ int main(int argc, char** argv) {
                  (Color){90, 200, 255, 255});
 
         /* las 8 entidades: posición devuelta por pos(i, t) del script */
-        Color paleta[NENTS] = {
+        Color palette[NENTS] = {
             {120, 255, 140, 255}, {90, 200, 255, 255}, {235, 190, 90, 255},
             {200, 140, 255, 255}, {255, 140, 140, 255}, {140, 255, 220, 255},
             {255, 220, 140, 255}, {170, 170, 255, 255}};
@@ -108,8 +108,8 @@ int main(int argc, char** argv) {
             if (GSCR_Call(s, "pos", args, 2, rets, 2, &rn, err,
                           sizeof err) == 0 && rn >= 2) {
                 float x = (float)rets[0], y = (float)rets[1];
-                DrawCircleV((Vector2){x, y}, 7, paleta[i]);
-                DrawCircleLines((int)x, (int)y, 11, paleta[i]);
+                DrawCircleV((Vector2){x, y}, 7, palette[i]);
+                DrawCircleLines((int)x, (int)y, 11, palette[i]);
             }
         }
         DrawCircleV((Vector2){400, 240}, 4, (Color){160, 170, 190, 255});
@@ -122,7 +122,7 @@ int main(int argc, char** argv) {
                  40, 330, 10, (Color){160, 170, 190, 255});
         DrawText(TextFormat("seguro() del script: %s   errores capturados: %d",
                             seg > 0.5 ? "OK (io/os/random nil)" : "FALLO",
-                            errores_capturados),
+                            errors_capturados),
                  40, 346, 10, (Color){90, 200, 255, 255});
         for (int i = 0; i < n_prints; i++)
             DrawText(TextFormat("lua: %s", ultimas_prints[i]), 560,
@@ -143,7 +143,7 @@ int main(int argc, char** argv) {
     GSCR_Free(s);
     printf("captura: %s\n", shotPath);
     printf("gscript visual: do_ok=%d seguro=%d errores_capturados=%d\n",
-           do_ok, (int)seg, errores_capturados);
+           do_ok, (int)seg, errors_capturados);
     CloseWindow();
     return 0;
 }

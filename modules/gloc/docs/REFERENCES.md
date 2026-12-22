@@ -2,7 +2,7 @@
 
 Qué se estudió, qué se adopta, qué se descarta. Fichas del cuartel
 (`Central-/ordenes/ProtoLab/rescate/fichas/`) + código del repo. La base
-documental original vive en `docs/MOTOR.md`; este archivo la pone en el
+documental original vive en `docs/ENGINE.md`; este archivo la pone en el
 formato de la puerta 1.
 
 ## Fichas estudiadas

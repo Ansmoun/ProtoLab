@@ -49,8 +49,8 @@ $(BUILD)/demo_visual: ../../examples/gnav/demo_visual.c src/gnav_core.c src/gnav
 
 glshot: $(BUILD)/demo_visual
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
-	  $(BUILD)/demo_visual --shot ../../examples/gnav/captura_final.png --frames 240
-	python3 ../../test/gnav/pixel_oracle.py ../../examples/gnav/captura_final.png
+	  $(BUILD)/demo_visual --shot ../../examples/gnav/capture_final.png --frames 240
+	python3 ../../test/gnav/pixel_oracle.py ../../examples/gnav/capture_final.png
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \

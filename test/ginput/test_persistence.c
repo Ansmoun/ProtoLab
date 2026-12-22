@@ -45,8 +45,8 @@ int main(void) {
     CHECK(GI_Bind(0, tec, 32, false) == GIN_OK);  /* espacio -> saltar */
     CHECK(GI_Bind(1, pad, 0, true) == GIN_OK);    /* stick X -> mover_x */
 
-    static uint8_t perfil[4096];
-    uint32_t n = GI_SerializeBindings(perfil, sizeof perfil);
+    static uint8_t profile[4096];
+    uint32_t n = GI_SerializeBindings(profile, sizeof profile);
     CHECK(n > 0);
 
     GSvConfig cfg = {0};
@@ -54,7 +54,7 @@ int main(void) {
     cfg.integrity = GSV_INTEGRITY_MIRROR;
     CHECK(GSv_Init(&cfg) == GSV_OK);
     CHECK(GSv_Load() == GSV_OK || GSv_Load() == GSV_ERR_NO_ARCHIVE);
-    CHECK(GSv_PutBlock("bindings", 1, perfil, n) == GSV_OK);
+    CHECK(GSv_PutBlock("bindings", 1, profile, n) == GSV_OK);
     CHECK(GSv_Commit() == GSV_OK);
     GSv_Shutdown();
 

@@ -1,4 +1,4 @@
-/* s1_sonda.c — criterio S1 del MANIFIESTO-PARIDAD: assets compilados
+/* s1_probe.c — criterio S1 del MANIFIESTO-PARIDAD: assets compilados
  * empaquetados (.gpk) que el runtime lee POR ID (búsqueda binaria por
  * nombre plano) y un paquete CORRUPTO es DETECTABLE (FNV-1a por
  * entrada). Solo API pública de gpack. Determinista. */
@@ -17,11 +17,11 @@ static void fill(uint8_t* b, uint32_t n, uint32_t seed)
     }
 }
 
-static GPKPack* montar(const void* buf, uint32_t n)
+static GPKPack* setup(const void* buf, uint32_t n)
 {
-    static uint8_t copia[8192];
-    memcpy(copia, buf, n);
-    return GPK_Mount(copia, n);
+    static uint8_t copy[8192];
+    memcpy(copy, buf, n);
+    return GPK_Mount(copy, n);
 }
 
 int main(void)
@@ -94,7 +94,7 @@ int main(void)
     }
     hit[0] ^= 0xFF;
     printf("corrupcion: 1 byte volteado en offset %u\n", (unsigned)off);
-    GPKPack* pc = montar(buf, n);
+    GPKPack* pc = setup(buf, n);
     if (!pc) {
         printf("FALLO montar corrupto (tambien valida deteccion)\n");
         fails++;

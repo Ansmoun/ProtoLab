@@ -1,6 +1,6 @@
 /* test_gdraw_f0 — oráculo F0 de gdraw (gtest, la casa).
  *
- * Contrato: docs/DISENO.md. Estrategia de la casa:
+ * Contrato: docs/DESIGN.md. Estrategia de la casa:
  *   - checks contabilizados con números exactos (aristas de cubo, tabla
  *     de círculo repetida con la MISMA fórmula del núcleo, M·v column-major)
  *   - rechazo SIN efecto parcial (el frame queda igual tras un -1)
@@ -38,12 +38,12 @@ static uint64_t digest_frame(const GDView* v) {
             h *= 1099511628211ull;
         }
     }
-    const GDVert* cubos[2] = {v->aabb, v->obb};
+    const GDVert* cubes[2] = {v->aabb, v->obb};
     uint32_t ncubos[2] = {v->nAabb, v->nObb};
     for (int s = 0; s < 2; s++)
         for (uint32_t i = 0; i < ncubos[s]; i++) {
-            const float f[3] = {cubos[s][i].x, cubos[s][i].y, cubos[s][i].z};
-            h ^= cubos[s][i].c;
+            const float f[3] = {cubes[s][i].x, cubes[s][i].y, cubes[s][i].z};
+            h ^= cubes[s][i].c;
             h *= 1099511628211ull;
             for (int k = 0; k < 3; k++) {
                 uint32_t bits;
@@ -81,7 +81,7 @@ static uint64_t digest_frame(const GDView* v) {
 }
 
 /* checks geométricos de UNA primitiva: la expansión exacta */
-static int fase_primitivas(GTTester* t) {
+static int phase_primitivas(GTTester* t) {
     GDDraw d;
     GT_CheckEqI64(t, GD_Init(&d), 0, "init");
     GDView v;
@@ -130,10 +130,10 @@ static int fase_primitivas(GTTester* t) {
 
     /* OBB: identidad debe dar el MISMO cubo que el AABB equivalente
      * (M·v column-major con M = I + traslación (10,0,0)) */
-    float centro[3] = {10.f, 0.f, 0.f}, half[3] = {0.5f, 1.f, 1.5f};
+    float center[3] = {10.f, 0.f, 0.f}, half[3] = {0.5f, 1.f, 1.5f};
     float mI[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
     GD_Begin(&d);
-    GD_OBB(&d, centro, half, mI, 0xFFFFFFFFu);
+    GD_OBB(&d, center, half, mI, 0xFFFFFFFFu);
     GD_End(&d);
     GD_View(&d, &v);
     GT_CheckEqU64(t, v.nObb, 24, "obb = 24 verts");
@@ -142,8 +142,8 @@ static int fase_primitivas(GTTester* t) {
         float esperado[3];
         /* comparación por pares de arista: el vert i pertenece a la
          * arista e=i/2 y es su extremo lado=i%2 (tabla esp[]) */
-        int e = (int)(i / 2), lado = (int)(i % 2);
-        int idx = esp[e][lado];
+        int e = (int)(i / 2), side = (int)(i % 2);
+        int idx = esp[e][side];
         esperado[0] = 10.f + ((idx & 1) ? 0.5f : -0.5f);
         esperado[1] = (idx & 2) ? 1.f : -1.f;
         esperado[2] = (idx & 4) ? 1.5f : -1.5f;
@@ -162,20 +162,20 @@ static int fase_primitivas(GTTester* t) {
                   "esfera = 3 círculos × SEG × 2 verts");
     GT_CheckEqU64(t, v.nPrims, 3 * GD_SPHERE_SEG, "esfera cuesta 3·SEG");
     bool sph_ok = true;
-    for (int plano = 0; plano < 3 && sph_ok; plano++)
+    for (int plane = 0; plane < 3 && sph_ok; plane++)
         for (int i = 0; i < GD_SPHERE_SEG && sph_ok; i++) {
             int j = (i + 1) % GD_SPHERE_SEG;
             const GDVert* p = v.sphere +
-                              (uint32_t)(plano * GD_SPHERE_SEG + i) * 2;
+                              (uint32_t)(plane * GD_SPHERE_SEG + i) * 2;
             float e0[3], e1[3];
             float ci = (float)cos(2.0 * 3.14159265358979323846 * i / GD_SPHERE_SEG);
             float si = (float)sin(2.0 * 3.14159265358979323846 * i / GD_SPHERE_SEG);
             float cj = (float)cos(2.0 * 3.14159265358979323846 * j / GD_SPHERE_SEG);
             float sj = (float)sin(2.0 * 3.14159265358979323846 * j / GD_SPHERE_SEG);
-            if (plano == 0) {
+            if (plane == 0) {
                 e0[0] = 2.f * ci; e0[1] = 2.f * si; e0[2] = 0.f;
                 e1[0] = 2.f * cj; e1[1] = 2.f * sj; e1[2] = 0.f;
-            } else if (plano == 1) {
+            } else if (plane == 1) {
                 e0[0] = 2.f * ci; e0[1] = 0.f; e0[2] = 2.f * si;
                 e1[0] = 2.f * cj; e1[1] = 0.f; e1[2] = 2.f * sj;
             } else {
@@ -211,7 +211,7 @@ static int fase_primitivas(GTTester* t) {
     return 0;
 }
 
-static int fase_errores(GTTester* t) {
+static int phase_errors(GTTester* t) {
     GDDraw d;
     GT_CheckEqI64(t, GD_Init(&d), 0, "init");
     GT_CheckEqI64(t, GD_Init(NULL), -1, "init NULL");
@@ -230,17 +230,17 @@ static int fase_errores(GTTester* t) {
     GD_Line(&d, a, b, 1u);
     GD_End(&d);
     GD_View(&d, &v);
-    uint64_t antes = digest_frame(&v);
+    uint64_t before = digest_frame(&v);
     GD_Line(&d, NULL, NULL, 0u);       /* rechazo sin efecto parcial */
     GD_Text(&d, a, "", 0u);
     GD_End(&d);
     GD_View(&d, &v);
-    GT_CheckEqU64(t, digest_frame(&v), antes,
+    GT_CheckEqU64(t, digest_frame(&v), before,
                   "frame idéntico tras solo rechazos");
     /* idempotencia de End: sellar dos veces no cambia la vista */
     GD_End(&d);
     GD_View(&d, &v);
-    GT_CheckEqU64(t, digest_frame(&v), antes, "End idempotente");
+    GT_CheckEqU64(t, digest_frame(&v), before, "End idempotente");
     /* techo de textos */
     GD_Begin(&d);
     int metidos = 0;
@@ -270,10 +270,10 @@ typedef struct {
     uint32_t sem;
 } Secuencia;
 
-static void correr_secuencia(GDDraw* d, Secuencia s) {
+static void run_secuencia(GDDraw* d, Secuencia s) {
     float a[3] = {0, 0, 0}, b[3] = {3, 1, -2};
     float mn[3] = {-1, -1, -1}, mx[3] = {2, 2, 2};
-    float centro[3] = {1, 2, 3}, half[3] = {0.5f, 0.5f, 0.5f};
+    float center[3] = {1, 2, 3}, half[3] = {0.5f, 0.5f, 0.5f};
     float mY[16] = {0.8660254f, 0, -0.5f, 0, 0, 1, 0, 0, 0.5f, 0,
                     0.8660254f, 0, 0, 0, 0, 1};
     GD_Init(d);
@@ -289,10 +289,10 @@ static void correr_secuencia(GDDraw* d, Secuencia s) {
             GD_AABB(d, mn, mx, x | 1u);
             break;
         case 2:
-            GD_OBB(d, centro, half, mY, x | 1u);
+            GD_OBB(d, center, half, mY, x | 1u);
             break;
         case 3:
-            GD_Sphere(d, centro, 0.5f + (float)(x % 100) / 1000.f, x | 1u);
+            GD_Sphere(d, center, 0.5f + (float)(x % 100) / 1000.f, x | 1u);
             break;
         default:
             GD_Text(d, a, "marca", x | 1u);
@@ -302,11 +302,11 @@ static void correr_secuencia(GDDraw* d, Secuencia s) {
     GD_End(d);
 }
 
-static int fase_gemelos(GTTester* t) {
+static int phase_gemelos(GTTester* t) {
     GDDraw d1, d2;
     Secuencia s = {0xDEADBEEFu};
-    correr_secuencia(&d1, s);
-    correr_secuencia(&d2, s);
+    run_secuencia(&d1, s);
+    run_secuencia(&d2, s);
     GDView v1, v2;
     GD_View(&d1, &v1);
     GD_View(&d2, &v2);
@@ -380,10 +380,10 @@ static int fz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
             c->nPrims += 12; c->nAabb += 24;
             GDView vNow;
             GD_End(&c->d); GD_View(&c->d, &vNow);
-            const GDVert* cubo = vNow.aabb + vNow.nAabb - 24;
+            const GDVert* cube = vNow.aabb + vNow.nAabb - 24;
             for (int k = 0; k < 12; k++) {
                 int i0 = FZ_ESP[k][0], i1 = FZ_ESP[k][1];
-                const GDVert* p = cubo + k * 2;
+                const GDVert* p = cube + k * 2;
                 float esp0[3], esp1[3];
                 esp0[0] = (i0 & 1) ? b3[0] : a3[0];
                 esp0[1] = (i0 & 2) ? b3[1] : a3[1];
@@ -436,23 +436,23 @@ static int fz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
     return 0;
 }
 
-static int fase_fuzz(GTTester* t) {
+static int phase_fuzz(GTTester* t) {
     FzCtx* c = calloc(1, sizeof(FzCtx));
     GD_Init(&c->d);
     GD_Begin(&c->d);
     GT_Fuzz(t, "gdraw-f0-fuzz", 0x47445241u, 20000u, fz_op, c);
     GDView v;
     GD_View(&c->d, &v);
-    char resumen[64];
-    snprintf(resumen, sizeof resumen, "%u/%u/%u", v.nLines, v.nAabb, v.nPrims);
-    GT_Check(t, strlen(resumen) > 0, "frame del fuzz consultable");
+    char summary[64];
+    snprintf(summary, sizeof summary, "%u/%u/%u", v.nLines, v.nAabb, v.nPrims);
+    GT_Check(t, strlen(summary) > 0, "frame del fuzz consultable");
     free(c);
     return 0;
 }
 
 /* ---- presupuesto (roadmap §6.10 F1: cola ≤ 0.3 ms) ---------------------- */
 
-static int fase_presupuesto(GTTester* t) {
+static int phase_budget(GTTester* t) {
     GDDraw d;
     GD_Init(&d);
     float a[3] = {0, 0, 0}, b[3] = {1, 1, 1};
@@ -485,11 +485,11 @@ static int fase_presupuesto(GTTester* t) {
 
 int main(void) {
     GTTester* t = GT_New("gdraw-f0");
-    fase_primitivas(t);
-    fase_errores(t);
-    fase_gemelos(t);
-    fase_fuzz(t);
-    fase_presupuesto(t);
+    phase_primitivas(t);
+    phase_errors(t);
+    phase_gemelos(t);
+    phase_fuzz(t);
+    phase_budget(t);
     GT_Summary(t);
     int rc = GT_ExitCode(t);
     GT_Free(t);

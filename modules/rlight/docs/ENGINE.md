@@ -1,4 +1,4 @@
-# MOTOR.md — qué es la luz en rlight
+# ENGINE.md — qué es la luz en rlight
 
 Documento de diseño de rlight v0.4. Responde la pregunta central: **¿de dónde
 se produce la luz y qué es la luz en el código?**
@@ -454,7 +454,7 @@ A/B + goldens). Nuevas: `RLC_QuantizeRect` / `RLC_PackGlowRect`.
 | vertex light | nVértices × nLuces + 1 UpdateMeshBuffer por mesh/instancia |
 | presupuesto LOD | 1 insertion sort de ≤RL_MAX_LIGHTS UNA vez por frame |
 | culling por sala | O(1) por luz (intersección de bboxes) |
-| por frame en GPU | 1 textura suelo + N texturas pared + 1 quad velo + N billboards |
+| por frame en GPU | 1 textura suelo + N textures pared + 1 quad velo + N billboards |
 
 Sin shaders, sin render targets, sin sombras proyectadas por hardware. Todo
 cabe en un C99 con raylib y compila en segundos.

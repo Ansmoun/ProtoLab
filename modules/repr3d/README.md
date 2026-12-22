@@ -1,4 +1,4 @@
-# representa3d/ — Módulo 7: Representación 3D (datos → geometría)
+# repr3d/ — Módulo 7: Representación 3D (datos → geometría)
 
 Que con una imagen + datos se represente en 3D: heightmaps → terreno con
 LOD, waypoints → ruta Catmull-Rom. El núcleo genera vértices+normales; la
@@ -7,17 +7,17 @@ capa raylib los sube y dibuja.
 ## Qué hay
 
 ```
-representa3d/
+repr3d/
   Makefile            test | ghost | demo | shot | clean
   src/rlr3.h          API pública (compile-out -DRLR3_DISABLED)
   src/rlr3_core.c     núcleo: terreno (LOD) + rutas (Catmull-Rom)
-  ../../examples/representa3d/demo.c         "el valle": heightmap (PNG o procedural) → 3D + ruta
-  ../../test/representa3d/test_core.c   oráculo determinista (25 checks con números)
-  ../../test/representa3d/ghost.c       compile-out
-  docs/MOTOR.md       método de los dos mundos (ANTES de programar)
+  ../../examples/repr3d/demo.c         "el valle": heightmap (PNG o procedural) → 3D + ruta
+  ../../test/repr3d/test_core.c   oráculo determinista (25 checks con números)
+  ../../test/repr3d/ghost.c       compile-out
+  docs/ENGINE.md       método de los dos mundos (ANTES de programar)
   docs/API.md         referencia de la API
   docs/ROADMAP.md     qué falta (splatting, chunks, GPX)
-  ESTADO.md           unidades cerradas con evidencia
+  STATUS.md           unidades cerradas con evidencia
 ```
 
 ## Uso mínimo
@@ -57,7 +57,7 @@ make demo    # "el valle" (--png altura.png importa una imagen real)
 - **Telemetría (14)**: la demo se mide (scope `rlr3_terrain`, gauge `r3_verts`).
 - **Cámara (3)**: toma 3D + trauma por API.
 - **Deformación (19)**: la malla generada puede pasarse a `RLDF_AddMesh`
-  (el consumidor compone; anotado en MOTOR.md §5).
+  (el consumidor compone; anotado en ENGINE.md §5).
 
 ## Presupuesto de rendimiento (medido, verificado por el oráculo)
 
@@ -76,13 +76,13 @@ El paquete de evidencia del registry se reproduce exacto con:
 make test                   # oráculo headless: 63/63
 make glshot                 # RAYLIB_HOME=/workspace/raylib-src-6
 # (equivalente: LD_LIBRARY_PATH=/workspace/x11root/usr/lib/x86_64-linux-gnu \
-#  DISPLAY=:99 ./build/demo --shot ../../examples/representa3d/captura_final.png --frames 240)
-python3 ../../test/representa3d/pixel_oracle.py ../../examples/representa3d/captura_final.png   # PIXEL_ORACLE_OK
+#  DISPLAY=:99 ./build/demo --shot ../../examples/repr3d/capture_final.png --frames 240)
+python3 ../../test/repr3d/pixel_oracle.py ../../examples/repr3d/capture_final.png   # PIXEL_ORACLE_OK
 ```
 
-La captura commiteada es `../../examples/representa3d/captura_final.png` (960x540, 240 frames):
+La captura commiteada es `../../examples/repr3d/capture_final.png` (960x540, 240 frames):
 terreno wireframe por fuente procedural (LOD), ruta Catmull-Rom amarilla
 flotando sobre el valle, waypoints naranjas y HUD. El oráculo
-(`../../test/representa3d/pixel_oracle.py`, solo stdlib) falla si la imagen es negra, sin
+(`../../test/repr3d/pixel_oracle.py`, solo stdlib) falla si la imagen es negra, sin
 contenido, o si no ve terreno, ruta, waypoints ni HUD. Corrida completa
-en `../../test/representa3d/ultima_corrida.log`.
+en `../../test/repr3d/last_run.log`.

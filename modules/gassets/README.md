@@ -93,7 +93,7 @@ GA_DrainReloads(fn, user);              /* el juego consume los recargados */
 
 ## F0 (v0.4.0) — handles con refs, bundles GAB1 y carga asíncrona
 
-Según `docs/DISENO-F0.md`: el consumidor referencia assets por HANDLE
+Según `docs/DESIGN-F0.md`: el consumidor referencia assets por HANDLE
 (GA_ERR_STALE si caducó), el mundo completo viaja en un bundle GAB1
 serializable y la carga diferida se resuelve sin hilos.
 
@@ -142,7 +142,7 @@ con Shutdown+Init = 0.045 ms (≤ 0.10); Acquire+Release = 0.0000038 ms
 
 ## Documentación
 
-- `docs/MOTOR.md` — dos mundos (WAD/PK3/GRP con búsqueda por nombre
+- `docs/ENGINE.md` — dos mundos (WAD/PK3/GRP con búsqueda por nombre
   ficha X20 × UIDs/manifiestos Godot-Unity-Unreal ficha G2), fusión,
   descartes y coste declarado.
 

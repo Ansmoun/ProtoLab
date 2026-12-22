@@ -1,4 +1,4 @@
-# gmotor — MOTOR.md (fusión documentada antes de programar)
+# gmotor — ENGINE.md (fusión documentada antes de programar)
 
 P-17: la fachada única `motor_init/tick/draw/shutdown` con loop por
 defecto REEMPLAZABLE. Es la pieza de fusión del laboratorio: bases

@@ -1,5 +1,5 @@
 /* test_ginput_f0 — oráculo F0 de ginput v0.3.0 (gtest, la casa).
- * docs/DISENO-F0.md es el contrato: consumo, auto-repeat, combos,
+ * docs/DESIGN-F0.md es el contrato: consumo, auto-repeat, combos,
  * vibración. Cada semántica de la §3 queda fijada aquí por número.
  *
  * Incluye la REGRESIÓN del bug U-F0-1: GI_Init(NULL) tras Shutdown con
@@ -15,7 +15,7 @@
 /* 1. consumo                                                          */
 /* ------------------------------------------------------------------ */
 
-static int fase_consumo(GTTester* t) {
+static int phase_consumo(GTTester* t) {
     GI_Init(NULL);
     int tec = GI_AddSource("teclado", 256, 0);
     int sal = GI_AddAction("saltar");
@@ -62,7 +62,7 @@ static int fase_consumo(GTTester* t) {
 /* 2. auto-repeat                                                      */
 /* ------------------------------------------------------------------ */
 
-static int fase_repeat(GTTester* t) {
+static int phase_repeat(GTTester* t) {
     GI_Init(NULL);
     int tec = GI_AddSource("teclado", 256, 0);
     int sal = GI_AddAction("saltar");
@@ -118,7 +118,7 @@ static int fase_repeat(GTTester* t) {
 /* 3. combos                                                           */
 /* ------------------------------------------------------------------ */
 
-static int fase_combos(GTTester* t) {
+static int phase_combos(GTTester* t) {
     GI_Init(NULL);
     int tec = GI_AddSource("teclado", 256, 0);
     int p = GI_AddAction("puño");
@@ -231,7 +231,7 @@ static int fase_combos(GTTester* t) {
 /* 4. vibración                                                        */
 /* ------------------------------------------------------------------ */
 
-static int fase_rumble(GTTester* t) {
+static int phase_rumble(GTTester* t) {
     GIConfig cfg;
     memset(&cfg, 0, sizeof cfg);
     cfg.maxRumble = 3;
@@ -251,8 +251,8 @@ static int fase_rumble(GTTester* t) {
     /* FIFO por fuente con drenaje selectivo: p1 ve su 1º, luego su 2º */
     GT_Check(t, GI_RumblePop(pad1, &r), "pop p1 #1");
     GT_CheckEqU64(t, r.ms, 120, "FIFO: el más antiguo de p1");
-    GT_CheckEqU64(t, r.fuerte, 40000, "motor fuerte íntegro");
-    GT_CheckEqU64(t, r.debil, 9000, "motor débil íntegro");
+    GT_CheckEqU64(t, r.strong, 40000, "motor fuerte íntegro");
+    GT_CheckEqU64(t, r.weak, 9000, "motor débil íntegro");
     GT_Check(t, GI_RumblePop(pad2, &r), "pop p2");
     GT_CheckEqU64(t, r.ms, 60, "p2 conserva su comando");
     GT_Check(t, GI_RumblePop(pad1, &r), "pop p1 #2");
@@ -277,7 +277,7 @@ static int fase_rumble(GTTester* t) {
 /* 5. REGRESIÓN del bug U-F0-1 (UB en GI_Init(NULL))                   */
 /* ------------------------------------------------------------------ */
 
-static int fase_regresion_init(GTTester* t) {
+static int phase_regresion_init(GTTester* t) {
     /* el bug: campos nuevos de GIConfig sin inicializar en la config
      * por defecto → capacidades garbage → Init falla NO determinista.
      * Regresión: 16 ciclos Init(NULL)+Shutdown deben ser estables. */
@@ -295,9 +295,9 @@ static int fase_regresion_init(GTTester* t) {
 /* 6. golden de determinismo: run scriptada de 40 ticks                */
 /* ------------------------------------------------------------------ */
 
-static int fase_golden(GTTester* t) {
-    static char linea[160];
-    static char reporte[160 * 48];
+static int phase_golden(GTTester* t) {
+    static char line[160];
+    static char report[160 * 48];
     size_t pos = 0;
     GI_Init(NULL);
     int tec = GI_AddSource("teclado", 256, 0);
@@ -327,17 +327,17 @@ static int fase_golden(GTTester* t) {
         bool hay = false;
         if (tick % 7 == 0) GI_Rumble(0, (uint32_t)tick, (uint16_t)tick, 1);
         hay = GI_RumblePop(0, &r);
-        int n = snprintf(linea, sizeof linea,
+        int n = snprintf(line, sizeof line,
                          "t=%02d a=%d b=%d rep=%d con=%d fired=%d rum=%u "
                          "q=%u\n", tick, (int)da, (int)db, (int)ra,
                          (int)GI_Consumed("a"), (int)fa,
                          hay ? (unsigned)r.ms : 0u,
                          (unsigned)GI_GetStats()->updates);
-        memcpy(reporte + pos, linea, (size_t)n);
+        memcpy(report + pos, line, (size_t)n);
         pos += (size_t)n;
     }
     GI_Shutdown();
-    GT_GoldenText(t, "../../test/ginput/golden/f0_determinismo_v1.txt", reporte);
+    GT_GoldenText(t, "../../test/ginput/golden/f0_determinism_v1.txt", report);
     return 0;
 }
 
@@ -351,7 +351,7 @@ typedef struct {
     bool consumed[2]; /* consumo vigente (visible solo a mitad de frame) */
     uint32_t held, repNext, repDelay, repRate;
     bool rep;
-    uint32_t rumbleTotal, rumbleVivos;
+    uint32_t rumbleTotal, rumbleAlive;
     uint32_t tick;
     /* modelo del combo [x,y] ventana W */
     uint32_t progress, windowStart;
@@ -364,7 +364,7 @@ static int fuzz_caso(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
     (void)t;
     FuzzModel m;
     memset(&m, 0, sizeof m);
-    uint32_t ventana = (a % 6) + 2;
+    uint32_t window = (a % 6) + 2;
     m.repDelay = (a % 5) + 1;
     m.repRate = (b % 4) + 1;
     GI_Init(NULL);
@@ -377,7 +377,7 @@ static int fuzz_caso(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
     GI_Bind(ac[1], tec, 1, false);
     GI_SetRepeatId(ac[0], m.repDelay, m.repRate);
     int seq[2] = {ac[0], ac[1]};
-    m.cb = GI_ComboAdd(seq, 2, ventana);
+    m.cb = GI_ComboAdd(seq, 2, window);
     if (m.cb < 0) return 1;
 
     for (uint32_t it = 0; it < 24; it++) {
@@ -388,11 +388,11 @@ static int fuzz_caso(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
         case 2: m.consumed[0] = true; GI_ConsumeId(ac[0]); break;
         case 3: m.consumed[1] = true; GI_ConsumeId(ac[1]); break;
         case 4:
-            if (m.rumbleVivos < 32) { m.rumbleVivos++; m.rumbleTotal++; }
+            if (m.rumbleAlive < 32) { m.rumbleAlive++; m.rumbleTotal++; }
             GI_Rumble(tec, 1 + (it % 9), (uint16_t)it, (uint16_t)(it + 1));
             break;
         case 5:
-            if (m.rumbleVivos > 0) m.rumbleVivos--;
+            if (m.rumbleAlive > 0) m.rumbleAlive--;
             { GIRumble r; GI_RumblePop(tec, &r); }
             break;
         default: break;
@@ -426,7 +426,7 @@ static int fuzz_caso(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
             m.rep = false;
         }
         /* réplica exacta del combo [x,y], ventana `ventana` */
-        if (m.progress > 0 && m.tick - m.windowStart >= ventana)
+        if (m.progress > 0 && m.tick - m.windowStart >= window)
             m.progress = 0;
         m.firedTick = false;
         for (int k = 0; k < 2; k++) {
@@ -468,7 +468,7 @@ static int fuzz_caso(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
     return 0;
 }
 
-static int fase_fuzz(GTTester* t) {
+static int phase_fuzz(GTTester* t) {
     GT_Fuzz(t, "ginput_f0", 20261218u, 20000u, fuzz_caso, t);
     return 0;
 }
@@ -477,7 +477,7 @@ static int fase_fuzz(GTTester* t) {
 /* 8. presupuesto duro (puerta 5, §5 del roadmap)                      */
 /* ------------------------------------------------------------------ */
 
-static int fase_presupuesto(GTTester* t) {
+static int phase_budget(GTTester* t) {
     GI_Init(NULL);
     int tec = GI_AddSource("teclado", 256, 4);
     int acc[64];
@@ -504,32 +504,32 @@ static int fase_presupuesto(GTTester* t) {
     for (int i = 0; i < 2000; i++) GI_Update(); /* calentamiento */
 
     /* mínimo de 20 tandas de 1000 updates (≥1000 muestras, método casa) */
-    double mejor = 1e9;
+    double best = 1e9;
     for (int tandas = 0; tandas < 20; tandas++) {
         double t0 = GT_NowMs();
         for (int i = 0; i < 1000; i++) GI_Update();
         double dt = (GT_NowMs() - t0) / 1000.0;
-        if (dt < mejor) mejor = dt;
+        if (dt < best) best = dt;
     }
     GI_Shutdown();
     printf("      GI_Update (64 acc + 128 bind + 16 combos): %.6f ms\n",
-           mejor);
+           best);
     /* franja §5: ginput+gtime+gevent <= 0.10 ms con 64 acciones →
      * ginput <= 0.033 ms (un tercio), límite DURO */
-    GT_Budget(t, "GI_Update_64acc", mejor, 0.033);
+    GT_Budget(t, "GI_Update_64acc", best, 0.033);
     return 0;
 }
 
 int main(void) {
     GTTester* t = GT_New("ginput_f0");
-    fase_consumo(t);
-    fase_repeat(t);
-    fase_combos(t);
-    fase_rumble(t);
-    fase_regresion_init(t);
-    fase_golden(t);
-    fase_fuzz(t);
-    fase_presupuesto(t);
+    phase_consumo(t);
+    phase_repeat(t);
+    phase_combos(t);
+    phase_rumble(t);
+    phase_regresion_init(t);
+    phase_golden(t);
+    phase_fuzz(t);
+    phase_budget(t);
     GT_Summary(t);
     int code = GT_ExitCode(t);
     GT_Free(t);

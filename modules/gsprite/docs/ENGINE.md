@@ -28,7 +28,7 @@ Escrito ANTES del código, como manda el método. Dos mundos + fusión.
 
 - El núcleo recibe sprites como DATOS y emite LOTES = runs contiguos
   (capa asc, textura asc, inserción asc) con counting sort estable
-  O(n) — claves pequeñas por diseño (8 capas × 16 texturas).
+  O(n) — claves pequeñas por diseño (8 capas × 16 textures).
 - Un lote = UN cambio de textura. El consumidor liga la textura del
   lote y dibuja sus sprites seguidos (`GSB_BatchAt`).
 - Determinismo: sin reloj, sin rand; el desempate del sort es el orden
@@ -37,4 +37,4 @@ Escrito ANTES del código, como manda el método. Dos mundos + fusión.
 - Sin malloc en el camino caliente (buffers estáticos del batcher).
 - Fuera de alcance (unidad posterior si el FPS la pide): rotación por
   sprite, tint por vértice, atlas de recorte dinámico (eso vive en
-  texturas/RLTX), frustum culling (decisión del consumidor).
+  textures/RL_TEX), frustum culling (decisión del consumidor).

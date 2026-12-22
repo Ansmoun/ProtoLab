@@ -32,22 +32,22 @@
 #include "ganim_glb.h"
 #include "gassets.h"
 #include "gassets_host.h"
-#include "soldado_fixture.h"
+#include "soldier_fixture.h"
 
 #define FIXTURE "build/soldado.vrm"
-#define CAPTURA "build/visor_soldado.png"
+#define CAPTURE "build/visor_soldado.png"
 
-static int g_fases_ok, g_fases_total;
+static int g_phases_ok, g_phases_total;
 
-static void fase(const char* nombre, bool ok, const char* detalle) {
-    g_fases_total++;
-    printf("%s  %s  (%s)\n", ok ? "PASS" : "FAIL", nombre, detalle);
-    if (ok) g_fases_ok++;
+static void phase(const char* name, bool ok, const char* detalle) {
+    g_phases_total++;
+    printf("%s  %s  (%s)\n", ok ? "PASS" : "FAIL", name, detalle);
+    if (ok) g_phases_ok++;
 }
 
 /* captura enderezada: el framebuffer de RLSW nace abajo-izquierda (quirk
  * documentado en el canal), la PNG queda volteada si se guarda directa */
-static void capturar(const char* path) {
+static void capture(const char* path) {
     TakeScreenshot("__visor_tmp.png");
     Image img = LoadImage("__visor_tmp.png");
     if (img.data != NULL) {
@@ -62,7 +62,7 @@ static void capturar(const char* path) {
 /* No pantalla negra, fondo visible y huesos verdes presentes (el render
  * esperado EN la imagen). Tolerante al quirk BGRA del framebuffer RLSW:
  * compara cada color esperado en orden RGB y en orden BGR. */
-static bool verificar_captura(const char* path, char* detalle, size_t cap) {
+static bool verify_capture(const char* path, char* detalle, size_t cap) {
     if (!FileExists(path)) {
         snprintf(detalle, cap, "sin captura");
         return false;
@@ -72,33 +72,33 @@ static bool verificar_captura(const char* path, char* detalle, size_t cap) {
         snprintf(detalle, cap, "captura ilegible");
         return false;
     }
-    Color fondo = {18, 22, 34, 255};
-    Color hueso = {90, 200, 120, 255};
-    long nFondo = 0, nHueso = 0, nOscuro = 0, nTotal = 0;
+    Color background = {18, 22, 34, 255};
+    Color bone = {90, 200, 120, 255};
+    long nBackground = 0, nBone = 0, nDark = 0, nTotal = 0;
     for (int y = 0; y < img.height; y += 3) {
         for (int x = 0; x < img.width; x += 3) {
             Color p = GetImageColor(img, x, y);
             nTotal++;
-            bool esFondo = (p.r == fondo.r && p.g == fondo.g &&
-                            p.b == fondo.b) ||
-                           (p.r == fondo.b && p.g == fondo.g &&
-                            p.b == fondo.r);
-            bool esHueso = (p.r == hueso.r && p.g == hueso.g &&
-                            p.b == hueso.b) ||
-                           (p.r == hueso.b && p.g == hueso.g &&
-                            p.b == hueso.r);
-            if (esFondo) nFondo++;
-            if (esHueso) nHueso++;
-            if (p.r < 8 && p.g < 8 && p.b < 8) nOscuro++;
+            bool isBackground = (p.r == background.r && p.g == background.g &&
+                            p.b == background.b) ||
+                           (p.r == background.b && p.g == background.g &&
+                            p.b == background.r);
+            bool isBone = (p.r == bone.r && p.g == bone.g &&
+                            p.b == bone.b) ||
+                           (p.r == bone.b && p.g == bone.g &&
+                            p.b == bone.r);
+            if (isBackground) nBackground++;
+            if (isBone) nBone++;
+            if (p.r < 8 && p.g < 8 && p.b < 8) nDark++;
         }
     }
     UnloadImage(img);
     /* pantalla negra = todo oscuro; visor sano = fondo dominante y esqueleto
      * verde con presencia clara (miles de muestras de cápsulas) */
-    bool ok = nOscuro * 20 < nTotal && nFondo > nTotal / 4 && nHueso > 50;
+    bool ok = nDark * 20 < nTotal && nBackground > nTotal / 4 && nBone > 50;
     snprintf(detalle, cap,
-             "muestras=%ld fondo=%ld hueso=%ld negro=%ld", nTotal, nFondo,
-             nHueso, nOscuro);
+             "muestras=%ld fondo=%ld hueso=%ld negro=%ld", nTotal, nBackground,
+             nBone, nDark);
     return ok;
 }
 
@@ -106,36 +106,36 @@ static bool verificar_captura(const char* path, char* detalle, size_t cap) {
 
 typedef struct {
     int assetId;
-    uint32_t versionVista;
-    int recargas;
+    uint32_t versionView;
+    int reloads;
     int variante;
-    GANLoadResult carga;
+    GANLoadResult load;
     int sampler;
-    char clipActivo[32];
-    bool recargasOk;
+    char clipActive[32];
+    bool reloadsOk;
 } Visor;
 
-static bool recargar_pose(const char* path, Visor* vis) {
+static bool reload_pose(const char* path, Visor* vis) {
     GAN_Shutdown();
     GAN_Init(NULL);
     GANLoadResult r;
     if (GAN_LoadGLB(path, &r) != GAN_OK) {
-        vis->carga.bones = 0;
-        vis->carga.clips = 0;
+        vis->load.bones = 0;
+        vis->load.clips = 0;
         return false;
     }
-    vis->carga = r;
-    vis->sampler = GAN_Play(GAN_ClipId(vis->clipActivo), true, 1.0f);
+    vis->load = r;
+    vis->sampler = GAN_Play(GAN_ClipId(vis->clipActive), true, 1.0f);
     return vis->sampler >= 0;
 }
 
-static void consumir_recarga(int id, uint32_t version, void* user) {
+static void consumir_reload(int id, uint32_t version, void* user) {
     (void)id;
     (void)version;
     (*(int*)user)++;
 }
 
-static void dibujar_huesos(Color cCore, Color cAcc, Color cJoint) {
+static void draw_bones(Color cCore, Color cAcc, Color cJoint) {
     int n = GAN_BoneCount();
     for (int b = 0; b < n; b++) {
         const GANTransform* w = GAN_GetWorld(b);
@@ -157,19 +157,19 @@ static void dibujar_huesos(Color cCore, Color cAcc, Color cJoint) {
 
 static void hud(const Visor* vis, const char* clipPrev) {
     const GANStats* st = GAN_GetStats();
-    char linea[160];
+    char line[160];
     DrawText("PROTO LAB — visor del soldado aligerado (ganim + gassets)", 12,
              10, 20, RAYWHITE);
-    snprintf(linea, sizeof linea, "asset v%u  recargas %d  variante %d",
-             GA_Version(vis->assetId), vis->recargas, vis->variante);
-    DrawText(linea, 12, 34, 18, LIME);
-    snprintf(linea, sizeof linea,
+    snprintf(line, sizeof line, "asset v%u  recargas %d  variante %d",
+             GA_Version(vis->assetId), vis->reloads, vis->variante);
+    DrawText(line, 12, 34, 18, LIME);
+    snprintf(line, sizeof line,
              "huesos %d  clips %d  clip: %s (antes %s)",
-             vis->carga.bones, vis->carga.clips, vis->clipActivo, clipPrev);
-    DrawText(linea, 12, 56, 18, SKYBLUE);
-    snprintf(linea, sizeof linea, "fps %d   Tick ganim %.4f ms",
+             vis->load.bones, vis->load.clips, vis->clipActive, clipPrev);
+    DrawText(line, 12, 56, 18, SKYBLUE);
+    snprintf(line, sizeof line, "fps %d   Tick ganim %.4f ms",
              GetFPS(), (double)st->lastTickMs);
-    DrawText(linea, 12, 78, 18, ORANGE);
+    DrawText(line, 12, 78, 18, ORANGE);
     DrawText("1 idle  2 caminar  3 saludo  Q calidad  R regenerar .vrm  "
              "F11 captura", 12, 690, 18, GRAY);
 }
@@ -182,12 +182,12 @@ int main(int argc, char** argv) {
 
     Visor vis;
     memset(&vis, 0, sizeof vis);
-    strcpy(vis.clipActivo, "caminar");
+    strcpy(vis.clipActive, "caminar");
 
     GA_Init(&(GAConfig){0});
     GA_HOST_Init(&(GA_HOST_Config){0});
 
-    if (!escribir_soldado(FIXTURE, vis.variante)) {
+    if (!write_soldier(FIXTURE, vis.variante)) {
         printf("FATAL: no se pudo escribir %s\n", FIXTURE);
         return 1;
     }
@@ -195,7 +195,7 @@ int main(int argc, char** argv) {
     GA_HOST_Watch(FIXTURE);
 
     GAN_Init(NULL);
-    if (!recargar_pose(FIXTURE, &vis)) {
+    if (!reload_pose(FIXTURE, &vis)) {
         printf("FATAL: carga inicial de %s falló\n", FIXTURE);
         return 1;
     }
@@ -215,12 +215,12 @@ int main(int argc, char** argv) {
     const char* clipPrev = "-";
     double accMs = 0;
     int framesRend = 0;
-    Vector3 manoAntes = {0};
-    bool poseViva = false;
+    Vector3 handBefore = {0};
+    bool poseAlive = false;
     bool crossOk = false;
-    float saltoMax = 0.0f;
-    int activos55 = 0;
-    Vector3 piernaVar0 = {0};
+    float jumpMax = 0.0f;
+    int active_count55 = 0;
+    Vector3 legVar0 = {0};
 
     int frame = 0;
     while (!WindowShouldClose()) {
@@ -229,11 +229,11 @@ int main(int argc, char** argv) {
         /* --- pipeline de recursos: vigía → publicación → recarga en vivo --- */
         uint32_t pub = 0;
         GA_HOST_Tick(&pub);
-        if (pub > 0 && GA_Version(vis.assetId) != vis.versionVista) {
-            vis.versionVista = GA_Version(vis.assetId);
-            GA_DrainReloads(consumir_recarga, &vis.recargas);
-            clipPrev = vis.clipActivo;
-            if (recargar_pose(FIXTURE, &vis)) vis.recargasOk = true;
+        if (pub > 0 && GA_Version(vis.assetId) != vis.versionView) {
+            vis.versionView = GA_Version(vis.assetId);
+            GA_DrainReloads(consumir_reload, &vis.reloads);
+            clipPrev = vis.clipActive;
+            if (reload_pose(FIXTURE, &vis)) vis.reloadsOk = true;
         }
 
         /* --- control --- */
@@ -242,7 +242,7 @@ int main(int argc, char** argv) {
         if (IsKeyPressed(KEY_TWO)) pedir = GAN_ClipId("caminar");
         if (IsKeyPressed(KEY_THREE)) pedir = GAN_ClipId("saludo");
         if (pedir >= 0) {
-            clipPrev = vis.clipActivo;
+            clipPrev = vis.clipActive;
             /* CrossFade reproduce un sampler NUEVO y funde el actual; el
              * ancla (sampler de arranque) queda como salida del fade */
             if (GAN_CrossFade(vis.sampler, pedir, 0.25f, true, 1.0f) ==
@@ -252,7 +252,7 @@ int main(int argc, char** argv) {
                                     : (pedir == GAN_ClipId("caminar")
                                            ? "caminar"
                                            : "saludo");
-                strcpy(vis.clipActivo, n);
+                strcpy(vis.clipActive, n);
             }
         }
         if (IsKeyPressed(KEY_Q)) {
@@ -263,100 +263,100 @@ int main(int argc, char** argv) {
         }
         if (IsKeyPressed(KEY_R) || (autoMode && frame == 150)) {
             vis.variante ^= 1;
-            escribir_soldado(FIXTURE, vis.variante);
+            write_soldier(FIXTURE, vis.variante);
         }
-        if (IsKeyPressed(KEY_F11)) capturar(CAPTURA);
+        if (IsKeyPressed(KEY_F11)) capture(CAPTURE);
 
         /* --- animación: UN Tick por frame --- */
         GAN_Tick(dt);
 
         /* --- fases del modo --auto (scripted) --- */
         if (autoMode) {
-            const GANTransform* mano = GAN_GetWorld(GAN_BoneId("rightHand"));
+            const GANTransform* hand = GAN_GetWorld(GAN_BoneId("rightHand"));
             if (frame == 5) {
-                bool ok = v1 >= 1 && vis.carga.bones == NODOS_N &&
-                          vis.carga.clips == 3;
+                bool ok = v1 >= 1 && vis.load.bones == NODES_N &&
+                          vis.load.clips == 3;
                 char d[96];
                 snprintf(d, sizeof d, "v%u bones=%d clips=%d", v1,
-                         vis.carga.bones, vis.carga.clips);
-                fase("pipeline v1 publicado por el host", ok, d);
+                         vis.load.bones, vis.load.clips);
+                phase("pipeline v1 publicado por el host", ok, d);
             }
-            if (frame == 10 && mano) manoAntes = (Vector3){mano->pos.x,
-                                                           mano->pos.y,
-                                                           mano->pos.z};
-            if (frame == 40 && mano) {
-                Vector3 ahora = {mano->pos.x, mano->pos.y, mano->pos.z};
-                poseViva = Vector3Length(Vector3Subtract(ahora, manoAntes)) >
+            if (frame == 10 && hand) handBefore = (Vector3){hand->pos.x,
+                                                           hand->pos.y,
+                                                           hand->pos.z};
+            if (frame == 40 && hand) {
+                Vector3 now = {hand->pos.x, hand->pos.y, hand->pos.z};
+                poseAlive = Vector3Length(Vector3Subtract(now, handBefore)) >
                            0.01f;
-                fase("pose animada viva (la mano se mueve)", poseViva, "");
+                phase("pose animada viva (la mano se mueve)", poseAlive, "");
             }
             if (frame == 50) {
                 GAN_CrossFade(vis.sampler, GAN_ClipId("saludo"), 0.25f, true,
                               1.0f);
-                strcpy(vis.clipActivo, "saludo");
+                strcpy(vis.clipActive, "saludo");
             }
             if (frame >= 45 && frame <= 75) {
-                const GANTransform* mano = GAN_GetWorld(
+                const GANTransform* hand = GAN_GetWorld(
                     GAN_BoneId("rightHand"));
-                if (mano) {
-                    Vector3 ahora = {mano->pos.x, mano->pos.y, mano->pos.z};
+                if (hand) {
+                    Vector3 now = {hand->pos.x, hand->pos.y, hand->pos.z};
                     if (frame > 45) {
                         float d = Vector3Length(Vector3Subtract(
-                            ahora, manoAntes));
-                        if (d > saltoMax) saltoMax = d;
+                            now, handBefore));
+                        if (d > jumpMax) jumpMax = d;
                     }
-                    manoAntes = ahora;
+                    handBefore = now;
                 }
             }
-            if (frame == 55) activos55 = 0;
+            if (frame == 55) active_count55 = 0;
             if (frame == 55 || frame == 90) {
-                int activos = 0;
+                int active_count = 0;
                 for (int s = 0; s < 8; s++)
-                    if (GAN_SamplerActive(s)) activos++;
+                    if (GAN_SamplerActive(s)) active_count++;
                 if (frame == 55) {
-                    activos55 = activos;
+                    active_count55 = active_count;
                 } else {
                     /* a mitad del fade hay 2; al morir el saliente queda 1 */
-                    crossOk = activos55 == 2 && activos == 1 &&
-                              saltoMax < 0.2f; /* el fundido NO salta */
+                    crossOk = active_count55 == 2 && active_count == 1 &&
+                              jumpMax < 0.2f; /* el fundido NO salta */
                     char d[96];
                     snprintf(d, sizeof d,
                              "samplers mitad=%d fin=%d max salto=%.4f",
-                             activos55, activos, (double)saltoMax);
-                    fase("cross-fade a saludo sin salto", crossOk, d);
+                             active_count55, active_count, (double)jumpMax);
+                    phase("cross-fade a saludo sin salto", crossOk, d);
                 }
             }
             if (frame == 100) {
                 GAN_CrossFade(vis.sampler, GAN_ClipId("caminar"), 0.25f, true,
                               1.0f);
-                strcpy(vis.clipActivo, "caminar");
+                strcpy(vis.clipActive, "caminar");
             }
             if (frame == 130) {
-                const GANTransform* pierna =
+                const GANTransform* leg =
                     GAN_GetWorld(GAN_BoneId("rightFoot"));
-                if (pierna)
-                    piernaVar0 = (Vector3){pierna->pos.x, pierna->pos.y,
-                                           pierna->pos.z};
+                if (leg)
+                    legVar0 = (Vector3){leg->pos.x, leg->pos.y,
+                                           leg->pos.z};
             }
             if (frame == 165) {
-                bool ok = GA_Version(vis.assetId) == 2 && vis.recargas >= 1 &&
-                          vis.recargasOk && vis.carga.bones == NODOS_N;
+                bool ok = GA_Version(vis.assetId) == 2 && vis.reloads >= 1 &&
+                          vis.reloadsOk && vis.load.bones == NODES_N;
                 char d[96];
                 snprintf(d, sizeof d, "v%u recargas=%d",
-                         GA_Version(vis.assetId), vis.recargas);
-                fase("hot-reload: .vrm regenerado, recarga en vivo", ok, d);
+                         GA_Version(vis.assetId), vis.reloads);
+                phase("hot-reload: .vrm regenerado, recarga en vivo", ok, d);
             }
             if (frame == 180) {
-                const GANTransform* pierna =
+                const GANTransform* leg =
                     GAN_GetWorld(GAN_BoneId("rightFoot"));
                 bool ok = false;
-                if (pierna) {
-                    Vector3 ahora = {pierna->pos.x, pierna->pos.y,
-                                     pierna->pos.z};
-                    ok = Vector3Length(Vector3Subtract(ahora, piernaVar0)) >
+                if (leg) {
+                    Vector3 now = {leg->pos.x, leg->pos.y,
+                                     leg->pos.z};
+                    ok = Vector3Length(Vector3Subtract(now, legVar0)) >
                          0.01f;
                 }
-                fase("la variante 2 cambia la pose (marcha x2)", ok, "");
+                phase("la variante 2 cambia la pose (marcha x2)", ok, "");
             }
         }
 
@@ -366,7 +366,7 @@ int main(int argc, char** argv) {
         ClearBackground((Color){18, 22, 34, 255});
         BeginMode3D(cam);
         DrawGrid(20, 0.5f);
-        dibujar_huesos((Color){90, 200, 120, 255}, (Color){200, 170, 90, 255},
+        draw_bones((Color){90, 200, 120, 255}, (Color){200, 170, 90, 255},
                        (Color){230, 230, 240, 255});
         EndMode3D();
         hud(&vis, clipPrev);
@@ -382,13 +382,13 @@ int main(int argc, char** argv) {
             char d[64];
             snprintf(d, sizeof d, "%.0f fps medidos en %d frames", fps,
                      framesRend);
-            fase("rendimiento >= 60 fps", fps >= 60.0, d);
+            phase("rendimiento >= 60 fps", fps >= 60.0, d);
         }
         if (autoMode && frame == 310) {
-            capturar(CAPTURA);
-            char det[128];
-            bool pix = verificar_captura(CAPTURA, det, sizeof det);
-            fase("captura + oraculo de pixeles", pix, det);
+            capture(CAPTURE);
+            char detail[128];
+            bool pix = verify_capture(CAPTURE, detail, sizeof detail);
+            phase("captura + oracle de pixeles", pix, detail);
             break;
         }
         frame++;
@@ -400,9 +400,9 @@ int main(int argc, char** argv) {
     GAN_Shutdown();
 
     if (autoMode) {
-        printf("\nvisor del soldado: %d/%d fases  EXIT %d\n", g_fases_ok,
-               g_fases_total, g_fases_ok == g_fases_total ? 0 : 1);
-        return g_fases_ok == g_fases_total ? 0 : 1;
+        printf("\nvisor del soldado: %d/%d fases  EXIT %d\n", g_phases_ok,
+               g_phases_total, g_phases_ok == g_phases_total ? 0 : 1);
+        return g_phases_ok == g_phases_total ? 0 : 1;
     }
     return 0;
 }

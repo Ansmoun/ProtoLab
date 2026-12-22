@@ -1,4 +1,4 @@
-# gnav — DISENO.md (puerta 2: diseño verificado antes del código F0)
+# gnav — DESIGN.md (puerta 2: diseño verificado antes del código F0)
 
 Unidad F0 (cola roadmap §3.1): añadir la UNIDAD DE VERIFICACIÓN al
 módulo 29 sin tocar `src/` (cero cambios salvo bug con regresión).
@@ -86,7 +86,7 @@ presupuesto agotado con hit_budget coherente.
   de presupuesto y determinismo) + fuzz.
 - `make demo` — traza headless ×2 idéntica (se conserva).
 - `make asan` — oráculo + fuzz + demo bajo ASan/UBSan.
-- `../../../test/gnav/ultima_corrida.log` actualizado con fecha UTC y números reales.
+- `../../../test/gnav/last_run.log` actualizado con fecha UTC y números reales.
 
 Estados del REGISTRO: gnav queda `F0 EN CURSO 7/8` (pendiente puerta 8
 = auditoría de par). NUNCA se declara MADURO desde esta unidad.

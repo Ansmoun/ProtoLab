@@ -15,11 +15,11 @@ tools/pack_tool.c     empaquetador de directorios (POSIX, recursivo)
 ../../test/gpack/test_gpack.c    ORÁCULO gtest: 89 checks + golden del paquete en disco
 ../../test/gpack/fuzz_gpack.c    fuzz gtest: 12k ops LCG + golden + presupuestos duros
 ../../test/gpack/pixel_oracle.py oráculo de píxeles de la demo visual (solo stdlib)
-../../test/gpack/ultima_corrida.log  evidencia de la última corrida completa
-docs/MOTOR.md         fusión Godot/Defold/LÖVE + hallazgos
-docs/REFERENCIAS.md   puerta 1: fichas del cuartel, adopta/descarta
-docs/DISENO.md        puerta 2: formato, API contrato, límites, presupuesto
-ESTADO.md             log por versión
+../../test/gpack/last_run.log  evidencia de la última corrida completa
+docs/ENGINE.md         fusión Godot/Defold/LÖVE + hallazgos
+docs/REFERENCES.md   puerta 1: fichas del cuartel, adopta/descarta
+docs/DESIGN.md        puerta 2: formato, API contrato, límites, presupuesto
+STATUS.md             log por versión
 ```
 
 ## En 10 líneas
@@ -54,7 +54,7 @@ make glshot    # demo visual + captura + oráculo de píxeles (ver abajo)
 ## Demo visual (protocolo de madurez)
 
 `../../examples/gpack/demo_visual.c` monta UN `.gpk` GPK2 construido en memoria (8
-entradas: 6 texturas RGBA 96×96 procedurales + 2 etiquetas de texto),
+entradas: 6 textures RGBA 96×96 procedurales + 2 etiquetas de texto),
 lo verifica (`GPK_Verify`) y pinta la galería leyendo cada asset POR
 ID del paquete (`GPK_Find` + `GPK_Data`, zero-copy): un mosaico 12×12
 de `DrawRectangle` por textura (rlsw no rasteriza quads con textura
@@ -65,13 +65,13 @@ make glshot  # o, a mano:
 cc -O2 -std=c99 -D_GNU_SOURCE -Isrc -I$(RAYLIB_HOME)/src \
     ../../examples/gpack/demo_visual.c src/gpack_core.c -o build/demo_visual \
     -L$(RAYLIB_HOME)/src -lraylib $(RLIBS)
-build/demo_visual --shot ../../examples/gpack/captura_final.png --frames 240
-python3 ../../test/gpack/pixel_oracle.py ../../examples/gpack/captura_final.png
+build/demo_visual --shot ../../examples/gpack/capture_final.png --frames 240
+python3 ../../test/gpack/pixel_oracle.py ../../examples/gpack/capture_final.png
 ```
 
 El oráculo (`../../test/gpack/pixel_oracle.py`, solo stdlib) decodifica el PNG y
 exige: no-pantalla-negra, fondo dominante (acepta el quirk BGR del
 rasterizador software), las 6 zonas de mosaico visibles (≥15 colores
 por zona, inmune al swap) y el HUD de stats. Evidencia de la última
-corrida: `../../test/gpack/ultima_corrida.log`.
+corrida: `../../test/gpack/last_run.log`.
 

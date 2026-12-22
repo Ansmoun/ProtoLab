@@ -1,4 +1,4 @@
-/* test_core.c — oraculo de Deformacion (19): determinista, con numeros. */
+/* test_core.c — oracle de Deformacion (19): determinista, con numeros. */
 #define _POSIX_C_SOURCE 199309L
 #include "../../modules/deform/src/rldf.h"
 #include <stdio.h>
@@ -26,7 +26,7 @@ static int makeGrid(float *out) {
 }
 
 int main(void) {
-    printf("== Deformacion (19): oraculo del nucleo ==\n");
+    printf("== Deformacion (19): oracle del nucleo ==\n");
     float grid[RLDF_MAX_VERTS][3];
     int n = makeGrid(&grid[0][0]);
 
@@ -565,7 +565,7 @@ int main(void) {
                 sheet[i+2] = (float)z * 1.0f;
             }
         RLDF_Material gum = RLDF_Rubber();
-        float dev_sin_pbd = 0.0f, dev_con_pbd = 0.0f;
+        float dev_sin_pbd = 0.0f, dev_with_pbd = 0.0f;
 
         /* helper local: desviacion total de longitudes de arista (4-vec) */
         #define SHEET_DEV()                                            \
@@ -603,16 +603,16 @@ int main(void) {
         float dir[3]   = { 0.0f, -1.0f, 0.0f };
         RLDF_Impact(id, point, dir, 2.0f, 5.0f);
         for (int i = 0; i < 120; i++) RLDF_Tick(1.0f / 60.0f);
-        dev_con_pbd = SHEET_DEV();
+        dev_with_pbd = SHEET_DEV();
 
         RLDF_Init(7);
         int id2 = RLDF_AddMesh(sheet, GN2, &gum);
         RLDF_Impact(id2, point, dir, 2.0f, 5.0f);
         for (int i = 0; i < 120; i++) RLDF_Tick(1.0f / 60.0f);
         dev_sin_pbd = SHEET_DEV();
-        CHECK(dev_con_pbd < dev_sin_pbd,
+        CHECK(dev_with_pbd < dev_sin_pbd,
               "pbd: cohesion (desviacion de aristas MENOR que sin PBD)",
-              "con=%.2f sin=%.2f", dev_con_pbd, dev_sin_pbd);
+              "con=%.2f sin=%.2f", dev_with_pbd, dev_sin_pbd);
 
         /* determinismo: misma coreografia bit a bit */
         RLDF_Init(7);

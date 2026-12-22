@@ -20,7 +20,7 @@ int fps_map_add(FpsMap *m, float x, float y, float z,
 }
 
 void fps_stats_init(FpsStats *st) {
-    st->vida = 100; st->armadura = 100; st->kills = 0; st->viva = true;
+    st->health = 100; st->armadura = 100; st->kills = 0; st->alive = true;
     st->invuln_t = 0.0f;
 }
 
@@ -39,7 +39,7 @@ void fps_player_init(FpsPlayer *p, float x, float z) {
 
 float fps_player_update(FpsPlayer *p, const FpsMap *map, const FpsInput *in,
                         FpsStats *st, float dt) {
-    float dano = 0.0f;
+    float damage = 0.0f;
     /* interpolación: guarda el estado previo */
     p->px = p->x; p->py = p->y; p->pz = p->z; p->peye = p->eye; p->plean = p->lean;
     p->pbob_phase = p->bob_phase; p->pbob_amp = p->bob_amp;
@@ -89,9 +89,9 @@ float fps_player_update(FpsPlayer *p, const FpsMap *map, const FpsInput *in,
 
     /* dirección deseada en mundo (forward = -Z con yaw 0, convención raylib):
      * forward = (-sin yaw, -cos yaw), right = (cos yaw, -sin yaw) */
-    float sin_y = sinf(p->yaw), cos_y = cosf(p->yaw);
-    float wx = in->move_x * cos_y - in->move_z * sin_y;
-    float wz = -(in->move_x * sin_y + in->move_z * cos_y);
+    float sin_yaw = sinf(p->yaw), cos_y = cosf(p->yaw);
+    float wx = in->move_x * cos_y - in->move_z * sin_yaw;
+    float wz = -(in->move_x * sin_yaw + in->move_z * cos_y);
     float len = sqrtf(wx * wx + wz * wz);
     if (len > 1.0f) { wx /= len; wz /= len; }
 
@@ -132,13 +132,13 @@ float fps_player_update(FpsPlayer *p, const FpsMap *map, const FpsInput *in,
     p->grounded = fps_stub_resolve(p, map, dt);
 
     /* daño de caída (B-F4): impacto sobre 12 m/s, la armadura absorbe 50% */
-    if (p->grounded && estaba_aire && vy_impacto < -12.0f && st && st->viva) {
-        dano = (-vy_impacto - 12.0f) * 6.0f;
-        int absorbe = (int)(dano * 0.5f);
+    if (p->grounded && estaba_aire && vy_impacto < -12.0f && st && st->alive) {
+        damage = (-vy_impacto - 12.0f) * 6.0f;
+        int absorbe = (int)(damage * 0.5f);
         if (absorbe > st->armadura) absorbe = st->armadura;
         st->armadura -= absorbe;
-        st->vida -= (int)(dano - absorbe);
-        if (st->vida <= 0) { st->vida = 0; st->viva = false; }
+        st->health -= (int)(damage - absorbe);
+        if (st->health <= 0) { st->health = 0; st->alive = false; }
     }
 
     /* ronda 6: proteccion de spawn (cuenta atras) */
@@ -150,9 +150,9 @@ float fps_player_update(FpsPlayer *p, const FpsMap *map, const FpsInput *in,
 
     /* lean/bordeo (B-F8): inclinarse hacia -1/0/+1 a velocidad fija */
     float lean_obj = in->lean > 0 ? 1.0f : (in->lean < 0 ? -1.0f : 0.0f);
-    float lean_paso = FPS_LEAN_VEL * dt;
-    if (p->lean < lean_obj) p->lean += (lean_obj - p->lean < lean_paso) ? lean_obj - p->lean : lean_paso;
-    else if (p->lean > lean_obj) p->lean -= (p->lean - lean_obj < lean_paso) ? p->lean - lean_obj : lean_paso;
+    float lean_step = FPS_LEAN_VEL * dt;
+    if (p->lean < lean_obj) p->lean += (lean_obj - p->lean < lean_step) ? lean_obj - p->lean : lean_step;
+    else if (p->lean > lean_obj) p->lean -= (p->lean - lean_obj < lean_step) ? p->lean - lean_obj : lean_step;
 
     /* head-bob (B-F9): fase por metro recorrido en suelo, amplitud suavizada */
     float hvel = sqrtf(p->vx * p->vx + p->vz * p->vz);
@@ -160,7 +160,7 @@ float fps_player_update(FpsPlayer *p, const FpsMap *map, const FpsInput *in,
     float bob_obj = p->grounded ? (hvel / FPS_WALK_SPEED) : 0.0f;
     if (bob_obj > 1.5f) bob_obj = 1.5f;
     p->bob_amp += (bob_obj - p->bob_amp) * (FPS_BOB_LERP * dt);
-    return dano;
+    return damage;
 }
 
 void fps_player_render_pose(const FpsPlayer *p, float alpha,
@@ -178,7 +178,7 @@ float fps_player_render_lean(const FpsPlayer *p, float alpha) {
 }
 
 float fps_player_render_bob(const FpsPlayer *p, float alpha) {
-    float fase = p->pbob_phase + (p->bob_phase - p->pbob_phase) * alpha;
+    float phase = p->pbob_phase + (p->bob_phase - p->pbob_phase) * alpha;
     float amp = p->pbob_amp + (p->bob_amp - p->pbob_amp) * alpha;
-    return sinf(fase) * FPS_BOB_AMP * amp;
+    return sinf(phase) * FPS_BOB_AMP * amp;
 }

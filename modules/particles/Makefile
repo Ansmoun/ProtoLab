@@ -19,7 +19,7 @@ test: build build/test_core build/test_bridge build/test_attract build/test_f0 b
 	@./build/test_f0
 	@./build/test_f0_banco
 
-# oraculo F0 (gtest): afectores en cadena + interp de spawn + formas +
+# oracle F0 (gtest): afectores en cadena + interp de spawn + formas +
 # planos; exactos 50 + golden byte a byte + fuzz 20k con twin de
 # determinismo; el banco (pool 10240) mide el presupuesto §5 (0.80 ms)
 f0: build build/test_f0 build/test_f0_banco
@@ -95,8 +95,8 @@ shot: demo
 X11ROOT ?= /workspace/x11root
 glshot: demo
 	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu:$${LD_LIBRARY_PATH} \
-	  ./build/demo --shot ../../examples/particles/captura_final.png --frames 270
-	python3 ../../test/particles/pixel_oracle.py ../../examples/particles/captura_final.png
+	  ./build/demo --shot ../../examples/particles/capture_final.png --frames 270
+	python3 ../../test/particles/pixel_oracle.py ../../examples/particles/capture_final.png
 
 $(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h | build
 	$(CC) $(CFLAGS) -c ../telemetry/src/rlt_core.c -I$(RLT_INC) -o $@

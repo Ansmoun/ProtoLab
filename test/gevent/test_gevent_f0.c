@@ -1,5 +1,5 @@
 /* test_gevent_f0 — oráculo del filtrado por tag + tráfico del bus
- * (gtest, casa). docs/DISENO-F0.md.
+ * (gtest, casa). docs/DESIGN-F0.md.
  *
  * Filtro: suscriptor recibe SOLO (tag & mask) == tagFilter; mask 0 =
  * todo; el filtrado NO cuenta como skip y la prioridad se evalúa solo
@@ -33,14 +33,14 @@ static void contar(const GEVEvent* ev, void* ud) {
 
 static void reset_hits(void) { g_n_hits = 0; memset(g_tags, 0, sizeof g_tags); }
 
-static int fase_filtro(GTTester* t) {
+static int phase_filtro(GTTester* t) {
     GEVConfig cfg; memset(&cfg, 0, sizeof cfg);
     GT_CheckEqI64(t, GEV_Init(&cfg), GEV_OK, "Init OK");
 
-    int todo = GEV_OnTag("danio", recolector, NULL, 0, 0, 0);
-    int jugador = GEV_OnTag("danio", recolector, NULL, 1, 1, 0xF);
-    int enemigo = GEV_OnTag("danio", recolector, NULL, 1, 2, 0xF);
-    GT_Check(t, todo >= 0 && jugador >= 0 && enemigo >= 0,
+    int all = GEV_OnTag("danio", recolector, NULL, 0, 0, 0);
+    int player = GEV_OnTag("danio", recolector, NULL, 1, 1, 0xF);
+    int enemy = GEV_OnTag("danio", recolector, NULL, 1, 2, 0xF);
+    GT_Check(t, all >= 0 && player >= 0 && enemy >= 0,
              "suscripciones con filtro OK");
 
     /* tag 1: jugador (prioridad 1) y todo (prioridad 0) — en ese orden */
@@ -77,7 +77,7 @@ static int fase_filtro(GTTester* t) {
     return 0;
 }
 
-static int fase_trafico(GTTester* t) {
+static int phase_trafico(GTTester* t) {
     GEVConfig cfg; memset(&cfg, 0, sizeof cfg);
     cfg.maxQueue = 2;
     GT_CheckEqI64(t, GEV_Init(&cfg), GEV_OK, "Init OK");
@@ -104,11 +104,11 @@ static int fase_trafico(GTTester* t) {
     const GEVTraffic* tb = GEV_TrafficAt(1);
     const GEVTraffic* tc = GEV_TrafficAt(2);
     const GEVTraffic* tl = GEV_TrafficAt(3);
-    GT_Check(t, ta && strcmp(ta->nombre, "a") == 0,
+    GT_Check(t, ta && strcmp(ta->name, "a") == 0,
              "orden de primera aparicion: a");
-    GT_Check(t, tb && strcmp(tb->nombre, "b") == 0, "b en 1");
-    GT_Check(t, tc && strcmp(tc->nombre, "c") == 0, "c en 2");
-    GT_Check(t, tl && strcmp(tl->nombre, "cola") == 0, "cola en 3");
+    GT_Check(t, tb && strcmp(tb->name, "b") == 0, "b en 1");
+    GT_Check(t, tc && strcmp(tc->name, "c") == 0, "c en 2");
+    GT_Check(t, tl && strcmp(tl->name, "cola") == 0, "cola en 3");
     GT_CheckEqU64(t, ta->emitted, 2, "a: 2 emisiones");
     GT_CheckEqU64(t, ta->dispatched, 1, "a: 1 despacho (1 en cooldown)");
     GT_CheckEqU64(t, ta->skipped, 1, "a: 1 skip por cooldown");
@@ -129,10 +129,10 @@ static int fase_trafico(GTTester* t) {
     GT_CheckEqU64(t, GEV_TrafficCount(), 0, "Init resetea el trafico");
 
     /* tabla llena: deja de rastrear, el global sigue */
-    char nombre[8];
+    char name[8];
     for (int i = 0; i < GEV_TRAFFIC_MAX + 4; i++) {
-        snprintf(nombre, sizeof nombre, "e%d", i);
-        GEV_Emit(nombre, NULL, 0);
+        snprintf(name, sizeof name, "e%d", i);
+        GEV_Emit(name, NULL, 0);
     }
     GEV_Tick(1.0f);
     GT_CheckEqU64(t, GEV_TrafficCount(), GEV_TRAFFIC_MAX,
@@ -195,14 +195,14 @@ static int fuzz_op(uint32_t i, uint32_t a, uint32_t b, void* ud) {
     return 0; /* op 0 tras el init: iteración sin efecto */
 }
 
-static int fase_fuzz(GTTester* t) {
+static int phase_fuzz(GTTester* t) {
     FuzzCtx ctx; memset(&ctx, 0, sizeof ctx);
     GT_Fuzz(t, "gevent-f0-filtro", 0x6A0Fu, 20000u, fuzz_op, &ctx);
     GEV_Shutdown();
     return 0;
 }
 
-static int fase_presupuesto(GTTester* t) {
+static int phase_budget(GTTester* t) {
     GEVConfig cfg; memset(&cfg, 0, sizeof cfg);
     cfg.maxSubscribers = 64;
     cfg.maxQueue = 128;
@@ -218,18 +218,18 @@ static int fase_presupuesto(GTTester* t) {
         GEV_Emit("f", NULL, (uint32_t)(i % 8));
         GEV_Tick(0.0f);
     }
-    double medio = (GT_NowMs() - t0) / 1000.0;
-    GT_Budget(t, "Emit+Tick medio (64 subs con filtro)", medio, 0.05);
+    double average = (GT_NowMs() - t0) / 1000.0;
+    GT_Budget(t, "Emit+Tick medio (64 subs con filtro)", average, 0.05);
     GEV_Shutdown();
     return 0;
 }
 
 int main(void) {
     GTTester* t = GT_New("gevent-f0");
-    fase_filtro(t);
-    fase_trafico(t);
-    fase_fuzz(t);
-    fase_presupuesto(t);
+    phase_filtro(t);
+    phase_trafico(t);
+    phase_fuzz(t);
+    phase_budget(t);
     GT_Summary(t);
     int rc = GT_ExitCode(t);
     GEV_Shutdown();

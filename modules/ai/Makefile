@@ -16,29 +16,29 @@ test: build build/test_core build/test_bridge
 	@./build/test_core
 	@./build/test_bridge
 
-build/test_core: src/rlia_core.c src/rlia.h ../../test/ia/test_core.c | build
-	$(CC) $(CFLAGS) ../../test/ia/test_core.c src/rlia_core.c -Isrc -lm -o $@
+build/test_core: src/rl_ai_core.c src/rl_ai.h ../../test/ai/test_core.c | build
+	$(CC) $(CFLAGS) ../../test/ai/test_core.c src/rl_ai_core.c -Isrc -lm -o $@
 
-# puente procedural+representa3d -> ia, solo API publica (deps declaradas)
+# puente procedural+repr3d -> ai, solo API publica (deps declaradas)
 bridge: build build/test_bridge
 	@./build/test_bridge
 
-build/test_bridge: src/rlia_core.c src/rlia.h ../../test/ia/test_bridge_route.c \
+build/test_bridge: src/rl_ai_core.c src/rl_ai.h ../../test/ai/test_bridge_route.c \
                    ../procedural/src/rlpg_core.c ../procedural/src/rlpg.h \
-                   ../representa3d/src/rlr3_core.c ../representa3d/src/rlr3.h | build
-	$(CC) $(CFLAGS) ../../test/ia/test_bridge_route.c src/rlia_core.c \
-	  ../procedural/src/rlpg_core.c ../representa3d/src/rlr3_core.c \
-	  -Isrc -I../procedural/src -I../representa3d/src -lm -o $@
+                   ../repr3d/src/rlr3_core.c ../repr3d/src/rlr3.h | build
+	$(CC) $(CFLAGS) ../../test/ai/test_bridge_route.c src/rl_ai_core.c \
+	  ../procedural/src/rlpg_core.c ../repr3d/src/rlr3_core.c \
+	  -Isrc -I../procedural/src -I../repr3d/src -lm -o $@
 
 ghost: build build/ghost
-	@./build/ghost && echo "ghost OK: modulo compila fuera con -DRLIA_DISABLED"
+	@./build/ghost && echo "ghost OK: modulo compila fuera con -DRL_AI_DISABLED"
 
-build/ghost: ../../test/ia/ghost.c | build
-	$(CC) $(CFLAGS) -DRLIA_DISABLED ../../test/ia/ghost.c -Isrc -o $@
+build/ghost: ../../test/ai/ghost.c | build
+	$(CC) $(CFLAGS) -DRL_AI_DISABLED ../../test/ai/ghost.c -Isrc -o $@
 
 # --- demo: raylib real (laboratorio) o stub headless (sandbox) ---
 RLT_INC = ../telemetry/src
-RLT_OBJ = build/rlt_core_ia.o
+RLT_OBJ = build/rlt_core_ai.o
 
 ifeq ($(STUB),1)
 RLDIR   = /tmp/rlstub
@@ -60,27 +60,27 @@ demo: build $(RLT_OBJ) build/demo
 	@echo "demo construida: ./build/demo"
 
 shot: demo
-	./build/demo --shot /tmp/ia_shot.png --frames 240
+	./build/demo --shot /tmp/ai_shot.png --frames 240
 
-# demo visual autonoma con oraculo de pixeles (protocolo de madurez)
+# demo visual autonoma con oracle de pixeles (protocolo de madurez)
 glshot: build/demo
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
 		./build/demo --shot glshot.png --frames 240
-	python3 ../../test/ia/pixel_oracle.py glshot.png
+	python3 ../../test/ai/pixel_oracle.py glshot.png
 
 $(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h | build
 	$(CC) $(CFLAGS) -c ../telemetry/src/rlt_core.c -I$(RLT_INC) -o $@
 
-build/demo: src/rlia_core.c src/rlia.h src/rlia_raylib.h ../../examples/ia/demo.c $(RLT_OBJ)
-	$(CC) $(CFLAGS) ../../examples/ia/demo.c src/rlia_core.c $(RLT_OBJ) $(RLLIB) \
+build/demo: src/rl_ai_core.c src/rl_ai.h src/rl_ai_raylib.h ../../examples/ai/demo.c $(RLT_OBJ)
+	$(CC) $(CFLAGS) ../../examples/ai/demo.c src/rl_ai_core.c $(RLT_OBJ) $(RLLIB) \
 	  -Isrc -I$(RLT_INC) -I$(RLDIR) $(RAYLIB_LIBS) -o $@
 
-# sonda F3 del manifiesto: NPC (RLIA FSM SEEK) persigue por waypoints A* (GNAV)
+# sonda F3 del manifiesto: NPC (RL_AI FSM SEEK) persigue por waypoints A* (GNAV)
 f3: build build/f3_sonda
 	@./build/f3_sonda
 
-build/f3_sonda: src/rlia_core.c src/rlia.h ../gnav/src/gnav_core.c ../gnav/src/gnav.h ../../examples/ia/f3_sonda.c | build
-	$(CC) $(CFLAGS) ../../examples/ia/f3_sonda.c src/rlia_core.c ../gnav/src/gnav_core.c \
+build/f3_sonda: src/rl_ai_core.c src/rl_ai.h ../gnav/src/gnav_core.c ../gnav/src/gnav.h ../../examples/ai/f3_probe.c | build
+	$(CC) $(CFLAGS) ../../examples/ai/f3_probe.c src/rl_ai_core.c ../gnav/src/gnav_core.c \
 	  -Isrc -I../gnav/src -lm -o $@
 
 clean:

@@ -51,8 +51,8 @@ f0-asan: | $(BUILD)
 a1: $(BUILD)/rla_core.o $(BUILD)/a1_sonda
 	$(BUILD)/a1_sonda
 
-$(BUILD)/a1_sonda: ../../examples/audio/a1_sonda.c src/rla.h $(BUILD)/rla_core.o
-	$(CC) $(CFLAGS) -Isrc ../../examples/audio/a1_sonda.c $(BUILD)/rla_core.o -lm -o $@
+$(BUILD)/a1_sonda: ../../examples/audio/a1_probe.c src/rla.h $(BUILD)/rla_core.o
+	$(CC) $(CFLAGS) -Isrc ../../examples/audio/a1_probe.c $(BUILD)/rla_core.o -lm -o $@
 
 $(BUILD):
 	mkdir -p $(BUILD)

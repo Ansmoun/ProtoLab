@@ -174,13 +174,13 @@ proyección perspectiva, límites y fuzz determinista de 10.000 casos. Los
 goldens `gscene_snapshot.bin` y `gscene_ui_projection.bin` se comparan byte a
 byte. `make demo` ejecuta el demo headless autocontenido.
 
-`make shot` ejecuta dos renders idénticos, escribe `../../../examples/gscene/captura_final.png` y
+`make shot` ejecuta dos renders idénticos, escribe `../../../examples/gscene/capture_final.png` y
 pasa el oráculo de píxeles 13/13: cuadrado plano, menú inclinado/deformado,
 perspectiva, shading y vértices visibles. `make asan` repite la suite y la
 demo visual con ASan/UBSan sin errores, incluida la captura y su oráculo.
 
 Medición nativa del presupuesto el 2026-12-22: 200 frames con 32 nodos en
 0.36–0.40 ms (CPU, sin render GPU), límite duro de 100 ms. La evidencia completa
-está en `../../../test/gscene/ultima_corrida.log`. Para MADURO todavía falta la auditoría
+está en `../../../test/gscene/last_run.log`. Para MADURO todavía falta la auditoría
 entre pares y la lectura primaria de las referencias UI marcadas en
-`REFERENCIAS.md`; la demo visual ya existe.
+`REFERENCES.md`; la demo visual ya existe.

@@ -31,7 +31,7 @@ Se adopta CONCEPTO, jamás código (GPL de id: lectura-concepto únicamente).
   el estado vive en un contexto estático de la casa con Init/Shutdown.
 - **DESCARTA** — vtable de ~55 métodos y command buffer de recursos:
   gbatch NO toca la GPU; produce lotes de ids que un backend futuro
-  (representa3d/gmesh) consume por punteros.
+  (repr3d/gmesh) consume por punteros.
 
 ## id Tech 4 / Doom 3 — `alfa-T7-frame-memory.md` (GPL-2, concepto)
 

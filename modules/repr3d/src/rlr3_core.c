@@ -1,6 +1,6 @@
 /* rlr3_core.c — nucleo de Representacion 3D (7): heightmap->rejilla con
  * LOD y waypoints->Catmull-Rom remuestreado. Puro, determinista, sin malloc.
- * Ver docs/MOTOR.md.
+ * Ver docs/ENGINE.md.
  */
 #include "rlr3.h"
 
@@ -179,8 +179,8 @@ static float rlr3_hash01(uint32_t x, uint32_t y, uint32_t seed) {
 static float rlr3_suave(float t) { return t * t * (3.0f - 2.0f * t); }
 
 /* Value noise bilinear suavizado en la rejilla de 'celdas' unidades. */
-static float rlr3_vnoise(float px, float pz, float celdas, uint32_t seed) {
-    float fx = px / celdas, fz = pz / celdas;
+static float rlr3_vnoise(float px, float pz, float cells, uint32_t seed) {
+    float fx = px / cells, fz = pz / cells;
     int x0 = (int)fx, z0 = (int)fz;
     float tx = rlr3_suave(fx - (float)x0);
     float tz = rlr3_suave(fz - (float)z0);
@@ -201,15 +201,15 @@ int RLR3_HeightmapProcedural(float *heights, int w, int h,
     if (octavas > 8) octavas = 8;
     for (int j = 0; j < h; j++) {
         for (int i = 0; i < w; i++) {
-            float acum = 0.0f, norm = 0.0f, celdas = frec;
+            float acum = 0.0f, norm = 0.0f, cells = frec;
             for (int o = 0; o < octavas; o++) {
-                float peso = 1.0f / (float)(1 << o);
-                float n = rlr3_vnoise((float)i, (float)j, celdas,
+                float weight = 1.0f / (float)(1 << o);
+                float n = rlr3_vnoise((float)i, (float)j, cells,
                                       seed + (uint32_t)o * 7919u);
                 if (ridg) n = 1.0f - fabsf(2.0f * n - 1.0f);
-                acum += n * peso;
-                norm += peso;
-                celdas *= 2.0f;
+                acum += n * weight;
+                norm += weight;
+                cells *= 2.0f;
             }
             float n = acum / norm;              /* [0,1] */
             heights[j * w + i] = base + amp * (2.0f * n - 1.0f);

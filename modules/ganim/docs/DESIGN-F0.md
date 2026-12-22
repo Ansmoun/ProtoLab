@@ -1,7 +1,7 @@
 # ganim — DISEÑO F0 (puerta 2, testamento v1.0)
 
-Contrato verificable del pase F0. El PORQUÉ vive en `docs/MOTOR.md` y
-`docs/REFERENCIAS-F0.md`. Fuente de verdad: `src/ganim.h`. API v0.1.1
+Contrato verificable del pase F0. El PORQUÉ vive en `docs/ENGINE.md` y
+`docs/REFERENCES-F0.md`. Fuente de verdad: `src/ganim.h`. API v0.1.1
 INTACTA: todo lo de abajo es aditivo y se aplica DESPUÉS del muestreo
 v0.1 (samplers/cross-fade) y ANTES de exponer `GAN_GetWorld`.
 
@@ -98,5 +98,5 @@ ASan/UBSan.
 
 ## 6. gassets F0 (misma unidad, v0.3.0)
 
-Contrato en `../gassets/docs/DISENO-F0.md`: handles con referencia
+Contrato en `../gassets/docs/DESIGN-F0.md`: handles con referencia
 contada, bundles serializables, peticiones asíncronas sin hilos.

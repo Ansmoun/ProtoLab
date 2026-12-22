@@ -1,5 +1,5 @@
 /* goctree_core.c — octree estático puntero-compacto (F0).
- * Ver docs/DISENO.md. Claves:
+ * Ver docs/DESIGN.md. Claves:
  *   - split por el eje mayor del extents, punto medio EXACTO (min+max)/2
  *   - hijo = bits (x>medio, y>medio, z>medio) → 0..7; el punto EN el
  *     plano medio va al bit menor (regla cerrada)
@@ -63,7 +63,7 @@ void GOT_Extents(GOTree* t, GOTAabb* out)
 }
 
 /* extents de un rango de puntos */
-static void extents_de(const GOTPoint* p, uint32_t n, GOTAabb* out)
+static void extents_of(const GOTPoint* p, uint32_t n, GOTAabb* out)
 {
     out->minx = out->maxx = p[0].x;
     out->miny = out->maxy = p[0].y;
@@ -79,30 +79,30 @@ static void extents_de(const GOTPoint* p, uint32_t n, GOTAabb* out)
 }
 
 /* build recursivo: parte el rango [first, first+count) */
-static int construir(GOTree* t, uint32_t first, uint32_t count, int depth)
+static int build(GOTree* t, uint32_t first, uint32_t count, int depth)
 {
     if (t->nNodes >= GOT_MAX_NODES) return -1;
-    GOTNode* nodo = t->nodes + t->nNodes;
-    memset(nodo, 0, sizeof *nodo);
-    for (int h = 0; h < 8; h++) nodo->child[h] = -1;
-    nodo->first = first;
-    nodo->count = count;
-    extents_de(t->pts + first, count, &nodo->extents);
+    GOTNode* node = t->nodes + t->nNodes;
+    memset(node, 0, sizeof *node);
+    for (int h = 0; h < 8; h++) node->child[h] = -1;
+    node->first = first;
+    node->count = count;
+    extents_of(t->pts + first, count, &node->extents);
     t->nNodes++; /* el nodo queda reservado ANTES de crear hijos */
 
     if (count <= GOT_LEAF_MAX || depth >= GOT_MAX_DEPTH) return 0;
 
     /* eje mayor del extents */
-    float ex = nodo->extents.maxx - nodo->extents.minx;
-    float ey = nodo->extents.maxy - nodo->extents.miny;
-    float ez = nodo->extents.maxz - nodo->extents.minz;
-    int eje = ex >= ey && ex >= ez ? 0 : (ey >= ez ? 1 : 2);
-    float minv = eje == 0 ? nodo->extents.minx
-               : (eje == 1 ? nodo->extents.miny : nodo->extents.minz);
-    float maxv = eje == 0 ? nodo->extents.maxx
-               : (eje == 1 ? nodo->extents.maxy : nodo->extents.maxz);
-    float medio = (minv + maxv) * 0.5f;
-    if (!(medio > minv) && !(medio < maxv)) return 0; /* plano degenerado:
+    float ex = node->extents.maxx - node->extents.minx;
+    float ey = node->extents.maxy - node->extents.miny;
+    float ez = node->extents.maxz - node->extents.minz;
+    int axis = ex >= ey && ex >= ez ? 0 : (ey >= ez ? 1 : 2);
+    float minv = axis == 0 ? node->extents.minx
+               : (axis == 1 ? node->extents.miny : node->extents.minz);
+    float maxv = axis == 0 ? node->extents.maxx
+               : (axis == 1 ? node->extents.maxy : node->extents.maxz);
+    float average = (minv + maxv) * 0.5f;
+    if (!(average > minv) && !(average < maxv)) return 0; /* plano degenerado:
                                                          todos iguales en
                                                          el eje → hoja */
 
@@ -111,16 +111,16 @@ static int construir(GOTree* t, uint32_t first, uint32_t count, int depth)
     GOTPoint* base = t->pts + first;
     uint32_t nMay = 0;
     for (uint32_t i = 0; i < count; i++) {
-        float v = eje == 0 ? base[i].x : (eje == 1 ? base[i].y : base[i].z);
-        if (v > medio) nMay++;
+        float v = axis == 0 ? base[i].x : (axis == 1 ? base[i].y : base[i].z);
+        if (v > average) nMay++;
     }
     uint32_t nMen = count - nMay;
     if (nMen == 0 || nMay == 0) return 0; /* no separa: hoja */
     static GOTPoint buf[GOT_MAX_POINTS]; /* una hebra dueña (T7) */
     uint32_t wMen = 0, wMay = nMen;
     for (uint32_t i = 0; i < count; i++) {
-        float v = eje == 0 ? base[i].x : (eje == 1 ? base[i].y : base[i].z);
-        if (v > medio)
+        float v = axis == 0 ? base[i].x : (axis == 1 ? base[i].y : base[i].z);
+        if (v > average)
             buf[wMay++] = base[i];
         else
             buf[wMen++] = base[i];
@@ -131,18 +131,18 @@ static int construir(GOTree* t, uint32_t first, uint32_t count, int depth)
      * (eje x → hijos 0 y 4; eje y → 0 y 2; eje z → 0 y 1), los demás
      * quedan -1 (sin octante vacío jamás, extents apretados) */
     int hMen, hMay;
-    if (eje == 0)      { hMen = 0; hMay = 4; }
-    else if (eje == 1) { hMen = 0; hMay = 2; }
+    if (axis == 0)      { hMen = 0; hMay = 4; }
+    else if (axis == 1) { hMen = 0; hMay = 2; }
     else               { hMen = 0; hMay = 1; }
     uint32_t idxMen = t->nNodes; /* raíz del subárbol ≤ */
-    int rMen = construir(t, first, nMen, depth + 1);
+    int rMen = build(t, first, nMen, depth + 1);
     if (rMen != 0) return rMen;
     uint32_t idxMay = t->nNodes; /* raíz del subárbol >: el nodo que
                                     crear la 2ª recursión, NO el último */
-    int rMay = construir(t, first + nMen, nMay, depth + 1);
+    int rMay = build(t, first + nMen, nMay, depth + 1);
     if (rMay != 0) return rMay;
-    nodo->child[hMen] = (int32_t)idxMen;
-    nodo->child[hMay] = (int32_t)idxMay;
+    node->child[hMen] = (int32_t)idxMen;
+    node->child[hMay] = (int32_t)idxMay;
     return 0;
 }
 
@@ -157,8 +157,8 @@ int GOT_Build(GOTree* t, const GOTPoint* pts, uint32_t n)
         memset(&t->rootExtents, 0, sizeof t->rootExtents);
         return 0;
     }
-    extents_de(t->pts, n, &t->rootExtents);
-    return construir(t, 0, n, 0);
+    extents_of(t->pts, n, &t->rootExtents);
+    return build(t, 0, n, 0);
 }
 
 /* recogida con orden ASC por id (inserción en el buffer del llamador) */
@@ -175,74 +175,74 @@ static int recoger(int32_t* ids, uint32_t* n, uint32_t cap, int32_t id)
     return 0;
 }
 
-static int query_rec(const GOTree* t, uint32_t idxNodo, const GOTAabb* caja,
-                     bool esfera, float cx, float cy, float cz, float r2,
+static int query_rec(const GOTree* t, uint32_t idxNode, const GOTAabb* box,
+                     bool sphere, float cx, float cy, float cz, float r2,
                      int32_t* ids, uint32_t* n, uint32_t cap)
 {
-    const GOTNode* nodo = t->nodes + idxNodo;
-    if (!aabb_toca(&nodo->extents, caja)) return 0;
+    const GOTNode* node = t->nodes + idxNode;
+    if (!aabb_toca(&node->extents, box)) return 0;
     bool hoja = true;
     for (int h = 0; h < 8; h++)
-        if (nodo->child[h] >= 0) { hoja = false; break; }
+        if (node->child[h] >= 0) { hoja = false; break; }
     if (!hoja) {
         for (int h = 0; h < 8; h++) {
-            if (nodo->child[h] < 0) continue;
-            int rc = query_rec(t, (uint32_t)nodo->child[h], caja, esfera,
+            if (node->child[h] < 0) continue;
+            int rc = query_rec(t, (uint32_t)node->child[h], box, sphere,
                                cx, cy, cz, r2, ids, n, cap);
             if (rc != 0) return rc;
         }
         return 0;
     }
-    for (uint32_t i = nodo->first; i < nodo->first + nodo->count; i++) {
+    for (uint32_t i = node->first; i < node->first + node->count; i++) {
         const GOTPoint* p = t->pts + i;
         bool ok;
-        if (esfera) {
+        if (sphere) {
             float dx = p->x - cx, dy = p->y - cy, dz = p->z - cz;
             ok = dx * dx + dy * dy + dz * dz <= r2;
         } else {
-            ok = p->x >= caja->minx && p->x <= caja->maxx &&
-                 p->y >= caja->miny && p->y <= caja->maxy &&
-                 p->z >= caja->minz && p->z <= caja->maxz;
+            ok = p->x >= box->minx && p->x <= box->maxx &&
+                 p->y >= box->miny && p->y <= box->maxy &&
+                 p->z >= box->minz && p->z <= box->maxz;
         }
         if (ok && recoger(ids, n, cap, p->id) != 0) return -1;
     }
     return 0;
 }
 
-int GOT_QueryPoint(GOTree* t, float x, float y, float z, float radio,
+int GOT_QueryPoint(GOTree* t, float x, float y, float z, float radius,
                    int32_t* idsOut, uint32_t cap)
 {
-    if (!t || !idsOut || !(radio >= 0.f) || t->nPts == 0) return -1;
-    GOTAabb caja;
-    caja.minx = x - radio; caja.miny = y - radio; caja.minz = z - radio;
-    caja.maxx = x + radio; caja.maxy = y + radio; caja.maxz = z + radio;
+    if (!t || !idsOut || !(radius >= 0.f) || t->nPts == 0) return -1;
+    GOTAabb box;
+    box.minx = x - radius; box.miny = y - radius; box.minz = z - radius;
+    box.maxx = x + radius; box.maxy = y + radius; box.maxz = z + radius;
     uint32_t n = 0;
-    if (query_rec(t, 0, &caja, true, x, y, z, radio * radio, idsOut, &n,
+    if (query_rec(t, 0, &box, true, x, y, z, radius * radius, idsOut, &n,
                   cap) != 0)
         return -1;
     return (int)n;
 }
 
-int GOT_QueryAabb(GOTree* t, const GOTAabb* caja, int32_t* idsOut,
+int GOT_QueryAabb(GOTree* t, const GOTAabb* box, int32_t* idsOut,
                   uint32_t cap)
 {
-    if (!t || !caja || !idsOut || t->nPts == 0) return -1;
+    if (!t || !box || !idsOut || t->nPts == 0) return -1;
     uint32_t n = 0;
-    if (query_rec(t, 0, caja, false, 0, 0, 0, 0, idsOut, &n, cap) != 0)
+    if (query_rec(t, 0, box, false, 0, 0, 0, 0, idsOut, &n, cap) != 0)
         return -1;
     return (int)n;
 }
 
 /* slab method (determinista, sin normalizar dir) */
 int GOT_RayAabb(GOTree* t, const float orig[3], const float dir[3],
-                float maxDist, const GOTAabb* caja)
+                float maxDist, const GOTAabb* box)
 {
-    if (!t || !orig || !dir || !caja) return -1;
+    if (!t || !orig || !dir || !box) return -1;
     float tmin = 0.f, tmax = maxDist;
     const float o[3] = {orig[0], orig[1], orig[2]};
     const float d[3] = {dir[0], dir[1], dir[2]};
-    const float mn[3] = {caja->minx, caja->miny, caja->minz};
-    const float mx[3] = {caja->maxx, caja->maxy, caja->maxz};
+    const float mn[3] = {box->minx, box->miny, box->minz};
+    const float mx[3] = {box->maxx, box->maxy, box->maxz};
     for (int i = 0; i < 3; i++) {
         if (d[i] == 0.f) {
             if (o[i] < mn[i] || o[i] > mx[i]) return 0;

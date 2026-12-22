@@ -1,6 +1,6 @@
 // rlc_core.c — nucleo de Camara: tomas, blends, trauma y handheld.
 // Sin raylib, sin malloc, determinista (ruido de tablas de seno).
-// Fusion en docs/MOTOR.md (Cinemachine/Unreal x Resident Evil/tablas de la epoca).
+// Fusion en docs/ENGINE.md (Cinemachine/Unreal x Resident Evil/tablas de la epoca).
 
 #include "rlc.h"
 #include <stdio.h>
@@ -375,7 +375,7 @@ int RLC_FrustumSphere(float x, float y, float z, float r)
     return inside;
 }
 
-int RLC_StackPush(int id, int orden, unsigned char vx8, unsigned char vy8,
+int RLC_StackPush(int id, int order, unsigned char vx8, unsigned char vy8,
                   unsigned char vw8, unsigned char vh8)
 {
     if (S_stackN >= RLC_MAX_STACK) return 0;
@@ -383,12 +383,12 @@ int RLC_StackPush(int id, int orden, unsigned char vx8, unsigned char vy8,
     if (vw8 == 0 || vh8 == 0) return 0;
     int i = S_stackN;
     // insercion estable: el nuevo entra DESPUES de los empates
-    while (i > 0 && S_stack[i - 1].orden > orden) {
+    while (i > 0 && S_stack[i - 1].order > order) {
         S_stack[i] = S_stack[i - 1];
         i--;
     }
     S_stack[i].id = id;
-    S_stack[i].orden = orden;
+    S_stack[i].order = order;
     S_stack[i].vx8 = vx8; S_stack[i].vy8 = vy8;
     S_stack[i].vw8 = vw8; S_stack[i].vh8 = vh8;
     S_stackN++;

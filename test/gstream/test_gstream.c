@@ -78,9 +78,9 @@ static void test_ciclo(void) {
 static void test_frustum(void) {
     GSTWorld* w = GST_New(NULL);
     GSTSectionDesc d = seccion(50, 0, 0, 5, 1);
-    GSTSection* frente = GST_AddSection(w, &d);
+    GSTSection* front = GST_AddSection(w, &d);
     d = seccion(-50, 0, 0, 5, 1);
-    GSTSection* atras = GST_AddSection(w, &d);
+    GSTSection* backward = GST_AddSection(w, &d);
     GSTCamera c = cam(0, 0, 0, 1, 0, 0); /* mirando a +X */
     GST_Tick(w, &c);
     /* presupuesto 2: el primer tick encola Y carga ambas (a 50 < 80) */
@@ -88,25 +88,25 @@ static void test_frustum(void) {
     GST_Tick(w, &c);
     CHECK(GST_LoadedCount(w) == 2);
     CHECK(GST_VisibleCount(w) == 1);
-    CHECK(GST_VisibleAt(w, 0) == frente);
-    CHECK(frente->visible && !atras->visible);
+    CHECK(GST_VisibleAt(w, 0) == front);
+    CHECK(front->visible && !backward->visible);
     /* girar la cámara 180°: la visibilidad se invierte, la carga NO cambia */
     GSTCamera c2 = cam(0, 0, 0, -1, 0, 0);
     GST_Tick(w, &c2);
     CHECK(GST_VisibleCount(w) == 1);
-    CHECK(GST_VisibleAt(w, 0) == atras);
+    CHECK(GST_VisibleAt(w, 0) == backward);
     /* fuera del far: a 600, no se carga */
     d = seccion(600, 0, 0, 5, 1);
-    GSTSection* lejos = GST_AddSection(w, &d);
+    GSTSection* far_pos = GST_AddSection(w, &d);
     GST_Tick(w, &c);
-    CHECK(!lejos->loaded);
+    CHECK(!far_pos->loaded);
     CHECK(GST_VisibleCount(w) == 1); /* sigue solo el frente */
     GST_Free(w);
 }
 
 /* ---------------- 3. presupuesto de carga ------------------------------------- */
 
-static void test_presupuesto(void) {
+static void test_budget(void) {
     GSTConfig cfg = {0};
     cfg.loadBudget = 1;
     cfg.loadDist = 100;
@@ -125,8 +125,8 @@ static void test_presupuesto(void) {
     GST_Tick(w, &c);
     CHECK(GST_LoadedCount(w) == 3);
     /* las colgadas de la cola siguen sin cargar */
-    GSTSection* ultima = GST_SectionAt(w, 5);
-    CHECK(!ultima->loaded);
+    GSTSection* last = GST_SectionAt(w, 5);
+    CHECK(!last->loaded);
     GST_Free(w);
 }
 
@@ -186,7 +186,7 @@ static void test_lod(void) {
 
 /* ---------------- 6. determinismo --------------------------------------------------- */
 
-static void test_determinismo(void) {
+static void test_determinism(void) {
     GSTWorld* w1 = GST_New(NULL);
     GSTWorld* w2 = GST_New(NULL);
     for (int i = 0; i < 32; i++) {
@@ -215,7 +215,7 @@ static void test_determinismo(void) {
 
 /* ---------------- 7. instancias y remove --------------------------------------------- */
 
-static void test_instancias_remove(void) {
+static void test_instances_remove(void) {
     GSTWorld* w = GST_New(NULL);
     GSTSectionDesc d = seccion(10, 0, 0, 2, 1);
     d.instances = 7;
@@ -233,25 +233,25 @@ static void test_instancias_remove(void) {
 
 /* ---------------- 7b. consultas de secciones ------------------------------ */
 
-static void test_consultas(void) {
+static void test_queries(void) {
     GSTWorld* w = GST_New(NULL);
-    GSTSectionDesc cerca = seccion(5, 0, 0, 3, 1);
-    GSTSectionDesc lejos = seccion(90, 0, 0, 3, 1);
-    GSTSection* sc = GST_AddSection(w, &cerca);
-    GST_AddSection(w, &lejos);
+    GSTSectionDesc near = seccion(5, 0, 0, 3, 1);
+    GSTSectionDesc far_pos = seccion(90, 0, 0, 3, 1);
+    GSTSection* sc = GST_AddSection(w, &near);
+    GST_AddSection(w, &far_pos);
     GSTCamera c = cam(0, 0, 0, 1, 0, 0);
     GST_Tick(w, &c); /* cerca carga (radio 80), lejos queda fuera */
     CHECK(GST_JustLoadedCount(w) == 1);
     CHECK(GST_JustLoadedAt(w, 0) == sc);
     CHECK(GST_JustUnloadedCount(w) == 0);
-    float dCerca = GST_SectionDist(w, sc); /* cámara en 0, AABB desde x=2 */
-    CHECK(dCerca > 1.5f && dCerca < 2.5f);
+    float dNear = GST_SectionDist(w, sc); /* cámara en 0, AABB desde x=2 */
+    CHECK(dNear > 1.5f && dNear < 2.5f);
     /* fuera de radio: descarga con histéresis (lista = SOLO este tick) */
-    GSTCamera lejosCam = cam(200, 0, 0, 1, 0, 0);
-    GST_Tick(w, &lejosCam);
+    GSTCamera farCam = cam(200, 0, 0, 1, 0, 0);
+    GST_Tick(w, &farCam);
     CHECK(GST_JustUnloadedCount(w) == 1);
     CHECK(GST_SectionDist(w, GST_SectionAt(w, 0)) > 90.0f);
-    GST_Tick(w, &lejosCam);
+    GST_Tick(w, &farCam);
     CHECK(GST_JustUnloadedCount(w) == 0); /* ya no hay novedad */
     GST_Free(w);
 }
@@ -283,12 +283,12 @@ int main(void) {
     printf("== %s — oráculo ==\n\n", GSTREAM_VERSION);
     test_ciclo();
     test_frustum();
-    test_presupuesto();
+    test_budget();
     test_histeresis();
     test_lod();
-    test_determinismo();
-    test_instancias_remove();
-    test_consultas();
+    test_determinism();
+    test_instances_remove();
+    test_queries();
     test_coste();
     printf("\ngstream oráculo: %d pasan, %d fallan\n", g_total - g_fallan,
            g_fallan);

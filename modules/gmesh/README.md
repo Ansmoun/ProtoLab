@@ -4,8 +4,8 @@ Mallas con **formatos de vértice declarativos**, **index buffers u16**
 y **3 LODs por malla**, con carga **`.glb`** (glTF 2.0 binario) para el
 pipeline de ganim. C99 puro, cero malloc tras `GME_Init`, determinista:
 el parseo ocurre en la CARGA; en frame solo hay lectura de slices
-(punteros vivos a pools estáticos). Diseño completo: `docs/DISENO.md`
-(puerta 2, ANTES del código). Referencias: `docs/REFERENCIAS.md`
+(punteros vivos a pools estáticos). Diseño completo: `docs/DESIGN.md`
+(puerta 2, ANTES del código). Referencias: `docs/REFERENCES.md`
 (puerta 1).
 
 ## Ejemplo de uso (compila y corre)
@@ -52,7 +52,7 @@ SelectLOD, contratos, stats, H2 ×2 y reset).
 | `GME_LoadGLB` 512 verts (JSON+BIN, 1 primitive) | **0.150 ms** | 1.00 |
 
 Método de la casa: `GT_NowMs` en bucle cerrado (200 / 20000 / 100
-muestras respectivamente). Log completo: `../../test/gmesh/ultima_corrida.log`.
+muestras respectivamente). Log completo: `../../test/gmesh/last_run.log`.
 
 ## Contratos clave
 
@@ -80,7 +80,7 @@ muestras respectivamente). Log completo: `../../test/gmesh/ultima_corrida.log`.
 
 ## Qué NO hace
 
-- No toca la GPU ni dibuja (gbatch/representa3d consumen los punteros).
+- No toca la GPU ni dibuja (gbatch/repr3d consumen los punteros).
 - No anima (ganim escribe vía su pipeline), no carga de disco
   (gassets), no comprime vértices (techo post-8-puertas).
 

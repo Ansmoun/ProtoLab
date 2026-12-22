@@ -42,7 +42,7 @@ gemelos, y coste dentro del contrato.
   pequeño en el orden): la bola atravesaba el suelo al salir de la rampa.
   Arreglo: ordenar por ARISTA IZQUIERDA (sweep-and-prune clásico). El
   oráculo no lo cazaba porque sus cuerpos caían siempre cerca del centro del
-  suelo. Documentado en MOTOR.md §7.
+  suelo. Documentado en ENGINE.md §7.
 
 **Evidencia**:
 - Demo **8/8** en verde; oráculo 39/39 intacto; ASAN+UBSAN limpio.
@@ -70,7 +70,7 @@ Descarga de 3D (6); para gphys quedan declarados para v2: formas orientadas
 (OBB) y articulaciones motorizadas, ambos con sitio en el diseño.
 
 ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
-Verificacion 1: oraculo 51/51; GP_Step de 128 cuerpos 0.0143 ms <= 0.20. | Verificacion 2: demo 9/9 fases (cadena de 7 con latigazo sostenida por restricciones de distancia). Relectura API-vs-doc: 10/10 simbolos docados (seccion "API publica completa" anadida). Modulo headless C99 puro por diseno (determinismo contrato gnet).
+Verificacion 1: oracle 51/51; GP_Step de 128 cuerpos 0.0143 ms <= 0.20. | Verificacion 2: demo 9/9 fases (cadena de 7 con latigazo sostenida por restricciones de distancia). Relectura API-vs-doc: 10/10 simbolos docados (seccion "API publica completa" anadida). Modulo headless C99 puro por diseno (determinismo contrato gnet).
 **U65 (2026-12-15 04:42 UTC)**: `make rlcheck` — validación OPCIONAL permanente contra raylib 6.2 real (rlsw + Xvfb del cuartel): bola dinámica reposa en y=-35.00 exacto sobre suelo estático (top -45 + radio 10, grounded=1) y pintada en ventana real cae a píxel exacto. Convención fijada en doc: down = -y. No forma parte del oráculo headless.
 
 **U72 (2026-12-15 04:50 UTC) — OBB (cajas orientadas), v0.2.0**: campo
@@ -99,7 +99,7 @@ otra v2 declarada junto a OBB. Campos `motorVel`/`limitMin`/`limitMax` en
 unilaterales (0 = abierto). Oráculo **75/75** (+10: subida contra gravedad
 a ~1 unid/s medida, límites respetados por ambos lados, link pasivo
 intacto). ASAN limpio. Demo **10/10** (fase 10: cabrestante 2.0→0.5,
-lineal con parada exacta). Fusión de mundos en docs/MOTOR.md §10. Límite
+lineal con parada exacta). Fusión de mundos en docs/ENGINE.md §10. Límite
 declarado: motor de fuerza infinita (sin torque límite — capa futura).
 
 **U76 (2026-12-15 05:45 UTC) — túneles con números + fix del empate central**:
@@ -110,8 +110,8 @@ un bug real: en el empate near-cero del eje central, la rama profunda
 elegía lado por signo de flotantes y el solver dejaba pasar la bala
 AUN con substeps. FIX en ambas ramas profundas (AABB + OBB local): lado
 por velocidad relativa en el empate. Oráculo **78/78** (+3), ASAN limpio,
-demo 10/10, rlcheck 2/2, ganchos∩gphys 26/26 sin regresión. Regla
-práctica docada en MOTOR.md §11.
+demo 10/10, rlcheck 2/2, hooks∩gphys 26/26 sin regresión. Regla
+práctica docada en ENGINE.md §11.
 
 ## v0.2.0 — F1: adopción Box2D DENTRO del módulo + demo caja+plano vía componentes (j4, ALFA)
 
@@ -139,10 +139,10 @@ y escribe la transform de vuelta al componente.
 
 **Nota honesta**: Box2D usa stdatomic (C11) — el carril compila como C11;
 el núcleo propio del módulo sigue siendo C99 puro. La medición de mallocs
-por frame del vendor queda PENDIENTE (gancho --wrap sobre GPB_Step).
+por frame del vendor queda PENDIENTE (hook --wrap sobre GPB_Step).
 
 ### Medición NOMALLOC del vendor (j4, cierra la nota pendiente de v0.2.0)
-- `../../test/gphys/test_gpb_nomalloc.c` + `make nomalloc` (gancho `--wrap=malloc`):
+- `../../test/gphys/test_gpb_nomalloc.c` + `make nomalloc` (hook `--wrap=malloc`):
   bootstrap 0 allocs; régimen de 300 frames de GPB_Step = **0 asignaciones
   por frame** (Box2D 3.1 aprovisiona sus arenas en la creación). El carril
   cumple la regla sin-malloc-por-frame completa, vendor incluido.

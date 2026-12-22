@@ -1,4 +1,4 @@
-# ESTADO.md — gmotor (módulo 22, P-17, ALFA)
+# STATUS.md — gmotor (módulo 22, P-17, ALFA)
 
 ## Versión: v0.2.0 — F0 (servicios + snapshot/restore) sobre núcleo v0.1.0
 
@@ -23,13 +23,13 @@ presupuestos `GT_Budget` (par ≤ 0.05 ms: 0.0001 ms; 8 servicios ≤
 4 y fijado**: la versión del snapshot se escribía como u64 en p+4 y
 el campo bytes como u64 en p+8 — se pisaban 4 bytes y ningún restore
 podía aceptar un snapshot válido; ahora versión u32 en 4..7 según
-`docs/DISENO.md`, con test de regresión (corromper solo 4..7).
+`docs/DESIGN.md`, con test de regresión (corromper solo 4..7).
 ASan+UBSan limpio. Demo visual (puerta 7): f100 `GM_Snapshot` / f120
 `GM_Restore` con rebobinado del mundo por el host y 20 frames marcados
 en violeta en la tira; servicios visibles en HUD; glshot ×2
 byte-identico; pixel_oracle con clase `restore` obligatoria. Docs:
-`docs/REFERENCIAS.md` (handmade-hero H2, godot G13, love L8/L1,
-gtest) y `docs/DISENO.md` ANTES de código (puerta 2).
+`docs/REFERENCES.md` (handmade-hero H2, godot G13, love L8/L1,
+gtest) y `docs/DESIGN.md` ANTES de código (puerta 2).
 
 **U5 — M2-6 (R10): orden de frame DECLARATIVO (v0.1.0, contrato
 intacto).** Capa fina `src/gmotor_frame.h` (header-only, patrón
@@ -56,7 +56,7 @@ corridas). `make test` lo verifica; `make golden` lo regenera. Arreglo
 de paso: warning preexistente de `reloj` sin usar (dt ahora medido
 contra el reloj falsificado) — build con 0 warnings.
 
-**U1 — docs (dos mundos).** `docs/MOTOR.md`: fusión documentada ANTES
+**U1 — docs (dos mundos).** `docs/ENGINE.md`: fusión documentada ANTES
 de programar. Moderno: el bucle como especificación reemplazable
 (love.run es un closure; fichas L1/L8), paso fijo con acumulador e
 interpolación (G13 Godot), clamps anti-espiral (G13/PH6), quit con
@@ -100,7 +100,7 @@ muestra loop manual y contadores. Sin raylib (el núcleo no lo pide).
 - Integración con gconf (cargar hz/techo del config) cuando el COORD
   abra la composición de la fachada (P-17 spec completa).
 - Presupuesto de memoria de frame (T7) cuando exista gmem (P-18).
-- 04:10 gm-time v0.1.0: capa fina gmotor_time.h (P17×P19), oráculo test_gmotor_time.c 100%, ASan/UBSan limpio, sección en docs/MOTOR.md. Núcleo intacto (sin dependencias).
+- 04:10 gm-time v0.1.0: capa fina gmotor_time.h (P17×P19), oráculo test_gmotor_time.c 100%, ASan/UBSan limpio, sección en docs/ENGINE.md. Núcleo intacto (sin dependencias).
 
 ---
 
@@ -110,7 +110,7 @@ muestra loop manual y contadores. Sin raylib (el núcleo no lo pide).
   el motor REAL por API pública — GM_Tick con dt guionizado, GM_Draw
   con alpha, frame compuesto por plan GMF, tira de 240 frames con
   multi-update, espiral cortada (rojo) y quit vetado ×2, registro de
-  eventos permanente. Captura final: `../../examples/gmotor/captura_final.png`.
+  eventos permanente. Captura final: `../../examples/gmotor/capture_final.png`.
 - **Oráculo de píxeles** `../../test/gmotor/pixel_oracle.py` (stdlib pura): exige
   0% negro + fondo + tira + columnas de updates + espiral + bola +
   marcador de alpha + overlay. Verde en todas las corridas.
@@ -120,6 +120,6 @@ muestra loop manual y contadores. Sin raylib (el núcleo no lo pide).
   golden. **`make asan`**: limpio (address+undefined).
 - **Presupuesto de rendimiento** en README: dt_max = 1/60 exacto,
   coste por frame acotado por el techo anti-espiral.
-- Evidencia: `../../test/gmotor/ultima_corrida.log`.
+- Evidencia: `../../test/gmotor/last_run.log`.
 
 Estado: CANDIDATO a MADURO (pendiente de validación del COORD).

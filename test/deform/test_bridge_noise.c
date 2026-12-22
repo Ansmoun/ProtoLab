@@ -1,4 +1,4 @@
-/* test_bridge_noise.c — oraculo puente: Procedural (9) -> Deformacion (19).
+/* test_bridge_noise.c — oracle puente: Procedural (9) -> Deformacion (19).
  * Solo API pública: el campo fBm genera una chapa de terreno y elige
  * dónde caen los impactos; la chapa se abolla de forma determinista. */
 #include "../../modules/deform/src/rldf.h"

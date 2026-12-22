@@ -59,7 +59,7 @@ build/ghost_dock: ../../test/geditor/ghost_dock.c
 build/ghost: ../../test/geditor/ghost.c
 	$(CC) $(CFLAGS) -DGED_DISABLED -Isrc ../../test/geditor/ghost.c -o $@
 
-# demo visual autonoma con oraculo de pixeles (protocolo de madurez)
+# demo visual autonoma con oracle de pixeles (protocolo de madurez)
 RAYLIB_HOME ?= /workspace/raylib-src-6
 ifeq ($(strip $(X11ROOT)),)
 RL_LIBS ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread

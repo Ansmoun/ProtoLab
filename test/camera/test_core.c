@@ -1,4 +1,4 @@
-// test_core.c — oraculo de Camara (3): determinista, sin raylib.
+// test_core.c — oracle de Camara (3): determinista, sin raylib.
 #define _POSIX_C_SOURCE 199309L
 #include "../../modules/camera/src/rlc.h"
 #include <stdio.h>

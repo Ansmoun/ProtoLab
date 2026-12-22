@@ -9,7 +9,7 @@
  * sólidos del host; la IA persigue replanificando con presupuesto.
  * C99 puro, sin relojes.
  *
- * Fusión de los dos mundos (docs/MOTOR.md):
+ * Fusión de los dos mundos (docs/ENGINE.md):
  *   - moderno: A* con heap binario y heurística octil (reducible a Dijkstra
  *     si el host prohibe diagonales)
  *   - época: grid de navegación con presupuesto de nodos por replan (el

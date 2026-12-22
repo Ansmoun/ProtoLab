@@ -1,7 +1,7 @@
 # gsprite — DISEÑO (puerta 2, testamento v1.0)
 
-Contrato verificable del módulo. El PORQUÉ vive en `docs/MOTOR.md` y
-`docs/REFERENCIAS.md`; la fuente de verdad de la API es `src/gsb.h`.
+Contrato verificable del módulo. El PORQUÉ vive en `docs/ENGINE.md` y
+`docs/REFERENCES.md`; la fuente de verdad de la API es `src/gsb.h`.
 Este documento se escribió ANTES de la unidad de verificación F0
 (migración del oráculo y fuzz a gtest).
 
@@ -46,9 +46,9 @@ error: es la capa/textura máxima). End/Begin NULL-safe.
 
 ## Límites
 
-- 8192 sprites, 8 capas, 16 texturas por frame (compilables con -D).
+- 8192 sprites, 8 capas, 16 textures por frame (compilables con -D).
 - Sin rotación (solo flip X/Y), sin blending por sprite (el lote es la
-  unidad de estado), sin texturas dinámicas.
+  unidad de estado), sin textures dinámicas.
 
 ## Determinismo (contrato §4.2 verificado)
 
@@ -60,7 +60,7 @@ error: es la capa/textura máxima). End/Begin NULL-safe.
 ## Presupuesto (puerta 5, límite duro en el oráculo)
 
 - Begin + Add×5000 + End ≤ 0.1 ms (GT_Budget; medido 0.055 ms/frame a
-  -O2, docs/MOTOR.md — margen ~2x, holgura documentada bajo ASan).
+  -O2, docs/ENGINE.md — margen ~2x, holgura documentada bajo ASan).
 
 ## Verificación (puerta 4 de esta unidad)
 

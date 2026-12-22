@@ -12,8 +12,8 @@
 //   F2/F3/F4 escalones de calidad 0-3 (presupuesto visible)
 // El demo SE MIDE con Telemetria (14) por su API publica.
 
-#include "rlia.h"
-#include "rlia_raylib.h"
+#include "rl_ai.h"
+#include "rl_ai_raylib.h"
 #include "rlt.h"
 #include "rlt_raylib.h"
 #include "raylib.h"
@@ -22,53 +22,53 @@
 #include <string.h>
 #include <math.h>
 
-#define DEMO_VERSION "ia v0.4.0"
+#define DEMO_VERSION "ai v0.4.0"
 
-static RLIA_AgentCfg preyCfg(float x, float y) {
-    RLIA_AgentCfg c;
+static RL_AI_AgentCfg preyCfg(float x, float y) {
+    RL_AI_AgentCfg c;
     memset(&c, 0, sizeof c);
     c.pos[0] = x; c.pos[1] = y;
     c.maxSpeed = 90.0f; c.turnRate = 4.0f; c.arriveRadius = 4.0f;
     c.seeRange = 260.0f; c.seeFovDeg = 180.0f; c.panicRange = 130.0f;
     c.wanderAmp = 0.6f; c.wanderFreq = 0.5f;
     c.fleeEnabled = true; c.wanderEnabled = true;
-    c.plane = RLIA_PLANE_2D;
+    c.plane = RL_AI_PLANE_2D;
     return c;
 }
 
 int main(int argc, char **argv)
 {
     int shot = 0, frames = 240;
-    const char *shotPath = "/tmp/ia_shot.png";
+    const char *shotPath = "/tmp/ai_shot.png";
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--shot") && i + 1 < argc) { shot = 1; shotPath = argv[++i]; }
         else if (!strcmp(argv[i], "--frames") && i + 1 < argc) frames = atoi(argv[++i]);
     }
 
-    RLIA_Init(20261215u);
-    RLIA_SetQuality(3);
+    RL_AI_Init(20261215u);
+    RL_AI_SetQuality(3);
 
     float hunt[3] = { 300, 260, 0 };
 
     // presas: personalidad "cobarde" (panico corto, erran sin rumbo)
     for (int i = 0; i < 9; i++) {
-        RLIA_AgentCfg c = preyCfg(150 + (i % 3) * 90.0f, 120 + (i / 3) * 110.0f);
-        RLIA_AddAgent(&c);
+        RL_AI_AgentCfg c = preyCfg(150 + (i % 3) * 90.0f, 120 + (i / 3) * 110.0f);
+        RL_AI_AddAgent(&c);
     }
     // depredador: personalidad "cazador" (persigue el punto de caza)
-    RLIA_AgentCfg hunter;
+    RL_AI_AgentCfg hunter;
     memset(&hunter, 0, sizeof hunter);
     hunter.pos[0] = 700; hunter.pos[1] = 420;
     hunter.maxSpeed = 120.0f; hunter.turnRate = 3.0f; hunter.arriveRadius = 12.0f;
     hunter.seeRange = 2000.0f; hunter.seeFovDeg = 180.0f;
     hunter.seekEnabled = true;
-    int idHunter = RLIA_AddAgent(&hunter);
-    RLIA_SetTarget(idHunter, hunt);
+    int idHunter = RL_AI_AddAgent(&hunter);
+    RL_AI_SetTarget(idHunter, hunt);
 
     RLT_Init(16.6);
-    RLT_Budget("ia_tick", 0.05f);
+    RLT_Budget("ai_tick", 0.05f);
 
-    InitWindow(960, 540, "ProtoLab ia — " DEMO_VERSION " (la caceria)");
+    InitWindow(960, 540, "ProtoLab ai — " DEMO_VERSION " (la caceria)");
     SetTargetFPS(60);
     RLTO_SetQuality(shot ? 0 : 2);
 
@@ -82,7 +82,7 @@ int main(int argc, char **argv)
     double packT = 0.0;
     int preyIds[9];
     for (int i = 0; i < 9; i++) preyIds[i] = i;
-    RLIA_DrawCfg dc = RLIA_DrawCfgDefault();
+    RL_AI_DrawCfg dc = RL_AI_DrawCfgDefault();
     dc.size = 9.0f;
     dc.drawCone = true;
 
@@ -97,43 +97,43 @@ int main(int argc, char **argv)
         if (IsKeyDown(KEY_A)) hunt[0] -= sp;
         if (IsKeyDown(KEY_D)) hunt[0] += sp;
         if (IsKeyPressed(KEY_SPACE)) threatOn = !threatOn;
-        if (IsKeyPressed(KEY_F2)) RLIA_SetQuality(0);
-        if (IsKeyPressed(KEY_F3)) RLIA_SetQuality(2);
-        if (IsKeyPressed(KEY_F4)) RLIA_SetQuality(3);
+        if (IsKeyPressed(KEY_F2)) RL_AI_SetQuality(0);
+        if (IsKeyPressed(KEY_F3)) RL_AI_SetQuality(2);
+        if (IsKeyPressed(KEY_F4)) RL_AI_SetQuality(3);
         if (IsKeyPressed(KEY_E)) sepOn = !sepOn;
         if (IsKeyPressed(KEY_R)) alarmOn = !alarmOn;
         if (IsKeyPressed(KEY_G)) packOn = !packOn;
         if (packOn != packApplied) {
             for (int i = 0; i < 9; i++) {
-                RLIA_AgentCfg rc = preyCfg(0, 0);
+                RL_AI_AgentCfg rc = preyCfg(0, 0);
                 rc.seekEnabled = packOn;
                 if (packOn) rc.seeRange = 2000.0f;
-                RLIA_SetParams(i, &rc);
+                RL_AI_SetParams(i, &rc);
             }
             packApplied = packOn;
         }
         if (packOn) {
             float lead[3] = { 480 + cosf(packT * 0.5f) * 300.0f,
                               270 + sinf(packT * 0.5f) * 160.0f, 0 };
-            RLIA_SetTarget(0, lead);
-            const float *lp = RLIA_GetPos(0);
-            for (int i = 1; i < 9; i++) RLIA_SetTarget(i, lp);
+            RL_AI_SetTarget(0, lead);
+            const float *lp = RL_AI_GetPos(0);
+            for (int i = 1; i < 9; i++) RL_AI_SetTarget(i, lp);
         }
         if (sepOn)
             for (int i = 0; i < 9; i++)
-                RLIA_Separate(preyIds[i], preyIds, 9, 42.0f, 0.6f);
+                RL_AI_Separate(preyIds[i], preyIds, 9, 42.0f, 0.6f);
         if (alarmOn && threatOn)
             for (int i = 0; i < 9; i++)
-                if (RLIA_GetState(i) == RLIA_FLEE)
-                    RLIA_SetAlarm(i, preyIds, 9, 160.0f, 1.5f);
-        RLIA_SetTarget(idHunter, hunt);
-        for (int i = 0; i < RLIA_AgentCount() - 1; i++)
-            RLIA_SetThreat(i, RLIA_GetPos(idHunter)),
-            RLIA_SetThreatActive(i, threatOn);
+                if (RL_AI_GetState(i) == RL_AI_FLEE)
+                    RL_AI_SetAlarm(i, preyIds, 9, 160.0f, 1.5f);
+        RL_AI_SetTarget(idHunter, hunt);
+        for (int i = 0; i < RL_AI_AgentCount() - 1; i++)
+            RL_AI_SetThreat(i, RL_AI_GetPos(idHunter)),
+            RL_AI_SetThreatActive(i, threatOn);
 
         RLT_FrameBegin();
-        { RLT_SCOPE(z, "ia_tick");
-            RLIA_Tick(dt);
+        { RLT_SCOPE(z, "ai_tick");
+            RL_AI_Tick(dt);
         RLT_ENDZ(z); }
 
         RLT_Begin("render");
@@ -144,15 +144,15 @@ int main(int argc, char **argv)
             // el punto de caza
             DrawCircleLines((int)hunt[0], (int)hunt[1], 10,
                             (Color){ 240, 240, 240, 160 });
-            RLIA_DrawAll2D(&dc);
+            RL_AI_DrawAll2D(&dc);
             if (packOn) {
-                const float *lp = RLIA_GetPos(0);
+                const float *lp = RL_AI_GetPos(0);
                 DrawCircleLines((int)lp[0], (int)lp[1], 16,
                                 (Color){ 255, 220, 120, 255 });
             }
 
         DrawText(TextFormat("agentes: %d calidad: %d amenaza: %s separacion: %s alarma: %s manada: %s",
-                            RLIA_AgentCount(), 3, threatOn ? "ON" : "OFF",
+                            RL_AI_AgentCount(), 3, threatOn ? "ON" : "OFF",
                             sepOn ? "ON" : "OFF", alarmOn ? "ON" : "OFF",
                             packOn ? "ON" : "OFF"),
                  12, 12, 18, (Color){ 200, 220, 255, 255 });
@@ -162,13 +162,13 @@ int main(int argc, char **argv)
         EndDrawing();
         RLT_End();
 
-        RLT_Gauge("ia_agentes", (double)RLIA_AgentCount());
+        RLT_Gauge("ai_agentes", (double)RL_AI_AgentCount());
         RLT_FrameEnd();
         if (shot && frame == frames - 1) TakeScreenshot(shotPath);
         frame++;
     }
 
-    RLIA_Shutdown();
+    RL_AI_Shutdown();
     RLT_Shutdown();
     CloseWindow();
     if (shot) printf("captura: %s\n", shotPath);

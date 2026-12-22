@@ -23,13 +23,13 @@
 /* módulo 12 por API pública (ver Makefile: -I../ginput/src) */
 #include "ginput.h" /* módulo 12 por API pública */
 
-static int g_fases_ok;
-static int g_fases_total;
+static int g_phases_ok;
+static int g_phases_total;
 
-static void fase(const char* nombre, bool ok) {
-    g_fases_total++;
-    printf("%s  %s\n", ok ? "PASS" : "FAIL", nombre);
-    if (ok) g_fases_ok++;
+static void phase(const char* name, bool ok) {
+    g_phases_total++;
+    printf("%s  %s\n", ok ? "PASS" : "FAIL", name);
+    if (ok) g_phases_ok++;
 }
 
 static double now_ms(void) {
@@ -52,28 +52,28 @@ static void cb_letter(const GEVEvent* ev, void* ud) {
     log_char(*(const char*)ud);
 }
 
-static int g_sonido, g_particulas, g_puntaje;
-static void cb_sonido(const GEVEvent* ev, void* ud) {
+static int g_sound, g_particulas, g_score;
+static void cb_sound(const GEVEvent* ev, void* ud) {
     (void)ev;
     (void)ud;
-    g_sonido++;
+    g_sound++;
 }
 static void cb_particulas(const GEVEvent* ev, void* ud) {
     (void)ev;
     (void)ud;
     g_particulas++;
 }
-static void cb_puntaje(const GEVEvent* ev, void* ud) {
+static void cb_score(const GEVEvent* ev, void* ud) {
     (void)ev;
     (void)ud;
-    g_puntaje++;
+    g_score++;
 }
 
-static int g_logros;
-static void cb_logro(const GEVEvent* ev, void* ud) {
+static int g_achievements;
+static void cb_achievement(const GEVEvent* ev, void* ud) {
     (void)ev;
     (void)ud;
-    g_logros++;
+    g_achievements++;
 }
 
 static int g_danios;
@@ -91,10 +91,10 @@ int main(void) {
     g_log[0] = '\0';
     GEV_On("arranque", cb_letter, &(char){'R'}, 0);
     GEV_Emit("arranque", NULL, 0);
-    bool antesNada = strlen(g_log) == 0 && GEV_Pending() == 1;
+    bool beforeNone = strlen(g_log) == 0 && GEV_Pending() == 1;
     GEV_Tick(0.0f);
-    fase("1. la emisión encola; el Tick (punto fijo) ejecuta",
-         antesNada && strcmp(g_log, "R") == 0 && GEV_Pending() == 0);
+    phase("1. la emisión encola; el Tick (punto fijo) ejecuta",
+         beforeNone && strcmp(g_log, "R") == 0 && GEV_Pending() == 0);
 
     /* FASE 2 — orden determinista */
     g_log[0] = '\0';
@@ -104,17 +104,17 @@ int main(void) {
     GEV_On("go", cb_letter, &(char){'Z'}, 1);
     GEV_Emit("go", NULL, 0);
     GEV_Tick(0.0f);
-    fase("2. prioridad descendente + FIFO a igualdad: A B C Z",
+    phase("2. prioridad descendente + FIFO a igualdad: A B C Z",
          strcmp(g_log, "ABCZ") == 0);
 
     /* FASE 3 — once: el logro, una sola vez */
-    g_logros = 0;
-    GEV_OnOnce("primer_enemigo", cb_logro, NULL, 0);
+    g_achievements = 0;
+    GEV_OnOnce("primer_enemigo", cb_achievement, NULL, 0);
     for (int i = 0; i < 5; i++) {
         GEV_Emit("primer_enemigo", NULL, 0);
         GEV_Tick(0.0f);
     }
-    fase("3. once: 5 emisiones, 1 logro", g_logros == 1);
+    phase("3. once: 5 emisiones, 1 logro", g_achievements == 1);
 
     /* FASE 4 — cooldown: el daño no spamea */
     g_danios = 0;
@@ -124,18 +124,18 @@ int main(void) {
         GEV_Emit("danio", NULL, 0);
         GEV_Tick(50.0f);
     }
-    fase("4. cooldown por suscriptor: 6 golpes en 300 ms, 1 daño",
+    phase("4. cooldown por suscriptor: 6 golpes en 300 ms, 1 daño",
          g_danios == 1);
 
     /* FASE 5 — desconexión en mitad de despacho */
     g_log[0] = '\0';
     int idB = GEV_On("x", cb_letter, &(char){'B'}, 5);
     /* el callback de prioridad alta desconecta a B antes de su turno */
-    GEV_On("x", cb_sonido, NULL, 10); /* sonido como "unsubber" visual */
+    GEV_On("x", cb_sound, NULL, 10); /* sonido como "unsubber" visual */
     GEV_Off(idB);
     GEV_Emit("x", NULL, 0);
     GEV_Tick(0.0f);
-    fase("5. Off seguro: nada cuelga, nada corre de más",
+    phase("5. Off seguro: nada cuelga, nada corre de más",
          GEV_Off(idB) == GEV_ERR_NOT_FOUND);
 
     /* FASE 6 — cadena real: input -> eventos -> 3 sistemas, un paso/frame */
@@ -143,10 +143,10 @@ int main(void) {
     int tec = GI_AddSource("teclado", 256, 0);
     GI_AddAction("saltar");
     GI_Bind(GI_FindAction("saltar"), tec, 32, false);
-    g_sonido = g_particulas = g_puntaje = 0;
-    GEV_On("salto", cb_sonido, NULL, 10);
+    g_sound = g_particulas = g_score = 0;
+    GEV_On("salto", cb_sound, NULL, 10);
     GEV_On("salto", cb_particulas, NULL, 5);
-    GEV_On("salto", cb_puntaje, NULL, 1);
+    GEV_On("salto", cb_score, NULL, 1);
     int frames = 0;
     while (frames++ < 5) {
         GI_SetButton(tec, 32, frames == 1); /* pulsa en el frame 1 */
@@ -154,10 +154,10 @@ int main(void) {
         if (GI_Pressed("saltar")) GEV_Emit("salto", NULL, 0);
         GEV_Tick(16.6f); /* el punto fijo del frame */
     }
-    printf("      sonido=%d particulas=%d puntaje=%d (1 salto)\n", g_sonido,
-           g_particulas, g_puntaje);
-    fase("6. cadena input->eventos->3 sistemas, bordes limpios",
-         g_sonido == 1 && g_particulas == 1 && g_puntaje == 1);
+    printf("      sonido=%d particulas=%d puntaje=%d (1 salto)\n", g_sound,
+           g_particulas, g_score);
+    phase("6. cadena input->eventos->3 sistemas, bordes limpios",
+         g_sound == 1 && g_particulas == 1 && g_score == 1);
 
     /* FASE 7 — coste del bus */
     {
@@ -172,11 +172,11 @@ int main(void) {
             GEV_Tick(0.0f);
         }
         double t1 = now_ms();
-        double medio = (t1 - t0) / 1000.0;
+        double average = (t1 - t0) / 1000.0;
         printf("      Emit+Tick medio (32 suscriptores): %.6f ms "
                "(contrato: <= 0.05)\n",
-               medio);
-        fase("7. coste del bus por frame", medio <= 0.05);
+               average);
+        phase("7. coste del bus por frame", average <= 0.05);
     }
 
     /* FASE 8 — triggers declarativos: "si X ocurre N veces, ejecutar Y" */
@@ -185,18 +185,18 @@ int main(void) {
         GEV_Shutdown();
         GEV_Init(&cfg);
         g_log[0] = '\0';
-        g_logros = 0;
+        g_achievements = 0;
         GEVTriggerDef combo = {0};
         combo.entrada = "golpe";
         combo.salida = "combo";
         combo.veces = 3;
-        combo.ventanaMs = 200;
+        combo.windowMs = 200;
         GEV_Trigger(&combo);
-        GEVTriggerDef logro = {0};
-        logro.entrada = "combo";
-        logro.salida = "LOGRO";
-        logro.fn = cb_logro;
-        GEV_Trigger(&logro);
+        GEVTriggerDef achievement = {0};
+        achievement.entrada = "combo";
+        achievement.salida = "LOGRO";
+        achievement.fn = cb_achievement;
+        GEV_Trigger(&achievement);
         GEV_On("LOGRO", cb_letter, (void*)"L", 0);
         for (int i = 0; i < 3; i++) {
             GEV_Emit("golpe", NULL, 0);
@@ -204,14 +204,14 @@ int main(void) {
         }
         GEV_Tick(0.0f); /* combo se despacha: el trigger logro dispara */
         GEV_Tick(0.0f); /* LOGRO llega al suscriptor */
-        fase("8. triggers: 3 golpes en ventana -> combo -> logro",
-             g_logros == 1 && g_log[0] == 'L');
+        phase("8. triggers: 3 golpes en ventana -> combo -> logro",
+             g_achievements == 1 && g_log[0] == 'L');
     }
 
     GEV_Shutdown();
     GI_Shutdown();
-    printf("\n%d/%d fases ok — %s\n", g_fases_ok, g_fases_total,
-           g_fases_ok == g_fases_total ? "EL MUNDO REACCIONA EN ORDEN"
+    printf("\n%d/%d fases ok — %s\n", g_phases_ok, g_phases_total,
+           g_phases_ok == g_phases_total ? "EL MUNDO REACCIONA EN ORDEN"
                                        : "HAY UN FALLO: ver arriba");
-    return g_fases_ok == g_fases_total ? 0 : 1;
+    return g_phases_ok == g_phases_total ? 0 : 1;
 }

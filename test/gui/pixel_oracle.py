@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# pixel_oracle.py — oraculo de pixeles para la demo visual de gui (protocolo
+# pixel_oracle.py — oracle de pixeles para la demo visual de gui (protocolo
 # de madurez autonomo): corre la demo con --shot y verifica la captura.
 # Solo stdlib (zlib + struct): decodifica el PNG y comprueba que el render
 # esperado es visible — NO pantalla negra, menu + 9-slice + banner + lista.

@@ -112,7 +112,7 @@ vórtice, lluvia con plano que rebota) a 300 pasos fijos.
 - No física de cuerpos ni CCD: contacto punto-plano, sin fricción de
   rodadura ni rebote partícula-partícula.
 - Sin emisores de malla (espera a gmesh, F1).
-- Sin texturas ni sprites: círculos 2D / decisión del consumidor en 3D.
+- Sin textures ni sprites: círculos 2D / decisión del consumidor en 3D.
 
 ## 8. Plan de verificación (puertas 4-5)
 

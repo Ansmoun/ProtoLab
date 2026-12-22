@@ -5,7 +5,7 @@
  * PagedAllocator). El HOST da la memoria: el módulo jamás llama a
  * malloc. Todo determinista y contado para telemetry. C99 puro.
  *
- * Diseño: docs/MOTOR.md.
+ * Diseño: docs/ENGINE.md.
  */
 #ifndef GMEM_H
 #define GMEM_H
@@ -37,7 +37,7 @@ typedef struct GMemStats {
 /* ---------------- F0: tracking por sistema (etiquetas) ------------------ */
 
 #define GMEM_TAGS_MAX 8
-#define GMEM_TAG_NOMBRE 16
+#define GMEM_TAG_NAME 16
 
 typedef struct GMemTagStats {
     uint64_t allocs;        /* servidas con esta etiqueta desde Init */
@@ -56,7 +56,7 @@ typedef struct GMemArena {
     size_t         off;
     GMemStats      stats;
     /* F0: etiquetas (tabla fija, cero malloc) */
-    char           tag_nombres[GMEM_TAGS_MAX][GMEM_TAG_NOMBRE];
+    char           tag_names[GMEM_TAGS_MAX][GMEM_TAG_NAME];
     GMemTagStats   tag_stats[GMEM_TAGS_MAX];
     int            n_tags;
 } GMemArena;
@@ -81,7 +81,7 @@ void GMEM_ArenaRollback(GMemArena* a, GMemMark m);
 
 /* F0: registra la etiqueta (id estable; nombre repetido = mismo id;
  * tabla llena / NULL / nombre >= 16 = GMEM_ERR_ARG). */
-int GMEM_ArenaTag(GMemArena* a, const char* nombre);
+int GMEM_ArenaTag(GMemArena* a, const char* name);
 
 /* Bump con atribución a la etiqueta (stats global + etiqueta). */
 void* GMEM_ArenaAllocT(GMemArena* a, size_t size, size_t align, int tag);
@@ -98,7 +98,7 @@ typedef struct GMemPool {
     void*          free_head;  /* freelist enlazada dentro del buffer */
     GMemStats      stats;
     /* F0: etiquetas (tabla fija, cero malloc) */
-    char           tag_nombres[GMEM_TAGS_MAX][GMEM_TAG_NOMBRE];
+    char           tag_names[GMEM_TAGS_MAX][GMEM_TAG_NAME];
     GMemTagStats   tag_stats[GMEM_TAGS_MAX];
     int            n_tags;
 } GMemPool;
@@ -115,7 +115,7 @@ bool GMEM_PoolFree(GMemPool* p, void* ptr);
 
 /* F0: registra la etiqueta (id estable; nombre repetido = mismo id;
  * tabla llena / NULL / nombre >= 16 = GMEM_ERR_ARG). */
-int GMEM_PoolTag(GMemPool* p, const char* nombre);
+int GMEM_PoolTag(GMemPool* p, const char* name);
 
 /* Alloc con atribución a la etiqueta (stats global + etiqueta). */
 void* GMEM_PoolAllocT(GMemPool* p, int tag);

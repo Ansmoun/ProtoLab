@@ -6,10 +6,10 @@
   termina" — el módulo queda en 7/8 con toda la evidencia reproducida
   esta misma tarde.
   - Puertas 1-2 (commit de las 14:53Z, ANTES de código):
-    docs/REFERENCIAS.md (fichas G1 Godot decals-concepto + T7 frame
+    docs/REFERENCES.md (fichas G1 Godot decals-concepto + T7 frame
     memory + H2 replay + frontera con particles AB + L16 trails;
     descarta proyección G-buffer, partículas duplicadas, handles gen,
-    Bézier, azar interno) y docs/DISENO.md (API completa: decals/
+    Bézier, azar interno) y docs/DESIGN.md (API completa: decals/
     trails/flashes como datos con edad y ttl propios, compactación
     estable sin swap-with-last, fade derivado en la vista, sin reloj/
     azar/malloc, presupuestos duros).

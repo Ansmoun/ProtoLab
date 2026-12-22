@@ -4,7 +4,7 @@ Qué se estudió, qué se adopta, qué se descarta para el pase F0
 (**priorización por distancia, presupuesto de IO, precarga predictiva** —
 hueco de roadmap §1.1). Fichas del cuartel
 (`Central-/ordenes/ProtoLab/rescate/fichas/`). La base documental original
-vive en `docs/MOTOR.md` (porqués de secciones/frustum/LOD/histéresis); este
+vive en `docs/ENGINE.md` (porqués de secciones/frustum/LOD/histéresis); este
 archivo la pone en el formato de la puerta 1.
 
 ## Fichas estudiadas

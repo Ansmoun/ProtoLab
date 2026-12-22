@@ -26,8 +26,8 @@ export-demo: $(BUILD)/test_export
 	$(BUILD)/test_export $(BUILD)/pack_tool /tmp/gexport_demo
 
 # sonda S1 (MANIFIESTO-PARIDAD): pak + lectura por id + corrupción detectable
-$(BUILD)/s1_sonda: ../../test/gpack/s1_sonda.c src/gpack_core.c src/gpack.h | $(BUILD)
-	$(CC) $(CFLAGS) -Isrc ../../test/gpack/s1_sonda.c src/gpack_core.c -o $@
+$(BUILD)/s1_sonda: ../../test/gpack/s1_probe.c src/gpack_core.c src/gpack.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc ../../test/gpack/s1_probe.c src/gpack_core.c -o $@
 
 s1: $(BUILD)/s1_sonda
 	$(BUILD)/s1_sonda
@@ -88,8 +88,8 @@ $(BUILD)/demo_visual: ../../examples/gpack/demo_visual.c src/gpack_core.c src/gp
 
 glshot: $(BUILD)/demo_visual
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
-		$(BUILD)/demo_visual --shot ../../examples/gpack/captura_final.png --frames 240
-	python3 ../../test/gpack/pixel_oracle.py ../../examples/gpack/captura_final.png
+		$(BUILD)/demo_visual --shot ../../examples/gpack/capture_final.png --frames 240
+	python3 ../../test/gpack/pixel_oracle.py ../../examples/gpack/capture_final.png
 
 clean:
 	rm -rf $(BUILD)

@@ -1,4 +1,4 @@
-# MOTOR.md — gphys (módulo 8): Motor de Físicas
+# ENGINE.md — gphys (módulo 8): Motor de Físicas
 
 ## 1. Qué ES aquí
 

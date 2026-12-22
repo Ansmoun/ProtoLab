@@ -2,8 +2,8 @@
 
 ## v0.2.0 — F0: filtro por tag + tráfico del bus (2026-12-17)
 
-**Contrato aditivo sobre v0.1.1** (docs/DISENO-F0.md ANTES de código;
-referencias con fichas en docs/REFERENCIAS-F0.md):
+**Contrato aditivo sobre v0.1.1** (docs/DESIGN-F0.md ANTES de código;
+referencias con fichas en docs/REFERENCES-F0.md):
 
 - `GEV_OnTag(evento, fn, ud, prioridad, tag, mask)`: suscripción con
   filtro `(ev->tag & mask) == tag`; mask 0 = sin filtro (GEV_On/OnOnce
@@ -37,7 +37,7 @@ despacho, re-entrada acotada (EmitNow con profundidad parametrizable),
 presupuesto por tick. Todo con presupuestos fijos de la era (cola y
 suscripciones pre-reservadas en Init, desborde = error explícito).
 
-**Los dos mundos**: fusión documentada ANTES de programar en docs/MOTOR.md
+**Los dos mundos**: fusión documentada ANTES de programar en docs/ENGINE.md
 (event buses/FSM/debounce modernos × triggers de Doom/Quake, scripting con
 presupuesto fijo, colas de tamaño fijo de la era). Descartes con porqué:
 hilos/locks, payloads reflexivos, FSM integrada, persistencia de colas.
@@ -91,7 +91,7 @@ el código. Sin salida visual por diseño (módulo headless).
 **Bloqueos**: ninguno propio.
 
 ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
-Verificacion 1: oraculo 48/48 checks ok; emit+tick medio (32 suscriptores) 0.001512 ms <= 0.05. | Verificacion 2: demo 7/7 fases (0.001564 ms). Relectura API-vs-doc: 11/11 simbolos docados. Modulo headless C99 puro por diseno: demo sin ventana verificada.
+Verificacion 1: oracle 48/48 checks ok; emit+tick medio (32 suscriptores) 0.001512 ms <= 0.05. | Verificacion 2: demo 7/7 fases (0.001564 ms). Relectura API-vs-doc: 11/11 simbolos docados. Modulo headless C99 puro por diseno: demo sin ventana verificada.
 
 **U58 (2026-12-15 04:26 UTC)**: target `asan` (ASAN+UBSAN) añadido al Makefile; oráculo en verde bajo sanitizer: 48/48, sin fugas ni UB.
 **U60 (2026-12-15 04:32 UTC) — gevent v0.1.1**: triggers declarativos del backlog ("si X ocurre N veces en ventana, ejecutar Y": acción por defecto = emitir salida encadenable, o callback). Evaluación determinista en GEV_Tick (prioridad desc + FIFO), ventana parametrizable (0 = sin ventana), `maxTriggers` en config, stats `triggers`/`triggerFires`. Oráculo 72/72 (antes 48), ASAN 72/72 limpio, demo 8/8 (nueva fase: combo de 3 golpes → logro). Bug cazado en el camino: cfg por defecto sin inicializar `maxTriggers` que O2 explotaba (31/48) — ahora `memset`.

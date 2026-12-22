@@ -3,7 +3,7 @@
  * Etiquetas: id estable, interning (repetido = mismo id), tabla llena,
  * nombre largo/NULL. AllocT actualiza stats global Y etiqueta. Reset
  * zero bytes por etiqueta y conserva peak/allocs. Rollback NO descuenta
- * etiquetas (semántica SERVIDO, documentada en docs/DISENO.md).
+ * etiquetas (semántica SERVIDO, documentada en docs/DESIGN.md).
  * Presupuesto: overhead AllocT vs Alloc ≤ 5 ns.
  */
 #include <string.h>
@@ -12,7 +12,7 @@
 #include "gtest.h"
 #include "gmem.h"
 
-static int fase_arena(GTTester* t) {
+static int phase_arena(GTTester* t) {
     static unsigned char buf[4096];
     GMemArena a;
     GMEM_ArenaInit(&a, buf, sizeof buf);
@@ -26,19 +26,19 @@ static int fase_arena(GTTester* t) {
 
     /* rechazos */
     GT_CheckEqI64(t, GMEM_ArenaTag(&a, NULL), GMEM_ERR_ARG, "NULL = error");
-    char largo[GMEM_TAG_NOMBRE + 2];
-    memset(largo, 'x', sizeof largo - 1);
-    largo[sizeof largo - 1] = 0;
-    GT_CheckEqI64(t, GMEM_ArenaTag(&a, largo), GMEM_ERR_ARG,
+    char long_name[GMEM_TAG_NAME + 2];
+    memset(long_name, 'x', sizeof long_name - 1);
+    long_name[sizeof long_name - 1] = 0;
+    GT_CheckEqI64(t, GMEM_ArenaTag(&a, long_name), GMEM_ERR_ARG,
                   "nombre >= 16 = error");
 
     /* llenar la tabla con nombres ÚNICOS y verificar el rechazo */
-    char nombre[16];
-    int ultimo = -1;
+    char name[16];
+    int last = -1;
     for (int i = a.n_tags; i < GMEM_TAGS_MAX; i++) {
-        snprintf(nombre, sizeof nombre, "t%d", i);
-        ultimo = GMEM_ArenaTag(&a, nombre);
-        GT_CheckEqI64(t, ultimo, i, "registro secuencial hasta llenar");
+        snprintf(name, sizeof name, "t%d", i);
+        last = GMEM_ArenaTag(&a, name);
+        GT_CheckEqI64(t, last, i, "registro secuencial hasta llenar");
     }
     GT_CheckEqI64(t, GMEM_ArenaTag(&a, "otra"), GMEM_ERR_ARG,
                   "tabla llena = error");
@@ -68,9 +68,9 @@ static int fase_arena(GTTester* t) {
     /* rollback NO descuenta etiquetas (SERVIDO), el global sí es vivo */
     GMemMark mk = GMEM_ArenaMark(&a2);
     GT_Check(t, GMEM_ArenaAllocT(&a2, 50, 8, f2) != NULL, "alloc pre-rollback");
-    size_t global_antes = a2.stats.bytes_used;
+    size_t global_before = a2.stats.bytes_used;
     GMEM_ArenaRollback(&a2, mk);
-    GT_Check(t, a2.stats.bytes_used < global_antes,
+    GT_Check(t, a2.stats.bytes_used < global_before,
              "rollback descuenta el global");
     GT_CheckEqU64(t, GMEM_ArenaTagStats(&a2, f2)->bytes, 132 + 50,
                   "etiquetas SERVIDO: rollback no descuenta");
@@ -87,7 +87,7 @@ static int fase_arena(GTTester* t) {
     return 0;
 }
 
-static int fase_pool(GTTester* t) {
+static int phase_pool(GTTester* t) {
     static unsigned char buf[64 * 48];
     GMemPool p;
     GT_CheckEqI64(t, GMEM_PoolInit(&p, buf, sizeof buf, 48, 16), GMEM_OK,
@@ -119,7 +119,7 @@ static int fase_pool(GTTester* t) {
 static GMemArena g_bench_a;
 static int g_bench_tag;
 
-static int fase_presupuesto(GTTester* t) {
+static int phase_budget(GTTester* t) {
     static unsigned char buf[1 << 16];
     GMEM_ArenaInit(&g_bench_a, buf, sizeof buf);
     g_bench_tag = GMEM_ArenaTag(&g_bench_a, "bench");
@@ -133,7 +133,7 @@ static int fase_presupuesto(GTTester* t) {
         void* p = GMEM_ArenaAlloc(&a0, 64, 8);
         if (!p) GMEM_ArenaReset(&a0);
     }
-    double sin_tag_ms = (GT_NowMs() - t0) / 100000.0;
+    double without_tag_ms = (GT_NowMs() - t0) / 100000.0;
 
     /* AllocT con tag */
     double t1 = GT_NowMs();
@@ -141,18 +141,18 @@ static int fase_presupuesto(GTTester* t) {
         void* p = GMEM_ArenaAllocT(&g_bench_a, 64, 8, g_bench_tag);
         if (!p) GMEM_ArenaReset(&g_bench_a);
     }
-    double con_tag_ms = (GT_NowMs() - t1) / 100000.0;
+    double with_tag_ms = (GT_NowMs() - t1) / 100000.0;
 
     /* presupuesto: 5 ns = 0.005 ms por alloc */
-    GT_Budget(t, "overhead AllocT vs Alloc", con_tag_ms - sin_tag_ms, 0.005);
+    GT_Budget(t, "overhead AllocT vs Alloc", with_tag_ms - without_tag_ms, 0.005);
     return 0;
 }
 
 int main(void) {
     GTTester* t = GT_New("gmem-f0");
-    fase_arena(t);
-    fase_pool(t);
-    fase_presupuesto(t);
+    phase_arena(t);
+    phase_pool(t);
+    phase_budget(t);
     GT_Summary(t);
     int rc = GT_ExitCode(t);
     GT_Free(t);

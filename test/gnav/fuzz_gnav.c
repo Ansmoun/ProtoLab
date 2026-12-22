@@ -32,7 +32,7 @@ typedef struct {
     int16_t path[2 * FZ_MAXW * FZ_MAXH];
     int16_t path2[2 * FZ_MAXW * FZ_MAXH];
     unsigned char vis[FZ_MAXW * FZ_MAXH];
-    int cola[FZ_MAXW * FZ_MAXH];
+    int queue[FZ_MAXW * FZ_MAXH];
     uint64_t digest;
 } Fz;
 
@@ -43,7 +43,7 @@ static uint32_t fz_lcg(uint32_t* s) {
     return *s;
 }
 
-static int paso_legal(const Fz* m, int w, int x0, int y0,
+static int step_legal(const Fz* m, int w, int x0, int y0,
                       int x1, int y1, int allow_diag) {
     int dx = x1 - x0, dy = y1 - y0;
     int ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
@@ -59,7 +59,7 @@ static int paso_legal(const Fz* m, int w, int x0, int y0,
 static int fz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
     Fz* m = (Fz*)ud;
     uint32_t s = caso * 2654435761u ^ a ^ (b * 0x9E3779B9u);
-    int fallo = 0;
+    int failure = 0;
 
     int w = 6 + (int)(fz_lcg(&s) % (FZ_MAXW - 5));
     int h = 6 + (int)(fz_lcg(&s) % (FZ_MAXH - 5));
@@ -83,10 +83,10 @@ static int fz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
     int qn = 0, qh = 0, alcanza = 0;
     if (!m->solid[sy * w + sx]) {
         m->vis[sy * w + sx] = 1;
-        m->cola[qn++] = sy * w + sx;
+        m->queue[qn++] = sy * w + sx;
     }
     while (qh < qn && !alcanza) {
-        int c = m->cola[qh++];
+        int c = m->queue[qh++];
         int cx = c % w, cy = c / w;
         if (cx == tx && cy == ty) { alcanza = 1; break; }
         for (int dy = -1; dy <= 1 && !alcanza; dy++)
@@ -99,25 +99,25 @@ static int fz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
                 if (dx && dy && (m->solid[cy * w + nx] ||
                                  m->solid[ny * w + cx])) continue;
                 m->vis[ny * w + nx] = 1;
-                m->cola[qn++] = ny * w + nx;
+                m->queue[qn++] = ny * w + nx;
             }
     }
 
     GNavGrid g;
     GNAV_Init(&g, w, h, m->solid, m->ws);
-    uint32_t modo = fz_lcg(&s) % 4u;   /* 0/3=default, a veces techo chico */
-    if (modo == 1) GNAV_SetBudget(&g, 1 + fz_lcg(&s) % 32u);
-    else if (modo == 2) GNAV_SetBudget(&g, 1 + fz_lcg(&s) % 3u);
+    uint32_t mode = fz_lcg(&s) % 4u;   /* 0/3=default, a veces techo chico */
+    if (mode == 1) GNAV_SetBudget(&g, 1 + fz_lcg(&s) % 32u);
+    else if (mode == 2) GNAV_SetBudget(&g, 1 + fz_lcg(&s) % 3u);
 
     int n = 0;
     GNavResult r = GNAV_Path(&g, sx, sy, tx, ty, allow_diag,
                              m->path, FZ_MAXW * FZ_MAXH, &n);
 
     if (m->solid[sy * w + sx] || m->solid[ty * w + tx]) {
-        if (r != GNAV_ERR_ARG) fallo = 1;
+        if (r != GNAV_ERR_ARG) failure = 1;
     } else if (r == GNAV_OK) {
-        if (!alcanza) fallo = 2;
-        else if (n < 0 || (n == 0 && !(sx == tx && sy == ty))) fallo = 3;
+        if (!alcanza) failure = 2;
+        else if (n < 0 || (n == 0 && !(sx == tx && sy == ty))) failure = 3;
         else if (n == 0) { /* origen == destino: camino vacío válido */ }
         else {
             int px = sx, py = sy, mal = 0;
@@ -125,15 +125,15 @@ static int fz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
                 int wx = m->path[2 * i], wy = m->path[2 * i + 1];
                 if (wx <= 0 || wy <= 0 || wx >= w - 1 || wy >= h - 1 ||
                     m->solid[wy * w + wx] ||
-                    !paso_legal(m, w, px, py, wx, wy, allow_diag)) {
+                    !step_legal(m, w, px, py, wx, wy, allow_diag)) {
                     mal = 1; break;
                 }
                 px = wx; py = wy;
             }
-            if (mal) fallo = 4;
-            else if (px != tx || py != ty) fallo = 5;
-            else if (g.stats.waypoints != (uint32_t)n) fallo = 6;
-            else if (g.stats.expanded < (uint32_t)n) fallo = 7;
+            if (mal) failure = 4;
+            else if (px != tx || py != ty) failure = 5;
+            else if (g.stats.waypoints != (uint32_t)n) failure = 6;
+            else if (g.stats.expanded < (uint32_t)n) failure = 7;
             else {
                 /* determinismo: la misma consulta → memcmp idéntico */
                 int n2 = 0;
@@ -141,15 +141,15 @@ static int fz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
                               m->path2, FZ_MAXW * FZ_MAXH, &n2) != GNAV_OK ||
                     n2 != n ||
                     memcmp(m->path, m->path2, sizeof(int16_t) * 2 * n) != 0)
-                    fallo = 8;
+                    failure = 8;
             }
         }
     } else if (r == GNAV_ERR_NOROUTE) {
-        if (alcanza && !g.stats.hit_budget) fallo = 9;
-        if (!fallo && g.stats.hit_budget &&
-            g.stats.expanded != g.stats.budget) fallo = 10;
+        if (alcanza && !g.stats.hit_budget) failure = 9;
+        if (!failure && g.stats.hit_budget &&
+            g.stats.expanded != g.stats.budget) failure = 10;
     } else if (r != GNAV_ERR_CAP) {
-        fallo = 11;
+        failure = 11;
     }
 
     /* digest FNV del resultado de la iteración (estable haya fallo o no) */
@@ -165,7 +165,7 @@ static int fz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
         m->digest ^= (uint8_t)m->path[i];
         m->digest *= 0x100000001b3ull;
     }
-    if (fallo) return fallo;
+    if (failure) return failure;
     return 0;
 }
 

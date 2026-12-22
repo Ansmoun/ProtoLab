@@ -35,7 +35,7 @@ de pesos reales es Fase de laboratorio con GPU).
   fijo del pipeline. Lección: la intensidad es un dato, no un shader nuevo;
   y el orden pertenece al motor, no al usuario.
 - **Cadena de RTs de Godot/Bevy**: cada efecto = un pase render-target;
-  encadenar = ping-pong de texturas. Lección: N efectos = N pases; el coste
+  encadenar = ping-pong de textures. Lección: N efectos = N pases; el coste
   es lineal en pases y el presupuesto decide cuántos pases caben.
 - **LUTs de color** (Hable/ACES, paletas): transformar color por tabla, no
   por matemática por píxel. Lección época+moderna: la paleta es la

@@ -30,7 +30,7 @@ colecciones).
    (comportamiento de parche: el parche pisa la base).
 5. **Fuera de alcance consciente**: pluralización/ICU (los RPG de la época
    no la tenían; cuando gui/dialogo la pida, se añade sobre `GLC_TextById`),
-   fuentes por locale (eso vive en texturas/gui), y detección de idioma del
+   fuentes por locale (eso vive en textures/gui), y detección de idioma del
    SO (cosa del host).
 
 ## Hallazgos de implementación

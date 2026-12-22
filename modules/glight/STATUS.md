@@ -5,12 +5,12 @@
 ### U-1 — Creación del módulo: puertas 1-2 + núcleo + oráculo/fuzz (BETA 2026-12-19)
 
 - Reclamo en el REGISTRO (primera unidad numerada del testamento v1.1).
-- Puerta 1: docs/REFERENCIAS.md — fichas filament F2 (unidades
+- Puerta 1: docs/REFERENCES.md — fichas filament F2 (unidades
   fotométricas: lux/candelas, epsilon de distancia, ventanado),
   doom3 D1 (luces como datos del mundo; descartado el pipeline de
   interacciones), bgfx B3/B2 (array fijo de 8 como uniform array;
   orden determinista), idtech T2 (dominio: glight no posee materiales).
-- Puerta 2: docs/DISENO.md — ficha de creación completa ANTES del
+- Puerta 2: docs/DESIGN.md — ficha de creación completa ANTES del
   código: 3 clases de luz, contrato de ids-índice swap-with-last,
   validación honesta, determinismo (solo +,*,/; sin trascendentes salvo
   la normalización y la distancia, ambas sqrtf IEEE), presupuesto y
@@ -39,7 +39,7 @@ fina rl3d + demo visual con luces visibles y evidencia), puerta 8
 - **Puerta 5 (rendimiento)**: presupuesto medido con fecha en README —
   EvalAll 8 luces = 0.000019-0.000022 ms (gcc -O2, método de la casa,
   10 000 pasos GT_Budget) ≤ 0.005 límite duro en el oráculo; bajo ASan
-  0.000076 ms (×56 de margen, patrón texturas/gworld). Fecha 2026-12-19.
+  0.000076 ms (×56 de margen, patrón textures/gworld). Fecha 2026-12-19.
 - **Puerta 6 (documentación)**: README reescrito con ejemplo que compila
   (compilado y corrido por BETA: salida 3.0000 / 27.5534 lux exactas),
   decisiones de diseño, límites, presupuesto medido y créditos.
@@ -52,9 +52,9 @@ fina rl3d + demo visual con luces visibles y evidencia), puerta 8
   contribución en el punto sonda vía EvalAll (dir 28 > spot 19 >
   point 11 px). H2 ×2: dos rasterizados byte a byte. Evidencia
   commiteada y reproducible EN ESTE sandbox: `make shot` =
-  ../../examples/glight/captura_final.png (480x360) + ../../test/glight/pixel_oracle.py (14 checks
+  ../../examples/glight/capture_final.png (480x360) + ../../test/glight/pixel_oracle.py (14 checks
   PIXEL_ORACLE_OK: perfil monótono, corte exacto en r, cono visible,
-  plano constante, barras ordenadas) + ../../test/glight/ultima_corrida.log.
+  plano constante, barras ordenadas) + ../../test/glight/last_run.log.
 - Demo headless ampliada a 9 fases (H2 determinismo incluido);
   make asan cubre oráculo + fuzz + AMBAS demos: 0 errores.
 - **HALLAZGO de la demo (fix propio, no del núcleo)**: la rejilla usaba

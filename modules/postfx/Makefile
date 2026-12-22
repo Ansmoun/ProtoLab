@@ -28,7 +28,7 @@ test: $(BUILD)/test_core $(BUILD)/ghost $(BUILD)/test_frame $(BUILD)/ghost_frame
 	$(BUILD)/test_frame
 	$(BUILD)/test_f0
 
-# oraculo F0 (gtest): ACES tabla congelada + orden-en-datos + RLPX +
+# oracle F0 (gtest): ACES tabla congelada + orden-en-datos + RLPX +
 # presupuesto duro + golden de traza + fuzz 20k
 f0: $(BUILD)/test_f0
 	$(BUILD)/test_f0
@@ -85,13 +85,13 @@ $(BUILD)/demo: $(BUILD)/demo.o $(BUILD)/rlp_core.o $(BUILD)/rlt_core_postfx.o
 demo: $(BUILD)/demo
 	$(if $(X11ROOT),LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu,) DISPLAY=$(DISPLAY) $(BUILD)/demo
 
-# demo autonomo con oraculo de pixeles (protocolo de madurez): corre la
+# demo autonomo con oracle de pixeles (protocolo de madurez): corre la
 # demo con --shot bajo Xvfb + GL 3.3 (llvmpipe si no hay GPU) y verifica
 # la captura: no pantalla negra, escena cuantizada visible
 glshot: $(BUILD)/demo
-	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" $(BUILD)/demo --shot ../../examples/postfx/captura_final.png --frames 160
-	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" $(BUILD)/demo --shot ../../examples/postfx/captura_transicion.png --frames 275
-	python3 ../../test/postfx/pixel_oracle.py ../../examples/postfx/captura_final.png ../../examples/postfx/captura_transicion.png
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" $(BUILD)/demo --shot ../../examples/postfx/capture_final.png --frames 160
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" $(BUILD)/demo --shot ../../examples/postfx/capture_transition.png --frames 275
+	python3 ../../test/postfx/pixel_oracle.py ../../examples/postfx/capture_final.png ../../examples/postfx/capture_transition.png
 
 clean:
 	rm -rf $(BUILD)

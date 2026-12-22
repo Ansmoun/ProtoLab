@@ -1,18 +1,18 @@
-/* rlia.h — IA (11): agentes por prioridades, percepcion, steering.
+/* rl_ai.h — IA (11): agentes por prioridades, percepcion, steering.
  * Nucleo puro (headless, determinista, sin malloc). La capa raylib
- * (rlia_raylib.h) solo DIBUJA lo que este nucleo decide.
+ * (rl_ai_raylib.h) solo DIBUJA lo que este nucleo decide.
  *
- * Compile-out:  -DRLIA_DISABLED  (stubs vacios, cero coste).
+ * Compile-out:  -DRL_AI_DISABLED  (stubs vacios, cero coste).
  *
- * Modelo (ver docs/MOTOR.md):
+ * Modelo (ver docs/ENGINE.md):
  *   - Agente = dato + lista fija de instintos por prioridad:
  *       HUIR > PERSEGUIR > ERRAR > quieto
  *   - Cada Tick se ELIGE el instinto de mayor prioridad que dispara
  *     (no se suman fuerzas).
  *   - Steering de epoca: giro limitado (turnRate rad/s) + arrive.
  */
-#ifndef RLIA_H
-#define RLIA_H
+#ifndef RL_AI_H
+#define RL_AI_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -21,23 +21,23 @@
 extern "C" {
 #endif
 
-#ifndef RLIA_MAX_AGENTS
-#define RLIA_MAX_AGENTS 128
+#ifndef RL_AI_MAX_AGENTS
+#define RL_AI_MAX_AGENTS 128
 #endif
 
-typedef enum RLIA_Plane {
-    RLIA_PLANE_2D = 0,   /* usa X,Y; Z ignorado */
-    RLIA_PLANE_3D  = 1   /* usa X,Y,Z */
-} RLIA_Plane;
+typedef enum RL_AI_Plane {
+    RL_AI_PLANE_2D = 0,   /* usa X,Y; Z ignorado */
+    RL_AI_PLANE_3D  = 1   /* usa X,Y,Z */
+} RL_AI_Plane;
 
-typedef enum RLIA_State {
-    RLIA_IDLE   = 0,
-    RLIA_WANDER = 1,
-    RLIA_SEEK   = 2,
-    RLIA_FLEE   = 3
-} RLIA_State;
+typedef enum RL_AI_State {
+    RL_AI_IDLE   = 0,
+    RL_AI_WANDER = 1,
+    RL_AI_SEEK   = 2,
+    RL_AI_FLEE   = 3
+} RL_AI_State;
 
-typedef struct RLIA_AgentCfg {
+typedef struct RL_AI_AgentCfg {
     float pos[3];
     float maxSpeed;      /* unidades/seg                */
     float turnRate;      /* rad/seg, giro maximo        */
@@ -54,39 +54,39 @@ typedef struct RLIA_AgentCfg {
     bool fleeEnabled;
     bool wanderEnabled;
     /* personalidad */
-    RLIA_Plane plane;
-} RLIA_AgentCfg;
+    RL_AI_Plane plane;
+} RL_AI_AgentCfg;
 
 /* ---- ciclo de vida ------------------------------------------------ */
-int      RLIA_Init(uint32_t seed);              /* 0 = ok */
-void     RLIA_Shutdown(void);
-int      RLIA_AddAgent(const RLIA_AgentCfg *cfg); /* >=0, -1 si lleno */
-int      RLIA_AgentCount(void);
+int      RL_AI_Init(uint32_t seed);              /* 0 = ok */
+void     RL_AI_Shutdown(void);
+int      RL_AI_AddAgent(const RL_AI_AgentCfg *cfg); /* >=0, -1 si lleno */
+int      RL_AI_AgentCount(void);
 
 /* ---- configuracion por agente ------------------------------------- */
-void     RLIA_SetTarget(int id, const float pos[3]);
-void     RLIA_SetThreat(int id, const float pos[3]);
-void     RLIA_SetThreatActive(int id, bool active);
-void     RLIA_SetParams(int id, const RLIA_AgentCfg *cfg); /* re-parametrizar */
+void     RL_AI_SetTarget(int id, const float pos[3]);
+void     RL_AI_SetThreat(int id, const float pos[3]);
+void     RL_AI_SetThreatActive(int id, bool active);
+void     RL_AI_SetParams(int id, const RL_AI_AgentCfg *cfg); /* re-parametrizar */
 /* Colocar el agente en pos (teleport) y anular su velocidad y separacion
  * pendiente. Para reposicionar tras un reset o nacimiento: sin esto, el
  * agente conserva la velocidad vieja y el consumidor ve un salto. */
-void     RLIA_SetPos(int id, const float pos[3]);
-void     RLIA_SetQuality(int q);                /* 0..3: decide cada 1,2,4,8 ticks */
+void     RL_AI_SetPos(int id, const float pos[3]);
+void     RL_AI_SetQuality(int q);                /* 0..3: decide cada 1,2,4,8 ticks */
 
 /* ---- tick ---------------------------------------------------------- */
-void     RLIA_Tick(float dt);                   /* dt en segundos */
+void     RL_AI_Tick(float dt);                   /* dt en segundos */
 
 /* ---- consulta ------------------------------------------------------ */
-const float *RLIA_GetPos(int id);
-const float *RLIA_GetVel(int id);
-RLIA_State  RLIA_GetState(int id);
-const char *RLIA_StateName(int id);
+const float *RL_AI_GetPos(int id);
+const float *RL_AI_GetVel(int id);
+RL_AI_State  RL_AI_GetState(int id);
+const char *RL_AI_StateName(int id);
 
 /* ---- percepcion pura (utilizable sin Tick) -------------------------- */
 /* true si targetPos esta a <= range Y dentro del cono FOV medido desde
  * la direccion actual de movimiento del agente (2D: plano XY). */
-bool     RLIA_CanSee(int id, const float targetPos[3], float range, float fovDeg);
+bool     RL_AI_CanSee(int id, const float targetPos[3], float range, float fovDeg);
 
 /* Percepcion multi-objetivo: de una LISTA de posiciones candidatas
  * devuelve el INDICE de la mas cercana que el agente ve (CanSee con su
@@ -94,7 +94,7 @@ bool     RLIA_CanSee(int id, const float targetPos[3], float range, float fovDeg
  * shooters de los 90 (linear scan honesto). Moderno: igual — para n
  * pequeno el escaneo lineal gana a cualquier estructura. O(n), sin
  * malloc; lista NULL o n<=0 = -1. */
-int      RLIA_NearestVisible(int id, const float *positions, int n);
+int      RL_AI_NearestVisible(int id, const float *positions, int n);
 
 /* Separacion local (v0.3): empuje para NO solaparse con otros agentes.
  * Calcula la repulsion de los agentes de la lista a distancia < radius
@@ -105,7 +105,7 @@ int      RLIA_NearestVisible(int id, const float *positions, int n);
  * de ESTE modulo; el consumidor la llama antes de Tick (patron:
  * para cada agente, Separate(...); Tick global). O(n) por llamada,
  * sin malloc. radius<=0 o strength<=0 = limpia el empuje. */
-void     RLIA_Separate(int id, const int *otherIds, int n,
+void     RL_AI_Separate(int id, const int *otherIds, int n,
                        float radius, float strength);
 
 /* Alarma propagada (v0.4): el agente origin (en panico REAL:
@@ -118,15 +118,15 @@ void     RLIA_Separate(int id, const int *otherIds, int n,
  * Tick (mismo patron que Separate). O(n) por llamada, sin malloc.
  * origin sin amenaza activa, listas invalidas, radius<=0 o seconds<=0 =
  * no-op. */
-void     RLIA_SetAlarm(int originId, const int *hearerIds, int n,
+void     RL_AI_SetAlarm(int originId, const int *hearerIds, int n,
                        float radius, float seconds);
 
-#ifdef RLIA_DISABLED
+#ifdef RL_AI_DISABLED
 /* ---- stubs vacios (compile-out) ------------------------------------ */
-#define RLIAStubFn(...) do {} while (0)
+#define RL_AIStubFn(...) do {} while (0)
 #endif
 
 #ifdef __cplusplus
 }
 #endif
-#endif /* RLIA_H */
+#endif /* RL_AI_H */

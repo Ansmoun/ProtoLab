@@ -17,7 +17,7 @@ las bases externas abajo, UNA API amable arriba.
   opcional. Reemplazable: el juego puede llamar Tick/Draw a mano.
 - `GM_ShouldExit(m)` — consulta del host.
 
-## Decisiones de diseño (docs/MOTOR.md tiene la fusión completa)
+## Decisiones de diseño (docs/ENGINE.md tiene la fusión completa)
 
 1. El núcleo NO lee relojes: el host es dueño del dt (determinismo;
    reloj/sleep inyectados por puntero de función en GM_Run).

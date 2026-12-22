@@ -1,4 +1,4 @@
-/* gevent — núcleo del módulo 10 (Eventos). Diseño: docs/MOTOR.md. */
+/* gevent — núcleo del módulo 10 (Eventos). Diseño: docs/ENGINE.md. */
 
 #include "gevent.h"
 
@@ -11,12 +11,12 @@
 #define GEV_DEF_TRIGGERS 32
 
 typedef struct {
-    char evento[GEV_MAX_NAME + 1];
+    char event[GEV_MAX_NAME + 1];
     GEVCallback fn;
     void* userData;
-    int prioridad;
+    int priority;
     float cooldownMs;
-    float restanteMs;
+    float remainingMs;
     bool once;
     bool active;
     uint32_t generation;
@@ -28,7 +28,7 @@ typedef struct {
 typedef struct {
     uint32_t subIndex;   /* candidato al pase (validado por generación) */
     uint32_t generation;
-    const char* nombre;
+    const char* name;
     void* payload;
     uint32_t tag;
 } GevQueued;
@@ -37,7 +37,7 @@ typedef struct {
  * cuyo nombre coincida (la cola guarda la COPIA del nombre para que el
  * consumidor no tenga que mantener el payload vivo). */
 typedef struct {
-    char evento[GEV_MAX_NAME + 1];
+    char event[GEV_MAX_NAME + 1];
     void* payload;
     uint32_t tag;
 } GevMsg;
@@ -48,10 +48,10 @@ typedef struct {
     GEVCallback fn;
     void* userData;
     uint32_t veces;
-    uint32_t ventanaMs;
-    float restanteVentanaMs;
+    uint32_t windowMs;
+    float remainingWindowMs;
     uint32_t contador;
-    int prioridad;
+    int priority;
     bool active;
 } GevTrigger;
 
@@ -73,14 +73,14 @@ static GEVStats g_stats;
 static GEVTraffic g_traffic[GEV_TRAFFIC_MAX];
 static uint32_t g_trafficCount;
 
-static GEVTraffic* traffic_slot(const char* evento) {
+static GEVTraffic* traffic_slot(const char* event) {
     for (uint32_t i = 0; i < g_trafficCount; i++) {
-        if (strcmp(g_traffic[i].nombre, evento) == 0) return &g_traffic[i];
+        if (strcmp(g_traffic[i].name, event) == 0) return &g_traffic[i];
     }
     if (g_trafficCount >= GEV_TRAFFIC_MAX) return NULL; /* llena: no rastrea */
     GEVTraffic* t = &g_traffic[g_trafficCount++];
     memset(t, 0, sizeof *t);
-    strcpy(t->nombre, evento);
+    strcpy(t->name, event);
     return t;
 }
 
@@ -142,11 +142,11 @@ void GEV_Shutdown(void) {
 }
 
 const GEVStats* GEV_GetStats(void) {
-    uint32_t vivos = 0;
+    uint32_t alive = 0;
     for (uint32_t i = 0; i < g_triggerCount; i++)
-        if (g_triggers[i].active) vivos++;
+        if (g_triggers[i].active) alive++;
     g_stats.subscribers = g_subCount;
-    g_stats.triggers = vivos;
+    g_stats.triggers = alive;
     return &g_stats;
 }
 
@@ -156,24 +156,24 @@ uint32_t GEV_TrafficCount(void) {
     return g_trafficCount;
 }
 
-const GEVTraffic* GEV_TrafficAt(uint32_t indice) {
-    if (indice >= g_trafficCount) return NULL;
-    return &g_traffic[indice];
+const GEVTraffic* GEV_TrafficAt(uint32_t index) {
+    if (index >= g_trafficCount) return NULL;
+    return &g_traffic[index];
 }
 
 /* ---------------- suscripción ------------------------------------------ */
 
-static int sub_add(const char* evento, GEVCallback fn, void* userData,
-                   int prioridad, bool once, uint32_t tag, uint32_t mask) {
+static int sub_add(const char* event, GEVCallback fn, void* userData,
+                   int priority, bool once, uint32_t tag, uint32_t mask) {
     if (!g_inited) return -1;
-    if (!name_valid(evento) || !fn) return -1;
+    if (!name_valid(event) || !fn) return -1;
     if (g_subCount >= g_subCap) return -1;
     GevSub* s = &g_subs[g_subCount];
     memset(s, 0, sizeof *s);
-    strcpy(s->evento, evento);
+    strcpy(s->event, event);
     s->fn = fn;
     s->userData = userData;
-    s->prioridad = prioridad;
+    s->priority = priority;
     s->once = once;
     s->tagFilter = tag;
     s->tagMask = mask;
@@ -182,19 +182,19 @@ static int sub_add(const char* evento, GEVCallback fn, void* userData,
     return (int)g_subCount++;
 }
 
-int GEV_On(const char* evento, GEVCallback fn, void* userData,
-           int prioridad) {
-    return sub_add(evento, fn, userData, prioridad, false, 0, 0);
+int GEV_On(const char* event, GEVCallback fn, void* userData,
+           int priority) {
+    return sub_add(event, fn, userData, priority, false, 0, 0);
 }
 
-int GEV_OnOnce(const char* evento, GEVCallback fn, void* userData,
-               int prioridad) {
-    return sub_add(evento, fn, userData, prioridad, true, 0, 0);
+int GEV_OnOnce(const char* event, GEVCallback fn, void* userData,
+               int priority) {
+    return sub_add(event, fn, userData, priority, true, 0, 0);
 }
 
-int GEV_OnTag(const char* evento, GEVCallback fn, void* userData,
-              int prioridad, uint32_t tag, uint32_t mask) {
-    return sub_add(evento, fn, userData, prioridad, false, tag, mask);
+int GEV_OnTag(const char* event, GEVCallback fn, void* userData,
+              int priority, uint32_t tag, uint32_t mask) {
+    return sub_add(event, fn, userData, priority, false, tag, mask);
 }
 
 GEVResult GEV_SetCooldown(int id, float ms) {
@@ -202,7 +202,7 @@ GEVResult GEV_SetCooldown(int id, float ms) {
     if (id < 0 || (uint32_t)id >= g_subCount) return GEV_ERR_NOT_FOUND;
     if (ms < 0.0f) return GEV_ERR_ARG;
     g_subs[id].cooldownMs = ms;
-    g_subs[id].restanteMs = 0.0f;
+    g_subs[id].remainingMs = 0.0f;
     return GEV_OK;
 }
 
@@ -215,10 +215,10 @@ GEVResult GEV_Off(int id) {
     return GEV_OK;
 }
 
-int GEV_Find(const char* evento) {
-    if (!g_inited || !evento) return -1;
+int GEV_Find(const char* event) {
+    if (!g_inited || !event) return -1;
     for (uint32_t i = 0; i < g_subCount; i++)
-        if (g_subs[i].active && strcmp(g_subs[i].evento, evento) == 0)
+        if (g_subs[i].active && strcmp(g_subs[i].event, event) == 0)
             return (int)i;
     return -1;
 }
@@ -241,14 +241,14 @@ static bool queue_pop(GevMsg* out) {
     return true;
 }
 
-static void dispatch_to_subs(const char* evento, void* payload,
+static void dispatch_to_subs(const char* event, void* payload,
                              uint32_t tag) {
     uint32_t msgId = ++g_msgCounter;
     GEVEvent ev;
-    ev.nombre = evento;
+    ev.name = event;
     ev.payload = payload;
     ev.tag = tag;
-    GEVTraffic* tr = traffic_slot(evento);
+    GEVTraffic* tr = traffic_slot(event);
     /* pase por prioridad descendente; a igualdad, FIFO (índice de
      * suscripción). Selección por escaneo: O(subs) por evento, sin
      * estructuras dinámicas — presupuesto de la era. El filtro por
@@ -260,9 +260,9 @@ static void dispatch_to_subs(const char* evento, void* payload,
             GevSub* s = &g_subs[i];
             if (!s->active) continue;
             if (s->lastMsg == msgId) continue; /* ya disparó en este mensaje */
-            if (strcmp(s->evento, evento) != 0) continue;
+            if (strcmp(s->event, event) != 0) continue;
             if (s->tagMask && (tag & s->tagMask) != s->tagFilter) continue;
-            if (s->restanteMs > 0.0f) { /* cooldown: salta sin consumir */
+            if (s->remainingMs > 0.0f) { /* cooldown: salta sin consumir */
                 g_stats.skipped++;
                 if (tr) tr->skipped++;
                 continue;
@@ -271,11 +271,11 @@ static void dispatch_to_subs(const char* evento, void* payload,
                 best = s;
                 continue;
             }
-            if (s->prioridad > best->prioridad) best = s;
+            if (s->priority > best->priority) best = s;
         }
         if (!best) break;
         best->lastMsg = msgId;
-        if (best->cooldownMs > 0.0f) best->restanteMs = best->cooldownMs;
+        if (best->cooldownMs > 0.0f) best->remainingMs = best->cooldownMs;
         if (best->once) {
             best->active = false;
             g_stats.subscribers--;
@@ -286,16 +286,16 @@ static void dispatch_to_subs(const char* evento, void* payload,
     }
 }
 
-static GEVResult emit_common(const char* evento, void* payload, uint32_t tag,
+static GEVResult emit_common(const char* event, void* payload, uint32_t tag,
                              bool now) {
     if (!g_inited) return GEV_ERR_STATE;
-    if (!name_valid(evento)) return GEV_ERR_ARG;
+    if (!name_valid(event)) return GEV_ERR_ARG;
     g_stats.emitted++;
-    GEVTraffic* tr = traffic_slot(evento);
+    GEVTraffic* tr = traffic_slot(event);
     if (tr) tr->emitted++;
     if (now && g_nowDepth < g_maxDepth) {
         g_nowDepth++;
-        dispatch_to_subs(evento, payload, tag);
+        dispatch_to_subs(event, payload, tag);
         g_nowDepth--;
         return GEV_OK;
     }
@@ -305,18 +305,18 @@ static GEVResult emit_common(const char* evento, void* payload, uint32_t tag,
         if (tr) tr->drops++;
         return GEV_ERR_FULL;
     }
-    strcpy(m->evento, evento);
+    strcpy(m->event, event);
     m->payload = payload;
     m->tag = tag;
     return GEV_OK;
 }
 
-GEVResult GEV_Emit(const char* evento, void* payload, uint32_t tag) {
-    return emit_common(evento, payload, tag, false);
+GEVResult GEV_Emit(const char* event, void* payload, uint32_t tag) {
+    return emit_common(event, payload, tag, false);
 }
 
-GEVResult GEV_EmitNow(const char* evento, void* payload, uint32_t tag) {
-    return emit_common(evento, payload, tag, true);
+GEVResult GEV_EmitNow(const char* event, void* payload, uint32_t tag) {
+    return emit_common(event, payload, tag, true);
 }
 
 uint32_t GEV_Pending(void) {
@@ -338,8 +338,8 @@ int GEV_Trigger(const GEVTriggerDef* def) {
     t->fn = def->fn;
     t->userData = def->userData;
     t->veces = def->veces ? def->veces : 1;
-    t->ventanaMs = def->ventanaMs;
-    t->prioridad = def->prioridad;
+    t->windowMs = def->windowMs;
+    t->priority = def->priority;
     t->active = true;
     return (int)g_triggerCount++;
 }
@@ -354,29 +354,29 @@ GEVResult GEV_TriggerOff(int id) {
 
 uint32_t GEV_TriggerCount(void) {
     if (!g_inited) return 0;
-    uint32_t vivos = 0;
+    uint32_t alive = 0;
     for (uint32_t i = 0; i < g_triggerCount; i++)
-        if (g_triggers[i].active) vivos++;
-    return vivos;
+        if (g_triggers[i].active) alive++;
+    return alive;
 }
 
 /* evaluación de un mensaje contra los triggers vivos: prioridad desc y
  * FIFO a igualdad (orden construido una vez en Init, sin malloc por tick) */
-static void triggers_feed(const char* evento) {
+static void triggers_feed(const char* event) {
     uint32_t n = 0;
     for (uint32_t i = 0; i < g_triggerCount; i++) {
         GevTrigger* t = &g_triggers[i];
-        if (!t->active || strcmp(t->entrada, evento) != 0) continue;
+        if (!t->active || strcmp(t->entrada, event) != 0) continue;
         g_feedOrder[n++] = i;
     }
     for (uint32_t i = 1; i < n; i++) { /* inserción: n pequeño y casi ordenado */
         uint32_t id = g_feedOrder[i];
         int j = (int)i - 1;
         while (j >= 0 &&
-               (g_triggers[g_feedOrder[j]].prioridad <
-                    g_triggers[id].prioridad ||
-                (g_triggers[g_feedOrder[j]].prioridad ==
-                     g_triggers[id].prioridad &&
+               (g_triggers[g_feedOrder[j]].priority <
+                    g_triggers[id].priority ||
+                (g_triggers[g_feedOrder[j]].priority ==
+                     g_triggers[id].priority &&
                  g_feedOrder[j] > id))) {
             g_feedOrder[j + 1] = g_feedOrder[j];
             j--;
@@ -385,16 +385,16 @@ static void triggers_feed(const char* evento) {
     }
     for (uint32_t k = 0; k < n; k++) {
         GevTrigger* t = &g_triggers[g_feedOrder[k]];
-        if (t->ventanaMs > 0 && t->restanteVentanaMs <= 0.0f)
-            t->restanteVentanaMs = (float)t->ventanaMs;
+        if (t->windowMs > 0 && t->remainingWindowMs <= 0.0f)
+            t->remainingWindowMs = (float)t->windowMs;
         t->contador++;
         if (t->contador < t->veces) continue;
         t->contador = 0;
-        t->restanteVentanaMs = 0.0f;
+        t->remainingWindowMs = 0.0f;
         g_stats.triggerFires++;
         if (t->fn) {
             GEVEvent ev;
-            ev.nombre = t->entrada;
+            ev.name = t->entrada;
             ev.payload = NULL;
             ev.tag = 0;
             t->fn(&ev, t->userData);
@@ -410,30 +410,30 @@ void GEV_Tick(float deltaMs) {
     if (deltaMs < 0.0f) deltaMs = 0.0f;
     for (uint32_t i = 0; i < g_subCount; i++) {
         GevSub* s = &g_subs[i];
-        if (s->restanteMs > 0.0f) {
-            s->restanteMs -= deltaMs;
-            if (s->restanteMs < 0.0f) s->restanteMs = 0.0f;
+        if (s->remainingMs > 0.0f) {
+            s->remainingMs -= deltaMs;
+            if (s->remainingMs < 0.0f) s->remainingMs = 0.0f;
         }
     }
     /* presupuesto congelado al ENTRAR: lo encolado DURANTE el tick espera
      * al siguiente (cadenas de Doom: un paso por frame, determinista) */
-    uint32_t iniciales = g_queueLen;
-    uint32_t presupuesto = iniciales;
-    if (g_maxPerTick && g_maxPerTick < presupuesto) presupuesto = g_maxPerTick;
+    uint32_t initials = g_queueLen;
+    uint32_t budget = initials;
+    if (g_maxPerTick && g_maxPerTick < budget) budget = g_maxPerTick;
     GevMsg m;
-    while (presupuesto-- > 0 && queue_pop(&m)) {
+    while (budget-- > 0 && queue_pop(&m)) {
         g_nowDepth = g_maxDepth; /* dentro del tick, EmitNow permitido */
-        dispatch_to_subs(m.evento, m.payload, m.tag);
+        dispatch_to_subs(m.event, m.payload, m.tag);
         g_nowDepth = 0;
-        triggers_feed(m.evento);
+        triggers_feed(m.event);
     }
     /* ventanas de triggers: expiran con el reloj del frame */
     for (uint32_t i = 0; i < g_triggerCount; i++) {
         GevTrigger* t = &g_triggers[i];
-        if (!t->active || t->restanteVentanaMs <= 0.0f) continue;
-        t->restanteVentanaMs -= deltaMs;
-        if (t->restanteVentanaMs <= 0.0f) {
-            t->restanteVentanaMs = 0.0f;
+        if (!t->active || t->remainingWindowMs <= 0.0f) continue;
+        t->remainingWindowMs -= deltaMs;
+        if (t->remainingWindowMs <= 0.0f) {
+            t->remainingWindowMs = 0.0f;
             t->contador = 0; /* la ventana cerró: cuenta a cero */
         }
     }

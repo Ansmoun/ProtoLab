@@ -6,8 +6,8 @@
  * azar): el host de gassets solo publica cuando el contenido cambia.
  * Sin raylib: lo consume el visor Y el oráculo headless del fixture.
  */
-#ifndef SOLDADO_FIXTURE_H
-#define SOLDADO_FIXTURE_H
+#ifndef SOLDIER_FIXTURE_H
+#define SOLDIER_FIXTURE_H
 
 #include <math.h>
 #include <stdarg.h>
@@ -125,12 +125,12 @@ static void quat_z(float rad, float* out) {
 
 /* esqueleto del soldado: T-pose, brazos por X, piernas por -Y, cara a +Z */
 typedef struct {
-    const char* nombre;
-    int padre;
+    const char* name;
+    int parent;
     float t[3];
-} Nodo;
+} Node;
 
-static const Nodo NODOS[] = {
+static const Node NODES[] = {
     {"hips", -1, {0, 1.00f, 0}},
     {"spine", 0, {0, 0.24f, 0}},
     {"chest", 1, {0, 0.22f, 0}},
@@ -153,15 +153,15 @@ static const Nodo NODOS[] = {
     {"rightFoot", 18, {0, -0.42f, 0}},
     {"rightToes", 19, {0, -0.05f, 0.11f}},
 };
-#define NODOS_N (int)(sizeof NODOS / sizeof NODOS[0])
+#define NODES_N (int)(sizeof NODES / sizeof NODES[0])
 
-static int id_de(const char* nombre) {
-    for (int i = 0; i < NODOS_N; i++)
-        if (strcmp(NODOS[i].nombre, nombre) == 0) return i;
+static int id_of(const char* name) {
+    for (int i = 0; i < NODES_N; i++)
+        if (strcmp(NODES[i].name, name) == 0) return i;
     return -1;
 }
 
-static bool escribir_soldado(const char* path, int variante) {
+static bool write_soldier(const char* path, int variante) {
     float v = variante == 0 ? 1.0f : 2.0f; /* variante 1: amplitudes x2 */
     Gen g;
     memset(&g, 0, sizeof g);
@@ -170,22 +170,22 @@ static bool escribir_soldado(const char* path, int variante) {
     bput(&g, margen, 4);
 
     jput(g.nodes, sizeof g.nodes, &g.nn, "");
-    for (int i = 0; i < NODOS_N; i++) {
+    for (int i = 0; i < NODES_N; i++) {
         jput(g.nodes, sizeof g.nodes, &g.nn, "%s{\"name\":\"%s\"",
-             i ? "," : "", NODOS[i].nombre);
-        int hijos[8], nh = 0;
-        for (int c = 0; c < NODOS_N && nh < 8; c++)
-            if (NODOS[c].padre == i) hijos[nh++] = c;
+             i ? "," : "", NODES[i].name);
+        int children[8], nh = 0;
+        for (int c = 0; c < NODES_N && nh < 8; c++)
+            if (NODES[c].parent == i) children[nh++] = c;
         if (nh > 0) {
             jput(g.nodes, sizeof g.nodes, &g.nn, ",\"children\":[");
             for (int c = 0; c < nh; c++)
                 jput(g.nodes, sizeof g.nodes, &g.nn, "%s%d", c ? "," : "",
-                     hijos[c]);
+                     children[c]);
             jput(g.nodes, sizeof g.nodes, &g.nn, "]");
         }
         jput(g.nodes, sizeof g.nodes, &g.nn,
-             ",\"translation\":[%.4g,%.4g,%.4g]}", (double)NODOS[i].t[0],
-             (double)NODOS[i].t[1], (double)NODOS[i].t[2]);
+             ",\"translation\":[%.4g,%.4g,%.4g]}", (double)NODES[i].t[0],
+             (double)NODES[i].t[1], (double)NODES[i].t[2]);
     }
 
     AnimBuf a;
@@ -203,7 +203,7 @@ static bool escribir_soldado(const char* path, int variante) {
         static const float hx[5] = {0, -0.02f, 0, 0.02f, 0};
         static const struct {
             const char* n;
-            char eje; /* 'x' | 'y' | 'z' */
+            char axis; /* 'x' | 'y' | 'z' */
             float amp;
         } RESPIRA[] = {
             {"spine", 'x', 0.012f},
@@ -227,23 +227,23 @@ static bool escribir_soldado(const char* path, int variante) {
         };
         float q[5][4], p[5][3];
         for (int k = 0; k < 5; k++) quat_x(ax[k], q[k]);
-        anim_track(&g, &a, t5, 5, q, 4, id_de("chest"), "rotation");
+        anim_track(&g, &a, t5, 5, q, 4, id_of("chest"), "rotation");
         for (int k = 0; k < 5; k++) {
             p[k][0] = 0;
             p[k][1] = hy[k];
             p[k][2] = 0;
         }
-        anim_track(&g, &a, t5, 5, p, 3, id_de("hips"), "translation");
+        anim_track(&g, &a, t5, 5, p, 3, id_of("hips"), "translation");
         for (int k = 0; k < 5; k++) quat_x(hx[k], q[k]);
-        anim_track(&g, &a, t5, 5, q, 4, id_de("head"), "rotation");
+        anim_track(&g, &a, t5, 5, q, 4, id_of("head"), "rotation");
         for (size_t rb = 0; rb < sizeof RESPIRA / sizeof RESPIRA[0]; rb++) {
             for (int k = 0; k < 5; k++) {
                 float ang = RESPIRA[rb].amp * patr[k];
-                if (RESPIRA[rb].eje == 'x') quat_x(ang, q[k]);
-                else if (RESPIRA[rb].eje == 'y') quat_y(ang, q[k]);
+                if (RESPIRA[rb].axis == 'x') quat_x(ang, q[k]);
+                else if (RESPIRA[rb].axis == 'y') quat_y(ang, q[k]);
                 else quat_z(ang, q[k]);
             }
-            anim_track(&g, &a, t5, 5, q, 4, id_de(RESPIRA[rb].n), "rotation");
+            anim_track(&g, &a, t5, 5, q, 4, id_of(RESPIRA[rb].n), "rotation");
         }
     }
     jput(g.anims, sizeof g.anims, &g.na,
@@ -263,25 +263,25 @@ static bool escribir_soldado(const char* path, int variante) {
         static const float sway[5] = {0, 0.06f, 0, -0.06f, 0};
         float q[5][4], p[5][3];
         for (int k = 0; k < 5; k++) quat_x(piL[k] * v, q[k]);
-        anim_track(&g, &a, t5, 5, q, 4, id_de("leftUpperLeg"), "rotation");
+        anim_track(&g, &a, t5, 5, q, 4, id_of("leftUpperLeg"), "rotation");
         for (int k = 0; k < 5; k++) quat_x(piR[k] * v, q[k]);
-        anim_track(&g, &a, t5, 5, q, 4, id_de("rightUpperLeg"), "rotation");
+        anim_track(&g, &a, t5, 5, q, 4, id_of("rightUpperLeg"), "rotation");
         for (int k = 0; k < 5; k++) quat_x(rodL[k] * v, q[k]);
-        anim_track(&g, &a, t5, 5, q, 4, id_de("leftLowerLeg"), "rotation");
+        anim_track(&g, &a, t5, 5, q, 4, id_of("leftLowerLeg"), "rotation");
         for (int k = 0; k < 5; k++) quat_x(rodR[k] * v, q[k]);
-        anim_track(&g, &a, t5, 5, q, 4, id_de("rightLowerLeg"), "rotation");
+        anim_track(&g, &a, t5, 5, q, 4, id_of("rightLowerLeg"), "rotation");
         for (int k = 0; k < 5; k++) quat_x(braL[k] * v, q[k]);
-        anim_track(&g, &a, t5, 5, q, 4, id_de("leftUpperArm"), "rotation");
+        anim_track(&g, &a, t5, 5, q, 4, id_of("leftUpperArm"), "rotation");
         for (int k = 0; k < 5; k++) quat_x(braR[k] * v, q[k]);
-        anim_track(&g, &a, t5, 5, q, 4, id_de("rightUpperArm"), "rotation");
+        anim_track(&g, &a, t5, 5, q, 4, id_of("rightUpperArm"), "rotation");
         for (int k = 0; k < 5; k++) {
             p[k][0] = 0;
             p[k][1] = 1.0f - 0.02f * v;
             p[k][2] = 0;
         }
-        anim_track(&g, &a, t5, 5, p, 3, id_de("hips"), "translation");
+        anim_track(&g, &a, t5, 5, p, 3, id_of("hips"), "translation");
         for (int k = 0; k < 5; k++) quat_z(sway[k] * v, q[k]);
-        anim_track(&g, &a, t5, 5, q, 4, id_de("chest"), "rotation");
+        anim_track(&g, &a, t5, 5, q, 4, id_of("chest"), "rotation");
     }
     jput(g.anims, sizeof g.anims, &g.na,
          "{\"name\":\"caminar\",\"samplers\":[%.*s],\"channels\":[%.*s]},",
@@ -302,19 +302,19 @@ static bool escribir_soldado(const char* path, int variante) {
         static const float mira[2] = {0, 0.15f};
         float q[9][4], p[2][3];
         for (int k = 0; k < 9; k++) quat_z(sube[k], q[k]);
-        anim_track(&g, &a, t9, 9, q, 4, id_de("rightUpperArm"), "rotation");
+        anim_track(&g, &a, t9, 9, q, 4, id_of("rightUpperArm"), "rotation");
         for (int k = 0; k < 9; k++) quat_z(ola[k] * v, q[k]);
-        anim_track(&g, &a, t9, 9, q, 4, id_de("rightLowerArm"), "rotation");
+        anim_track(&g, &a, t9, 9, q, 4, id_of("rightLowerArm"), "rotation");
         for (int k = 0; k < 9; k++) quat_z(tilta[k], q[k]);
-        anim_track(&g, &a, t9, 9, q, 4, id_de("head"), "rotation");
+        anim_track(&g, &a, t9, 9, q, 4, id_of("head"), "rotation");
         for (int k = 0; k < 2; k++) quat_y(mira[k], q[k]);
-        anim_track(&g, &a, t2, 2, q, 4, id_de("chest"), "rotation");
+        anim_track(&g, &a, t2, 2, q, 4, id_of("chest"), "rotation");
         for (int k = 0; k < 2; k++) {
             p[k][0] = 0;
             p[k][1] = 1.0f;
             p[k][2] = 0;
         }
-        anim_track(&g, &a, t2, 2, p, 3, id_de("hips"), "translation");
+        anim_track(&g, &a, t2, 2, p, 3, id_of("hips"), "translation");
     }
     jput(g.anims, sizeof g.anims, &g.na,
          "{\"name\":\"saludo\",\"samplers\":[%.*s],\"channels\":[%.*s]},",
@@ -345,18 +345,18 @@ static bool escribir_soldado(const char* path, int variante) {
         12 + 8 + (unsigned int)(jsonLen + jsonPad) + 8 +
         (unsigned int)(g.bn + binPad);
     unsigned int magic = 0x46546C67u, version = 2;
-    unsigned int tipoJson = 0x4E4F534Ju, tipoBin = 0x004E4942u;
+    unsigned int kindJson = 0x4E4F534Ju, kindBin = 0x004E4942u;
     fwrite(&magic, 4, 1, f);
     fwrite(&version, 4, 1, f);
     fwrite(&total, 4, 1, f);
     unsigned int jlen = (unsigned int)(jsonLen + jsonPad);
     fwrite(&jlen, 4, 1, f);
-    fwrite(&tipoJson, 4, 1, f);
+    fwrite(&kindJson, 4, 1, f);
     fwrite(json, 1, jsonLen, f);
     for (size_t i = 0; i < jsonPad; i++) fputc(' ', f);
     unsigned int blen = (unsigned int)(g.bn + binPad);
     fwrite(&blen, 4, 1, f);
-    fwrite(&tipoBin, 4, 1, f);
+    fwrite(&kindBin, 4, 1, f);
     fwrite(g.bin, 1, g.bn, f);
     for (size_t i = 0; i < binPad; i++) fputc(0, f);
     fclose(f);

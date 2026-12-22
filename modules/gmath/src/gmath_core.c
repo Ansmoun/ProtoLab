@@ -210,13 +210,13 @@ bool GM_Mat4Invert(const GM_Mat4* m, GM_Mat4* out) {
     float c09 = a[9] * a[14] - a[10] * a[13];
     float c10 = a[9] * a[15] - a[11] * a[13];
     float c11 = a[10] * a[15] - a[11] * a[14];
-    float det = c00 * c11 - c01 * c10 + c02 * c09 + c03 * c08
+    float detail = c00 * c11 - c01 * c10 + c02 * c09 + c03 * c08
               - c04 * c07 + c05 * c06;
-    if (det == 0.0f || !isfinite(det)) {
+    if (detail == 0.0f || !isfinite(detail)) {
         if (out) *out = GM_Mat4Identity();
         return false;
     }
-    float inv = 1.0f / det;
+    float inv = 1.0f / detail;
     GM_Mat4 r;
     r.m[0] = (a[5] * c11 - a[6] * c10 + a[7] * c09) * inv;
     r.m[1] = (a[2] * c10 - a[1] * c11 - a[3] * c09) * inv;

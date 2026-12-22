@@ -7,7 +7,7 @@
  * marca de instancing cuando el lote comparte mesh. C99 puro, cero
  * malloc tras Init, determinista: la salida es función pura de la
  * secuencia de Add y los planos. Presupuesto POR FRAME (id Tech 4 T7):
- * BeginFrame reinicia todo. Diseño: docs/DISENO.md.
+ * BeginFrame reinicia todo. Diseño: docs/DESIGN.md.
  */
 #ifndef GBATCH_H
 #define GBATCH_H

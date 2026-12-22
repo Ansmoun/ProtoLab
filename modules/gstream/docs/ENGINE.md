@@ -1,4 +1,4 @@
-# MOTOR.md — gstream (módulo 6): Carga y Descarga de 3D
+# ENGINE.md — gstream (módulo 6): Carga y Descarga de 3D
 
 ## 1. Qué ES aquí
 
@@ -65,7 +65,7 @@ carga, no del director), hilos de carga (sin hilos: presupuesto por tick).
 ## 5. Composición por capas
 
 - El núcleo NO renderiza y NO carga bytes: las secciones declaran su AABB y
-  sus escalones de LOD como datos; el DUEÑO del recurso (representa3d, ganim,
+  sus escalones de LOD como datos; el DUEÑO del recurso (repr3d, ganim,
   el juego) registra callbacks de carga/descarga o consulta las listas. El
   director manda sobre el QUÉ, nunca sobre el CÓMO.
 - Depende de NADA de los módulos hermanos en v1. La cámara es un dato
@@ -97,7 +97,7 @@ carga, no del director), hilos de carga (sin hilos: presupuesto por tick).
 
 ## 8. Lecciones de las bases del ecosistema (revisadas, NO copiadas)
 
-representa3d ya muestra el camino del "núcleo puro + capa raylib fina" (el
+repr3d ya muestra el camino del "núcleo puro + capa raylib fina" (el
 método rlight): el director aquí NO toca meshes ni GPUs — solo decisiones.
 open-aurum arrastra un streaming que confundía carga de recursos con
 renderización de recursos y se bloqueaba: lección inversa — aquí la carga es

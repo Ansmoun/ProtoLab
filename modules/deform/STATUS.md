@@ -7,7 +7,7 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 
 ### UNIDAD 1 — Núcleo material + impacto (VERDE, commit 9f62d0c)
 
-- `docs/MOTOR.md` escrito ANTES de programar (dos mundos: surface types
+- `docs/ENGINE.md` escrito ANTES de programar (dos mundos: surface types
   declarados + tablas de vértices/kernel barato de época; descartados
   solver PBD completo, skinning, GPU — RLSW sin GLSL).
 - `src/rldf.h` + `src/rldf_core.c`: materiales por 4 parámetros
@@ -157,7 +157,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   correccion repartida y escalada por stiffness. Fusion: la proyeccion
   barata de la epoca + la formulacion parametrizada moderna; sin
   integracion (este modulo es cinematico, no motor de fisicas).
-- **Doble pasada**: oraculo 51→63/63 (12 checks nuevos: activacion y
+- **Doble pasada**: oracle 51→63/63 (12 checks nuevos: activacion y
   conteo de restricciones, hoja en reposo = identidad exacta 0.00e0,
   cohesion real — desviacion de aristas tras impacto 0.02 sin PBD →
   0.00 con PBD —, coreografia bit a bit, apagado por stiffness 0 y
@@ -172,13 +172,13 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
 ## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 00:10 UTC) — protocolo de madurez autónoma
 
 **Paquete de evidencia (commiteado con esta declaración):**
-- `../../examples/deform/captura_antes.png` (frame 40, pre-impacto) y
-  `../../examples/deform/captura_final.png` (frame 240, abolladura presente) — raylib 6.0
+- `../../examples/deform/capture_before.png` (frame 40, pre-impacto) y
+  `../../examples/deform/capture_final.png` (frame 240, abolladura presente) — raylib 6.0
   + Xvfb/llvmpipe, EXIT 0. Comando exacto en README (target `make glshot`).
 - `../../test/deform/pixel_oracle.py` — dos modos: estructura (fondo 3D + wireframe +
   HUD) y par de capturas con exigencia de diff ≥ 0.3% muestreado (medido:
   0.62% = 357/57600 px, la abolladura llega al render). PIXEL_ORACLE_OK.
-- `../../test/deform/ultima_corrida.log` — corrida completa: oráculo 63/63 + puente
+- `../../test/deform/last_run.log` — corrida completa: oráculo 63/63 + puente
   6/6, ghost OK, sonda R9 OK, costes a -O2 dentro de contrato, ASan
   limpio salvo los checks de presupuesto bajo sanitizador (contrato a
   -O2 nativo, precedente gconf/gphys — documentado en el log), demo

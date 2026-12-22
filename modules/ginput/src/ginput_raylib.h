@@ -1,7 +1,7 @@
 /* ginput_raylib.h — capa fina de adaptación a raylib (módulo 12).
  *
  * SOLO traduce raylib -> señales crudas de ginput: el juego sigue hablando
- * de acciones, no de teclas (docs/MOTOR.md §1). Header-only: incluye
+ * de acciones, no de teclas (docs/ENGINE.md §1). Header-only: incluye
  * "raylib.h" ANTES que este archivo. El núcleo ginput no depende de raylib:
  * sin ventana, los tests validan el núcleo con su propio stub.
  *
@@ -27,10 +27,10 @@ static int GI2_ConnectKeyboard(void) {
     return gi2_keyboard;
 }
 
-static int GI2_ConnectGamepad(int pad, const char* nombre) {
+static int GI2_ConnectGamepad(int pad, const char* name) {
     if (pad < 0 || pad > 3) return -1;
     if (gi2_pads[pad] < 0)
-        gi2_pads[pad] = GI_AddSource(nombre, GI2_PAD_BUTTONS, GI2_PAD_AXES);
+        gi2_pads[pad] = GI_AddSource(name, GI2_PAD_BUTTONS, GI2_PAD_AXES);
     return gi2_pads[pad];
 }
 

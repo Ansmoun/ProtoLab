@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-# pixel_oracle.py — oraculo de pixeles para el visor del soldado (protocolo
-# de madurez autonomo): lee la captura COMMITTEADA (../../examples/ganim/captura_final.png,
+# pixel_oracle.py — oracle de pixeles para el visor del soldado (protocolo
+# de madurez autonomo): lee la captura COMMITTEADA (../../examples/ganim/capture_final.png,
 # producida por demo_ganim_solidado --auto) y verifica que el render
 # esperado es visible — NO pantalla negra, fondo del visor, esqueleto verde
 # (capsulas por hueso), articulaciones/rejilla claras y HUD.
 # Solo stdlib (zlib + struct): decodifica el PNG sin dependencias.
 #
-# Uso: python3 ../../test/ganim/pixel_oracle.py [../../examples/ganim/captura_final.png]
+# Uso: python3 ../../test/ganim/pixel_oracle.py [../../examples/ganim/capture_final.png]
 import sys, zlib, struct
 from collections import Counter
 
@@ -61,7 +61,7 @@ def decode(path):
 
 
 def main():
-    cap = sys.argv[1] if len(sys.argv) > 1 else '../../examples/ganim/captura_final.png'
+    cap = sys.argv[1] if len(sys.argv) > 1 else '../../examples/ganim/capture_final.png'
     w, h, ch, px = decode(cap)
     cnt = Counter()
     tot = 0

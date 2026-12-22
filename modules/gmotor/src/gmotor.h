@@ -6,7 +6,7 @@
  * Quit con veto, primer dt anulable, espiral de la muerte acotada y
  * contadores de presupuesto. C99 puro, sin dependencias.
  *
- * Diseño completo: docs/MOTOR.md. Espec de forma: callbacks.lua de LÖVE
+ * Diseño completo: docs/ENGINE.md. Espec de forma: callbacks.lua de LÖVE
  * (fichas L1/L8) y MainTimerSync de Godot (ficha G13).
  */
 #ifndef GMOTOR_H
@@ -18,9 +18,9 @@
 
 #define GMOTOR_VERSION "gmotor v0.2.0"
 
-/* F0: servicios declarativos + snapshot/restore (docs/DISENO.md). */
-#define GM_MAX_SERVICIOS 16
-#define GM_SERVICIO_NOMBRE 32
+/* F0: servicios declarativos + snapshot/restore (docs/DESIGN.md). */
+#define GM_MAX_SERVICES 16
+#define GM_SERVICE_NAME 32
 #define GM_SNAPSHOT_VERSION 1u
 
 #ifdef __cplusplus
@@ -53,7 +53,7 @@ typedef struct GMotor GMotor;
 typedef void (*GM_ServiceFn)(GMotor* m, int updates, void* ud);
 
 typedef struct GMServiceDef {
-    const char*  nombre;   /* id único (duplicado = GM_ERR_ARG) */
+    const char*  name;   /* id único (duplicado = GM_ERR_ARG) */
     GM_ServiceFn fn;
 } GMServiceDef;
 
@@ -99,9 +99,9 @@ struct GMotor {
 
     /* F0: servicios declarativos (orden = declaración, como GMF) */
     struct GM_ServiceSlot {
-        char        nombre[GM_SERVICIO_NOMBRE];
+        char        name[GM_SERVICE_NAME];
         GM_ServiceFn fn;
-    } svcs[GM_MAX_SERVICIOS];
+    } svcs[GM_MAX_SERVICES];
     int  n_svcs;
     bool svcs_frozen;      /* true tras el primer Tick con dt>0 */
 };

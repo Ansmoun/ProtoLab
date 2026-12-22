@@ -43,7 +43,7 @@ Puerta 1 del testamento. Fichas del cuartel leídas con citas verificadas.
    HDR amplio que our budget (Q8 entero, HD 2000) no aprovecha; ACES
    cubre el hueco. Re-evaluar si el pipeline pasa a HDR.
 2. **LUT de corrección como textura 3D** (G4-ext adjustments) — costo de
-   gestión de asset y de GL3.3 (texturas 3D) sin caso de uso en el
+   gestión de asset y de GL3.3 (textures 3D) sin caso de uso en el
    catálogo actual; brightness/contrast quedan para el backend si F3 los
    pide.
 3. **FSR2/TAA del hook final de Godot** — temporal reproj, fuera de

@@ -1,4 +1,4 @@
-# ESTADO.md — ganim (módulo 2, BRAVO)
+# STATUS.md — ganim (módulo 2, BRAVO)
 
 ## Versión: v0.2.0 — pase F0 de OMEGA (unidad 2026-12-18T01:30:58Z)
 
@@ -23,7 +23,7 @@ Estado tras la unidad de OMEGA (2026-12-18):
   sobre gtest (paleta analítica exacta; capa con máscara: hueso libre
   INTACTO bit a bit; IK triángulo L1=L2=1 con efector en el target y
   codo (0.3,0.4,±0.866) según pole; eventos orden (t,id) + wrap + cola
-  fija; determinismo ×2; goldens f0_paleta_v1.bin y f0_fuzz_estado_v1.bin;
+  fija; determinismo ×2; goldens f0_paleta_v1.bin y f0_fuzz_state_v1.bin;
   fuzz 20k con réplica EXACTA del compose bit a bit por iteración).
   Suite v0.1 intacta: 175 + 26 + 52.
 - **Puerta 5 (rendimiento)**: presupuesto medido 2026-12-18 (GT_Budget,
@@ -35,15 +35,15 @@ Estado tras la unidad de OMEGA (2026-12-18):
   cubren el oráculo F0; `make f0demo`).
 - **Puerta 7 (demo + evidencia)**: `../../examples/ganim/demo_ganim_f0.c` headless 6/6
   fases DEMO_OK (paleta, capas, IK en arco, eventos con wrap,
-  determinismo H2 ×2, coste); `../../test/ganim/ultima_corrida.log` con test +
+  determinismo H2 ×2, coste); `../../test/ganim/last_run.log` con test +
   demo + asan (4 binarios ASan+UBSan limpios). Nota: demo headless por
-  el sandbox sin GLX (precedente ginput/ganchos); el visor visual v0.2
+  el sandbox sin GLX (precedente ginput/hooks); el visor visual v0.2
   con captura + pixel_oracle ya está commiteado de la unidad anterior.
 - **Puerta 8**: PENDIENTE (auditoría entre pares, clone fresco).
 
 **Pendiente de la misma unidad (registro): gassets F0** — handles con
 referencia contada, bundles GAB1 serializables, Request/Fulfill/Cancel
-sin hilos (docs/gassets/DISENO-F0.md ya commiteado). La puerta 4 de
+sin hilos (docs/gassets/DESIGN-F0.md ya commiteado). La puerta 4 de
 gassets perdida en el apagón (oráculo 187/0 + fix del orden canónico
 ASC en GA_BundleSerialize) se reconstruye de cero con esa lección.
 
@@ -51,7 +51,7 @@ ASC en GA_BundleSerialize) se reconstruye de cero con esa lección.
 
 ### Unidades cerradas
 
-**U1 — docs (dos mundos).** `docs/MOTOR.md`: fusión documentada ANTES de
+**U1 — docs (dos mundos).** `docs/ENGINE.md`: fusión documentada ANTES de
 programar. Moderno: la tabla humanoid de VRM como schema (25 roles),
 clips de canales con keyframes y cross-fade de Unity/Unreal/Godot,
 blend trees reducidos a 2 samplers con pesos. Época: esqueletos mínimos
@@ -132,7 +132,7 @@ del contrato ≤ 0.05 ms.
 README.md (verificado función por función); presupuestos respetados
 (maxBones/maxClips/maxSamplers/clipArenaKB con GAN_ERR_FULL, cero malloc
 tras Init — el lector solo asigna durante la carga y lo libera todo);
-dependencias: NINGUNA declarada y verificada (C99 + -lm). MOTOR.md
+dependencias: NINGUNA declarada y verificada (C99 + -lm). ENGINE.md
 re-leído contra el código: tabla VRM como schema, nlerp/slerp con su
 justificación, LOD por congelación, regla de huesos animados+ancestros
 y límites honestos (sin skinning, sin morph targets, sin IK) están tal
@@ -146,7 +146,7 @@ BRAVO: módulo 15 — Red/NetCode (8º), headless.
 
 ### Notas de relación con otros módulos
 
-- ganchos (20): sus anclas se pueden alimentar con `GAN_GetWorld` del
+- hooks (20): sus anclas se pueden alimentar con `GAN_GetWorld` del
   hueso — solo API pública, dependencia declarada allí.
 - Configuración (17) / Guardado (13): la arena de clips es estado de
   construcción, no del jugador; no aplica persistencia directa.
@@ -154,7 +154,7 @@ BRAVO: módulo 15 — Red/NetCode (8º), headless.
   candidato natural a snapshot comprimido; decisión para entonces.
 
 ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
-Verificacion 1: oraculo 158/158 + lector .VRM/.VRMA 26/26. | Verificacion 2: demo 8/8 fases (30 huesos, 2 samplers x 30 pistas 0.0039 ms <= 0.05; .vrm del disco cargado y reproducido). Relectura API-vs-doc: 27/27 simbolos docados (seccion "API publica completa" anadida). Modulo headless C99 puro por diseno.
+Verificacion 1: oracle 158/158 + lector .VRM/.VRMA 26/26. | Verificacion 2: demo 8/8 fases (30 huesos, 2 samplers x 30 pistas 0.0039 ms <= 0.05; .vrm del disco cargado y reproducido). Relectura API-vs-doc: 27/27 simbolos docados (seccion "API publica completa" anadida). Modulo headless C99 puro por diseno.
 **U66 (2026-12-15 04:45 UTC)**: `make rlcheck` — validación OPCIONAL permanente contra raylib 6.2 real (rlsw + Xvfb del cuartel): pose compuesta (hips 160,150 + torso hijo 160,120) pintada en ventana real cae a píxel exacto. No forma parte del oráculo headless.
 
 ---
@@ -162,12 +162,12 @@ Verificacion 1: oraculo 158/158 + lector .VRM/.VRMA 26/26. | Verificacion 2: dem
 ## v0.2.0 — VISOR DEL SOLDADO ALIGERADO (OMEGA, 2026-12-17; ganim+gassets)
 
 **Qué**: la demo visual de madurez del par ganim+gassets (requisito del
-registry). `../../examples/ganim/demo_ganim_solidado.c` + `../../examples/ganim/soldado_fixture.h`
-(generador del .vrm compartido) + `../../test/ganim/test_ganim_solidado.c` (oráculo
+registry). `../../examples/ganim/demo_ganim_soldier.c` + `../../examples/ganim/soldier_fixture.h`
+(generador del .vrm compartido) + `../../test/ganim/test_ganim_soldier.c` (oráculo
 headless del camino completo). El soldado (21 huesos VRM, 3 clips) vive
 en `build/soldado.vrm`; gassets lo vigila y publica; el visor recarga en
 vivo (Shutdown/Init/LoadGLB) y renderiza el esqueleto como cápsulas
-(sin skinning — límite honesto §6 de MOTOR.md).
+(sin skinning — límite honesto §6 de ENGINE.md).
 
 **Evidencia**:
 - **Demo visual corre sola en el sandbox** (Xvfb + raylib 6.2 RLSW
@@ -185,7 +185,7 @@ vivo (Shutdown/Init/LoadGLB) y renderiza el esqueleto como cápsulas
   con NANOSEGUNDOS — dos escrituras en el mismo segundo ya se detectan
   (el visor regenera el fixture en vivo); suites de gassets intactas
   (42+25+43, goldens byte a byte, ASAN limpio).
-- **Presupuesto** (README + MOTOR.md §8): 76 fps software; 0.0002 ms/Tick;
+- **Presupuesto** (README + ENGINE.md §8): 76 fps software; 0.0002 ms/Tick;
   ~2k triángulos. La prueba en HD 2000 real queda como verificación
   opcional del admin (el flujo ya no depende de ella).
 - **Estado**: CANDIDATO en el registry (el COORD valida contra commits).
@@ -196,7 +196,7 @@ vivo (Shutdown/Init/LoadGLB) y renderiza el esqueleto como cápsulas
   ancla del fade es el sampler de arranque; el nuevo id lo asigna el
   propio CrossFade internamente.
 - (2) El clip `idle` no animaba manos/pies → el lector (animados +
-  ancestros) dejaba el esqueleto a 14 huesos. Lección en MOTOR.md §8.
+  ancestros) dejaba el esqueleto a 14 huesos. Lección en ENGINE.md §8.
 - (3) Buffers del generador desbordados silenciosamente al crecer el
   fixture (el jput suelta sin avisar): agrandados y el oráculo del
   generador (memcmp determinista) los cubre.

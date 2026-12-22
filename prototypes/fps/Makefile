@@ -17,14 +17,14 @@ endif
 # núcleos de los módulos consumidos SOLO por API pública
 CORE_SRC = src/fps_core.c src/fps_combat.c src/fps_grenade.c src/fps_bots.c stubs/fps_collide3d_stub.c \
   ../../modules/gmotor/src/gmotor_core.c ../../modules/ginput/src/ginput_core.c \
-  ../../modules/representa3d/src/rlr3_core.c
+  ../../modules/repr3d/src/rlr3_core.c
 DEMO_SRC  = stubs/fps_glb_stub.c
 PROC_SRC = src/fps_procedural.c ../../modules/garena/src/garena_core.c \
   ../../modules/garena/src/garena_map.c ../../modules/gmath/src/gmath_core.c \
   ../../modules/gvfx/src/gvfx_core.c ../../modules/gprofile/src/gprofile_core.c \
   ../../modules/audio/src/rla_synth.c
 PROC_RENDER_SRC = ../../modules/garena/src/garena_raylib.c
-CORE_INC = -Isrc -Istubs -I../../modules/gmotor/src -I../../modules/ginput/src -I../../modules/representa3d/src
+CORE_INC = -Isrc -Istubs -I../../modules/gmotor/src -I../../modules/ginput/src -I../../modules/repr3d/src
 PROC_INC = -I../../modules/garena/src -I../../modules/gmath/src \
   -I../../modules/gvfx/src -I../../modules/gprofile/src -I../../modules/audio/src
 
@@ -85,12 +85,12 @@ build/test_fps_asan: $(CORE_SRC) tests/test_fps_core.c | build
 
 # ronda 5: evolución del genoma de bots (antena ST5 del FPS); imprime el
 # literal C para hornear en src/fps_bots.c
-evoluciona: build/evoluciona_bots | build
-	./build/evoluciona_bots
+evolve: build/evolve_bots | build
+	./build/evolve_bots
 
-build/evoluciona_bots: src/fps_core.c src/fps_combat.c src/fps_grenade.c \
-    src/fps_bots.c stubs/fps_collide3d_stub.c tools/evoluciona_bots.c | build
-	$(CC) $(CFLAGS) tools/evoluciona_bots.c src/fps_core.c src/fps_combat.c \
+build/evolve_bots: src/fps_core.c src/fps_combat.c src/fps_grenade.c \
+    src/fps_bots.c stubs/fps_collide3d_stub.c tools/evolve_bots.c | build
+	$(CC) $(CFLAGS) tools/evolve_bots.c src/fps_core.c src/fps_combat.c \
 	  src/fps_grenade.c src/fps_bots.c stubs/fps_collide3d_stub.c \
 	  $(CORE_INC) -lm -o $@
 

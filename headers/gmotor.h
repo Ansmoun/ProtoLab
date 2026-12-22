@@ -6,7 +6,7 @@
  * Quit con veto, primer dt anulable, espiral de la muerte acotada y
  * contadores de presupuesto. C99 puro, sin dependencias.
  *
- * Diseño completo: docs/MOTOR.md. Espec de forma: callbacks.lua de LÖVE
+ * Diseño completo: docs/ENGINE.md. Espec de forma: callbacks.lua de LÖVE
  * (fichas L1/L8) y MainTimerSync de Godot (ficha G13).
  */
 #ifndef GMOTOR_H

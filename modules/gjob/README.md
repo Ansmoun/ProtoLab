@@ -16,7 +16,7 @@ del sistema.
 GJConfig cfg = { 0, 8 };            /* maxJobs (0=256), presupuesto 8/frame */
 GJ_Init(&cfg);
 
-GJ_Define(&(GJJob){ .name = "ia",   .work = mi_ia,   .cost = 3 });
+GJ_Define(&(GJJob){ .name = "ai",   .work = mi_ai,   .cost = 3 });
 GJ_Define(&(GJJob){ .name = "fis",  .work = mi_fis,  .cost = 4, .prereq = 1 });
                                      /* prereq = ID+1 (base 1; 0 = ninguno) */
 
@@ -54,10 +54,10 @@ const GJStats *st = GJ_Stats();     /* ran/deferred/costUsed consultables */
   reduce solo ejecutados en orden, deferredTotal delta exacto y GLOBAL =
   suma por-trabajo, define prohibido dentro del frame = ARG, re-Init sin
   estado rancio) + golden byte a byte del estado final
-  (`../../test/gjob/golden/fuzz_estado_v1.bin`) + presupuesto con límite duro.
+  (`../../test/gjob/golden/fuzz_state_v1.bin`) + presupuesto con límite duro.
   ASAN+UBSAN limpio.
 - Golden: `make golden` — la captura de la demo es byte a byte
-  `../../test/gjob/golden/captura_v1.txt`.
+  `../../test/gjob/golden/capture_v1.txt`.
 - Demo: `make demo` — 4 fases headless (presupuesto que aplaza,
   presupuesto justo, prereq aplazado con el padre, mundos gemelos).
 - Coste medido (2026-12-18, GT_Budget límite duro ≤ 0.05 ms): RunAll de
@@ -80,7 +80,7 @@ resultado visible.
 
 ## Documentación
 
-- `docs/MOTOR.md` — dos mundos (fases de la era clásica × job systems
+- `docs/ENGINE.md` — dos mundos (fases de la era clásica × job systems
   modernos: Unity/Unreal/enkiTS), fusión, descartes y coste declarado.
 
 ## Base adoptada (U69, 2026-12-15)
@@ -93,14 +93,14 @@ x3). La implementación propia de `src/` sigue siendo el módulo vivo;
 ## Demo visual (madurez autónoma)
 
 El scheduler REAL con 8 trabajos y presupuesto 8/frame: tabla en orden de
-declaración (padres antes que hijos: "fisica" requiere "ia"), cada trabajo
+declaración (padres antes que hijos: "fisica" requiere "ai"), cada trabajo
 con su coste y estado — verde EJECUTADO o amarillo APLAZADO con contador
 acumulado (`GJ_DeferredCount`) —, barra de presupuesto gastado y banner de
 orden fijo con la reducción en orden de declaración (mismo resultado que
 single-hilo).
 
 ```sh
-make glshot   # corre 240 frames, deja ../../examples/gjob/captura_final.png y pasa
+make glshot   # corre 240 frames, deja ../../examples/gjob/capture_final.png y pasa
               # ../../test/gjob/pixel_oracle.py (oráculo de píxeles, stdlib)
 ```
 
@@ -114,9 +114,9 @@ gconf/gphys).
 
 ## Madurez autónoma
 
-Paquete de evidencia: `../../examples/gjob/captura_final.png` (corrida real raylib 6 con
+Paquete de evidencia: `../../examples/gjob/capture_final.png` (corrida real raylib 6 con
 `make glshot`), `../../test/gjob/pixel_oracle.py` (falla si pantalla negra o faltan
 la tabla / estados EJECUTADO-APLAZADO / barra de presupuesto), 
-`../../test/gjob/ultima_corrida.log` (oráculo gtest 298/298 = 37 clásicos 1:1 +
+`../../test/gjob/last_run.log` (oráculo gtest 298/298 = 37 clásicos 1:1 +
 fuzz 20k + golden + presupuesto + banco, golden byte a byte + demo
 gemelos IDÉNTICOS + ASan limpio, con fecha).

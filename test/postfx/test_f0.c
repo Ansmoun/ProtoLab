@@ -1,4 +1,4 @@
-/* test_f0.c — oraculo F0 (gtest) de postfx v0.5.0: orden de cadena en
+/* test_f0.c — oracle F0 (gtest) de postfx v0.5.0: orden de cadena en
  * datos (RLP_Reorder/RLP_GetAt), ACES Q16 entera (tabla congelada de 256
  * valores), transiciones RLPX (maquina de estados entera) y presupuesto.
  * Sale 0 solo si TODO paso. */
@@ -9,7 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
-/* tabla ACES congelada (oraculo externo: misma formula Q16, generada y
+/* tabla ACES congelada (oracle externo: misma formula Q16, generada y
  * verificada monotona) — el modulo la reproduce byte a byte */
 static const unsigned char ACES_ESPERADA[256] = {
       0,   0,   0,   1,   1,   2,   3,   4,   5,   6,   7,   8,  10,  11,  13,  14,
@@ -58,7 +58,7 @@ static void tests_aces(GTTester* t)
              "ACES: curve fuera de enum rechazada");
 }
 
-static void tests_orden(GTTester* t)
+static void tests_order(GTTester* t)
 {
     RLP_Init();
     RLP_Add(RLP_QUANTIZE, 0.8f, RLP_PRI_HIGH);
@@ -134,7 +134,7 @@ static void tests_transiciones(GTTester* t)
     RLPX_Cancel();
 }
 
-static void tests_presupuesto(GTTester* t)
+static void tests_budget(GTTester* t)
 {
     RLP_Init();
     for (int ty = 0; ty < 6; ty++)
@@ -216,7 +216,7 @@ static void golden_run(GTTester* t)
 static int fuzz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
 {
     (void)caso; (void)ud;
-    static int orden[6];
+    static int order[6];
     switch (a % 7) {
     case 0: RLP_Add((int)(b % 6), (float)(b % 128) / 128.0f, (int)(a % 3)); break;
     case 1: RLP_SetIntensity((int)(b % 6), (float)(a % 256) / 256.0f); break;
@@ -235,9 +235,9 @@ static int fuzz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
                 for (int i = 0; i < RLP_N(); i++) {
                     RLP_Eff e;
                     if (!RLP_GetAt(i, &e)) return 51;
-                    orden[n++] = e.type;
+                    order[n++] = e.type;
                     for (int j = 0; j < n - 1; j++)
-                        if (orden[j] == e.type) return 52;   /* duplicado */
+                        if (order[j] == e.type) return 52;   /* duplicado */
                 }
             }
             break;
@@ -295,17 +295,17 @@ static void tests_grid(GTTester* t)
 int main(void)
 {
     int rc = 0;
-    struct { const char* nombre; void (*fn)(GTTester*); } bates[] = {
+    struct { const char* name; void (*fn)(GTTester*); } bates[] = {
         { "postfx F0 aces", tests_aces },
-        { "postfx F0 orden", tests_orden },
+        { "postfx F0 orden", tests_order },
         { "postfx F0 transiciones", tests_transiciones },
         { "postfx F0 grid", tests_grid },
-        { "postfx F0 presupuesto", tests_presupuesto },
+        { "postfx F0 presupuesto", tests_budget },
         { "postfx F0 golden", golden_run },
         { "postfx F0 fuzz", fuzz_run },
     };
     for (unsigned i = 0; i < sizeof bates / sizeof bates[0]; i++) {
-        GTTester* t = GT_New(bates[i].nombre);
+        GTTester* t = GT_New(bates[i].name);
         bates[i].fn(t);
         GT_Summary(t);
         rc |= GT_ExitCode(t);

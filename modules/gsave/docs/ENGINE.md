@@ -1,4 +1,4 @@
-# MOTOR.md — qué es el guardado en gsave (módulo 13)
+# ENGINE.md — qué es el guardado en gsave (módulo 13)
 
 Documento de diseño de gsave v0.1. Responde la pregunta central: **¿qué es un
 "guardado" en el código y qué garantías debe dar?**, con la fusión de los dos

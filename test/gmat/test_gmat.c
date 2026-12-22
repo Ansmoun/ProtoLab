@@ -84,7 +84,7 @@ static void setup(GMatSystem* s) {
     CHECK(GMAT_Register(s, &d, NULL) == GMAT_OK);
 }
 
-static void test_registro(void) {
+static void test_registration(void) {
     GMatSystem s;
     setup(&s);
 
@@ -103,7 +103,7 @@ static void test_registro(void) {
     CHECK(GMAT_Register(&s, &d, NULL) == GMAT_ERR_ARG);
 }
 
-static void test_orden(void) {
+static void test_order(void) {
     GMatSystem s;
     setup(&s);
     GMAT_QueueInit(&s, keys, idxs, tmp_keys, tmp_idxs, 256);
@@ -131,7 +131,7 @@ static void test_orden(void) {
               (unsigned)GMAT_Stats(&s)->state_changes);
 }
 
-static void test_estabilidad_y_oom(void) {
+static void test_estabilidad_and_oom(void) {
     GMatSystem s;
     setup(&s);
     GMAT_QueueInit(&s, keys, idxs, tmp_keys, tmp_idxs, 4);
@@ -149,9 +149,9 @@ static void test_estabilidad_y_oom(void) {
 }
 
 int main(void) {
-    test_registro();
-    test_orden();
-    test_estabilidad_y_oom();
+    test_registration();
+    test_order();
+    test_estabilidad_and_oom();
 
 #ifdef GMAT_GEN_GOLDEN
     FILE* out = fopen("../../test/gmat/golden/gmat_trace.golden", "w");

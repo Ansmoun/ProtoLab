@@ -1,4 +1,4 @@
-# ESTADO.md — gci (F0 #3, herramienta transversal)
+# STATUS.md — gci (F0 #3, herramienta transversal)
 
 ## Versión: v1.0.0 — `make verify` global verde, oráculo auto-hospedado
 
@@ -7,8 +7,8 @@
 - **P1 REFERENCIAS**: bgfx B1/B2/E2 (API única sobre N backends, stats
   de formato fijo, orden declarado, fail-visible) + handmade-hero
   (determinismo del reporte) + Defold (log por recurso + manifiesto).
-  `docs/REFERENCIAS.md` con tabla de adopción y descartes.
-- **P2 DISEÑO**: `docs/DISENO.md` ANTES del código — API (make verify /
+  `docs/REFERENCES.md` con tabla de adopción y descartes.
+- **P2 DISEÑO**: `docs/DESIGN.md` ANTES del código — API (make verify /
   verify-asan / verify-solo), formato de reporte, máquina de estados,
   códigos de salida 0/1/2, límites y techos.
 - **P3 SISTEMA**: `verify.sh` + Makefile raíz. Mínimo del catálogo
@@ -28,9 +28,9 @@
 - **P7 DEMO + EVIDENCIA**: para una herramienta transversal la "demo"
   que muestra el sistema es `make verify` mismo (corre sola, exit code,
   reporte visible): corrida completa commiteada en
-  `../../test/gci/ultima_corrida.log` (38/38 verdes) + golden del estado F0
-  (`../../test/gci/golden/reporte_repo.golden`). No hay captura de píxeles: no
-  hay render que validar — justificado en DISENO.md.
+  `../../test/gci/last_run.log` (38/38 verdes) + golden del estado F0
+  (`../../test/gci/golden/report_repo.golden`). No hay captura de píxeles: no
+  hay render que validar — justificado en DESIGN.md.
 - **P8 AUDITORÍA**: ABIERTA (no bloquea; el auditor corre `make verify`
   y el oráculo en clone fresco).
 
@@ -38,7 +38,7 @@
 - **rlight** (sin registro en registry): fix de enlazado (-lGLdispatch)
   + headless-safety (3 rutas GPU sin guard contra la intención del
   propio módulo). Su `make test` ahora pasa 100% headless.
-- **representa3d**: presupuesto timing-sensible bajo carga (FALLO
+- **repr3d**: presupuesto timing-sensible bajo carga (FALLO
   esporádico, no reproducible en directa). Nota al dueno en el log.
 
 Estado: 7/8 puertas — pendiente SOLO auditoría entre pares.

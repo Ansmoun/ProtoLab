@@ -7,16 +7,16 @@
 #include <string.h>
 #include <time.h>
 
-static int fases_ok = 0, fases_tot = 0;
+static int phases_ok = 0, phases_tot = 0;
 
-#define INICIO(n) fases_tot++; printf("F%d %s: ", n, #n)
+#define START(n) phases_tot++; printf("F%d %s: ", n, #n)
 #define OK(cond)                                                        \
     do {                                                                \
-        if (cond) { fases_ok++; printf("OK\n"); }                       \
+        if (cond) { phases_ok++; printf("OK\n"); }                       \
         else printf("FALLO\n");                                         \
     } while (0)
 
-static const char* ES =
+static const char* IS =
     "# tablas del juego (es)\n"
     "menu.start = Comenzar\n"
     "menu.exit = Salir\n"
@@ -24,13 +24,13 @@ static const char* ES =
     "hud.vida = Vida: %d/%d\n"
     "hud.linea = arriba\\nabajo\n";
 
-static const char* EN =
+static const char* IN =
     "# game tables (en)\n"
     "menu.start = Start\n"
     "menu.exit = Quit\n"
     "dialogo.hola = Hello, pilgrim!\n";
 
-static const char* EN_V2 =
+static const char* IN_V2 =
     "menu.start = START\n"
     "menu.exit = QUIT\n"
     "dialogo.hola = Hello there!\n"
@@ -40,10 +40,10 @@ int main(void)
 {
     /* F1: carga y consulta por clave */
     {
-        INICIO(1);
+        START(1);
         GLCWorld* w = GLC_New(NULL);
-        GLC_LoadLanguage(w, "es", ES);
-        GLC_LoadLanguage(w, "en", EN);
+        GLC_LoadLanguage(w, "es", IS);
+        GLC_LoadLanguage(w, "en", IN);
         bool ok = strcmp(GLC_Text(w, "menu.start"), "Comenzar") == 0
                && strcmp(GLC_Text(w, "hud.vida"), "Vida: %d/%d") == 0;
         OK(ok);
@@ -52,10 +52,10 @@ int main(void)
 
     /* F2: cambio de idioma en vivo (el consumidor no toca nada) */
     {
-        INICIO(2);
+        START(2);
         GLCWorld* w = GLC_New(NULL);
-        GLC_LoadLanguage(w, "es", ES);
-        GLC_LoadLanguage(w, "en", EN);
+        GLC_LoadLanguage(w, "es", IS);
+        GLC_LoadLanguage(w, "en", IN);
         const char* previo = NULL;
         bool ok = true;
         for (int frame = 0; frame < 6; frame++) {
@@ -73,10 +73,10 @@ int main(void)
 
     /* F3: fallback en cadena */
     {
-        INICIO(3);
+        START(3);
         GLCWorld* w = GLC_New(NULL);
-        GLC_LoadLanguage(w, "es", ES);
-        GLC_LoadLanguage(w, "en", EN);
+        GLC_LoadLanguage(w, "es", IS);
+        GLC_LoadLanguage(w, "en", IN);
         GLC_SetLanguage(w, "en");
         GLC_SetFallbackLanguage(w, "es");
         bool ok = strcmp(GLC_Text(w, "hud.vida"), "Vida: %d/%d") == 0
@@ -88,12 +88,12 @@ int main(void)
 
     /* F4: recarga en caliente — ids estables, textos nuevos */
     {
-        INICIO(4);
+        START(4);
         GLCWorld* w = GLC_New(NULL);
-        GLC_LoadLanguage(w, "en", EN);
+        GLC_LoadLanguage(w, "en", IN);
         uint32_t id = GLC_Intern(w, "menu.start");
         GLC_SetLanguage(w, "en");
-        GLC_LoadLanguage(w, "en", EN_V2); /* el editor dispara la recarga */
+        GLC_LoadLanguage(w, "en", IN_V2); /* el editor dispara la recarga */
         bool ok = GLC_Intern(w, "menu.start") == id
                && strcmp(GLC_TextById(w, id), "START") == 0
                && strcmp(GLC_Text(w, "menu.options"), "Options") == 0;
@@ -106,9 +106,9 @@ int main(void)
 
     /* F5: ids internados + clave por id */
     {
-        INICIO(5);
+        START(5);
         GLCWorld* w = GLC_New(NULL);
-        GLC_LoadLanguage(w, "es", ES);
+        GLC_LoadLanguage(w, "es", IS);
         uint32_t a = GLC_Intern(w, "menu.exit");
         uint32_t b = GLC_Intern(w, "menu.exit");
         bool ok = a == b && strcmp(GLC_KeyById(w, a), "menu.exit") == 0;
@@ -118,7 +118,7 @@ int main(void)
 
     /* F6: defensiva — entrada basura, límites, NULLs */
     {
-        INICIO(6);
+        START(6);
         GLCWorld* w = GLC_New(NULL);
         const char* basura = "esto no es una tabla\n###\n\nx=y\n";
         bool ok = GLC_LoadLanguage(w, "x", basura) == 1;
@@ -133,32 +133,32 @@ int main(void)
 
     /* F7: coste — 512 claves, 100k consultas y una recarga completa */
     {
-        INICIO(7);
+        START(7);
         GLCWorld* w = GLC_New(NULL);
-        char* tabla = (char*)malloc(64u * 1024u);
+        char* table = (char*)malloc(64u * 1024u);
         size_t off = 0;
         for (int i = 0; i < 512; i++)
-            off += (size_t)sprintf(tabla + off, "clave.%d = texto numero %d\n",
+            off += (size_t)sprintf(table + off, "clave.%d = texto numero %d\n",
                                    i, i);
-        GLC_LoadLanguage(w, "es", tabla);
+        GLC_LoadLanguage(w, "es", table);
         clock_t t0 = clock();
         uint32_t suma = 0;
         for (int i = 0; i < 100000; i++)
             suma += (uint32_t)strlen(GLC_Text(w, "clave.137"));
         double ms = 1000.0 * (double)(clock() - t0) / CLOCKS_PER_SEC;
         t0 = clock();
-        GLC_LoadLanguage(w, "es", tabla); /* recarga completa en caliente  */
-        double msRecarga = 1000.0 * (double)(clock() - t0) / CLOCKS_PER_SEC;
-        bool ok = suma > 0 && ms < 100.0 && msRecarga < 10.0;
-        printf("(100k consultas %.1f ms, recarga %.2f ms) ", ms, msRecarga);
+        GLC_LoadLanguage(w, "es", table); /* recarga completa en caliente  */
+        double msReload = 1000.0 * (double)(clock() - t0) / CLOCKS_PER_SEC;
+        bool ok = suma > 0 && ms < 100.0 && msReload < 10.0;
+        printf("(100k consultas %.1f ms, recarga %.2f ms) ", ms, msReload);
         OK(ok);
-        free(tabla);
+        free(table);
         GLC_Free(w);
     }
 
     /* F8: formato con argumentos posicionales (v0.2) */
     {
-        INICIO(8);
+        START(8);
         GLCWorld* w = GLC_New(NULL);
         GLC_LoadLanguage(w, "es",
             "fmt.vida = Vida: {0} de {1}\n"
@@ -178,6 +178,6 @@ int main(void)
         GLC_Free(w);
     }
 
-    printf("\ngloc demo: %d/%d fases OK\n", fases_ok, fases_tot);
-    return (fases_ok == fases_tot) ? 0 : 1;
+    printf("\ngloc demo: %d/%d fases OK\n", phases_ok, phases_tot);
+    return (phases_ok == phases_tot) ? 0 : 1;
 }

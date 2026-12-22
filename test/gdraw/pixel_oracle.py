@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """pixel_oracle.py — oráculo de píxeles de la demo de gdraw (U-5).
 
-Lee ../../examples/gdraw/captura_final.png (PNG RGB 8-bit, filtros 0) y falla si la
+Lee ../../examples/gdraw/capture_final.png (PNG RGB 8-bit, filtros 0) y falla si la
 captura no muestra el debug draw REAL del módulo: las 5 prims canónicas
 expandidas por el consumidor (6 líneas rojas en abanico, 3 AABB verdes,
 2 esferas azules wireframe, 1 OBB naranja, 2 textos amarillos), las 5
@@ -17,7 +17,7 @@ import sys
 import struct
 import zlib
 
-RUTA = sys.argv[1] if len(sys.argv) > 1 else "../../examples/gdraw/captura_final.png"
+RUTA = sys.argv[1] if len(sys.argv) > 1 else "../../examples/gdraw/capture_final.png"
 
 fallos = []
 

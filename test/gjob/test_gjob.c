@@ -4,7 +4,7 @@
  * ahora contabilizados por GTTester (un fallo jamás aborta; GT_ExitCode
  * decide). Nuevo: fuzz determinista 20k con invariantes de modelo por
  * frame, golden byte a byte del estado final
- * (../../test/gjob/golden/fuzz_estado_v1.bin) y presupuesto de RunAll como límite
+ * (../../test/gjob/golden/fuzz_state_v1.bin) y presupuesto de RunAll como límite
  * duro (GT_Budget).
  *
  * BUG de la unidad F0 cazado por el fuzz (regresión incluida, invariantes
@@ -57,7 +57,7 @@ static void reset_ctx(Ctx *c) { memset(c, 0, sizeof *c); }
 
 /* ---------------------------------------------------------- oráculo 1:1 */
 
-static void test_orden_y_reduce(GTTester* t)
+static void test_order_and_reduce(GTTester* t)
 {
     GJConfig cfg = { 0, 0 };   /* sin presupuesto: corren todos */
     GT_CheckEqI64(t, GJ_Init(&cfg), 0, "init");
@@ -96,19 +96,19 @@ static void test_prereq(GTTester* t)
     GT_CheckEqI64(t, GJ_Define(&j), GJ_ERR_ARG,
                   "prereq no declarado antes = ARG");
     j.prereq = 0;
-    int padre = GJ_Define(&j);
+    int parent = GJ_Define(&j);
     GJJob h; memset(&h, 0, sizeof h);
     h.name = "hijo2"; h.work = w_sum; h.user = (void *)(intptr_t)2;
-    h.prereq = (uint32_t)padre + 1;   /* base 1 */
-    int hijo = GJ_Define(&h);
-    GT_CheckEqI64(t, hijo, padre + 1, "hijo tras padre");
+    h.prereq = (uint32_t)parent + 1;   /* base 1 */
+    int child = GJ_Define(&h);
+    GT_CheckEqI64(t, child, parent + 1, "hijo tras padre");
     Ctx c; reset_ctx(&c);
     GJ_FrameBegin(); GJ_RunAll(&c);
     GT_Check(t, c.log[0] == 1 && c.log[1] == 2, "padre ejecuta antes que hijo");
     GJ_Shutdown();
 }
 
-static void test_presupuesto(GTTester* t)
+static void test_budget(GTTester* t)
 {
     GJConfig cfg = { 0, 5 };   /* presupuesto 5 unidades por frame */
     GJ_Init(&cfg);
@@ -157,7 +157,7 @@ static void test_gemelos(GTTester* t)
              "mundos gemelos idénticos (memcmp)");
 }
 
-static void test_errores(GTTester* t)
+static void test_errors(GTTester* t)
 {
     GJConfig cfg = { 3, 0 };
     GT_CheckEqI64(t, GJ_Init(&cfg), 0, "init maxJobs=3");
@@ -172,9 +172,9 @@ static void test_errores(GTTester* t)
     void *o;
     GT_CheckEqI64(t, GJ_Output(99, &o), GJ_ERR_NOT_FOUND, "output id malo");
     GT_CheckEqI64(t, GJ_RunAll(NULL), GJ_ERR_ARG, "run fuera de frame");
-    GJJob sinNombre; memset(&sinNombre, 0, sizeof sinNombre);
-    sinNombre.work = w_nocx; sinNombre.user = (void *)(intptr_t)5;
-    int sn = GJ_Define(&sinNombre);
+    GJJob unnamed; memset(&unnamed, 0, sizeof unnamed);
+    unnamed.work = w_nocx; unnamed.user = (void *)(intptr_t)5;
+    int sn = GJ_Define(&unnamed);
     (void)sn;
     GJ_FrameBegin();
     GT_CheckEqI64(t, GJ_RunAll(NULL), 0, "ctx NULL permitido (work sin contexto)");
@@ -202,7 +202,7 @@ static void test_defecto_256(GTTester* t)
 
 /* ------------------------------------------- fuzz con modelo + golden --- */
 
-/* Modelo EXACTO del scheduler (docs/DISENO.md): ejecución en orden de
+/* Modelo EXACTO del scheduler (docs/DESIGN.md): ejecución en orden de
  * declaración con prereq-pendiente y presupuesto; invariantes verificadas
  * por frame contra lo que reporta el núcleo. Costes y prereq BINARIOS
  * (tablas, sin deriva). */
@@ -224,7 +224,7 @@ typedef struct {
     bool     ranLast[F_MAXJOBS];  /* ran la última frame (para queries) */
     uint32_t nJobs;
     uint32_t budget;
-    bool     frameViva;
+    bool     frameAlive;
     bool     inFrame;   /* contrato del nucleo: define prohibido dentro */
 } FCtx;
 
@@ -342,7 +342,7 @@ static int f_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
             sumaDt += f->dtPrev[i];
         }
         if (st->deferredTotal != sumaDt) return 59;
-        f->frameViva = true;
+        f->frameAlive = true;
         f->inFrame = true;
         return 0;
     }
@@ -362,7 +362,7 @@ static int f_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
     if (f->nJobs == 0) return 0;
     int id = (int)(b % f->nJobs);
     if (GJ_DeferredCount(id) != f->deferredTotal[id]) return 56;
-    if (f->frameViva) {
+    if (f->frameAlive) {
         void *o = NULL;
         int rc = GJ_Output(id, &o);
         if (f->ranLast[id]) {
@@ -378,11 +378,11 @@ int main(void)
 {
     GTTester* t = GT_New("gjob oráculo");
 
-    test_orden_y_reduce(t);
+    test_order_and_reduce(t);
     test_prereq(t);
-    test_presupuesto(t);
+    test_budget(t);
     test_gemelos(t);
-    test_errores(t);
+    test_errors(t);
     test_defecto_256(t);
 
     /* fuzz 20k con modelo + golden del estado final + presupuesto duro */
@@ -430,7 +430,7 @@ int main(void)
             memcpy(buf + off, &f.reduceLog[k], sizeof(int));
             off += sizeof(int);
         }
-        GT_Golden(t, "../../test/gjob/golden/fuzz_estado_v1.bin", buf, off);
+        GT_Golden(t, "../../test/gjob/golden/fuzz_state_v1.bin", buf, off);
         GJ_Shutdown();
     }
 
@@ -449,10 +449,10 @@ int main(void)
             GJ_FrameBegin();
             GJ_RunAll(NULL);
         }
-        double porFrame = (GT_NowMs() - t0) / FRAMES;
+        double perFrame = (GT_NowMs() - t0) / FRAMES;
         printf("presupuesto: RunAll 256 trabajos = %.4f ms/frame "
-               "(contrato <= 0.05)\n", porFrame);
-        GT_Budget(t, "RunAll 256 trabajos", porFrame, 0.05);
+               "(contrato <= 0.05)\n", perFrame);
+        GT_Budget(t, "RunAll 256 trabajos", perFrame, 0.05);
         GJ_Shutdown();
     }
 

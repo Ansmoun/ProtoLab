@@ -1,6 +1,6 @@
 # gui — DISEÑO (puerta 2, testamento v1.0)
 
-Contrato verificable del módulo. El PORQUÉ vive en `docs/MOTOR.md`; la
+Contrato verificable del módulo. El PORQUÉ vive en `docs/ENGINE.md`; la
 fuente de verdad de la API es `src/gui.h`. Este documento se escribió
 ANTES de la unidad de verificación F0 (migración del oráculo a gtest).
 
@@ -133,5 +133,5 @@ inexistente). El último error se consulta con `GUI_GetError()`.
   modelo exacto done/valor-final, LocAdd (claves únicas; saturación
   ERR_FULL como estado del modelo, no fallo) + LocSet + lectura exacta,
   Resolve con rects finitos. Golden byte a byte
-  `../../../test/gui/golden/fuzz_estado_v1.bin`.
+  `../../../test/gui/golden/fuzz_state_v1.bin`.
 - ASan+UBSan (`make asan`); `make test` = oráculo + fuzz en un comando.

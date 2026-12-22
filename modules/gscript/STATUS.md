@@ -1,4 +1,4 @@
-# ESTADO.md — gscript (módulo 30, P-04, M3-6, ALFA)
+# STATUS.md — gscript (módulo 30, P-04, M3-6, ALFA)
 
 ## Versión: v0.2.0 — capa fina + binding gworld (comportamiento en script sobre ECS)
 
@@ -68,12 +68,12 @@ tiene; el binding no lo duplica).
   cada frame); chunk roto en el tick 150 → error capturado, estado
   RECUPERABLE; HUD con seguro() (sandbox: io/os/math.random ausentes) y
   prints de Lua redirigidos al host.
-- `../../examples/gscript/captura_final.png` — captura real (240 frames, raylib 6.0 +
+- `../../examples/gscript/capture_final.png` — captura real (240 frames, raylib 6.0 +
   Xvfb/llvmpipe, EXIT 0; do_ok=1 seguro=1 errores_capturados=1). Comando
   exacto en README (target `make glshot`).
 - `../../test/gscript/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; entidades 627 px,
   banner 2178 px, verdes 649 px, sandbox azul 160 px).
-- `../../test/gscript/ultima_corrida.log` — corrida completa: oráculo 36/36, hotfix
+- `../../test/gscript/last_run.log` — corrida completa: oráculo 36/36, hotfix
   en vivo 15/15 (A/B sin hotfix 0), binding gworld 11/11, demo LuaJIT
   7/7, ASan+UBSan limpio, demo visual EXIT 0, pixel oracle OK.
 
@@ -99,5 +99,5 @@ tiene; el binding no lo duplica).
   Cero cambios en `src/`.
 - Makefile: `make test` = oráculo + binding world en un comando; asan
   cubre oráculo + world + demo hotfix (ASan+UBSan limpio).
-- Evidencia: ../../test/gscript/ultima_corrida.log (2026-12-18); demo hotfix 15/15,
+- Evidencia: ../../test/gscript/last_run.log (2026-12-18); demo hotfix 15/15,
   determinismo memcmp ×2, demo LuaJIT 7/7, pixel_oracle OK.

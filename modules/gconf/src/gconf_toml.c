@@ -18,9 +18,9 @@
 #include <string.h>
 #include <stdlib.h>
 
-static void gc_toml_aplicar(const char* nombre, toml_table_t* tab, const char* clave,
+static void gc_toml_apply(const char* name, toml_table_t* tab, const char* clave,
                             uint32_t* ok, uint32_t* unknown, uint32_t* bad) {
-    int id = GC_Id(nombre);
+    int id = GC_Id(name);
     if (id < 0) { (*unknown)++; return; }
 
     toml_datum_t b = toml_bool_in(tab, clave);
@@ -38,9 +38,9 @@ static void gc_toml_aplicar(const char* nombre, toml_table_t* tab, const char* c
     (*bad)++;
 }
 
-GCResult GC_ReloadTomlFile(const char* ruta) {
-    if (!ruta || !ruta[0]) return GC_ERR_ARG;
-    FILE* fp = fopen(ruta, "r");
+GCResult GC_ReloadTomlFile(const char* path) {
+    if (!path || !path[0]) return GC_ERR_ARG;
+    FILE* fp = fopen(path, "r");
     if (!fp) return GC_ERR_ARG;
 
     char errbuf[200];
@@ -56,13 +56,13 @@ GCResult GC_ReloadTomlFile(const char* ruta) {
         if (sub) {
             int j = 0;
             const char* subclave;
-            char nombre[GC_MAX_NAME + 1];
+            char name[GC_MAX_NAME + 1];
             while ((subclave = toml_key_in(sub, j++)) != NULL) {
-                snprintf(nombre, sizeof nombre, "%s.%s", clave, subclave);
-                gc_toml_aplicar(nombre, sub, subclave, &ok, &unknown, &bad);
+                snprintf(name, sizeof name, "%s.%s", clave, subclave);
+                gc_toml_apply(name, sub, subclave, &ok, &unknown, &bad);
             }
         } else {
-            gc_toml_aplicar(clave, root, clave, &ok, &unknown, &bad);
+            gc_toml_apply(clave, root, clave, &ok, &unknown, &bad);
         }
     }
     toml_free(root);

@@ -54,11 +54,11 @@ antiguos al reutilizar slots.
 ## Adaptador raylib e integración
 
 `src/garena_raylib.c` genera mallas nativas unitarias y dibuja las matrices
-completas de las partes con `DrawMesh`; no carga texturas ni modelos. La
+completas de las partes con `DrawMesh`; no carga textures ni modelos. La
 function `GARaylibDrawEntityPrimitives` ofrece primitivas nativas como
 fallback. ProtoFPS usa este adaptador para maniquíes, armas y arena; NeoPong
 lo combina con `gscene` para bola y palas. La API pública usa `GARENA_*` y
-`Garena*`, sin colisionar con el prefijo `GA_*` de `ganchos`.
+`Garena*`, sin colisionar con el prefijo `GA_*` de `hooks`.
 
 ## Verificación
 
@@ -71,15 +71,15 @@ make asan          # ASan/UBSan del oráculo
 make asan-visual   # ASan/UBSan del demo visual y su oráculo
 ```
 
-`make shot` produce `../../examples/garena/captura_final.png` con el comando exacto
-`./build/garena_demo --shot ../../examples/garena/captura_final.png` y comprueba dimensiones,
+`make shot` produce `../../examples/garena/capture_final.png` con el comando exacto
+`./build/garena_demo --shot ../../examples/garena/capture_final.png` y comprueba dimensiones,
 colores, geometría del mapa, maniquí y arma mediante `../../test/garena/pixel_oracle.py`.
 
 Presupuesto medido con GCC -O2: 1000 ticks con 8 humanoides ≈ 1.5 ms
 (límite de la prueba: 100 ms). Las cifras de la última ejecución están en
-`../../test/garena/ultima_corrida.log` y `ESTADO.md`.
+`../../test/garena/last_run.log` y `STATUS.md`.
 
 ## Documentación
 
-- `docs/DISENO.md`: contrato de API, animación, mapa y demo.
-- `docs/REFERENCIAS.md`: referencias adoptadas y exclusiones deliberadas.
+- `docs/DESIGN.md`: contrato de API, animación, mapa y demo.
+- `docs/REFERENCES.md`: referencias adoptadas y exclusiones deliberadas.

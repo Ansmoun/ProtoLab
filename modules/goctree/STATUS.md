@@ -2,10 +2,10 @@
 
 - v0.1.0 (OMEGA, 2026-12-18, unidad U-7): F0 completo — octree estático
   puntero-compacto (puertas 1-7; puerta 8 = auditoría de par PENDIENTE).
-  - Puertas 1-2 (commit 8043359, ANTES de código): docs/REFERENCIAS.md
+  - Puertas 1-2 (commit 8043359, ANTES de código): docs/REFERENCES.md
     (fichas D5 spatial queries + T7 frame memory; descarta octree
     dinámico/loose/rebalanceo, kv de ids, memoria dinámica) y
-    docs/DISENO.md (API completa, split por eje mayor con punto medio
+    docs/DESIGN.md (API completa, split por eje mayor con punto medio
     EXACTO (min+max)/2, hijo por bits con regla cerrada ≤, extents
     apretados, hoja ≤ GOT_LEAF_MAX 2 o depth 8, queries ASC por id,
     presupuesto, compile-out).

@@ -1,17 +1,17 @@
-/* test_bridge_lab.c — oraculo puente: TODO el laboratorio -> Telemetria (14).
+/* test_bridge_lab.c — oracle puente: TODO el laboratorio -> Telemetria (14).
  * Solo API pública: un frame multi-módulo (mazo + campo + ruta + camara +
- * agentes + particulas + audio + texturas + deformacion + postfx) medido
+ * agentes + particulas + audio + textures + deformacion + postfx) medido
  * canal a canal por RLT, con presupuestos y gauges verificados.
  * v2 (2026-12-15): los 9 modulos consumidores de ALFA componen el MISMO
  * frame; Telemetria (14) es el decimo modulo y solo mide. */
 #include "../../modules/telemetry/src/rlt.h"
 #include "../../modules/procedural/src/rlpg.h"
-#include "../../modules/representa3d/src/rlr3.h"
+#include "../../modules/repr3d/src/rlr3.h"
 #include "../../modules/camera/src/rlc.h"
-#include "../../modules/ia/src/rlia.h"
+#include "../../modules/ai/src/rl_ai.h"
 #include "../../modules/particles/src/rlpt.h"
 #include "../../modules/audio/src/rla.h"
-#include "../../modules/texturas/src/rltx.h"
+#include "../../modules/textures/src/rl_tex.h"
 #include "../../modules/deform/src/rldf.h"
 #include "../../modules/postfx/src/rlp.h"
 #include <stdio.h>
@@ -34,16 +34,16 @@ int main(void) {
     RLT_Budget("rlpg_fbm", 1.0);
     RLT_Budget("rlr3_route", 1.0);
     RLT_Budget("rlc_tick", 0.5);
-    RLT_Budget("rlia_tick", 0.05);
+    RLT_Budget("rl_ai_tick", 0.05);
     RLT_Budget("rlpt_tick", 0.5);
     RLT_Budget("rla_tick", 0.02);
-    RLT_Budget("rltx_anim", 0.5);
+    RLT_Budget("rl_tex_anim", 0.5);
     RLT_Budget("rldf_tick", 0.5);
     RLT_Budget("rlp_tick", 0.5);
 
     RLPG_DungeonCfg dc = { 48, 48, 8, 3, 3, 6, 6, 40 };
     RLPG_Dungeon d;
-    RLIA_Init(1u);
+    RL_AI_Init(1u);
     RLPT_Init(1u);
     RLA_Init(16);
     RLA_SetListener(24, 0, 24, RLA_DIM_3D);
@@ -92,7 +92,7 @@ int main(void) {
             RLC_Init();
             int shot = RLC_AddShot3D("vuelo", &rt[0], &rt[3 * 8], 60.0f);
             RLC_Go(shot, 0.0f);
-            RLIA_AgentCfg ac;
+            RL_AI_AgentCfg ac;
             memset(&ac, 0, sizeof ac);
             memcpy(ac.pos, &rt[0], sizeof(float) * 3);
             ac.maxSpeed = 6.0f;
@@ -100,13 +100,13 @@ int main(void) {
             ac.arriveRadius = 0.5f;
             ac.seeRange = 25.0f;
             ac.seeFovDeg = 180.0f;
-            ac.plane = RLIA_PLANE_3D;
+            ac.plane = RL_AI_PLANE_3D;
             ac.seekEnabled = true;
             for (int i = 0; i < 8; i++) {
                 ac.pos[0] = rt[(i * 5 % NPT) * 3];
                 ac.pos[2] = rt[(i * 5 % NPT) * 3 + 2];
-                int ag = RLIA_AddAgent(&ac);
-                RLIA_SetTarget(ag, &rt[(NPT - 1) * 3]);
+                int ag = RL_AI_AddAgent(&ac);
+                RL_AI_SetTarget(ag, &rt[(NPT - 1) * 3]);
             }
             RLPT_Emitter em;
             memset(&em, 0, sizeof em);
@@ -115,7 +115,7 @@ int main(void) {
             RLPT_AddEmitter(&em);
 
             /* Texturas (5): textura procedural -> decal animado + atlas */
-            RLTX_Init(7u);
+            RL_TEX_Init(7u);
             uint8_t px[16 * 16 * 4];
             for (int y = 0; y < 16; y++)
                 for (int x = 0; x < 16; x++) {
@@ -125,21 +125,21 @@ int main(void) {
                     px[o + 2] = (uint8_t)(((x ^ y) * 11) & 255);
                     px[o + 3] = 255;
                 }
-            int tex = RLTX_AddTexture(px, 16, 16);
-            RLTX_Decal dec;
+            int tex = RL_TEX_AddTexture(px, 16, 16);
+            RL_TEX_Decal dec;
             memset(&dec, 0, sizeof dec);
             dec.texId = tex; dec.u = 0.2f; dec.v = 0.5f;
             dec.w = 0.1f; dec.h = 0.1f; dec.layer = 1;
-            dec.blend = RLTX_BLEND_ALPHA; dec.visible = true;
-            int dcid = RLTX_AddDecal(&dec);
-            RLTX_Anim an;
+            dec.blend = RL_TEX_BLEND_ALPHA; dec.visible = true;
+            int dcid = RL_TEX_AddDecal(&dec);
+            RL_TEX_Anim an;
             memset(&an, 0, sizeof an);
             an.decalId = dcid; an.a = dec;
             an.b = dec; an.b.u = 0.8f;
-            an.duration = 2.0f; an.ease = RLTX_EASE_LINEAR;
+            an.duration = 2.0f; an.ease = RL_TEX_EASE_LINEAR;
             an.playing = true;
-            RLTX_AddAnim(&an);
-            RLTX_AtlasBuild();
+            RL_TEX_AddAnim(&an);
+            RL_TEX_AtlasBuild();
 
             /* Deformacion (19): chapa de goma que recibe un impacto */
             RLDF_Init(7u);
@@ -173,9 +173,9 @@ int main(void) {
         RLC_Tick(1.0f / 60.0f);
         if (id >= 0) RLT_End();
 
-        id = RLT_Begin("rlia_tick");
-        RLIA_SetTarget(0, &rt[((frame + 8) % NPT) * 3]);
-        RLIA_Tick(1.0f / 60.0f);
+        id = RLT_Begin("rl_ai_tick");
+        RL_AI_SetTarget(0, &rt[((frame + 8) % NPT) * 3]);
+        RL_AI_Tick(1.0f / 60.0f);
         if (id >= 0) RLT_End();
 
         id = RLT_Begin("rlpt_tick");
@@ -187,9 +187,9 @@ int main(void) {
         RLA_Tick(1.0f / 60.0f);
         if (id >= 0) RLT_End();
 
-        id = RLT_Begin("rltx_anim");
-        RLTX_AnimTick(1.0f / 60.0f);
-        const RLTX_Decal *dd = RLTX_GetDecal(0);
+        id = RLT_Begin("rl_tex_anim");
+        RL_TEX_AnimTick(1.0f / 60.0f);
+        const RL_TEX_Decal *dd = RL_TEX_GetDecal(0);
         if (dd) RLT_Gauge("decal_u", dd->u);
         if (dd && frame == 10) animMidURec[0] = (int)(dd->u * 10000.0f);
         if (dd && frame == 20) animMidURec[1] = (int)(dd->u * 10000.0f);
@@ -225,7 +225,7 @@ int main(void) {
 
     CHECK(RLT_N() >= 7, "un canal por subsistema del laboratorio",
           "%d canales", RLT_N());
-    CHECK(RLT_Find("rlpg_dungeon") >= 0 && RLT_Find("rlia_tick") >= 0 &&
+    CHECK(RLT_Find("rlpg_dungeon") >= 0 && RLT_Find("rl_ai_tick") >= 0 &&
           RLT_Find("rla_tick") >= 0,
           "scopes del mazo, la IA y el audio presentes", "");
 
@@ -238,12 +238,12 @@ int main(void) {
     }
     CHECK(ok, "RLT_Get devuelve canales consistentes", "");
 
-    int ia = RLT_Find("rlia_tick");
-    if (RLT_Get(ia, &ch)) {
+    int ai = RLT_Find("rl_ai_tick");
+    if (RLT_Get(ai, &ch)) {
         CHECK(ch.totalCount == 30,
-              "rlia_tick medido en cada frame", "%d muestras",
+              "rl_ai_tick medido en cada frame", "%d muestras",
               (int)ch.totalCount);
-        CHECK(ch.ms <= 0.05, "rlia_tick dentro de su presupuesto",
+        CHECK(ch.ms <= 0.05, "rl_ai_tick dentro de su presupuesto",
               "%.5f ms", ch.ms);
         CHECK(ch.over == 0, "sin over-budget en IA", "");
     }
@@ -261,24 +261,24 @@ int main(void) {
               "gauge 'vivas' reportado por partículas", "%.0f", ch.ms);
     }
 
-    /* --- v2: texturas, deformacion y postfx en el MISMO frame --- */
-    CHECK(RLT_Find("rltx_anim") >= 0 && RLT_Find("rldf_tick") >= 0 &&
+    /* --- v2: textures, deformacion y postfx en el MISMO frame --- */
+    CHECK(RLT_Find("rl_tex_anim") >= 0 && RLT_Find("rldf_tick") >= 0 &&
           RLT_Find("rlp_tick") >= 0,
-          "canales de texturas, deform y postfx presentes", "");
+          "canales de textures, deform y postfx presentes", "");
     CHECK(RLT_N() >= 10, "un canal por cada subsistema (10 módulos)",
           "%d canales", RLT_N());
 
-    CHECK(RLTX_TextureCount() == 1 && RLTX_DecalCount() == 1 &&
-          RLTX_AnimCount() == 1,
-          "texturas: 1 textura, 1 decal, 1 canal vivo", "");
+    CHECK(RL_TEX_TextureCount() == 1 && RL_TEX_DecalCount() == 1 &&
+          RL_TEX_AnimCount() == 1,
+          "textures: 1 textura, 1 decal, 1 canal vivo", "");
     CHECK(animMidURec[0] >= 0 && animMidURec[1] >= 0 &&
           animMidURec[0] != animMidURec[1],
-          "texturas: la animacion MUEVE el decal (u frame10 != u frame20)",
+          "textures: la animacion MUEVE el decal (u frame10 != u frame20)",
           "%d vs %d", animMidURec[0], animMidURec[1]);
     float u0 = -1, v0 = -1, u1 = -1, v1 = -1;
-    CHECK(RLTX_AtlasRegion(0, &u0, &v0, &u1, &v1) == 0 &&
+    CHECK(RL_TEX_AtlasRegion(0, &u0, &v0, &u1, &v1) == 0 &&
           u0 >= 0 && v0 >= 0 && u1 <= 1 && v1 <= 1 && u1 > u0 && v1 > v0,
-          "texturas: atlas construido, region UV valida",
+          "textures: atlas construido, region UV valida",
           "[%.3f %.3f]-[%.3f %.3f]", u0, v0, u1, v1);
 
     CHECK(dispAfterImpact > 0.0f,
@@ -292,20 +292,20 @@ int main(void) {
           "%d activos", fxMid);
     CHECK(fxFull == 5,
           "postfx: presupuesto 0 corre TODA la cadena", "%d activos", fxFull);
-    int ordenOk = 1, lastType = -1;
+    int orderOk = 1, lastType = -1;
     for (int i = 0; i < RLP_N(); i++) {
         RLP_Eff ef;
-        if (!RLP_Get(i, &ef)) { ordenOk = 0; break; }
-        if (ef.type < lastType) { ordenOk = 0; break; }
+        if (!RLP_Get(i, &ef)) { orderOk = 0; break; }
+        if (ef.type < lastType) { orderOk = 0; break; }
         lastType = ef.type;
     }
-    CHECK(ordenOk, "postfx: orden canonico intacto en lectura", "");
+    CHECK(orderOk, "postfx: orden canonico intacto en lectura", "");
 
     RLT_Shutdown();
-    RLIA_Shutdown();
+    RL_AI_Shutdown();
     RLPT_Shutdown();
     RLA_Shutdown();
-    RLTX_Shutdown();
+    RL_TEX_Shutdown();
     RLDF_Shutdown();
     RLP_Shutdown();
 

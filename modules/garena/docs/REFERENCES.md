@@ -2,7 +2,7 @@
 
 | Fuente | Adopta | Descarta |
 |---|---|---|
-| Counter-Strike 1.6 / diseño de mapas de Dust2 y mirage (conceptos de level design) | Dos sites, rutas largas y cortas, cobertura, alturas, rampas y escaleras legibles | Geometría, texturas, assets, código o nombres copiados |
+| Counter-Strike 1.6 / diseño de mapas de Dust2 y mirage (conceptos de level design) | Dos sites, rutas largas y cortas, cobertura, alturas, rampas y escaleras legibles | Geometría, textures, assets, código o nombres copiados |
 | VRM humanoid / convención de huesos (concepto) | Proporciones y roles de caderas, spine, cabeza, extremidades | Dependencia de VRM, GANIM o skinning externo para el fallback |
 | MakeHuman y maniquíes low-poly (concepto visual) | Cuerpo simple de esferas, cápsulas y cajas legible sin assets | Texturas realistas o mallas con licencia no verificada |
 | gmath de ProtoLab | Vec3, Quat y Mat4 por API pública | Álgebra duplicada |

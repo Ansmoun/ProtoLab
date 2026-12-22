@@ -19,22 +19,22 @@
 #define CGLTF_IMPLEMENTATION
 #include "cgltf.h"
 
-static int fallos = 0;
-#define CHECK(cond, msg) do { int _ok = !!(cond); printf("  %s: %s\n", _ok ? "PASS " : "FALLO", msg); if (!_ok) fallos++; } while (0)
+static int failures = 0;
+#define CHECK(cond, msg) do { int _ok = !!(cond); printf("  %s: %s\n", _ok ? "PASS " : "FALLO", msg); if (!_ok) failures++; } while (0)
 
 int main(void) {
     printf("== demo gassets — bases miniz(.pak) + cgltf(glTF) (headless) ==\n");
     const char *PAK = "build/demo.pak";
 
     /* 1. empaquetar 3 payloads en el contenedor */
-    const char *nombres[3] = { "texturas/heroe.tex", "sonidos/paso.wav", "escenas/nivel1.gw" };
+    const char *names[3] = { "textures/heroe.tex", "sonidos/paso.wav", "escenas/nivel1.gw" };
     const char *payloads[3] = { "PIXELS-hero-128x128", "RIFFxxxxWAVEfmt-paso", "GWORLD-nivel1{tiles:32x32}" };
     int lens[3] = { 19, 20, 26 };
     mz_zip_archive zip = {0};
     memset(&zip, 0, sizeof zip);
     CHECK(mz_zip_writer_init_file(&zip, PAK, 0), "1a. contenedor .pak inicializado");
     for (int i = 0; i < 3; i++)
-        CHECK(mz_zip_writer_add_mem(&zip, nombres[i], payloads[i], (size_t)lens[i], MZ_DEFAULT_COMPRESSION) != 0, "1b. entrada añadida");
+        CHECK(mz_zip_writer_add_mem(&zip, names[i], payloads[i], (size_t)lens[i], MZ_DEFAULT_COMPRESSION) != 0, "1b. entrada añadida");
     mz_zip_writer_finalize_archive(&zip);
     mz_zip_writer_end(&zip);
 
@@ -45,7 +45,7 @@ int main(void) {
     int ok_bytes = 1;
     for (int i = 0; i < 3; i++) {
         size_t sz = 0;
-        void *data = mz_zip_reader_extract_file_to_heap(&rz, nombres[i], &sz, 0);
+        void *data = mz_zip_reader_extract_file_to_heap(&rz, names[i], &sz, 0);
         if (!data || sz != (size_t)lens[i] || memcmp(data, payloads[i], sz) != 0) ok_bytes = 0;
         free(data);
     }
@@ -89,10 +89,10 @@ int main(void) {
     fclose(bad);
     mz_zip_archive bz = {0};
     memset(&bz, 0, sizeof bz);
-    int fallo_detectado = (mz_zip_reader_init_file(&bz, "build/corrupto.pak", 0) == 0);
-    CHECK(fallo_detectado, "5. .pak corrupto detectado sin crash");
-    if (fallo_detectado) mz_zip_reader_end(&bz);
+    int failure_detectado = (mz_zip_reader_init_file(&bz, "build/corrupto.pak", 0) == 0);
+    CHECK(failure_detectado, "5. .pak corrupto detectado sin crash");
+    if (failure_detectado) mz_zip_reader_end(&bz);
 
-    printf("== resultados: %d fallos ==\n", fallos);
-    return fallos ? 1 : 0;
+    printf("== resultados: %d fallos ==\n", failures);
+    return failures ? 1 : 0;
 }

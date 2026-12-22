@@ -93,7 +93,7 @@ entidades). El HUD muestra `seguro()` (io/os/math.random ausentes) y los
 `print` de Lua redirigidos al host.
 
 ```sh
-make glshot   # corre 240 ticks, deja ../../examples/gscript/captura_final.png y pasa
+make glshot   # corre 240 ticks, deja ../../examples/gscript/capture_final.png y pasa
               # ../../test/gscript/pixel_oracle.py (oráculo de píxeles, stdlib)
 ```
 
@@ -107,9 +107,9 @@ sobrado dentro del presupuesto del frame). Coste por llamada del demo:
 
 ## Madurez autónoma
 
-Paquete de evidencia: `../../examples/gscript/captura_final.png` (corrida real raylib 6 con
+Paquete de evidencia: `../../examples/gscript/capture_final.png` (corrida real raylib 6 con
 `make glshot`), `../../test/gscript/pixel_oracle.py` (falla si pantalla negra o faltan
-las entidades del script / banner / HUD), `../../test/gscript/ultima_corrida.log`
+las entidades del script / banner / HUD), `../../test/gscript/last_run.log`
 (oráculo gtest 41/41 + fuzz 100k + golden digest + binding gworld 11/11 +
 hotfix 15/15 + demo LuaJIT 7/7 + ASan limpio + presupuesto DoString
 0.0004 ms <= 0.05, con fecha; unidad F0 2026-12-18).

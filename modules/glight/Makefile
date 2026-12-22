@@ -56,8 +56,8 @@ build/demo_glight_visual: ../../examples/glight/demo_glight_visual.c src/glight_
 	$(CC) $(CFLAGS) -Isrc $< src/glight_core.c -lm -o $@
 
 shot: build/demo_glight_visual
-	@./build/demo_glight_visual --shot ../../examples/glight/captura_final.png
-	python3 ../../test/glight/pixel_oracle.py ../../examples/glight/captura_final.png
+	@./build/demo_glight_visual --shot ../../examples/glight/capture_final.png
+	python3 ../../test/glight/pixel_oracle.py ../../examples/glight/capture_final.png
 
 clean:
 	rm -rf build

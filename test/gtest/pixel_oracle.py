@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-# pixel_oracle.py — oraculo de pixeles para la demo visual de gtest
+# pixel_oracle.py — oracle de pixeles para la demo visual de gtest
 # (F0 #2, protocolo de madurez 8 puertas). Solo stdlib (zlib+struct).
 #
-#   python3 ../../test/gtest/pixel_oracle.py ../../examples/gtest/captura_final.png
+#   python3 ../../test/gtest/pixel_oracle.py ../../examples/gtest/capture_final.png
 #
 # Escena (960x540): tablero de 7 filas; CADA fila ejecuto su bateria
 # real de gtest antes de pintarse. Esperado: filas 0,1,2,4,5 VERDES

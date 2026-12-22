@@ -11,7 +11,7 @@
     compile-out `-DRLPT_DISABLED`.
   - `src/rlpt_core.c`: spawn por acumulador a paso fijo (1/120 s — mismo
     guion, misma simulación), cono con distribución uniforme en el disco,
-    muerte por swap-remove, RNG xorshift32. docs/MOTOR.md (dos mundos)
+    muerte por swap-remove, RNG xorshift32. docs/ENGINE.md (dos mundos)
     escrito ANTES de programar.
   - `../../test/particles/test_core.c`: **92/92 checks en verde** con números exactos.
     Detectó antes del commit: 2 errores del propio oráculo (conteo del
@@ -120,12 +120,12 @@ backend RGFW/X11, `/workspace/raylib-src-6`) — sin artefactos de sesiones
 previas.
 
 **Paquete de evidencia (commiteado con esta declaración):**
-- `../../examples/particles/captura_final.png` — captura real de la demo ("la forja", 300
+- `../../examples/particles/capture_final.png` — captura real de la demo ("la forja", 300
   frames, raylib 6.0 + Xvfb/llvmpipe, EXIT 0).
 - `../../test/particles/pixel_oracle.py` — oráculo de píxeles: PIXEL_ORACLE_OK (negro
   0.00, 190 colores, fondo/suelo/yunque visibles, 1293 px brillantes de
   partículas). Comando exacto documentado en README (target `make glshot`).
-- `../../test/particles/ultima_corrida.log` — corrida completa: oráculo 92/92 + puente
+- `../../test/particles/last_run.log` — corrida completa: oráculo 92/92 + puente
   7/7 + atractores 15/15, ghost OK, demo 10k determinista (10219 vivas ×2
   memcmp, mediana 1.02 ms), ASan+UBSan limpio (92/92 y 15/15), demo visual
   EXIT 0, pixel oracle OK.
@@ -139,8 +139,8 @@ previas.
 Unidad del testamento (roadmap §3, F0 "resto de los 32 en orden del
 registro"): particles era el sello más viejo del registro (CHARLIE
 2026-12-16) y la ficha alfa-AB arrastraba 2 absorciones pendientes desde
-U70/U81. Puertas 1-2 ANTES de código: docs/REFERENCIAS.md (I1 + H2 + T7 +
-D8/L15/L20, adopta/descarta con citas) y docs/DISENO.md (API, orden de
+U70/U81. Puertas 1-2 ANTES de código: docs/REFERENCES.md (I1 + H2 + T7 +
+D8/L15/L20, adopta/descarta con citas) y docs/DESIGN.md (API, orden de
 paso, límites, presupuesto, plan de verificación).
 
 - **Cadena de afectores POR EMISOR** (I1 addAffector traducido a DATO):
@@ -156,7 +156,7 @@ paso, límites, presupuesto, plan de verificación).
 - Oráculo gtest de la casa (../../test/particles/test_f0.c): 50 checks exactos
   (números exactos por tipo de afector, radio, cadena, interp a mitad
   exacta, rebote 0.5/slide/fricción/kill, formas) + golden byte a byte
-  (../../test/particles/golden/estado_v4.bin, guion de 300 pasos fijos) + fuzz 20k con
+  (../../test/particles/golden/state_v4.bin, guion de 300 pasos fijos) + fuzz 20k con
   invariantes por iteración y twin de determinismo (Init+replay del
   diario → hash idéntico) + banco GT_Budget.
 - **Presupuesto MEDIDO 2026-12-18**: Tick con 8200 vivas + afectores +

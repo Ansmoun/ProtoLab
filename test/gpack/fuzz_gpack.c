@@ -1,6 +1,6 @@
 /* fuzz_gpack.c — fuzz determinista (gtest) de gpack: 12k operaciones LCG
  * sobre UN builder real (adds válidos, inválidos, duplicados) con las
- * invariantes del diseño (docs/DISENO.md) verificadas: tabla estrictamente
+ * invariantes del diseño (docs/DESIGN.md) verificadas: tabla estrictamente
  * creciente por nombre, Find binario consistente por NOMBRE (la tabla se
  * ordena: el índice de inserción no es la posición), checksum almacenado
  * == FNV-1a recalculado, FindPrefix rango correcto, TotalSize == tamaño
@@ -17,7 +17,7 @@
 
 typedef struct {
     GPKBuilder* b;
-    uint32_t aceptados, rechazados, dup, fuera;
+    uint32_t aceptados, rechazados, dup, outside;
     uint32_t mounts, verifies_ok;
     uint64_t bytes_servidos;
     /* registro POR NOMBRE (la tabla se ordena al escribir) */
@@ -37,10 +37,10 @@ static void contenido(uint8_t* buf, uint32_t n, uint32_t seed)
 }
 
 /* monta el paquete actual y verifica TODAS las invariantes; 0 = ok */
-static int verifica_paquete(Ctx* c)
+static int verify_package(Ctx* c)
 {
-    char ruta[] = "/tmp/gpk_fuzz.gpk";
-    FILE* f = fopen(ruta, "wb");
+    char path[] = "/tmp/gpk_fuzz.gpk";
+    FILE* f = fopen(path, "wb");
     if (!f)
         return 1;
     if (GPKB_Write(c->b, f) != 0) {
@@ -48,7 +48,7 @@ static int verifica_paquete(Ctx* c)
         return 2;
     }
     fclose(f);
-    f = fopen(ruta, "rb");
+    f = fopen(path, "rb");
     static uint8_t buf[1 << 20];
     uint32_t n = (uint32_t)fread(buf, 1, sizeof(buf), f);
     fclose(f);
@@ -64,7 +64,7 @@ static int verifica_paquete(Ctx* c)
     uint32_t presentes = 0;
     for (int k = 0; k < NOM_MAX; k++)
         presentes += c->presente[k];
-    if (GPK_Count(p) != presentes + c->fuera)
+    if (GPK_Count(p) != presentes + c->outside)
         return 5;
 
     /* invariante 2: tabla estrictamente creciente por nombre */
@@ -99,27 +99,27 @@ static int verifica_paquete(Ctx* c)
     /* invariante 4: FindPrefix("f0") devuelve la PRIMERA entrada cuyo
      * nombre empieza por "f0" (f000..f009; f010+ no) */
     int32_t i0 = GPK_FindPrefix(p, "f0", 2);
-    int primero = -1;
+    int first = -1;
     for (int k = 0; k < NOM_MAX; k++) {
         if (!c->presente[k])
             continue;
         snprintf(nm, sizeof(nm), "f%03d", k);
         if (memcmp(nm, "f0", 2) == 0) {
-            primero = k;
+            first = k;
             break;
         }
     }
-    if (primero >= 0) {
+    if (first >= 0) {
         if (i0 < 0)
             return 12;
-        snprintf(nm, sizeof(nm), "f%03d", primero);
+        snprintf(nm, sizeof(nm), "f%03d", first);
         if (GPK_NameLen(p, (uint32_t)i0) != 4
             || memcmp(GPK_Name(p, (uint32_t)i0), nm, 4) != 0)
             return 13;
     }
 
     GPK_Unmount(p);
-    remove(ruta);
+    remove(path);
     return 0;
 }
 
@@ -135,18 +135,18 @@ static int fuzz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
                                          * existe es duplicado, si no, nuevo */
         snprintf(nm, sizeof(nm), "f%03u", k);
         uint32_t size = (b >> 8) % 96; /* 0..95 bytes, a veces 0 */
-        uint8_t datos[96];
-        contenido(datos, size, b | (a << 16));
-        int rc = GPKB_Add(c->b, nm, size ? datos : NULL, size);
+        uint8_t data[96];
+        contenido(data, size, b | (a << 16));
+        int rc = GPKB_Add(c->b, nm, size ? data : NULL, size);
         if (rc == 0) {
             c->aceptados++;
             c->bytes_servidos += size;
             if (k >= NOM_MAX)
-                c->fuera++; /* nombre nuevo no rastreado (f072..f079) */
+                c->outside++; /* nombre nuevo no rastreado (f072..f079) */
             else if (!c->presente[k]) {
                 c->presente[k] = 1;
                 c->sizes[k] = size;
-                c->fnvs[k] = GPK_Fnv1a(datos, size);
+                c->fnvs[k] = GPK_Fnv1a(data, size);
             }
         } else if (rc == -3) {
             c->dup++;
@@ -160,7 +160,7 @@ static int fuzz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
             return 20; /* un inválido jamás se acepta */
         c->rechazados++;
     } else { /* verificación íntegra del paquete actual */
-        int rc = verifica_paquete(c);
+        int rc = verify_package(c);
         if (rc != 0)
             return 30 + (uint32_t)rc;
     }
@@ -170,7 +170,7 @@ static int fuzz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
     uint32_t presentes = 0;
     for (int k = 0; k < NOM_MAX; k++)
         presentes += c->presente[k];
-    if (c->aceptados != presentes + c->fuera)
+    if (c->aceptados != presentes + c->outside)
         return 40;
     return 0;
 }
@@ -188,7 +188,7 @@ int main(void)
     /* F2: golden byte a byte del estado final de contadores */
     {
         struct {
-            uint32_t aceptados, rechazados, dup, fuera;
+            uint32_t aceptados, rechazados, dup, outside;
             uint32_t presentes, mounts, verifies_ok;
             uint64_t bytes_servidos;
         } est;
@@ -196,31 +196,31 @@ int main(void)
         est.aceptados = c.aceptados;
         est.rechazados = c.rechazados;
         est.dup = c.dup;
-        est.fuera = c.fuera;
+        est.outside = c.outside;
         for (int k = 0; k < NOM_MAX; k++)
             est.presentes += c.presente[k];
         est.mounts = c.mounts;
         est.verifies_ok = c.verifies_ok;
         est.bytes_servidos = c.bytes_servidos;
-        GT_Golden(t, "../../test/gpack/golden/fuzz_estado_v1.bin", &est, sizeof(est));
+        GT_Golden(t, "../../test/gpack/golden/fuzz_state_v1.bin", &est, sizeof(est));
     }
 
     /* F3: presupuesto mount+find+verify con 512 entradas reales */
     {
         GPKBuilder* b = GPKB_New();
-        uint8_t datos[64];
-        memset(datos, 5, sizeof(datos));
+        uint8_t data[64];
+        memset(data, 5, sizeof(data));
         char nm[16];
         for (int i = 0; i < 512; i++) {
             snprintf(nm, sizeof(nm), "entrada_%04d", i);
-            GPKB_Add(b, nm, datos, sizeof(datos));
+            GPKB_Add(b, nm, data, sizeof(data));
         }
         static uint8_t buf[1 << 20];
-        char ruta[] = "/tmp/gpk_bench.gpk";
-        FILE* f = fopen(ruta, "wb");
+        char path[] = "/tmp/gpk_bench.gpk";
+        FILE* f = fopen(path, "wb");
         GPKB_Write(b, f);
         fclose(f);
-        f = fopen(ruta, "rb");
+        f = fopen(path, "rb");
         uint32_t n = (uint32_t)fread(buf, 1, sizeof(buf), f);
         fclose(f);
 
@@ -231,8 +231,8 @@ int main(void)
             usos += GPK_Find(p, "entrada_0511") >= 0; /* binaria: no está */
             GPK_Unmount(p);
         }
-        double caliente = (GT_NowMs() - t0) / 1000.0;
-        GT_Budget(t, "mount+find 512 entradas (camino caliente)", caliente,
+        double hot = (GT_NowMs() - t0) / 1000.0;
+        GT_Budget(t, "mount+find 512 entradas (camino caliente)", hot,
                   0.05);
         t0 = GT_NowMs();
         for (int i = 0; i < 1000; i++) {
@@ -240,13 +240,13 @@ int main(void)
             usos += GPK_Verify(p) == 0;
             GPK_Unmount(p);
         }
-        double carga = (GT_NowMs() - t0) / 1000.0;
-        GT_Budget(t, "mount+verify 512 entradas (carga)", carga, 0.20);
+        double load = (GT_NowMs() - t0) / 1000.0;
+        GT_Budget(t, "mount+verify 512 entradas (carga)", load, 0.20);
         printf("presupuesto: caliente mount+find %.4f ms (<= 0.05) · carga "
                "mount+verify %.4f ms (<= 0.20) · 512 entradas, usos %u\n",
-               caliente, carga, usos);
+               hot, load, usos);
         GPKB_Free(b);
-        remove(ruta);
+        remove(path);
     }
 
     GPKB_Free(c.b);

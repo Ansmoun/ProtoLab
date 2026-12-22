@@ -5,7 +5,7 @@
  * atenuación, point/spot en candelas con inversa del cuadrado,
  * epsilon de distancia y VENTANADO al radio (a r la contribución es
  * exactamente 0). C99 puro, cero malloc tras Init, determinista:
- * GLT_Eval es función pura del estado. Diseño: docs/DISENO.md.
+ * GLT_Eval es función pura del estado. Diseño: docs/DESIGN.md.
  */
 #ifndef GLIGHT_H
 #define GLIGHT_H

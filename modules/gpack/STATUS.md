@@ -103,7 +103,7 @@ presupuesto exacto de tamaño (GPKB_TotalSize), y herramienta pack_tool
 
 ## Sonda S1 (ALFA, j4, M2-5 BACKLOG): pak + lectura por id + corrupción detectable
 
-`../../test/gpack/s1_sonda.c` (make s1): criterio S1 del MANIFIESTO-PARIDAD — build
+`../../test/gpack/s1_probe.c` (make s1): criterio S1 del MANIFIESTO-PARIDAD — build
 empaqueta 3 assets (GPK2), runtime lee POR ID (GPK_Find binaria,
 inexistente = -1), y un paquete corrupto es DETECTABLE: 1 byte volteado
 en el blob → GPK_Verify señala la entrada corrupta (1) mientras la
@@ -112,14 +112,14 @@ ASan+UBSan limpio, oráculo 83/83 + 62/62 intacto.
 
 - v0.4.0 — BETA (j5): MADURO — paquete de evidencia visual completo.
   - `../../examples/gpack/demo_visual.c` (make visual → build/demo_visual): UN .gpk GPK2
-    construido en memoria (fmemopen; 8 entradas: 6 texturas RGBA 96×96
+    construido en memoria (fmemopen; 8 entradas: 6 textures RGBA 96×96
     procedurales + 2 etiquetas), GPK_Mount + GPK_Verify integro, galería
     pintada POR ID del paquete (GPK_Find + GPK_Data zero-copy) como
     mosaicos 12×12 de DrawRectangle (rlsw no rasteriza quads con textura
     RGBA), HUD con GPK_Count/bytes presupuestados/verify; --shot para
     captura headless y --frames para bucle acotado.
   - Makefile: target `glshot` (RAYLIB_HOME + libs X11 según X11ROOT,
-    mismo patrón que gworld/texturas) — compila, corre 240 frames y pasa
+    mismo patrón que gworld/textures) — compila, corre 240 frames y pasa
     el oráculo de píxeles.
   - `../../test/gpack/pixel_oracle.py` (solo stdlib: zlib+struct): decodifica el PNG
     y exige no-pantalla-negra, fondo dominante (ambas orientaciones del
@@ -128,16 +128,16 @@ ASan+UBSan limpio, oráculo 83/83 + 62/62 intacto.
     sintética: 7 fallos (anti-negra validado).
   - Corrida: 240 frames headless (xvfb + RLSW GL 1.6 software), EXIT 0,
     49.5 fps medios, verify=0, 229648 bytes presupuestados; captura
-    `../../examples/gpack/captura_final.png` (960×540); log `../../test/gpack/ultima_corrida.log`.
+    `../../examples/gpack/capture_final.png` (960×540); log `../../test/gpack/last_run.log`.
   - Núcleo intacto: oráculo 83/83 + test_export 62/62, ASan+UBSan limpio,
     sonda S1 OK, demo headless 6/6.
 
 - v0.4.0 — Unidad F0 (BETA, 2026-12-18): puertas 1-2 + verificación gtest
   + hallazgo O(n²) arreglado.
-  - Puertas 1-2 ANTES de la unidad (commit 338714b): docs/REFERENCIAS.md
+  - Puertas 1-2 ANTES de la unidad (commit 338714b): docs/REFERENCES.md
     (fichas cuartel G16/G24/G36 + D2 + L11/L2 + H1/H2 + S5, adopta/
     descarta con citas; descartes: cifrado, compresión, remap, mounts
-    múltiples, dedup content-addressed — con porqué) y docs/DISENO.md
+    múltiples, dedup content-addressed — con porqué) y docs/DESIGN.md
     (formato GPK1/GPK2, API contrato completa, límites, errores como
     valores, determinismo, presupuesto, qué NO hace).
   - ../../test/gpack/test_gpack.c migrado a gtest: 89 checks (los ~82 clásicos +
@@ -154,7 +154,7 @@ ASan+UBSan limpio, oráculo 83/83 + 62/62 intacto.
     calloc más en el mount, cero malloc por consulta); consultas O(1).
     1.14 → 0.027 ms (42x). Formato sin cambios: goldens y export ×2
     byte a byte idénticos.
-  - Evidencia (../../test/gpack/ultima_corrida.log, 2026-12-18): oráculo gtest
+  - Evidencia (../../test/gpack/last_run.log, 2026-12-18): oráculo gtest
     89/89, carga gexport 62/62, fuzz 12k 4/4, ASan+UBSan limpio, demo
     6/6, s1 OK, pixel_oracle PIXEL_ORACLE_OK sobre captura commiteada,
     presupuestos: caliente 0.0015-0.0017 ms ≤ 0.05 · carga 0.0255-0.030

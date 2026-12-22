@@ -1,7 +1,7 @@
 # gscript — DISEÑO (puerta 2, testamento v1.0)
 
 Contrato verificable del módulo. El PORQUÉ vive en
-`docs/REFERENCIAS.md` (gscript no tenía MOTOR.md: la base de los dos
+`docs/REFERENCES.md` (gscript no tenía ENGINE.md: la base de los dos
 mundos está ahí); la fuente de verdad de la API es `src/gscript.h` y
 `src/gscript_world.h`. Este documento se escribió ANTES de la unidad de
 verificación F0 (migración de oráculos y fuzz a gtest).

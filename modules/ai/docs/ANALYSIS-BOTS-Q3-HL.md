@@ -3,7 +3,7 @@
 Fuente primaria: código real, leído línea a línea (clon ioq3 @ master,
 hlsdk-portable @ master). Este documento describe el CÓMO (algoritmos y
 números), no el qué. Cada sección cita el archivo y función exactos.
-Complementa a `prototypes/fps/IA-REFERENCIAS.md` (índice general).
+Complementa a `prototypes/fps/AI-REFERENCES.md` (índice general).
 
 Licencias: ioq3 es GPLv2 — portamos TÉCNICAS, no texto. HLSDK tiene
 licencia propia de Valve — ídem. Xash3D-fwgs (el motor) no contiene IA de
@@ -196,7 +196,7 @@ primera clase, no una excepción.
 
 ---
 
-## 4. Porte a nuestro C99 (`modules/ia` + `prototypes/fps/src/fps_bots.c`)
+## 4. Porte a nuestro C99 (`modules/ai` + `prototypes/fps/src/fps_bots.c`)
 
 | Concepto fuente | Estado nuestro | Porte propuesto |
 |---|---|---|

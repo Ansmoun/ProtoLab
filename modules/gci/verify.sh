@@ -1,14 +1,14 @@
 #!/bin/sh
 # gci — verificador global de ProtoLab (F0 #3).
 # Uso: modules/gci/verify.sh [--asan] [--solo <modulo>]
-# Diseno: modules/gci/docs/DISENO.md · Referencias: modules/gci/docs/REFERENCIAS.md
+# Diseno: modules/gci/docs/DESIGN.md · Referencias: modules/gci/docs/REFERENCES.md
 #
 # Determinista: el reporte no lleva reloj ni duraciones. Un modulo que
 # falla NO aborta (fail-visible, bgfx E2): el reporte se completa y el
 # exit code cuenta. Sin root, sin red, escribe solo en build/gci/.
 
 set -u
-# GCI_RAIZ: raiz alternativa SOLO para el oraculo de gci (../../test/gci/test_gci.sh
+# GCI_RAIZ: raiz alternativa SOLO para el oracle de gci (../../test/gci/test_gci.sh
 # monta un arbol falso con modules ok/fail); default: la raiz del repo.
 RAIZ=${GCI_RAIZ:-$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)}
 cd "$RAIZ" || exit 2
@@ -33,9 +33,9 @@ OUT=build/gci
 mkdir -p "$OUT"
 
 # ---- catalogo: pase F0 por criticidad, luego resto alfabetico ----------
-PASE_F0="gmath gtest gmotor gmem ganchos gtime gassets gpack gconf gevent gjob ginput telemetry"
+PASE_F0="gmath gtest gmotor gmem hooks gtime gassets gpack gconf gevent gjob ginput telemetry"
 CATALOGO=""
-# GCI_NO_SELF=1: excluye gci del catalogo (lo usa el oraculo de gci para
+# GCI_NO_SELF=1: excluye gci del catalogo (lo usa el oracle de gci para
 # verificar el repo real SIN recursion: verify -> test de gci -> verify...)
 SELF_OK=1
 [ "${GCI_NO_SELF:-0}" = 1 ] && SELF_OK=0

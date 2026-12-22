@@ -6,7 +6,7 @@
  * devuelven punteros DENTRO del buffer montado, como FileAccessMemory).
  * C99 puro, sin malloc por consulta.
  *
- * Fusión (docs/MOTOR.md): Godot (.pck v2: tabla al final, alineación,
+ * Fusión (docs/ENGINE.md): Godot (.pck v2: tabla al final, alineación,
  * remap), Defold (archivos en arpa, mounts), LÖVE (.love = zip montable).
  */
 #ifndef GPACK_H

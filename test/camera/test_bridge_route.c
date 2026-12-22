@@ -1,10 +1,10 @@
-/* test_bridge_route.c — oraculo puente: Representacion 3D (7) + Procedural (9)
+/* test_bridge_route.c — oracle puente: Representacion 3D (7) + Procedural (9)
  * -> Camara (3). Solo API pública: la ruta Catmull-Rom de un mazo procedural
  * sobre terreno fBm conduce la toma 3D de la cámara. */
 #define _POSIX_C_SOURCE 199309L
 #include "../../modules/camera/src/rlc.h"
 #include "../../modules/procedural/src/rlpg.h"
-#include "../../modules/representa3d/src/rlr3.h"
+#include "../../modules/repr3d/src/rlr3.h"
 #include <stdio.h>
 #include <math.h>
 #include <string.h>
@@ -63,7 +63,7 @@ static void fly(const float rt[NPT * 3], float trace[NPT * 3]) {
 }
 
 int main(void) {
-    printf("== Puente Ruta 3D (procedural+representa3d) -> Camara ==\n");
+    printf("== Puente Ruta 3D (procedural+repr3d) -> Camara ==\n");
 
     float rt[NPT * 3], rt2[NPT * 3];
     int r1 = build_route(rt);

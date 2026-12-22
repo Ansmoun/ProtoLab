@@ -1,4 +1,4 @@
-# gnet — DISENO.md (puerta 2: diseño verificado antes del código F0)
+# gnet — DESIGN.md (puerta 2: diseño verificado antes del código F0)
 
 Unidad F0 (cola roadmap §3.1) sobre el módulo 15, MADURO (commit
 0e98e42): añadir la unidad de verificación de la casa SIN tocar
@@ -82,7 +82,7 @@ converge y corrige por resync; gemelos byte a byte; coste acotado.
 - `make fragmenta` — receta migrada a gtest (37 checks).
 - `make demo` / `make demo-snap` — intactos.
 - `make asan` — oráculo + snap + fuzz + demo bajo ASan/UBSan.
-- `../../../test/gnet/ultima_corrida.log` con fecha UTC y números reales.
+- `../../../test/gnet/last_run.log` con fecha UTC y números reales.
 
 Estado en REGISTRO: `F0 EN CURSO 7/8` (pendiente puerta 8 = auditoría
 de par). NUNCA se declara MADURO desde esta unidad.

@@ -1,8 +1,8 @@
-/* gvfx_core.c — núcleo de efectos como datos (F0). Ver docs/DISENO.md.
+/* gvfx_core.c — núcleo de efectos como datos (F0). Ver docs/DESIGN.md.
  * Claves:
  *   - edad por efecto, fade derivado EN LA VISTA (1-edad/ttl, flash ^2)
  *   - GV_Tick compacta ESTABLE: los supervivientes conservan orden de
- *     inserción (los ids internos vivos nunca cambian — lección texturas)
+ *     inserción (los ids internos vivos nunca cambian — lección textures)
  *   - trail = anillo FIFO de puntos con edad propia; la vista lo emite
  *     del más viejo al más nuevo
  *   - cero malloc, cero reloj, cero azar: la misma secuencia de llamadas
@@ -57,15 +57,15 @@ int GV_Decal(GVFx* fx, const float pos[3], const float normal[3], float size,
     return 0;
 }
 
-int GV_Flash(GVFx* fx, const float pos[3], float radio, GVColor color,
+int GV_Flash(GVFx* fx, const float pos[3], float radius, GVColor color,
              float ttl)
 {
-    if (!fx || !vec3_ok(pos) || !(radio > 0.f) || !(ttl > 0.f)) return -1;
+    if (!fx || !vec3_ok(pos) || !(radius > 0.f) || !(ttl > 0.f)) return -1;
     if (fx->nFlashes >= GV_MAX_FLASHES) return -1;
     GVFlash* f = &fx->flashes[fx->nFlashes++];
     if (fx->nFlashes > fx->flashHighWater) fx->flashHighWater = fx->nFlashes;
     memcpy(f->pos, pos, sizeof f->pos);
-    f->radio = radio;
+    f->radius = radius;
     f->color = color;
     f->ttl = ttl;
     f->age = 0.f;
@@ -155,7 +155,7 @@ int GV_Tick(GVFx* fx, float dt)
     return 0;
 }
 
-static float fade_de(float age, float ttl)
+static float fade_of(float age, float ttl)
 {
     float f = 1.f - age / ttl;
     return f < 0.f ? 0.f : f;
@@ -174,17 +174,17 @@ void GV_View(const GVFx* fx, GVView* out)
         memcpy(v->normal, d->normal, sizeof v->normal);
         v->size = d->size;
         v->color = d->color;
-        v->alpha = fade_de(d->age, d->ttl);
+        v->alpha = fade_of(d->age, d->ttl);
     }
     out->nFlashes = fx->nFlashes;
     for (uint32_t i = 0; i < fx->nFlashes; i++) {
         GVFlashView* v = &out->flashes[i];
         const GVFlash* f = &fx->flashes[i];
         memcpy(v->pos, f->pos, sizeof v->pos);
-        v->radio = f->radio;
+        v->radius = f->radius;
         v->color = f->color;
-        float a = fade_de(f->age, f->ttl);
-        v->intensidad = a * a;
+        float a = fade_of(f->age, f->ttl);
+        v->intensity = a * a;
     }
     out->nTrails = fx->nTrails;
     for (uint32_t i = 0; i < fx->nTrails; i++) {
@@ -195,7 +195,7 @@ void GV_View(const GVFx* fx, GVView* out)
         for (uint32_t k = 0; k < tr->nPts; k++) {
             uint32_t idx = (tr->head + k) % GV_TRAIL_POINTS;
             memcpy(v->pts[k], tr->pts[idx], sizeof v->pts[k]);
-            v->alphas[k] = fade_de(tr->ages[idx], tr->ttls[idx]);
+            v->alphas[k] = fade_of(tr->ages[idx], tr->ttls[idx]);
         }
     }
 }

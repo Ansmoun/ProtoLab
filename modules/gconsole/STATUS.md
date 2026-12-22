@@ -3,10 +3,10 @@
 - v0.1.0 (OMEGA, 2026-12-18, unidad U-6): F0 completo — cvars + comandos
   + despachador único + log ring (puertas 1-7; puerta 8 = auditoría de
   par PENDIENTE).
-  - Puertas 1-2 (commit 1f1e9c2, ANTES de código): docs/REFERENCIAS.md
+  - Puertas 1-2 (commit 1f1e9c2, ANTES de código): docs/REFERENCES.md
     (ficha T1 cvar-consola de id Tech 3: despachador único, buffer
     estático, flags de semántica; descarta userinfo/latch/
-    autocompletado/historial/exec de .cfg) y docs/DISENO.md (API
+    autocompletado/historial/exec de .cfg) y docs/DESIGN.md (API
     completa, tokenizador sin locale, presupuesto).
   - `src/gconsole.h` + `src/gconsole_core.c`: GCN_Init, registro de
     cvars (flags GCN_F_READONLY/GCN_F_CHEAT) y comandos (con rechazo de

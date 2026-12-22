@@ -6,7 +6,7 @@
 // que se propaga como un CAMPO de niveles sobre una rejilla del mundo y es
 // BLOQUEADO por la geometria (oclusores -> sombras por LOS).
 // Compartido por los componentes 2D (rlight2d) y 3D (rlight3d).
-// Ver docs/ANALISIS-RETRO.md y docs/MOTOR.md.
+// Ver docs/ANALYSIS-RETRO.md y docs/ENGINE.md.
 
 #include "raylib.h"
 

@@ -15,7 +15,7 @@
   - `../../test/postfx/test_core.c`: **18/18 checks** (detectó en diseño: el enum tenía
     que existir también en modo fantasma — lección ya aprendida en rlt).
   - **Coste medido: 0.000022 ms/Tick** (restricción ≤ 0.01 ms; ~450× de
-    margen). Cero malloc. docs/MOTOR.md (dos mundos) ANTES de programar.
+    margen). Cero malloc. docs/ENGINE.md (dos mundos) ANTES de programar.
   - Pendiente (siguiente unidad): capa fina raylib `rlp_raylib.h` (RT
     ping-pong + shaders GLSL con uniforme de intensidad: paleta/cuantizar,
     dither Bayer 4x4, scanline, viñeta) + demo conmutando en vivo.
@@ -188,7 +188,7 @@ de captura (157) — fuera del alcance de la viñeta, que apagaba el halo.
 
 **Evidencia**: PIXEL_ORACLE_OK (barras 154, halo 327 px, luma 29.4/16.6),
 3 corridas byte a byte idénticas, suite 31+26+47 verde, ASan/UBSan limpio.
-Detalle en ../../test/postfx/ultima_corrida.log y README (v0.5.0).
+Detalle en ../../test/postfx/last_run.log y README (v0.5.0).
 
 ## Extensión grid anti-aliased
 

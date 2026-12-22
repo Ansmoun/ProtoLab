@@ -1,7 +1,7 @@
 # gloc — DISEÑO (puerta 2, testamento v1.0)
 
-Contrato verificable del módulo. El PORQUÉ vive en `docs/MOTOR.md` y
-`docs/REFERENCIAS.md`; la fuente de verdad de la API es `src/gloc.h`.
+Contrato verificable del módulo. El PORQUÉ vive en `docs/ENGINE.md` y
+`docs/REFERENCES.md`; la fuente de verdad de la API es `src/gloc.h`.
 Este documento se escribió ANTES de la unidad de verificación F0
 (migración del oráculo y fuzz a gtest).
 

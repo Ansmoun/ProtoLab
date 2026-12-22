@@ -63,7 +63,7 @@ int main(int argc, char **argv)
 
     /* los datos: imagen importada o el valle procedural */
     static uint8_t hm[TW*TH];
-    const char *fuente = "valle procedural";
+    const char *source = "valle procedural";
     if (pngPath && FileExists(pngPath)) {
         Image img = LoadImage(pngPath);
         if (IsImageValid(img)) {
@@ -71,7 +71,7 @@ int main(int argc, char **argv)
             ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_GRAYSCALE);
             memcpy(hm, img.data, TW*TH);
             UnloadImage(img);
-            fuente = "PNG importado";
+            source = "PNG importado";
         } else makeValley(hm, TW, TH);
     } else makeValley(hm, TW, TH);
 
@@ -176,7 +176,7 @@ int main(int argc, char **argv)
         EndMode3D();
 
         DrawText(TextFormat("fuente: %s   grid: %dx%d   verts: %d   LOD: F2/F3/F4",
-                 fuente, gw, gh, vcount),
+                 source, gw, gh, vcount),
                  12, 12, 18, (Color){ 200, 220, 255, 255 });
         DrawText("ESPACIO trauma   C recoloca ruta", 12, 34, 16,
                  (Color){ 150, 160, 190, 255 });

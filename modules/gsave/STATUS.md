@@ -29,7 +29,7 @@ declarativa vN→vN+1), con espejo `.bak` estilo memory card PSX y budgets de
 usos: KV tipado (config/global) y bloques binarios opacos con versión.
 
 **Los dos mundos**: investigación y fusión documentadas ANTES de programar
-en `docs/MOTOR.md` (Unity/Godot/Unreal/Bevy × PSX/SNES/N64/Doom). Decisiones
+en `docs/ENGINE.md` (Unity/Godot/Unreal/Bevy × PSX/SNES/N64/Doom). Decisiones
 de adopción y descarte con porqués, incluida la lección de las bases del
 ecosistema (open-aurum, ShakoTan, Lane).
 
@@ -106,7 +106,7 @@ RAYWHITE verificados en el PNG des-filtrado), SIN LD_PRELOAD en el
 proceso cliente (solo LD_LIBRARY_PATH y DISPLAY=:99).
 
 ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
-Verificacion 1: oraculo headless completo 94/94 checks ok (golden CRC32 = 0x55EA3170, esperado). | Verificacion 2: demo 7/7 fases (commit atomico medio 0.587 ms sin fsync < 1 ms; 2.139 ms con fsync de disco). Relectura API-vs-doc: 39/39 simbolos publicos docados (seccion "API publica completa" anadida al README). Modulo headless C99 puro por diseno: demo sin ventana verificada.
+Verificacion 1: oracle headless completo 94/94 checks ok (golden CRC32 = 0x55EA3170, esperado). | Verificacion 2: demo 7/7 fases (commit atomico medio 0.587 ms sin fsync < 1 ms; 2.139 ms con fsync de disco). Relectura API-vs-doc: 39/39 simbolos publicos docados (seccion "API publica completa" anadida al README). Modulo headless C99 puro por diseno: demo sin ventana verificada.
 
 **U58 (2026-12-15 04:26 UTC)**: target `asan` (ASAN+UBSAN) añadido al Makefile; oráculo en verde bajo sanitizer: 94/94, sin fugas ni UB.
 
@@ -138,12 +138,12 @@ bombardeo — la madurez medida, no asumida.
   avanza (xp/nivel/bloque), commit cada 45 ticks; byte 60 del archivo
   EN DISCO corrompido en el tick 150 (corte de luz) y recuperación por
   espejo en el 155: `recoveries=1`, banner RECUPERADO DEL ESPEJO.
-- `../../examples/gsave/captura_final.png` — captura real (240 frames, raylib 6.0 +
+- `../../examples/gsave/capture_final.png` — captura real (240 frames, raylib 6.0 +
   Xvfb/llvmpipe, EXIT 0; commits=7 cargas=1 recuperaciones=1). Comando
   exacto en README (target `make glshot`).
 - `../../test/gsave/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; filas 4049 px,
   banner 2194 px, acentos verdes 388 px, azul CRC 166 px, iconos 55 px).
-- `../../test/gsave/ultima_corrida.log` — corrida completa: oráculo 390/390, golden
+- `../../test/gsave/last_run.log` — corrida completa: oráculo 390/390, golden
   0x55EA3170, demo 7/7, fuzz 27748/27748 (nativo y ASan), ASan+UBSan
   limpio, costes a -O2 en contrato (commit 0.758 ms sin fsync < 1),
   demo visual EXIT 0, pixel oracle OK.
@@ -166,5 +166,5 @@ bombardeo — la madurez medida, no asumida.
   CON fsync es I/O del anfitrión: reportado, sin contrato.
 - Makefile: test = oráculo + fuzz en un comando; asan = ambos
   instrumentados (ASan+UBSan limpio).
-- Evidencia: ../../test/gsave/ultima_corrida.log (2026-12-18); demo 7/7 +
+- Evidencia: ../../test/gsave/last_run.log (2026-12-18); demo 7/7 +
   pixel_oracle OK; formato SIN cambios (golden CRC intacto).

@@ -54,8 +54,8 @@ $(BUILD)/demo_visual: ../../examples/gloc/demo_visual.c src/gloc_core.c src/gloc
 
 glshot: $(BUILD)/demo_visual
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
-	  $(BUILD)/demo_visual --shot ../../examples/gloc/captura_final.png --frames 240
-	python3 ../../test/gloc/pixel_oracle.py ../../examples/gloc/captura_final.png
+	  $(BUILD)/demo_visual --shot ../../examples/gloc/capture_final.png --frames 240
+	python3 ../../test/gloc/pixel_oracle.py ../../examples/gloc/capture_final.png
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \

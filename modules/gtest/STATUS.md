@@ -2,11 +2,11 @@
 
 ## v0.1.0 — BETA (2026-12-17): creación del módulo con las 8 puertas
 
-- Puerta 1 (REFERENCIAS): docs/REFERENCIAS.md — fichas handmade-hero H2
+- Puerta 1 (REFERENCIAS): docs/REFERENCES.md — fichas handmade-hero H2
   (replay determinista), verificación cruzada de la casa, bgfx (stats),
   godot (contadores exactos), filament (docs como producto) + práctica
   existente (gtime/gpack/gsave/gtiles) unificada. Cero código externo.
-- Puerta 2 (DISEÑO): docs/DISENO.md — API completa, protocolos
+- Puerta 2 (DISEÑO): docs/DESIGN.md — API completa, protocolos
   golden/fuzz/presupuesto, límites y qué NO hace; commiteado ANTES del
   código.
 - Puerta 3 (SISTEMA): features mínimas de la ficha §6.10 #2 — CHECK_*
@@ -18,7 +18,7 @@
   F5).
 - Puerta 4 (VERIFICACIÓN): oráculo 7/7 con números exactos (inyección de
   fallos contada: 5 pasan/6 fallan exactos), goldens commiteados
-  (buffer_v1.bin 256 B + reporte_v1.txt), fuzz 50k con invariantes
+  (buffer_v1.bin 256 B + report_v1.txt), fuzz 50k con invariantes
   exactas de FIFO, ASan+UBSan limpio, test de regresión del bug
   corregido ("dirección de puntero en el reporte" → make determinista:
   dos corridas byte a byte).
@@ -29,7 +29,7 @@
   cada fila EJECUTA su batería real (5 PASS, 2 FALLO inyectados a
   propósito); captura determinista byte a byte (dos corridas), oráculo
   de píxeles PIXEL_ORACLE_OK (anti-negra validada: 9 fallos), log en
-  ../../test/gtest/ultima_corrida.log.
+  ../../test/gtest/last_run.log.
 - Puerta 8 (AUDITORÍA ENTRE PARES): PENDIENTE — módulo abierto a
   auditoría; el par reproduce test+asan+glshot y verifica puertas 1-3.
 

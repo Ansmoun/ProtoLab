@@ -45,7 +45,7 @@ mkmod mnoasan   0 0 0
 GCI="$S/repo/modules/gci"
 mkdir -p "$GCI" "$GCI/build"
 cp verify.sh "$GCI/verify.sh"
-cp ../../test/gci/golden/reporte_falso.golden "$GCI/build/golden.txt"
+cp ../../test/gci/golden/report_falso.golden "$GCI/build/golden.txt"
 
 # --- 1. tree falso: reporte determinista ---------------------------------
 GCI_RAIZ="$S/repo" sh "$GCI/verify.sh" > "$S/stdout1.txt" 2>/dev/null

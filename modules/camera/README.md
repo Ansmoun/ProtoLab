@@ -24,11 +24,11 @@ RLC_Apply2D(&cam);          // capa raylib (rlc_raylib.h)
 ## Construir y probar
 
 ```bash
-make test    # oraculo determinista (38+26+11+41+7 + F0 85 checks + coste)
+make test    # oracle determinista (38+26+11+41+7 + F0 85 checks + coste)
 make ghost   # compila el modulo fuera con -DRLC_DISABLED
 make demo    # requiere raylib + display (en laboratorio)
 make glshot  # demo visual autonoma: corre 240 frames headless (xvfb+llvmpipe),
-             # captura glshot.png y la verifica con el oraculo de pixeles
+             # captura glshot.png y la verifica con el oracle de pixeles
 ```
 
 Presupuesto de rendimiento (medido 2026-12-18, gcc -O2, límites duros del
@@ -49,12 +49,12 @@ oráculo F0): **0.00001 ms/tick** con follow 3D activo (contrato general
   mismo frame con viewport Q8, inserción estable por `orden` (empates
   conservan orden de push), tope 8, rechaza id inexistente y rect vacío.
 
-El oraculo de pixeles (`../../test/camera/pixel_oracle.py`, stdlib pura: decodificador
+El oracle de pixeles (`../../test/camera/pixel_oracle.py`, stdlib pura: decodificador
 PNG con zlib+struct) exige escena visible: fondo del cielo, actor dorado,
 cartel de Telemetria y suelo de losetas presentes y 0% de pixeles negros
 (pantalla negra = captura rota). La captura de evidencia commiteada es
-`../../examples/camera/captura_final.png` (producida por `make glshot`, verificada contra
-ella misma con el oraculo); resumen en `../../test/camera/ultima_corrida.log`.
+`../../examples/camera/capture_final.png` (producida por `make glshot`, verificada contra
+ella misma con el oracle); resumen en `../../test/camera/last_run.log`.
 
 ## Controles de la demo ("el plato")
 
@@ -82,11 +82,11 @@ camera/
   src/rlc_core.c     decision: tomas, blends, trauma², handheld
   src/rlc_raylib.h   aplicacion: RLC_Apply2D / RLC_Apply3D
   ../../examples/camera/demo.c        "el plato" (medida con Telemetria por API)
-  ../../test/camera/             oraculo determinista + ghost + compare-ready
+  ../../test/camera/             oracle determinista + ghost + compare-ready
   docs/              MOTOR (dos mundos), API, ROADMAP
-  ESTADO.md          bitacora de unidades y madurez
+  STATUS.md          bitacora de unidades y madurez
   Makefile           test / ghost / demo / clean
 ```
 
-Docs: [docs/MOTOR.md](docs/MOTOR.md) · [docs/API.md](docs/API.md) ·
-[docs/ROADMAP.md](docs/ROADMAP.md) · [ESTADO.md](ESTADO.md)
+Docs: [docs/ENGINE.md](docs/ENGINE.md) · [docs/API.md](docs/API.md) ·
+[docs/ROADMAP.md](docs/ROADMAP.md) · [STATUS.md](STATUS.md)

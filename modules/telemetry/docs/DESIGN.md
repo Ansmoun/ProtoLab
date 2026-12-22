@@ -1,6 +1,6 @@
 # telemetry — DISEÑO (puerta 2, testamento v1.0)
 
-Contrato verificable. El PORQUÉ vive en `docs/MOTOR.md`, el contrato
+Contrato verificable. El PORQUÉ vive en `docs/ENGINE.md`, el contrato
 S4 auditado en `docs/API.md`. Fuentes de verdad de la API:
 `src/rlt.h` (núcleo de telemetría) y `src/rld.h` (debug draw P-08).
 Escrito ANTES de la unidad de verificación F0.
@@ -74,7 +74,7 @@ Escrito ANTES de la unidad de verificación F0.
   por frame: FrameMs == delta del reloj falso, over coherente con
   presupuestos, canales ≤ 64, anillo ≤ 128, checksum determinista entre
   gemelas; + golden TEXTO de la captura completa
-  (`../../../test/telemetry/golden/fuzz_captura_v1.txt`, GT_GoldenText).
+  (`../../../test/telemetry/golden/fuzz_capture_v1.txt`, GT_GoldenText).
 - ASan+UBSan sobre oráculo y fuzz; `make test` integra todo.
 - El puente de laboratorio (test_bridge_lab, 9 módulos consumidores) y el
   comparador de capturas siguen como evidencia de integración sin cambios.

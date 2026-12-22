@@ -1,5 +1,5 @@
-# gci — verificador global (F0 #3). El oraculo se auto-hospeda:
-# make -C modules/gci test corre el oraculo sobre el repo real con
+# gci — verificador global (F0 #3). El oracle se auto-hospeda:
+# make -C modules/gci test corre el oracle sobre el repo real con
 # GCI_NO_SELF=1 (sin recursion).
 
 test:

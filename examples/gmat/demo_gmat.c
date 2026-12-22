@@ -119,9 +119,9 @@ int main_v03(void) {
     int mMetal = GMAT_Find(&s, "metal");
 
     /* uniforms por nombre canónico (la API ES la tabla) */
-    float rojo[4] = { 0.8f, 0.2f, 0.1f, 1.0f };
+    float red[4] = { 0.8f, 0.2f, 0.1f, 1.0f };
     float esp[3] = { 0.9f, 0.9f, 1.0f };
-    GMAT_SetUniform(&s, mLadrillo, "base_color", rojo, 4);
+    GMAT_SetUniform(&s, mLadrillo, "base_color", red, 4);
     GMAT_SetUniform(&s, mMetal, "specular_color", esp, 3);
 
     /* instancias: heredan el bloque, override por slot */
@@ -129,9 +129,9 @@ int main_v03(void) {
     GMAT_InstCreate(&s, mLadrillo, &iLad);
     GMAT_InstCreate(&s, mMetal, &iMet);
     float tinte[3] = { 0.5f, 0.5f, 0.5f };
-    float brillo = 128.0f;
+    float brightness = 128.0f;
     GMAT_InstSet(&s, iLad, "tint", tinte, 3);
-    GMAT_InstSet(&s, iMet, "shininess", &brillo, 1);
+    GMAT_InstSet(&s, iMet, "shininess", &brightness, 1);
 
     float rb[16], rm[16];
     GMAT_InstResolve(&s, iLad, rb);

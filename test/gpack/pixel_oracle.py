@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# pixel_oracle.py — oraculo de pixeles para la demo visual de gpack
+# pixel_oracle.py — oracle de pixeles para la demo visual de gpack
 # (protocolo de madurez autonomo): lee la captura --shot (PNG, solo stdlib)
 # y falla si es pantalla negra o la galeria del paquete no es visible.
 #
-#   python3 ../../test/gpack/pixel_oracle.py ../../examples/gpack/captura_final.png
+#   python3 ../../test/gpack/pixel_oracle.py ../../examples/gpack/capture_final.png
 #
 # Escena (960x540): fondo azul-oscuro (12,14,22), 6 mosaicos 12x12 (uno por
 # textura del .gpk, cada bloque = un pixel del asset empaquetado) en rejilla

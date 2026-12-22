@@ -7,7 +7,7 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 
 ### UNIDAD 1 — Núcleo datos → geometría (VERDE, commit 6328370)
 
-- `docs/MOTOR.md` escrito ANTES de programar (dos mundos: datos crudos →
+- `docs/ENGINE.md` escrito ANTES de programar (dos mundos: datos crudos →
   malla parametrizada + LOD geomorfológico barato/Catmull-Rom de la
   época; descartados splatting-GLSL, chunk streaming, parsing geográfico).
 - `src/rlr3.h` + `src/rlr3_core.c`: terreno desde floats o bytes
@@ -30,7 +30,7 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 
 ### UNIDAD 2 — Demo "el valle" + docs (VERDE)
 
-- `../../examples/representa3d/demo.c`: heightmap procedural O PNG importado (--png, grayscale)
+- `../../examples/repr3d/demo.c`: heightmap procedural O PNG importado (--png, grayscale)
   → terreno 3D wireframe con LOD F2/F3/F4, ruta Catmull-Rom apoyada sobre
   la superficie (alturas por bilinear de los datos), waypoints visibles,
   C recoloca la ruta, ESPACIO trauma de Cámara (3) por API; medido con
@@ -126,11 +126,11 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
 ## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 00:20 UTC) — protocolo de madurez autónoma
 
 **Paquete de evidencia (commiteado con esta declaración):**
-- `../../examples/representa3d/captura_final.png` — captura real (240 frames, raylib 6.0 +
+- `../../examples/repr3d/capture_final.png` — captura real (240 frames, raylib 6.0 +
   Xvfb/llvmpipe, EXIT 0). Comando exacto en README (target `make glshot`).
-- `../../test/representa3d/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; terreno
+- `../../test/repr3d/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; terreno
   wireframe 1396 px, ruta 82 px, waypoints 49 px, HUD 237 px).
-- `../../test/representa3d/ultima_corrida.log` — corrida completa: oráculo 63/63, ghost
+- `../../test/repr3d/last_run.log` — corrida completa: oráculo 63/63, ghost
   OK, costes a -O2 dentro de contrato, ASan limpio salvo el check de
   presupuesto bajo sanitizador (contrato a -O2 nativo, precedente
   gconf/gphys — documentado en el log), demo visual EXIT 0, pixel

@@ -1,7 +1,7 @@
 # ESTADO — ProtoLab/gworld (módulo 27)
 
 - v0.1.0 — UNIDAD 1 verde (BRAVO, B13/P-01, jornada 1).
-  - Contrato ANTES que código: docs/MOTOR.md (edict de Quake/GoldSrc
+  - Contrato ANTES que código: docs/ENGINE.md (edict de Quake/GoldSrc
     documentado por Xash3D × Godot/Unity/DOTS; fusión: tabla plana +
     ids generacionales + componentes por tipo + queries de orden fijo;
     descartes: archetypes, jerarquía, señales, serialización v0.2).
@@ -95,8 +95,8 @@ Destroy. Regresión nueva en el oráculo (bloque 13): 193/193 + puente 169/0
 La evidencia CANDIDATO de BRAVO (commit 8c97f42, dejado al ceder el
 módulo por la regla 1 del registry) se reprodujo íntegra en el sandbox:
 make test 193/193 + puente 169/169, golden byte a byte, ASan limpio, y
-../../test/gworld/pixel_oracle.py sobre ../../examples/gworld/captura_final.png commiteada = conteos
-IDÉNTICOS a ultima_corrida.log (fondo 56511, veteranos 551, recién 68,
+../../test/gworld/pixel_oracle.py sobre ../../examples/gworld/capture_final.png commiteada = conteos
+IDÉNTICOS a last_run.log (fondo 56511, veteranos 551, recién 68,
 overlay 207, negro 0.0000). La demo visual corre también bajo rlsw del
 cuartel (58 fps software; los buckets del oráculo de píxeles son del
 renderer llvmpipe de la corrida original: la verificación determinista
@@ -104,25 +104,25 @@ es sobre la captura commiteada).
 
 ## F0 — Migración al oráculo gtest + fuzz con modelo de estado (BETA 2026-12-19)
 
-- Puertas 1-2 (docs/REFERENCIAS.md con fichas X1/G18/D11/G30/ia/H2 +
-  docs/DISENO.md con el CONTRATO DE HANDLES generacionales)
+- Puertas 1-2 (docs/REFERENCES.md con fichas X1/G18/D11/G30/ai/H2 +
+  docs/DESIGN.md con el CONTRATO DE HANDLES generacionales)
   commiteadas antes de la unidad de verificación.
 - Oráculo migrado a gtest (`../../test/gworld/test_gworld.c`, 198 checks, 0
   fallos) con el patrón GTS/GTI de la casa; `make test` = oráculo +
   puente BRAVO + fuzz; `make asan` cubre oráculo + fuzz.
-- NUEVOS goldens en disco: gwld1_escena_v1.bin + gwld2_jerarquia_v1.bin
-  (oráculo) y fuzz_gwld_v1.bin + fuzz_estado_v1.bin (fuzz). Cuatro
+- NUEVOS goldens en disco: gwld1_scene_v1.bin + gwld2_jerarquia_v1.bin
+  (oráculo) y fuzz_gwld_v1.bin + fuzz_state_v1.bin (fuzz). Cuatro
   corridas byte a byte idénticas.
 - **Fuzz gtest NUEVO** (`../../test/gworld/fuzz_gworld.c`): 12k ops LCG
   (spawn/destroy CON CASCADA/attach/detach/setparent/roundtrip GWLD)
   con modelo de estado espejo e invariantes por iteración: ningún
   handle muerto visible, queries en índice ascendente, stats cuadrando
   con el modelo, roundtrip bit-exacto con handles estables.
-- HALLAZGOS (../../test/gworld/ultima_corrida.log): (1) bug del modelo propio
+- HALLAZGOS (../../test/gworld/last_run.log): (1) bug del modelo propio
   (swap sin migrar arrays paralelos — compactación corregida);
   (2) CONTRATO CONFIRMADO del motor: los slots se indexan por índice
   de entidad (FULL por índice >= maxSlots, no por conteo) —
-  documentado en docs/DISENO.md; (3) disciplina de goldens: structs
+  documentado en docs/DESIGN.md; (3) disciplina de goldens: structs
   volcados con memset (padding sin inicializar = golden flaky).
 - Presupuestos: ciclo ×100 = 0.00002 ms nativo ≤ 0.05; query 4096
   lleno = 0.014 ms nativo ≤ 0.50 (ASan 0.24, penalización ×17 del

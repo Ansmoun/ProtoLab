@@ -8,7 +8,7 @@ Fichas del cuartel estudiadas COMPLETAS para esta unidad
 (`Ansmoun/Central-/ordenes/ProtoLab/rescate/fichas/`):
 `godot/bravo-G6-input.md`, `defold/bravo-D5-input.md`,
 `phaser/bravo-PH5-input.md`, `xash3d/bravo-X16-input.md`.
-El diseño previo del módulo (docs/MOTOR.md, v0.1) ya fusionaba
+El diseño previo del módulo (docs/ENGINE.md, v0.1) ya fusionaba
 SDL2/Unity/Godot/Steam Input × SNES/arcade; esta unidad añade las
 cuatro features que faltaban del catálogo, cada una con su fuente.
 

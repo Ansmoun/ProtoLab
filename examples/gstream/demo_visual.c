@@ -1,7 +1,7 @@
 /* gstream — demo VISUAL contra raylib real (protocolo de madurez autónoma).
  *
  * Requiere raylib (RAYLIB_HOME). Corre sola y deja captura con --shot:
- *   ./build/demo_visual --shot ../../examples/gstream/captura_final.png --frames 240
+ *   ./build/demo_visual --shot ../../examples/gstream/capture_final.png --frames 240
  *
  * Escena: "el director en pantalla" — el mundo de 32 secciones (8×4 en XZ)
  * visto desde arriba. Cada celda muestra su ESTADO real según el núcleo:

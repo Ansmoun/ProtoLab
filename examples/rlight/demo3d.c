@@ -49,7 +49,7 @@ static const float pilar[4][2] = { { -4, -4 }, { 4, -4 }, { -4, 4 }, { 4, 4 } };
 #define F_FLUOR   "mmmamlmmammlamm"
 #define F_STROBE  "mzmzmzmmzmz"
 
-static int idLuz, idRojo, idAzul, idEsfera, idTorch;
+static int idLight, idRed, idBlue, idSphere, idTorch;
 static int idNeon = -1; // FASE 3: tubo de neon (luz de AREA), F8 lo conmuta
 static Vector3 orbPos; // posicion de la esfera: la luz anclada la sigue
 
@@ -58,10 +58,10 @@ static Vector3 orbPos; // posicion de la esfera: la luz anclada la sigue
 // POR INSTANCIA (light+dibujar comparte mesh->colors). Cada pieza tiene su
 // ALBEDO propio: el shader multiplica albedo x vertexColor (color original
 // mezclado con la luz segun distancia).
-static Mesh mWall[4], mPilar, mPed, mFarola[3], mTorch[2], mEsfera;
+static Mesh mWall[4], mPilar, mPed, mFarola[3], mTorch[2], mSphere;
 static Material matWall, matPilar, matPed, matFarR[3], matFarB[3],
-                matTorch[2], matEsfera;
-static Matrix xfWall[4], xfPilar[4], xfPed, xfRojo[3], xfAzul[3], xfTorch[2];
+                matTorch[2], matSphere;
+static Matrix xfWall[4], xfPilar[4], xfPed, xfRed[3], xfBlue[3], xfTorch[2];
 
 static Material mat_albedo(unsigned char r, unsigned char g, unsigned char b)
 {
@@ -71,7 +71,7 @@ static Material mat_albedo(unsigned char r, unsigned char g, unsigned char b)
 }
 
 // los 4 muros de la sala (normal hacia dentro: orden A->B que la deje a la izq)
-static const float muro[4][6] = {
+static const float wall[4][6] = {
     // ax, az, bx, bz, altura (el interior queda a la izquierda de A->B)
     { -12.8f, -10.8f, 12.8f, -10.8f, 4.0f }, // norte (normal +z)
     { 12.8f, -10.8f, 12.8f, 10.8f, 4.0f },   // este  (normal -x)
@@ -80,8 +80,8 @@ static const float muro[4][6] = {
 };
 #define TORCH_POS ((Vector3){ 7.0f, 2.4f, -10.1f })  // antorcha estatica (norte)
 #define TORCH_ALT ((Vector3){ 7.0f, 2.4f, 10.1f })   // F10: pared sur (re-bake)
-#define ROJO_POS  ((Vector3){ -11.9f, 2.2f, 0.0f })  // farola roja (oeste)
-#define AZUL_POS  ((Vector3){ 11.9f, 2.2f, 0.0f })   // farola azul (este)
+#define RED_POS  ((Vector3){ -11.9f, 2.2f, 0.0f })  // farola roja (oeste)
+#define BLUE_POS  ((Vector3){ 11.9f, 2.2f, 0.0f })   // farola azul (este)
 
 static Vector3 torchPos = TORCH_POS; // FASE 5.3: la antorcha horneada se MUEVE (F10)
 
@@ -97,7 +97,7 @@ static Color hsv(float h, float v)
     return ColorFromHSV(fmodf(h, 360.0f), 0.85f, v);
 }
 
-static Color mezcla(Color a, Color b, float k)
+static Color blend(Color a, Color b, float k)
 {
     Color c;
     c.r = (unsigned char)(a.r + (b.r - a.r) * k);
@@ -113,7 +113,7 @@ static Color color_emisor(float t)
     float ct = fmodf(t, 8.0f);
     float hue = (float)(int)(ct / 8.0f) * 67.0f;
     float k = (ct < 1.2f) ? ct / 1.2f : 1.0f;
-    return mezcla(hsv(hue - 67.0f, 1.0f), hsv(hue, 1.0f), k);
+    return blend(hsv(hue - 67.0f, 1.0f), hsv(hue, 1.0f), k);
 }
 
 // crea la geometria receptora (llamar 1 vez tras InitWindow)
@@ -130,14 +130,14 @@ static void build_scene(void)
     matFarB[2] = mat_albedo(110, 150, 255);
     matTorch[0] = mat_albedo(95, 82, 70);
     matTorch[1] = mat_albedo(255, 150, 60);
-    matEsfera = mat_albedo(110, 120, 140);
+    matSphere = mat_albedo(110, 120, 140);
 
     // MUROS TESELADOS (~1 vertice por unidad): el vertex lighting es por
     // VERTICE — un cubo largo de 8 esquinas queda fuera del radio de la
     // lampara y no recibe NADA (por eso la pared no se iluminaba)
     for (int i = 0; i < 4; i++) {
-        float ax = muro[i][0], az = muro[i][1], bx = muro[i][2], bz = muro[i][3];
-        float h = muro[i][4];
+        float ax = wall[i][0], az = wall[i][1], bx = wall[i][2], bz = wall[i][3];
+        float h = wall[i][4];
         float len = sqrtf((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
         float ang = atan2f(-(bz - az), bx - ax);
         mWall[i] = GenMeshPlane(len, h, (int)(len + 0.5f), (int)h);
@@ -158,18 +158,18 @@ static void build_scene(void)
     mFarola[0] = GenMeshCube(0.7f, 0.16f, 0.16f);  // brazo
     mFarola[1] = GenMeshCube(0.34f, 0.3f, 0.34f);  // base
     mFarola[2] = GenMeshCube(0.26f, 0.18f, 0.26f); // llama
-    xfRojo[0] = MatrixTranslate(ROJO_POS.x + 0.25f, ROJO_POS.y, ROJO_POS.z);
-    xfRojo[1] = MatrixTranslate(ROJO_POS.x, ROJO_POS.y - 0.15f, ROJO_POS.z);
-    xfRojo[2] = MatrixTranslate(ROJO_POS.x, ROJO_POS.y + 0.1f, ROJO_POS.z);
-    xfAzul[0] = MatrixTranslate(AZUL_POS.x - 0.25f, AZUL_POS.y, AZUL_POS.z);
-    xfAzul[1] = MatrixTranslate(AZUL_POS.x, AZUL_POS.y - 0.15f, AZUL_POS.z);
-    xfAzul[2] = MatrixTranslate(AZUL_POS.x, AZUL_POS.y + 0.1f, AZUL_POS.z);
+    xfRed[0] = MatrixTranslate(RED_POS.x + 0.25f, RED_POS.y, RED_POS.z);
+    xfRed[1] = MatrixTranslate(RED_POS.x, RED_POS.y - 0.15f, RED_POS.z);
+    xfRed[2] = MatrixTranslate(RED_POS.x, RED_POS.y + 0.1f, RED_POS.z);
+    xfBlue[0] = MatrixTranslate(BLUE_POS.x - 0.25f, BLUE_POS.y, BLUE_POS.z);
+    xfBlue[1] = MatrixTranslate(BLUE_POS.x, BLUE_POS.y - 0.15f, BLUE_POS.z);
+    xfBlue[2] = MatrixTranslate(BLUE_POS.x, BLUE_POS.y + 0.1f, BLUE_POS.z);
 
     mTorch[0] = GenMeshCube(0.5f, 0.7f, 0.5f);  // cuerpo
     mTorch[1] = GenMeshCube(0.34f, 0.2f, 0.34f); // brasa
     torch_xf();
 
-    mEsfera = GenMeshSphere(0.9f, 16, 12);
+    mSphere = GenMeshSphere(0.9f, 16, 12);
 }
 
 static void draw_lit(Mesh *m, Material *mat, Matrix xf)
@@ -183,15 +183,15 @@ static void draw_scene(void)
     for (int i = 0; i < 4; i++) draw_lit(&mWall[i], &matWall, xfWall[i]);
     for (int i = 0; i < 4; i++) draw_lit(&mPilar, &matPilar, xfPilar[i]);
     draw_lit(&mPed, &matPed, xfPed);
-    for (int i = 0; i < 3; i++) draw_lit(&mFarola[i], &matFarR[i], xfRojo[i]);
-    for (int i = 0; i < 3; i++) draw_lit(&mFarola[i], &matFarB[i], xfAzul[i]);
+    for (int i = 0; i < 3; i++) draw_lit(&mFarola[i], &matFarR[i], xfRed[i]);
+    for (int i = 0; i < 3; i++) draw_lit(&mFarola[i], &matFarB[i], xfBlue[i]);
     draw_lit(&mTorch[0], &matTorch[0], xfTorch[0]);
     draw_lit(&mTorch[1], &matTorch[1], xfTorch[1]);
 }
 
 static void draw_emisor(float t, Color col)
 {
-    float e = RLC_Effective(RL3D_Get(idLuz), t);
+    float e = RLC_Effective(RL3D_Get(idLight), t);
     if (e < 0.02f) return;
     Color c = col;
     c.r = (unsigned char)(c.r * e);
@@ -201,7 +201,7 @@ static void draw_emisor(float t, Color col)
 }
 
 // fase actual del ciclo de efectos (0..5) y su nombre
-static int fase_de(float ph)
+static int phase_of(float ph)
 {
     if (ph < 2.0f)  return 0; // fade-in
     if (ph < 7.0f)  return 1; // pulso
@@ -211,13 +211,13 @@ static int fase_de(float ph)
     return 5;                 // apagon / negro
 }
 
-static const char *nombre_fase(int f)
+static const char *name_phase(int f)
 {
-    static const char *nombres[] = {
+    static const char *names[] = {
         "fade-in", "PULSO lento", "FLUORESCENTE",
         "VELA (flicker)", "STROBE", "APAGON: solo la horneada"
     };
-    return nombres[f];
+    return names[f];
 }
 
 int main(int argc, char **argv)
@@ -264,25 +264,25 @@ int main(int argc, char **argv)
         RL3D_CarveColumn(pilar[i][0], pilar[i][1], 1.2f, 1.2f);
 
     // emisor central blanco: cicla efectos (fases etiquetadas en telemetria)
-    idLuz = RL3D_AddTorch((Vector3){ 0, 3.0f, 0 }, 10.0f,
+    idLight = RL3D_AddTorch((Vector3){ 0, 3.0f, 0 }, 10.0f,
                           (Color){ 255, 255, 255, 255 }, 1.0f, 0.0f);
-    RL3D_Get(idLuz)->selfR = 0.5f; // el emisor no se hace sombra a si mismo
-    RL3D_SetOwner(idLuz, 1);
-    RL3D_PlayStyle(idLuz, RL_STYLE_NORMAL, 12.0f);
+    RL3D_Get(idLight)->selfR = 0.5f; // el emisor no se hace sombra a si mismo
+    RL3D_SetOwner(idLight, 1);
+    RL3D_PlayStyle(idLight, RL_STYLE_NORMAL, 12.0f);
 
     // farolas ROJA y AZUL, fijas: sombras de colores + cruce violeta
-    idRojo = RL3D_AddTorch(ROJO_POS, 8.0f, (Color){ 255, 70, 50, 255 }, 0.9f, 0.0f);
-    idAzul = RL3D_AddTorch(AZUL_POS, 8.0f, (Color){ 70, 130, 255, 255 }, 0.9f, 0.0f);
+    idRed = RL3D_AddTorch(RED_POS, 8.0f, (Color){ 255, 70, 50, 255 }, 0.9f, 0.0f);
+    idBlue = RL3D_AddTorch(BLUE_POS, 8.0f, (Color){ 70, 130, 255, 255 }, 0.9f, 0.0f);
 
     // luz ANCLADA a la esfera: recolocada cada frame en *orbPos (attach)
-    idEsfera = RL3D_AddTorch((Vector3){ 0, 1.2f, 0 }, 3.5f,
+    idSphere = RL3D_AddTorch((Vector3){ 0, 1.2f, 0 }, 3.5f,
                              (Color){ 140, 200, 255, 255 }, 0.5f, 0.0f);
-    RL3D_Attach(idEsfera, &orbPos, (Vector3){ 0, 0.2f, 0 });
+    RL3D_Attach(idSphere, &orbPos, (Vector3){ 0, 0.2f, 0 });
 
     // paredes de la sala: reciben luz y sombras (charco vertical)
     for (int i = 0; i < 4; i++)
-        RL3D_AddWall((Vector3){ muro[i][0], 0, muro[i][1] },
-                     (Vector3){ muro[i][2], 0, muro[i][3] }, muro[i][4]);
+        RL3D_AddWall((Vector3){ wall[i][0], 0, wall[i][1] },
+                     (Vector3){ wall[i][2], 0, wall[i][3] }, wall[i][4]);
 
     // antorcha ESTATICA de esquina: se hornea 1 vez, coste por frame cero
     if (neon) // FASE 3: el tubo de neon del techo (F8 lo conmuta en vivo)
@@ -323,7 +323,7 @@ int main(int argc, char **argv)
     snprintf(tl.help, 160, "F4 glow | F5 budget | F6 sala | F7 carga | F8 neon | F9 oclu | F10 re-bake");
 
     Color col = { 255, 255, 255, 255 };
-    int prevFase = -1, prevSmooth = 1;
+    int prevPhase = -1, prevSmooth = 1;
     int vtxOn = 0; // F9: oclusion del vertex light (FASE 4)
     int budgetOn = (bFull >= 0); // F5
     int neonKey = neon; // F8: 0/1
@@ -333,39 +333,39 @@ int main(int argc, char **argv)
         float t = shot ? (float)f / 60.0f + t0 : (float)GetTime() + t0;
         if (shot) RL3D_SetFixedTime(t); // captura determinista (hook de verif.)
         float ph = fmodf(t, CICLO);
-        int fase = fase_de(ph);
+        int phase = phase_of(ph);
 
         col = color_emisor(t);
-        RL3D_Get(idLuz)->color = col;
+        RL3D_Get(idLight)->color = col;
 
         // transiciones de fase: el estilo cambia una vez; fades en los bordes
-        if (fase != prevFase && !steady) {
-            switch (fase) {
-            case 0: RL3D_PlayStyle(idLuz, RL_STYLE_NORMAL, 12.0f);
-                    if (prevFase == 5) {
-                        RL3D_Fade(idLuz, 1.0f, 2.0f);
-                        RL3D_Fade(idRojo, 0.9f, 1.5f); // las farolas vuelven
-                        RL3D_Fade(idAzul, 0.9f, 1.5f);
-                        RL3D_Fade(idEsfera, 0.5f, 1.5f);
+        if (phase != prevPhase && !steady) {
+            switch (phase) {
+            case 0: RL3D_PlayStyle(idLight, RL_STYLE_NORMAL, 12.0f);
+                    if (prevPhase == 5) {
+                        RL3D_Fade(idLight, 1.0f, 2.0f);
+                        RL3D_Fade(idRed, 0.9f, 1.5f); // las farolas vuelven
+                        RL3D_Fade(idBlue, 0.9f, 1.5f);
+                        RL3D_Fade(idSphere, 0.5f, 1.5f);
                     }
                     break;
-            case 1: RL3D_PlayStyle(idLuz, F_PULSO, 12.0f); break;
-            case 2: RL3D_PlayStyle(idLuz, F_FLUOR, 12.0f); break;
-            case 3: RL3D_PlayStyle(idLuz, 0, 12.0f); // vela: flicker analogico
-                    RL3D_Get(idLuz)->flicker = 0.25f;
+            case 1: RL3D_PlayStyle(idLight, F_PULSO, 12.0f); break;
+            case 2: RL3D_PlayStyle(idLight, F_FLUOR, 12.0f); break;
+            case 3: RL3D_PlayStyle(idLight, 0, 12.0f); // vela: flicker analogico
+                    RL3D_Get(idLight)->flicker = 0.25f;
                     break;
-            case 4: RL3D_Get(idLuz)->flicker = 0.0f;
-                    RL3D_PlayStyle(idLuz, F_STROBE, 12.0f); break;
-            case 5: RL3D_PlayStyle(idLuz, RL_STYLE_NORMAL, 12.0f);
+            case 4: RL3D_Get(idLight)->flicker = 0.0f;
+                    RL3D_PlayStyle(idLight, F_STROBE, 12.0f); break;
+            case 5: RL3D_PlayStyle(idLight, RL_STYLE_NORMAL, 12.0f);
                     if (!noblackout) {
-                        RL3D_Fade(idLuz, 0.0f, 1.0f);
-                        RL3D_Fade(idRojo, 0.0f, 1.0f); // TODO lo dinamico
-                        RL3D_Fade(idAzul, 0.0f, 1.0f); // apaga: queda SOLO la
-                        RL3D_Fade(idEsfera, 0.0f, 1.0f); // horneada
+                        RL3D_Fade(idLight, 0.0f, 1.0f);
+                        RL3D_Fade(idRed, 0.0f, 1.0f); // TODO lo dinamico
+                        RL3D_Fade(idBlue, 0.0f, 1.0f); // apaga: queda SOLO la
+                        RL3D_Fade(idSphere, 0.0f, 1.0f); // horneada
                     }
                     break;
             }
-            prevFase = fase;
+            prevPhase = phase;
         }
 
         if (tl.smooth != prevSmooth) { RL3D_SetSmooth(tl.smooth); prevSmooth = tl.smooth; }
@@ -442,7 +442,7 @@ int main(int argc, char **argv)
                 RL3D_ApplyFloor(); // charco aditivo + bloom + sombras POR LUZ
                 RL3D_ApplyWalls(); // charco vertical + sombras en los muros
                 if (!noorb)
-                    draw_lit(&mEsfera, &matEsfera, MatrixTranslate(sx, 1.0f, sz));
+                    draw_lit(&mSphere, &matSphere, MatrixTranslate(sx, 1.0f, sz));
                 if (!noglows)
                     RL3D_ApplyGlows(cam); // neon por capas aditivas
                 draw_emisor(t, col);
@@ -458,7 +458,7 @@ int main(int argc, char **argv)
             float frameMs = GetFrameTime() * 1000.0f;
             snprintf(tl.extra[0], 160,
                      "fase: %s | LOD %d/%d/%d sala+%d celdas=%d",
-                     nombre_fase(fase), st.full, st.mid, st.glow,
+                     name_phase(phase), st.full, st.mid, st.glow,
                      st.skippedRoom, st.splatCells);
             // desglose completo del frame en el tablon: motor por subsistema
             // y "resto" (GPU, swap/vsync). Si el resto domina, el cuello NO

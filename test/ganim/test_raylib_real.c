@@ -15,8 +15,8 @@
 #include <stdio.h>
 
 static Color bg = {20, 30, 60, 255};
-static Color cHueso = {90, 200, 120, 255};
-static Color cHijo = {230, 160, 40, 255};
+static Color cBone = {90, 200, 120, 255};
+static Color cChild = {230, 160, 40, 255};
 
 int main(void) {
     int fails = 0;
@@ -51,20 +51,20 @@ int main(void) {
 
     BeginDrawing();
     ClearBackground(bg);
-    DrawCircleV((Vector2){wHips->pos.x, wHips->pos.y}, 3.0f, cHueso);
-    DrawCircleV((Vector2){wTorso->pos.x, wTorso->pos.y}, 3.0f, cHijo);
+    DrawCircleV((Vector2){wHips->pos.x, wHips->pos.y}, 3.0f, cBone);
+    DrawCircleV((Vector2){wTorso->pos.x, wTorso->pos.y}, 3.0f, cChild);
     EndDrawing();
 
     Image shot = LoadImageFromScreen();
     ImageFlipVertical(&shot); /* el framebuffer GL nace abajo-izquierda */
     Color pH = GetImageColor(shot, (int)wHips->pos.x, (int)wHips->pos.y);
     Color pT = GetImageColor(shot, (int)wTorso->pos.x, (int)wTorso->pos.y);
-    Color pLibre = GetImageColor(shot, 6, 6);
+    Color pFree = GetImageColor(shot, 6, 6);
     UnloadImage(shot);
     /* quirk del renderer software RLSW: framebuffer BGRA (R/B invertidos) */
-    if (pH.b != cHueso.r || pH.g != cHueso.g || pH.r != cHueso.b) fails++;
-    if (pT.b != cHijo.r || pT.g != cHijo.g || pT.r != cHijo.b) fails++;
-    if (pLibre.b != bg.r || pLibre.g != bg.g || pLibre.r != bg.b) fails++;
+    if (pH.b != cBone.r || pH.g != cBone.g || pH.r != cBone.b) fails++;
+    if (pT.b != cChild.r || pT.g != cChild.g || pT.r != cChild.b) fails++;
+    if (pFree.b != bg.r || pFree.g != bg.g || pFree.r != bg.b) fails++;
     printf("rlcheck: hips(%.0f,%.0f) torso(%.0f,%.0f) fallos=%d\n",
            (double)wHips->pos.x, (double)wHips->pos.y,
            (double)wTorso->pos.x, (double)wTorso->pos.y, fails);

@@ -21,7 +21,7 @@ static uint64_t fake_now(void)
     return g_t;
 }
 
-static void reset_reloj(void)
+static void reset_clock(void)
 {
     g_t = 0;
     g_step = 7;
@@ -37,7 +37,7 @@ static uint64_t guion_now(void)
 
 int main(void)
 {
-    GTTester *t = GT_New("gprofile oraculo");
+    GTTester *t = GT_New("gprofile oracle");
 
     /* 1. Init idempotente + interning de zonas */
     {
@@ -49,12 +49,12 @@ int main(void)
         GT_Check(t, a == 0 && b == 1 && a2 == a, "interning: mismo nombre = mismo id");
         GT_CheckEqI64(t, GPR_ZoneCount(), 2, "zoneCount");
         GT_CheckEqI64(t, GPR_Zone(NULL), -1, "nombre NULL = -1");
-        char largo[64];
-        memset(largo, 'x', sizeof largo);
-        largo[63] = '\0';
-        int lz = GPR_Zone(largo);
+        char long_name[64];
+        memset(long_name, 'x', sizeof long_name);
+        long_name[63] = '\0';
+        int lz = GPR_Zone(long_name);
         GT_Check(t, lz == 2, "nombre largo se registra");
-        int lz2 = GPR_Zone(largo);
+        int lz2 = GPR_Zone(long_name);
         GT_Check(t, lz2 == lz, "nombre largo truncado = mismo id (interning)");
         GT_Check(t, strlen(GPR_ZoneName(lz)) <= 31, "truncado a 31 chars");
     }
@@ -75,7 +75,7 @@ int main(void)
     {
         GPR_Shutdown();
         GPR_Init();
-        reset_reloj();
+        reset_clock();
         GPR_SetClock(guion_now);
         int A = GPR_Zone("A"), B = GPR_Zone("B");
         static const uint64_t guion[] = {100, 150, 250, 400}; /* A.b B.b B.e A.e */
@@ -102,7 +102,7 @@ int main(void)
     {
         GPR_Shutdown();
         GPR_Init();
-        reset_reloj();
+        reset_clock();
         GPR_SetClock(fake_now);
         int A = GPR_Zone("A"), B = GPR_Zone("B"), C = GPR_Zone("C");
         GPR_BeginFrame();
@@ -137,7 +137,7 @@ int main(void)
     {
         GPR_Shutdown();
         GPR_Init();
-        reset_reloj();
+        reset_clock();
         GPR_SetClock(fake_now);
         int z = GPR_Zone("colgada");
         GPR_BeginFrame();
@@ -160,7 +160,7 @@ int main(void)
     {
         GPR_Shutdown();
         GPR_Init();
-        reset_reloj();
+        reset_clock();
         GPR_SetClock(fake_now);
         int z = GPR_Zone("z");
         for (int i = 0; i < 64; i++) GPR_ZoneBegin(z); /* pila llena */
@@ -183,7 +183,7 @@ int main(void)
     {
         GPR_Shutdown();
         GPR_Init();
-        reset_reloj();
+        reset_clock();
         g_step = 7;
         GPR_SetClock(fake_now);
         int alpha = GPR_Zone("alpha"), beta = GPR_Zone("beta"),
@@ -219,7 +219,7 @@ int main(void)
     {
         GPR_Shutdown();
         GPR_Init();
-        reset_reloj();
+        reset_clock();
         GPR_SetClock(fake_now);
         int sim = GPR_Zone("sim"), fis = GPR_Zone("fisica"), render = GPR_Zone("render");
         char buf[1024];
@@ -238,7 +238,7 @@ int main(void)
                    *pr = strstr(buf, "render");
         GT_Check(t, ps == buf && pf && pr && ps < pf && pf < pr,
                  "dump: orden id ASC (sim, fisica, render)");
-        GT_GoldenText(t, "../../test/gprofile/golden/perfil_frame_v1.txt", buf);
+        GT_GoldenText(t, "../../test/gprofile/golden/profile_frame_v1.txt", buf);
         /* totales de sesión: 2 frames, aparte del golden (OMEGA) */
         uint64_t st = 0, ss = 0;
         uint32_t sc = 0;

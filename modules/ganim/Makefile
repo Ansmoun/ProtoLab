@@ -32,7 +32,7 @@ $(BUILD)/test_ganim_glb: ../../test/ganim/test_ganim_glb.c $(NUCLEO) src/ganim.h
 $(BUILD)/test_pose: ../../test/ganim/test_pose.c src/ganim_core.c src/ganim.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/ganim_core.c -o $@ $(LDLIBS)
 
-$(BUILD)/test_ganim_solidado: ../../test/ganim/test_ganim_solidado.c ../../examples/ganim/soldado_fixture.h $(NUCLEO) src/ganim.h $(GASSETS_SRC) ../gassets/src/gassets.h ../gassets/src/gassets_host.h | $(BUILD)
+$(BUILD)/test_ganim_solidado: ../../test/ganim/test_ganim_soldier.c ../../examples/ganim/soldier_fixture.h $(NUCLEO) src/ganim.h $(GASSETS_SRC) ../gassets/src/gassets.h ../gassets/src/gassets_host.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I../gassets/src $< $(NUCLEO) $(GASSETS_SRC) -o $@ $(LDLIBS)
 
 $(BUILD)/demo_ganim: ../../examples/ganim/demo_ganim.c $(NUCLEO) | $(BUILD)
@@ -67,7 +67,7 @@ asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		../../test/ganim/test_ganim_glb.c $(NUCLEO) -o $(BUILD)/test_glb_asan $(LDLIBS)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gassets/src \
-		../../test/ganim/test_ganim_solidado.c $(NUCLEO) $(GASSETS_SRC) \
+		../../test/ganim/test_ganim_soldier.c $(NUCLEO) $(GASSETS_SRC) \
 		-o $(BUILD)/test_solidado_asan $(LDLIBS)
 	$(BUILD)/test_ganim_asan
 	$(BUILD)/test_ganim_f0_asan
@@ -96,12 +96,12 @@ clean:
 #   make visor RAYLIB_HOME=/home/ansmoun/Descargas/raylib/src
 #   ./build/demo_ganim_solidado            (interactivo)
 #   ./build/demo_ganim_solidado --auto     (fases + captura + EXIT)
-$(BUILD)/demo_ganim_solidado: ../../examples/ganim/demo_ganim_solidado.c ../../examples/ganim/soldado_fixture.h \
+$(BUILD)/demo_ganim_solidado: ../../examples/ganim/demo_ganim_soldier.c ../../examples/ganim/soldier_fixture.h \
                               $(NUCLEO) src/ganim.h $(GASSETS_SRC) \
                               ../gassets/src/gassets.h ../gassets/src/gassets_host.h | $(BUILD)
 	@test -n "$(RAYLIB_HOME)" || { echo "visor: define RAYLIB_HOME (p. ej. /home/ansmoun/Descargas/raylib/src)"; exit 1; }
 	$(CC) $(CFLAGS) -Isrc -I../gassets/src -I$(RAYLIB_HOME)/src \
-		../../examples/ganim/demo_ganim_solidado.c $(NUCLEO) $(GASSETS_SRC) \
+		../../examples/ganim/demo_ganim_soldier.c $(NUCLEO) $(GASSETS_SRC) \
 		-o $@ $(LDLIBS) -L$(RAYLIB_HOME)/src -lraylib \
 		$(if $(X11ROOT),-L$(X11ROOT)/usr/lib/x86_64-linux-gnu,) $(RL_LDFLAGS) -lm
 

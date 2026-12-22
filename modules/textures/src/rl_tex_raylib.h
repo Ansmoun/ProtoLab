@@ -1,24 +1,24 @@
-/* rltx_raylib.h — capa fina de DIBUJO de Texturas (5).
- * El nucleo (rltx_core.c) compone el lienzo; esto lo SUBE a una textura
+/* rl_tex_raylib.h — capa fina de DIBUJO de Texturas (5).
+ * El nucleo (rl_tex_core.c) compone el lienzo; esto lo SUBE a una textura
  * de GPU y dibuja el marco del decal agarrado.
  */
-#ifndef RLTX_RAYLIB_H
-#define RLTX_RAYLIB_H
+#ifndef RL_TEX_RAYLIB_H
+#define RL_TEX_RAYLIB_H
 
-#include "rltx.h"
+#include "rl_tex.h"
 #include "raylib.h"
 #include <string.h>
 #include <stdlib.h>
 #include <math.h>
 
 /* Lienzo de composicion + textura de GPU asociada. */
-typedef struct RLTX_Canvas {
+typedef struct RL_TEX_Canvas {
     uint8_t *px;      /* w*h*4 RGBA  */
     int      w, h;
     Texture2D tex;
-} RLTX_Canvas;
+} RL_TEX_Canvas;
 
-static inline bool RLTX_CanvasInit(RLTX_Canvas *c, int w, int h) {
+static inline bool RL_TEX_CanvasInit(RL_TEX_Canvas *c, int w, int h) {
     c->w = w; c->h = h;
     c->px = (uint8_t *)malloc((size_t)w * h * 4);
     if (!c->px) return false;
@@ -34,26 +34,26 @@ static inline bool RLTX_CanvasInit(RLTX_Canvas *c, int w, int h) {
     return true;
 }
 
-/* Sube el lienzo compuesto (llamar DESPUES de RLTX_Compose). */
-static inline void RLTX_CanvasUpload(RLTX_Canvas *c) {
+/* Sube el lienzo compuesto (llamar DESPUES de RL_TEX_Compose). */
+static inline void RL_TEX_CanvasUpload(RL_TEX_Canvas *c) {
     UpdateTexture(c->tex, c->px);
 }
 
-static inline void RLTX_CanvasDraw(const RLTX_Canvas *c, Rectangle dst) {
+static inline void RL_TEX_CanvasDraw(const RL_TEX_Canvas *c, Rectangle dst) {
     DrawTexturePro(c->tex,
         (Rectangle){ 0, 0, (float)c->w, (float)c->h }, dst,
         (Vector2){ 0, 0 }, 0.0f, WHITE);
 }
 
-static inline void RLTX_CanvasShutdown(RLTX_Canvas *c) {
+static inline void RL_TEX_CanvasShutdown(RL_TEX_Canvas *c) {
     UnloadTexture(c->tex);
     free(c->px);
     c->px = 0;
 }
 
 /* Marco del decal indicado (feedback de seleccion/drag). */
-static inline void RLTX_DrawDecalFrame(int id, Rectangle dst, Color col) {
-    const RLTX_Decal *d = RLTX_GetDecal(id);
+static inline void RL_TEX_DrawDecalFrame(int id, Rectangle dst, Color col) {
+    const RL_TEX_Decal *d = RL_TEX_GetDecal(id);
     if (!d) return;
     float rad = d->rotDeg * DEG2RAD;
     float cR = cosf(rad), sR = sinf(rad);
@@ -71,4 +71,4 @@ static inline void RLTX_DrawDecalFrame(int id, Rectangle dst, Color col) {
     }
 }
 
-#endif /* RLTX_RAYLIB_H */
+#endif /* RL_TEX_RAYLIB_H */

@@ -43,7 +43,7 @@ static uint32_t     g_benchCount = 0;
 static uint32_t     g_benchDropped = 0;
 static uint64_t     g_benchTotal = 0;
 
-static uint64_t ahora(void)
+static uint64_t now(void)
 {
     return g_clock ? g_clock() : 0;
 }
@@ -103,18 +103,18 @@ int GPR_Zone(const char *name)
 
 /* cierra el nivel i de la pila atribuyendo el delta a su zona y al
  * padre (si lo hay); devuelve el delta */
-static uint64_t cerrarNivel(int nivel)
+static uint64_t cerrarLevel(int level)
 {
-    GPRFrame *f = &g_stack[nivel];
-    uint64_t delta = ahora() - f->startNs;
+    GPRFrame *f = &g_stack[level];
+    uint64_t delta = now() - f->startNs;
     GPRZoneSlot *z = &g_zones[f->id];
     z->totalNs += delta;
     z->selfNs += delta - f->childrenNs;
     if (delta > z->maxNs) z->maxNs = delta;
     z->sumTotalNs += delta;
     z->sumSelfNs += delta - f->childrenNs;
-    if (nivel > 0)
-        g_stack[nivel - 1].childrenNs += delta;
+    if (level > 0)
+        g_stack[level - 1].childrenNs += delta;
     return delta;
 }
 
@@ -127,7 +127,7 @@ void GPR_ZoneBegin(int id)
         return;
     }
     g_stack[g_depth].id = id;
-    g_stack[g_depth].startNs = ahora();
+    g_stack[g_depth].startNs = now();
     g_stack[g_depth].childrenNs = 0;
     g_depth++;
     if ((uint32_t)g_depth > g_global.depthMax)
@@ -149,7 +149,7 @@ void GPR_ZoneEnd(void)
         return;
     }
     g_depth--;
-    cerrarNivel(g_depth);
+    cerrarLevel(g_depth);
     g_global.ends++;
 }
 
@@ -159,7 +159,7 @@ void GPR_BeginFrame(void)
     /* zonas sin cerrar: cierre de urgencia, contado */
     while (g_depth > 0) {
         g_depth--;
-        cerrarNivel(g_depth);
+        cerrarLevel(g_depth);
         g_global.unclosed++;
     }
     g_pending = 0; /* los begins sin apilar mueren con el frame */

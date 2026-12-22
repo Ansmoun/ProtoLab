@@ -1,6 +1,6 @@
 # gjob — DISEÑO (puerta 2, testamento v1.0)
 
-Contrato verificable del módulo. El PORQUÉ vive en `docs/MOTOR.md`; la
+Contrato verificable del módulo. El PORQUÉ vive en `docs/ENGINE.md`; la
 fuente de verdad de la API es `src/gjob.h`. Este documento se escribió
 ANTES de la unidad de verificación F0 (migración del oráculo a gtest).
 
@@ -28,7 +28,7 @@ ANTES de la unidad de verificación F0 (migración del oráculo a gtest).
   aplazamientos acumulado (uint64), salida parcial de la última frame.
 - Estado por frame (en Init): presupuesto restante, flags ejecutado.
 - CERO malloc tras Init; cero reloj del sistema; sin globales mutables
-  fuera del contexto estático del módulo (única instancia, como ganchos).
+  fuera del contexto estático del módulo (única instancia, como hooks).
 
 ## Máquina de estados del frame
 
@@ -58,7 +58,7 @@ consultas). El último error se consulta con `GJ_GetError()`.
 - `frameBudget` defecto ilimitado; unidades de coste uint32 por frame.
 - Un solo prereq por trabajo (grafo cadena/árbol, no DAG general: el
   prereq múltiple se compone con trabajos "y" intermedios — decisión v1
-  documentada en MOTOR.md).
+  documentada en ENGINE.md).
 - Nombres: diagnóstico opcional (NULL permitido); `GJ_Find` O(n) solo en
   setup.
 
@@ -96,6 +96,6 @@ consultas). El último error se consulta con `GJ_GetError()`.
   prereqs, reduce en orden de declaración con solo los ejecutados,
   deferredTotal monótono.
 - Golden byte a byte NUEVA del estado final de una escena determinista
-  (`../../../test/gjob/golden/fuzz_estado_v1.bin`, protocolo GT_UPDATE_GOLDEN=1).
+  (`../../../test/gjob/golden/fuzz_state_v1.bin`, protocolo GT_UPDATE_GOLDEN=1).
 - ASan+UBSan sobre oráculo y fuzz; `make test` = oráculo + fuzz en un
   comando.

@@ -1,6 +1,6 @@
 # goctree — DISEÑO (puerta 2, catálogo §6.10 F0 #10)
 
-Contrato verificable del módulo. El PORQUÉ vive en `docs/REFERENCIAS.md`;
+Contrato verificable del módulo. El PORQUÉ vive en `docs/REFERENCES.md`;
 la fuente de verdad de la API es `src/goctree.h`. Escrito ANTES del
 código de la unidad F0 (testamento: docs antes que código).
 
@@ -78,7 +78,7 @@ GOT_Clear NULL-safe.
 ## Límites y presupuesto
 
 - 4096 puntos, 2*4096 nodos, profundidad 8, 8 hijos (compilables -D).
-- Presupuesto F0 (GT_Budget, medido, fecha en ESTADO.md): Build de
+- Presupuesto F0 (GT_Budget, medido, fecha en STATUS.md): Build de
   4096 puntos ≤ 0.50 ms; 1000 queries de esfera r=0.1 sobre 4096
   puntos ≤ 0.50 ms (el par con gworld es F1). ×4 bajo sanitizers.
 - Prohibido `-ffast-math` (IEEE-754 y el replay).

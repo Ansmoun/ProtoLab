@@ -1,4 +1,4 @@
-# MOTOR.md — gnet (módulo 15): Red y NetCode
+# ENGINE.md — gnet (módulo 15): Red y NetCode
 
 ## 1. Qué ES aquí
 

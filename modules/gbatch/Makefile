@@ -42,7 +42,7 @@ demo: build build/demo_gbatch
 	@./build/demo_gbatch --auto
 
 shot: build build/demo_gbatch
-	@./build/demo_gbatch --shot ../../examples/gbatch/captura_final.png
+	@./build/demo_gbatch --shot ../../examples/gbatch/capture_final.png
 
 asan: | build
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \

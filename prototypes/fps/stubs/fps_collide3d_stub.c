@@ -28,15 +28,15 @@ bool fps_stub_resolve(FpsPlayer *p, const FpsMap *map, float dt) {
          * hay sitio, subir en vez de bloquear */
         float top = b->y + b->hy;
         if (top - p->y <= FPS_STEP_HEIGHT && top - p->y > 0.0f) {
-            bool libre = true;
+            bool free = true;
             for (int j = 0; j < map->count; j++) {
                 if (j == i) continue;
                 if (aabb_overlap(&map->boxes[j], p->x, top, p->z, r, h)) {
-                    libre = false;
+                    free = false;
                     break;
                 }
             }
-            if (libre) { p->y = top; continue; }
+            if (free) { p->y = top; continue; }
         }
         if (p->vx > 0.0f) p->x = b->x - b->hx - r;
         else if (p->vx < 0.0f) p->x = b->x + b->hx + r;
@@ -50,15 +50,15 @@ bool fps_stub_resolve(FpsPlayer *p, const FpsMap *map, float dt) {
         if (!aabb_overlap(b, p->x, p->y, p->z, r, h)) continue;
         float top = b->y + b->hy;
         if (top - p->y <= FPS_STEP_HEIGHT && top - p->y > 0.0f) {
-            bool libre = true;
+            bool free = true;
             for (int j = 0; j < map->count; j++) {
                 if (j == i) continue;
                 if (aabb_overlap(&map->boxes[j], p->x, top, p->z, r, h)) {
-                    libre = false;
+                    free = false;
                     break;
                 }
             }
-            if (libre) { p->y = top; continue; }
+            if (free) { p->y = top; continue; }
         }
         if (p->vz > 0.0f) p->z = b->z - b->hz - r;
         else if (p->vz < 0.0f) p->z = b->z + b->hz + r;
@@ -88,7 +88,7 @@ bool fps_stub_ray_aabb(const float orig[3], const float dir[3],
                      const FpsBox *b, float max_dist, float *t_out,
                      float n_out[3]) {
     float tmin = 0.0f, tmax = max_dist;
-    int   eje_min = 0, signo = 0;
+    int   axis_min = 0, signo = 0;
     const float *o = orig, *d = dir;
     const float *c = &b->x, *he = &b->hx;
     for (int a = 0; a < 3; a++) {
@@ -101,13 +101,13 @@ bool fps_stub_ray_aabb(const float orig[3], const float dir[3],
         float t2 = (c[a] + he[a] - o[a]) * inv;
         float s = -1.0f;              /* normal mira al origen */
         if (t1 > t2) { float tmp = t1; t1 = t2; t2 = tmp; s = 1.0f; }
-        if (t1 > tmin) { tmin = t1; eje_min = a; signo = (int)s; }
+        if (t1 > tmin) { tmin = t1; axis_min = a; signo = (int)s; }
         if (t2 < tmax) tmax = t2;
         if (tmin > tmax) return false;
     }
     *t_out = tmin;
     for (int a = 0; a < 3; a++) n_out[a] = 0.0f;
-    n_out[eje_min] = (float)signo;
+    n_out[axis_min] = (float)signo;
     return true;
 }
 
@@ -117,12 +117,12 @@ FpsRayHit fps_stub_raycast(const FpsMap *map, const float orig[3],
     for (int i = 0; i < map->count; i++) {
         float t, n[3];
         if (fps_stub_ray_aabb(orig, dir, &map->boxes[i], h.t, &t, n) && t < h.t) {
-            h.golpe = true;
+            h.impact = true;
             h.t = t;
             h.box_id = i;
             for (int a = 0; a < 3; a++) {
                 h.normal[a] = n[a];
-                h.punto[a] = orig[a] + dir[a] * t;
+                h.point[a] = orig[a] + dir[a] * t;
             }
         }
     }

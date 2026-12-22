@@ -4,7 +4,7 @@ Qué se estudió, qué se adopta, qué se descarta para el pase F0
 (**skinning CPU matricial, blending por capas con pesos, IK simple,
 eventos de animación** — hueco de roadmap §1.2: "Skinning real (CPU
 matricial), blending por capas con pesos, IK simple, eventos de
-animación"). La base documental vive en `docs/MOTOR.md`; este archivo lo
+animación"). La base documental vive en `docs/ENGINE.md`; este archivo lo
 pone en formato de puerta 1. El cuartel no tiene ficha propia de ganim:
 las referencias son de los módulos emparentados.
 
@@ -15,7 +15,7 @@ las referencias son de los módulos emparentados.
 | `godot/` (AnimationTree: blending por capas con máscaras de huesos, pesos en vivo) | cómo se componen capas sobre una pose base | ADOPTA: capa = sampler + MÁSCARA de huesos (bit i = hueso i) + peso; la capa mezcla su pose SOLO en los huesos enmascarados, con `lerp(poseBase, poseCapa, peso)` — los pesos cambian EN VIVO sin reiniciar samplers. La máscara es datos, no código. |
 | `godot/` (SkeletonIK, dos huesos analítico) | IK simple de la era | ADOPTA 2-bone analítico (ley de cosenos) con pole-hint: cero iteraciones, cero convergencia, determinista por construcción. Se aplica DESPUÉS del muestreo y ANTES de componer el mundo. |
 | `defold/` (runtime de animación por eventos de keyframe) | cómo se disparan eventos sin reloj de pared | ADOPTA: eventos declarados EN el clip (t + id de usuario); el Tick los emite en ORDEN (t, id) para la ventana [tAnterior, tActual), a una COLA consultable — sin callbacks reentrantes, el juego consume cuando quiere. |
-| `irrlicht/` + `representa3d/` (paleta de matrices de skinning) | qué entrega el animador al renderer | ADOPTA: paleta de mat4 por hueso EN ORDEN DE HUESO (`GAN_SkinPalette`), compuesta en UNA pasada padre→hijo; el renderer (CPU o GPU) solo la consume. Formato column-major del motor, matriz float[16]. |
+| `irrlicht/` + `repr3d/` (paleta de matrices de skinning) | qué entrega el animador al renderer | ADOPTA: paleta de mat4 por hueso EN ORDEN DE HUESO (`GAN_SkinPalette`), compuesta en UNA pasada padre→hijo; el renderer (CPU o GPU) solo la consume. Formato column-major del motor, matriz float[16]. |
 | `handmade-hero/bravo-H2-replay-determinismo.md` | replay bit-exacto | El Tick es función pura de (dt inyectado, comandos): mismos comandos = misma paleta byte a byte (golden). Los eventos salen en orden determinista, jamás por reloj. |
 | `verificacion/*` (práctica de la casa) | verificación entre pares | Oráculo gtest con números exactos (pesos, ángulos IK, eventos), golden de paleta, fuzz con modelo espejo, presupuesto GT_Budget duro (franja §5: skinning CPU ≤ 2.00 ms / 64 humanoides × 21 huesos). |
 

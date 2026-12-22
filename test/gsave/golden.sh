@@ -2,7 +2,7 @@
 # gsave — golden determinista (oráculo del formato, estilo rlight).
 #   sh ../../test/gsave/golden.sh          muestra el CRC actual y el esperado
 #   sh ../../test/gsave/golden.sh update   regenera ../../test/gsave/golden.h (cambio de formato
-#                               INTENCIONAL: se declara en ESTADO.md)
+#                               INTENCIONAL: se declara en STATUS.md)
 set -e
 cd "$(dirname "$0")/../../modules/gsave"
 

@@ -1,6 +1,6 @@
 # gconsole — DISEÑO (puerta 2, catálogo §6.10 F0 #9)
 
-Contrato verificable del módulo. El PORQUÉ vive en `docs/REFERENCIAS.md`;
+Contrato verificable del módulo. El PORQUÉ vive en `docs/REFERENCES.md`;
 la fuente de verdad de la API es `src/gconsole.h`. Escrito ANTES del
 código de la unidad F0 (testamento: docs antes que código).
 
@@ -76,7 +76,7 @@ REGISTRA su causa en el log (la consola nunca calla).
 - 256 cvars, 64 comandos, 128 líneas de log de 96 chars, 15 tokens por
   línea (compilables con -D).
 - Presupuesto: registro de 256 cvars + 64 comandos + 1000 Execute de
-  línea corta ≤ 1.00 ms (GT_Budget, medido, fecha en ESTADO.md); ×4
+  línea corta ≤ 1.00 ms (GT_Budget, medido, fecha en STATUS.md); ×4
   bajo sanitizers.
 
 ## Compile-out

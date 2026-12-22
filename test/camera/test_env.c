@@ -40,13 +40,13 @@ int main(void)
     RLC_SetEnv(&e);
 
     // ---- fog color lerp exacto ----
-    const float negro[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
+    const float black[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
     float out[4];
-    RLC_FogColor(negro, 0.0f, out);   // f=0 -> color original
+    RLC_FogColor(black, 0.0f, out);   // f=0 -> color original
     CHECK(FEQ(out[0], 0.0f) && FEQ(out[3], 1.0f));
-    RLC_FogColor(negro, 30.0f, out);  // f=0.5 -> mitad hacia fogColor 0.6
+    RLC_FogColor(black, 30.0f, out);  // f=0.5 -> mitad hacia fogColor 0.6
     CHECK(FEQ(out[0], 0.3f) && FEQ(out[1], 0.3f) && FEQ(out[2], 0.3f));
-    RLC_FogColor(negro, 50.0f, out);  // f=1 -> fogColor pleno
+    RLC_FogColor(black, 50.0f, out);  // f=1 -> fogColor pleno
     CHECK(FEQ(out[0], 0.6f) && FEQ(out[3], 1.0f));
 
     // ---- sky: cenit / horizonte / medio ----

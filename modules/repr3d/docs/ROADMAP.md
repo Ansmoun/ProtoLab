@@ -18,7 +18,7 @@
    cobertura completa sin islas; se regenera con SetLOD; rebuild 32×32
    con índices = 0.006 ms). La malla está lista para Draw con material
    del consumidor.
-2. **Splatting de texturas por pendiente/altura** (necesita GLSL; RLSW no
+2. **Splatting de textures por pendiente/altura** (necesita GLSL; RLSW no
    soporta — queda para GPU del laboratorio, como Post-proceso).
 3. ~~**Chunks + LOD geomórfico continuo**~~ — **HECHO (2026-12-15)**:
    `RLR3_ChunkedTerrain/ChunkCount/ChunkVerts/ChunkNormals/ChunkGrid/
@@ -36,7 +36,7 @@
    altura, núcleo puro RGBA hasta 640×400; 320×200 = 0.11 ms,
    determinista bit a bit). Calidad mínima SIN GPU del mismo heightmap.
 
-## Fuera de alcance deliberado (ver MOTOR.md §4)
+## Fuera de alcance deliberado (ver ENGINE.md §4)
 
 - Formatos geográficos (proyecciones, tiles, GDAL).
 - Sombreado de terreno en el núcleo (eso es del render del consumidor).

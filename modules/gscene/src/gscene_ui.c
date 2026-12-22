@@ -144,9 +144,9 @@ static bool gsc_ui_valid_camera(const GSCUiCamera* camera)
     GM_Vec3 forward;
     if (!camera || !gsc_ui_finite_vec3(camera->eye) ||
         !gsc_ui_finite_vec3(camera->target) || !gsc_ui_finite_vec3(camera->up) ||
-        !gsc_ui_finite(camera->fov_y_deg) || !gsc_ui_finite(camera->aspect) ||
+        !gsc_ui_finite(camera->fov_and_deg) || !gsc_ui_finite(camera->aspect) ||
         !gsc_ui_finite(camera->near_z) || !gsc_ui_finite(camera->far_z) ||
-        camera->fov_y_deg <= 0.0f || camera->fov_y_deg >= 179.0f ||
+        camera->fov_and_deg <= 0.0f || camera->fov_and_deg >= 179.0f ||
         camera->aspect <= 0.0f || camera->near_z <= 0.0f ||
         camera->far_z <= camera->near_z) return false;
     forward = GM_Vec3Sub(camera->target, camera->eye);
@@ -169,7 +169,7 @@ GSCResult GSCUiQuadProject(const GSCWorld* w, const GSCUiQuad* quad,
     if (n == 0 || n > GSC_UI_QUAD_MAX_VERTICES) return GSC_ERR_STATE;
     if (GSC_GetWorldMatrix(w, quad->node, &world_matrix) != GSC_OK) return GSC_ERR_STATE;
     view = GM_Mat4LookAt(camera->eye, camera->target, camera->up);
-    projection = GM_Mat4Persp(camera->fov_y_deg * 0.01745329251994329577f,
+    projection = GM_Mat4Persp(camera->fov_and_deg * 0.01745329251994329577f,
                               camera->aspect, camera->near_z, camera->far_z);
     view_projection = GM_Mat4Mul(&projection, &view);
     memset(out, 0, (size_t)n * sizeof *out);

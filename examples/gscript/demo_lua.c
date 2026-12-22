@@ -19,13 +19,13 @@
 #include <lauxlib.h>
 #include <lua.h>
 
-static int fallos = 0;
-#define CHECK(cond, msg) do { int _ok = !!(cond); printf("  %s: %s\n", _ok ? "PASS " : "FALLO", msg); if (!_ok) fallos++; } while (0)
+static int failures = 0;
+#define CHECK(cond, msg) do { int _ok = !!(cond); printf("  %s: %s\n", _ok ? "PASS " : "FALLO", msg); if (!_ok) failures++; } while (0)
 
 /* API amable de ejemplo del motor: mover una entidad */
 typedef struct { float x, y; } Ent;
 static Ent g_ent;
-static int api_mover(lua_State *L) {
+static int api_move(lua_State *L) {
     double dx = luaL_checknumber(L, 1);
     double dy = luaL_checknumber(L, 2);
     g_ent.x += (float)dx; g_ent.y += (float)dy;
@@ -36,7 +36,7 @@ static int api_pos(lua_State *L) {
     return 2;
 }
 static const luaL_Reg motor_api[] = {
-    { "mover", api_mover },
+    { "mover", api_move },
     { "pos",   api_pos },
     { NULL, NULL }
 };
@@ -79,23 +79,23 @@ int main(void) {
     lua_pop(L, 1);
 
     /* 4. determinismo: mismo script dos veces */
-    const char *det = "local t = {}\n"
+    const char *detail = "local t = {}\n"
         "for i = 1, 1000 do t[i] = (i * 2654435761) % 1000 end\n"
         "local s = 0\n"
         "for i = 1, 1000 do s = s + t[i] end\n"
         "return s";
     double d1 = -1, d2 = -2;
-    if (luaL_dostring(L, det) == 0) d1 = lua_tonumber(L, -1);
+    if (luaL_dostring(L, detail) == 0) d1 = lua_tonumber(L, -1);
     lua_pop(L, 1);
-    if (luaL_dostring(L, det) == 0) d2 = lua_tonumber(L, -1);
+    if (luaL_dostring(L, detail) == 0) d2 = lua_tonumber(L, -1);
     lua_pop(L, 1);
     CHECK(d1 == d2 && d1 >= 0, "4. determinismo: hash de tabla idéntico en 2 corridas");
 
     /* 5. sandbox: sin librería estándar no hay IO */
     lua_State *S = luaL_newstate();   /* sin luaL_openlibs */
-    int sin_io = (luaL_dostring(S, "return io == nil and os == nil") == 0 &&
+    int without_io = (luaL_dostring(S, "return io == nil and os == nil") == 0 &&
                   lua_toboolean(S, -1));
-    CHECK(sin_io, "5. sandbox: estado sin openlibs no expone io/os");
+    CHECK(without_io, "5. sandbox: estado sin openlibs no expone io/os");
     lua_close(S);
 
     /* 6. error de script controlado */
@@ -107,6 +107,6 @@ int main(void) {
     lua_pop(L, 1);
 
     lua_close(L);
-    printf("== resultados: %d fallos ==\n", fallos);
-    return fallos ? 1 : 0;
+    printf("== resultados: %d fallos ==\n", failures);
+    return failures ? 1 : 0;
 }

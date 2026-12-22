@@ -1,8 +1,8 @@
-/* ganchos ∩ gphys — receta de composición declarada en README:
- * "una cadena que cuelga es gphys 8 + ganchos". SOLO API pública de ambos:
- * gphys mueve los cuerpos; ganchos lee su transformada por frame
+/* hooks ∩ gphys — receta de composición declarada en README:
+ * "una cadena que cuelga es gphys 8 + hooks". SOLO API pública de ambos:
+ * gphys mueve los cuerpos; hooks lee su transformada por frame
  * (GA_SetHostTransform) y compone anclas/acoplamientos encima. Headless. */
-#include "ganchos.h"
+#include "hooks.h"
 #include "gphys.h"
 
 #include <math.h>
@@ -19,18 +19,18 @@ static int g_total, g_fallan;
         }                                                                 \
     } while (0)
 
-static GATransform tf_de_cuerpo(const GPBody* b) {
-    GATransform t = {{0, 0, 0}, {0, 0, 0, 1}, {1, 1, 1}};
+static GHTransform transform_from_body(const GPBody* b) {
+    GHTransform t = {{0, 0, 0}, {0, 0, 0, 1}, {1, 1, 1}};
     t.pos.x = b->x;
     t.pos.y = b->y;
     return t;
 }
 
 int main(void) {
-    printf("== %s ∩ gphys — receta de composición ==\n\n", GANCHOS_VERSION);
+    printf("== %s ∩ gphys — receta de composición ==\n\n", HOOKS_VERSION);
 
-    GAConfig gc = {0};
-    CHECK(GA_Init(&gc) == GA_OK);
+    GHConfig gc = {0};
+    CHECK(GH_Init(&gc) == GH_OK);
 
     GPConfig pc = {0};
     pc.fixedDt = 1.0f / 60.0f;
@@ -83,8 +83,8 @@ int main(void) {
         CHECK(GP_LinkAdd(w, &l) != NULL);
     }
 
-    /* gemelo de gphys: misma simulación SIN ganchos — para probar que
-     * ganchos no toca el estado físico (no intrusión) */
+    /* gemelo de gphys: misma simulación SIN hooks — para probar que
+     * hooks no toca el estado físico (no intrusión) */
     GPWorld* wt = GP_WorldNew(&pc);
     d = (GPBodyDesc){0};
     d.shape = GP_SHAPE_BOX;
@@ -130,78 +130,78 @@ int main(void) {
         GP_LinkAdd(wt, &l);
     }
 
-    /* schema ganchos: hospedador carro, morro (hardpoint delante), colga */
-    GADef ad = {0};
-    ad.nombre = "carro";
+    /* schema hooks: hospedador carro, morro (hardpoint delante), colga */
+    GHDef ad = {0};
+    ad.name = "carro";
     ad.parent = -1;
     ad.scale.x = ad.scale.y = ad.scale.z = 1;
-    int idCarro = GA_Define(&ad);
+    int idCarro = GH_Define(&ad);
     CHECK(idCarro >= 0);
-    ad.nombre = "morro";
+    ad.name = "morro";
     ad.parent = idCarro;
     ad.pos.x = 2.5f; /* delante del morro del carro (hx = 1.5) */
-    int idMorro = GA_Define(&ad);
-    CHECK(idMorro >= 0);
-    ad.nombre = "colga";
+    int idMuzzle = GH_Define(&ad);
+    CHECK(idMuzzle >= 0);
+    ad.name = "colga";
     ad.parent = -1;
     ad.pos.x = 0;
-    int idColga = GA_Define(&ad);
+    int idColga = GH_Define(&ad);
     CHECK(idColga >= 0);
 
     /* acoplamientos: cámara rígida sobre el carro, estandarte con retardo */
-    GAAttachDef at = {0};
-    at.nombre = "cam_rigida";
+    GHAttachDef at = {0};
+    at.name = "cam_rigida";
     at.anchor = idCarro;
     at.pos.y = 3.0f;
     at.rot.w = 1;
     at.scale.x = at.scale.y = at.scale.z = 1;
-    at.smooth = GA_RIGID;
-    at.scaleMode = GA_SCALE_INHERIT;
-    int idCam = GA_Attach(&at);
+    at.smooth = GH_RIGID;
+    at.scaleMode = GH_SCALE_INHERIT;
+    int idCam = GH_Attach(&at);
     CHECK(idCam >= 0);
-    at.nombre = "estandarte";
+    at.name = "estandarte";
     at.anchor = idCarro;
     at.pos.y = 1.2f;
-    at.smooth = GA_SMOOTH;
+    at.smooth = GH_SMOOTH;
     at.rate = 6.0f;
-    int idEst = GA_Attach(&at);
+    int idEst = GH_Attach(&at);
     CHECK(idEst >= 0);
 
-    /* bucle de juego: física primero, hospedadores, UNA pasada de ganchos */
+    /* bucle de juego: física primero, hospedadores, UNA pasada de hooks */
     float lag0 = -1;
     for (int f = 0; f < 120; f++) {
         GP_Step(w, 1.0f / 60.0f);
         GP_Step(wt, 1.0f / 60.0f);
-        GATransform tfCarro = tf_de_cuerpo(carro);
-        GATransform tfColga = tf_de_cuerpo(colga[2]);
-        GA_SetHostTransform(idCarro, &tfCarro);
-        GA_SetHostTransform(idColga, &tfColga);
-        GA_Resolve(1.0f / 60.0f);
+        GHTransform tfCarro = transform_from_body(carro);
+        GHTransform tfColga = transform_from_body(colga[2]);
+        GH_SetHostTransform(idCarro, &tfCarro);
+        GH_SetHostTransform(idColga, &tfColga);
+        GH_Resolve(1.0f / 60.0f);
         if (f == 10) {
-            const GATransform* cam = GA_GetAttachWorld(idCam);
-            const GATransform* est = GA_GetAttachWorld(idEst);
+            const GHTransform* cam = GH_GetAttachWorld(idCam);
+            const GHTransform* est = GH_GetAttachWorld(idEst);
             float dc = sqrtf((cam->pos.x - carro->x) * (cam->pos.x - carro->x) +
                              (cam->pos.y - (carro->y + 3)) *
                                  (cam->pos.y - (carro->y + 3)));
-            float de = sqrtf((est->pos.x - carro->x) * (est->pos.x - carro->x) +
+            float of = sqrtf((est->pos.x - carro->x) * (est->pos.x - carro->x) +
                              (est->pos.y - (carro->y + 1.2f)) *
                                  (est->pos.y - (carro->y + 1.2f)));
             CHECK(dc < 1e-4f); /* rígido: pegada al hueso */
-            CHECK(de > 1e-3f); /* smooth: aún ARRIBA (retraso visible) */
-            lag0 = de;
+            CHECK(of > 1e-3f); /* smooth: aún ARRIBA (retraso visible) */
+            lag0 = of;
         }
     }
 
     /* 1. morro: ancla hija compone la posición del carro + offset local */
-    const GATransform* morro = GA_GetWorld(idMorro);
-    CHECK(fabsf(morro->pos.x - (carro->x + 2.5f)) < 1e-4f);
-    CHECK(fabsf(morro->pos.y - carro->y) < 1e-4f);
+    const GHTransform* muzzle = GH_GetWorld(idMuzzle);
+    CHECK(fabsf(muzzle->pos.x - (carro->x + 2.5f)) < 1e-4f);
+    CHECK(fabsf(muzzle->pos.y - carro->y) < 1e-4f);
     float x2d, y2d, r2d, s2d;
-    GA_Get2D(idMorro, &x2d, &y2d, &r2d, &s2d);
-    CHECK(fabsf(x2d - morro->pos.x) < 1e-5f && fabsf(y2d - morro->pos.y) < 1e-5f);
+    GH_Get2D(idMuzzle, &x2d, &y2d, &r2d, &s2d);
+    CHECK(fabsf(x2d - muzzle->pos.x) < 1e-5f && fabsf(y2d - muzzle->pos.y) < 1e-5f);
 
     /* 2. colga: hospedador alimentado por el ÚLTIMO eslabón de la cadena */
-    const GATransform* colgaW = GA_GetWorld(idColga);
+    const GHTransform* colgaW = GH_GetWorld(idColga);
     CHECK(fabsf(colgaW->pos.x - colga[2]->x) < 1e-4f);
     CHECK(fabsf(colgaW->pos.y - colga[2]->y) < 1e-4f);
     CHECK(colga[2]->y < colga[0]->y); /* la cadena cuelga hacia abajo */
@@ -212,26 +212,26 @@ int main(void) {
     for (int f = 0; f < 120; f++) {
         GP_Step(w, 1.0f / 60.0f);
         GP_Step(wt, 1.0f / 60.0f);
-        GATransform tfCarro = tf_de_cuerpo(carro);
-        GATransform tfColga = tf_de_cuerpo(colga[2]);
-        GA_SetHostTransform(idCarro, &tfCarro);
-        GA_SetHostTransform(idColga, &tfColga);
-        GA_Resolve(1.0f / 60.0f);
+        GHTransform tfCarro = transform_from_body(carro);
+        GHTransform tfColga = transform_from_body(colga[2]);
+        GH_SetHostTransform(idCarro, &tfCarro);
+        GH_SetHostTransform(idColga, &tfColga);
+        GH_Resolve(1.0f / 60.0f);
     }
-    const GATransform* est = GA_GetAttachWorld(idEst);
-    float de2 = sqrtf((est->pos.x - carro->x) * (est->pos.x - carro->x) +
+    const GHTransform* est = GH_GetAttachWorld(idEst);
+    float of2 = sqrtf((est->pos.x - carro->x) * (est->pos.x - carro->x) +
                       (est->pos.y - (carro->y + 1.2f)) *
                           (est->pos.y - (carro->y + 1.2f)));
-    CHECK(de2 < lag0);   /* el retraso se DISIPA, no se acumula */
-    CHECK(de2 < 0.05f);  /* y queda pegado al objetivo parado */
+    CHECK(of2 < lag0);   /* el retraso se DISIPA, no se acumula */
+    CHECK(of2 < 0.05f);  /* y queda pegado al objetivo parado */
 
-    /* 4. no intrusión: el gemelo físico sin ganchos es idéntico */
+    /* 4. no intrusión: el gemelo físico sin hooks es idéntico */
     CHECK(GP_WorldStateEquals(w, wt));
 
-    GA_Shutdown();
+    GH_Shutdown();
     GP_WorldFree(w);
     GP_WorldFree(wt);
-    printf("\nfisica (ganchos∩gphys): %d pasan, %d fallan\n", g_total - g_fallan,
+    printf("\nfisica (hooks∩gphys): %d pasan, %d fallan\n", g_total - g_fallan,
            g_fallan);
     return g_fallan ? 1 : 0;
 }

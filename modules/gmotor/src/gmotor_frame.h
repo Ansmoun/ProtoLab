@@ -27,18 +27,18 @@
 extern "C" {
 #endif
 
-#define GMF_MAX_CAPAS 16
+#define GMF_MAX_LAYERS 16
 
 typedef struct GMFLayer {
-    const char* nombre;              /* id de la capa en el plan       */
+    const char* name;              /* id de la capa en el plan       */
     void (*draw)(int idx, void* ud); /* dibujo de la capa              */
 } GMFLayer;
 
 typedef struct GMFPlan {
-    GMFLayer capa[GMF_MAX_CAPAS];
+    GMFLayer layer[GMF_MAX_LAYERS];
     int      n;
     /* registro del último GMF_Run: índice de capa ejecutado, en orden */
-    int      ejecutado[GMF_MAX_CAPAS];
+    int      ejecutado[GMF_MAX_LAYERS];
     int      ejecutadas;
 } GMFPlan;
 
@@ -49,15 +49,15 @@ static inline void GMF_Init(GMFPlan* p)
 
 /* Declaración: el orden de las llamadas ES el orden del frame. Duplicar
  * nombre de capa = plan inválido (0). Devuelve 1 si entró. */
-static inline int GMF_Declara(GMFPlan* p, const char* nombre,
+static inline int GMF_Declara(GMFPlan* p, const char* name,
                               void (*draw)(int idx, void* ud))
 {
-    if (!p || !nombre || !draw) return 0;
-    if (p->n >= GMF_MAX_CAPAS) return 0;
+    if (!p || !name || !draw) return 0;
+    if (p->n >= GMF_MAX_LAYERS) return 0;
     for (int i = 0; i < p->n; i++)
-        if (strcmp(p->capa[i].nombre, nombre) == 0) return 0;
-    p->capa[p->n].nombre = nombre;
-    p->capa[p->n].draw = draw;
+        if (strcmp(p->layer[i].name, name) == 0) return 0;
+    p->layer[p->n].name = name;
+    p->layer[p->n].draw = draw;
     p->n++;
     return 1;
 }
@@ -69,14 +69,14 @@ static inline int GMF_Run(GMFPlan* p, void* ud)
     if (!p) return 0;
     p->ejecutadas = 0;
     for (int i = 0; i < p->n; i++) {
-        p->capa[i].draw(i, ud);
+        p->layer[i].draw(i, ud);
         p->ejecutado[p->ejecutadas++] = i;
     }
     return p->ejecutadas;
 }
 
 /* El orden EJECUTADO es exactamente el declarado (0..n-1). */
-static inline int GMF_OrdenFiel(const GMFPlan* p)
+static inline int GMF_OrderFaithful(const GMFPlan* p)
 {
     if (!p) return 0;
     if (p->ejecutadas != p->n) return 0;

@@ -23,21 +23,21 @@ typedef struct {
     int       frame;
     char      hud[FRAMES][64];   /* lo renderizado en cada frame */
     uint32_t  id_score, id_lives, id_menu;
-} Mundo;
+} World;
 
-static const char *TABLA_ES =
+static const char *TABLE_IS =
     "# español\n"
     "hud.score = PUNTOS: {0}\n"
     "hud.lives = VIDAS: {0}\n"
     "menu.title = Aventura Épica\n";
 
-static const char *TABLA_EN =
+static const char *TABLE_IN =
     "# english\n"
     "hud.score = SCORE: {0}\n"
     "hud.lives = LIVES: {0}\n"
     "menu.title = Epic Adventure\n";
 
-static const char *TABLA_EN_EDITADA =
+static const char *TABLE_IN_EDITADA =
     "# english (rebalanceo de textos en vivo)\n"
     "hud.score = SCORE: {0} pts\n"
     "hud.lives = LIVES LEFT: {0}\n"
@@ -46,21 +46,21 @@ static const char *TABLA_EN_EDITADA =
 static void update(GMotor* m, double dt, void* ud)
 {
     (void)m; (void)dt;
-    Mundo* w = (Mundo*)ud;
+    World* w = (World*)ud;
     w->frame++;
     if (w->frame == 60)  GLC_SetLanguage(w->loc, "en");       /* cambio EN VIVO */
-    if (w->frame == 90)  GLC_LoadLanguage(w->loc, "en", TABLA_EN_EDITADA);
+    if (w->frame == 90)  GLC_LoadLanguage(w->loc, "en", TABLE_IN_EDITADA);
 }
 
 static void render(GMotor* m, double alpha, void* ud)
 {
     (void)m; (void)alpha;
-    Mundo* w = (Mundo*)ud;
+    World* w = (World*)ud;
     if (w->frame == 0 || w->frame > FRAMES) return;
-    char linea[48];
+    char line[48];
     const char* args[1] = { "1234" };
-    GLC_FormatById(w->loc, w->id_score, linea, sizeof linea, args, 1);
-    snprintf(w->hud[w->frame - 1], sizeof w->hud[0], "f%03d|%s", w->frame, linea);
+    GLC_FormatById(w->loc, w->id_score, line, sizeof line, args, 1);
+    snprintf(w->hud[w->frame - 1], sizeof w->hud[0], "f%03d|%s", w->frame, line);
 }
 
 int main(void)
@@ -68,12 +68,12 @@ int main(void)
     printf("== gloc × gmotor: cambio de idioma en vivo ==\n");
 
     GLCConfig lc = { 0, 0 };
-    Mundo w;
+    World w;
     memset(&w, 0, sizeof w);
     w.loc = GLC_New(&lc);
     if (!w.loc) return 1;
-    CHECK(GLC_LoadLanguage(w.loc, "es", TABLA_ES) == 3, "carga es (3 entradas)");
-    CHECK(GLC_LoadLanguage(w.loc, "en", TABLA_EN) == 3, "carga en (3 entradas)");
+    CHECK(GLC_LoadLanguage(w.loc, "es", TABLE_IS) == 3, "carga es (3 entradas)");
+    CHECK(GLC_LoadLanguage(w.loc, "en", TABLE_IN) == 3, "carga en (3 entradas)");
     CHECK(GLC_SetLanguage(w.loc, "es"), "idioma activo es");
 
     /* ids internados ANTES del vuelo: no cambian ni con idioma ni con recarga */
@@ -126,12 +126,12 @@ int main(void)
         static char ca[16384], cb[16384];
         memset(ca, 0, sizeof ca); memset(cb, 0, sizeof cb);
         for (int g = 0; g < 2; g++) {
-            Mundo t;
+            World t;
             memset(&t, 0, sizeof t);
             GLCWorld* loc = GLC_New(&lc);
             if (!loc) return 1;
-            GLC_LoadLanguage(loc, "es", TABLA_ES);
-            GLC_LoadLanguage(loc, "en", TABLA_EN);
+            GLC_LoadLanguage(loc, "es", TABLE_IS);
+            GLC_LoadLanguage(loc, "en", TABLE_IN);
             GLC_SetLanguage(loc, "es");
             t.id_score = GLC_Intern(loc, "hud.score");
             t.loc = loc;

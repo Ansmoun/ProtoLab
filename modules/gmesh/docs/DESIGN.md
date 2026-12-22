@@ -4,7 +4,7 @@ Sistema de mallas: formatos de vértice declarativos, index buffers y 3
 LODs por malla, con carga `.glb` (glTF 2.0 binario) para el pipeline de
 ganim. C99 puro, cero malloc tras `GME_Init`, determinista. Fuente de
 verdad de la puerta 4: todo lo de aquí se prueba con números exactos o
-se marca NO-objetivo. Referencias: `docs/REFERENCIAS.md`.
+se marca NO-objetivo. Referencias: `docs/REFERENCES.md`.
 
 ## Modelo
 
@@ -156,7 +156,7 @@ bytes ≈ 3.5 MB en estáticos — presupuesto declarado, cero malloc.
 - `GME_SelectLOD` ≤ 0.0005 ms.
 - `GME_LoadGLB` de malla sintética de 512 verts (primitives múltiples
   re-basados) ≤ 1.00 ms.
-- Números con fecha en ../../../test/gmesh/ultima_corrida.log y README; holgura ASan
+- Números con fecha en ../../../test/gmesh/last_run.log y README; holgura ASan
   documentada al medir (patrón de la casa).
 
 ## Verificación (puerta 4)
@@ -185,7 +185,7 @@ Demo headless `../../../examples/gmesh/demo_gmesh.c` con fases `--auto` (el sand
 tiene raylib/X11: precedente ginput/gstream — la evidencia visual es el
 oráculo in-demo + log commiteado). Fases: construir escena, validar
 slices, SelectLOD, LoadGLB re-basado, RESET post-Init, presupuesto; ×2
-corridas byte a byte (H2). `../../../test/gmesh/ultima_corrida.log` con la corrida
+corridas byte a byte (H2). `../../../test/gmesh/last_run.log` con la corrida
 completa.
 
 ## Kit procedural code-first (extensión v0.2.0)
@@ -225,7 +225,7 @@ estado parcial, golden de los slices y ASan/UBSan.
 
 ## Qué NO hace gmesh
 
-- No toca la GPU ni dibuja: gbatch (F1 #5) y representa3d consumen los
+- No toca la GPU ni dibuja: gbatch (F1 #5) y repr3d consumen los
   punteros de slice.
 - No anima ni skinnea: ganim escribe en los pools vía su propio
   pipeline; gmesh solo almacena y valida.

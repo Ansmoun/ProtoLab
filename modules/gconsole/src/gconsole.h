@@ -6,7 +6,7 @@
  * log ring FIFO. Sin I/O, sin render, sin malloc. La capa `~`/render es
  * F1 (raylib); el puente a gconf es F1 SOLO por API pública.
  *
- * Contratos (docs/DISENO.md):
+ * Contratos (docs/DESIGN.md):
  *   - misma secuencia de Execute = mismo log byte a byte (tokenizador
  *     determinista sin locale)
  *   - errores como valores: -1 con la causa SIEMPRE en el log
@@ -59,8 +59,8 @@ typedef void (*GCNCmdFn)(int id, int nTokens, const char* const* tokens,
 typedef void (*GCNChangeFn)(int id, void* userData);
 
 typedef struct {
-    char     nombre[GCN_NAME_MAX + 1];
-    char     valor[GCN_LOG_LINE]; /* el valor es texto (Quake) */
+    char     name[GCN_NAME_MAX + 1];
+    char     value[GCN_LOG_LINE]; /* el valor es texto (Quake) */
     uint32_t flags;
     bool     modified;
     GCNChangeFn fn;
@@ -68,7 +68,7 @@ typedef struct {
 } GCNCvar;
 
 typedef struct {
-    char      nombre[GCN_NAME_MAX + 1];
+    char      name[GCN_NAME_MAX + 1];
     GCNCmdFn  fn;
     void*     fnData;
 } GCNCmd;
@@ -92,14 +92,14 @@ typedef struct {
 int GCN_Init(GCConsole* c);
 
 /* registro: id >= 0 | -1 (duplicado, sin espacio, nombre inválido) */
-int GCN_CvarRegister(GCConsole* c, const char* nombre,
+int GCN_CvarRegister(GCConsole* c, const char* name,
                      const char* defecto, uint32_t flags);
-int GCN_CmdRegister(GCConsole* c, const char* nombre, GCNCmdFn fn,
+int GCN_CmdRegister(GCConsole* c, const char* name, GCNCmdFn fn,
                     void* userData);
 
 /* cvars: valor como TEXTO (Quake); parseo propio sin locale */
 const char* GCN_Get(GCConsole* c, int id); /* NULL si id inválido */
-int GCN_Set(GCConsole* c, int id, const char* valor); /* 0 | -1 */
+int GCN_Set(GCConsole* c, int id, const char* value); /* 0 | -1 */
 int64_t GCN_GetInt(GCConsole* c, int id, int64_t defecto);
 double GCN_GetFloat(GCConsole* c, int id, double defecto);
 bool GCN_GetBool(GCConsole* c, int id, bool defecto);
@@ -107,11 +107,11 @@ bool GCN_IsModified(GCConsole* c, int id);
 void GCN_ClearModified(GCConsole* c, int id);
 uint32_t GCN_ModifiedCount(GCConsole* c);
 int GCN_OnChange(GCConsole* c, int id, GCNChangeFn fn, void* userData);
-int GCN_CvarId(GCConsole* c, const char* nombre); /* -1 si no existe */
+int GCN_CvarId(GCConsole* c, const char* name); /* -1 si no existe */
 
 /* despachador único: 0 = línea atendida | -1 = c/linea nula o vacía,
  * o token[0] desconocido (causa SIEMPRE en el log) */
-int GCN_Execute(GCConsole* c, const char* linea);
+int GCN_Execute(GCConsole* c, const char* line);
 
 /* log ring: len de la línea i (orden de llegada) | -1 si fuera de rango;
  * out NULL cuenta la longitud sin copiar */

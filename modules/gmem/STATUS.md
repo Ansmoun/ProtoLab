@@ -1,4 +1,4 @@
-# ESTADO.md — gmem (módulo 23, P-18, ALFA)
+# STATUS.md — gmem (módulo 23, P-18, ALFA)
 
 ## Versión: v0.3.0 — F0 tracking por sistema sobre núcleo v0.2.0
 
@@ -7,7 +7,7 @@
 **U6 — F0: tracking por sistema (etiquetas) (v0.3.0, contrato
 aditivo).** Atribución del presupuesto por SISTEMA al nivel del
 allocator (T7 DOOM-3 memory tags, G22 Godot, B4 bgfx — fichas en
-`docs/REFERENCIAS.md`, diseño ANTES de código en `docs/DISENO.md`):
+`docs/REFERENCES.md`, diseño ANTES de código en `docs/DESIGN.md`):
 `GMEM_ArenaTag/PoolTag` registran hasta 8 etiquetas de nombre ≤15 en
 tabla fija (cero malloc; interning: nombre repetido = mismo id; llena/
 NULL/largo = `GMEM_ERR_ARG`), `GMEM_ArenaAllocT/PoolAllocT` sirven con
@@ -26,9 +26,9 @@ previo SIN cambios.
 
 **U5 — M1-2 (G5): oráculo de presupuesto, CERO mallocs por frame
 (v0.1.1, contrato intacto).** `../../test/gmem/test_gmem_nomalloc.c` + target
-`make test`. El gancho de malloc vive en el ENLACE
+`make test`. El hook de malloc vive en el ENLACE
 (`-Wl,--wrap=malloc/calloc/realloc/free`): toda llamada del proceso
-pasa por el gancho — UNA llamada durante la fase de frames = FAIL.
+pasa por el hook — UNA llamada durante la fase de frames = FAIL.
 Escenario: 120 frames de trabajo fijo (48 partículas en arena de frame
 con reset por frame + 16 proyectiles por paso en el pool con free al
 fin del paso). Medido: 0 mallocs/callocs/reallocs/free fuera de setup,
@@ -37,7 +37,7 @@ sin cambios. El harness reporta sin malloc (buffer fijo + write).
 Contrato `gmem.h` SIN cambios: sha256 idéntico al congelado en
 `headers/` (M1-1).
 
-**U1 — docs (dos mundos).** `docs/MOTOR.md`: fusión documentada ANTES
+**U1 — docs (dos mundos).** `docs/ENGINE.md`: fusión documentada ANTES
 de programar. Moderno: arena de frame con highwater (T7 DOOM-3),
 pools por páginas (G22 Godot PagedAllocator), presupuesto por chunks
 con mínimo garantizado (B4 bgfx). Época: zone allocator con freelists
@@ -94,7 +94,7 @@ v0.2.0 con registro en headers/README.md (adición retro-compatible).
   renderiza el estado real del núcleo por API pública — tira de arena
   con bloques por hue, bump pointer, highwater rojo, cuadrícula del
   pool, overlay de stats, OOM contado en frame 120. Captura final:
-  `../../examples/gmem/captura_final.png`.
+  `../../examples/gmem/capture_final.png`.
 - **Oráculo de píxeles** `../../test/gmem/pixel_oracle.py` (stdlib pura): exige
   0% negro + fondo + tira + ≥3 hues + highwater + overlay. Verde en
   todas las corridas.
@@ -104,6 +104,6 @@ v0.2.0 con registro en headers/README.md (adición retro-compatible).
   asan`**: limpio (address+undefined).
 - **Presupuesto de rendimiento** en README: arena ~1.6 ns/op, pool
   ~2.1 ns/op, 0 mallocs por frame.
-- Evidencia: `../../test/gmem/ultima_corrida.log`.
+- Evidencia: `../../test/gmem/last_run.log`.
 
 Estado: CANDIDATO a MADURO (pendiente de validación del COORD).

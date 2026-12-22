@@ -11,7 +11,7 @@
 | Ren'Py `display/transition.py`, `display/motion.py` (MIT) | Transiciones old/new, pesos, máscara de control y eventos habilitados al terminar | Renderizado GPU dentro del núcleo |
 | Ren'Py `loadsave.py`, `rollback.py` (MIT) | Snapshot bit-exacto y restauración con validación | Pickle, firmas RSA y serialización de callbacks |
 | Godot/Irrlicht (conceptos documentados en el roadmap) | Jerarquía de nodos y transforms.world Compose | Copia de código o dependencias externas |
-| gmath/ganchos de ProtoLab | Tipos GM_Vec3/GM_Quat/GM_Mat4 y composición por API pública | Duplicar álgebra interna |
+| gmath/hooks de ProtoLab | Tipos GM_Vec3/GM_Quat/GM_Mat4 y composición por API pública | Duplicar álgebra interna |
 | Godot `Control`/`CanvasItem` y `Camera3D` (conceptos generales) | Retención de UI, transforms locales, jerarquía y proyección de cámara | Lectura primaria pendiente; no se copió código |
 | Irrlicht `ISceneNode`/`ICameraSceneNode` (conceptos generales) | Nodos de escena, transforms y cámaras perspektivas | C++ y carga de recursos externa |
 | Filament `Camera`/renderer (conceptos generales) | Clip space, NDC, Near/Far y separación entre proyección y backend | Lectura primaria pendiente; no se copió PBR |

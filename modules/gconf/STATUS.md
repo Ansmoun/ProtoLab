@@ -1,10 +1,10 @@
-# ESTADO.md — gconf (módulo 17, BRAVO)
+# STATUS.md — gconf (módulo 17, BRAVO)
 
 ## Versión: v0.1.0 — NÚCLEO COMPLETO, oráculo y demo en verde
 
 ### Unidades cerradas
 
-**U1 — docs (dos mundos).** `docs/MOTOR.md`: fusión documentada ANTES de
+**U1 — docs (dos mundos).** `docs/ENGINE.md`: fusión documentada ANTES de
 programar. Moderno: schema como ley (Lane lib.config, Godot, CVars de
 Unreal), validación en frontera, hot-reload con callbacks. Época: INI de una
 pasada (Doom/Quake), clamp silencioso, presupuestos fijos. Descartes
@@ -45,12 +45,12 @@ correcto del núcleo, expectativa de la demo corregida.
 (los tres dentro del contrato ≤ 0.05 ms).
 
 **SEGUNDA (visual con raylib real):** NO APLICABLE A ESTE MÓDULO — gconf no
-tiene salida visual (INI plano por diseño, documentado en MOTOR.md §4). Se
+tiene salida visual (INI plano por diseño, documentado en ENGINE.md §4). Se
 corrió en su lugar la re-lectura completa del módulo contra su doc: API
 usada = API docada en README.md (sí, verificado función por función),
 presupuestos respetados (64 ajustes, strings ≤ 63, blob < 128 bytes),
 dependencia declarada (gsave solo en demo, verificado en Makefile y
-includes). Re-lectura de MOTOR.md contra el código: sin contradicciones.
+includes). Re-lectura de ENGINE.md contra el código: sin contradicciones.
 
 **Nota de entorno (U56, para el COORD):** setup raylib sin root EJECUTADO.
 Hallazgo real: `setup_raylib6_rlsw.sh` dice "parche aplicado" pero su
@@ -70,13 +70,13 @@ dos mundos primero. El bloqueo visual de rlsw se reportó al COORD en el
 canal [R01]; no bloquea módulos headless (que son la mayoría de la lista).
 
 ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
-Verificacion 1: oraculo 118/118; 64 ajustes: INI dump+reload 0.0267 ms, binario 0.0169 ms. | Verificacion 2: demo 7/7 fases (INI dump+reload 0.0100 ms <= 0.05). Relectura API-vs-doc: 21/21 simbolos docados (seccion "API publica completa" anadida). Modulo headless C99 puro por diseno.
+Verificacion 1: oracle 118/118; 64 ajustes: INI dump+reload 0.0267 ms, binario 0.0169 ms. | Verificacion 2: demo 7/7 fases (INI dump+reload 0.0100 ms <= 0.05). Relectura API-vs-doc: 21/21 simbolos docados (seccion "API publica completa" anadida). Modulo headless C99 puro por diseno.
 
 **U58 (2026-12-15 04:26 UTC)**: target `asan` (ASAN+UBSAN) añadido al Makefile; oráculo en verde bajo sanitizer: 118/118, sin fugas ni UB.
 
 ## Sonda A5 (ALFA, j4, M2-5 BACKLOG): cvar set+persist+reload
 
-`../../examples/gconf/a5_sonda.c` (make a5): criterio A5 del MANIFIESTO-PARIDAD con solo
+`../../examples/gconf/a5_probe.c` (make a5): criterio A5 del MANIFIESTO-PARIDAD con solo
 APIs públicas de gconf+gsave — set de 4 cvars (callbacks disparados),
 GC_DumpOverrides -> GSv_PutBlock("config",1) -> GSv_Commit (a disco),
 apagón REAL de ambos módulos, GSv_Init+GSv_Load+GC_LoadOverrides,

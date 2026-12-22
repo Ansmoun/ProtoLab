@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-# pixel_oracle.py — oraculo de pixeles para la demo visual de gtime
+# pixel_oracle.py — oracle de pixeles para la demo visual de gtime
 # (protocolo de madurez autonomo): lee la captura --shot (PNG, solo stdlib)
 # y falla si es pantalla negra o el reloj no es visible.
 #
-#   python3 ../../test/gtime/pixel_oracle.py ../../examples/gtime/captura_final.png
+#   python3 ../../test/gtime/pixel_oracle.py ../../examples/gtime/capture_final.png
 #
 # Escena (960x540): 4 pistas de capa (ui x2, fx x0.5, lenta x0.25, pausa
 # x1 CONGELADA), 8 pulsos del timer de 1 s, tween BACK_OUT en la pista
 # inferior y HUD con pasos/tiempo/alpha/fps.
 #
-# Quirks del rasterizador software (RLSW) que el oraculo acepta:
+# Quirks del rasterizador software (RLSW) que el oracle acepta:
 #   - colores R/B intercambiados en el PNG (match (r,g,b) o (b,g,r))
-#   - imagen volteada verticalmente (el oraculo trabaja en coordenadas
+#   - imagen volteada verticalmente (el oracle trabaja en coordenadas
 #     de dibujo: y_dibujo = alto - 1 - y_archivo)
 import sys, zlib, struct
 from collections import Counter

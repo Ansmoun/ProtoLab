@@ -38,7 +38,7 @@ def decode(path):
 
 
 def main():
-    path = sys.argv[1] if len(sys.argv) > 1 else '../../examples/gscene/captura_final.png'
+    path = sys.argv[1] if len(sys.argv) > 1 else '../../examples/gscene/capture_final.png'
     width, height, image = decode(path)
     failures = []
     passed = 0

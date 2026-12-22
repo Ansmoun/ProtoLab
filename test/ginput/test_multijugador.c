@@ -32,20 +32,20 @@ int main(void) {
     CHECK(kb >= 0 && pad >= 0);
 
     /* espacios de acción por jugador (la convención del proyecto) */
-    int p1_salto = GI_AddAction("P1_salto");
+    int p1_jump = GI_AddAction("P1_salto");
     int p1_x = GI_AddAction("P1_x");
-    int p1_fuego = GI_AddAction("P1_fuego");
-    int p2_salto = GI_AddAction("P2_salto");
+    int p1_fire = GI_AddAction("P1_fuego");
+    int p2_jump = GI_AddAction("P2_salto");
     int p2_x = GI_AddAction("P2_x");
-    int p2_fuego = GI_AddAction("P2_fuego");
-    CHECK(p1_salto >= 0 && p1_x >= 0 && p1_fuego >= 0);
-    CHECK(p2_salto >= 0 && p2_x >= 0 && p2_fuego >= 0);
-    CHECK(GI_Bind(p1_salto, kb, 0, false) == GIN_OK);
+    int p2_fire = GI_AddAction("P2_fuego");
+    CHECK(p1_jump >= 0 && p1_x >= 0 && p1_fire >= 0);
+    CHECK(p2_jump >= 0 && p2_x >= 0 && p2_fire >= 0);
+    CHECK(GI_Bind(p1_jump, kb, 0, false) == GIN_OK);
     CHECK(GI_Bind(p1_x, kb, 0, true) == GIN_OK);
-    CHECK(GI_Bind(p1_fuego, kb, 1, false) == GIN_OK);
-    CHECK(GI_Bind(p2_salto, pad, 0, false) == GIN_OK);
+    CHECK(GI_Bind(p1_fire, kb, 1, false) == GIN_OK);
+    CHECK(GI_Bind(p2_jump, pad, 0, false) == GIN_OK);
     CHECK(GI_Bind(p2_x, pad, 0, true) == GIN_OK);
-    CHECK(GI_Bind(p2_fuego, kb, 2, false) == GIN_OK); /* COMPARTEN teclado */
+    CHECK(GI_Bind(p2_fire, kb, 2, false) == GIN_OK); /* COMPARTEN teclado */
 
     /* 1. independencia: cada señal solo levanta SU acción */
     GI_SetButton(kb, 0, true);
@@ -93,12 +93,12 @@ int main(void) {
     uint8_t buf[512];
     uint32_t n = GI_SerializeBindings(buf, sizeof buf);
     CHECK(n > 0 && n < sizeof buf);
-    GI_UnbindAll(p1_salto);
+    GI_UnbindAll(p1_jump);
     GI_UnbindAll(p1_x);
-    GI_UnbindAll(p1_fuego);
-    GI_UnbindAll(p2_salto);
+    GI_UnbindAll(p1_fire);
+    GI_UnbindAll(p2_jump);
     GI_UnbindAll(p2_x);
-    GI_UnbindAll(p2_fuego);
+    GI_UnbindAll(p2_fire);
     frame();
     CHECK(!GI_Down("P1_salto") && !GI_Down("P2_salto"));
     CHECK(GI_LoadBindings(buf, n) == GIN_OK);
@@ -111,10 +111,10 @@ int main(void) {
 
     /* 5. perfiles degenerados, deterministas: cabecera corta rechaza;
      * count=0 es un perfil VACÍO legítimo que deja todo muerto */
-    uint8_t corto[2] = {1, 2};
-    CHECK(GI_LoadBindings(corto, 2) == GIN_ERR_DATA);
-    uint8_t vacio[4] = {0, 0, 0, 0};
-    CHECK(GI_LoadBindings(vacio, 4) == GIN_OK);
+    uint8_t short_name[2] = {1, 2};
+    CHECK(GI_LoadBindings(short_name, 2) == GIN_ERR_DATA);
+    uint8_t empty[4] = {0, 0, 0, 0};
+    CHECK(GI_LoadBindings(empty, 4) == GIN_OK);
     GI_SetButton(pad, 0, true);
     frame();
     CHECK(!GI_Down("P2_salto")); /* perfil vacío: nada vivo */

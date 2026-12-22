@@ -15,7 +15,7 @@
 //   EndMode3D();
 //   RL3D_ApplyVeil();                 // velo de oscuridad en pantalla
 //
-// Ver docs/MOTOR.md y docs/ANALISIS-RETRO.md.
+// Ver docs/ENGINE.md y docs/ANALYSIS-RETRO.md.
 
 #include "rlight_core.h"
 

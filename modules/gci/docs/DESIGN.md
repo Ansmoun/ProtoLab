@@ -31,7 +31,7 @@ TOTAL          38/38 verdes (asan: 0/38)
   módulo (para el auditor; no es determinista y no se compara).
 
 ### 4. Catálogo de orden (dato declarado en el script)
-1. Pase F0 por criticidad: gmath, gtest, gmotor, gmem, ganchos, gtime,
+1. Pase F0 por criticidad: gmath, gtest, gmotor, gmem, hooks, gtime,
    gassets, gpack, gconf, gevent, gjob, ginput, telemetry.
 2. Resto: alfabético (determinista, glob de `modules/*/Makefile` con
    target `test:`).

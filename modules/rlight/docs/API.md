@@ -2,8 +2,8 @@
 
 Referencia de la API de rlight (prototipo de motor de iluminación retro para
 raylib), su uso correcto y **el porqué de cada decisión de diseño**. El
-"qué es la luz" teórico vive en [MOTOR.md](MOTOR.md); el análisis de técnicas
-de origen, en [ANALISIS-RETRO.md](ANALISIS-RETRO.md). Este documento es el
+"qué es la luz" teórico vive en [ENGINE.md](ENGINE.md); el análisis de técnicas
+de origen, en [ANALYSIS-RETRO.md](ANALYSIS-RETRO.md). Este documento es el
 manual práctico: qué se llama, en qué orden, y por qué es así.
 
 ---
@@ -402,7 +402,7 @@ EndDrawing();
 charcos y el vertex light reutilizan ese estado. Tras el último draw del
 motor, raylib deja la textura del último lightmap activada — el motor ya
 restaura la textura por defecto (`rlSetTexture`), pero si dibujas primitivos
-crudos (`DrawCube3D`) inmediatamente después y ves texturas raras, esa es la
+crudos (`DrawCube3D`) inmediatamente después y ves textures raras, esa es la
 caja a mirar.
 
 ### 3.7 Tuning 3D (defines)
@@ -532,7 +532,7 @@ unsigned char RL3D_DebugStaticCell(int gx, int gz); // SOLO verificacion
 - **LOS horneado:** automatico e invisible — la visibilidad de toda luz de
   posición fija se calcula UNA vez y se reutiliza por memcpy (flicker que
   solo encoge el radio también reutiliza). El coste de tener sombras reales
-  en el campo quedó medido en +0.12 ms/frame (MOTOR.md 5l).
+  en el campo quedó medido en +0.12 ms/frame (ENGINE.md 5l).
 - **Re-bake incremental (FASE 5.3):** `RL3D_Move(id, pos)` +
   `RL3D_RebakeStatic(id)` re-hornea SOLO esa estática (sus planos propios +
   merge; re-aplica AO/GI si estaban horneadas, en su orden original).
@@ -642,7 +642,7 @@ RL3D_AddShadowModel(npcModel, npcPos);   // cada frame (o AddShadowPoints)
 | paredes | por pared: mini-rejilla + splat + sombras + 1 subida |
 | presupuesto LOD | 1 insertion sort de ≤RL_MAX_LIGHTS, 1 vez por frame |
 | culling por sala | O(1) por luz (intersección de bboxes) |
-| GPU | 1 textura suelo + N texturas pared + N billboards + quads aditivos |
+| GPU | 1 textura suelo + N textures pared + N billboards + quads aditivos |
 
 **Convenciones de coste de la API (freeze v0.8, extendido hasta v0.14):**
 `RL3D_Init`, `RL3D_BakeStatics`, `RL3D_BakeAO`, `RL3D_BakeGI` y
@@ -654,4 +654,4 @@ EDICIÓN (por luz tocada — barato salvo con GI horneada, véase 3.4);
 trabajo del frame (desglose en `RL3D_GetFrameStats`) y respetan el LOD y la
 sala activa. Desde v0.14.1 el pack del frame es por rectángulo sucio: en
 escenas estáticas o apagones, cuantizar/empaquetar/bloom solo tocan la zona
-cambiada. La FASE 3-6 no pueden superar el contrato de MOTOR.md.
+cambiada. La FASE 3-6 no pueden superar el contrato de ENGINE.md.

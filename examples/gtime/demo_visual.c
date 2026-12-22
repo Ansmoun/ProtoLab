@@ -17,7 +17,7 @@
 
 #define W_DUR 4.0 /* periodo de la barra de capas (s de capa) */
 
-static Color capa_color(int i, bool pausada)
+static Color layer_color(int i, bool pausada)
 {
     Color c[4] = {
         { 120, 220, 255, 255 }, /* ui    2x   (cyan)    */
@@ -52,9 +52,9 @@ int main(int argc, char** argv)
 
     int l_ui = GTM_AddLayer(w, "ui", 2.0);
     int l_fx = GTM_AddLayer(w, "fx", 0.5);
-    int l_lenta = GTM_AddLayer(w, "lenta", 0.25);
-    int l_pausa = GTM_AddLayer(w, "pausa", 1.0);
-    GTM_SetLayerPaused(w, l_pausa, true);
+    int l_slow = GTM_AddLayer(w, "lenta", 0.25);
+    int l_pause = GTM_AddLayer(w, "pausa", 1.0);
+    GTM_SetLayerPaused(w, l_pause, true);
 
     (void)GTM_TimerStart(w, 0, 1.0, -1); /* 1 disparo/s, infinito */
     GTM_AlarmSet(w, 77, 0, 2.5);                    /* destello del marco    */
@@ -62,7 +62,7 @@ int main(int argc, char** argv)
     float t_x = 0.0f;
     uint32_t tw = GTM_TweenStart(w, l_fx, 0.0, 1.0, 2.0, GTM_EASE_BACK_OUT);
     GTM_TweenBind(w, tw, &t_x);
-    bool en_vuelta = false;
+    bool in_vuelta = false;
 
     double coste_ms = 0.0;
     uint64_t pulsos = 0;
@@ -73,7 +73,7 @@ int main(int argc, char** argv)
         GTM_Tick(w, 1.0 / 60.0); /* dt FIJO: captura determinista */
         coste_ms += (GetTime() - t0) * 1000.0;
         pulsos += GTM_TimersFiredCount(w);
-        if (GTM_AlarmFired(w, 77, 0)) en_vuelta = true;
+        if (GTM_AlarmFired(w, 77, 0)) in_vuelta = true;
 
         /* tween en bucle: al aterrizar, se relanza */
         vueltas += GTM_TweensFinishedCount(w);
@@ -100,15 +100,15 @@ int main(int argc, char** argv)
                  (Color) { 200, 200, 210, 255 });
         for (int i = 0; i < 4; i++) {
             int ly = 120 + i * 58;
-            int idx[4] = { l_ui, l_fx, l_lenta, l_pausa };
+            int idx[4] = { l_ui, l_fx, l_slow, l_pause };
             bool pausada = GTM_LayerPaused(w, idx[i]);
             double frac = fmod(GTM_LayerTime(w, idx[i]), W_DUR) / W_DUR;
             DrawText(TextFormat("%-6s x%.2f%s", GTM_LayerName(w, idx[i]),
                                 GTM_LayerScale(w, idx[i]),
                                 pausada ? "  [PAUSA]" : ""),
-                     24, ly + 6, 17, capa_color(i, false));
+                     24, ly + 6, 17, layer_color(i, false));
             DrawRectangle(180, ly, 560, 30, (Color) { 30, 34, 48, 255 });
-            Color cc = capa_color(i, pausada);
+            Color cc = layer_color(i, pausada);
             DrawRectangle(180, ly, (int)(560.0 * frac), 30, cc);
             DrawRectangleLines(180, ly, 560, 30, (Color) { 70, 76, 96, 255 });
         }
@@ -148,24 +148,24 @@ int main(int argc, char** argv)
         DrawRectangleLines(420, 484, 480, 24, (Color) { 70, 76, 96, 255 });
 
         /* destello del marco al disparar la alarma (2.5 s) */
-        if (en_vuelta) {
+        if (in_vuelta) {
             DrawRectangleLinesEx((Rectangle) { 2, 2, 956, 536 }, 3,
                                  (Color) { 255, 90, 90, 255 });
-            en_vuelta = false;
+            in_vuelta = false;
         }
 
         EndDrawing();
     }
 
-    double por_frame = frames > 0 ? coste_ms / frames : 0.0;
+    double per_frame = frames > 0 ? coste_ms / frames : 0.0;
     printf("rendimiento: %d frames, tick medio del mundo = %.4f ms (contrato <= 0.05)\n",
-           frames, por_frame);
+           frames, per_frame);
     printf("pasos fijos: %llu  tiempo: %.3f s  pulsos del timer: %llu  vueltas del tween: %u\n",
            (unsigned long long)GTM_TickCount(w), GTM_Time(w),
            (unsigned long long)pulsos, vueltas);
     printf("capas: ui=%.3f fx=%.3f lenta=%.3f pausa=%.3f (congelada)\n",
            GTM_LayerTime(w, l_ui), GTM_LayerTime(w, l_fx),
-           GTM_LayerTime(w, l_lenta), GTM_LayerTime(w, l_pausa));
+           GTM_LayerTime(w, l_slow), GTM_LayerTime(w, l_pause));
 
     if (shot) {
         TakeScreenshot(shot);

@@ -1,4 +1,4 @@
-# MOTOR.md — qué es el input en ginput (módulo 12)
+# ENGINE.md — qué es el input en ginput (módulo 12)
 
 Documento de diseño de ginput v0.1. Responde la pregunta central: **¿qué es
 una "acción" en el código y de dónde sale su estado?**, con la fusión de los

@@ -26,11 +26,11 @@
 #define H 270
 
 /* colores de escena (el oráculo los espera) */
-static Color cMuro = { 60, 60, 70, 255 };
-static Color cCaja = { 230, 120, 30, 255 };
-static Color cRojo = { 200, 40, 40, 128 };
-static Color cVerde = { 40, 200, 40, 128 };
-static Color cAzul = { 40, 40, 200, 128 };
+static Color cWall = { 60, 60, 70, 255 };
+static Color cBox = { 230, 120, 30, 255 };
+static Color cRed = { 200, 40, 40, 128 };
+static Color cGreen = { 40, 200, 40, 128 };
+static Color cBlue = { 40, 40, 200, 128 };
 static Color cMarco = { 255, 255, 255, 255 };
 
 int main(int argc, char **argv)
@@ -57,26 +57,26 @@ int main(int argc, char **argv)
     GMatInst insts[8];
     GMAT_InstInit(&s, insts, 8);
 
-    int mMuro, mCaja, mRojo, mVerde, mAzul, mMarco;
+    int m_wall, mBox, mRed, mGreen, mBlue, mMarco;
     GMatDef d = { 0 };
     d.name = "muro"; d.cls = GMAT_CL_OPAQUE; d.state.depth_write = true;
-    GMAT_Register(&s, &d, &mMuro);
-    d.name = "caja"; GMAT_Register(&s, &d, &mCaja);
+    GMAT_Register(&s, &d, &m_wall);
+    d.name = "caja"; GMAT_Register(&s, &d, &mBox);
     d.name = "rojo"; d.state.blend = true; d.state.depth_write = false;
-    GMAT_Register(&s, &d, &mRojo);
-    d.name = "verde"; GMAT_Register(&s, &d, &mVerde);
-    d.name = "azul"; GMAT_Register(&s, &d, &mAzul);
+    GMAT_Register(&s, &d, &mRed);
+    d.name = "verde"; GMAT_Register(&s, &d, &mGreen);
+    d.name = "azul"; GMAT_Register(&s, &d, &mBlue);
     d.name = "marco"; d.state.blend = false; d.state.depth_write = true;
     GMAT_Register(&s, &d, &mMarco);
-    GMAT_SetNextPass(&s, mRojo, mMarco); /* el marco sigue al rojo */
+    GMAT_SetNextPass(&s, mRed, mMarco); /* el marco sigue al rojo */
 
     /* envío DESORDENADO: translúcidos antes que opacos, lejos después que
      * cerca — la cola tiene que devolver el orden correcto */
-    GMAT_Submit(&s, mAzul, 0.2f, GMAT_SORT_DEPTH, 10);
-    GMAT_Submit(&s, mCaja, 0.5f, GMAT_SORT_SEQ, 11);
-    GMAT_Submit(&s, mRojo, 0.8f, GMAT_SORT_DEPTH, 12);
-    GMAT_Submit(&s, mVerde, 0.5f, GMAT_SORT_DEPTH, 13);
-    GMAT_Submit(&s, mMuro, 0.1f, GMAT_SORT_SEQ, 14);
+    GMAT_Submit(&s, mBlue, 0.2f, GMAT_SORT_DEPTH, 10);
+    GMAT_Submit(&s, mBox, 0.5f, GMAT_SORT_SEQ, 11);
+    GMAT_Submit(&s, mRed, 0.8f, GMAT_SORT_DEPTH, 12);
+    GMAT_Submit(&s, mGreen, 0.5f, GMAT_SORT_DEPTH, 13);
+    GMAT_Submit(&s, m_wall, 0.1f, GMAT_SORT_SEQ, 14);
     GMAT_Sort(&s);
 
     /* v0.3: dos materiales con distinto shading + dos instancias; el
@@ -113,8 +113,8 @@ int main(int argc, char **argv)
      * translúcidos lejos→cerca (rojo, verde, azul). Salida != 0 si el
      * sort se rompe. */
     int esperado[5];
-    esperado[0] = mMuro; esperado[1] = mCaja;
-    esperado[2] = mRojo; esperado[3] = mVerde; esperado[4] = mAzul;
+    esperado[0] = m_wall; esperado[1] = mBox;
+    esperado[2] = mRed; esperado[3] = mGreen; esperado[4] = mBlue;
     int fails = 0;
     if (GMAT_QueueCount(&s) != 5) fails++;
     for (int i = 0; i < 5 && i < GMAT_QueueCount(&s); i++)
@@ -132,14 +132,14 @@ int main(int argc, char **argv)
          * llamadas de dibujo ES el orden que gmat emitió */
         for (int i = 0; i < GMAT_QueueCount(&s); i++) {
             int id = GMAT_QueueMat(&s, i);
-            if (id == mMuro) DrawRectangle(0, 0, W, H, cMuro);
-            else if (id == mCaja) DrawRectangle(20, 60, 120, 140, cCaja);
-            else if (id == mRojo) {
-                DrawRectangle(180, 95, 120, 80, cRojo);
+            if (id == m_wall) DrawRectangle(0, 0, W, H, cWall);
+            else if (id == mBox) DrawRectangle(20, 60, 120, 140, cBox);
+            else if (id == mRed) {
+                DrawRectangle(180, 95, 120, 80, cRed);
                 int nx = GMAT_NextPass(&s, id);
                 if (nx == mMarco) DrawRectangle(180, 60, 120, 8, cMarco);
-            } else if (id == mVerde) DrawRectangle(180, 95, 120, 80, cVerde);
-            else if (id == mAzul) DrawRectangle(180, 95, 120, 80, cAzul);
+            } else if (id == mGreen) DrawRectangle(180, 95, 120, 80, cGreen);
+            else if (id == mBlue) DrawRectangle(180, 95, 120, 80, cBlue);
         }
         /* fila v0.3: base vs instancia (el override se VE en pantalla) */
         Color q0 = { (unsigned char)(bLat[0] * 255), (unsigned char)(bLat[1] * 255),

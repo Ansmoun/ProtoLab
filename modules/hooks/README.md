@@ -1,4 +1,4 @@
-# ganchos — módulo 20: Puntos de Enganche 2D/3D (BRAVO)
+# hooks — módulo 20: Puntos de Enganche 2D/3D (BRAVO)
 
 Anclas con nombre (sockets/hardpoints) sobre hospedadores: se acopla
 cualquier cosa (ruedas, alerones, ropa, cámaras, partículas, luces) y la
@@ -64,7 +64,7 @@ identidad. Los padres se declaran ANTES que los hijos (si no,
   rígido exacto, smooth con convergencia y dt=0 congelado, compensación
   de escala, lápidas, presupuestos FULL, salida 2D, cadena de 128 niveles
   y golden byte a byte del estado final de una escena determinista
-  (`../../test/ganchos/golden/determinismo_v1.bin`, componentes binarias, dt 1/64 y
+  (`../../test/hooks/golden/determinism_v1.bin`, componentes binarias, dt 1/64 y
   1/128). Fuzz: 50k operaciones LCG con golden propia. Un fallo jamás
   aborta; `GT_ExitCode` decide. ASAN+UBSAN limpio.
 - Demo: `make demo` — 7/7 fases (coche declarado en datos, jerarquía viva,
@@ -81,10 +81,10 @@ identidad. Los padres se declaran ANTES que los hijos (si no,
 
 ## Documentación
 
-- `docs/MOTOR.md` — dos mundos: sockets de Unreal/attach de Unity ×
+- `docs/ENGINE.md` — dos mundos: sockets de Unreal/attach de Unity ×
   hardpoints a mano de los juegos de coches de la era y slots por bitmask
   de los RPGs; fusion, descartes y coste declarado.
-- `ESTADO.md` — unidades cerradas con evidencia y siguiente paso.
+- `STATUS.md` — unidades cerradas con evidencia y siguiente paso.
 
 ## Verificación opcional contra raylib real
 
@@ -104,7 +104,7 @@ frame, no solo en números).
 
 El flujo principal (Init → Define/DefineAll → SetHostTransform → Attach →
 Resolve → GetWorld/GetAttachWorld/Get2D) está en "En 10 líneas". Resto de
-la superficie (referencia canónica: `src/ganchos.h`):
+la superficie (referencia canónica: `src/hooks.h`):
 
 | Símbolo | Papel |
 | --- | --- |
@@ -129,15 +129,15 @@ núcleo vec3/quat alimenta la salida 2D (proyección plana, rotación Z) y la
 ## Límites honestos (v0.1)
 
 Solo jerarquía de transformadas: sin física de eslabones (una cadena que
-cuelga es gphys 8 + ganchos). Smooth de primer orden (damp exponencial; sin
+cuelga es gphys 8 + hooks). Smooth de primer orden (damp exponencial; sin
 muelles subamortiguados). Los padres se declaran ANTES que los hijos: por
 construcción no hay ciclos, pero mover un hospedador no reordena la
 declaración. Quaternions asume unitarios (las matemáticas públicas no
-normalizan). Detalles: docs/MOTOR.md.
+normalizan). Detalles: docs/ENGINE.md.
 - Receta de composición con gphys (8): `make fisica` / `make fisica-asan`
   (OPCIONAL, fuera del oráculo headless) — carro y cadena de gphys
   alimentan hospedadores; rígido exacto, smooth con retraso que se disipa,
-  y un gemelo gphys sin ganchos queda idéntico bit a bit (no intrusión).
+  y un gemelo gphys sin hooks queda idéntico bit a bit (no intrusión).
 
 ## Presupuesto de rendimiento (medido, verificado por el oráculo)
 
@@ -156,15 +156,15 @@ make asan                   # ambos bajo ASan+UBSan
 make fisica                 # composición × gphys: 26 checks (solo APIs públicas)
 make glshot                 # RAYLIB_HOME=/workspace/raylib-src-6
 # (equivalente: LD_LIBRARY_PATH=/workspace/x11root/usr/lib/x86_64-linux-gnu \
-#  DISPLAY=:99 ./build/demo_visual --shot ../../examples/ganchos/captura_final.png --frames 240)
-python3 ../../test/ganchos/pixel_oracle.py ../../examples/ganchos/captura_final.png   # PIXEL_ORACLE_OK
+#  DISPLAY=:99 ./build/demo_visual --shot ../../examples/hooks/capture_final.png --frames 240)
+python3 ../../test/hooks/pixel_oracle.py ../../examples/hooks/capture_final.png   # PIXEL_ORACLE_OK
 make rlcheck                # quats verificados a píxel (quirks autodetectados)
 ```
 
-La captura commiteada es `../../examples/ganchos/captura_final.png` (800x480, 240 frames):
+La captura commiteada es `../../examples/hooks/capture_final.png` (800x480, 240 frames):
 coche hospedador en una senoidal, dos ruedas RÍGIDAS en sus anclas,
 cañón con offset ROTADO por el quaternion del hospedador y banderín
 SMOOTH colgando con damp (lag visible). El oráculo
-(`../../test/ganchos/pixel_oracle.py`, solo stdlib) falla si la imagen es negra, sin
+(`../../test/hooks/pixel_oracle.py`, solo stdlib) falla si la imagen es negra, sin
 contenido, o si no ve chasis, cañón, banderín, ancla ni HUD. Corrida
-completa en `../../test/ganchos/ultima_corrida.log`.
+completa en `../../test/hooks/last_run.log`.

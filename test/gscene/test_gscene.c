@@ -631,7 +631,7 @@ static int fuzz_case(uint32_t caso, uint32_t a, uint32_t b, void* userdata)
         camera.eye = (GM_Vec3){0.0f, 0.0f, 5.0f};
         camera.target = (GM_Vec3){0.0f, 0.0f, 0.0f};
         camera.up = (GM_Vec3){0.0f, 1.0f, 0.0f};
-        camera.fov_y_deg = 45.0f;
+        camera.fov_and_deg = 45.0f;
         camera.aspect = 1.0f;
         camera.near_z = 0.1f;
         camera.far_z = 100.0f;
@@ -683,7 +683,7 @@ static void test_ui(GTTester* t)
     camera.eye = (GM_Vec3){0.0f, 0.0f, 5.0f};
     camera.target = (GM_Vec3){0.0f, 0.0f, 0.0f};
     camera.up = (GM_Vec3){0.0f, 1.0f, 0.0f};
-    camera.fov_y_deg = 45.0f;
+    camera.fov_and_deg = 45.0f;
     camera.aspect = 1.0f;
     camera.near_z = 0.1f;
     camera.far_z = 100.0f;
@@ -713,9 +713,9 @@ static void test_ui(GTTester* t)
     GT_CheckEqU64(t, GSC_SetLocal(&world, node, &transform), GSC_OK, "quad move behind camera");
     GT_CheckEqU64(t, GSCUiQuadProject(&world, &quad, &camera, 100, 100, projected, &count), GSC_OK, "quad project behind camera");
     GT_Check(t, !projected[0].in_frustum && !projected[3].in_frustum, "quad behind camera clipped");
-    camera.fov_y_deg = 0.0f;
+    camera.fov_and_deg = 0.0f;
     GT_CheckEqU64(t, GSCUiQuadProject(&world, &quad, &camera, 100, 100, projected, &count), GSC_ERR_ARG, "quad invalid camera");
-    camera.fov_y_deg = 45.0f;
+    camera.fov_and_deg = 45.0f;
     GT_CheckEqU64(t, GSCUiQuadProject(&world, &quad, &camera, 100, 100, NULL, &count), GSC_ERR_ARG, "quad null projection output");
     GT_CheckEqU64(t, GSCUiQuadInit(&quad, node, (GSCRect){-1.0f, -1.0f, 2.0f, 2.0f}, 4), GSC_OK, "quad golden init");
     for (row = 0; row <= 4; row++) {

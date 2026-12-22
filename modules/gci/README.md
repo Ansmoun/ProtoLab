@@ -3,7 +3,7 @@
 Un comando que corre la verificación de TODOS los módulos de ProtoLab
 en orden declarado y deja un reporte unificado determinista. La puerta
 de calidad de la casa: si `make verify` no está verde, main no está
-sana. Referencias y diseño: `docs/REFERENCIAS.md`, `docs/DISENO.md`.
+sana. Referencias y diseño: `docs/REFERENCES.md`, `docs/DESIGN.md`.
 
 ## Uso (desde la raíz del repo)
 
@@ -56,7 +56,7 @@ justificación en `../../test/gci/test_gci.sh`).
 2. **Reporte sin reloj ni duraciones**: la única salida variable es el
    resultado, que ES el dato (bgfx B1 stats). Determinismo verificable.
 3. **Orden declarado como dato** (bgfx B2): pase F0 por criticidad
-   (gmath→gtest→gmotor→gmem→ganchos→gtime→gassets→gpack→gconf→gevent→
+   (gmath→gtest→gmotor→gmem→hooks→gtime→gassets→gpack→gconf→gevent→
    gjob→ginput→telemetry), resto alfabético.
 4. **Self-hosting**: `make verify` verifica también a gci.
 

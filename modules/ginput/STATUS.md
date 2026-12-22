@@ -11,7 +11,7 @@ LINEAL/EXPO/BINARIA, sensibilidad e inversión, bordes Pressed/Released en el
 contrato, snapshot único por frame (época: espejo de pad de SNES) y perfiles
 de bindings serializables.
 
-**Los dos mundos**: fusión documentada ANTES de programar en docs/MOTOR.md
+**Los dos mundos**: fusión documentada ANTES de programar en docs/ENGINE.md
 (SDL2/new Input System/Godot/Steam Input × SNES/option screens/arcade).
 Descartes con porqué: eventos de input (módulo 10), GUID/DB de SDL,
 haptics/gestos, interacciones compuestas.
@@ -65,13 +65,13 @@ REMAPEA SOLO").
 `docs/API.md` — completa (0 funciones sin doc, verificado por diff
 nombre a nombre); bindings, curvas y perfiles: sin contradicciones. La capa
 raylib quedó validada contra stub (raylib real en el sandbox: ver nota U56
-en gsave/ESTADO.md — InitWindow muere bajo Xvfb+rlsw incluso con el parche
+en gsave/STATUS.md — InitWindow muere bajo Xvfb+rlsw incluso con el parche
 aplicado a mano; el stub es la vía honesta hasta que el COORD lo resuelva).
 
 **Bloqueos**: ninguno propio.
 
 ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
-Verificacion 1: oraculo 80/80 checks + capa raylib (stub) 10/10; Update medio 0.000110 ms <= 0.01. | Verificacion 2: demo 7/7 fases (0.000111 ms). Ademas, capa fina ginput_raylib.h compilada y EJECUTADA contra raylib 6.2 REAL (rlsw software, ventana real bajo Xvfb, setup del cuartel): tec=0 pad=1 fuentes=2, 10 frames GI2_Poll+GI_Update dentro de InitWindow real, cierre limpio. API-vs-doc: 27/27 simbolos docados.
+Verificacion 1: oracle 80/80 checks + capa raylib (stub) 10/10; Update medio 0.000110 ms <= 0.01. | Verificacion 2: demo 7/7 fases (0.000111 ms). Ademas, capa fina ginput_raylib.h compilada y EJECUTADA contra raylib 6.2 REAL (rlsw software, ventana real bajo Xvfb, setup del cuartel): tec=0 pad=1 fuentes=2, 10 frames GI2_Poll+GI_Update dentro de InitWindow real, cierre limpio. API-vs-doc: 27/27 simbolos docados.
 
 **U58 (2026-12-15 04:26 UTC)**: target `asan` (ASAN+UBSAN) añadido al Makefile; oráculo en verde bajo sanitizer: 80/80 + capa stub 10/10, sin fugas ni UB.
 **U59 (2026-12-15 04:29 UTC)**: `make rlcheck` — validación OPCIONAL permanente contra raylib 6.2 real (rlsw + Xvfb del cuartel): la capa fina compila, conecta teclado+gamepad, corre 10 frames en ventana viva y cierra limpio (`fuentes=2 fallos=0`). No forma parte del oráculo headless.
@@ -126,9 +126,9 @@ una línea): la demo solo consume la API pública.
   software): `--auto` = **8/8 fases, EXIT 0** (borde Pressed exacto,
   dz+EXPO con el número exacto 0.5→0.4318→0.1865, remap en vivo, fps,
   captura + oráculo de píxeles en C).
-- **Paquete committeado**: `../../examples/ginput/captura_final.png` (frame vivo:
+- **Paquete committeado**: `../../examples/ginput/capture_final.png` (frame vivo:
   disparar encendido, mover_x a 0.19, apuntar_y invertido a 0.77),
-  `../../test/ginput/pixel_oracle.py` → PIXEL_ORACLE_OK, `../../test/ginput/ultima_corrida.log`
+  `../../test/ginput/pixel_oracle.py` → PIXEL_ORACLE_OK, `../../test/ginput/last_run.log`
   (oráculo 80/80 + stub 10/10 + ASan limpio + corrida visual completa).
 - **Presupuesto en README**: GI_Update 0.000114 ms (≤0.01 declarado);
   demo 2D plana sin shaders.
@@ -145,8 +145,8 @@ una línea): la demo solo consume la API pública.
 combos con ventana, vibración en cola FIFO. API v0.2 intacta.
 
 **Puertas**:
-1-2. `docs/REFERENCIAS-F0.md` (Godot G6, Defold D5, Phaser PH5, Xash3D
-     X16; adopta/descarta con razones) + `docs/DISENO-F0.md` (semántica
+1-2. `docs/REFERENCES-F0.md` (Godot G6, Defold D5, Phaser PH5, Xash3D
+     X16; adopta/descarta con razones) + `docs/DESIGN-F0.md` (semántica
      exacta: consumo oculta Down/Pressed/Released/Value/Repeated pero NO
      RawValue; consume idempotente; repeat tick-determinista; ventana de
      combo inclusive desde el primer paso; rumble FIFO global con
@@ -157,12 +157,12 @@ combos con ventana, vibración en cola FIFO. API v0.2 intacta.
      GIStats.combos/rumbles.
 4.   `../../test/ginput/test_ginput_f0.c`: **255 checks, 0 fallos** — fases de las 4
      features + regresión init 16 ciclos + golden
-     (`../../test/ginput/golden/f0_determinismo_v1.txt`, GT_UPDATE_GOLDEN=1) + fuzz
+     (`../../test/ginput/golden/f0_determinism_v1.txt`, GT_UPDATE_GOLDEN=1) + fuzz
      20k modelo 1:1 + presupuesto GT_Budget duro.
 5-6. `../../examples/ginput/demo_ginput_f0.c` headless (**8/8 fases EXIT 0**, `make
      f0demo`) + demo visual extendida en fuente (fases 9-12 del guion,
      panel F0 en pantalla; corrida pendiente de entorno con GLX).
-7.   `../../test/ginput/ultima_corrida.log` regenerado (2026-12-18): test 80+10,
+7.   `../../test/ginput/last_run.log` regenerado (2026-12-18): test 80+10,
      f0 255/0, asan limpio, multi 30, persist 26, remap DEMO_OK,
      f0demo 8/8, pixel_oracle OK sobre captura v0.2 re-verificada.
 
@@ -181,6 +181,6 @@ consumo muere al INICIAR el siguiente frame (la UI no necesita
 des-consumir); (c) rumble: cola FIFO global fija + pop selectivo por
 fuente, el núcleo jamás toca hardware; (d) evidencia F0 headless
 (demo de texto + oráculo) ante sandbox sin GLXFBConfigs — precedente
-de la auditoría de ganchos; la demo visual F0 queda lista en fuente.
+de la auditoría de hooks; la demo visual F0 queda lista en fuente.
 
 **Estado**: F0 7/8 puertas; auditoría (puerta 8) abierta.

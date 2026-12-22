@@ -4,14 +4,14 @@
 #include <math.h>
 #include "gmotor_time.h"
 
-static int fallos = 0;
-#define CHK(cond) do { if (!(cond)) { printf("FALLO %d: %s\n", __LINE__, #cond); fallos++; } } while (0)
+static int failures = 0;
+#define CHK(cond) do { if (!(cond)) { printf("FALLO %d: %s\n", __LINE__, #cond); failures++; } } while (0)
 
 static int updates;
 static void upd(GMotor* m, double dt, void* ud) { (void)m; (void)ud; updates++; CHK(dt > 1.0/121.0 && dt < 1.0/59.0); }
 static void drw(GMotor* m, double a, void* ud)  { (void)m; (void)ud; (void)a; }
-static int g_disparos;
-static void alarma(GTMWorld* w, uint32_t h, void* ud) { (void)w; (void)h; (void)ud; g_disparos++; }
+static int g_shots;
+static void alarma(GTMWorld* w, uint32_t h, void* ud) { (void)w; (void)h; (void)ud; g_shots++; }
 
 int main(void)
 {
@@ -83,7 +83,7 @@ int main(void)
     /* -- timers/tweens avanzan durante los updates compuestos; pausa por
        capa congela SOLO su capa --------------------------------------- */
     {
-        g_disparos = 0; updates = 0;
+        g_shots = 0; updates = 0;
         GMotor m; GMCfg mc = GM_DefaultCfg(); mc.first_dt_zero = false;
         GMCbs cbs = {0,0,upd,drw,0};
         CHK(GM_Init(&m, &mc, &cbs, 0) == GM_OK);
@@ -91,9 +91,9 @@ int main(void)
         GTMWorld* w = GTM_New(&tc);
         uint32_t tmr = GTM_TimerStart(w, 0, 2.0, -1);  /* cada 2 s, infinito */
         GTM_TimerSetCallback(w, tmr, alarma, 0);
-        float destino = 0.0f;
+        float destination = 0.0f;
         uint32_t tw = GTM_TweenStart(w, 0, 0.0, 10.0, 1.0, GTM_EASE_LINEAR);
-        GTM_TweenBind(w, tw, &destino);
+        GTM_TweenBind(w, tw, &destination);
         CHK(GTM_AddLayer(w, "fx", 1.0) == 1);
         uint32_t tmr_fx = GTM_TimerStart(w, 1, 0.5, -1);
         CHK(tmr_fx != 0);
@@ -101,9 +101,9 @@ int main(void)
         /* 121 frames de 1/60 → 121 pasos: el timer de 2 s dispara una vez
            (paso 120); el tween de 1 s aterrizó EXACTO en 10.0. */
         for (int i = 0; i < 121; i++) GM_TickTime(&m, w, 1.0/60.0);
-        CHK(g_disparos == 1);
+        CHK(g_shots == 1);
         CHK(GTM_TweenActive(w, tw) == false);
-        CHK(destino == 10.0f);
+        CHK(destination == 10.0f);
         CHK(updates == 121);
 
         /* pausa de la capa fx: su tiempo y su timer se congelan; el
@@ -117,7 +117,7 @@ int main(void)
         CHK(GTM_LayerTime(w, 1) == t_fx);        /* fx congelada */
         CHK(fabs(GTM_TimerRemaining(w, tmr_fx) -
                  (GTM_TimerDuration(w, tmr_fx) - 1.0/60.0)) < 1e-12);
-        CHK(g_disparos == 1);                    /* master disparará en 240 */
+        CHK(g_shots == 1);                    /* master disparará en 240 */
         GTM_Free(w);
     }
 
@@ -141,7 +141,7 @@ int main(void)
         GTM_Free(wa); GTM_Free(wb);
     }
 
-    if (fallos == 0) printf("OK: test_gmotor_time 100%%\n");
-    else printf("FALLOS: %d\n", fallos);
-    return fallos != 0;
+    if (failures == 0) printf("OK: test_gmotor_time 100%%\n");
+    else printf("FALLOS: %d\n", failures);
+    return failures != 0;
 }

@@ -1,5 +1,5 @@
 /* gbatch_core.c — núcleo de gbatch (F1 #5). Sin malloc, single-hilo,
- * determinista. Contratos: docs/DISENO.md. */
+ * determinista. Contratos: docs/DESIGN.md. */
 #include "gbatch.h"
 
 #include <math.h>
@@ -85,12 +85,12 @@ int GBA_Add(const GBADrawable *d)
 }
 
 /* Counting sort estable de in[] (n ids) al dígito sel(*), salida out[]. */
-static void gba_cs(const uint32_t *in, uint32_t *out, int n, int porMaterial)
+static void gba_cs(const uint32_t *in, uint32_t *out, int n, int perMaterial)
 {
     memset(gba.bins, 0, sizeof gba.bins);
     for (int i = 0; i < n; i++) {
         const GBADrawable *d = &gba.draw[in[i]];
-        gba.bins[porMaterial ? d->material : d->texture]++;
+        gba.bins[perMaterial ? d->material : d->texture]++;
     }
     uint32_t acc = 0;
     for (int v = 0; v < 65536; v++) {
@@ -100,7 +100,7 @@ static void gba_cs(const uint32_t *in, uint32_t *out, int n, int porMaterial)
     }
     for (int i = 0; i < n; i++) {
         const GBADrawable *d = &gba.draw[in[i]];
-        out[gba.bins[porMaterial ? d->material : d->texture]++] = in[i];
+        out[gba.bins[perMaterial ? d->material : d->texture]++] = in[i];
     }
 }
 

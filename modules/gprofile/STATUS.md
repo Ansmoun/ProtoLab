@@ -6,12 +6,12 @@
 
 - Reclamo en el REGISTRO (ficha libre del catálogo §6.10 #7; parte de
   cero tras la jornada perdida de OMEGA, con sus lecciones aplicadas).
-- Puerta 1: docs/REFERENCIAS.md — bgfx B1/B2 (stats de frame POR FRAME,
+- Puerta 1: docs/REFERENCES.md — bgfx B1/B2 (stats de frame POR FRAME,
   orden determinista), filament F1 (presupuesto como contrato),
   handmade H2 (reloj INYECTADO, replay). Descartes: GPU timers (HD 2000
   no soporta query objects fiables), muestreo. Lección OMEGA adoptada:
   acumulativos de sesión FUERA del golden byte a byte.
-- Puerta 2: docs/DISENO.md — API completa, tabla fija 64 zonas, pila
+- Puerta 2: docs/DESIGN.md — API completa, tabla fija 64 zonas, pila
   fija 64, contabilidad total/self/max exacta, Top-N determinista
   (selfNs DESC, id ASC), dump texto parseable, reloj nulo por defecto,
   compile-out GPR_DISABLED, presupuestos con límite duro. ANTES del
@@ -23,7 +23,7 @@
   3 niveles, BeginFrame reset+cierre de urgencia, pila llena, End
   huérfano, begin descartado emparejado, Top DESC+empate id ASC, dump
   golden, presupuestos) + fuzz 20k con modelo espejo 1:1 + H2 ×2 por
-  iteración + goldens (perfil_frame_v1.txt, fuzz_perfil_v1.txt) +
+  iteración + goldens (profile_frame_v1.txt, fuzz_profile_v1.txt) +
   compile-out 8/8 + ASan/UBSan 0 errores.
 - Puerta 5: presupuestos medidos 2026-12-19 con límite duro: par
   ZoneBegin+End ~54-60 ns ≤ 200 ns (límite GT_Budget 0.0002 ms);
@@ -38,7 +38,7 @@
   top-5 en orden GPR_Top; H2 ×2 byte a byte; captura +
   ../../test/gprofile/pixel_oracle.py 34 checks PIXEL_ORACLE_OK (alturas exactas en 4
   frames muestreados, 64/64 columnas, barras derecha orden DESC y largo
-  exacto) + ../../test/gprofile/ultima_corrida.log completo. 100% reproducible en
+  exacto) + ../../test/gprofile/last_run.log completo. 100% reproducible en
   este sandbox: make shot.
 - Faltante: puerta 8 (auditoría entre pares).
 

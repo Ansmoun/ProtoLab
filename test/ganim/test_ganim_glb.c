@@ -50,7 +50,7 @@ static void bin_put(Bin* b, const void* data, size_t n) {
 
 static void put32(Bin* b, uint32_t v) { bin_put(b, &v, 4); }
 
-static bool escribir_glb(const char* path, const char* json, Bin* bin) {
+static bool write_glb(const char* path, const char* json, Bin* bin) {
     FILE* f = fopen(path, "wb");
     if (!f) return false;
     size_t jsonLen = strlen(json);
@@ -62,14 +62,14 @@ static bool escribir_glb(const char* path, const char* json, Bin* bin) {
     fwrite(&magic, 4, 1, f);
     fwrite(&version, 4, 1, f);
     fwrite(&total, 4, 1, f);
-    uint32_t tipoJson = 0x4E4F534Ju;
+    uint32_t kindJson = 0x4E4F534Ju;
     fwrite(&(uint32_t){(uint32_t)(jsonLen + jsonPad)}, 4, 1, f);
-    fwrite(&tipoJson, 4, 1, f);
+    fwrite(&kindJson, 4, 1, f);
     fwrite(json, 1, jsonLen, f);
     for (size_t i = 0; i < jsonPad; i++) fputc(' ', f);
-    uint32_t tipoBin = 0x004E4942u;
+    uint32_t kindBin = 0x004E4942u;
     fwrite(&(uint32_t){(uint32_t)(bin->binLen + binPad)}, 4, 1, f);
-    fwrite(&tipoBin, 4, 1, f);
+    fwrite(&kindBin, 4, 1, f);
     fwrite(bin->bin, 1, bin->binLen, f);
     for (size_t i = 0; i < binPad; i++) fputc(0, f);
     fclose(f);
@@ -79,7 +79,7 @@ static bool escribir_glb(const char* path, const char* json, Bin* bin) {
 /* GLB de prueba: hips->spine->chest->rightUpperArm->rightHand + faldon,
  * animación "saludo" (rotación de la mano 0->90->0 y sube/baja de la
  * cadera) */
-static bool escribir_vrm_prueba(const char* path) {
+static bool write_vrm_prueba(const char* path) {
     static const float times[3] = {0, 1, 2};
     static const float rots[3][4] = {{0, 0, 0, 1},
                                      {0, 0, 0.70710678f, 0.70710678f},
@@ -124,7 +124,7 @@ static bool escribir_vrm_prueba(const char* path) {
         "],"
         "\"buffers\":[{\"byteLength\":100}]"
         "}";
-    bool ok = escribir_glb(path, json, &bin);
+    bool ok = write_glb(path, json, &bin);
     free(bin.bin);
     return ok;
 }
@@ -144,7 +144,7 @@ int main(void) {
     CHECK(GAN_LoadGLB("build/basura.vrm", &r0) == GAN_ERR_ARG);
 
     /* carga completa: esqueleto + clip */
-    CHECK(escribir_vrm_prueba(path));
+    CHECK(write_vrm_prueba(path));
     GAN_Init(NULL);
     GANLoadResult r;
     CHECK(GAN_LoadGLB(path, &r) == GAN_OK);

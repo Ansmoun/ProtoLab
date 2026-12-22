@@ -1,7 +1,7 @@
 // demo.c — "la fabrica": demo de Telemetria (modulo 14).
 //
 // Una escena falsa con 4 subsistemas de trabajo REAL (spin calibrado):
-// input, ia (dentro de update), fisica, render. El overlay muestra en vivo
+// input, ai (dentro de update), fisica, render. El overlay muestra en vivo
 // scopes, contadores, gauges y presupuestos. Teclas:
 //   F1  escalon del overlay (0-3)      F2  pico de carga en IA (over de presupuesto)
 //   F3  pausa                          F4  captura CSV a captura_demo.csv
@@ -56,9 +56,9 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--frames") && i + 1 < argc) frames = atoi(argv[++i]);
     }
 
-    int paused = 0, spike = 0, easyFisica = 0, capturing = 0;
+    int paused = 0, spike = 0, easyPhysics = 0, capturing = 0;
     RLT_Init(16.6);
-    RLT_Budget("ia", 3.0);
+    RLT_Budget("ai", 3.0);
     RLT_Budget("fisica", 2.5);
     RLT_Budget("render", 8.0);
 
@@ -80,7 +80,7 @@ int main(int argc, char **argv)
             if (capturing) { capFile = fopen("captura_demo.csv", "w"); RLT_CaptureStart(capFile, RLT_CAP_PER_FRAME | RLT_CAP_SUMMARY); }
             else { RLT_CaptureStop(); if (capFile) fclose(capFile); capFile = NULL; }
         }
-        if (IsKeyPressed(KEY_F5)) easyFisica = !easyFisica;
+        if (IsKeyPressed(KEY_F5)) easyPhysics = !easyPhysics;
 
         RLT_FrameBegin();
         RLT_Begin("input");
@@ -89,11 +89,11 @@ int main(int argc, char **argv)
 
         if (!paused) {
             RLT_Begin("update");
-                RLT_Begin("ia");
+                RLT_Begin("ai");
                     busy_ms(spike ? 4.5 : load_curve((int)frame, 1.2, 0.9, 0.07));
                 RLT_End();
                 RLT_Begin("fisica");
-                    busy_ms(easyFisica ? 0.8 : load_curve((int)frame, 1.6, 0.7, 0.11));
+                    busy_ms(easyPhysics ? 0.8 : load_curve((int)frame, 1.6, 0.7, 0.11));
                 RLT_End();
                 busy_ms(0.2);
             RLT_End();

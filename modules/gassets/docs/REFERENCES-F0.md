@@ -2,7 +2,7 @@
 
 Qué se estudió, qué se adopta, qué se descarta para el pase F0
 (**handles con referencia contada, paquetes, carga asíncrona** — hueco de
-roadmap §1.2). La base documental vive en `docs/MOTOR.md`; formato de la
+roadmap §1.2). La base documental vive en `docs/ENGINE.md`; formato de la
 puerta 1. El cuartel no tiene ficha propia de gassets: se citan los
 módulos emparentados (gpack es su par de empaquetado).
 

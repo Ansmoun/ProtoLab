@@ -17,7 +17,7 @@ $(BUILD):
 $(BUILD)/test_gmem: ../../test/gmem/test_gmem.c src/gmem_core.c src/gmem.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gmem_core.c -o $@
 
-# M1-2 (G5): oráculo de presupuesto — el gancho de malloc vive en el
+# M1-2 (G5): oráculo de presupuesto — el hook de malloc vive en el
 # enlace: UNA llamada en la fase de frames = FAIL.
 $(BUILD)/test_gmem_nomalloc: ../../test/gmem/test_gmem_nomalloc.c src/gmem_core.c src/gmem.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gmem_core.c -o $@ \
@@ -57,7 +57,7 @@ asan: | $(BUILD)
 		../../test/gmem/test_gmem_f0.c $(GTS) -o $(BUILD)/test_gmem_f0_asan
 	$(BUILD)/test_gmem_f0_asan
 
-# demo visual autonoma con oraculo de pixeles (protocolo de madurez)
+# demo visual autonoma con oracle de pixeles (protocolo de madurez)
 RAYLIB_HOME ?= /workspace/raylib-src-6
 ifeq ($(strip $(X11ROOT)),)
 RL_LIBS ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread
@@ -81,16 +81,16 @@ clean:
 
 .PHONY: all test demo golden asan clean
 
-# sonda G5 (MANIFIESTO-PARIDAD): 0 mallocs en frame, medidos con gancho.
-# El gancho NO compila con sanitizers (ASan trae su propio allocator):
+# sonda G5 (MANIFIESTO-PARIDAD): 0 mallocs en frame, medidos con hook.
+# El hook NO compila con sanitizers (ASan trae su propio allocator):
 # la version asan de la sonda corre sin interposicion.
-$(BUILD)/g5_sonda: ../../examples/gmem/g5_sonda.c ../../examples/gmem/malloc_gancho.c src/gmem_core.c src/gmem.h | $(BUILD)
-	$(CC) $(CFLAGS) -Isrc ../../examples/gmem/g5_sonda.c ../../examples/gmem/malloc_gancho.c src/gmem_core.c -o $@ $(LDLIBS)
+$(BUILD)/g5_sonda: ../../examples/gmem/g5_probe.c ../../examples/gmem/malloc_hook.c src/gmem_core.c src/gmem.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc ../../examples/gmem/g5_probe.c ../../examples/gmem/malloc_hook.c src/gmem_core.c -o $@ $(LDLIBS)
 
 g5: $(BUILD)/g5_sonda
 	$(BUILD)/g5_sonda
 
 g5-asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		../../examples/gmem/g5_sonda.c src/gmem_core.c -o $(BUILD)/g5_sonda_asan $(LDLIBS)
+		../../examples/gmem/g5_probe.c src/gmem_core.c -o $(BUILD)/g5_sonda_asan $(LDLIBS)
 	$(BUILD)/g5_sonda_asan

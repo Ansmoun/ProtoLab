@@ -22,9 +22,9 @@ static int fails = 0, checks = 0;
         }                                                               \
     } while (0)
 
-static char* lee_fixture(const char* ruta, size_t* len)
+static char* lee_fixture(const char* path, size_t* len)
 {
-    FILE* f = fopen(ruta, "rb");
+    FILE* f = fopen(path, "rb");
     if (!f) return NULL;
     fseek(f, 0, SEEK_END);
     long n = ftell(f);
@@ -42,10 +42,10 @@ static char* lee_fixture(const char* ruta, size_t* len)
     return buf;
 }
 
-static void test_carga_basica(const char* ruta)
+static void test_load_basica(const char* path)
 {
     size_t len = 0;
-    char* txt = lee_fixture(ruta, &len);
+    char* txt = lee_fixture(path, &len);
     CHK(txt != NULL, "fixture legible");
     if (!txt) return;
 
@@ -93,7 +93,7 @@ static void test_carga_basica(const char* ruta)
     /* MoveBox con gravedad: el host barre en pasos (16 px) hasta el suelo  */
     float ox = 48.0f, oy = 100.0f;
     uint8_t bloqueos = 0;
-    for (int paso = 0; paso < 50 && !(bloqueos & GTL_BLOCK_Y); paso++) {
+    for (int step = 0; step < 50 && !(bloqueos & GTL_BLOCK_Y); step++) {
         bloqueos = GTL_MoveBox(w, 0, &(GTLRect){ ox, oy, 16.0f, 16.0f },
                                0.0f, 4.0f, &ox, &oy);
     }
@@ -117,7 +117,7 @@ static void test_carga_basica(const char* ruta)
     free(txt);
 }
 
-static void test_errores(void)
+static void test_errors(void)
 {
     char err[128] = { 0 };
     CHK(GTL_FromTiledJson(NULL, 0, err, sizeof err) == NULL, "NULL → NULL");
@@ -131,8 +131,8 @@ static void test_errores(void)
 
 int main(void)
 {
-    test_carga_basica("../../test/gtiles/fixtures/tiled_plataformas.json");
-    test_errores();
+    test_load_basica("../../test/gtiles/fixtures/tiled_plataformas.json");
+    test_errors();
 
     printf("gtiles_tiled oráculo: %d checks, %d fallos\n", checks, fails);
     return fails ? 1 : 0;

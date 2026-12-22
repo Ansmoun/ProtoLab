@@ -1,4 +1,4 @@
-/* malloc_gancho.c — interposición de malloc para la sonda G5 (SOLO en la
+/* malloc_hook.c — interposición de malloc para la sonda G5 (SOLO en la
  * compilación sin sanitizers: ASan/UBSan traen su propio allocator).
  *
  * Define malloc/calloc/realloc/free en el ejecutable: glibc deja que el

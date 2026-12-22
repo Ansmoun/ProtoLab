@@ -7,13 +7,13 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 
 ### UNIDAD 1 — Núcleo decals (VERDE, commit 1802420)
 
-- `docs/MOTOR.md` escrito ANTES de programar (dos mundos: decal-entidad
+- `docs/ENGINE.md` escrito ANTES de programar (dos mundos: decal-entidad
   con transform en vivo + scanline afín de la época; descartadas
   proyección 3D con depth buffer, editor UV por vértice, formatos propios).
-- `src/rltx.h` + `src/rltx_core.c`: almacén estático tipo atlas (8
-  texturas 128×128), 64 decals con UV/tamaño/rotación/capa/blending/
+- `src/rl_tex.h` + `src/rl_tex_core.c`: almacén estático tipo atlas (8
+  textures 128×128), 64 decals con UV/tamaño/rotación/capa/blending/
   visibilidad, picking con rotación, persistencia magic+versión+CRC32,
-  compositor software, compile-out `-DRLTX_DISABLED`, sin malloc.
+  compositor software, compile-out `-DRL_TEX_DISABLED`, sin malloc.
 - **Oráculo: 30/30 PASS**, evidencia con números:
   - picking: gana la capa más alta; invisible no se pica; la rotación 90°
     de un rectángulo alargado cambia el hit (verificado por punto).
@@ -32,16 +32,16 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
   - límites: textura >128 rechazada, decal extra rechazado (64), decal con
     textura inexistente rechazado, operaciones fuera de rango y
     post-shutdown seguras.
-- Ghost: compila fuera con `-DRLTX_DISABLED` (PASS).
+- Ghost: compila fuera con `-DRL_TEX_DISABLED` (PASS).
 
 ### UNIDAD 2 — Demo "la pared de pegatinas" + docs (VERDE)
 
-- `src/rltx_raylib.h`: lienzo RGBA → textura GPU (UpdateTexture) + marco
+- `src/rl_tex_raylib.h`: lienzo RGBA → textura GPU (UpdateTexture) + marco
   de selección del decal agarrado.
-- `../../examples/texturas/demo.c`: pegar (N), agarrar/arrastrar con picking (CLIC), escalar
+- `../../examples/textures/demo.c`: pegar (N), agarrar/arrastrar con picking (CLIC), escalar
   (rueda), rotar (Z/X), blending (ESPACIO ciclo), borrar (SUPR), guardar/
   cargar bandeja (K/L), importar PNG real (--png, entra como bytes RGBA),
-  calidad F2-F4; medido con Telemetría (14) (scope `rltx_compose`, gauge
+  calidad F2-F4; medido con Telemetría (14) (scope `rl_tex_compose`, gauge
   `decals_vivos`).
 - **Doble pasada**:
   - Pasada 1 (headless, oráculo): 30/30 PASS, costes de arriba.
@@ -72,8 +72,8 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 
 - **Qué**: composabilidad SOLO API pública: `RLPG_Fbm2Field` (procedural)
   se convierte en textura RGBA del almacén; el pico del campo coloca un
-  decal y `RLTX_Pick` lo encuentra. Oráculo nuevo
-  `../../test/texturas/test_bridge_noise.c`, target `make bridge`, integrado en
+  decal y `RL_TEX_Pick` lo encuentra. Oráculo nuevo
+  `../../test/textures/test_bridge_noise.c`, target `make bridge`, integrado en
   `make test`.
 - **Evidencia**: puente 9/9 PASS (brillo = altura verificada píxel a
   píxel: R=244=esperado; determinismo bit a bit; Pick correcto en pico y
@@ -85,7 +85,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
 
 ## UNIDAD — modo envolver (wrap toroidal) (v0.2.0, 2026-12-15 ~05:00 UTC)
 
-- **Qué**: campo `wrap` en `RLTX_Decal` — la parte del decal que
+- **Qué**: campo `wrap` en `RL_TEX_Decal` — la parte del decal que
   sobresale del lienzo sale por el lado opuesto (direccion toroidal,
   como el repeat wrap del sampler). Si el quad cabe entero, wrap NO
   cambia NADA (identidad bit a bit verificada).
@@ -103,8 +103,8 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
 
 ## UNIDAD — animación por capas (2026-12-15 ~04:32 UTC)
 
-- **Qué**: canales de animación `RLTX_AddAnim/SetAnim/RemoveAnim/
-  AnimCount/AnimTick` + `RLTX_Anim` — cada canal interpola u,v,w,h,
+- **Qué**: canales de animación `RL_TEX_AddAnim/SetAnim/RemoveAnim/
+  AnimCount/AnimTick` + `RL_TEX_Anim` — cada canal interpola u,v,w,h,
   rotDeg de un decal entre keyframes A/B en ciclos ping-pong A→B→A de
   `duration` s, easing lineal (triángulo, época) o smooth (smoothstep),
   pausa por canal, reloj propio determinista. El canal es dueño de esos
@@ -131,9 +131,9 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
 ## UNIDAD — importación múltiple de PNGs, demo (2026-12-15 ~04:32 UTC)
 
 - **Qué**: `--png ruta` repetible (hasta 8) en la demo — cada PNG entra
-  en la bandeja de texturas (redimensionado a 128 máx/lado, RGBA) y
+  en la bandeja de textures (redimensionado a 128 máx/lado, RGBA) y
   además se pega como decal propio en la fila superior (layer 4+n).
-  Sin cambios de core: la API `RLTX_AddTexture` ya era múltiple; la
+  Sin cambios de core: la API `RL_TEX_AddTexture` ya era múltiple; la
   limitación estaba en el importador de la demo.
 - **Dos mundos**: época = importación por línea de comandos de las
   tools de la demoscene; moderno = bandeja multi-textura (la API ya lo
@@ -148,9 +148,9 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
 
 ## UNIDAD — atlas dinámico (2026-12-15 ~04:35 UTC)
 
-- **Qué**: `RLTX_AtlasBuild/AtlasPixels/AtlasSize/AtlasRegion` —
-  empaca todas las texturas de la bandeja en UN atlas de 512²
-  (RLTX_ATLAS_SIZE sobreescribible) con shelf packing en orden de
+- **Qué**: `RL_TEX_AtlasBuild/AtlasPixels/AtlasSize/AtlasRegion` —
+  empaca todas las textures de la bandeja en UN atlas de 512²
+  (RL_TEX_ATLAS_SIZE sobreescribible) con shelf packing en orden de
   registro (determinista, sin malloc). El atlas vive en su propio
   buffer (no gasta la bandeja ni el límite de tamaño por textura): el
   consumidor lo sube a GPU una vez y remapea UVs con las regiones.
@@ -169,7 +169,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
 
 ## UNIDAD — decals proyectados en 3D, puente (2026-12-15 ~04:37 UTC)
 
-- **Qué**: `../../test/texturas/test_bridge_terrain.c` — el hook de MOTOR.md §5 ya es
+- **Qué**: `../../test/textures/test_bridge_terrain.c` — el hook de ENGINE.md §5 ya es
   demostrable porque Representación 3D existe: campo fBm (procedural) →
   malla (RLR3_TerrainFromHeight) → altura consultada SOLO por la malla
   pública (bilineal sobre MeshGrid+MeshVerts) → decal proyectado al XZ
@@ -192,15 +192,15 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
 
 - Criterio del MANIFIESTO-PARIDAD R8: "atlas 4096 con evicción sin hueco
   de frame". Implementado como cache de PÁGINAS LRU con presupuesto:
-  `RLTX_Stream` (16x16 páginas de 256 px = atlas virtual 4096),
-  `RLTX_StreamAcquire` (hit por dueno, libre más baja, o evicción LRU con
+  `RL_TEX_Stream` (16x16 páginas de 256 px = atlas virtual 4096),
+  `RL_TEX_StreamAcquire` (hit por dueno, libre más baja, o evicción LRU con
   desempate por índice menor), `Touch/Release/Frame/Budget/Region/Owner/
   Free`. El núcleo SOLO DECIDE (qué página vive en qué slot y cuándo se
   evicta); los píxeles los sube el consumidor a la región (UpdateTextureRec
   por página — la técnica dirty-rect ya probada en rlight v0.8.5). Sin
   malloc, sin reloj del sistema (frame inyectado), determinista.
-  Época: gestor de texturas de Quake/Quake2 (cache LRU en poca VRAM).
-- Oráculo `../../test/texturas/test_stream.c`: **1064/1064** con números exactos:
+  Época: gestor de textures de Quake/Quake2 (cache LRU en poca VRAM).
+- Oráculo `../../test/textures/test_stream.c`: **1064/1064** con números exactos:
   init (grid 16, página 256, 4096 total), primera página 0 región (0,0),
   llenado secuencial fila-mayor, región exacta (17→(256,256), 255→(3840,
   3840), fuera de rango -1), hit por dueno, LRU exacta (página 1 sobre
@@ -214,12 +214,12 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
 - **Presupuesto medido**: 300 frames × 8 ops de streaming = **0.00094
   ms/frame** (contrato ≤ 0.05 ms, margen ~53×); evicciones topeadas a
   maxEvict=2/frame por diseño → sin hueco de frame.
-- Demo `../../examples/texturas/demo_r8.c` + `make r8`: el atlas 16x16 en vivo (working set
+- Demo `../../examples/textures/demo_r8.c` + `make r8`: el atlas 16x16 en vivo (working set
   400 sobre 256 páginas, evicción visible, stats en HUD), paso fijo
   60 Hz; corrida ×2 con `--shot`: **capturas byte a byte idénticas
   (cmp)**, 255 colores únicos verificados por histograma. ASan de la
   demo (60 frames): 0 errores. Límite honesto: la subida GPU de píxeles
-  por página es del consumidor (fuera del núcleo, documentada en rltx.h).
+  por página es del consumidor (fuera del núcleo, documentada en rl_tex.h).
 
 ## UNIDAD MADUREZ — verificación formal + demos para el admin (BETA, 2026-12-16)
 
@@ -254,7 +254,7 @@ admin. Unidad cerrada:
   número en pantalla.
 - Corrección menor de la demo: el HUD mostraba "calidad: 3" hardcodeado
   (ahora refleja la calidad real F2-F4); README actualizado a la suite
-  íntegra y a las dependencias reales (puentes procedural y representa3d
+  íntegra y a las dependencias reales (puentes procedural y repr3d
   ya existentes).
 
 **Estado MADURO**: demo visual (2, compilables con RAYLIB_HOME) ·
@@ -264,15 +264,15 @@ corro del admin en HD 2000 para cerrar el requisito 2 con su número.
 
 ### Paquete de evidencia (protocolo de madurez, BETA 2026-12-16 23:58 UTC)
 
-- `../../examples/texturas/captura_final.png` + `../../examples/texturas/captura_r8.png` — capturas --shot de
+- `../../examples/textures/capture_final.png` + `../../examples/textures/capture_r8.png` — capturas --shot de
   raylib 6 REAL (rlsw: GL por software + Xvfb del cuartel, setup
   Central-/tools/setup/open-aurum). Comando: `make glshot
   RAYLIB_HOME=/workspace/raylib-src-6/src`.
-- `../../test/texturas/pixel_oracle.py` — PIXEL_ORACLE_OK: pared + 3 pegatinas visibles
+- `../../test/textures/pixel_oracle.py` — PIXEL_ORACLE_OK: pared + 3 pegatinas visibles
   por color (estrella 6862, anillo 4426, cara 7920 px) + grid r8 vivo
   (≥100 colores); captura negra sintética = FALLO (5 razones). Robusto al
   quirk BGR de RLSW.
-- `../../test/texturas/ultima_corrida.log` — oráculo 67+9+9+1064 en verde, ghost OK,
+- `../../test/textures/last_run.log` — oráculo 67+9+9+1064 en verde, ghost OK,
   ASan limpio, fps/coste por frame de ambas demos.
 - Corrección del Makefile al migrarlo: las libs X11 ahora dependen de
   X11ROOT (sandbox: xcb+GLdispatch; admin: sistema) — detectadas por
@@ -280,23 +280,23 @@ corro del admin en HD 2000 para cerrar el requisito 2 con su número.
 
 ### F0 — Migración al oráculo gtest + fuzz con modelo de estado (BETA 2026-12-19)
 
-- Puertas 1-2 (docs/REFERENCIAS.md + docs/DISENO.md) commiteadas antes
+- Puertas 1-2 (docs/REFERENCES.md + docs/DESIGN.md) commiteadas antes
   de la unidad de verificación.
-- Oráculo migrado a gtest (`../../test/texturas/test_core.c`, 68 checks, 0 fallos) con
+- Oráculo migrado a gtest (`../../test/textures/test_core.c`, 68 checks, 0 fallos) con
   el patrón GTS/GTI de la casa; `make test` = oráculo + puentes +
   streaming + fuzz.
-- **Fuzz gtest NUEVO** (`../../test/texturas/fuzz_rltx.c`): 12k ops LCG sobre la
+- **Fuzz gtest NUEVO** (`../../test/textures/fuzz_rl_tex.c`): 12k ops LCG sobre la
   bandeja real (add/remove/set de decals con todos los campos, canales
   de animación, tick, picks, Save/Load) con invariantes POR ITERACIÓN:
   Compose función pura ×2, picking consistente con el estado declarado,
   Save/Load roundtrip exacto, desync modelo-motor imposible.
-- HALLAZGO cazado con modelo de estado: los ids de `RLTX_AddDecal` son
+- HALLAZGO cazado con modelo de estado: los ids de `RL_TEX_AddDecal` son
   ÍNDICES; con remove swap-with-last el decal del último hueco migra al
   hueco liberado y los ids rancios se invalidan (detectado en la
   iteración 33: id=9 vivo con count=9). El motor es correcto; el fuzz
   modela la reasignación y el contrato quedó documentado en
-  docs/DISENO.md (CONTRATO DE IDS).
-- Goldens NUEVOS: fuzz_compose_v1.bin + fuzz_estado_v1.bin (además del
+  docs/DESIGN.md (CONTRATO DE IDS).
+- Goldens NUEVOS: fuzz_compose_v1.bin + fuzz_state_v1.bin (además del
   compose_wrap_v1.bin del oráculo). Dos corridas: byte a byte iguales.
 - Presupuestos calibrados con holgura ~2x ASan (Compose es
   compute-bound: ASan apenas penaliza): compose 16 decals 128² ≤ 0.12 ms

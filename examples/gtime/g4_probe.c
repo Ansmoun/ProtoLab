@@ -49,13 +49,13 @@ int main(void) {
     ok = ok && casi(tf3, 3.0);
 
     /* fixed-step: el reloj maestro avanza en PASOS, no en tiempo real */
-    uint64_t pasosAntes = GTM_TickCount(w);
+    uint64_t stepsBefore = GTM_TickCount(w);
     esperar(w, 0.004, 250); /* dt menor que fixedDt: acumula, a veces 0 pasos */
-    uint64_t dPasos = GTM_TickCount(w) - pasosAntes;
+    uint64_t dSteps = GTM_TickCount(w) - stepsBefore;
     printf("250 ticks de dt=0.004 (1/60=0.0166): pasos consumidos=%llu "
            "(esperado 60: acumulan 1.0s exactos, guardia anti-espiral ok)\n",
-           (unsigned long long)dPasos);
-    ok = ok && (dPasos == 60);
+           (unsigned long long)dSteps);
+    ok = ok && (dSteps == 60);
 
     /* timers por capa: uno en juego, otro en fx pausada no dispara */
     GTM_SetLayerPaused(w, lfx, true);

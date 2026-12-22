@@ -1,9 +1,9 @@
-/* test_bridge_r3.c — oraculo puente: Procedural (9) -> Representacion 3D (7).
+/* test_bridge_r3.c — oracle puente: Procedural (9) -> Representacion 3D (7).
  * Solo API pública: RLPG_Fbm2Field alimenta RLR3_TerrainFromHeight.
  * Contrato: misma semilla => misma malla, bit a bit. */
 #define _POSIX_C_SOURCE 199309L
 #include "../../modules/procedural/src/rlpg.h"
-#include "../../modules/representa3d/src/rlr3.h"
+#include "../../modules/repr3d/src/rlr3.h"
 #include <stdio.h>
 #include <math.h>
 #include <string.h>

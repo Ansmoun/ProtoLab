@@ -1,4 +1,4 @@
-# MOTOR.md — qué es la configuración en gconf (módulo 17)
+# ENGINE.md — qué es la configuración en gconf (módulo 17)
 
 Documento de diseño de gconf v0.1. Responde la pregunta central: **¿qué es
 un "ajuste" en el código y quién manda sobre su valor?**, con la fusión de

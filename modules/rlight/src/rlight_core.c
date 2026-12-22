@@ -1,4 +1,4 @@
-// rlight_core v0.4 — implementacion. Ver rlight_core.h y docs/MOTOR.md.
+// rlight_core v0.4 — implementacion. Ver rlight_core.h y docs/ENGINE.md.
 
 #include "rlight_core.h"
 

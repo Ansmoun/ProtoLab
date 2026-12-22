@@ -1,4 +1,4 @@
-# gmem — MOTOR.md (fusión documentada antes de programar)
+# gmem — ENGINE.md (fusión documentada antes de programar)
 
 P-18: allocadores con presupuesto (arena de frame + pool por sistema),
 base de la regla transversal "sin malloc por frame" y del tracking que

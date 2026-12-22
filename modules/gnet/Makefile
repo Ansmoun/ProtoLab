@@ -55,8 +55,8 @@ $(BUILD)/demo_visual: ../../examples/gnet/demo_visual.c src/gnet_core.c src/gnet
 
 glshot: $(BUILD)/demo_visual
 	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) \
-	  $(BUILD)/demo_visual --shot ../../examples/gnet/captura_final.png --frames 240
-	python3 ../../test/gnet/pixel_oracle.py ../../examples/gnet/captura_final.png
+	  $(BUILD)/demo_visual --shot ../../examples/gnet/capture_final.png --frames 240
+	python3 ../../test/gnet/pixel_oracle.py ../../examples/gnet/capture_final.png
 
 # Oráculo: nada entra a main sin esta suite en verde (oráculo + A4 + fuzz).
 test: $(BUILD)/test_gnet $(BUILD)/test_gnet_snap $(BUILD)/test_fuzz

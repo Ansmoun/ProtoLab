@@ -1,13 +1,13 @@
-/* test_bridge_terrain.c — oraculo puente: Procedural (9) -> Representacion
+/* test_bridge_terrain.c — oracle puente: Procedural (9) -> Representacion
  * 3D (7) -> Texturas (5). Solo API pública. Demuestra el HOOK de decals
- * proyectados sobre geometría (MOTOR.md §5 de Texturas): el terreno fBm
+ * proyectados sobre geometría (ENGINE.md §5 de Texturas): el terreno fBm
  * se vuelve malla (RLR3), la altura se consulta por la malla pública y el
  * decal se proyecta al XZ del terreno con sus UVs (la GPU del consumidor
  * haria el render; aqui se valida la MATEMÁTICA de la proyeccion). */
 #define _POSIX_C_SOURCE 199309L
-#include "../../modules/texturas/src/rltx.h"
+#include "../../modules/textures/src/rl_tex.h"
 #include "../../modules/procedural/src/rlpg.h"
-#include "../../modules/representa3d/src/rlr3.h"
+#include "../../modules/repr3d/src/rlr3.h"
 #include <stdio.h>
 #include <math.h>
 #include <string.h>
@@ -48,7 +48,7 @@ static float terrain_height_mesh(int meshId, float x, float z) {
 /* proyeccion de un decal al terreno: centro+radio de mundo -> UV del
  * quad (el consumidor dibuja el quad sobre la malla con estas UVs) */
 static int terrain_project_decal(int meshId, float wx, float wz,
-                                 float ww, float wh, RLTX_Decal *out) {
+                                 float ww, float wh, RL_TEX_Decal *out) {
     int gw = 0, gh = 0;
     if (RLR3_MeshGrid(meshId, &gw, &gh) != 0) return -1;
     const float *v = RLR3_MeshVerts(meshId, 0);
@@ -63,7 +63,7 @@ static int terrain_project_decal(int meshId, float wx, float wz,
 }
 
 int main(void) {
-    printf("== Puente Terreno (procedural+representa3d) -> Texturas ==\n");
+    printf("== Puente Terreno (procedural+repr3d) -> Texturas ==\n");
 
     /* 1. campo fBm -> terreno RLR3 */
     float f[W * H];
@@ -86,16 +86,16 @@ int main(void) {
           "");
 
     /* 3. proyeccion del decal: UVs derivadas del XZ del terreno */
-    RLTX_Init(20261215u);
+    RL_TEX_Init(20261215u);
     uint8_t tex[16 * 16 * 4];
     for (int i = 0; i < 16 * 16; i++) {
         tex[i * 4 + 0] = 220; tex[i * 4 + 1] = 60; tex[i * 4 + 2] = 60;
         tex[i * 4 + 3] = 255;
     }
-    int texId = RLTX_AddTexture(tex, 16, 16);
-    RLTX_Decal d = { .texId = texId, .u = 0, .v = 0, .w = 0, .h = 0,
+    int texId = RL_TEX_AddTexture(tex, 16, 16);
+    RL_TEX_Decal d = { .texId = texId, .u = 0, .v = 0, .w = 0, .h = 0,
                      .rotDeg = 0, .layer = 1,
-                     .blend = RLTX_BLEND_ALPHA, .visible = true };
+                     .blend = RL_TEX_BLEND_ALPHA, .visible = true };
     int pr = terrain_project_decal(mesh, 30.0f, 22.0f, 10.0f, 8.0f, &d);
     CHECK(pr == 0, "puente: proyeccion al XZ del terreno", "");
     CHECK(fabsf(d.u - 30.0f / 63.0f) < 1e-5f &&
@@ -104,7 +104,7 @@ int main(void) {
           fabsf(d.h - 8.0f / 63.0f) < 1e-5f,
           "puente: UVs = XZ normalizado (centro y tamano)",
           "u=%.4f v=%.4f w=%.4f h=%.4f", d.u, d.v, d.w, d.h);
-    int did = RLTX_AddDecal(&d);
+    int did = RL_TEX_AddDecal(&d);
     CHECK(did >= 0, "puente: decal proyectado en la bandeja", "id=%d", did);
 
     /* 4. el decal cae SOBRE el terreno: su altura es la del terreno en
@@ -119,7 +119,7 @@ int main(void) {
     int ok_c = 1;
     float cxs[4] = { 25.0f, 35.0f, 25.0f, 35.0f };
     float czs[4] = { 18.0f, 18.0f, 26.0f, 26.0f };
-    RLTX_Decal cd;
+    RL_TEX_Decal cd;
     for (int k = 0; k < 4 && ok_c; k++) {
         if (terrain_project_decal(mesh, cxs[k], czs[k], 2.0f, 2.0f, &cd) != 0)
             ok_c = 0;
@@ -132,9 +132,9 @@ int main(void) {
           "");
 
     /* 6. determinismo: reproyectar todo = bit a bit */
-    RLTX_Decal d2 = d;
+    RL_TEX_Decal d2 = d;
     float us[5], vs[5], ws[5], hs[5];
-    RLTX_Decal tmp;
+    RL_TEX_Decal tmp;
     terrain_project_decal(mesh, 30.0f, 22.0f, 10.0f, 8.0f, &tmp);
     us[0] = tmp.u; vs[0] = tmp.v; ws[0] = tmp.w; hs[0] = tmp.h;
     for (int k = 0; k < 4; k++) {
@@ -162,7 +162,7 @@ int main(void) {
           "%.5f ms (min de 100)", best);
 
     RLR3_Shutdown();
-    RLTX_Shutdown();
+    RL_TEX_Shutdown();
 
     printf("\n== %d PASS / %d FAIL ==\n", g_pass, g_fail);
     return g_fail ? 1 : 0;

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Oráculo de píxeles de la demo de IA (stdlib pura: PNG con zlib+struct).
-# Uso: python3 ../../test/ia/pixel_oracle.py <captura.png>
+# Uso: python3 ../../test/ai/pixel_oracle.py <captura.png>
 # Exige que "la cacería" sea visible: fondo oscuro del plato, presas
 # errando (azul), cazador persiguiendo (dorado), overlay de telemetría.
 # Pantalla negra o escena ausente = FALLO (captura rota).

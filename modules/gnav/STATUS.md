@@ -1,4 +1,4 @@
-# ESTADO.md — gnav (módulo 29, M3-3, ALFA)
+# STATUS.md — gnav (módulo 29, M3-3, ALFA)
 
 ## Versión: v0.1.0 — A* grid determinista con presupuesto, oráculo y demo en verde
 
@@ -12,7 +12,7 @@ infla; lo terminado aquí se declara con el contador al cierre.
 
 ### Unidades cerradas
 
-**U1 — docs (dos mundos).** `docs/MOTOR.md`: fusión documentada ANTES
+**U1 — docs (dos mundos).** `docs/ENGINE.md`: fusión documentada ANTES
 de programar. Moderno: A* heap binario O(log n), heurística octil,
 replanificación bajo demanda — coste NO acotado por defecto. Época
 (Doom/Quake): BFS sobre tablas, waypoints con radios, coste por tic
@@ -62,12 +62,12 @@ en test y demo (`make asan`).
   sobre grid 24×13 con muros; objetivo en patrulla determinista, cazador
   que replanifica cada 30 ticks (presupuesto 64) y avanza por los
   waypoints; camino restante amarillo, stats del A* en el HUD.
-- `../../examples/gnav/captura_final.png` — captura real (240 frames, raylib 6.0 +
+- `../../examples/gnav/capture_final.png` — captura real (240 frames, raylib 6.0 +
   Xvfb/llvmpipe, EXIT 0; replans=8 hit_budget=0). Comando exacto en README
   (target `make glshot`).
 - `../../test/gnav/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; muros 5013 px,
   rejilla 2689 px, banner 2145 px, cazador verde 414 px, objetivo azul).
-- `../../test/gnav/ultima_corrida.log` — corrida completa: oráculo 27/27, traza ×2
+- `../../test/gnav/last_run.log` — corrida completa: oráculo 27/27, traza ×2
   idéntica, A/B muro DIFERENTE sin pisar sólidos, ASan+UBSan limpio,
   demo visual EXIT 0, pixel oracle OK.
 
@@ -90,11 +90,11 @@ Verificado en sandbox, TODA la evidencia REPRODUCE:
 Cola roadmap §3.1. CERO cambios en `src/` y `../../examples/gnav/`: la F0 verifica el
 código maduro, no lo rediseña.
 
-- **Puertas 1-2** (commit c646096): `docs/REFERENCIAS.md` (ficha
-  ia/alfa-AB-ia: la IA no existe como pieza de motor en ninguna
+- **Puertas 1-2** (commit c646096): `docs/REFERENCES.md` (ficha
+  ai/alfa-AB-ai: la IA no existe como pieza de motor en ninguna
   referencia — núcleo determinista sin malloc como contrato; ficha
   godot bravo-G3-tilemap: navegación por celdas sobre bitmap del host)
-  y `docs/DISENO.md` (invariantes 1-8, modelo BFS exacto, golden,
+  y `docs/DESIGN.md` (invariantes 1-8, modelo BFS exacto, golden,
   presupuesto).
 - **Oráculo gtest** `../../test/gnav/test_gnav.c` migrado 1:1: **29 checks,
   0 fallos** (antes 27 sin framework; +budget==8 en NOROUTE y +stats
@@ -111,7 +111,7 @@ código maduro, no lo rediseña.
   GT_ASAN=1 exportado por el target asan, método casa).
 - `make demo` intacto (traza ×2 IDÉNTICA, A/B muro sin pisar sólidos).
 - `make asan`: oráculo 28/0 + fuzz 2/0 + demo, limpio.
-- Evidencia: `../../test/gnav/ultima_corrida.log` (2026-12-18T01:35Z).
+- Evidencia: `../../test/gnav/last_run.log` (2026-12-18T01:35Z).
 
 **Estado en REGISTRO: F0 EN CURSO 7/8 — pendiente puerta 8 (auditoría
 de par). NO se re-declara MADURO desde esta unidad.**

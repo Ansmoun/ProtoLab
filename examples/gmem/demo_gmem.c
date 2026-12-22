@@ -16,7 +16,7 @@
 #define FRAME_CAP (64 * 1024)
 #define POOL_CAP  (16 * 1024)
 #define N_PARTICULAS 500
-#define N_PROYECTILES 20
+#define N_PROJECTILES 20
 
 static double now_ms(void) {
     struct timespec ts;
@@ -29,9 +29,9 @@ int main(void) {
     static unsigned char pool_buf[POOL_CAP];
 
     GMemArena frame;
-    GMemPool proyectiles;
+    GMemPool projectiles;
     if (GMEM_ArenaInit(&frame, frame_buf, FRAME_CAP) != GMEM_OK ||
-        GMEM_PoolInit(&proyectiles, pool_buf, POOL_CAP, 24, 8) != GMEM_OK) {
+        GMEM_PoolInit(&projectiles, pool_buf, POOL_CAP, 24, 8) != GMEM_OK) {
         printf("error de init\n");
         return 1;
     }
@@ -47,18 +47,18 @@ int main(void) {
                frame.stats.peak);
     }
 
-    void* balas[N_PROYECTILES];
-    int vivas = 0;
-    for (int i = 0; i < N_PROYECTILES; i++) {
-        balas[i] = GMEM_PoolAlloc(&proyectiles);
-        if (balas[i]) vivas++;
+    void* bullets[N_PROJECTILES];
+    int alive = 0;
+    for (int i = 0; i < N_PROJECTILES; i++) {
+        bullets[i] = GMEM_PoolAlloc(&projectiles);
+        if (bullets[i]) alive++;
     }
-    printf("proyectiles vivos=%d (pool usado=%zu)\n", vivas,
-           proyectiles.stats.bytes_used);
-    GMEM_PoolFree(&proyectiles, balas[3]);
-    GMEM_PoolFree(&proyectiles, balas[7]);
+    printf("proyectiles vivos=%d (pool usado=%zu)\n", alive,
+           projectiles.stats.bytes_used);
+    GMEM_PoolFree(&projectiles, bullets[3]);
+    GMEM_PoolFree(&projectiles, bullets[7]);
     printf("tras 2 muertes: usados=%zu libres ok\n",
-           proyectiles.stats.bytes_used);
+           projectiles.stats.bytes_used);
 
     /* BENCH determinista: trabajo fijo, solo se mide el coste. */
     enum { OPS = 100000 };
@@ -73,13 +73,13 @@ int main(void) {
     printf("bench arena: %d ops en %.3f ms (%.1f ns/op) acc=%zu\n", OPS,
            t1 - t0, (t1 - t0) * 1e6 / OPS, acc);
 
-    GMEM_PoolInit(&proyectiles, pool_buf, POOL_CAP, 24, 8);
+    GMEM_PoolInit(&projectiles, pool_buf, POOL_CAP, 24, 8);
     t0 = now_ms();
     acc = 0;
     for (int i = 0; i < OPS; i++) {
-        void* p = GMEM_PoolAlloc(&proyectiles);
+        void* p = GMEM_PoolAlloc(&projectiles);
         if (p) acc++;
-        if (i % 4 == 3) GMEM_PoolFree(&proyectiles, p);
+        if (i % 4 == 3) GMEM_PoolFree(&projectiles, p);
     }
     t1 = now_ms();
     printf("bench pool: %d ops en %.3f ms (%.1f ns/op) acc=%zu\n", OPS,

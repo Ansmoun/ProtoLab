@@ -139,7 +139,7 @@ tandas) y limitado duro con GT_Budget en el oráculo. `GBA_BeginFrame`
 
 Oráculo gtest con checks exactos: culling contra oráculo geométrico
 independiente (puntos definidos a mano dentro/fuera/interseca), orden
-estable (intercalado de materiales/texturas), lotes correctos,
+estable (intercalado de materiales/textures), lotes correctos,
 instancing con 10k del mismo mesh, errores de validación, idempotencia
 (Build ×2 idéntico), gemelas A/B byte a byte y golden binaria del estado
 (orden+lotes). Fuzz GT_Fuzz ≥ 12k iteraciones con modelo espejo del

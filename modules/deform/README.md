@@ -15,10 +15,10 @@ deform/
   ../../examples/deform/demo.c         "la chapa": clic = abolladura, 1/2/3 material
   ../../test/deform/test_core.c   oráculo determinista (18 checks con números)
   ../../test/deform/ghost.c       compile-out
-  docs/MOTOR.md       método de los dos mundos (ANTES de programar)
+  docs/ENGINE.md       método de los dos mundos (ANTES de programar)
   docs/API.md         referencia de la API
   docs/ROADMAP.md     qué falta (PBD, viento/tejidos, morphs)
-  ESTADO.md           unidades cerradas con evidencia
+  STATUS.md           unidades cerradas con evidencia
 ```
 
 ## Uso mínimo
@@ -59,7 +59,7 @@ make demo    # "la chapa" en raylib real (o STUB=1 headless)
 - **Telemetría (14)**: la demo se mide (scope `rldf_impact`, `rldf_tick`).
 - **Cámara (3)**: trauma en cada golpe (`RLC_Trauma`) — por API.
 - **Físicas (8) — NO EXISTE AÚN**: el impacto llega como dato; cuando
-  exista, el consumidor hace de puente (MOTOR.md §5).
+  exista, el consumidor hace de puente (ENGINE.md §5).
 
 ## Presupuesto de rendimiento (medido, verificado por el oráculo)
 
@@ -77,8 +77,8 @@ El paquete de evidencia del registry se reproduce exacto con:
 make test                   # oráculo headless: 63/63 + puente 6/6
 make glshot                 # dos capturas (antes frame 40 / después 240)
 # (equivalente: LD_LIBRARY_PATH=/workspace/x11root/usr/lib/x86_64-linux-gnu \
-#  DISPLAY=:99 ./build/demo --shot ../../examples/deform/captura_final.png --frames 240)
-python3 ../../test/deform/pixel_oracle.py ../../examples/deform/captura_antes.png ../../examples/deform/captura_final.png
+#  DISPLAY=:99 ./build/demo --shot ../../examples/deform/capture_final.png --frames 240)
+python3 ../../test/deform/pixel_oracle.py ../../examples/deform/capture_before.png ../../examples/deform/capture_final.png
 ```
 
 La demo dispara un impacto en el frame 60 al punto (480,280) sobre la
@@ -87,4 +87,4 @@ que la imagen no es negra, que el fondo 3D + chapa wireframe + HUD son
 visibles, y que las DOS capturas difieren ≥ 0.3% de píxeles muestreados:
 la abolladura llega al render (mismo criterio de la doble pasada
 original, que midió diff 1.45% a resolución completa). Corrida completa
-en `../../test/deform/ultima_corrida.log`.
+en `../../test/deform/last_run.log`.

@@ -10,7 +10,7 @@
     (Get2D/Get3D), compile-out `-DRLC_DISABLED` (sección ghost incluida).
   - `src/rlc_core.c`: matemática pura, sin raylib, sin malloc, determinista
     (ruido = 3 senos encadenados, la tabla barata de la época; easing =
-    smoothstep t²(3−2t)). docs/MOTOR.md (dos mundos) escrito ANTES de
+    smoothstep t²(3−2t)). docs/ENGINE.md (dos mundos) escrito ANTES de
     programar, como exige la orden.
   - `../../test/camera/test_core.c`: **38/38 checks en verde** con números exactos.
     Detectó 2 fallos ANTES del commit (ambos del oráculo, no del núcleo):
@@ -31,7 +31,7 @@
   - Validada contra stub de raylib: compila sin warnings, enlaza, corre y
     captura (`--shot`); `make test` sigue 38/38; `make ghost` verde.
 - v0.3.0 — UNIDAD 3 verde: docs/API.md (decisiones + errores comunes),
-  docs/ROADMAP.md (4 fases) y este ESTADO. MOTOR.md se entregó en la unidad 0
+  docs/ROADMAP.md (4 fases) y este ESTADO. ENGINE.md se entregó en la unidad 0
   (antes de programar, como manda el método).
 
 ## Estado de madurez del módulo (regla de la orden admin)
@@ -80,7 +80,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
   sigue la ruta punto a punto (< 1e-4), arranca en el primer waypoint y
   aterriza en el último, vuelo determinista bit a bit, trauma decae
   monotónico hasta 0.
-- **Dependencias declaradas**: `procedural`, `representa3d` (solo este
+- **Dependencias declaradas**: `procedural`, `repr3d` (solo este
   oráculo; la demo de cámara sigue dependiendo solo de Telemetría).
 
 - v0.4.0 — UNIDAD 4 verde (B9, contrato S3 §2D): capa de seguimiento 2D.
@@ -188,8 +188,8 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
 
 ## 2026-12-18 — Pase F0 v0.4.0: follow 3D + frustum + stacking (BRAVO)
 
-- Ficha catálogo §1.1 de camera cerrada (puertas 1-2: docs/REFERENCIAS.md +
-  docs/DISENO.md; commit 2086d51) y núcleo implementado (commit nucleo):
+- Ficha catálogo §1.1 de camera cerrada (puertas 1-2: docs/REFERENCES.md +
+  docs/DESIGN.md; commit 2086d51) y núcleo implementado (commit nucleo):
   tres features del hueco §1.1.
 - **Follow 3D** (`RLC_Follow3D`): persecución exponencial por velocidad
   `p += (t-p)*(1-exp(-speed*dt))` por eje sobre la POSICIÓN de la toma

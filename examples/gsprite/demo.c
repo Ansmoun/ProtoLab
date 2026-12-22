@@ -13,7 +13,7 @@
 
 int main(int argc, char **argv)
 {
-    int shot = 0, frames = 180, densidad = 5000;
+    int shot = 0, frames = 180, density = 5000;
     const char *shotPath = "/tmp/gsprite_demo.png";
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--shot") && i + 1 < argc) { shot = 1; shotPath = argv[++i]; }
@@ -23,21 +23,21 @@ int main(int argc, char **argv)
     static GSB_Batcher b;
     GSB_Init(&b);
 
-    /* 3 texturas procedurales 16x16 (checkers de color) = 3 lotes grandes
-     * (DESPUES de InitWindow: cargar texturas antes no tiene GL listo) */
+    /* 3 textures procedurales 16x16 (checkers de color) = 3 lotes grandes
+     * (DESPUES de InitWindow: cargar textures antes no tiene GL listo) */
     InitWindow(960, 540, "ProtoLab gsprite — " DEMO_VERSION);
     SetTargetFPS(60);
 
     Texture2D texs[GSB_MAX_TEXTURES];
     memset(texs, 0, sizeof texs);
-    Color paleta[3] = { { 90, 200, 120, 255 }, { 240, 200, 110, 255 },
+    Color palette[3] = { { 90, 200, 120, 255 }, { 240, 200, 110, 255 },
                         { 120, 150, 240, 255 } };
     for (int t = 0; t < 3; t++) {
         Color px[16 * 16];
         for (int y = 0; y < 16; y++)
             for (int x = 0; x < 16; x++) {
                 bool chk = ((x / 4) + (y / 4)) & 1;
-                px[y * 16 + x] = chk ? paleta[t]
+                px[y * 16 + x] = chk ? palette[t]
                                      : (Color){ 20, 22, 32, 255 };
             }
         Image img = { .data = px, .width = 16, .height = 16, .mipmaps = 1,
@@ -50,13 +50,13 @@ int main(int argc, char **argv)
     const float dt = 1.0f / 60.0f;   /* paso fijo: determinismo byte a byte */
 
     while (!WindowShouldClose() && (!shot || frame < frames)) {
-        if (IsKeyPressed(KEY_EQUAL)) densidad += 500;
-        if (IsKeyPressed(KEY_MINUS)) densidad -= 500;
-        if (densidad < 100) densidad = 100;
-        if (densidad > GSB_MAX_SPRITES) densidad = GSB_MAX_SPRITES;
+        if (IsKeyPressed(KEY_EQUAL)) density += 500;
+        if (IsKeyPressed(KEY_MINUS)) density -= 500;
+        if (density < 100) density = 100;
+        if (density > GSB_MAX_SPRITES) density = GSB_MAX_SPRITES;
 
         GSB_Begin(&b);
-        for (int i = 0; i < densidad; i++) {
+        for (int i = 0; i < density; i++) {
             /* movimiento determinista (senos baratos, sin rand);
              * posiciones enteras: bilinear de RLSW en subpixel mezcla
              * los colores del checker y arruina la verificación */
@@ -81,8 +81,8 @@ int main(int argc, char **argv)
         BeginDrawing();
         ClearBackground((Color){ 12, 14, 22, 255 });
         GSB_Draw(&b, texs);
-        DrawText(TextFormat("%d sprites -> %d lotes (3 texturas, %d capas)",
-                            densidad, GSB_BatchCount(&b), GSB_MAX_LAYERS),
+        DrawText(TextFormat("%d sprites -> %d lotes (3 textures, %d capas)",
+                            density, GSB_BatchCount(&b), GSB_MAX_LAYERS),
                  12, 12, 18, (Color){ 200, 220, 255, 255 });
         DrawText("+/- densidad   ESPACIO pausa", 12, 34, 16,
                  (Color){ 150, 160, 190, 255 });

@@ -30,7 +30,7 @@ static int cmp_d(const void *a, const void *b)
 
 /* corre la escena, mide 600 ticks y deja la traza final; vuelve a
  * dejar el módulo en estado determinista reproducible */
-static void escena(double *ms, int *vivas, char *traza, size_t cap)
+static void scene(double *ms, int *alive, char *traza, size_t cap)
 {
     RLPT_Init(99u);
     RLPT_Attractor ventosa = { { 0.0f, 8.0f, 0.0f }, 6.0f, 0.0f };
@@ -62,10 +62,10 @@ static void escena(double *ms, int *vivas, char *traza, size_t cap)
     for (int f = 0; f < 60; f++) RLPT_Tick(1.0f / 60.0f);
     for (int f = 0; f < FRAMES; f++) ms[f] = tick_ms();
 
-    *vivas = RLPT_LiveCount();
-    size_t bytes = (size_t)*vivas * sizeof(RLPT_Particle);
+    *alive = RLPT_LiveCount();
+    size_t bytes = (size_t)*alive * sizeof(RLPT_Particle);
     if (bytes > cap) bytes = cap;
-    for (int i = 0; i < *vivas && (size_t)i * sizeof(RLPT_Particle) < cap; i++)
+    for (int i = 0; i < *alive && (size_t)i * sizeof(RLPT_Particle) < cap; i++)
         memcpy(traza + (size_t)i * sizeof(RLPT_Particle),
                RLPT_GetParticle(i), sizeof(RLPT_Particle));
     (void)bytes;
@@ -77,9 +77,9 @@ int main(void)
 
     static double ms[2][FRAMES];
     static char traza[2][10240 * (int)sizeof(RLPT_Particle)];
-    int vivas[2] = {0, 0};
-    escena(ms[0], &vivas[0], traza[0], sizeof traza[0]);
-    escena(ms[1], &vivas[1], traza[1], sizeof traza[1]);
+    int alive[2] = {0, 0};
+    scene(ms[0], &alive[0], traza[0], sizeof traza[0]);
+    scene(ms[1], &alive[1], traza[1], sizeof traza[1]);
 
     double ordenado[FRAMES];
     memcpy(ordenado, ms[0], sizeof ms[0]);
@@ -89,18 +89,18 @@ int main(void)
     double max = ordenado[FRAMES - 1];
 
     printf("vivas=%d coste/Tick: min=%.4f ms  mediana=%.4f ms  p99=%.4f ms  max=%.4f ms\n",
-           vivas[0], min, med, p99, max);
+           alive[0], min, med, p99, max);
     printf("p99/mediana = %.2f  (max/mediana = %.2f, ruido del sandbox compartido)\n",
            p99 / med, max / med);
 
     int ok = 1;
-    if (vivas[0] < 10000) { printf("  FAIL vivas=%d < 10000\n", vivas[0]); ok = 0; }
+    if (alive[0] < 10000) { printf("  FAIL vivas=%d < 10000\n", alive[0]); ok = 0; }
     if (med > 1.5) { printf("  FAIL coste mediano %.4f > contrato 1.5 ms/frame\n", med); ok = 0; }
     if (p99 > 3.0 * med) { printf("  FAIL p99 %.4f > 3x mediana (pico algoritmico)\n", p99); ok = 0; }
-    if (vivas[0] != vivas[1] ||
-        memcmp(traza[0], traza[1], (size_t)vivas[0] * sizeof(RLPT_Particle)) != 0) {
+    if (alive[0] != alive[1] ||
+        memcmp(traza[0], traza[1], (size_t)alive[0] * sizeof(RLPT_Particle)) != 0) {
         printf("  FAIL traza ×2 distinta (determinismo)\n");
-        for (int i = 0; i < vivas[0]; i++) {
+        for (int i = 0; i < alive[0]; i++) {
             if (memcmp(traza[0] + (size_t)i * sizeof(RLPT_Particle),
                        traza[1] + (size_t)i * sizeof(RLPT_Particle),
                        sizeof(RLPT_Particle)) != 0) {
@@ -114,7 +114,7 @@ int main(void)
         }
         ok = 0;
     }
-    printf("vivas deterministas ×2: %d == %d (memcmp)\n", vivas[0], vivas[1]);
+    printf("vivas deterministas ×2: %d == %d (memcmp)\n", alive[0], alive[1]);
     printf(ok ? "DEMO_OK\n" : "DEMO_FALLA\n");
     return ok ? 0 : 1;
 }

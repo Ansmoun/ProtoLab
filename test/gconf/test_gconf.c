@@ -37,12 +37,12 @@ static double now_ms(void) {
 /* ---------------- callbacks de prueba ---------------------------------- */
 
 static char g_log[64];
-static void cb_log(const char* nombre, void* ud) {
+static void cb_log(const char* name, void* ud) {
     (void)ud;
     size_t n = strlen(g_log);
     if (n > 0 && n + 1 < sizeof g_log) g_log[n++] = ' ';
-    if (n + strlen(nombre) < sizeof g_log) {
-        strcpy(g_log + n, nombre);
+    if (n + strlen(name) < sizeof g_log) {
+        strcpy(g_log + n, name);
     }
 }
 
@@ -63,7 +63,7 @@ static void define_basico(void) {
 
 /* ---------------- tests ------------------------------------------------- */
 
-static void test_schema_como_ley(void) {
+static void test_schema_as_ley(void) {
     GCConfig cfg;
     cfg.maxEntries = 4;
     cfg.mode = GC_MODE_CLAMP;
@@ -125,7 +125,7 @@ static void test_defaults(void) {
     GC_Shutdown();
 }
 
-static void test_tipos_y_frontera_clamp(void) {
+static void test_kinds_and_frontera_clamp(void) {
     GC_Init(NULL);
     define_basico();
     int a = GC_Id("video.ancho");
@@ -149,10 +149,10 @@ static void test_tipos_y_frontera_clamp(void) {
     CHECK(GC_GetFloat(v, -1) == 0.0);
 
     /* string: tope de presupuesto honesto */
-    char largo[GC_MAX_STR + 8];
-    memset(largo, 'x', sizeof largo - 1);
-    largo[sizeof largo - 1] = '\0';
-    CHECK(GC_SetStr(n, largo) == GC_ERR_REJECT);
+    char long_name[GC_MAX_STR + 8];
+    memset(long_name, 'x', sizeof long_name - 1);
+    long_name[sizeof long_name - 1] = '\0';
+    CHECK(GC_SetStr(n, long_name) == GC_ERR_REJECT);
     CHECK(GC_SetStr(n, NULL) == GC_ERR_ARG);
     CHECK(strcmp(GC_GetStr(n, "?"), "Jugador") == 0);
 
@@ -164,7 +164,7 @@ static void test_tipos_y_frontera_clamp(void) {
     GC_Shutdown();
 }
 
-static void test_modo_strict(void) {
+static void test_mode_strict(void) {
     GCConfig cfg;
     cfg.maxEntries = 0;
     cfg.mode = GC_MODE_STRICT;
@@ -342,16 +342,16 @@ static void test_coste(void) {
     cfg.maxEntries = 128;
     cfg.mode = GC_MODE_CLAMP;
     CHECK(GC_Init(&cfg) == GC_OK);
-    char nombre[32];
+    char name[32];
     for (int i = 0; i < 64; i++) {
-        snprintf(nombre, sizeof nombre, "mod%02d.int", i);
-        GC_Define(nombre, GC_INT, i, NULL, 0, 1000);
-        snprintf(nombre, sizeof nombre, "mod%02d.str", i);
-        GC_Define(nombre, GC_STR, 0, "val", 0, 0);
+        snprintf(name, sizeof name, "mod%02d.int", i);
+        GC_Define(name, GC_INT, i, NULL, 0, 1000);
+        snprintf(name, sizeof name, "mod%02d.str", i);
+        GC_Define(name, GC_STR, 0, "val", 0, 0);
     }
     for (int i = 0; i < 64; i++) {
-        snprintf(nombre, sizeof nombre, "mod%02d.int", i);
-        GC_SetInt(GC_Id(nombre), i * 3);
+        snprintf(name, sizeof name, "mod%02d.int", i);
+        GC_SetInt(GC_Id(name), i * 3);
     }
 
     static char ini[8192];
@@ -374,12 +374,12 @@ static void test_coste(void) {
     printf("coste 64 ajustes: INI dump+reload = %.4f ms, binario = %.4f ms\n",
            msIni, msBin);
 #ifdef __SANITIZE_ADDRESS__
-    double presupuesto = 0.05 * 20.0; /* instrumentado mide mas; contrato = binario real */
+    double budget = 0.05 * 20.0; /* instrumentado mide mas; contrato = binario real */
 #else
-    double presupuesto = 0.05;
+    double budget = 0.05;
 #endif
-    CHECK(msIni <= presupuesto);
-    CHECK(msBin <= presupuesto);
+    CHECK(msIni <= budget);
+    CHECK(msBin <= budget);
 
     GC_Shutdown();
 }
@@ -397,10 +397,10 @@ static void test_reinit_limpio(void) {
 }
 
 int main(void) {
-    test_schema_como_ley();
+    test_schema_as_ley();
     test_defaults();
-    test_tipos_y_frontera_clamp();
-    test_modo_strict();
+    test_kinds_and_frontera_clamp();
+    test_mode_strict();
     test_callbacks();
     test_ini_roundtrip();
     test_overrides_binarios();

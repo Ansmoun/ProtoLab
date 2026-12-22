@@ -66,11 +66,11 @@ nuevas deben tener ficha adopta/descarta y licencia antes de firmar la puerta 1.
 ### Render y backend
 
 - Integración real con la plataforma raylib/GL: render targets, shaders,
-  vertex/index buffers, texturas, cámaras y presentación en pantalla. Las
+  vertex/index buffers, textures, cámaras y presentación en pantalla. Las
   demos software de este módulo prueban lógica y píxeles, no una GPU completa.
 - PBR/IBL, sombras, postfx de calidad, occlusion culling/HZB, instancing,
-  mipmaps/compresión de texturas y streaming visual con presupuesto.
-- Integración de `gmesh` + `gbatch` + `glight` + `gmat` + `texturas` en una
+  mipmaps/compresión de textures y streaming visual con presupuesto.
+- Integración de `gmesh` + `gbatch` + `glight` + `gmat` + `textures` en una
   escena real, con culling y draw calls medidos; no solo microbenchmarks
   aislados.
 

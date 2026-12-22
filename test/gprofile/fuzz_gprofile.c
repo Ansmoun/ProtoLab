@@ -40,7 +40,7 @@ typedef struct MZone {
     uint64_t total, self, max;
 } MZone;
 
-typedef struct Modelo {
+typedef struct Model {
     MZone  z[GPR_MAX_ZONES];
     MFrame stack[M_MAX];
     int    depth;
@@ -48,25 +48,25 @@ typedef struct Modelo {
     int    zoneCount;
     uint64_t begins, ends, discarded, unclosed, badCalls;
     uint32_t depthMax;
-} Modelo;
+} Model;
 
-static void m_reset(Modelo *m)
+static void m_reset(Model *m)
 {
     memset(m, 0, sizeof *m);
 }
 
-static void m_close(Modelo *m, int nivel)
+static void m_close(Model *m, int level)
 {
-    MFrame *f = &m->stack[nivel];
+    MFrame *f = &m->stack[level];
     uint64_t delta = fake_now() - f->start;
     MZone *z = &m->z[f->id];
     z->total += delta;
     z->self += delta - f->children;
     if (delta > z->max) z->max = delta;
-    if (nivel > 0) m->stack[nivel - 1].children += delta;
+    if (level > 0) m->stack[level - 1].children += delta;
 }
 
-static void m_begin(Modelo *m, int id)
+static void m_begin(Model *m, int id)
 {
     if (id < 0 || id >= m->zoneCount || m->depth >= M_MAX) {
         m->discarded++;
@@ -82,7 +82,7 @@ static void m_begin(Modelo *m, int id)
     m->begins++;
 }
 
-static void m_end(Modelo *m)
+static void m_end(Model *m)
 {
     if (m->depth == 0) {
         if (m->pending > 0) m->pending--;
@@ -94,7 +94,7 @@ static void m_end(Modelo *m)
     m->ends++;
 }
 
-static void m_begin_frame(Modelo *m)
+static void m_begin_frame(Model *m)
 {
     while (m->depth > 0) {
         m->depth--;
@@ -118,7 +118,7 @@ static char g_golden_buf[2048];
 
 /* corre UNA secuencia completa de ops derivada de (a, b); devuelve el
  * hash del dump del frame final */
-static uint64_t correr_caso(uint32_t a, uint32_t b, Modelo *m)
+static uint64_t run_caso(uint32_t a, uint32_t b, Model *m)
 {
     m_reset(m);
     g_t = 0;
@@ -183,8 +183,8 @@ static int fz_iter(uint32_t caso, uint32_t a, uint32_t b, void *ud)
 {
     (void)ud;
 
-    Modelo m;
-    uint64_t h1 = correr_caso(a, b, &m);
+    Model m;
+    uint64_t h1 = run_caso(a, b, &m);
 
     /* invariantes: módulo == modelo */
     for (int i = 0; i < GPR_ZoneCount() && i < GPR_MAX_ZONES; i++) {
@@ -207,7 +207,7 @@ static int fz_iter(uint32_t caso, uint32_t a, uint32_t b, void *ud)
         if (top[i - 1].selfNs < top[i].selfNs) return 3;
 
     /* H2 ×2: segunda corrida desde cero, mismo caso → mismo dump */
-    uint64_t h2 = correr_caso(a, b, &m);
+    uint64_t h2 = run_caso(a, b, &m);
     if (h1 != h2) return 4;
 
     if (caso == (uint32_t)GOLDEN_AT) {
@@ -222,7 +222,7 @@ int main(void)
     GT_Fuzz(t, "fuzz 20k", 0x67707046u /* 'gppF' */, 20000, fz_iter, NULL);
     /* golden del estado capturado en la iteración GOLDEN_AT */
     if (g_golden_buf[0] != '\0')
-        GT_GoldenText(t, "../../test/gprofile/golden/fuzz_perfil_v1.txt", g_golden_buf);
+        GT_GoldenText(t, "../../test/gprofile/golden/fuzz_profile_v1.txt", g_golden_buf);
     else
         GT_Check(t, 0, "fuzz: la iteración %d no dejó dump", GOLDEN_AT);
     GT_Summary(t);

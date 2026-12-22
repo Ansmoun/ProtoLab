@@ -1,6 +1,6 @@
 # gsave — DISEÑO (puerta 2, testamento v1.0)
 
-Contrato verificable del módulo. El PORQUÉ vive en `docs/MOTOR.md`; la
+Contrato verificable del módulo. El PORQUÉ vive en `docs/ENGINE.md`; la
 fuente de verdad de la API es `src/gsave.h`. Este documento se escribió
 ANTES de la unidad de verificación F0 (migración del oráculo y del fuzz
 a gtest).
@@ -70,7 +70,7 @@ formato), `GSV_ERR_NO_ARCHIVE` (primera partida, sin archivo).
 
 - Mismo dataset + mismo código → archivo BIT A BIT idéntico: golden
   CRC32 en `../../../test/gsave/golden.h` (CONSTANTE de formato; cambio = declarado
-  en ESTADO.md) + golden byte a byte del archivo del fuzz en
+  en STATUS.md) + golden byte a byte del archivo del fuzz en
   `../../../test/gsave/golden/`.
 - Migraciones y defrag en orden de inserción; cero reloj en el formato.
 

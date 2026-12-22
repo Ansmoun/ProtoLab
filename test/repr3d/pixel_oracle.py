@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-# pixel_oracle.py — oraculo de pixeles para la demo de representa3d
+# pixel_oracle.py — oracle de pixeles para la demo de repr3d
 # (protocolo de madurez autonomo). Solo stdlib (zlib + struct): decodifica
 # el PNG y comprueba que el render esperado es visible — NO pantalla negra,
 # terreno wireframe + ruta amarilla + waypoints + HUD.
 #
-# Uso: python3 ../../test/representa3d/pixel_oracle.py <captura.png>
+# Uso: python3 ../../test/repr3d/pixel_oracle.py <captura.png>
 import sys, zlib, struct
 from collections import Counter
 

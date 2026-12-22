@@ -4,7 +4,7 @@
  * keyframes por canal (T/R/S), muestreo con nlerp/lerp y clamp a extremos,
  * cross-fade con pesos normalizados entre 2 samplers, composición de la
  * pose mundial en una pasada y LOD de esqueleto parametrizable. C99 puro,
- * presupuestos fijos, cero malloc tras Init. Diseño: docs/MOTOR.md.
+ * presupuestos fijos, cero malloc tras Init. Diseño: docs/ENGINE.md.
  */
 #ifndef GANIM_H
 #define GANIM_H
@@ -94,8 +94,8 @@ void GAN_Shutdown(void);
 
 /* Esqueleto: los padres se declaran antes (orden = pasada de composición).
  * humanoid: rol de la tabla VRM o GAN_H_NONE. */
-int GAN_DefineBone(const char* nombre, int32_t parent, GANHumanoid humanoid);
-int GAN_BoneId(const char* nombre);
+int GAN_DefineBone(const char* name, int32_t parent, GANHumanoid humanoid);
+int GAN_BoneId(const char* name);
 const char* GAN_BoneName(int boneId);
 int GAN_BoneParent(int boneId);
 GANHumanoid GAN_Humanoid(int boneId);
@@ -108,11 +108,11 @@ GANQuality GAN_Quality(void);
 
 /* Clips: canales con keyframes ordenados por tiempo (segundos).
  * Los arrays se COPIAN a la arena del motor (cero punteros externos). */
-int GAN_ClipBegin(const char* nombre, float durSec); /* clipId o -1 */
+int GAN_ClipBegin(const char* name, float durSec); /* clipId o -1 */
 GANResult GAN_Track(int clipId, int boneId, GANChannel ch,
                     const float* times, const void* values, int count);
 int GAN_ClipEnd(void); /* confirma y devuelve el id definitivo */
-int GAN_ClipId(const char* nombre);
+int GAN_ClipId(const char* name);
 float GAN_ClipDuration(int clipId);
 
 /* Reproducción: máx. samplers del presupuesto; cross-fade usa 2. */
@@ -157,8 +157,8 @@ int GAN_SkinPalette(float* out, uint32_t maxBones);
  * hueso i; mask 0 = capa sin efecto). Aplicadas en orden de layerId ASC
  * (cada una mezcla sobre el resultado de la anterior). layerId o -1. */
 int GAN_LayerAdd(int clipId, bool loop, float speed, uint64_t mask,
-                 float peso);
-GANResult GAN_LayerPeso(int layerId, float peso); /* clamp 0..1, en vivo */
+                 float weight);
+GANResult GAN_LayerWeight(int layerId, float weight); /* clamp 0..1, en vivo */
 GANResult GAN_LayerRemove(int layerId);           /* lápida: id estable */
 bool GAN_LayerActive(int layerId);
 int GAN_LayerCount(void); /* capas activas */
@@ -172,7 +172,7 @@ int GAN_LayerCount(void); /* capas activas */
 int GAN_IKAdd(int boneUpper, int boneLower, const float target[3],
               const float poleHint[3]);
 GANResult GAN_IKTarget(int ikId, float x, float y, float z);
-GANResult GAN_IKPeso(int ikId, float peso); /* mezcla la corrección, 0..1 */
+GANResult GAN_IKWeight(int ikId, float weight); /* mezcla la corrección, 0..1 */
 GANResult GAN_IKRemove(int ikId);
 bool GAN_IKActive(int ikId);
 

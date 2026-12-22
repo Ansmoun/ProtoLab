@@ -59,5 +59,5 @@ frame de 16.6 ms: verificar no cuesta frame.
 ## Estado
 
 v0.1.0 (F0, 8 puertas en curso — auditoría entre pares pendiente):
-ver `ESTADO.md`. Diseño completo en `docs/DISENO.md`, referencias en
-`docs/REFERENCIAS.md`.
+ver `STATUS.md`. Diseño completo en `docs/DESIGN.md`, referencias en
+`docs/REFERENCES.md`.

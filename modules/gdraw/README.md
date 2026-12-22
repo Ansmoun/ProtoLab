@@ -9,8 +9,8 @@ persistentes sobreviven con **id estable** hasta `GDR_Borra`.
 Presupuesto POR FRAME (id Tech 4, T7; §5/F2: 0.3 ms). C99 puro, cero
 malloc tras Init, determinista byte a byte.
 
-- Diseño completo (puerta 2): `docs/DISENO.md`
-- Referencias del cuartel (puerta 1): `docs/REFERENCIAS.md`
+- Diseño completo (puerta 2): `docs/DESIGN.md`
+- Referencias del cuartel (puerta 1): `docs/REFERENCES.md`
 - Verificación (puerta 4): `../../test/gdraw/test_gdraw.c` + `../../test/gdraw/fuzz_gdraw.c`
 - Demo autónoma (puerta 7): `../../examples/gdraw/demo_gdraw.c`
 
@@ -61,7 +61,7 @@ Salida verificada con el oráculo: tras el `BeginFrame` queda 1 prim
 
 Holgura ×23. Límite duro en el oráculo (`GT_Budget`); bajo ASan el
 límite se relaja ×4 con nota impresa (precedente de la casa
-goctree/texturas).
+goctree/textures).
 
 ## Verificación
 
@@ -69,15 +69,15 @@ goctree/texturas).
 make test    # oráculo gtest (4205 checks) + fuzz 12000 iteraciones + goldens
 make asan    # ASan+UBSan sobre oráculo + fuzz
 make demo    # demo autónoma 6 fases (--auto) con H2 ×2
-make shot    # captura ../../examples/gdraw/captura_final.png
-python3 ../../test/gdraw/pixel_oracle.py ../../examples/gdraw/captura_final.png
+make shot    # captura ../../examples/gdraw/capture_final.png
+python3 ../../test/gdraw/pixel_oracle.py ../../examples/gdraw/capture_final.png
 ```
 
-Evidencia commiteada: `../../test/gdraw/ultima_corrida.log` (fecha + resumen),
+Evidencia commiteada: `../../test/gdraw/last_run.log` (fecha + resumen),
 `../../test/gdraw/golden/pool_v1.bin`, `../../test/gdraw/golden/fuzz_pool_v1.bin` (regen ×2
-byte a byte), `../../examples/gdraw/captura_final.png` + oráculo de píxeles.
+byte a byte), `../../examples/gdraw/capture_final.png` + oráculo de píxeles.
 
-## Decisiones de diseño (resumen; detalle en docs/DISENO.md)
+## Decisiones de diseño (resumen; detalle en docs/DESIGN.md)
 
 - **Prims canónicas, no líneas expandidas** (godot G3/G13): esfera con
   `segmentos` lados es UNA prim; el consumidor expande. Pool de 4096
@@ -111,4 +111,4 @@ Adopción de CONCEPTO únicamente (sin código): Godot (MIT, prims
 canónicas y lifecycle de debug draw), id Tech 4/Quake (GPL,
 lectura-concepto: memoria de frame), bgfx (BSD-2, transitorios por
 frame), Handmade Hero (determinismo). Detalle y citas:
-`docs/REFERENCIAS.md`.
+`docs/REFERENCES.md`.

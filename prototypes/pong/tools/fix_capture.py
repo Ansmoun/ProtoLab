@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Corrige las capturas del renderer software rlsw (sandbox sin GPU):
 volteo vertical + intercambio R/B. Uso:
-    python3 tools/corregir_captura.py entrada.png [salida.png]
+    python3 tools/fix_capture.py entrada.png [salida.png]
 Sin salida, corrige EN SITIO la entrada.
 """
 import struct

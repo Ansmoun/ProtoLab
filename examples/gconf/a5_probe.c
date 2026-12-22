@@ -1,4 +1,4 @@
-/* a5_sonda.c — criterio A5 del MANIFIESTO-PARIDAD: cvar set+persist+reload.
+/* a5_probe.c — criterio A5 del MANIFIESTO-PARIDAD: cvar set+persist+reload.
  * Solo APIs públicas de gconf (GC_*) y gsave (GSv_*): el juego define
  * cvars, los cambia (set), los PERSISTE a disco vía bloques de gsave,
  * reinicia AMBOS módulos de verdad y los RECARGA del disco con valores
@@ -12,13 +12,13 @@
 
 #define SAVE_PATH "/tmp/a5_gsave.bin"
 
-static int cambios;
+static int changes;
 
-static void on_change(const char* nombre, void* ud)
+static void on_change(const char* name, void* ud)
 {
     (void)ud;
-    cambios++;
-    printf("cambio: %s\n", nombre);
+    changes++;
+    printf("cambio: %s\n", name);
 }
 
 static void definir_schema(void)
@@ -84,7 +84,7 @@ int main(void)
     if (GC_Init(&gc) != GC_OK || GSv_Init(&gs) != GSV_OK)
         return 2;
     definir_schema(); /* el schema es la ley: se vuelve a declarar */
-    cambios = 0;
+    changes = 0;
     if (GSv_Load() != GSV_OK)
         printf("FALLO load\n");
     uint16_t ver = 0;
@@ -101,7 +101,7 @@ int main(void)
            (long long)GC_GetInt(GC_Id("dificultad"), -1),
            (int)GC_GetBool(GC_Id("pantalla_completa"), false),
            GC_GetStr(GC_Id("nombre_jugador"), "?"),
-           (unsigned)GC_GetStats()->overridden, cambios);
+           (unsigned)GC_GetStats()->overridden, changes);
 
     /* set tras reload: el ciclo completo vuelve a funcionar */
     GC_SetInt(GC_Id("dificultad"), 1);

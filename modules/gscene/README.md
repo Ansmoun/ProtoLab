@@ -12,7 +12,7 @@ Las matrices y raycasts se resuelven mediante la API pública de `gmath`.
 F0 EN CURSO. La implementación, los oráculos, los goldens, los demos
 headless/visual, la captura PNG y ASan/UBSan están incluidos. Todavía no se
 declara MADURO: falta la auditoría entre pares y la lectura primaria de las
-referencias UI marcadas en `docs/REFERENCIAS.md`.
+referencias UI marcadas en `docs/REFERENCES.md`.
 
 ## Funcionalidad
 
@@ -51,7 +51,7 @@ Desde `modules/gscene`:
 make test       # 284 checks + fuzz determinista de 10.000 casos + 2 goldens
 make golden     # regenera los goldens intencionadamente
 make demo       # demo headless autocontenida
-make shot       # demo visual + ../../examples/gscene/captura_final.png + pixel oracle 13/13
+make shot       # demo visual + ../../examples/gscene/capture_final.png + pixel oracle 13/13
 make asan       # suite + demo visual + ASan/UBSan + pixel oracle
 ```
 
@@ -100,8 +100,8 @@ GSCUiQuadProject(&scene, &menu, &camera, 640, 360, projected, &count);
 `make shot` genera la captura real y comprueba píxeles de las dos escenas:
 
 ```sh
-./build/visual_demo --auto --shot ../../examples/gscene/captura_final.png
-python3 ../../test/gscene/pixel_oracle.py ../../examples/gscene/captura_final.png
+./build/visual_demo --auto --shot ../../examples/gscene/capture_final.png
+python3 ../../test/gscene/pixel_oracle.py ../../examples/gscene/capture_final.png
 ```
 
 El demo imprime, entre otros datos, `nodes=2`, los dos relojes, el tiempo local
@@ -113,7 +113,7 @@ En la corrida nativa del 2026-12-22, `GT_Budget` midió **0.36–0.40 ms para
 200 frames con 32 nodos** (CPU, sin render GPU), muy por debajo del límite de
 100 ms de la prueba. Los techos son 256 nodos, 128 tracks, 8 keys/track,
 512 entradas de caché, 256 redraws, 8 transiciones, 16 strokes y 128 assets
-de predicción. Los detalles de formato y semántica están en `docs/DISENO.md`.
+de predicción. Los detalles de formato y semántica están en `docs/DESIGN.md`.
 
-Evidencia de la última corrida: `../../test/gscene/ultima_corrida.log`.
-Referencias de motores y gaps para un motor maduro: `docs/MOTOR-GRAFICO.md`.
+Evidencia de la última corrida: `../../test/gscene/last_run.log`.
+Referencias de motores y gaps para un motor maduro: `docs/GRAPHICS_ENGINE.md`.

@@ -1,4 +1,4 @@
-/* gnav_core.c — A* determinista sobre grid (ver docs/MOTOR.md). */
+/* gnav_core.c — A* determinista sobre grid (ver docs/ENGINE.md). */
 #include "gnav.h"
 
 #include <string.h>
@@ -39,7 +39,7 @@ static int heur(int x, int y, int x1, int y1, int allow_diag)
 }
 
 /* heap binario MIN con desempate FIJO: (f, h, índice) */
-static int mejor(const GNavGrid* g, int a, int b, int hx1, int hy1,
+static int best(const GNavGrid* g, int a, int b, int hx1, int hy1,
                  int allow_diag)
 {
     if (g->f[a] != g->f[b]) return g->f[a] < g->f[b] ? a : b;
@@ -55,7 +55,7 @@ static void heap_push(GNavGrid* g, int idx, int hx1, int hy1, int allow_diag)
     g->heap[i] = (uint16_t)idx;
     while (i > 0) {
         int p = (i - 1) / 2;
-        if (mejor(g, g->heap[p], g->heap[i], hx1, hy1, allow_diag)
+        if (best(g, g->heap[p], g->heap[i], hx1, hy1, allow_diag)
             == g->heap[p]) break;
         uint16_t t = g->heap[p]; g->heap[p] = g->heap[i]; g->heap[i] = t;
         i = p;
@@ -70,10 +70,10 @@ static int heap_pop(GNavGrid* g, int hx1, int hy1, int allow_diag)
     for (;;) {
         int l = 2 * i + 1, r = l + 1, m = i;
         if (l < g->heap_n &&
-            mejor(g, g->heap[l], g->heap[m], hx1, hy1, allow_diag)
+            best(g, g->heap[l], g->heap[m], hx1, hy1, allow_diag)
             == g->heap[l]) m = l;
         if (r < g->heap_n &&
-            mejor(g, g->heap[r], g->heap[m], hx1, hy1, allow_diag)
+            best(g, g->heap[r], g->heap[m], hx1, hy1, allow_diag)
             == g->heap[r]) m = r;
         if (m == i) break;
         uint16_t t = g->heap[m]; g->heap[m] = g->heap[i]; g->heap[i] = t;

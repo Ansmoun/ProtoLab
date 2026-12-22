@@ -31,7 +31,7 @@ typedef struct {
     float   rx, ry, ra; /* transform de vuelta (lectura del sistema) */
 } CompBody;
 
-static int TipoBody(void) {
+static int KindBody(void) {
     GWCompType t = {0};
     t.slotSize = sizeof(CompBody);
     t.maxSlots = 0;
@@ -40,7 +40,7 @@ static int TipoBody(void) {
 }
 
 /* El sistema: materializa, da el paso y devuelve la transform. */
-static void paso_fisica(GPB_World* w, float dt) {
+static void step_physics(GPB_World* w, float dt) {
     for (GWEntity e = GW_QueryFirst(0); e; e = GW_QueryNext(0, e)) {
         CompBody* c = (CompBody*)GW_Get(e, 0);
         if (!c) continue;
@@ -63,26 +63,26 @@ static void paso_fisica(GPB_World* w, float dt) {
 static void sesion(float* out) {
     GWConfig cfg = {0};
     GW_Init(&cfg);
-    int tipo = TipoBody();
+    int kind = KindBody();
 
-    GWEntity plano = GW_Spawn();
+    GWEntity plane = GW_Spawn();
     CompBody cp = {0};
     cp.kind = 0; cp.y = 0.0f; cp.handle = -1;
-    GW_Attach(plano, tipo, &cp);
+    GW_Attach(plane, kind, &cp);
 
-    GWEntity caja = GW_Spawn();
+    GWEntity box = GW_Spawn();
     CompBody cc = {0};
     cc.kind = 1; cc.x = 0.0f; cc.y = 5.0f;
     cc.hx = 0.5f; cc.hy = 0.5f; cc.density = 1.0f; cc.handle = -1;
-    GW_Attach(caja, tipo, &cc);
+    GW_Attach(box, kind, &cc);
 
     GPB_World* w = GPB_Create(-10.0f);
     const float dt = 1.0f / 60.0f;
     int muestra = 0;
     for (int f = 0; f < FRAMES; f++) {
-        paso_fisica(w, dt);
+        step_physics(w, dt);
         if (f % (FRAMES / MUESTRAS) == 0 && muestra < MUESTRAS) {
-            CompBody* c = (CompBody*)GW_Get(caja, tipo);
+            CompBody* c = (CompBody*)GW_Get(box, kind);
             out[muestra * 3 + 0] = c->rx;
             out[muestra * 3 + 1] = c->ry;
             out[muestra * 3 + 2] = c->ra;
@@ -103,25 +103,25 @@ int main(void) {
     /* --- sesión de verificación (la 3ª) para leer estado final --- */
     GWConfig cfg = {0};
     GW_Init(&cfg);
-    int tipo = TipoBody();
+    int kind = KindBody();
 
-    GWEntity plano = GW_Spawn();
+    GWEntity plane = GW_Spawn();
     CompBody cp = {0};
     cp.kind = 0; cp.y = 0.0f; cp.handle = -1;
-    GW_Attach(plano, tipo, &cp);
+    GW_Attach(plane, kind, &cp);
 
-    GWEntity caja = GW_Spawn();
+    GWEntity box = GW_Spawn();
     CompBody cc = {0};
     cc.kind = 1; cc.x = 0.0f; cc.y = 5.0f;
     cc.hx = 0.5f; cc.hy = 0.5f; cc.density = 1.0f; cc.handle = -1;
-    GW_Attach(caja, tipo, &cc);
+    GW_Attach(box, kind, &cc);
 
     GPB_World* w = GPB_Create(-10.0f);
     const float dt = 1.0f / 60.0f;
-    for (int f = 0; f < FRAMES; f++) paso_fisica(w, dt);
+    for (int f = 0; f < FRAMES; f++) step_physics(w, dt);
 
-    CompBody* cpl = (CompBody*)GW_Get(plano, tipo);
-    CompBody* cca = (CompBody*)GW_Get(caja, tipo);
+    CompBody* cpl = (CompBody*)GW_Get(plane, kind);
+    CompBody* cca = (CompBody*)GW_Get(box, kind);
 
     float vx = 0.0f, vy = 0.0f;
     GPB_GetVelocity(w, cca->handle, &vx, &vy);

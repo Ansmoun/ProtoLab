@@ -198,10 +198,10 @@ int main(void) {
     GT_CheckEqI64(t, GME_MeshCount(), 2, "count 2");
     GT_Check(t, strcmp(GME_MeshName(0), "tri") == 0, "nombre malla 0");
     GT_CheckEqI64(t, GME_MeshCreate(0), -1, "nombre NULL rechazado");
-    char largo[40];
-    memset(largo, 'x', sizeof(largo));
-    largo[sizeof(largo) - 1] = 0;
-    GT_CheckEqI64(t, GME_MeshCreate(largo), -1, "nombre >=32 rechazado");
+    char long_name[40];
+    memset(long_name, 'x', sizeof(long_name));
+    long_name[sizeof(long_name) - 1] = 0;
+    GT_CheckEqI64(t, GME_MeshCreate(long_name), -1, "nombre >=32 rechazado");
     GT_CheckEqI64(t, GME_MeshDestroy(0), 0, "destroy id 0");
     GT_CheckEqI64(t, GME_MeshCount(), 1, "count 1 tras destroy");
     GT_CheckEqI64(t, GME_MeshCreate("reuso"), 0, "hueco de tabla reutilizado");

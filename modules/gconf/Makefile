@@ -19,9 +19,9 @@ $(BUILD)/test_gconf: ../../test/gconf/test_gconf.c src/gconf_core.c src/gconf.h 
 	$(CC) $(CFLAGS) -Isrc $< src/gconf_core.c -o $@
 
 # sonda A5 (MANIFIESTO-PARIDAD): cvar set+persist+reload con reinicio real
-$(BUILD)/a5_sonda: ../../examples/gconf/a5_sonda.c src/gconf_core.c src/gconf.h \
+$(BUILD)/a5_sonda: ../../examples/gconf/a5_probe.c src/gconf_core.c src/gconf.h \
                    $(GSAVE_DIR)/gsave_core.c $(GSAVE_DIR)/gsave.h | $(BUILD)
-	$(CC) $(CFLAGS) -Isrc -I$(GSAVE_DIR) ../../examples/gconf/a5_sonda.c src/gconf_core.c \
+	$(CC) $(CFLAGS) -Isrc -I$(GSAVE_DIR) ../../examples/gconf/a5_probe.c src/gconf_core.c \
 	  $(GSAVE_DIR)/gsave_core.c -o $@
 
 a5: $(BUILD)/a5_sonda
@@ -42,7 +42,7 @@ asan: | $(BUILD)
 		../../test/gconf/test_gconf.c src/gconf_core.c -o $(BUILD)/test_gconf_asan
 	$(BUILD)/test_gconf_asan
 
-# demo visual autonoma con oraculo de pixeles (protocolo de madurez)
+# demo visual autonoma con oracle de pixeles (protocolo de madurez)
 RAYLIB_HOME ?= /workspace/raylib-src-6
 ifeq ($(strip $(X11ROOT)),)
 RL_LIBS ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread

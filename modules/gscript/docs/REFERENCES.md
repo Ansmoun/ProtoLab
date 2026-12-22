@@ -2,7 +2,7 @@
 
 Qué se estudió, qué se adopta, qué se descarta. Fichas del cuartel
 (`Central-/ordenes/ProtoLab/rescate/fichas/`) + código del repo. gscript
-no tenía `docs/MOTOR.md` propio: este archivo ES la base documental
+no tenía `docs/ENGINE.md` propio: este archivo ES la base documental
 (dos mundos + fusión) en formato puerta 1.
 
 ## Qué ES gscript aquí

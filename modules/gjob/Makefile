@@ -45,8 +45,8 @@ $(BUILD)/demo_visual: ../../examples/gjob/demo_visual.c src/gjob_core.c src/gjob
 
 glshot: $(BUILD)/demo_visual
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
-	  $(BUILD)/demo_visual --shot ../../examples/gjob/captura_final.png --frames 240
-	python3 ../../test/gjob/pixel_oracle.py ../../examples/gjob/captura_final.png
+	  $(BUILD)/demo_visual --shot ../../examples/gjob/capture_final.png --frames 240
+	python3 ../../test/gjob/pixel_oracle.py ../../examples/gjob/capture_final.png
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src \
@@ -59,7 +59,7 @@ clean:
 # Golden: la captura de la demo debe ser byte a byte la archivada.
 golden: $(BUILD)/demo_gjob
 	$(BUILD)/demo_gjob > $(BUILD)/captura.txt
-	diff ../../test/gjob/golden/captura_v1.txt $(BUILD)/captura.txt && echo "GOLDEN: captura = captura_v1 (byte a byte)"
+	diff ../../test/gjob/golden/capture_v1.txt $(BUILD)/captura.txt && echo "GOLDEN: captura = captura_v1 (byte a byte)"
 
 # Base adoptada (U69): enkiTS (zlib) vendored. Demo C++14 de la base.
 CXX      ?= g++

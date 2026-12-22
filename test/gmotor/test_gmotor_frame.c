@@ -41,11 +41,11 @@ static void escribe(Frame* f, int idx, int n) {
 }
 
 /* capas del "doc de orden": fondo, mundo, entidades, postfx, ui */
-static void capa_fondo(int idx, void* ud)      { escribe((Frame*)ud, idx, 16); }
-static void capa_mundo(int idx, void* ud)      { escribe((Frame*)ud, idx, 64); }
-static void capa_entidades(int idx, void* ud)  { escribe((Frame*)ud, idx, 128); }
-static void capa_postfx(int idx, void* ud)     { escribe((Frame*)ud, idx, 32); }
-static void capa_ui(int idx, void* ud)         { escribe((Frame*)ud, idx, 8); }
+static void layer_background(int idx, void* ud)      { escribe((Frame*)ud, idx, 16); }
+static void layer_world(int idx, void* ud)      { escribe((Frame*)ud, idx, 64); }
+static void layer_entities(int idx, void* ud)  { escribe((Frame*)ud, idx, 128); }
+static void layer_postfx(int idx, void* ud)     { escribe((Frame*)ud, idx, 32); }
+static void layer_ui(int idx, void* ud)         { escribe((Frame*)ud, idx, 8); }
 
 static uint64_t fnv1a(const unsigned char* b, size_t n) {
     uint64_t h = 0xcbf29ce484222325ull;
@@ -64,14 +64,14 @@ static void corre_frame(GMFPlan* p, Frame* f) {
 int main(void) {
     GMFPlan p;
     GMF_Init(&p);
-    CHECK(GMF_Declara(&p, "fondo", capa_fondo));
-    CHECK(GMF_Declara(&p, "mundo", capa_mundo));
-    CHECK(GMF_Declara(&p, "entidades", capa_entidades));
-    CHECK(GMF_Declara(&p, "postfx", capa_postfx));
-    CHECK(GMF_Declara(&p, "ui", capa_ui));
+    CHECK(GMF_Declara(&p, "fondo", layer_background));
+    CHECK(GMF_Declara(&p, "mundo", layer_world));
+    CHECK(GMF_Declara(&p, "entidades", layer_entities));
+    CHECK(GMF_Declara(&p, "postfx", layer_postfx));
+    CHECK(GMF_Declara(&p, "ui", layer_ui));
     CHECK(p.n == 5);
-    CHECK(!GMF_Declara(&p, "fondo", capa_fondo));  /* duplicado rechazado */
-    CHECK(!GMF_Declara(&p, NULL, capa_fondo));     /* inválido rechazado */
+    CHECK(!GMF_Declara(&p, "fondo", layer_background));  /* duplicado rechazado */
+    CHECK(!GMF_Declara(&p, NULL, layer_background));     /* inválido rechazado */
     CHECK(p.n == 5);
 
     Frame a, b;
@@ -79,7 +79,7 @@ int main(void) {
     corre_frame(&p, &b);
 
     /* (1) orden ejecutado == declarado */
-    CHECK(GMF_OrdenFiel(&p));
+    CHECK(GMF_OrderFaithful(&p));
     CHECK(p.ejecutadas == 5);
 
     /* (2) frame idéntico ×2, byte a byte */

@@ -10,7 +10,7 @@
 #include <string.h>
 #include <sys/stat.h>
 
-#include "../../examples/ganim/soldado_fixture.h"
+#include "../../examples/ganim/soldier_fixture.h"
 #include "gassets.h"
 #include "gassets_host.h"
 
@@ -37,11 +37,11 @@ static float euler_x(const GANTransform* t) {
     return 2.0f * atan2f(t->rot.x, t->rot.w);
 }
 
-static int contar_nodos(void) {
-    return NODOS_N;
+static int contar_nodes(void) {
+    return NODES_N;
 }
 
-static bool bytes_de(const char* path, unsigned char* buf, int cap) {
+static bool bytes_of(const char* path, unsigned char* buf, int cap) {
     FILE* f = fopen(path, "rb");
     if (!f) return false;
     size_t n = fread(buf, 1, (size_t)cap, f);
@@ -49,9 +49,9 @@ static bool bytes_de(const char* path, unsigned char* buf, int cap) {
     return n > 0 && n < (size_t)cap;
 }
 
-static int recargas;
+static int reloads;
 
-static void contar_recarga(int id, uint32_t version, void* user) {
+static void contar_reload(int id, uint32_t version, void* user) {
     (void)id;
     (void)version;
     (*(int*)user)++;
@@ -62,19 +62,19 @@ int main(void) {
     printf("== visor del soldado — oráculo headless ==\n\n");
 
     /* generador: escribe y es determinista */
-    CHECK(contar_nodos() == 21);
-    CHECK(escribir_soldado(PATH, 0));
+    CHECK(contar_nodes() == 21);
+    CHECK(write_soldier(PATH, 0));
     unsigned char a[32768], b[32768], c[32768];
-    CHECK(bytes_de(PATH, a, sizeof a));
-    CHECK(escribir_soldado(PATH, 0));
-    CHECK(bytes_de(PATH, b, sizeof b));
+    CHECK(bytes_of(PATH, a, sizeof a));
+    CHECK(write_soldier(PATH, 0));
+    CHECK(bytes_of(PATH, b, sizeof b));
     CHECK(memcmp(a, b, sizeof a) == 0); /* misma variante = mismos bytes */
-    CHECK(escribir_soldado(PATH, 1));
-    CHECK(bytes_de(PATH, c, sizeof c));
+    CHECK(write_soldier(PATH, 1));
+    CHECK(bytes_of(PATH, c, sizeof c));
     CHECK(memcmp(a, c, sizeof a) != 0); /* variante 1 = contenido distinto */
 
     /* el lector consume la variante 0 */
-    CHECK(escribir_soldado(PATH, 0));
+    CHECK(write_soldier(PATH, 0));
 
     /* lector: esqueleto completo con roles VRM y 3 clips */
     GAN_Init(NULL);
@@ -89,14 +89,14 @@ int main(void) {
     }
     CHECK(v_idle >= 0 && v_cam >= 0 && v_sal >= 0);
     CHECK(GAN_BoneCount() == 21);
-    bool rolesOk = true, raizOk = true;
+    bool rolesOk = true, rootOk = true;
     for (int i = 0; i < GAN_BoneCount(); i++) {
         if (GAN_Humanoid(i) == GAN_H_NONE) rolesOk = false;
         if (GAN_BoneParent(i) < 0 && GAN_Humanoid(i) != GAN_H_HIPS)
-            raizOk = false;
+            rootOk = false;
     }
     CHECK(rolesOk); /* los 21 nombres son humanoid VRM */
-    CHECK(raizOk);  /* una sola raíz: hips */
+    CHECK(rootOk);  /* una sola raíz: hips */
     int hand = GAN_BoneId("rightHand");
     CHECK(hand >= 0 && GAN_Humanoid(hand) == GAN_H_RIGHT_HAND);
     if (hand < 0) {
@@ -130,8 +130,8 @@ int main(void) {
                 2e-3f));
     CHECK(nearf(euler_x(GAN_GetLocal(GAN_BoneId("rightUpperLeg"))), -0.6f,
                 2e-3f));
-    float pieVar0x = GAN_GetWorld(GAN_BoneId("rightFoot"))->pos.x;
-    float pieVar0z = GAN_GetWorld(GAN_BoneId("rightFoot"))->pos.z;
+    float footVar0x = GAN_GetWorld(GAN_BoneId("rightFoot"))->pos.x;
+    float footVar0z = GAN_GetWorld(GAN_BoneId("rightFoot"))->pos.z;
     float cadera0 = GAN_GetWorld(GAN_BoneId("hips"))->pos.y;
 
     /* idle: respiración -> cadera a +0.012 en t=0.5 */
@@ -151,7 +151,7 @@ int main(void) {
     /* ---- el camino COMPLETO del visor: gassets hot-reload headless ---- */
     CHECK(GA_Init(&(GAConfig){0}) == GA_OK);
     CHECK(GA_HOST_Init(&(GA_HOST_Config){0}) == GA_OK);
-    escribir_soldado(PATH, 0); /* variante inicial */
+    write_soldier(PATH, 0); /* variante inicial */
     int asset = GA_Id(PATH);
     CHECK(asset >= 0);
     CHECK(GA_HOST_Watch(PATH) == GA_OK);
@@ -168,11 +168,11 @@ int main(void) {
 
     /* el visor regenera la variante 1 en vivo: el host publica, el drain
      * consume, la recarga (Shutdown/Init/Load) reconstruye TODO */
-    escribir_soldado(PATH, 1);
+    write_soldier(PATH, 1);
     GA_HOST_Tick(&pub);
     CHECK(pub == 1 && GA_Version(asset) == 2);
-    GA_DrainReloads(contar_recarga, &recargas);
-    CHECK(recargas == 1);
+    GA_DrainReloads(contar_reload, &reloads);
+    CHECK(reloads == 1);
     GAN_Shutdown();
     GAN_Init(NULL);
     GANLoadResult rv2;
@@ -181,14 +181,14 @@ int main(void) {
     int sCam2 = GAN_Play(GAN_ClipId("caminar"), true, 1.0f);
     CHECK(sCam2 >= 0);
     GAN_Tick(0.25f);
-    float pieVar1x = GAN_GetWorld(GAN_BoneId("rightFoot"))->pos.x;
-    float pieVar1z = GAN_GetWorld(GAN_BoneId("rightFoot"))->pos.z;
+    float footVar1x = GAN_GetWorld(GAN_BoneId("rightFoot"))->pos.x;
+    float footVar1z = GAN_GetWorld(GAN_BoneId("rightFoot"))->pos.z;
     /* misma fase temporal, amplitud x2: la pose CAMBIA de verdad */
-    CHECK(fabsf(pieVar1x - pieVar0x) > 0.01f ||
-          fabsf(pieVar1z - pieVar0z) > 0.01f);
+    CHECK(fabsf(footVar1x - footVar0x) > 0.01f ||
+          fabsf(footVar1z - footVar0z) > 0.01f);
 
     /* touch sin cambios NO genera churn (el regenerador es determinista) */
-    escribir_soldado(PATH, 1);
+    write_soldier(PATH, 1);
     pub = 1;
     GA_HOST_Tick(&pub);
     CHECK(pub == 0 && GA_Version(asset) == 2);

@@ -4,10 +4,10 @@
 # compresión, coordenadas directas) y falla si es negra o el perfil no
 # es visible.
 #
-#   python3 ../../test/gprofile/pixel_oracle.py ../../examples/gprofile/captura_final.png
+#   python3 ../../test/gprofile/pixel_oracle.py ../../examples/gprofile/capture_final.png
 #
 # Escena (480x360): timeline de 64 frames (barras apiladas por zona:
-# sim 60, fisica 30, ia 20, render 45, hud 15 px desde el baseline y=330,
+# sim 60, fisica 30, ai 20, render 45, hud 15 px desde el baseline y=330,
 # un color por zona) + panel derecho con 5 barras horizontales
 # (2 px/ns) en el orden de id, separadas por línea vertical x=288.
 import sys
@@ -17,7 +17,7 @@ import struct
 PAL = [
     (235, 80, 60),    # sim
     (80, 220, 90),    # fisica
-    (70, 120, 250),   # ia
+    (70, 120, 250),   # ai
     (240, 210, 60),   # render
     (60, 230, 220),   # hud
 ]
@@ -95,7 +95,7 @@ def check(cond, msg):
 
 
 def main():
-    path = sys.argv[1] if len(sys.argv) > 1 else '../../examples/gprofile/captura_final.png'
+    path = sys.argv[1] if len(sys.argv) > 1 else '../../examples/gprofile/capture_final.png'
     w, h, ch, img = decode(path)
     check(w == 480 and h == 360, 'tamaño %dx%d != 480x360' % (w, h))
 
@@ -134,7 +134,7 @@ def main():
 
     # panel derecho: 5 barras en orden Top (selfNs DESC), largo 2px/ns,
     # color = zona correspondiente (selfs únicos: 60,45,30,20,15)
-    orden_top = [0, 3, 1, 2, 4]  # zonas por self DESC: sim, render, fisica, ia, hud
+    orden_top = [0, 3, 1, 2, 4]  # zonas por self DESC: sim, render, fisica, ai, hud
     lens = []
     for i, zi in enumerate(orden_top):
         y = 60 + i * 44 + 6

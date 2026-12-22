@@ -24,9 +24,9 @@
 
 static int g_ok, g_total;
 
-static void fase(const char* nombre, bool cond) {
+static void phase(const char* name, bool cond) {
     g_total++;
-    printf("%s  %s\n", cond ? "PASS" : "FAIL", nombre);
+    printf("%s  %s\n", cond ? "PASS" : "FAIL", name);
     if (cond) g_ok++;
 }
 
@@ -65,17 +65,17 @@ int main(void) {
     /* ---- 1. frustum -------------------------------------------------------- */
     GSTWorld* w = GST_New(NULL);
     GSTSectionDesc d = seccion(50, 0, 0, 5, 3);
-    GSTSection* frente = GST_AddSection(w, &d);
+    GSTSection* front = GST_AddSection(w, &d);
     d = seccion(-50, 0, 0, 5, 1);
-    GSTSection* atras = GST_AddSection(w, &d);
+    GSTSection* backward = GST_AddSection(w, &d);
     GSTCamera c = cam(0, 0, 0, 1, 0, 0);
     GST_Tick(w, &c); /* tick 1: encola y carga (la carga cierra el tick) */
     GST_Tick(w, &c); /* tick 2: ya cargadas -> visibilidad */
-    bool ok = GST_VisibleCount(w) == 1 && GST_VisibleAt(w, 0) == frente &&
-              !atras->visible;
+    bool ok = GST_VisibleCount(w) == 1 && GST_VisibleAt(w, 0) == front &&
+              !backward->visible;
     printf("     (cámara a +X: %u sección visible de %u cargadas)\n",
            GST_VisibleCount(w), GST_LoadedCount(w));
-    fase("1. frustum: lo que está detrás de la cámara NO se representa", ok);
+    phase("1. frustum: lo que está detrás de la cámara NO se representa", ok);
     GST_Free(w);
 
     /* ---- 2. presupuesto ------------------------------------------------------ */
@@ -95,7 +95,7 @@ int main(void) {
     ok = ok && GST_LoadedCount(w) == 2;
     printf("     (presupuesto 1/tick: 2 ticks = %u cargadas, sin tirón)\n",
            GST_LoadedCount(w));
-    fase("2. presupuesto: el director carga N secciones por tick y punto",
+    phase("2. presupuesto: el director carga N secciones por tick y punto",
          ok);
     GST_Free(w);
 
@@ -115,7 +115,7 @@ int main(void) {
     GST_Tick(w, &c3);
     ok = ok && !s->loaded && GST_JustUnloadedCount(w) == 1;
     printf("     (zona gris 50-80: cargada; a 100: descargada 1 vez)\n");
-    fase("3. histéresis: entrar y salir de la frontera NO thrashea", ok);
+    phase("3. histéresis: entrar y salir de la frontera NO thrashea", ok);
     GST_Free(w);
 
     /* ---- 4. LOD --------------------------------------------------------------------- */
@@ -138,7 +138,7 @@ int main(void) {
     ok = lod10 == 0 && lod45 == 1 && lod80 == 2;
     printf("     (a 8 m -> LOD %u, a 43 m -> LOD %u, a 78 m -> LOD %u)\n",
            lod10, lod45, lod80);
-    fase("4. LOD: escalones por distancia con umbrales declarados", ok);
+    phase("4. LOD: escalones por distancia con umbrales declarados", ok);
     GST_Free(w);
 
     /* ---- 5. streaming: un paseo ------------------------------------------------------- */
@@ -164,7 +164,7 @@ int main(void) {
     ok = ok && maxCargadas < 32 && totalDescargadas > 0;
     printf("     (paseo de 80 ticks: pico %u cargadas de 32, %u descargas)\n",
            maxCargadas, totalDescargadas);
-    fase("5. streaming: el paseo carga y descarga solo lo que hace falta",
+    phase("5. streaming: el paseo carga y descarga solo lo que hace falta",
          ok);
     GST_Free(w);
 
@@ -179,7 +179,7 @@ int main(void) {
     ok = GST_VisibleCount(w) == 1 && GST_VisibleAt(w, 0)->instances == 40;
     printf("     (1 sección visible con %u instancias: 1 draw batcheable)\n",
            GST_VisibleAt(w, 0)->instances);
-    fase("6. instancing: el conteo viaja con la sección visible", ok);
+    phase("6. instancing: el conteo viaja con la sección visible", ok);
     GST_Free(w);
 
     /* ---- 7. determinismo --------------------------------------------------------------------- */
@@ -205,7 +205,7 @@ int main(void) {
         }
     }
     printf("     (60 ticks en dos directores gemelos: listas idénticas)\n");
-    fase("7. determinismo: misma cámara = mismas listas (contrato gnet)", ok);
+    phase("7. determinismo: misma cámara = mismas listas (contrato gnet)", ok);
     GST_Free(w1);
     GST_Free(w2);
 
@@ -229,7 +229,7 @@ int main(void) {
     ms /= REPS;
     printf("     (GST_Tick de 512 secciones = %.4f ms; contrato <= 0.05)\n",
            ms);
-    fase("8. coste: tick O(secciones) dentro del presupuesto", ms <= 0.05);
+    phase("8. coste: tick O(secciones) dentro del presupuesto", ms <= 0.05);
     GST_Free(w);
 
     printf("\n%d/%d fases en verde%s\n", g_ok, g_total,

@@ -2,7 +2,7 @@
 # pixel_oracle.py — oráculo de píxeles para la demo visual de gsprite
 # (protocolo de madurez autónoma). Solo stdlib (zlib + struct): decodifica
 # el PNG y comprueba que el render esperado es visible — NO pantalla negra,
-# 5000 sprites de 3 texturas y HUD de lotes.
+# 5000 sprites de 3 textures y HUD de lotes.
 #
 # Uso: python3 ../../test/gsprite/pixel_oracle.py <captura.png>
 import sys, zlib, struct
@@ -117,7 +117,7 @@ def main():
         for f in fails:
             print('FALLO:', f)
         raise SystemExit(1)
-    print('PIXEL_ORACLE_OK: 5000 sprites en 3 texturas + HUD de lotes visible')
+    print('PIXEL_ORACLE_OK: 5000 sprites en 3 textures + HUD de lotes visible')
 
 
 if __name__ == '__main__':

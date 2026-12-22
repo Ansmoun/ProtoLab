@@ -1,7 +1,7 @@
 # DISENO-F0 — ginput v0.3.0 (gamepad avanzado · vibración · combos · consumo)
 
-Escrito ANTES del código (puerta 2). Complementa docs/MOTOR.md (diseño
-v0.1 vigente) y docs/REFERENCIAS-F0.md (fuentes). Todo lo que sigue es
+Escrito ANTES del código (puerta 2). Complementa docs/ENGINE.md (diseño
+v0.1 vigente) y docs/REFERENCES-F0.md (fuentes). Todo lo que sigue es
 contrato verificable por el oráculo.
 
 ## 1. Alcance de la unidad
@@ -112,7 +112,7 @@ GIStats gana `combos` y `rumbles` al final.
      `windowStart+ventanaTicks` la secuencia ya expiró.
 - `GI_ComboFired(combo)` = `lastFiredTick == tick actual`: true SOLO el
   tick de la culminación, sin estado que limpiar a mano.
-- Dos combos que comparten acciones evolucionan en paralelo; el orden
+- Dos combos que comparten acciones evolven en paralelo; el orden
   de alta decide el orden de evaluación (documentado).
 - "down down" (acción repetida en la secuencia) funciona: cada borde
   de subida nuevo avanza un paso.
@@ -186,4 +186,4 @@ false (contrato v0.1 de los `*Id`).
 - Demo (puerta 7): la demo visual v0.2 se amplía con las 4 features
   visibles (combo que se completa, repeat contando, UI que roba una
   acción, cola de rumble drenada en HUD) y re-verificada con
-  pixel_oracle + `ultima_corrida.log`.
+  pixel_oracle + `last_run.log`.

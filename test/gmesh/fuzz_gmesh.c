@@ -197,11 +197,11 @@ static int fuzz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud) {
 
     switch (op) {
         case 0: {
-            char nombre[8];
-            nombre[0] = 'f';
-            nombre[1] = (char)('0' + (b % 10));
-            nombre[2] = 0;
-            int id = GME_MeshCreate(nombre);
+            char name[8];
+            name[0] = 'f';
+            name[1] = (char)('0' + (b % 10));
+            name[2] = 0;
+            int id = GME_MeshCreate(name);
             int slot = -1;
             for (int i = 0; i < GME_MAX_MESHES; i++)
                 if (!c->M[i].live) { slot = i; break; }

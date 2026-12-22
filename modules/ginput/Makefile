@@ -46,7 +46,7 @@ remap-asan:
 
 # Persistencia de perfiles (receta "bindings como datos"): consume gsave
 # por API pública. OPCIONAL, fuera del oráculo headless (que es puro).
-$(BUILD)/test_persistencia: ../../test/ginput/test_persistencia.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c | $(BUILD)
+$(BUILD)/test_persistence: ../../test/ginput/test_persistence.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(GSAVE_DIR) $< src/ginput_core.c $(GSAVE_DIR)/gsave_core.c -o $@
 
 # Multijugador (receta "N jugadores con perfiles"): solo API pública,
@@ -76,14 +76,14 @@ $(BUILD)/test_ginput_f0: ../../test/ginput/test_ginput_f0.c src/ginput.h ../gtes
 f0: $(BUILD)/test_ginput_f0
 	$(BUILD)/test_ginput_f0
 
-persist: $(BUILD)/test_persistencia
-	$(BUILD)/test_persistencia
+persist: $(BUILD)/test_persistence
+	$(BUILD)/test_persistence
 
 persist-asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I$(GSAVE_DIR) \
-		../../test/ginput/test_persistencia.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c \
-		-o $(BUILD)/test_persistencia_asan
-	$(BUILD)/test_persistencia_asan
+		../../test/ginput/test_persistence.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c \
+		-o $(BUILD)/test_persistence_asan
+	$(BUILD)/test_persistence_asan
 
 demo: $(BUILD)/demo_input
 	$(BUILD)/demo_input

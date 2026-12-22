@@ -14,7 +14,7 @@ cámara se siente muy muy bien. Las partículas funcionan (pulir).
    cabeza. Es la carencia más grave: sin WASD no hay shooter.
 2. **IA enemiga inexistente** — los bloques enemigos no se mueven
    (está el módulo fps_bots, pero la demo no lo pone en juego).
-3. **Sin assets** — la demo corre con primitivas; el soldado_tactico.glb
+3. **Sin assets** — la demo corre con primitivas; el soldier_tactical.glb
    aligerado (4.5 MB) ya está en assets/ pero la demo no lo carga
    (stub fps_glb_stub.c). Integración pendiente (unidad OMEGA).
 4. **Minimapa mal posicionado** — no muestra las cosas donde deberían
@@ -120,7 +120,7 @@ momento (golden espejo byte a byte intacto).
    display, corre 90 frames headless dejando build/humo.png.
 
 Pendiente de esta ronda (documentado, no oculto):
-- **Assets**: el soldado_tactico.glb sigue sin cargarse en la demo (el
+- **Assets**: el soldier_tactical.glb sigue sin cargarse en la demo (el
   stub gassets-GLB carga el AK del viewmodel; integrar el personaje con
   animaciones es la unidad OMEGA pendiente).
 - **IA por evolución**: línea futura (decisión de la ronda 2).
@@ -134,7 +134,7 @@ byte sin cambios), demo compila con -Wall -Wextra 0 warnings.
 
 Quejas del admin: IA sin resistencia, bots cuadrados, sin rondas, armas
 =cubo, escopeta de 1 bala, fogonazo pobre, sin mapa decente (heightmaps
-de representa3d), sin modos ni menú de opciones, sin docs de assets,
+de repr3d), sin modos ni menú de opciones, sin docs de assets,
 todos los juegos tardan en abrir.
 
 1. **Mapa nuevo (plaza central)** — muro central con doble puerta (12 m),
@@ -161,7 +161,7 @@ todos los juegos tardan en abrir.
    vista, escala decae con el TTL (ya no un cubo plano).
 8. **Armas de bots modeladas** — cada soldado lleva rifle (cañón+culata,
    draw_caja_rot) orientado a su objetivo; ya no manos vacías.
-9. **Heightmap procedural en representa3d** — RLR3_HeightmapProcedural:
+9. **Heightmap procedural en repr3d** — RLR3_HeightmapProcedural:
    value noise fBm determinista (hasta 8 octavas, modo ridged), sin
    malloc ni dependencias; 10 checks nuevos en la suite (73/73 VERDE),
    incl. determinismo bit a bit e integración TerrainFromHeight.
@@ -176,11 +176,11 @@ todos los juegos tardan en abrir.
 Pendiente de esta ronda (documentado, no oculto):
 - Worldmodel GLB completo de bots (soldado animado) — carril OMEGA (PR #3).
 - IA por evolución estilo antena NASA — ya existe en el pong
-  (evoluciona_ia); portar al FPS es la siguiente unidad.
+  (evolve_ai); portar al FPS es la siguiente unidad.
 - Colisión del FPS contra terreno de altura (hoy mapa por bloques).
 
 Verificación: `make test` VERDE (golden espejo byte a byte), `make asan`
-VERDE, demo_fps.c -Wall -Wextra 0 warnings; representa3d `make test`
+VERDE, demo_fps.c -Wall -Wextra 0 warnings; repr3d `make test`
 73/73; pong2d/pong3d sintaxis limpia.
 
 ---
@@ -236,7 +236,7 @@ GLB (bot_soldado, armas_r2detta, props, brazos, ak47) y sus docs
    spawn en el demo).
 3. **Genoma evolutivo (antena ST5 del FPS)** — FpsBotGen con 7 genes
    (reacción, puntería, cadencia, ráfaga, agresión, strafe, velocidad);
-   `make evoluciona` (tools/evoluciona_bots.c) lo afina por
+   `make evolve` (tools/evolve_bots.c) lo afina por
    hill-climbing determinista sobre 3 escenarios headless (flanqueo,
    duelo con strafe, presión 3 bots) CON restricción dura de balance
    (un bot a 8 m no mata a plena vida en 10 s). Resultado hornado:
@@ -253,11 +253,11 @@ GLB (bot_soldado, armas_r2detta, props, brazos, ak47) y sus docs
    muro se reemplazó por el contrato de flanqueo. Golden espejo intacto.
 
 Pendiente (documentado, no oculto):
-- Worldmodel GLB de bots (bot_soldado.glb ya está en assets/) — unidad
+- Worldmodel GLB de bots (bot_soldier.glb ya está en assets/) — unidad
   siguiente, junto con presupuesto de FPS en tu máquina.
 - Colisión de balas contra el terreno de la ronda 4.
 
-Verificación: `make evoluciona` determinista, `make test` VERDE,
+Verificación: `make evolve` determinista, `make test` VERDE,
 `make asan` VERDE, demo -Wall -Wextra 0 warnings.
 
 ## Ronda 6 — arranque instantáneo + anti-wallhack (2026-12-17)
@@ -287,7 +287,7 @@ Verificación: `make evoluciona` determinista, `make test` VERDE,
 ### Verificación
 - `make test` VERDE (0 fallos), golden byte a byte intacto (491 B).
 - `make asan` VERDE.
-- `make evoluciona` determinista: fitness 294.0, genoma horneado sin cambios.
+- `make evolve` determinista: fitness 294.0, genoma horneado sin cambios.
 
 ## Ronda 6b — enemigos fantasma eliminados (2026-12-17)
 
@@ -305,7 +305,7 @@ Verificación: `make evoluciona` determinista, `make test` VERDE,
 
 ### Verificación
 - `make test` y `make asan` VERDE, golden byte a byte intacto.
-- `make evoluciona` determinista (mismo genoma horneado).
+- `make evolve` determinista (mismo genoma horneado).
 
 ## 2026-12-17 — ronda 8: 7 armas + 7 personajes IQM de Red Eclipse (fin de las cajas)
 
@@ -331,7 +331,7 @@ descartaron y los PNG quedaron a 512 px (paquete: 12 MB).
 - Viewmodel: las 7 armas del juego (pistola→corroder, rifle, smg, sniper→
   plasma, escopeta→zapper, lmg→minigun, cuchillo→claw) con anim de
   disparo/recarga cuando el arma la trae. El AK de Sketchfab queda como
-  fallback (y se corrigió su ruta rota: `ak103.glb` → `arma_ak47.glb`).
+  fallback (y se corrigió su ruta rota: `ak103.glb` → `weapon_ak47.glb`).
 - Granada en vuelo: modelo IQM en vez de cubo.
 - Escalas normalizadas por bounding box (las mallas RE vienen en unidades
   inconsistentes: soldado 15 u, sentría 1.5 u).

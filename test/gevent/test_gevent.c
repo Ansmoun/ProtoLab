@@ -60,7 +60,7 @@ static void cb_payload(const GEVEvent* ev, void* ud) {
     g_lastPayload = (const char*)ev->payload;
 }
 
-static void test_orden_y_fifo(void) {
+static void test_order_and_fifo(void) {
     GEV_Init(NULL);
     g_log[0] = '\0';
     /* suscripción en orden B(5), A(10), C(5), Z(1): prioridad 10, 5, 5, 1
@@ -77,7 +77,7 @@ static void test_orden_y_fifo(void) {
     GEV_Shutdown();
 }
 
-static void test_cola_fija_y_presupuesto(void) {
+static void test_queue_fixed_and_budget(void) {
     GEVConfig cfg = {0};
     cfg.maxQueue = 4;
     cfg.maxPerTick = 2;
@@ -121,7 +121,7 @@ static void cb_cooldown(const GEVEvent* ev, void* ud) {
     g_cooldownHits++;
 }
 
-static void test_cooldown_por_suscriptor(void) {
+static void test_cooldown_per_suscriptor(void) {
     GEV_Init(NULL);
     g_cooldownHits = 0;
     int id = GEV_On("danio", cb_cooldown, NULL, 0);
@@ -176,26 +176,26 @@ static void test_off_real(void) {
     GEV_Shutdown();
 }
 
-static int g_cadenaPasos;
+static int g_cadenaSteps;
 static void cb_cadena(const GEVEvent* ev, void* ud) {
     (void)ev;
     (void)ud;
-    g_cadenaPasos++;
-    if (g_cadenaPasos < 3) GEV_Emit("eslabon", NULL, 0); /* cadena de 3 */
+    g_cadenaSteps++;
+    if (g_cadenaSteps < 3) GEV_Emit("eslabon", NULL, 0); /* cadena de 3 */
 }
 
 static void test_cadena_doom(void) {
     /* re-emisión desde un callback: UN paso por tick, sin cascada */
     GEV_Init(NULL);
-    g_cadenaPasos = 0;
+    g_cadenaSteps = 0;
     GEV_On("eslabon", cb_cadena, NULL, 0);
     GEV_Emit("eslabon", NULL, 0);
     GEV_Tick(0.0f);
-    CHECK(g_cadenaPasos == 1);
+    CHECK(g_cadenaSteps == 1);
     GEV_Tick(0.0f);
-    CHECK(g_cadenaPasos == 2);
+    CHECK(g_cadenaSteps == 2);
     GEV_Tick(0.0f);
-    CHECK(g_cadenaPasos == 3);
+    CHECK(g_cadenaSteps == 3);
     CHECK(GEV_Pending() == 0);
     GEV_Shutdown();
 }
@@ -204,13 +204,13 @@ static void test_emitnow_profundidad(void) {
     GEVConfig cfg = {0};
     cfg.maxDepth = 1;
     GEV_Init(&cfg);
-    g_cadenaPasos = 0;
+    g_cadenaSteps = 0;
     /* EmitNow dentro de EmitNow: con profundidad 1, el anidado pasa a cola */
     GEV_On("eslabon", cb_cadena, NULL, 0);
     GEV_EmitNow("eslabon", NULL, 0);
-    CHECK(g_cadenaPasos == 1); /* el primer EmitNow ejecutó */
+    CHECK(g_cadenaSteps == 1); /* el primer EmitNow ejecutó */
     GEV_Tick(0.0f);
-    CHECK(g_cadenaPasos == 2); /* el anidado fue a cola, no anidó */
+    CHECK(g_cadenaSteps == 2); /* el anidado fue a cola, no anidó */
     GEV_Shutdown();
 }
 
@@ -225,16 +225,16 @@ static void test_payload(void) {
     GEV_Shutdown();
 }
 
-static void test_errores(void) {
+static void test_errors(void) {
     GEV_Init(NULL);
     CHECK(GEV_Emit("", NULL, 0) == GEV_ERR_ARG);
     CHECK(GEV_Emit(NULL, NULL, 0) == GEV_ERR_ARG);
     CHECK(GEV_On("ok", NULL, NULL, 0) == -1);
     {
-        char largo[64];
-        memset(largo, 'x', sizeof largo);
-        largo[sizeof largo - 1] = 0;
-        CHECK(GEV_Emit(largo, NULL, 0) == GEV_ERR_ARG);
+        char long_name[64];
+        memset(long_name, 'x', sizeof long_name);
+        long_name[sizeof long_name - 1] = 0;
+        CHECK(GEV_Emit(long_name, NULL, 0) == GEV_ERR_ARG);
     }
     CHECK(GEV_Off(999) == GEV_ERR_NOT_FOUND);
     GEV_Shutdown();
@@ -276,7 +276,7 @@ static void test_triggers(void) {
     t2.entrada = "golpe";
     t2.salida = "combo";
     t2.veces = 3;
-    t2.ventanaMs = 100;
+    t2.windowMs = 100;
     CHECK(GEV_Trigger(&t2) >= 0);
     GEV_On("combo", cb_trigger_count, NULL, 0);
     GEV_Emit("golpe", NULL, 0);
@@ -302,13 +302,13 @@ static void test_triggers(void) {
     ta.entrada = "x";
     ta.fn = cb_letter;
     ta.userData = (void*)"B"; /* FIFO: se registra primero, dispara segundo */
-    ta.prioridad = 1;
+    ta.priority = 1;
     CHECK(GEV_Trigger(&ta) >= 0);
     GEVTriggerDef tb = {0};
     tb.entrada = "x";
     tb.fn = cb_letter;
     tb.userData = (void*)"A";
-    tb.prioridad = 9;
+    tb.priority = 9;
     CHECK(GEV_Trigger(&tb) >= 0);
     GEV_Emit("x", NULL, 0);
     GEV_Tick(0.0f);
@@ -329,14 +329,14 @@ static void test_triggers(void) {
     CHECK(GEV_Trigger(&mal) == -1);
     mal.salida = "y";
     CHECK(GEV_Trigger(&mal) >= 0);
-    GEVTriggerDef otro = {0};
-    otro.entrada = "x";
-    otro.salida = "y";
-    CHECK(GEV_Trigger(&otro) == -1); /* maxTriggers = 1 agotado */
-    GEVTriggerDef largo = {0};
-    largo.entrada = "esta-cadena-pasa-de-treinta-y-un-bytes";
-    largo.salida = "y";
-    CHECK(GEV_Trigger(&largo) == -1);
+    GEVTriggerDef other = {0};
+    other.entrada = "x";
+    other.salida = "y";
+    CHECK(GEV_Trigger(&other) == -1); /* maxTriggers = 1 agotado */
+    GEVTriggerDef long_name = {0};
+    long_name.entrada = "esta-cadena-pasa-de-treinta-y-un-bytes";
+    long_name.salida = "y";
+    CHECK(GEV_Trigger(&long_name) == -1);
     GEV_Shutdown();
 
     /* EmitNow NO alimenta triggers: solo el punto fijo del tick */
@@ -390,25 +390,25 @@ static void test_coste(void) {
         GEV_Tick(0.0f);
     }
     double t1 = now_ms();
-    double medio = (t1 - t0) / 1000.0;
+    double average = (t1 - t0) / 1000.0;
     printf("      Emit+Tick medio (32 suscriptores): %.6f ms "
            "(restriccion <= 0.05)\n",
-           medio);
-    CHECK(medio < 0.05);
+           average);
+    CHECK(average < 0.05);
     CHECK(GEV_GetStats()->dispatched == 32000u);
     GEV_Shutdown();
 }
 
 int main(void) {
-    test_orden_y_fifo();
-    test_cola_fija_y_presupuesto();
+    test_order_and_fifo();
+    test_queue_fixed_and_budget();
     test_once();
-    test_cooldown_por_suscriptor();
+    test_cooldown_per_suscriptor();
     test_off_real();
     test_cadena_doom();
     test_emitnow_profundidad();
     test_payload();
-    test_errores();
+    test_errors();
     test_triggers();
     test_coste();
     printf("gevent oráculo: %d/%d checks ok\n", g_pass, g_pass + g_fail);

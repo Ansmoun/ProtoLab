@@ -19,7 +19,7 @@
 // El backend solo APLICA lo que aqui se decide: es SOLO LECTURA del estado
 // efectivo. Compile-out: -DRLA_DISABLED (leccion Tracy/RLT).
 //
-// Restriccion de coste (docs/MOTOR.md): tick con 32 voces <= 0.02 ms,
+// Restriccion de coste (docs/ENGINE.md): tick con 32 voces <= 0.02 ms,
 // cero malloc en el camino caliente.
 
 #ifndef RLA_H

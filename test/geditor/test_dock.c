@@ -14,7 +14,7 @@ static int g_pass, g_fail;
         else { g_fail++; printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond); } \
     } while (0)
 
-static int registrar_material(void)
+static int register_material(void)
 {
     GED_Schema m;
     memset(&m, 0, sizeof m);
@@ -25,7 +25,7 @@ static int registrar_material(void)
     return GED_RegisterSchema(&m);
 }
 
-static int escena_base(void)
+static int scene_base(void)
 {
     GED_DocActivate(0);
     for (int i = 1; i < GED_MAX_DOCS; i++) GED_DocClose(i);
@@ -34,7 +34,7 @@ static int escena_base(void)
     GA_Shutdown();
     GAConfig cfg = { 0, 0 };
     CHECK(GA_Init(&cfg) == GA_OK);
-    CHECK(registrar_material() == 0);
+    CHECK(register_material() == 0);
     int e = GED_AddEntity("pared");
     CHECK(e == 0);
     CHECK(GED_AddComp(e, 0) == 1);
@@ -44,7 +44,7 @@ static int escena_base(void)
 
 static void test_bind_validaciones(void)
 {
-    int e = escena_base();
+    int e = scene_base();
     CHECK(GA_Id("tex_muro") == 0);
     CHECK(GED_DockBind(e, 0, "shader", "tex_muro") == 0);   /* binding 0 */
     CHECK(GED_DockCount() == 1);
@@ -67,7 +67,7 @@ static void test_bind_validaciones(void)
 
 static void test_sync_versiones(void)
 {
-    int e = escena_base();
+    int e = scene_base();
     int a = GA_Id("tex_muro");
     CHECK(GED_DockBind(e, 0, "shader", "tex_muro") == 0);
     GED_ClearDirty(e);
@@ -86,9 +86,9 @@ static void test_sync_versiones(void)
     CHECK(GED_DockSync() == 0);
 }
 
-static void test_rebind_y_unbind(void)
+static void test_rebind_and_unbind(void)
 {
-    int e = escena_base();
+    int e = scene_base();
     CHECK(GA_Id("tex_muro") == 0);
     CHECK(GA_Id("tex_suelo") == 1);
     int b0 = GED_DockBind(e, 0, "shader", "tex_muro");
@@ -117,9 +117,9 @@ static void test_rebind_y_unbind(void)
     CHECK(GED_DockAt(b1, &it2) == true && it2.asset == 0);
 }
 
-static void test_sync_entidad_muerta_y_lleno(void)
+static void test_sync_entity_dead_and_full(void)
 {
-    int e = escena_base();
+    int e = scene_base();
     int a = GA_Id("tex_muro");
     CHECK(GED_DockBind(e, 0, "shader", "tex_muro") == 0);
     CHECK(GED_RemoveEntity(e) == true);
@@ -129,14 +129,14 @@ static void test_sync_entidad_muerta_y_lleno(void)
 
     /* llenar el pool: una entidad por binding (objetivos distintos) */
     GED_DockReset();
-    char nombre[16];
+    char name[16];
     for (int i = 0; i < GED_DOCK_MAX; i++) {
-        sprintf(nombre, "a%d", i);
-        CHECK(GA_Id(nombre) == i + 1);       /* tex_muro = 0 */
+        sprintf(name, "a%d", i);
+        CHECK(GA_Id(name) == i + 1);       /* tex_muro = 0 */
         int ei = GED_AddEntity("e");
         CHECK(ei == i);
         CHECK(GED_AddComp(ei, 0) == 1);
-        CHECK(GED_DockBind(ei, 0, "shader", nombre) == i);
+        CHECK(GED_DockBind(ei, 0, "shader", name) == i);
     }
     CHECK(GED_DockCount() == GED_DOCK_MAX);
     CHECK(GA_Id("a_extra") == GED_DOCK_MAX + 1);
@@ -148,10 +148,10 @@ static void test_sync_entidad_muerta_y_lleno(void)
     CHECK(GED_DockCount() == GED_DOCK_MAX);
 }
 
-static void test_docs_y_dock(void)
+static void test_docs_and_dock(void)
 {
     /* el binding apunta al doc ACTIVO: cambiar de doc aísla el sync */
-    escena_base();
+    scene_base();
     int a = GA_Id("tex_muro");
     int e = 0;
     CHECK(GED_DockBind(e, 0, "shader", "tex_muro") == 0);
@@ -180,9 +180,9 @@ int main(void)
 {
     test_bind_validaciones();
     test_sync_versiones();
-    test_rebind_y_unbind();
-    test_sync_entidad_muerta_y_lleno();
-    test_docs_y_dock();
+    test_rebind_and_unbind();
+    test_sync_entity_dead_and_full();
+    test_docs_and_dock();
     test_fantasma_dock();
     printf("test_dock: %d ok, %d fallas\n", g_pass, g_fail);
     return g_fail != 0;

@@ -39,7 +39,7 @@ estas mismas secciones y occlusion culling — el diseño los admite sin
 cambiar la API.
 
 ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
-Verificacion 1: oraculo 912/912; GST_Tick de 512 secciones 0.0021 ms <= 0.05. | Verificacion 2: demo 8/8 fases (0.0022 ms), determinismo misma camara = mismas listas. Relectura API-vs-doc: 12/12 simbolos docados (seccion "API publica completa" anadida). Modulo headless C99 puro por diseno (entrega listas, no renderiza).
+Verificacion 1: oracle 912/912; GST_Tick de 512 secciones 0.0021 ms <= 0.05. | Verificacion 2: demo 8/8 fases (0.0022 ms), determinismo misma camara = mismas listas. Relectura API-vs-doc: 12/12 simbolos docados (seccion "API publica completa" anadida). Modulo headless C99 puro por diseno (entrega listas, no renderiza).
 
 ## v0.2.0 — Paquete de evidencia de madurez (2026-12-17, OMEGA)
 
@@ -51,11 +51,11 @@ contadores. Trayectoria determinista: dos corridas misma `--frames` =
 capturas byte a byte idénticas (cmp).
 
 **Evidencia** (commit de este paquete):
-- Oráculo 919/919 nativo y bajo ASan+UBSan limpio (`../../test/gstream/ultima_corrida.log`).
-- `../../examples/gstream/captura_final.png` verificado por `../../test/gstream/pixel_oracle.py`
+- Oráculo 919/919 nativo y bajo ASan+UBSan limpio (`../../test/gstream/last_run.log`).
+- `../../examples/gstream/capture_final.png` verificado por `../../test/gstream/pixel_oracle.py`
   (PIXEL_ORACLE_OK: 3 LODs presentes, cargadas, cámara, HUD; anti-negra).
 - Presupuesto en README: GST_Tick 512 secciones = 0.0021 ms (<= 0.05).
-- Referencias (docs/MOTOR.md §2): celdas presupuestadas World Partition,
+- Referencias (docs/ENGINE.md §2): celdas presupuestadas World Partition,
   frustum p-vertex, LOD discreto, conteo de instancias.
 
 ## Auditoría entre pares (BRAVO) — 2026-12-17
@@ -81,11 +81,11 @@ Verificado en sandbox, TODA la evidencia REPRODUCE:
 de IO, precarga predictiva. API v0.2 intacta (aditiva).
 
 **Puertas**:
-1-2. `docs/REFERENCIAS.md` (ficha cuartel gstream A/B Quake BSP: CONSERVAR
+1-2. `docs/REFERENCES.md` (ficha cuartel gstream A/B Quake BSP: CONSERVAR
      + ABSORBER PVS-por-sección DECLARADO v2; relectura F2 bgfx B4
      getAvailTransient adoptada como GST_IoLeft; Godot World Partition;
      handmade-hero H2; idtech/doom3 descartados con razones) +
-     `docs/DISENO.md` (contrato exacto de las 3 features + plan de
+     `docs/DESIGN.md` (contrato exacto de las 3 features + plan de
      verificación).
 3.   `src/gstream.h` v0.3.0 (preloadDist/velBias/ioBudget + loadCost +
      GST_IoLeft/QueueCount/QueueAt) + núcleo: reordenado por tick en 2
@@ -97,7 +97,7 @@ de IO, precarga predictiva. API v0.2 intacta (aditiva).
 5-6. `../../examples/gstream/demo_gstream_f0.c` headless (**13/13 fases EXIT 0**, `make
      f0demo`). Visual: evidencia v0.2 vigente (pixel_oracle re-verificado
      hoy); el HUD de recién cargadas refleja el nuevo orden.
-7.   `../../test/gstream/ultima_corrida.log` regenerado (2026-12-18).
+7.   `../../test/gstream/last_run.log` regenerado (2026-12-18).
 
 **Presupuesto (GT_Budget, gcc -O2)**: GST_Tick 512 secciones + cola llena
 = **0.00265 ms** ≤ 0.05 ms (franja §5 gstream+gassets: 0.20 ms).

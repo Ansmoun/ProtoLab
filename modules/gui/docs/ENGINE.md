@@ -1,4 +1,4 @@
-# MOTOR.md — qué es una UI aquí (módulo 4, fuentes incluidas)
+# ENGINE.md — qué es una UI aquí (módulo 4, fuentes incluidas)
 
 ## 1. Qué ES aquí
 
@@ -34,7 +34,7 @@ capa raylib que vendrá después.
   por matrices generales. Baratas y con carácter.
 - **9-slice**: bordes que no se estiran y centro que sí; rects fijos
   precalculables.
-- **Atlases**: una textura, rects UV por elemento; nada de texturas por
+- **Atlases**: una textura, rects UV por elemento; nada de textures por
   widget.
 - **Fuentes de la era**: bitmap fonts con métricas tabuladas (ancho por
   glifo, altura de línea, línea base); el texto se mide sumando anchos de

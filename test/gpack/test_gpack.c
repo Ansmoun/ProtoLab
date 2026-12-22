@@ -34,17 +34,17 @@ static GPKBuilder* builder_muestra(void)
     return b;
 }
 
-static void test_builder_y_lectura(GTTester* t)
+static void test_builder_and_lectura(GTTester* t)
 {
     GPKBuilder* b = builder_muestra();
     GT_Check(t, GPKB_TotalSize(b) > 0, "TotalSize > 0");
 
-    FILE* f = fopen("/tmp/gpk_oraculo.gpk", "wb");
+    FILE* f = fopen("/tmp/gpk_oracle.gpk", "wb");
     GT_Check(t, f != NULL, "abrir salida");
     GT_CheckEqI64(t, GPKB_Write(b, f), 0, "escritura ok");
     fclose(f);
 
-    FILE* g = fopen("/tmp/gpk_oraculo.gpk", "rb");
+    FILE* g = fopen("/tmp/gpk_oracle.gpk", "rb");
     GT_Check(t, g != NULL, "reabrir paquete");
     size_t n = fread(big, 1, sizeof(big), g);
     fclose(g);
@@ -88,10 +88,10 @@ static void test_builder_y_lectura(GTTester* t)
 
     GPK_Unmount(p);
     GPKB_Free(b);
-    remove("/tmp/gpk_oraculo.gpk");
+    remove("/tmp/gpk_oracle.gpk");
 }
 
-static void test_golden_paquete(GTTester* t)
+static void test_golden_package(GTTester* t)
 {
     /* golden byte a byte del paquete de muestra: el formato es contrato */
     GPKBuilder* b = builder_muestra();
@@ -108,7 +108,7 @@ static void test_golden_paquete(GTTester* t)
     remove("/tmp/gpk_golden.gpk");
 }
 
-static void test_determinismo_y_alineacion(GTTester* t)
+static void test_determinism_and_alineacion(GTTester* t)
 {
     /* dos constructores con los MISMOS archivos en OTRO orden: bytes       */
     /* idénticos (el write ordena por nombre).                              */
@@ -163,10 +163,10 @@ static void test_defensiva(GTTester* t)
     GT_CheckEqI64(t, GPKB_Add(b, "", "x", 1), -1, "nombre vacío: -1");
     GT_CheckEqI64(t, GPKB_Add(b, NULL, "x", 1), -1, "nombre NULL: -1");
     GT_CheckEqI64(t, GPKB_Add(b, "con/barra", "x", 1), -1, "con '/': -1");
-    char largo[300];
-    memset(largo, 'n', sizeof(largo) - 1);
-    largo[sizeof(largo) - 1] = '\0';
-    GT_CheckEqI64(t, GPKB_Add(b, largo, "x", 1), -1, "nombre > 255: -1");
+    char long_name[300];
+    memset(long_name, 'n', sizeof(long_name) - 1);
+    long_name[sizeof(long_name) - 1] = '\0';
+    GT_CheckEqI64(t, GPKB_Add(b, long_name, "x", 1), -1, "nombre > 255: -1");
     GT_CheckEqI64(t, GPKB_Add(b, "dup", "x", 1), 0, "primer dup ok");
     GT_CheckEqI64(t, GPKB_Add(b, "dup", "y", 1), -3, "duplicado: -3");
     GT_CheckEqI64(t, GPKB_Add(b, "ok", "x", 1), 0, "tras dup sigue ok");
@@ -216,7 +216,7 @@ typedef struct Foto {
     char n0[16], n1[16];
 } Foto;
 
-static void test_determinismo_memcmp(GTTester* t)
+static void test_determinism_memcmp(GTTester* t)
 {
     Foto fa, fb;
     memset(&fa, 0, sizeof(fa));
@@ -392,13 +392,13 @@ static void test_find_prefix(GTTester* t)
 
 int main(void)
 {
-    GTTester* t = GT_New("gpack oraculo");
+    GTTester* t = GT_New("gpack oracle");
 
-    test_builder_y_lectura(t);
-    test_golden_paquete(t);
-    test_determinismo_y_alineacion(t);
+    test_builder_and_lectura(t);
+    test_golden_package(t);
+    test_determinism_and_alineacion(t);
     test_defensiva(t);
-    test_determinismo_memcmp(t);
+    test_determinism_memcmp(t);
     test_integridad_v2(t);
     test_find_prefix(t);
 

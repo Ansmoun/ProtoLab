@@ -21,23 +21,23 @@
 #define TARGET 200.0f
 #define SCALA 3.2f
 
-enum { MODO_PATRULLA = 0, MODO_PERSEGUIR = 1 };
+enum { MODE_PATRULLA = 0, MODE_PERSEGUIR = 1 };
 
 typedef struct {
     int frame, ent;
     float x, dir;
     float traj[FRAMES];
-    int modo[FRAMES];
-} Mundo;
+    int mode[FRAMES];
+} World;
 
-static void simular(Mundo *w)
+static void simular(World *w)
 {
     float vel = 0.0f;
-    int modo = 0;
+    int mode = 0;
     GED_GetFloat(w->ent, 0, "velocidad", &vel);
-    GED_GetEnum(w->ent, 0, "modo", &modo);
-    w->modo[w->frame >= 1 && w->frame <= FRAMES ? w->frame - 1 : 0] = modo;
-    if (modo == MODO_PATRULLA) {
+    GED_GetEnum(w->ent, 0, "modo", &mode);
+    w->mode[w->frame >= 1 && w->frame <= FRAMES ? w->frame - 1 : 0] = mode;
+    if (mode == MODE_PATRULLA) {
         w->x += vel * w->dir;
         if (w->x >= X_MAX) { w->x = X_MAX; w->dir = -1.0f; }
         if (w->x <= 0.0f)  { w->x = 0.0f;  w->dir = 1.0f; }
@@ -48,7 +48,7 @@ static void simular(Mundo *w)
     }
 }
 
-static void setup(Mundo *w)
+static void setup(World *w)
 {
     GED_Init();
     GED_Schema s;
@@ -66,7 +66,7 @@ static void setup(Mundo *w)
     GED_AddComp(w->ent, 0);
     GED_Select(w->ent);
     GED_SetFloat(w->ent, 0, "velocidad", 1.0f);
-    GED_SetEnum(w->ent, 0, "modo", MODO_PATRULLA);
+    GED_SetEnum(w->ent, 0, "modo", MODE_PATRULLA);
     GED_SetInt(w->ent, 0, "vida", 3);
     GED_ClearDirty(w->ent);
     w->frame = 0; w->x = 0.0f; w->dir = 1.0f;
@@ -82,7 +82,7 @@ int main(int argc, char **argv)
     }
     if (frames > FRAMES) frames = FRAMES;
 
-    static Mundo w;
+    static World w;
     memset(&w, 0, sizeof w);
     setup(&w);
 
@@ -95,17 +95,17 @@ int main(int argc, char **argv)
         w.frame++;
         editando[0] = '\0';
         if (w.frame == 30)  { GED_SetFloat(w.ent, 0, "velocidad", 4.0f); strcpy(editando, "SET velocidad=4"); }
-        if (w.frame == 60)  { GED_SetEnum(w.ent, 0, "modo", MODO_PERSEGUIR); strcpy(editando, "SET modo=perseguir"); }
+        if (w.frame == 60)  { GED_SetEnum(w.ent, 0, "modo", MODE_PERSEGUIR); strcpy(editando, "SET modo=perseguir"); }
         if (w.frame == 90)  { GED_SetFloat(w.ent, 0, "velocidad", 1.0f); strcpy(editando, "SET velocidad=1"); }
         if (w.frame == 120) { GED_Undo(); strcpy(editando, "UNDO (vel vuelve a 4)"); }
         if (w.frame == 150) { GED_Redo(); strcpy(editando, "REDO (vel vuelve a 1)"); }
         simular(&w);
         if (w.frame >= 1 && w.frame <= FRAMES) w.traj[w.frame - 1] = w.x;
 
-        float vel = 0.0f; int modo = 0, vida = 0;
+        float vel = 0.0f; int mode = 0, health = 0;
         GED_GetFloat(w.ent, 0, "velocidad", &vel);
-        GED_GetEnum(w.ent, 0, "modo", &modo);
-        GED_GetInt(w.ent, 0, "vida", &vida);
+        GED_GetEnum(w.ent, 0, "modo", &mode);
+        GED_GetInt(w.ent, 0, "vida", &health);
 
         BeginDrawing();
         ClearBackground((Color){ 18, 20, 28, 255 });
@@ -119,7 +119,7 @@ int main(int argc, char **argv)
         for (int f = 0; f < w.frame && f < FRAMES; f++) {
             int past = w.frame - f;
             if (past > 90) continue;
-            Color c = (w.modo[f] == MODO_PERSEGUIR)
+            Color c = (w.mode[f] == MODE_PERSEGUIR)
                     ? (Color){ 90, 200, 120, 255 } : (Color){ 80, 170, 220, 255 };
             c.a = (unsigned char)(255 - past * 2);
             DrawCircle((int)(60 + w.traj[f] * SCALA), 330, 3.0f, c);
@@ -132,7 +132,7 @@ int main(int argc, char **argv)
         DrawText(TextFormat("inspector: entidad %d seleccionada", w.ent),
                  12, 12, 18, (Color){ 200, 220, 255, 255 });
         DrawText(TextFormat("velocidad: %.1f   modo: %s   vida: %d",
-                            vel, modo ? "perseguir" : "patrulla", vida),
+                            vel, mode ? "perseguir" : "patrulla", health),
                  12, 34, 16, (Color){ 150, 160, 190, 255 });
         if (editando[0])
             DrawText(TextFormat(">> EDICION EN VIVO: %s", editando),

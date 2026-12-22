@@ -1,4 +1,4 @@
-/* test_bridge_dungeon.c — oraculo puente: Procedural (9) -> Audio (16).
+/* test_bridge_dungeon.c — oracle puente: Procedural (9) -> Audio (16).
  * Solo API pública: los eventos del mazo (distancia entre salas, entrada
  * a sala nueva, peligro cerca) mueven la espacialización, la playlist y
  * el ducking del núcleo de decisión de audio. */

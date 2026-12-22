@@ -7,13 +7,13 @@ de Telemetría). Módulo iniciado: ~03:15 UTC 2026-12-15.
 
 ### UNIDAD 1 — Núcleo agente-como-dato (VERDE, commit 8835d7c)
 
-- `docs/MOTOR.md` escrito ANTES de programar (dos mundos: selección por
+- `docs/ENGINE.md` escrito ANTES de programar (dos mundos: selección por
   prioridad de los BT + giro limitado/turnos de época; descartadas sumas
   de fuerzas, nodos dinámicos, A* sin módulo de mundo).
-- `src/rlia.h` + `src/rlia_core.c`: API init/tick/shutdown, 128 agentes
+- `src/rl_ai.h` + `src/rl_ai_core.c`: API init/tick/shutdown, 128 agentes
   estáticos sin malloc, percepción pura con cono, prioridades fijas
   HUIR > PERSEGUIR > ERRAR > idle, turnRate, arrive, wander 3-senos,
-  calidad 0-3, compile-out `-DRLIA_DISABLED`.
+  calidad 0-3, compile-out `-DRL_AI_DISABLED`.
 - **Oráculo: 24/24 PASS** (`make test`), evidencia con números:
   - arrive: dist final 0.498 ≤ 0.5 tras 10 s de persecución.
   - flee: distancia a la amenaza ×5.4 (2.00 → 10.75) en 2 s; transición
@@ -26,15 +26,15 @@ de Telemetría). Módulo iniciado: ~03:15 UTC 2026-12-15.
   - presupuesto: Tick 64 agentes = **0.00039 ms** (límite 0.05; holgura ×128).
   - calidad 0: **0.00013 ms** (3× más barata que calidad 3, 0.00039 ms).
   - límites: rechaza agente 129, consultas fuera de rango y post-shutdown seguras.
-- Ghost: compila fuera con `-DRLIA_DISABLED` (PASS).
+- Ghost: compila fuera con `-DRL_AI_DISABLED` (PASS).
 
 ### UNIDAD 2 — Demo "la cacería" + capa de dibujo + docs (VERDE)
 
-- `src/rlia_raylib.h`: triángulo orientado por velocidad, color por estado,
-  cono de visión opcional; `RLIA_DrawCfg` parametrizable.
-- `../../examples/ia/demo.c`: 9 presas (cobarde: panico 130, errar) + 1 cazador
+- `src/rl_ai_raylib.h`: triángulo orientado por velocidad, color por estado,
+  cono de visión opcional; `RL_AI_DrawCfg` parametrizable.
+- `../../examples/ai/demo.c`: 9 presas (cobarde: panico 130, errar) + 1 cazador
   (persigue punto WASD); ESPACIO amenaza ON/OFF; F2/F3/F4 calidad; medido
-  con Telemetría (14) por API (scope `ia_tick`, gauge `ia_agentes`,
+  con Telemetría (14) por API (scope `ai_tick`, gauge `ai_agentes`,
   presupuesto 0.05 ms).
 - **Doble pasada**:
   - Pasada 1 (headless, oráculo): 24/24 PASS, costes de arriba.
@@ -50,7 +50,7 @@ de Telemetría). Módulo iniciado: ~03:15 UTC 2026-12-15.
 
 - ROADMAP.md CERRADO: percepción multi-objetivo, separación local,
   alarma propagada y roles de manada HECHOS (oráculo 51/51). El hook de
-  pathfinding está CUBIERTO POR EL PUENTE (../../test/ia/test_bridge_route.c:
+  pathfinding está CUBIERTO POR EL PUENTE (../../test/ai/test_bridge_route.c:
   ruta RLR3 → agentes IA); falta solo el módulo Físicas para mundo
   dinámico (ver Bloqueos).
 
@@ -64,7 +64,7 @@ de Telemetría). Módulo iniciado: ~03:15 UTC 2026-12-15.
 
 ## UNIDAD puente + BUG GRAVE cazado — Ruta 3D → IA (2026-12-15)
 
-- **BUG GRAVE corregido en el núcleo**: en modo `RLIA_PLANE_3D` el eje Z
+- **BUG GRAVE corregido en el núcleo**: en modo `RL_AI_PLANE_3D` el eje Z
   NUNCA se movía (`vel[2] = 0` fijo en el steering) y la llegada ignoraba
   Z: un objetivo desplazado solo en Z hacía que el agente se detuviera
   CREYENDO haber llegado (a 9 unidades reales). Cazado por el puente
@@ -77,18 +77,18 @@ de Telemetría). Módulo iniciado: ~03:15 UTC 2026-12-15.
 - **Regresión sellada**: 4 chequeos 3D nuevos en el oráculo base
   (24 → **28/28 PASS**): Z se mueve, llega a objetivo solo-Z, deriva
   vertical, CanSee respeta distancia 3D.
-- **Puente** `../../test/ia/test_bridge_route.c` (`make bridge`, en `make test`):
+- **Puente** `../../test/ai/test_bridge_route.c` (`make bridge`, en `make test`):
   **7/7 PASS** — agentes patrullan 16 waypoints de la ruta
   procedural→RLR3, percepción sobre la ruta, determinismo bit a bit,
   presupuesto 64 agentes = 0.00015 ms/tick (contrato ≤ 0.05).
-- **Dependencias declaradas**: `procedural`, `representa3d` (solo este
+- **Dependencias declaradas**: `procedural`, `repr3d` (solo este
   oráculo).
 
 ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Verificación 1: oráculo 28/28 + puente 7/7 re-corridos hoy, en verde (incluye la regresión 3D del fix PLANE_3D). Verificación 2: demo RLSW/Xvfb EXIT 0, captura verificada por píxeles (quirk BGR+flip), API cotejada contra doc.
 
 ## UNIDAD — percepción multi-objetivo (2026-12-15 ~05:30 UTC)
 
-- **Qué**: `RLIA_NearestVisible(id, positions, n)` — de una lista de
+- **Qué**: `RL_AI_NearestVisible(id, positions, n)` — de una lista de
   posiciones candidatas devuelve el ÍNDICE de la MÁS CERCANA que el
   agente ve (usa su seeRange y su seeFovDeg vía CanSee); -1 si ninguna,
   si la lista es NULL o n<=0. Escaneo lineal O(n) honesto, sin malloc.
@@ -103,10 +103,10 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
 
 ## UNIDAD — separación local (2026-12-15 ~04:15 UTC)
 
-- **Qué**: `RLIA_Separate(id, otherIds, n, radius, strength)` — los
+- **Qué**: `RL_AI_Separate(id, otherIds, n, radius, strength)` — los
   agentes del propio módulo dejan de amontonarse sin necesidad del módulo
   de Físicas (que no existe): repulsión con kernel 1-d/radius, solapamiento
-  exacto resuelto con dirección determinista (`rlia_noise3`), empuje
+  exacto resuelto con dirección determinista (`rl_ai_noise3`), empuje
   aplicado en el Tick como velocidad extra acotada a
   `strength·maxSpeed` y limpiado después. O(n) por agente, sin malloc.
 - **Dos mundos**: época = separación de flocking de Reynolds (boids 1987,
@@ -125,7 +125,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
 
 ## UNIDAD — alarma propagada (2026-12-15 ~04:26 UTC)
 
-- **Qué**: `RLIA_SetAlarm(originId, hearerIds, n, radius, seconds)` — un
+- **Qué**: `RL_AI_SetAlarm(originId, hearerIds, n, radius, seconds)` — un
   agente que huye de verdad "grita" y contagia pánico a los que lo ven:
   hearers a < radius que CanSee al origin (rango/FOV propios) huyen de la
   amenaza del origin durante `seconds`, bypassando su panicRange (el
@@ -156,7 +156,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   (persigue un punto itinerante en círculo) y las otras 8 son
   SEGUIDORAS (persiguen la posición del líder). Cero código nuevo en el
   core: los roles son composición de instintos sobre el MISMO núcleo
-  (RLIA_SetParams con seekEnabled + RLIA_SetTarget por frame). La
+  (RL_AI_SetParams con seekEnabled + RL_AI_SetTarget por frame). La
   prioridad FLEE > SEEK del núcleo da gratis la ruptura de formación
   ante amenaza; la separación (E) y la alarma (R) componen encima.
 - **Dos mundos**: época = colonias RTS y bandas de RPG (roles por
@@ -173,10 +173,10 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
 
 - Protocolo (commit 410eb70): demo visual que corre sola + captura
   verificada por oráculo de píxeles + presupuesto en README + oráculo y
-  ASan verdes + log de corrida. Hecho para ia.
+  ASan verdes + log de corrida. Hecho para ai.
 - `make glshot` (nuevo): compila la demo contra raylib 6 real (GL 3.3
   software, llvmpipe) y la corre headless bajo Xvfb 240 frames con
-  `--shot`; luego `../../test/ia/pixel_oracle.py` (stdlib pura: PNG decoder con
+  `--shot`; luego `../../test/ai/pixel_oracle.py` (stdlib pura: PNG decoder con
   zlib+struct) verifica 960x540, **negro 0.0000**, presas errando en
   azul (14 px), cazador dorado (2 px), huida roja (12 px) y overlay de
   Telemetría (359 px). Dos corridas consecutivas: conteos idénticos.

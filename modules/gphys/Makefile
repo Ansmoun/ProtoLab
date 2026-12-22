@@ -102,7 +102,7 @@ rlcheck: | $(BUILD)
 		$(if $(X11ROOT),-L$(X11ROOT)/usr/lib/x86_64-linux-gnu,) $(RL_LDFLAGS) -lm
 	@if [ -n "$(X11ROOT)" ]; then LD_LIBRARY_PATH="$(X11ROOT)/usr/lib/x86_64-linux-gnu:$${LD_LIBRARY_PATH}" DISPLAY=$(if $(DISPLAY),$(DISPLAY),:99) $(BUILD)/test_raylib_real; else DISPLAY=$(if $(DISPLAY),$(DISPLAY),:99) $(BUILD)/test_raylib_real; fi
 
-# demo visual autonoma con oraculo de pixeles (protocolo de madurez):
+# demo visual autonoma con oracle de pixeles (protocolo de madurez):
 # corre la demo bajo Xvfb + GL 3.3 (llvmpipe si no hay GPU), deja captura
 # y verifica que la imagen muestra el estado de la fisica
 glshot: | $(BUILD)

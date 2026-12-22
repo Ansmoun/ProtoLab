@@ -1,5 +1,5 @@
 // rlt_core.c — nucleo de Telemetria: sin raylib, sin malloc, fuera del render.
-// Fusion documentada en docs/MOTOR.md (Tracy/Remotery/stat x r_speeds/turtle).
+// Fusion documentada en docs/ENGINE.md (Tracy/Remotery/stat x r_speeds/turtle).
 
 #ifndef _WIN32
 #define _POSIX_C_SOURCE 199309L

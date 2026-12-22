@@ -61,7 +61,7 @@ v0.7.1. Toda decisión nueva se justifica contra esta lista:
 ## FASE 2 — Presupuesto de luces y culling (el frame escalable)
 
 > **COMPLETA en v0.8.0** (budget LOD + salas + tests de oro + perfilado +
-> freeze de API; contrato medido en MOTOR.md 5j; Celeron pendiente del admin).
+> freeze de API; contrato medido en ENGINE.md 5j; Celeron pendiente del admin).
 
 **Objetivo de optimización: que el coste NO crezca linealmente con el número
 de luces del nivel.** Hoy cada luz viva propaga completa; con 64 luces el
@@ -87,7 +87,7 @@ siguientes multiplica el coste.
    sobrevivió porque nada comparaba píxeles).
 4. **Perfilado publicado como contrato.** Telemetría F1 desglosada por
    subsistema (splat / sombras / pack / subidas GPU / vertex), medido en el
-   Celeron y escrito en MOTOR.md como número que las siguientes fases no
+   Celeron y escrito en ENGINE.md como número que las siguientes fases no
    pueden romper.
 5. **Decisión de memoria sellada: arreglos estáticos.** `RL_MAX_LIGHTS` y
    rejillas quedan fijos (heap solo si un nivel real lo exige, y entonces
@@ -100,7 +100,7 @@ siguientes multiplica el coste.
 
 > **COMPLETA en v0.9.0** (emisor de segmento con splat de origen extendido,
 > 1 slot del budget, vertex light por segmento, horneado de estáticas, golden
-> propio `area_neon`; contrato medido en MOTOR.md 5k: +0.13 ms / ~6× más
+> propio `area_neon`; contrato medido en ENGINE.md 5k: +0.13 ms / ~6× más
 > barato que 20 luces puntuales). Item 2 (color emisivo por celda) queda
 > documentado para fase posterior.
 
@@ -129,7 +129,7 @@ solución retro es hornear la ESTRUCTURA y propagar barato.
 > `RL3D_BakeAO`: contacto de esquinas multiplicado en la base horneada,
 > coste por frame CERO verificado (base=0.04 ms sin cambio, v0.11.0). Bono
 > medido: LOS horneado por luz + DDA + culling por bloques — tener sombras
-> reales en el campo cuesta +0.12 ms (MOTOR.md 5l).
+> reales en el campo cuesta +0.12 ms (ENGINE.md 5l).
 
 **Objetivo de optimización: sombra blanda sin buffers extra.** Shadow maps
 (estándar moderno) cuestan una pasada de render + una textura por luz:
@@ -190,7 +190,7 @@ publicados no está terminado.
    `RL2D_Sample` pendiente (el 2D está congelado en v0.4.3).
 2. **API congelada y documentada** (API.md al día) con el coste de cada
    llamada: qué es O(1), qué es O(luces), qué es load-time only. — AL DÍA
-3. **Presupuesto publicado como contrato** en MOTOR.md: ms por subsistema
+3. **Presupuesto publicado como contrato** en ENGINE.md: ms por subsistema
    medidos en sandbox; **Celeron 847 pendiente del admin** (la v1.0.0
    espera ese número).
 4. **Tests de oro con GPU** como puerta de toda fusión futura. — ACTIVA

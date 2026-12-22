@@ -1,6 +1,6 @@
 /* gvfx — efectos de gameplay como datos (decals, trails, flashes).
  * Catálogo §6.10 F3 #12. Núcleo C99 headless: sin GPU, sin reloj, sin
- * azar, sin malloc tras Init. Ver docs/DISENO.md. Compile-out:
+ * azar, sin malloc tras Init. Ver docs/DESIGN.md. Compile-out:
  * -DGVFX_DISABLED apaga el módulo entero (stubs, ghost test).
  */
 #ifndef GVFX_H
@@ -29,7 +29,7 @@ typedef struct {
 
 typedef struct {
     float pos[3];
-    float radio;
+    float radius;
     GVColor color;
     float ttl;
     float age;
@@ -66,9 +66,9 @@ typedef struct {
 
 typedef struct {
     float pos[3];
-    float radio;
+    float radius;
     GVColor color;
-    float intensidad; /* (1 - edad/ttl)^2, fórmula canónica */
+    float intensity; /* (1 - edad/ttl)^2, fórmula canónica */
 } GVFlashView;
 
 typedef struct {
@@ -94,7 +94,7 @@ void GV_Clear(GVFx* fx);
  * parcial en error. */
 int GV_Decal(GVFx* fx, const float pos[3], const float normal[3],
              float size, GVColor color, float ttl);
-int GV_Flash(GVFx* fx, const float pos[3], float radio, GVColor color,
+int GV_Flash(GVFx* fx, const float pos[3], float radius, GVColor color,
              float ttl);
 int GV_TrailPoint(GVFx* fx, uint32_t id, const float pos[3], float ttl);
 
@@ -114,7 +114,7 @@ int GV_Init(GVFx* fx);
 void GV_Clear(GVFx* fx);
 int GV_Decal(GVFx* fx, const float pos[3], const float normal[3], float size,
              GVColor color, float ttl);
-int GV_Flash(GVFx* fx, const float pos[3], float radio, GVColor color,
+int GV_Flash(GVFx* fx, const float pos[3], float radius, GVColor color,
              float ttl);
 int GV_TrailPoint(GVFx* fx, uint32_t id, const float pos[3], float ttl);
 int GV_Tick(GVFx* fx, float dt);

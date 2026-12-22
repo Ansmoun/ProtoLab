@@ -1,7 +1,7 @@
 /* gnet — demo VISUAL contra raylib real (protocolo de madurez autónoma).
  *
  * Requiere raylib (RAYLIB_HOME). Corre sola y deja captura con --shot:
- *   ./build/demo_visual --shot ../../examples/gnet/captura_final.png --frames 240
+ *   ./build/demo_visual --shot ../../examples/gnet/capture_final.png --frames 240
  *
  * Escena: dos peers reales del núcleo enlazados por el loopback
  * determinista (latencia 1, pérdida 1/7). El HOST publica 4 entidades en
@@ -69,19 +69,19 @@ int main(int argc, char** argv) {
                  (Color){90, 200, 255, 255});
 
         int32_t vh = 0, vc = 0;
-        int iguales = 0;
+        int equal = 0;
         for (int i = 0; i < NIDS; i++) {
             GNET_SnapHostGet(h, (uint16_t)i, &vh);
-            bool listo = GNET_SnapClientGet(c, (uint16_t)i, &vc);
+            bool ready = GNET_SnapClientGet(c, (uint16_t)i, &vc);
             barra(40, 60 + i * 30, 300, vh, 400, (Color){120, 255, 140, 255});
-            barra(430, 60 + i * 30, 300, listo ? vc : 0, 400,
+            barra(430, 60 + i * 30, 300, ready ? vc : 0, 400,
                   (Color){90, 200, 255, 255});
             DrawText(TextFormat("id %d", i), 700, 62 + i * 30, 10,
                      (Color){160, 170, 190, 255});
-            if (listo && vh == vc) iguales++;
+            if (ready && vh == vc) equal++;
         }
 
-        bool conv = (iguales == NIDS)
+        bool conv = (equal == NIDS)
                     && GNET_SnapClientSeq(c) == GNET_SnapHostSeq(h);
         DrawRectangle(40, 190, 690, 30,
                       conv ? (Color){24, 60, 32, 255}

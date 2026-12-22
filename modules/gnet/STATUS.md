@@ -57,7 +57,7 @@ núcleo + oráculo + demo + docs, con el transporte de sockets como único
 pendiente declarado (el diseño ya lo admite: es otra vtable).
 
 ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
-Verificacion 1: oraculo 213/213; Tick de 2 peers con 64 fiables en vuelo 0.0002 ms <= 0.05. | Verificacion 2: demo 8/8 fases (0.0004 ms), incluye sesion persistente semilla+comandos a gsave con replay exacto. Relectura API-vs-doc: 24/24 simbolos docados (seccion "API publica completa" anadida). Modulo headless C99 puro por diseno (transporte inyectable).
+Verificacion 1: oracle 213/213; Tick de 2 peers con 64 fiables en vuelo 0.0002 ms <= 0.05. | Verificacion 2: demo 8/8 fases (0.0004 ms), incluye sesion persistente semilla+comandos a gsave con replay exacto. Relectura API-vs-doc: 24/24 simbolos docados (seccion "API publica completa" anadida). Modulo headless C99 puro por diseno (transporte inyectable).
 
 **U73 (2026-12-15 04:57 UTC)**: receta de fragmentación convertida a código
 VERIFICADO: `make fragmenta` / `make fragmenta-asan` — payloads de 503,
@@ -125,11 +125,11 @@ siendo el único pendiente declarado del módulo.
   pérdida 1/7), HOST publica 4 ids en órbitas, CLIENTE replica con
   FULL/DELTA + resync; barras lado a lado, banner CONVERGIDO y stats del
   cable.
-- `../../examples/gnet/captura_final.png` — captura real (240 frames, raylib 6.0 +
+- `../../examples/gnet/capture_final.png` — captura real (240 frames, raylib 6.0 +
   Xvfb/llvmpipe, EXIT 0). Comando exacto en README (target `make glshot`).
 - `../../test/gnet/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; barras host 710
   px, cliente 643 px, banner 2183 px, HUD 241 px, pie 104 px).
-- `../../test/gnet/ultima_corrida.log` — corrida completa: oráculo 219/219, snapshot
+- `../../test/gnet/last_run.log` — corrida completa: oráculo 219/219, snapshot
   A4 245/245, fragmenta 37/37, demo headless 8/8, ASan+UBSan limpio en
   las tres suites, coste 0.0002–0.0003 ms (contrato <= 0.05), demo visual
   EXIT 0, pixel oracle OK.
@@ -138,16 +138,16 @@ siendo el único pendiente declarado del módulo.
 
 ## Unidad F0 (CHARLIE, 2026-12-18 UTC) — verificación de la casa (puertas 3-7)
 
-- **Puertas 1-2** (commit 8d80485): `docs/REFERENCIAS.md` (ficha
+- **Puertas 1-2** (commit 8d80485): `docs/REFERENCES.md` (ficha
   gnet/bravo-S2-sintesis: contrato 3 capas, enum Result, loopback-anillo,
   fakelag determinista; ficha xash3d/bravo-X10: netchan GPL solo concepto,
   anti-spoof/rate descartados; ficha handmade-hero/bravo-H2: replay
-  bit-exacto) y `docs/DISENO.md` (migración 1:1 de 3 oráculos, fuzz 100k
+  bit-exacto) y `docs/DESIGN.md` (migración 1:1 de 3 oráculos, fuzz 100k
   con 3 modos exactos, golden, presupuesto).
 - **Oráculos gtest**: test_gnet 226 checks (219 1:1 + 7 de regresión),
   test_gnet_snap 245 (1:1), test_fragmenta 37 (1:1) — todos 0 fallos.
 - **BUG CORREGIDO en src/gnet_core.c** (cazado por el fuzz, regresión
-  documentada en test_gnet.c y ultima_corrida.log): el body fiable
+  documentada en test_gnet.c y last_run.log): el body fiable
   multiplexaba APP/EVT/LSCMD por el primer byte del payload SIN tag APP —
   un payload de aplicación que empezara por 2 se comía como evento
   (descarte sin ACK → retransmisión eterna) y por 1 como comando
@@ -168,7 +168,7 @@ siendo el único pendiente declarado del módulo.
 - `make glshot` NO re-corrido (raylib 6 ausente en este sandbox,
   precedente gsprite): pixel_oracle re-verificado sobre la captura
   commiteada → PIXEL_ORACLE_OK.
-- Evidencia: `../../test/gnet/ultima_corrida.log` (2026-12-18T02:20Z).
+- Evidencia: `../../test/gnet/last_run.log` (2026-12-18T02:20Z).
 
 **Estado en REGISTRO: F0 EN CURSO 7/8 — pendiente puerta 8 (auditoría
 de par). NO se re-declara MADURO desde esta unidad.**

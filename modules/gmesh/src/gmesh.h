@@ -3,7 +3,7 @@
  * Formatos de vértice declarativos, index buffers u16 y 3 LODs por
  * malla, con carga .glb (glTF 2.0 binario). C99 puro, cero malloc tras
  * Init, determinista: el parseo ocurre en la CARGA, en frame solo hay
- * lectura de slices. Diseño: docs/DISENO.md.
+ * lectura de slices. Diseño: docs/DESIGN.md.
  */
 #ifndef GMESH_H
 #define GMESH_H
@@ -78,7 +78,7 @@ void GME_Shutdown(void);
 
 /* Tabla de mallas (ids = índices de hueco; Destroy libera el hueco de
  * tabla; los slices de pools NO se compactan hasta Init — documentado) */
-int  GME_MeshCreate(const char* nombre);
+int  GME_MeshCreate(const char* name);
 int  GME_MeshDestroy(int mesh);
 int  GME_MeshCount(void);
 const char* GME_MeshName(int mesh);

@@ -4,7 +4,7 @@
  *
  * Compile-out:  -DRLR3_DISABLED  (stubs vacios, cero coste).
  *
- * Modelo (ver docs/MOTOR.md):
+ * Modelo (ver docs/ENGINE.md):
  *   - Terreno: heightmap crudo -> rejilla de vertices+normales con LOD.
  *   - Ruta: waypoints -> Catmull-Rom remuestreado equiespaciado aprox.
  */

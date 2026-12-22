@@ -1,4 +1,4 @@
-/* test_f0.c — oraculo F0 (gtest) de particles v0.4.0: cadena de afectores
+/* test_f0.c — oracle F0 (gtest) de particles v0.4.0: cadena de afectores
  * por emisor, interpolacion de spawn del emisor, formas esfera/anillo y
  * planos de colision. Checks de numeros exactos + golden byte a byte del
  * estado + fuzz 20k con invariantes por iteracion y twin de determinismo
@@ -159,10 +159,10 @@ static void tests_exactos(GTTester* t)
 
     /* SPHERE: todas a distancia area[0] del centro */
     RLPT_Init(7u);
-    RLPT_Emitter es = emi(0, 0, 0, 0, 0.0f, 600.0f, 2.0f);
-    es.shape = RLPT_SHAPE_SPHERE;
-    es.area[0] = 20.0f;
-    RLPT_AddEmitter(&es);
+    RLPT_Emitter is = emi(0, 0, 0, 0, 0.0f, 600.0f, 2.0f);
+    is.shape = RLPT_SHAPE_SPHERE;
+    is.area[0] = 20.0f;
+    RLPT_AddEmitter(&is);
     tick1();                               /* 5 spawns */
     GT_CheckEqI64(t, RLPT_LiveCount(), 5, "sphere: rate 600 → 5 spawns");
     for (int i = 0; i < RLPT_LiveCount(); i++) {
@@ -209,9 +209,9 @@ static void tests_exactos(GTTester* t)
 
     /* deslizamiento: rest 0 → v_n = 0, tangencial conservada */
     RLPT_Init(7u);
-    RLPT_Emitter es2 = emi(0, 10, 1, -1, 120.0f, 0.0f, 2.0f);
-    es2.burst = 1;
-    int ees2 = RLPT_AddEmitter(&es2);
+    RLPT_Emitter is2 = emi(0, 10, 1, -1, 120.0f, 0.0f, 2.0f);
+    is2.burst = 1;
+    int ees2 = RLPT_AddEmitter(&is2);
     RLPT_Burst(ees2);
     fl.restitution = 0.0f; fl.friction = 0.0f;
     RLPT_SetPlane(0, &fl);
@@ -285,15 +285,15 @@ static void golden_run(GTTester* t)
     sparks.burst = 24;
     sparks.drag = 0.5f;
     sparks.maxLive = 300;
-    int es = RLPT_AddEmitter(&sparks);
+    int is = RLPT_AddEmitter(&sparks);
     RLPT_Affector vx;
     memset(&vx, 0, sizeof vx);
     vx.type = RLPT_AFF_VORTEX; vx.strength = 240.0f;
-    RLPT_SetAffector(es, 0, &vx);
+    RLPT_SetAffector(is, 0, &vx);
     RLPT_Affector dg;
     memset(&dg, 0, sizeof dg);
     dg.type = RLPT_AFF_DRAG; dg.strength = 1.5f;
-    RLPT_SetAffector(es, 1, &dg);
+    RLPT_SetAffector(is, 1, &dg);
 
     /* humo con emisor EN MOVIMIENTO (interpolacion de spawn) */
     RLPT_Emitter smoke = emi(0, 30, 0, 1, 30.0f, 90.0f, 2.5f);
@@ -308,13 +308,13 @@ static void golden_run(GTTester* t)
 
     float a[3] = { -30, 30, 0 }, b[3] = { 30, 30, 0 };
     for (int k = 0; k < 300; k++) {
-        if (k % 40 == 20) RLPT_Burst(es);
+        if (k % 40 == 20) RLPT_Burst(is);
         RLPT_SetEmitterPos(em, (k / 60) % 2 == 0 ? a : b);
         RLPT_Tick(DT1);
     }
     int n = RLPT_DebugState(VOL, CAP);
     GT_Check(t, n > 0, "DebugState escribe el volcado");
-    GT_Golden(t, "../../test/particles/golden/estado_v4.bin", VOL, (size_t)n);
+    GT_Golden(t, "../../test/particles/golden/state_v4.bin", VOL, (size_t)n);
 }
 #endif /* RLPT_MAX_PARTICLES == 1024 */
 

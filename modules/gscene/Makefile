@@ -34,8 +34,8 @@ demo: build/headless_demo
 	./build/headless_demo
 
 shot: build/visual_demo
-	./build/visual_demo --auto --shot ../../examples/gscene/captura_final.png
-	python3 ../../test/gscene/pixel_oracle.py ../../examples/gscene/captura_final.png
+	./build/visual_demo --auto --shot ../../examples/gscene/capture_final.png
+	python3 ../../test/gscene/pixel_oracle.py ../../examples/gscene/capture_final.png
 
 build/asan_test_gscene: $(CORE) $(TEST) src/gscene.h | build
 	$(CC) $(CPPFLAGS) -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer $(CORE) $(TEST) $(LDLIBS) -o $@

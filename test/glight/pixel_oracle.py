@@ -4,7 +4,7 @@
 # sin quirks de backend: coordenadas directas) y falla si es negra o si
 # el sistema de luces no es visible.
 #
-#   python3 ../../test/glight/pixel_oracle.py ../../examples/glight/captura_final.png
+#   python3 ../../test/glight/pixel_oracle.py ../../examples/glight/capture_final.png
 #
 # Escena (480x360): P1 point (candela 40, r 3: caída inversa-cuadrado +
 # VENTANADO con corte exacto en el círculo verde), P2 spot (candela 60,
@@ -83,7 +83,7 @@ def lum(img, w, ch, x, y):
 
 
 def main():
-    path = sys.argv[1] if len(sys.argv) > 1 else '../../examples/glight/captura_final.png'
+    path = sys.argv[1] if len(sys.argv) > 1 else '../../examples/glight/capture_final.png'
     w, h, ch, img = decode(path)
     check(w == 480 and h == 360, 'tamaño %dx%d != 480x360' % (w, h))
 

@@ -1,7 +1,7 @@
 /* gsave — demo VISUAL contra raylib real (protocolo de madurez autónoma).
  *
  * Requiere raylib (RAYLIB_HOME). Corre sola y deja captura con --shot:
- *   ./build/demo_visual --shot ../../examples/gsave/captura_final.png --frames 240
+ *   ./build/demo_visual --shot ../../examples/gsave/capture_final.png --frames 240
  *
  * Escena: pantalla de memory card estilo PSX sobre el contenedor REAL de
  * gsave (CRC32 + espejo .bak). El "juego" avanza (xp, nivel, bloque de
@@ -22,15 +22,15 @@ typedef struct {
     int32_t x, y;
 } Progreso;
 
-static const char* RUTA = "guardado_visual.bin";
+static const char* PATH = "guardado_visual.bin";
 
-static uint32_t crc_del_disco(const char* path) {
+static uint32_t crc_of_disk(const char* path) {
     FILE* f = fopen(path, "rb");
     if (!f) return 0;
-    static uint8_t todo[256 * 1024];
-    uint32_t len = (uint32_t)fread(todo, 1, sizeof todo, f);
+    static uint8_t all[256 * 1024];
+    uint32_t len = (uint32_t)fread(all, 1, sizeof all, f);
     fclose(f);
-    return GSv_Crc32(todo, len);
+    return GSv_Crc32(all, len);
 }
 
 static void corromper_byte(const char* path, long ofs) {
@@ -55,10 +55,10 @@ int main(int argc, char** argv) {
     InitWindow(800, 480, "gsave demo visual");
 
     /* partida limpia: sin archivos previos (determinismo) */
-    remove(RUTA);
+    remove(PATH);
     remove("guardado_visual.bin.bak");
 
-    GSvConfig cfg = {.path = RUTA, .integrity = GSV_INTEGRITY_MIRROR,
+    GSvConfig cfg = {.path = PATH, .integrity = GSV_INTEGRITY_MIRROR,
                      .syncWrites = 1};
     GSv_Init(&cfg);
     if (GSv_Load() == GSV_ERR_NO_ARCHIVE) { /* primera partida */
@@ -72,7 +72,7 @@ int main(int argc, char** argv) {
 
     char banner[64] = "CONTENEDOR LISTO (CRC32 + espejo .bak)";
     Color bannerBg = {24, 60, 32, 255};
-    uint32_t crc = crc_del_disco(RUTA);
+    uint32_t crc = crc_of_disk(PATH);
 
     int frame = 0;
     while (!WindowShouldClose() && (!shot || frame < frames)) {
@@ -91,14 +91,14 @@ int main(int argc, char** argv) {
                      r == GSV_OK ? "GUARDADO ATOMICO OK (tmp -> rename + .bak)"
                                  : "FALLO DE COMMIT");
             bannerBg = (Color){24, 60, 32, 255};
-            crc = crc_del_disco(RUTA);
+            crc = crc_of_disk(PATH);
         }
         if (frame == 150) {
-            corromper_byte(RUTA, 60);
+            corromper_byte(PATH, 60);
             snprintf(banner, sizeof banner,
                      "CORTE DE LUZ: byte 60 podrido EN DISCO (CRC no casa)");
             bannerBg = (Color){70, 24, 28, 255};
-            crc = crc_del_disco(RUTA);
+            crc = crc_of_disk(PATH);
         }
         if (frame == 155) {
             GSvResult r = GSv_Load();
@@ -107,7 +107,7 @@ int main(int argc, char** argv) {
                                  : "RECUPERACION FALLO");
             bannerBg = (Color){24, 60, 32, 255};
             GSv_Commit();
-            crc = crc_del_disco(RUTA);
+            crc = crc_of_disk(PATH);
         }
 
         BeginDrawing();
@@ -168,7 +168,7 @@ int main(int argc, char** argv) {
     printf("gsave visual: commits=%u cargas=%u recuperaciones=%u\n", st->saves,
            st->loads, st->recoveries);
     GSv_Shutdown();
-    remove(RUTA);
+    remove(PATH);
     remove("guardado_visual.bin.bak");
     printf("captura: %s\n", shotPath);
     return 0;

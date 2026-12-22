@@ -3,7 +3,7 @@
 Qué se estudió, qué se adopta, qué se descarta. Fichas del cuartel
 (`Central-/ordenes/ProtoLab/rescate/fichas/`) + código del repo. La base
 documental original (dos mundos, fusión y descartes) vive en
-`docs/MOTOR.md`; este archivo la pone en el formato de la puerta 1.
+`docs/ENGINE.md`; este archivo la pone en el formato de la puerta 1.
 
 ## Fichas estudiadas
 
@@ -19,7 +19,7 @@ documental original (dos mundos, fusión y descartes) vive en
 
 Ninguna. El núcleo gui es C99 puro sin dependencias: la carga de fuentes
 TTF y el dibujado son capa raylib (fuera del módulo). Dear ImGui y Unity/
-Godot se estudiaron como CONTRASTE de comportamiento (docs/MOTOR.md §2),
+Godot se estudiaron como CONTRASTE de comportamiento (docs/ENGINE.md §2),
 no como código.
 
 ## Práctica del repo que gui ya sigue
@@ -27,7 +27,7 @@ no como código.
 - Cero malloc tras Init, presupuestos fijos (`maxWidgets`/`maxTweens`/
   `maxClipDepth`/`maxLocEntries`/`locArenaKB`), errores como valores
   (`GUI_ERR_*` consultable con `GUI_GetError()`), sin reloj del sistema —
-  mismo contrato que ganchos/gjob.
+  mismo contrato que hooks/gjob.
 - Errores honestos de la era: widget duplicado, padre-no-declarado y
   presupuesto agotado se RECHAZAN (nunca se crece silenciosamente).
 - Oráculo headless: la entrada se simula con `GUI_Pointer(x, y, pressed)`;
@@ -38,7 +38,7 @@ no como código.
 - **UI inmediata como modelo único** (Dear ImGui): re-declarar todo cada
   frame impide ids estables y presupuestos fijos; gui es retenido con
   declaración en setup y consulta inmediata por frame (`GUI_Clicked`).
-- **Flexbox/grid completo** (CSS, idea tomada en MOTOR.md): medir-
+- **Flexbox/grid completo** (CSS, idea tomada en ENGINE.md): medir-
   distribuir en dos pasadas con tamaños dependientes del contenido
   rompe el presupuesto O(widgets) fijo; anclas + offset + pivote cubren
   el layout de la era. Capa futura encima si la cola lo pide.
@@ -46,7 +46,7 @@ no como código.
   estados es territorio de animación, no de UI; easing polinómico basta
   para transiciones de menú de la era PS2.
 - **Dibujar en el núcleo / parsear TTF en el núcleo** (descartes ya
-  documentados en MOTOR.md): el núcleo es matemática y estado; texto =
+  documentados en ENGINE.md): el núcleo es matemática y estado; texto =
   tabla de anchos inyectable (`GUI_SetFont`).
 - **Score de locales / dominios / plurales** (Godot G9/G33): una sola
   política exacta con fallback documentado; el dato manda.
@@ -55,7 +55,7 @@ no como código.
 
 - **ADOPTA (concepto)**: iconos UI vectoriales rasterizados desde una
   función SDF, con glow neon y alpha determinista. `GUISdfRaster` es C99
-  propio; no se copian las closures Rust ni las texturas generadas.
+  propio; no se copian las closures Rust ni las textures generadas.
 - **DESCARTA — fuentes externas obligatorias**: el SDF genera iconos, no
   reemplaza la carga TTF de `GUIFont`; las fuentes siguen siendo datos.
 

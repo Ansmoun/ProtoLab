@@ -24,7 +24,7 @@ medibles; nada entra a main sin el oráculo en verde.
 - Parametrizado: `compress = NONE | RLE_ADAPTIVE`.
 - Aceptación: dataset con runs largos se reduce medible; dataset aleatorio
   NO crece más de un epsilon; coste por commit medido y declarado; golden
-  regenerado A PROPÓSITO (cambio de formato declarado en ESTADO.md).
+  regenerado A PROPÓSITO (cambio de formato declarado en STATUS.md).
 
 ## Fase 3 — robustez de la cadena (v0.3, CERRADA)
 

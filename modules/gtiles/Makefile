@@ -46,7 +46,7 @@ asan: | $(BUILD)
 		../../test/gtiles/test_gtiles_tiled.c src/gtiles_core.c src/gtiles_tiled.c -o $(BUILD)/test_gtiles_tiled_asan $(LDLIBS)
 	$(BUILD)/test_gtiles_tiled_asan
 
-# demo visual autonoma con oraculo de pixeles (protocolo de madurez)
+# demo visual autonoma con oracle de pixeles (protocolo de madurez)
 RAYLIB_HOME ?= /workspace/raylib-src-6
 ifeq ($(strip $(X11ROOT)),)
 RL_LIBS ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread

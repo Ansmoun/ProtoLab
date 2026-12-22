@@ -46,7 +46,7 @@ static void trace_add(const char* fmt, ...) {
 static void reset_trace(void) { g_trace[0] = '\0'; }
 
 /* Escenario A: arena de frame — offsets, highwater, reset, OOM. */
-static void escenario_arena(void) {
+static void arena_arena(void) {
     static unsigned char buf[256];
     GMemArena a;
     trace_add("init %d", (int)GMEM_ArenaInit(&a, buf, sizeof buf));
@@ -74,13 +74,13 @@ static void escenario_arena(void) {
 
 /* Escenario D: marcas de arena (v0.2) — sub-frames sin tocar highwater.
  * Sin trace_add: el golden espejo queda intacto (M1-2). */
-static void escenario_marcas(void) {
+static void arena_marcas(void) {
     static unsigned char buf[256];
     GMemArena a;
     CHECK(GMEM_ArenaInit(&a, buf, sizeof buf) == GMEM_OK);
 
-    void* fijo = GMEM_ArenaAlloc(&a, 16, 1);
-    CHECK(fijo != NULL);
+    void* fixed = GMEM_ArenaAlloc(&a, 16, 1);
+    CHECK(fixed != NULL);
     GMemMark m0 = GMEM_ArenaMark(&a);
     CHECK(m0.off > 0);
 
@@ -90,12 +90,12 @@ static void escenario_marcas(void) {
     size_t used1 = a.stats.bytes_used;
     void* sub2 = GMEM_ArenaAlloc(&a, 40, 1);
     CHECK(sub2 != NULL && a.stats.bytes_used > used1);
-    size_t peak_antes = a.stats.peak;
+    size_t peak_before = a.stats.peak;
 
     GMEM_ArenaRollback(&a, m1);            /* deshace el sub-frame interno */
     CHECK(a.off == m1.off);
     CHECK(a.stats.bytes_used == used1);
-    CHECK(a.stats.peak == peak_antes);     /* highwater intacto */
+    CHECK(a.stats.peak == peak_before);     /* highwater intacto */
     CHECK(GMEM_ArenaAlloc(&a, 40, 1) != NULL);  /* el espacio vuelve a caber */
 
     GMEM_ArenaRollback(&a, m0);
@@ -114,7 +114,7 @@ static void escenario_marcas(void) {
 }
 
 /* Escenario B: pool — freelist, agotamiento, recuperación, ajenos. */
-static void escenario_pool(void) {
+static void arena_pool(void) {
     static unsigned char buf[128];
     GMemPool p;
     trace_add("pinit %d", (int)GMEM_PoolInit(&p, buf, sizeof buf, 10, 8));
@@ -163,7 +163,7 @@ static void test_argumentos(void) {
     CHECK(GMEM_PoolInit(&p, buf, sizeof buf, 10, 0) == GMEM_ERR_ALIGN);
 }
 
-static void test_presupuesto_arena(void) {
+static void test_budget_arena(void) {
     static unsigned char buf[32];
     GMemArena a;
     GMEM_ArenaInit(&a, buf, sizeof buf);
@@ -182,9 +182,9 @@ static void test_pool_recuperacion(void) {
     void* y = GMEM_PoolAlloc(&p);
     void* z = GMEM_PoolAlloc(&p);
     void* w = GMEM_PoolAlloc(&p);
-    void* sin_mas = GMEM_PoolAlloc(&p); /* 4 bloques de 16 en 96: 6? no:
+    void* without_more = GMEM_PoolAlloc(&p); /* 4 bloques de 16 en 96: 6? no:
                                            96/16=6 bloques; aún hay */
-    CHECK(x && y && z && w && sin_mas);
+    CHECK(x && y && z && w && without_more);
     CHECK(GMEM_PoolFree(&p, y));
     CHECK(GMEM_PoolAlloc(&p) == y);     /* LIFO de la freelist */
     CHECK(!GMEM_PoolFree(&p, (char*)buf + 1)); /* mal alineado */
@@ -192,15 +192,15 @@ static void test_pool_recuperacion(void) {
 
 int main(void) {
     test_argumentos();
-    test_presupuesto_arena();
+    test_budget_arena();
     test_pool_recuperacion();
 
     /* GOLDEN ESPEJO: regenerar con -DGMEM_GEN_GOLDEN si el contrato
      * cambia de forma deliberada; el diff manual ES la revisión. */
     reset_trace();
-    escenario_arena();
-    escenario_marcas();
-    escenario_pool();
+    arena_arena();
+    arena_marcas();
+    arena_pool();
 
 #ifdef GMEM_GEN_GOLDEN
     FILE* out = fopen("../../test/gmem/golden/gmem_trace.golden", "w");

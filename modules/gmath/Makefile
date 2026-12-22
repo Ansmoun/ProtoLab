@@ -58,8 +58,8 @@ $(BUILD)/demo_visual: ../../examples/gmath/demo_visual.c src/gmath_core.c src/gm
 
 glshot: $(BUILD)/demo_visual
 	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) \
-	  $(BUILD)/demo_visual --shot ../../examples/gmath/captura_final.png --frames 240
-	python3 ../../test/gmath/pixel_oracle.py ../../examples/gmath/captura_final.png
+	  $(BUILD)/demo_visual --shot ../../examples/gmath/capture_final.png --frames 240
+	python3 ../../test/gmath/pixel_oracle.py ../../examples/gmath/capture_final.png
 
 clean:
 	rm -rf $(BUILD)

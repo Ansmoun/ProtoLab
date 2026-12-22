@@ -23,7 +23,7 @@ Qué se estudió, qué se adopta, qué se descarta. Fichas del cuartel
   falsas si el budget lo exige, nunca IBL en v1).
 - **Shaders y passes de render**: glight es núcleo de DATOS determinista
   (C99, sin malloc tras Init, compile-out); la GPU la toca rl3d con la
-  capa fina del módulo, igual que texturas con rltx_raylib.h.
+  capa fina del módulo, igual que textures con rl_tex_raylib.h.
 - **Clustered forward**: techo documentado; el mínimo del catálogo es
   forward con array fijo de 8.
 

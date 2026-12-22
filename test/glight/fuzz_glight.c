@@ -33,7 +33,7 @@ static void normaliza(GLLight* l)
 }
 
 /* fórmula del CONTRATO, escrita independientemente del núcleo */
-static float evalModelo(const GLLight* l, float x, float y, float z)
+static float evalModel(const GLLight* l, float x, float y, float z)
 {
     if (l->type == GLT_DIRECTIONAL) return l->lux;
     float dx = x - l->x, dy = y - l->y, dz = z - l->z;
@@ -102,7 +102,7 @@ static int fuzz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
             int k = (int)((b >> 6) % (uint32_t)c->n);
             GLT_Remove(k);
             /* swap-with-last: el hueco last migra a k (los ids son
-             * índices; el modelo reasigna igual que texturas/gworld) */
+             * índices; el modelo reasigna igual que textures/gworld) */
             int last = c->n - 1;
             c->l[k] = c->l[last];
             c->n--;
@@ -132,7 +132,7 @@ static int fuzz_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
             float e2 = GLT_Eval(i, px, py, pz);
             c->evals += 2;
             if (e1 != e2) return 4;                 /* Eval NO es pura */
-            float em = evalModelo(&c->l[i], px, py, pz);
+            float em = evalModel(&c->l[i], px, py, pz);
             if (fabsf(e1 - em) > 1e-3f * (1.0f + fabsf(em))) return 5;
             if (e1 < 0.0f) return 6;
         }
@@ -169,14 +169,14 @@ int main(void)
 
     /* golden byte a byte del estado final: contribuciones en una malla */
     {
-        static float tabla[8][MAXL];
+        static float table[8][MAXL];
         for (int i = 0; i < 8; i++)
-            GLT_EvalAll((float)i - 3.5f, 0.25f * (float)i, 1.0f, tabla[i], MAXL);
-        GT_Golden(t, "../../test/glight/golden/fuzz_luces_v1.bin", tabla, sizeof tabla);
+            GLT_EvalAll((float)i - 3.5f, 0.25f * (float)i, 1.0f, table[i], MAXL);
+        GT_Golden(t, "../../test/glight/golden/fuzz_luces_v1.bin", table, sizeof table);
         GLTStats st;
         memset(&st, 0, sizeof st);          /* cero padding: golden estable */
         st = *GLT_Stats();
-        GT_Golden(t, "../../test/glight/golden/fuzz_estado_v1.bin", &st, sizeof st);
+        GT_Golden(t, "../../test/glight/golden/fuzz_state_v1.bin", &st, sizeof st);
     }
 
     GLT_Shutdown();

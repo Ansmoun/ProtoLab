@@ -48,7 +48,7 @@ producen el mismo camino byte a byte.
   (20000 búsquedas promediadas, `GT_Budget`). Bajo ASan 0.0078 ms,
   SOLO reporte con `GT_ASAN=1` (método casa, cf. gsprite/telemetry).
 
-Fusión de los dos mundos documentada en `docs/MOTOR.md`.
+Fusión de los dos mundos documentada en `docs/ENGINE.md`.
 
 ## Demo visual (madurez autónoma)
 
@@ -59,7 +59,7 @@ camino restante (amarillo), cazador (verde) y objetivo (azul), con las
 stats de la última búsqueda (expandidos/presupuesto, hit_budget).
 
 ```sh
-make glshot   # corre 240 ticks, deja ../../examples/gnav/captura_final.png y pasa
+make glshot   # corre 240 ticks, deja ../../examples/gnav/capture_final.png y pasa
               # ../../test/gnav/pixel_oracle.py (oráculo de píxeles, stdlib)
 ```
 
@@ -73,7 +73,7 @@ gconf/gphys).
 
 ## Madurez autónoma
 
-Paquete de evidencia: `../../examples/gnav/captura_final.png` (corrida real raylib 6 con
+Paquete de evidencia: `../../examples/gnav/capture_final.png` (corrida real raylib 6 con
 `make glshot`), `../../test/gnav/pixel_oracle.py` (falla si pantalla negra o falta
-el grid con muros / cazador / objetivo / stats), `../../test/gnav/ultima_corrida.log`
+el grid con muros / cazador / objetivo / stats), `../../test/gnav/last_run.log`
 (oráculo 27/27 + traza ×2 idéntica + A/B muro + ASan limpio, con fecha).

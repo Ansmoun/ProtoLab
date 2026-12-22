@@ -83,11 +83,11 @@ asan: | $(BUILD)
 
 golden: $(BUILD)/demo_gassets $(BUILD)/demo_gpk_bridge $(BUILD)/demo_gassets_hotreload
 	$(BUILD)/demo_gassets > $(BUILD)/captura.txt
-	diff ../../test/gassets/golden/captura_v1.txt $(BUILD)/captura.txt && echo "GOLDEN: captura = captura_v1 (byte a byte)"
+	diff ../../test/gassets/golden/capture_v1.txt $(BUILD)/captura.txt && echo "GOLDEN: captura = captura_v1 (byte a byte)"
 	$(BUILD)/demo_gpk_bridge > $(BUILD)/captura_gpk.txt
-	diff ../../test/gassets/golden/captura_gpk_v1.txt $(BUILD)/captura_gpk.txt && echo "GOLDEN: captura_gpk = captura_gpk_v1 (byte a byte)"
+	diff ../../test/gassets/golden/capture_gpk_v1.txt $(BUILD)/captura_gpk.txt && echo "GOLDEN: captura_gpk = captura_gpk_v1 (byte a byte)"
 	$(BUILD)/demo_gassets_hotreload > $(BUILD)/captura_hot.txt
-	diff ../../test/gassets/golden/captura_hot_v1.txt $(BUILD)/captura_hot.txt && echo "GOLDEN: captura_hot = captura_hot_v1 (byte a byte)"
+	diff ../../test/gassets/golden/capture_hot_v1.txt $(BUILD)/captura_hot.txt && echo "GOLDEN: captura_hot = captura_hot_v1 (byte a byte)"
 
 clean:
 	rm -rf $(BUILD)

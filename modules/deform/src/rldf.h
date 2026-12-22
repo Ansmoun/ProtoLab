@@ -4,7 +4,7 @@
  *
  * Compile-out:  -DRLDF_DISABLED  (stubs vacios, cero coste).
  *
- * Modelo (ver docs/MOTOR.md):
+ * Modelo (ver docs/ENGINE.md):
  *   - El material SE DECLARA con parametros: stiffness, recovery,
  *     plasticity, damping (surface type, no codigo por caso).
  *   - El impacto llega como DATO (punto, fuerza, radio); sin Fisicas.
@@ -143,7 +143,7 @@ void     RLDF_Tick(float dt);      /* recuperacion elastica + damping */
 /* ---- consulta ------------------------------------------------------ */
 /* Buffer vivo de posiciones deformadas (count x float[3]). */
 const float *RLDF_GetVertices(int meshId, int *count);
-/* Desplazamiento maximo absoluto (para oraculo y HUD). */
+/* Desplazamiento maximo absoluto (para oracle y HUD). */
 float    RLDF_MaxDisplacement(int meshId);
 int      RLDF_MeshVertexCount(int meshId);
 

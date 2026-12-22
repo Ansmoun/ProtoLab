@@ -311,7 +311,7 @@ static int render(void)
     camera.eye = (GM_Vec3){0.0f, 0.3f, 5.0f};
     camera.target = (GM_Vec3){0.0f, 0.0f, 0.0f};
     camera.up = (GM_Vec3){0.0f, 1.0f, 0.0f};
-    camera.fov_y_deg = 45.0f;
+    camera.fov_and_deg = 45.0f;
     camera.aspect = (float)PANEL_W / (float)PANEL_H;
     camera.near_z = 0.1f;
     camera.far_z = 100.0f;

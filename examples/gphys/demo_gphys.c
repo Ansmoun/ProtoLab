@@ -23,9 +23,9 @@
 
 static int g_ok, g_total;
 
-static void fase(const char* nombre, bool cond) {
+static void phase(const char* name, bool cond) {
     g_total++;
-    printf("%s  %s\n", cond ? "PASS" : "FAIL", nombre);
+    printf("%s  %s\n", cond ? "PASS" : "FAIL", name);
     if (cond) g_ok++;
 }
 
@@ -33,14 +33,14 @@ static void tick(GPWorld* w, int n) {
     for (int i = 0; i < n; i++) GP_Step(w, 1.0f / 60.0f);
 }
 
-static GPWorld* mundo(float gravityY) {
+static GPWorld* world(float gravityY) {
     GPConfig cfg = {0};
     cfg.fixedDt = 1.0f / 60.0f;
     cfg.gravityY = gravityY;
     return GP_WorldNew(&cfg);
 }
 
-static GPBody* suelo(GPWorld* w, float hx) {
+static GPBody* ground(GPWorld* w, float hx) {
     GPBodyDesc d = {0};
     d.shape = GP_SHAPE_BOX;
     d.type = GP_STATIC;
@@ -53,47 +53,47 @@ int main(void) {
     printf("== %s — demo ==\n\n", GPHYS_VERSION);
 
     /* ---- 1. caída y reposo ------------------------------------------------ */
-    GPWorld* w = mundo(-9.8f);
-    suelo(w, 50);
+    GPWorld* w = world(-9.8f);
+    ground(w, 50);
     GPBodyDesc d = {0};
     d.shape = GP_SHAPE_CIRCLE;
     d.type = GP_DYNAMIC;
     d.mass = 1;
     d.hx = 0.5f;
     d.y = 5;
-    GPBody* bola = GP_AddBody(w, &d);
+    GPBody* ball = GP_AddBody(w, &d);
     tick(w, 240);
-    bool ok = bola->grounded && fabsf(bola->vy) < 0.1f &&
-              fabsf(bola->y - 1.5f) < 0.05f;
-    printf("     (bola en reposo: y=%.3f vy=%.3f grounded=%d)\n", bola->y,
-           bola->vy, bola->grounded);
-    fase("1. gravedad: cae, aterriza y DESCANSA sobre el suelo", ok);
+    bool ok = ball->grounded && fabsf(ball->vy) < 0.1f &&
+              fabsf(ball->y - 1.5f) < 0.05f;
+    printf("     (bola en reposo: y=%.3f vy=%.3f grounded=%d)\n", ball->y,
+           ball->vy, ball->grounded);
+    phase("1. gravedad: cae, aterriza y DESCANSA sobre el suelo", ok);
     GP_WorldFree(w);
 
     /* ---- 2. rebote ---------------------------------------------------------- */
-    w = mundo(-10.0f);
-    suelo(w, 50);
+    w = world(-10.0f);
+    ground(w, 50);
     d.restitution = 0.8f;
     d.y = 10;
-    bola = GP_AddBody(w, &d);
-    float impacto = 0, rebote = 0;
+    ball = GP_AddBody(w, &d);
+    float impacto = 0, bounce = 0;
     for (int i = 0; i < 240; i++) {
         GP_Step(w, 1.0f / 60.0f);
-        if (bola->vy < impacto) impacto = bola->vy;
-        if (bola->vy > rebote && bola->y > 1.6f && impacto < 0)
-            rebote = bola->vy;
+        if (ball->vy < impacto) impacto = ball->vy;
+        if (ball->vy > bounce && ball->y > 1.6f && impacto < 0)
+            bounce = ball->vy;
     }
-    ok = impacto < -10 && rebote > 5 &&
-         rebote / -impacto > 0.6f && rebote / -impacto <= 0.9f;
+    ok = impacto < -10 && bounce > 5 &&
+         bounce / -impacto > 0.6f && bounce / -impacto <= 0.9f;
     printf("     (impacto %.1f m/s -> rebote %.1f m/s = %.0f%% de energía)\n",
-           impacto, rebote, 100.0f * rebote / -impacto);
-    fase("2. rebote: restitución 0.8 conserva coherencia, no es plastilina",
+           impacto, bounce, 100.0f * bounce / -impacto);
+    phase("2. rebote: restitución 0.8 conserva coherencia, no es plastilina",
          ok);
     GP_WorldFree(w);
 
     /* ---- 3. rampa escalonada: desliza y frena --------------------------------- */
-    w = mundo(-9.8f);
-    suelo(w, 100);
+    w = world(-9.8f);
+    ground(w, 100);
     for (int i = 0; i < 6; i++) {
         GPBodyDesc e = {0};
         e.shape = GP_SHAPE_BOX;
@@ -111,18 +111,18 @@ int main(void) {
     d.y = 10;
     d.x = 8;
     d.vx = -2;
-    bola = GP_AddBody(w, &d);
+    ball = GP_AddBody(w, &d);
     tick(w, 900);
-    ok = bola->x < 0 && bola->x > -90 && bola->grounded;
+    ok = ball->x < 0 && ball->x > -90 && ball->grounded;
     printf("     (rueda la rampa y termina en x=%.2f, en el suelo)\n",
-           bola->x);
-    fase("3. rampa: la bola baja los escalones y desliza con fricción", ok);
+           ball->x);
+    phase("3. rampa: la bola baja los escalones y desliza con fricción", ok);
     GP_WorldFree(w);
 
     /* ---- 4. torre -------------------------------------------------------------- */
-    w = mundo(-9.8f);
-    suelo(w, 50);
-    GPBody* cajas[6];
+    w = world(-9.8f);
+    ground(w, 50);
+    GPBody* boxes[6];
     for (int i = 0; i < 6; i++) {
         d.restitution = 0;
         d.friction = 0.8f;
@@ -130,29 +130,29 @@ int main(void) {
         d.hy = 1;
         d.x = 0;
         d.y = 2.0f + i * 2.05f;
-        cajas[i] = GP_AddBody(w, &d);
+        boxes[i] = GP_AddBody(w, &d);
     }
     tick(w, 600);
     ok = true;
     for (int i = 0; i < 6; i++) {
-        if (cajas[i]->y < 1.5f + i * 2.0f - 0.4f) ok = false;
-        if (fabsf(cajas[i]->vx) > 0.5f) ok = false;
+        if (boxes[i]->y < 1.5f + i * 2.0f - 0.4f) ok = false;
+        if (fabsf(boxes[i]->vx) > 0.5f) ok = false;
     }
-    printf("     (torre de 6: base y=%.3f, cima y=%.3f)\n", cajas[0]->y,
-           cajas[5]->y);
-    fase("4. torre: apilamiento estable, sin hundimiento ni explosión", ok);
+    printf("     (torre de 6: base y=%.3f, cima y=%.3f)\n", boxes[0]->y,
+           boxes[5]->y);
+    phase("4. torre: apilamiento estable, sin hundimiento ni explosión", ok);
     GP_WorldFree(w);
 
     /* ---- 5. capas ---------------------------------------------------------------- */
-    w = mundo(0);
-    GPBodyDesc muro = {0};
-    muro.shape = GP_SHAPE_BOX;
-    muro.type = GP_STATIC;
-    muro.hx = 1;
-    muro.hy = 10;
-    muro.layer = 2;
-    muro.mask = 4; /* el muro solo atiende a la capa 4 */
-    GP_AddBody(w, &muro);
+    w = world(0);
+    GPBodyDesc wall = {0};
+    wall.shape = GP_SHAPE_BOX;
+    wall.type = GP_STATIC;
+    wall.hx = 1;
+    wall.hy = 10;
+    wall.layer = 2;
+    wall.mask = 4; /* el muro solo atiende a la capa 4 */
+    GP_AddBody(w, &wall);
     d.restitution = 0;
     d.friction = 0;
     d.hx = 0.5f;
@@ -164,11 +164,11 @@ int main(void) {
     GPBody* p = GP_AddBody(w, &d);
     tick(w, 300); /* 5 m/s × 5 s = 25 unidades: de sobra para cruzar */
     printf("     (proyectil sin máscara atraviesa el muro: x=%.2f)\n", p->x);
-    fase("5. capas: lo que no comparte capa atraviesa sin coste", ok);
+    phase("5. capas: lo que no comparte capa atraviesa sin coste", ok);
     GP_WorldFree(w);
 
     /* ---- 6. raycast ----------------------------------------------------------------- */
-    w = mundo(0);
+    w = world(0);
     d.shape = GP_SHAPE_CIRCLE;
     d.type = GP_STATIC;
     d.hx = 1;
@@ -188,12 +188,12 @@ int main(void) {
          fabsf(h2.x - 10) < 0.001f && h2.nx < 0;
     ok = ok && GP_Raycast(w, 0, 3, 1, 0, 100, &h) == 0;
     printf("     (disparo: círculo tocado en x=4, caja en x=%.3f)\n", h2.x);
-    fase("6. raycast: punto y normal exactos para disparos y sensores", ok);
+    phase("6. raycast: punto y normal exactos para disparos y sensores", ok);
     GP_WorldFree(w);
 
     /* ---- 7. determinismo ---------------------------------------------------------------- */
-    GPWorld* w1 = mundo(-9.8f);
-    GPWorld* w2 = mundo(-9.8f);
+    GPWorld* w1 = world(-9.8f);
+    GPWorld* w2 = world(-9.8f);
     for (int i = 0; i < 8; i++) {
         d.shape = GP_SHAPE_CIRCLE;
         d.type = GP_DYNAMIC;
@@ -208,13 +208,13 @@ int main(void) {
         GP_AddBody(w1, &d);
         GP_AddBody(w2, &d);
     }
-    suelo(w1, 50);
-    suelo(w2, 50);
+    ground(w1, 50);
+    ground(w2, 50);
     tick(w1, 600);
     tick(w2, 600);
     ok = GP_WorldStateEquals(w1, w2);
     printf("     (600 frames en dos mundos gemelos: estado idéntico)\n");
-    fase("7. determinismo: replay exacto — el contrato con gnet (15)", ok);
+    phase("7. determinismo: replay exacto — el contrato con gnet (15)", ok);
     GP_WorldFree(w1);
     GP_WorldFree(w2);
 
@@ -245,17 +245,17 @@ int main(void) {
     double ms = (double)ts.tv_sec * 1000.0 + (double)ts.tv_nsec / 1e6 - t0;
     ms /= REPS;
     printf("     (GP_Step de 128 cuerpos = %.4f ms; contrato <= 0.20)\n", ms);
-    fase("8. coste: step O(cuerpos + pares) dentro del presupuesto", ms <= 0.20);
+    phase("8. coste: step O(cuerpos + pares) dentro del presupuesto", ms <= 0.20);
     GP_WorldFree(w);
 
     /* ---- 9. cadena: ragdoll barato de la era ---------------------------------- */
-    w = mundo(-9.8f);
+    w = world(-9.8f);
     GPBodyDesc a = {0};
     a.shape = GP_SHAPE_CIRCLE;
     a.type = GP_STATIC;
     a.hx = 0.2f;
     a.y = 10;
-    GPBody* ancla = GP_AddBody(w, &a);
+    GPBody* anchor = GP_AddBody(w, &a);
     a.type = GP_DYNAMIC;
     a.mass = 1;
     GPBody* eslab[6];
@@ -267,19 +267,19 @@ int main(void) {
     a.x = 0;
     a.y = 4.5f; /* a 0.9 del último eslabón: rest corto y limpio */
     a.vx = 6;   /* un latigazo en el último eslabón */
-    GPBody* peso = GP_AddBody(w, &a);
+    GPBody* weight = GP_AddBody(w, &a);
     GPLinkDesc l = {0};
-    l.a = ancla;
+    l.a = anchor;
     l.b = eslab[0];
     GP_LinkAdd(w, &l);
     for (int i = 0; i < 5; i++) {
         l.a = eslab[i];
-        l.b = i == 4 ? peso : eslab[i + 1];
+        l.b = i == 4 ? weight : eslab[i + 1];
         GP_LinkAdd(w, &l);
     }
     tick(w, 600);
-    const GPBody* par[8] = {ancla, eslab[0], eslab[1], eslab[2],
-                            eslab[3], eslab[4], peso, NULL};
+    const GPBody* par[8] = {anchor, eslab[0], eslab[1], eslab[2],
+                            eslab[3], eslab[4], weight, NULL};
     ok = true;
     for (int i = 0; par[i + 1]; i++) {
         float dx = par[i + 1]->x - par[i]->x;
@@ -290,23 +290,23 @@ int main(void) {
         if (par[i + 1]->y < -20.0f) ok = false;
     }
     printf("     (cadena de 7 con latigazo: sigue colgada, sin estirarse)\n");
-    fase("9. cadena: restricciones de distancia sostienen el ragdoll barato",
+    phase("9. cadena: restricciones de distancia sostienen el ragdoll barato",
          ok);
     GP_WorldFree(w);
 
     /* fase 10: cabrestante — motor de link sube la carga a velocidad fija */
-    w = mundo(-9.8f);
+    w = world(-9.8f);
     a.type = GP_STATIC;
     a.hx = 0.2f;
     a.x = 0;
     a.y = 10;
-    ancla = GP_AddBody(w, &a);
+    anchor = GP_AddBody(w, &a);
     a.type = GP_DYNAMIC;
     a.mass = 1;
     a.y = 8;
-    GPBody* carga = GP_AddBody(w, &a);
-    l.a = ancla;
-    l.b = carga;
+    GPBody* load = GP_AddBody(w, &a);
+    l.a = anchor;
+    l.b = load;
     l.rest = 2.0f;
     l.motorVel = -1.0f; /* cabrestante: acorta a 1 unid/s */
     l.limitMin = 0.5f;
@@ -314,15 +314,15 @@ int main(void) {
     ok = true;
     for (int s = 0; s < 20; s++) { /* muestreo: subida lineal y parada */
         tick(w, 30);
-        float dx = carga->x - ancla->x, dy = carga->y - ancla->y;
+        float dx = load->x - anchor->x, dy = load->y - anchor->y;
         float dist = sqrtf(dx * dx + dy * dy);
         float esperada = 2.0f - (s + 1) * 0.5f;
         if (esperada < 0.5f) esperada = 0.5f;
         if (fabsf(dist - esperada) > 0.12f) ok = false;
-        if (s >= 3 && carga->y <= 8.0f) ok = false; /* sube de verdad */
+        if (s >= 3 && load->y <= 8.0f) ok = false; /* sube de verdad */
     }
     printf("     (cabrestante: 2.0→0.5 a 1 unid/s contra la gravedad)\n");
-    fase("10. cabrestante: el motor de link anima rest — grúas y elevadores",
+    phase("10. cabrestante: el motor de link anima rest — grúas y elevadores",
          ok);
     GP_WorldFree(w);
 

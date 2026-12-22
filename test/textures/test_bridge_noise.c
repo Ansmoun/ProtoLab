@@ -1,8 +1,8 @@
-/* test_bridge_noise.c — oraculo puente: Procedural (9) -> Texturas (5).
+/* test_bridge_noise.c — oracle puente: Procedural (9) -> Texturas (5).
  * Solo API pública: el campo fBm se convierte en textura RGBA, su pico
  * coloca un decal y Pick lo encuentra. */
 #define _POSIX_C_SOURCE 199309L
-#include "../../modules/texturas/src/rltx.h"
+#include "../../modules/textures/src/rl_tex.h"
 #include "../../modules/procedural/src/rlpg.h"
 #include <stdio.h>
 #include <math.h>
@@ -34,17 +34,17 @@ static void field_to_rgba(uint64_t seed, uint8_t *rgba) {
 int main(void) {
     printf("== Puente Campo fBm (procedural) -> Texturas ==\n");
 
-    RLTX_Init(3u);
+    RL_TEX_Init(3u);
     uint8_t rgba[TW * TH * 4];
     field_to_rgba(424u, rgba);
-    int tex = RLTX_AddTexture(rgba, TW, TH);
+    int tex = RL_TEX_AddTexture(rgba, TW, TH);
     CHECK(tex >= 0, "textura fBm aceptada en el almacén", "id=%d", tex);
 
     int w = 0, h = 0;
-    RLTX_TextureSize(tex, &w, &h);
+    RL_TEX_TextureSize(tex, &w, &h);
     CHECK(w == TW && h == TH, "tamaño roundtrip", "%dx%d", w, h);
 
-    const uint8_t *px = RLTX_TexturePixels(tex);
+    const uint8_t *px = RL_TEX_TexturePixels(tex);
     int maxI = 0, maxR = 0;
     float fv[TW * TH];
     RLPG_Fbm2Field(424u, 0.0f, 0.0f, 0.12f, 4, 0.5f, fv, TW, TH);
@@ -58,17 +58,17 @@ int main(void) {
           px ? px[maxI * 4] : -1, want);
 
     /* determinismo: misma semilla = mismos bytes */
-    RLTX_Shutdown();
-    RLTX_Init(3u);
+    RL_TEX_Shutdown();
+    RL_TEX_Init(3u);
     uint8_t rgba2[TW * TH * 4];
     field_to_rgba(424u, rgba2);
-    int tex2 = RLTX_AddTexture(rgba2, TW, TH);
+    int tex2 = RL_TEX_AddTexture(rgba2, TW, TH);
     CHECK(tex2 == tex &&
-          memcmp(rgba, RLTX_TexturePixels(tex2), sizeof(rgba)) == 0,
+          memcmp(rgba, RL_TEX_TexturePixels(tex2), sizeof(rgba)) == 0,
           "determinismo bit a bit de la textura", "");
 
     /* el pico del campo coloca el decal; Pick lo encuentra */
-    RLTX_Decal d;
+    RL_TEX_Decal d;
     memset(&d, 0, sizeof d);
     d.texId = tex2;
     d.u = ((maxI % TW) + 0.5f) / (float)TW;
@@ -77,33 +77,33 @@ int main(void) {
     d.h = 0.2f;
     d.layer = 1;
     d.visible = true;
-    int dec = RLTX_AddDecal(&d);
+    int dec = RL_TEX_AddDecal(&d);
     CHECK(dec >= 0, "decal en el pico aceptado", "id=%d", dec);
-    CHECK(RLTX_Pick(d.u, d.v) == dec, "Pick encuentra el decal del pico", "");
-    CHECK(RLTX_Pick(0.01f, 0.01f) == -1 || RLTX_Pick(0.01f, 0.01f) != dec,
+    CHECK(RL_TEX_Pick(d.u, d.v) == dec, "Pick encuentra el decal del pico", "");
+    CHECK(RL_TEX_Pick(0.01f, 0.01f) == -1 || RL_TEX_Pick(0.01f, 0.01f) != dec,
           "Pick en esquina vacía no devuelve el decal del pico", "");
-    RLTX_Shutdown();
+    RL_TEX_Shutdown();
 
     /* otra semilla = otra textura */
-    RLTX_Init(3u);
+    RL_TEX_Init(3u);
     field_to_rgba(777u, rgba2);
-    int tex3 = RLTX_AddTexture(rgba2, TW, TH);
-    CHECK(memcmp(rgba, RLTX_TexturePixels(tex3), sizeof(rgba)) != 0,
+    int tex3 = RL_TEX_AddTexture(rgba2, TW, TH);
+    CHECK(memcmp(rgba, RL_TEX_TexturePixels(tex3), sizeof(rgba)) != 0,
           "otra semilla = otra textura", "");
-    RLTX_Shutdown();
+    RL_TEX_Shutdown();
 
     /* presupuesto: campo 32x32 + import como textura < 1 ms */
     struct timespec ts0, ts1;
     clock_gettime(CLOCK_MONOTONIC, &ts0);
-    RLTX_Init(3u);
+    RL_TEX_Init(3u);
     field_to_rgba(424u, rgba2);
-    RLTX_AddTexture(rgba2, TW, TH);
+    RL_TEX_AddTexture(rgba2, TW, TH);
     clock_gettime(CLOCK_MONOTONIC, &ts1);
     double ms = (ts1.tv_sec - ts0.tv_sec) * 1000.0 +
                 (ts1.tv_nsec - ts0.tv_nsec) / 1e6;
     CHECK(ms < 1.0, "presupuesto: campo 32x32 + textura < 1 ms", "%.4f ms",
           ms);
-    RLTX_Shutdown();
+    RL_TEX_Shutdown();
 
     printf("== %d PASS / %d FAIL ==\n", g_pass, g_fail);
     return g_fail ? 1 : 0;

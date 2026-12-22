@@ -20,7 +20,7 @@ static int g_fail = 0, g_checks = 0;
     if (!(cond)) { printf("  FAIL %s (línea %d)\n", msg, __LINE__); g_fail++; } \
 } while (0)
 
-enum { MODO_PATRULLA = 0, MODO_PERSEGUIR = 1 };
+enum { MODE_PATRULLA = 0, MODE_PERSEGUIR = 1 };
 #define X_MAX 50.0f    /* muro derecho de la patrulla */
 #define TARGET 200.0f  /* objetivo del modo perseguir */
 
@@ -29,16 +29,16 @@ typedef struct {
     int   ent;
     float x, dir;
     float traj[FRAMES];   /* posición capturada tras cada frame */
-} Mundo;
+} World;
 
 /* el juego LEE el inspector cada update: la sesión en vivo manda */
-static void simular(Mundo* w)
+static void simular(World* w)
 {
     float vel = 0.0f;
-    int   modo = 0;
+    int   mode = 0;
     GED_GetFloat(w->ent, 0, "velocidad", &vel);
-    GED_GetEnum(w->ent, 0, "modo", &modo);
-    if (modo == MODO_PATRULLA) {
+    GED_GetEnum(w->ent, 0, "modo", &mode);
+    if (mode == MODE_PATRULLA) {
         w->x += vel * w->dir;
         if (w->x >= X_MAX) { w->x = X_MAX; w->dir = -1.0f; }
         if (w->x <= 0.0f)  { w->x = 0.0f;  w->dir = 1.0f; }
@@ -52,11 +52,11 @@ static void simular(Mundo* w)
 static void update(GMotor* m, double dt, void* ud)
 {
     (void)m; (void)dt;
-    Mundo* w = (Mundo*)ud;
+    World* w = (World*)ud;
     w->frame++;
     /* el "editor" opera EN VIVO dentro del bucle (sin pausar el juego) */
     if (w->frame == 30)  GED_SetFloat(w->ent, 0, "velocidad", 4.0f);
-    if (w->frame == 60)  GED_SetEnum(w->ent, 0, "modo", MODO_PERSEGUIR);
+    if (w->frame == 60)  GED_SetEnum(w->ent, 0, "modo", MODE_PERSEGUIR);
     if (w->frame == 90)  GED_SetFloat(w->ent, 0, "velocidad", 1.0f);
     if (w->frame == 120) GED_Undo();     /* inspector: deshace el 1.0 → 4.0 */
     if (w->frame == 150) GED_Redo();     /* inspector: rehace → 1.0 */
@@ -66,12 +66,12 @@ static void update(GMotor* m, double dt, void* ud)
 static void render(GMotor* m, double alpha, void* ud)
 {
     (void)m; (void)alpha;
-    Mundo* w = (Mundo*)ud;
+    World* w = (World*)ud;
     if (w->frame < 1 || w->frame > FRAMES) return;
     w->traj[w->frame - 1] = w->x;
 }
 
-static void setup(Mundo* w)
+static void setup(World* w)
 {
     GED_Init();
     GED_Schema s;
@@ -89,7 +89,7 @@ static void setup(Mundo* w)
     GED_AddComp(w->ent, 0);
     GED_Select(w->ent);                  /* el inspector muestra UNA entidad */
     GED_SetFloat(w->ent, 0, "velocidad", 1.0f);
-    GED_SetEnum(w->ent, 0, "modo", MODO_PATRULLA);
+    GED_SetEnum(w->ent, 0, "modo", MODE_PATRULLA);
     GED_SetInt(w->ent, 0, "vida", 3);
     GED_ClearDirty(w->ent);              /* el setup de fábrica no es "edición" */
     w->frame = 0; w->x = 0.0f; w->dir = 1.0f;
@@ -99,12 +99,12 @@ int main(void)
 {
     printf("== geditor × gmotor: inspector en vivo sobre el motor ==\n");
 
-    static Mundo w;
+    static World w;
     memset(&w, 0, sizeof w);
     setup(&w);
     CHECK(GED_Selected() == w.ent, "entidad seleccionada en el inspector");
-    int vida = -1;
-    CHECK(GED_GetInt(w.ent, 0, "vida", &vida) && vida == 3, "vida inicial 3");
+    int health = -1;
+    CHECK(GED_GetInt(w.ent, 0, "vida", &health) && health == 3, "vida inicial 3");
 
     GMCfg cfg = GM_DefaultCfg();
     cfg.hz = 1.0;                        /* dt = 1.0: trayectoria EXACTA */
@@ -157,7 +157,7 @@ int main(void)
     {
         static float ca[FRAMES], cb[FRAMES];
         for (int g = 0; g < 2; g++) {
-            Mundo t;
+            World t;
             memset(&t, 0, sizeof t);
             setup(&t);
             GMotor mm;

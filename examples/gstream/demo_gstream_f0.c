@@ -20,9 +20,9 @@
 
 static int g_ok, g_total;
 
-static void fase(const char* nombre, bool ok, const char* detalle) {
+static void phase(const char* name, bool ok, const char* detalle) {
     g_total++;
-    printf("%s  %s  (%s)\n", ok ? "PASS" : "FAIL", nombre, detalle);
+    printf("%s  %s  (%s)\n", ok ? "PASS" : "FAIL", name, detalle);
     if (ok) g_ok++;
 }
 
@@ -60,19 +60,19 @@ int main(void) {
         GSTConfig cfg = {0};
         cfg.loadBudget = 1;
         GSTWorld* w = GST_New(&cfg);
-        GSTSection* lejos = mk(w, 50, 0);  /* dist 45, añadido PRIMERO */
-        GSTSection* cerca = mk(w, 30, 0);  /* dist 25 */
+        GSTSection* far_pos = mk(w, 50, 0);  /* dist 45, añadido PRIMERO */
+        GSTSection* near = mk(w, 30, 0);  /* dist 25 */
         tick0(w);
         char d[128];
         snprintf(d, sizeof d, "FIFO cargaría 'lejos' (entró antes); "
-                              "cargó id %u (dist 25)", cerca->id);
-        fase("la cola se REORDENA: la cercana carga primero", cerca->loaded,
+                              "cargó id %u (dist 25)", near->id);
+        phase("la cola se REORDENA: la cercana carga primero", near->loaded,
              d);
-        snprintf(d, sizeof d, "cola: [id %u] (dist 45)", lejos->id);
-        fase("la lejana espera en cola, no se pierde",
-             lejos->queued && GST_QueueCount(w) == 1, d);
+        snprintf(d, sizeof d, "cola: [id %u] (dist 45)", far_pos->id);
+        phase("la lejana espera en cola, no se pierde",
+             far_pos->queued && GST_QueueCount(w) == 1, d);
         tick0(w);
-        fase("la lejana carga al tick siguiente", lejos->loaded, "budget 1");
+        phase("la lejana carga al tick siguiente", far_pos->loaded, "budget 1");
         GST_Free(w);
     }
 
@@ -85,7 +85,7 @@ int main(void) {
         GSTSection* pre = mk(w, 110, 0); /* dist 105: banda (80,120] */
         GSTSection* real = mk(w, 80, 0); /* dist 75: banda real */
         tick0(w);
-        fase("la banda REAL manda: carga antes que la precarga (que entró "
+        phase("la banda REAL manda: carga antes que la precarga (que entró "
              "antes)",
              real->loaded && pre->queued, "clase 0 > clase 1");
         GST_Free(w);
@@ -104,15 +104,15 @@ int main(void) {
         char d[128];
         snprintf(d, sizeof d, "ioBudget 5: 'a'(3) carga, 'b'(3) no cabe "
                               "(restan 2) y VUELVE a la cola");
-        fase("el tick RACIONA por coste", a->loaded && !b->loaded &&
+        phase("el tick RACIONA por coste", a->loaded && !b->loaded &&
                                              b->queued, d);
         snprintf(d, sizeof d, "GST_IoLeft = %u", GST_IoLeft(w));
-        fase("GST_IoLeft reporta lo que queda del tick",
+        phase("GST_IoLeft reporta lo que queda del tick",
              GST_IoLeft(w) == 2, d);
         tick0(w);
         tick0(w);
         snprintf(d, sizeof d, "a, b, c cargadas en ticks 1/2/3");
-        fase("lo racionado carga con el presupuesto fresco del tick "
+        phase("lo racionado carga con el presupuesto fresco del tick "
              "siguiente",
              b->loaded && c->loaded, d);
         GST_Free(w);
@@ -123,11 +123,11 @@ int main(void) {
         GSTConfig cfg = {0};
         cfg.ioBudget = 2;
         GSTWorld* w = GST_New(&cfg);
-        GSTSection* cara = mk(w, 25, 5); /* coste 5 > presupuesto 2 */
+        GSTSection* face = mk(w, 25, 5); /* coste 5 > presupuesto 2 */
         tick0(w);
-        fase("anti-hambre: coste > presupuesto carga igual si NADA cargó "
+        phase("anti-hambre: coste > presupuesto carga igual si NADA cargó "
              "este tick (overshoot ≤ 1 coste)",
-             cara->loaded && GST_IoLeft(w) == 0, "ioBudget 2, coste 5");
+             face->loaded && GST_IoLeft(w) == 0, "ioBudget 2, coste 5");
         GST_Free(w);
     }
 
@@ -138,13 +138,13 @@ int main(void) {
         cfg.loadDist = 40;
         cfg.preloadDist = 120;
         GSTWorld* w = GST_New(&cfg);
-        GSTSection* detras = mk(w, -90, 0); /* dist 85, detrás, idx menor */
+        GSTSection* behind = mk(w, -90, 0); /* dist 85, detrás, idx menor */
         GSTSection* adelante = mk(w, 90, 0); /* dist 85, en la marcha */
         tick0(w); /* cámara quieta: v=0 → desempate por índice */
-        fase("sin movimiento: desempate por índice (la de detrás carga)",
-             detras->loaded && !adelante->loaded, "v=0, dist 85 = 85");
+        phase("sin movimiento: desempate por índice (la de detrás carga)",
+             behind->loaded && !adelante->loaded, "v=0, dist 85 = 85");
         { GSTCamera c = cam_at(10); GST_Tick(w, &c); } /* avanza +Z */
-        fase("sesgo por velocidad: la sección EN la dirección de marcha se "
+        phase("sesgo por velocidad: la sección EN la dirección de marcha se "
              "adelanta",
              adelante->loaded,
              "key(adelante)=75*0.75=56.25 < key(detrás)=95");
@@ -157,10 +157,10 @@ int main(void) {
         cfg.loadDist = 40;
         cfg.preloadDist = 120;
         GSTWorld* w = GST_New(&cfg);
-        GSTSection* lejos = mk(w, 150, 0); /* dist 145 > banda */
+        GSTSection* far_pos = mk(w, 150, 0); /* dist 145 > banda */
         tick0(w);
-        fase("fuera de la banda de precarga: ni se encola",
-             !lejos->queued && !lejos->loaded, "dist 145 > preloadDist 120");
+        phase("fuera de la banda de precarga: ni se encola",
+             !far_pos->queued && !far_pos->loaded, "dist 145 > preloadDist 120");
         GST_Free(w);
     }
 
@@ -193,7 +193,7 @@ int main(void) {
             }
             GST_Free(w);
         }
-        fase("determinismo ×2: misma cámara = misma cola y mismas cargas",
+        phase("determinismo ×2: misma cámara = misma cola y mismas cargas",
              strcmp(r1, r2) == 0, "run de 30 ticks byte a byte");
     }
 
@@ -209,7 +209,7 @@ int main(void) {
         char d[128];
         snprintf(d, sizeof d, "visible=%d lod=%u (delante del frustum)",
                  (int)s->visible, s->lod);
-        fase("regresión: frustum y LOD de v0.2 intactos",
+        phase("regresión: frustum y LOD de v0.2 intactos",
              s->visible && s->lod == 0, d);
         GST_Free(w);
     }

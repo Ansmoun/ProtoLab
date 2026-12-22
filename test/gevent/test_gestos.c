@@ -38,8 +38,8 @@ static void cb_doble(const GEVEvent* ev, void* ud) {
 }
 
 /* Un frame de juego: borde de ginput -> emisión al bus -> Tick fijo. */
-static void frame(int fuente, bool down, float ms) {
-    GI_SetButton(fuente, 0, down);
+static void frame(int source, bool down, float ms) {
+    GI_SetButton(source, 0, down);
     GI_Update();
     if (GI_Pressed("golpe")) GEV_Emit("golpe", NULL, 0);
     GEV_Tick(ms);
@@ -59,7 +59,7 @@ int main(void) {
     dt.entrada = "golpe";
     dt.salida = "doble_golpe";
     dt.veces = 2;
-    dt.ventanaMs = 400;
+    dt.windowMs = 400;
     int id_dt = GEV_Trigger(&dt);
     CHECK(id_dt >= 0);
     CHECK(GEV_On("doble_golpe", cb_doble, NULL, 0) >= 0);

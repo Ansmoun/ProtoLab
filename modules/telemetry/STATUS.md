@@ -10,12 +10,12 @@
     reales antes del commit: scopes colgados se descartaban en FrameEnd en
     vez de cerrarse con su tiempo, e índices del anillo).
   - Oráculo: `../../test/telemetry/oracle.c` guion fijo de 8 frames → `../../test/telemetry/golden/
-    captura_v1.txt`, diff byte a byte verificado 2×.
+    capture_v1.txt`, diff byte a byte verificado 2×.
   - **Coste medido: 0.0035 ms/frame con 16 canales** (restricción declarada
     ≤ 0.05 ms; 14× de margen; 2000 frames en sandbox). Zero malloc.
   - Modo fantasma: mismo consumidor compila y corre con `-DRLT_DISABLED`
     (0 canales, 0 checksum) — verificado también compilando el propio núcleo.
-  - docs/MOTOR.md: dos mundos (Tracy/Remotery/Unity-Unreal/ImGui ×
+  - docs/ENGINE.md: dos mundos (Tracy/Remotery/Unity-Unreal/ImGui ×
     r_speeds/showturtle/contadores de época) con la tabla de fusión, lo
     adoptado/descartado y límites honestos. Escrita ANTES de programar.
 - Pendiente (siguiente unidad): capa fina raylib (`rlt_raylib.h` overlay con
@@ -35,14 +35,14 @@
 - v0.3.0 — UNIDAD 3 verde: captura parametrizada + comparador de regresiones.
   - `RLT_CaptureStart(f, modo)` ahora bitmask: `RLT_CAP_PER_FRAME` /
     `RLT_CAP_SUMMARY` / ambos (parametrización de detalle de captura
-    prometida en MOTOR.md 5). Resumen al cerrar: por canal frames/avg/max/
+    prometida en ENGINE.md 5). Resumen al cerrar: por canal frames/avg/max/
     framesOver (contadores: total); nuevo `overCount` por canal.
   - `../../test/telemetry/compare.c`: baseline vs actual con tolerancia (contadores
     exactos, ms tolerancia relativa + suelo 0.05 ms); frames desiguales y
     canales ausentes/nuevos = regresión; exit 1 para CI. Probado: dos
     corridas del oráculo a tolerancia 0 = 0 regresiones; captura truncada =
     REGRESION detectada (rc=1).
-  - ../../test/telemetry/test_core.c ahora **35/35** (resumen: avg/max/overCount de ia,
+  - ../../test/telemetry/test_core.c ahora **35/35** (resumen: avg/max/overCount de ai,
     sin filas por frame en modo resumen). El golden NO cambió (modo
     per-frame intacto, retrocompatible).
   - Correcciones del camino (producidas por los propios checks): el
@@ -100,12 +100,12 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
   canal y gauges verificados. Oráculo nuevo `../../test/telemetry/test_bridge_lab.c`,
   integrado en `make test`.
 - **Evidencia**: puente 10/10 PASS — 10 canales creados (7 scopes +
-  gauge `salas` + gauge `vivas` + contador `celdas`), `rlia_tick` medido
+  gauge `salas` + gauge `vivas` + contador `celdas`), `rl_ai_tick` medido
   en los 30 frames (0.00017 ms, contrato ≤ 0.05), `rlpg_dungeon` generado
   UNA vez (totalCount=1, 0.0001 ms), cero over-budget, `RLT_Get`
   consistente en todos los canales.
-- **Dependencias declaradas**: `procedural`, `representa3d`, `camera`,
-  `ia`, `particles`, `audio` (solo este oráculo; módulos 1-10 de ALFA
+- **Dependencias declaradas**: `procedural`, `repr3d`, `camera`,
+  `ai`, `particles`, `audio` (solo este oráculo; módulos 1-10 de ALFA
   midiéndose entre sí por API pública).
 
 ## UNIDAD — puente laboratorio v2: los 10 módulos en un frame (2026-12-15 ~04:41 UTC)
@@ -173,12 +173,12 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
 ## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 UTC) — protocolo de madurez autónoma
 
 **Paquete de evidencia (commiteado con esta declaración):**
-- `../../examples/telemetry/captura_final.png` — captura real (240 frames, raylib 6.0 +
+- `../../examples/telemetry/capture_final.png` — captura real (240 frames, raylib 6.0 +
   Xvfb/llvmpipe, EXIT 0) con el overlay REAL encendido (escalón 2).
   Comando exacto en README (target `make glshot`).
 - `../../test/telemetry/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; panel 1896 px,
   barras 122 px, over rojo 283 px, cabecera 106 px, canales 134 px).
-- `../../test/telemetry/ultima_corrida.log` — corrida completa: test_core 35/35, golden
+- `../../test/telemetry/last_run.log` — corrida completa: test_core 35/35, golden
   8/8 frames byte a byte, comparador 0 regresiones ×2, rld 1065/1065,
   rld_layer 23/23, modo fantasma ok, demo visual EXIT 0.
 - Fixes cazados por el oráculo: (1) la demo apagaba el overlay en modo
@@ -201,15 +201,15 @@ Verificado en sandbox con FIX de auditoría al Makefile:
   (wildcard libGLdispatch.so + xvfb-run + LIBGL_ALWAYS_SOFTWARE).
 - Post-fix: `make glshot` ×2 → PIXEL_ORACLE_OK (fábrica con overlay de
   telemetría) y capturas byte a byte idénticas ENTRE SÍ y a la
-  `../../examples/telemetry/captura_final.png` commiteada (`cmp`).
+  `../../examples/telemetry/capture_final.png` commiteada (`cmp`).
 - Veredicto: MADURO se SOSTIENE (bloqueador solo de enlazado, corregido).
 
 ## Unidad F0 (8 puertas, testamento v1.0) — CHARLIE 2026-12-18
 
-**U-F0.1 — puertas 1-2 en formato nuevo.** `docs/REFERENCIAS.md` (fichas
+**U-F0.1 — puertas 1-2 en formato nuevo.** `docs/REFERENCES.md` (fichas
 cuartel telemetry alfa-AB/S4/B10 — veredicto CONSERVAR+ABSORBER 2, los 4
 puntos del contrato S4 —, bgfx B1/B2, handmade H2, práctica de
-verificación de la casa; adopta/descarta con citas) y `docs/DISENO.md`
+verificación de la casa; adopta/descarta con citas) y `docs/DESIGN.md`
 (API rlt 21 símbolos + rld 12, contrato S4 como puerta 3, determinismo,
 presupuestos con límite duro NUEVO para rld) ANTES del código.
 
@@ -219,7 +219,7 @@ por LCG e invariantes por frame: FrameMs == delta exacto del reloj en
 frames limpios, ids de canal coherentes, canales ≤ 64, toggle-off
 deja el frame rancio y el invariante se omite — semántica real del
 núcleo documentada) + golden TEXTO de la captura completa
-`../../test/telemetry/golden/fuzz_captura_v1.txt` (GT_GoldenText, regen ×2 idéntica,
+`../../test/telemetry/golden/fuzz_capture_v1.txt` (GT_GoldenText, regen ×2 idéntica,
 sha256 eab8d015...) + presupuesto GT_Budget duro (frame 16 canales =
 0.0035 ms ≤ 0.05, medido 2026-12-18). `test_rld.c`: oráculo clásico
 migrado (1067 checks con su loop de presupuesto por primitiva) + golden
@@ -227,6 +227,6 @@ espejo ahora bajo protocolo GT_Golden + presupuesto NUEVO: emisión
 1024 primitivas + BeginFrame = 0.0000 ms ≤ 0.10. `test_rld_layer.c`
 migrado (23 checks). `make asan` ahora cubre los tres oráculos. El
 puente de laboratorio (9 módulos) y el comparador de capturas quedan
-intactos como evidencia de integración (ORACULO 8/8 + COMPARADOR 0
-regresiones re-verificados). Evidencia `../../test/telemetry/ultima_corrida.log`
+intactos como evidencia de integración (ORACLE 8/8 + COMPARADOR 0
+regresiones re-verificados). Evidencia `../../test/telemetry/last_run.log`
 (2026-12-18). Pendiente: puerta 8 (auditoría entre pares).

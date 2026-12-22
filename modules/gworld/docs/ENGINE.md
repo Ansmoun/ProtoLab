@@ -37,7 +37,7 @@ alocación dinámica y orden de iteración que hay que domesticar.
    muertos de esta frame no vuelven a pensar (lápida inmediata, filtro
    en la iteración).
 5. **Serialización de escena: v0.2** (anotado, no en esta unidad).
-6. **Fuera de alcance consciente**: jerarquía de padres (ganchos ya la
+6. **Fuera de alcance consciente**: jerarquía de padres (hooks ya la
    posee: compose ahí, no aquí — el mundo no duplica), señales/eventos
    (gevent es el bus), física (gphys 8).
 

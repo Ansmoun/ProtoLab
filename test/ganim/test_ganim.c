@@ -51,7 +51,7 @@ static GANQuat quat_z(float rad) {
 }
 
 /* esqueleto humanoid mínimo: hips -> spine -> chest -> head + 2 brazos */
-static void esqueleto(void) {
+static void skeleton(void) {
     CHECK(GAN_DefineBone("hips", -1, GAN_H_HIPS) == 0);
     CHECK(GAN_DefineBone("spine", 0, GAN_H_SPINE) == 1);
     CHECK(GAN_DefineBone("chest", 1, GAN_H_CHEST) == 2);
@@ -62,9 +62,9 @@ static void esqueleto(void) {
     CHECK(GAN_DefineBone("faldon", 0, GAN_H_NONE) == 7); /* no-humanoid */
 }
 
-static void test_esqueleto(void) {
+static void test_skeleton(void) {
     CHECK(GAN_Init(NULL) == GAN_OK);
-    esqueleto();
+    skeleton();
     CHECK(GAN_BoneCount() == 8);
     CHECK(GAN_BoneId("chest") == 2 && GAN_BoneId("nada") == -1);
     CHECK(strcmp(GAN_BoneName(3), "head") == 0);
@@ -91,7 +91,7 @@ static void test_esqueleto(void) {
 
 static void test_clip_sample(void) {
     CHECK(GAN_Init(NULL) == GAN_OK);
-    esqueleto();
+    skeleton();
 
     /* clip "saludo": el antebrazo-mano rota 90° en 1 s (2 keyframes) */
     int c = GAN_ClipBegin("saludo", 1.0f);
@@ -143,17 +143,17 @@ static void test_clip_sample(void) {
 
 static void test_crossfade(void) {
     CHECK(GAN_Init(NULL) == GAN_OK);
-    esqueleto();
+    skeleton();
 
     /* clip A: mano abajo (rot 0); clip B: mano arriba (rot 90°) */
     float times[2] = {0.0f, 1.0f};
-    GANQuat abajo[2] = {quat_z(0), quat_z(0)};
-    GANQuat arriba[2] = {quat_z(1.5707963f), quat_z(1.5707963f)};
+    GANQuat down[2] = {quat_z(0), quat_z(0)};
+    GANQuat up[2] = {quat_z(1.5707963f), quat_z(1.5707963f)};
     int ca = GAN_ClipBegin("abajo", 10.0f);
-    GAN_Track(ca, GAN_BoneId("hand_l"), GAN_CH_ROT, times, abajo, 2);
+    GAN_Track(ca, GAN_BoneId("hand_l"), GAN_CH_ROT, times, down, 2);
     GAN_ClipEnd();
     int cb = GAN_ClipBegin("arriba", 10.0f);
-    GAN_Track(cb, GAN_BoneId("hand_l"), GAN_CH_ROT, times, arriba, 2);
+    GAN_Track(cb, GAN_BoneId("hand_l"), GAN_CH_ROT, times, up, 2);
     GAN_ClipEnd();
 
     int s = GAN_Play(ca, true, 1);
@@ -188,7 +188,7 @@ static void test_crossfade(void) {
 
 static void test_composicion(void) {
     CHECK(GAN_Init(NULL) == GAN_OK);
-    esqueleto();
+    skeleton();
 
     /* la pose local del padre compone al hijo: hips sube 1, head hereda */
     GANTransform r;
@@ -220,7 +220,7 @@ static void test_composicion(void) {
 
 static void test_lod(void) {
     CHECK(GAN_Init(NULL) == GAN_OK);
-    esqueleto();
+    skeleton();
 
     int c = GAN_ClipBegin("move", 10.0f);
     float times[2] = {0, 10};
@@ -263,10 +263,10 @@ static void test_lod(void) {
     GAN_Shutdown();
 }
 
-static void test_matematica_y_stats(void) {
+static void test_matematica_and_stats(void) {
     /* matemática pública del núcleo + stats/quality (consultas) */
     CHECK(GAN_Init(NULL) == GAN_OK);
-    esqueleto();
+    skeleton();
 
     GAN_SetQuality(GAN_Q_NO_FINGERS);
     CHECK(GAN_Quality() == GAN_Q_NO_FINGERS);
@@ -338,12 +338,12 @@ static void test_coste(void) {
     memset(&cfg, 0, sizeof cfg);
     CHECK(GAN_Init(&cfg) == GAN_OK);
 
-    char nombre[32];
+    char name[32];
     int prev = -1;
     for (int i = 0; i < 30; i++) {
-        snprintf(nombre, sizeof nombre, "b%02d", i);
+        snprintf(name, sizeof name, "b%02d", i);
         GANHumanoid h = (i < 22) ? (GANHumanoid)i : GAN_H_NONE;
-        prev = GAN_DefineBone(nombre, prev, h);
+        prev = GAN_DefineBone(name, prev, h);
         CHECK(prev == i);
     }
 
@@ -381,7 +381,7 @@ static void test_coste(void) {
 
 static void test_reinit_limpio(void) {
     CHECK(GAN_Init(NULL) == GAN_OK);
-    esqueleto();
+    skeleton();
     GAN_Init(NULL); /* re-init: sin estado viejo */
     CHECK(GAN_BoneCount() == 0);
     CHECK(GAN_BoneId("hips") == -1);
@@ -390,12 +390,12 @@ static void test_reinit_limpio(void) {
 }
 
 int main(void) {
-    test_esqueleto();
+    test_skeleton();
     test_clip_sample();
     test_crossfade();
     test_composicion();
     test_lod();
-    test_matematica_y_stats();
+    test_matematica_and_stats();
     test_presupuestos();
     test_coste();
     test_reinit_limpio();

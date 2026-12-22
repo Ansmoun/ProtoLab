@@ -6,7 +6,7 @@
 busca por NOMBRE en una cadena de raíces con orden fijo
 (rodir → basedir → gamedir, ficha X20); el "id" es el nombre mismo
 (internado con hash) y las dependencias son implícitas (el WAD carga
-las texturas que su mapa pide). Recarga = remontar el paquete. Sin
+las textures que su mapa pide). Recarga = remontar el paquete. Sin
 metadatos: rápido y frágil.
 
 **Moderno (Godot UIDs, Unity Addressables, Unreal AssetRegistry).** El

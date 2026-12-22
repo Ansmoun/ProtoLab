@@ -7,7 +7,7 @@
  * descartados) con contador de aplazamiento, reducción en orden de
  * declaración (mismo resultado que single-hilo) y estadísticas contables
  * para telemetry. C99 puro, cero malloc tras Init, cero reloj del sistema.
- * Diseño: docs/MOTOR.md.
+ * Diseño: docs/ENGINE.md.
  */
 #ifndef GJOB_H
 #define GJOB_H

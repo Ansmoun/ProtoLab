@@ -18,12 +18,12 @@ static GTTester* g_t;
 #define CHECK(cond) GT_Check(g_t, !!(cond), #cond)
 
 /* mapa 16x12: marco de muros + muro interior */
-static unsigned char mapa[16 * 12];
+static unsigned char map[16 * 12];
 
-static void pon_solid(int x, int y) { mapa[y * 16 + x] = 1; }
+static void pon_solid(int x, int y) { map[y * 16 + x] = 1; }
 
-static void mapa_base(void) {
-    memset(mapa, 0, sizeof mapa);
+static void map_base(void) {
+    memset(map, 0, sizeof map);
     for (int x = 0; x < 16; x++) { pon_solid(x, 0); pon_solid(x, 11); }
     for (int y = 0; y < 12; y++) { pon_solid(0, y); pon_solid(15, y); }
 }
@@ -36,31 +36,31 @@ int main(void) {
 
     /* args inválidos */
     GNavGrid g;
-    mapa_base();
-    GNAV_Init(&g, 16, 12, mapa, ws);
+    map_base();
+    GNAV_Init(&g, 16, 12, map, ws);
     CHECK(GNAV_Path(&g, -1, 1, 3, 1, 1, path, 512, &n) == GNAV_ERR_ARG);
     CHECK(GNAV_Path(&g, 1, 1, 16, 1, 1, path, 512, &n) == GNAV_ERR_ARG);
     CHECK(GNAV_Path(&g, 1, 1, 3, 1, 1, NULL, 512, &n) == GNAV_ERR_ARG);
 
     /* origen/destino sólidos */
-    mapa_base();
+    map_base();
     pon_solid(3, 1);
-    GNAV_Init(&g, 16, 12, mapa, ws);
+    GNAV_Init(&g, 16, 12, map, ws);
     CHECK(GNAV_Path(&g, 3, 1, 5, 1, 1, path, 512, &n) == GNAV_ERR_ARG);
     CHECK(GNAV_Path(&g, 1, 1, 3, 1, 1, path, 512, &n) == GNAV_ERR_ARG);
 
     /* camino recto: (1,1) → (10,1), coste 9 pasos */
-    mapa_base();
-    GNAV_Init(&g, 16, 12, mapa, ws);
+    map_base();
+    GNAV_Init(&g, 16, 12, map, ws);
     CHECK(GNAV_Path(&g, 1, 1, 10, 1, 1, path, 512, &n) == GNAV_OK);
     CHECK(n == 9);
     CHECK(path[2 * (n - 1)] == 10 && path[2 * (n - 1) + 1] == 1);
 
     /* desvío por muro: muro vertical en x=5 de y=1..5; (1,3)→(9,3) debe
      * rodear por ARRIBA o ABAJO — el desempate fijo elige SIEMPRE la misma */
-    mapa_base();
+    map_base();
     for (int y = 1; y <= 5; y++) pon_solid(5, y);
-    GNAV_Init(&g, 16, 12, mapa, ws);
+    GNAV_Init(&g, 16, 12, map, ws);
     CHECK(GNAV_Path(&g, 1, 3, 9, 3, 1, path, 512, &n) == GNAV_OK);
     CHECK(n >= 8);   /* rodea: más largo que la recta */
     bool atraviesa = false;
@@ -70,17 +70,17 @@ int main(void) {
 
     /* sin cortar esquinas: (2,1) sólido bloquea la diagonal (1,1)->(2,2);
      * el camino debe rodear por (1,2), dos pasos rectos, nunca diagonal */
-    mapa_base();
+    map_base();
     pon_solid(2, 1);
-    GNAV_Init(&g, 16, 12, mapa, ws);
+    GNAV_Init(&g, 16, 12, map, ws);
     CHECK(GNAV_Path(&g, 1, 1, 2, 2, 1, path, 512, &n) == GNAV_OK);
     CHECK(n == 2);
     CHECK(path[0] == 1 && path[1] == 2);
     CHECK(path[2] == 2 && path[3] == 2);
 
     /* 4-dir: coste manhattan, sin diagonales en la traza */
-    mapa_base();
-    GNAV_Init(&g, 16, 12, mapa, ws);
+    map_base();
+    GNAV_Init(&g, 16, 12, map, ws);
     CHECK(GNAV_Path(&g, 1, 1, 5, 4, 0, path, 512, &n) == GNAV_OK);
     CHECK(n == 7);                       /* 4+3 pasos rectos */
     bool diag = false;
@@ -99,9 +99,9 @@ int main(void) {
 
     /* inalcanzable con presupuesto: pared completa en x=7 y presupuesto
      * de 8 nodos → NOROUTE con fail visible (época: coste acotado) */
-    mapa_base();
+    map_base();
     for (int y = 1; y <= 10; y++) pon_solid(7, y);
-    GNAV_Init(&g, 16, 12, mapa, ws);
+    GNAV_Init(&g, 16, 12, map, ws);
     GNAV_SetBudget(&g, 8);
     GNavResult r = GNAV_Path(&g, 1, 5, 13, 5, 1, path, 512, &n);
     CHECK(r == GNAV_ERR_NOROUTE);
@@ -110,8 +110,8 @@ int main(void) {
     CHECK(g.stats.budget == 8);
 
     /* buffer corto: max_out insuficiente → ERR_CAP (sin corromper) */
-    mapa_base();
-    GNAV_Init(&g, 16, 12, mapa, ws);
+    map_base();
+    GNAV_Init(&g, 16, 12, map, ws);
     CHECK(GNAV_Path(&g, 1, 1, 10, 1, 1, path, 4, &n) == GNAV_ERR_CAP);
 
     /* stats contables del último éxito */
@@ -142,15 +142,15 @@ int main(void) {
             if (dm[ty * DW + tx]) { tx = 1; ty = 1; }
             hundir += GNAV_Path(&dg, 2, 2, tx, ty, 1, path, 512, &n) == GNAV_OK;
         }
-        double msPorBusqueda = (GT_NowMs() - t0) / (double)NREP;
+        double ms_per_search = (GT_NowMs() - t0) / (double)NREP;
         (void)hundir;
         if (getenv("GT_ASAN")) {
             printf("coste (ASan, SOLO reporte): GNAV_Path 24x13 = %.4f ms "
-                   "(certificado a -O2 <= 0.05)\n", msPorBusqueda);
+                   "(certificado a -O2 <= 0.05)\n", ms_per_search);
         } else {
             printf("coste: GNAV_Path 24x13 replan = %.4f ms (<= 0.05)\n",
-                   msPorBusqueda);
-            GT_Budget(g_t, "GNAV_Path 24x13", msPorBusqueda, 0.05);
+                   ms_per_search);
+            GT_Budget(g_t, "GNAV_Path 24x13", ms_per_search, 0.05);
         }
     }
 

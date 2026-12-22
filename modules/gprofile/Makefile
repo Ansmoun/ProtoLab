@@ -57,8 +57,8 @@ build/demo_gprofile_visual: ../../examples/gprofile/demo_gprofile_visual.c src/g
 	$(CC) $(CFLAGS) -Isrc $< src/gprofile_core.c -lm -o $@
 
 shot: build/demo_gprofile_visual
-	@./build/demo_gprofile_visual --shot ../../examples/gprofile/captura_final.png
-	python3 ../../test/gprofile/pixel_oracle.py ../../examples/gprofile/captura_final.png
+	@./build/demo_gprofile_visual --shot ../../examples/gprofile/capture_final.png
+	python3 ../../test/gprofile/pixel_oracle.py ../../examples/gprofile/capture_final.png
 
 clean:
 	rm -rf build

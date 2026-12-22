@@ -6,7 +6,7 @@
       pool estatico de 1024, calidad 0-3, semilla inyectable.
 - [x] `rlpt_core.c`: spawn por acumulador a paso fijo (1/120 s), cono con
       distribucion uniforme en el disco, swap-remove sin malloc, determinismo
-      xorshift32. docs/MOTOR.md (dos mundos) ANTES de programar.
+      xorshift32. docs/ENGINE.md (dos mundos) ANTES de programar.
 - [x] Oraculo: `../../../test/particles/test_core.c` **92/92 checks** con numeros exactos
       (spawn/posicion exactos, muerte al paso 12, gravedad semi-implicita,
       friccion exponencial, curvas lerp en t=0.5, presupuesto global y por

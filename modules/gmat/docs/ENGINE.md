@@ -1,4 +1,4 @@
-# gmat — MOTOR.md (fusión documentada antes de programar)
+# gmat — ENGINE.md (fusión documentada antes de programar)
 
 P-03/B7: implementación v1 del contrato S1 (síntesis de Godot G2, bgfx
 B1/B2, Irrlicht I2 y DOOM-3 T2). Materiales declarativos en datos con

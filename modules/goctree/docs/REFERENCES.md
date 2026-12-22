@@ -11,7 +11,7 @@ de código. Fichas del cuartel (`Central-/ordenes/ProtoLab/rescate/fichas/`).
 | `handmade-hero/bravo-H2-replay-determinismo.md` | replay bit-exacto | SÍ el contrato duro: mismo conjunto de puntos + misma construcción = mismo árbol byte a byte (split determinista por eje mayor del extents, mitad EXACTA, orden estable por id); queries deterministas: resultados en orden de id ASC. Gemelos memcmp + golden del digest. |
 | `idtech/alfa-T7-frame-memory.md` | memoria por frame | SÍ la forma: arrays fijos con `-D` (nodos y puntos preasignados en Init), CERO malloc tras Init; la query trabaja sobre un buffer de resultados del consumidor (sin alloc). |
 | `defold/bravo-D27-buffer.md` | buffers crudos con tamaño explícito | SÍ: la query devuelve `(ids[], n)` con capacidad del llamador; overflow = -1 contable (sin recortar silencioso). |
-| `godot/bravo-G19-variant.md` y `ia/*` (consultados) | AABBs y broadphase | Concepto: el test de intersección AABB-vs-punto/AABB es la primitiva única de todo el módulo, escrita UNA vez y verificada con números exactos. |
+| `godot/bravo-G19-variant.md` y `ai/*` (consultados) | AABBs y broadphase | Concepto: el test de intersección AABB-vs-punto/AABB es la primitiva única de todo el módulo, escrita UNA vez y verificada con números exactos. |
 
 ## Base vendored
 

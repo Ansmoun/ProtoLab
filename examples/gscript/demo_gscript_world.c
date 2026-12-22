@@ -15,13 +15,13 @@
 #include "gscript.h"
 #include "gscript_world.h"
 
-#define ENEMIGOS 5
+#define ENEMIES 5
 #define TICKS 240
 
 typedef struct {
     char traza[8192];
-    int capturas;
-    int vivos_final;
+    int captures;
+    int alive_final;
     uint64_t hash_final;
 } Corrida;
 
@@ -46,7 +46,7 @@ static const char* SCRIPT =
     "  end\n"
     "end\n";
 
-static uint64_t hash_mundo(void)
+static uint64_t hash_world(void)
 {
     uint64_t h = 1469598103934665603ULL;
     for (GWEntity e = GW_QueryFirst(gscrw_type_id); e;
@@ -60,7 +60,7 @@ static uint64_t hash_mundo(void)
     return h;
 }
 
-static void corre(Corrida* c, int con_script)
+static void corre(Corrida* c, int with_script)
 {
     memset(c, 0, sizeof *c);
     GSCR* s = GSCR_New(NULL, NULL);
@@ -70,22 +70,22 @@ static void corre(Corrida* c, int con_script)
     if (tid < 0) { fprintf(stderr, "no se registra el slot script\n"); exit(1); }
 
     /* el script (si con_script) se carga UNA vez; los ticks solo llaman */
-    if (con_script) {
+    if (with_script) {
         if (GSCR_DoString(s, SCRIPT, err, sizeof err) != 0) {
             fprintf(stderr, "script: %s\n", err);
             exit(1);
         }
     }
 
-    GWEntity es[ENEMIGOS];
-    for (int i = 0; i < ENEMIGOS; i++) {
-        es[i] = GW_Spawn();          /* el binding adjunta el slot */
+    GWEntity is[ENEMIES];
+    for (int i = 0; i < ENEMIES; i++) {
+        is[i] = GW_Spawn();          /* el binding adjunta el slot */
         GSCRW_Slot init = { 10 * i, 200 - 30 * i, 0, 0, 3, i };
-        GW_Attach(es[i], tid, &init);
+        GW_Attach(is[i], tid, &init);
     }
 
     for (int t = 1; t <= TICKS; t++) {
-        if (con_script) {
+        if (with_script) {
             if (GSCR_Call(s, "pensar", NULL, 0, NULL, 0, NULL,
                           err, sizeof err) != 0) {
                 fprintf(stderr, "pensar: %s\n", err);
@@ -93,24 +93,24 @@ static void corre(Corrida* c, int con_script)
             }
         }
         if (t % 30 == 0) {
-            int vivos = 0, capturados = 0;
-            for (int i = 0; i < ENEMIGOS; i++)
-                if (GW_Alive(es[i])) vivos++;
+            int alive = 0, capturados = 0;
+            for (int i = 0; i < ENEMIES; i++)
+                if (GW_Alive(is[i])) alive++;
                 else capturados++;
             char line[96];
             snprintf(line, sizeof line, "t=%d vivos=%d capturas=%d\n",
-                     t, vivos, capturados);
+                     t, alive, capturados);
             size_t n = strlen(c->traza);
             if (n + strlen(line) < sizeof c->traza)
                 strcpy(c->traza + n, line);
         }
     }
-    c->capturas = ENEMIGOS;
-    c->vivos_final = 0;
-    for (int i = 0; i < ENEMIGOS; i++)
-        if (GW_Alive(es[i])) c->vivos_final++;
-    c->capturas -= c->vivos_final;
-    c->hash_final = hash_mundo();
+    c->captures = ENEMIES;
+    c->alive_final = 0;
+    for (int i = 0; i < ENEMIES; i++)
+        if (GW_Alive(is[i])) c->alive_final++;
+    c->captures -= c->alive_final;
+    c->hash_final = hash_world();
 
     GSCR_Free(s);
     GW_Shutdown();
@@ -118,28 +118,28 @@ static void corre(Corrida* c, int con_script)
 
 int main(void)
 {
-    Corrida a, b, sin_script;
+    Corrida a, b, without_script;
     corre(&a, 1);
     corre(&b, 1);
-    corre(&sin_script, 0);
+    corre(&without_script, 0);
 
     int identica = memcmp(a.traza, b.traza, sizeof a.traza) == 0;
-    int hash_igual = a.hash_final == b.hash_final;
-    int ab_distinto = a.hash_final != sin_script.hash_final;
+    int hash_equal = a.hash_final == b.hash_final;
+    int ab_different = a.hash_final != without_script.hash_final;
 
     printf("traza: %s", a.traza);
     printf("capturas (script): %d, sin script: %d\n",
-           a.capturas, sin_script.capturas);
+           a.captures, without_script.captures);
     printf("hash mundo: script=%llu sin_script=%llu\n",
            (unsigned long long)a.hash_final,
-           (unsigned long long)sin_script.hash_final);
+           (unsigned long long)without_script.hash_final);
     printf("determinismo ×2: %s (hash %s)\n",
            identica ? "IDENTICO" : "DIFIERE",
-           hash_igual ? "IGUAL" : "DIFERENTE");
+           hash_equal ? "IGUAL" : "DIFERENTE");
     printf("A/B (el script es la causa): %s\n",
-           ab_distinto ? "DISTINTO" : "IGUAL");
-    int ok = a.capturas == ENEMIGOS && sin_script.capturas == 0 &&
-             identica && hash_igual && ab_distinto;
+           ab_different ? "DISTINTO" : "IGUAL");
+    int ok = a.captures == ENEMIES && without_script.captures == 0 &&
+             identica && hash_equal && ab_different;
     printf("GSCRIPT_WORLD: %s\n", ok ? "OK" : "FALLO");
     return ok ? 0 : 1;
 }

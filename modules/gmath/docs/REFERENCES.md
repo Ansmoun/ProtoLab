@@ -58,6 +58,6 @@ de código: concepto según la regla de adopción del cuartel.
 | Fuente | Concepto adoptado | Dónde queda |
 |---|---|---|
 | Handmade Hero H2 | determinismo bit-exacto como contrato | oráculo golden + -O0/-O2, README (contrato fp) |
-| Filament | convenciones documentadas y verificadas | docs/DISENO.md §2, checks con números exactos |
+| Filament | convenciones documentadas y verificadas | docs/DESIGN.md §2, checks con números exactos |
 | id Tech 4 T3 | planos/rayos canónicos de la época | GM_Plane/GM_Ray, ray-AABB/OBB slab |
 | Godot G19 | semántica de valor, cero alloc | todo el header |

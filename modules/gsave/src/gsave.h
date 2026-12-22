@@ -8,7 +8,7 @@
  *
  * C99 puro, sin raylib ni dependencias. Presupuestos fijos (pool de entradas
  * + arena bump), cero asignaciones ocultas por clave. Fusion de mundos y
- * decisiones: docs/MOTOR.md. Referencia: docs/API.md.
+ * decisiones: docs/ENGINE.md. Referencia: docs/API.md.
  */
 #ifndef GSAVE_H
 #define GSAVE_H

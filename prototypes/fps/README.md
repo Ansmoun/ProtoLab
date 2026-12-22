@@ -35,7 +35,7 @@ por el buzón y se cubre con un STUB local en `stubs/`.
 
 ### B-F23 … B-F98 (polish y cierre de la fase 1)
 
-Todo **hecha** y con oráculo VERDE (detalle por unidad en `ESTADO.md`):
+Todo **hecha** y con oráculo VERDE (detalle por unidad en `STATUS.md`):
 documentación (B-F23), kick de viewmodel y sonido de cambio (B-F24/25),
 blips de radar alertados y de granadas (B-F26/45/74), viñeta de daño y
 vida baja ligada al latido (B-F28/60/84), rebotes y sonidos de granada
@@ -89,7 +89,7 @@ la ejecución corta en ese frame sin correr su update), `FPS_ARMA=e|l|s|c`
 
 ## Modo procedural 3D (garena + raylib)
 
-`build/fps_procedural_demo` es el modo de integración 3D sin texturas, GLB ni
+`build/fps_procedural_demo` es el modo de integración 3D sin textures, GLB ni
 IQM. Usa `garena` para la arena de 72×72 m, maniquíes de 11 partes, armas
 multiparte y animaciones; `gmath` para transforms; `gvfx` para impactos;
 `gprofile` para update/draw; y `rla_synth` para el disparo sintetizado en live.
@@ -110,14 +110,14 @@ recargar, ESPACIO para saltar y ESC para salir. `FPS_SHOT=ruta:frames` produce
 captura determinista; `FPS_ORBIT=1` cambia a una cámara orbital de inspección.
 El demo clásico `build/fps_demo` y sus assets se conservan; el loader IQM se
 actualizó a `UnloadModelAnimations` para raylib 6.2. Capturas de evidencia:
-`demo/captura_procedural.png` y `demo/captura_procedural_orbit.png`.
+`demo/capture_procedural.png` y `demo/capture_procedural_orbit.png`.
 
 ## Arquitectura
 
 - `src/fps_core.c/.h` — núcleo headless determinista (jugador, movimiento,
   colisión vía stub). Sin raylib, sin malloc, dt fijo 1/60 inyectado.
 - `stubs/` — `fps_collide3d_stub` (**STUB: espera gphys-3D**, colisión AABB 3D
-  + raycast 3D pedidas por buzón) y `fps_bots_stub` (**STUB: espera ia 3D**,
+  + raycast 3D pedidas por buzón) y `fps_bots_stub` (**STUB: espera ai 3D**,
   bot mínimo: patrulla + persecución + disparo, pedido B-F11). Se sustituyen
   cuando los módulos lleguen.
 - `demo_fps.c` — capa raylib: dibuja el mapa, aplica la pose interpolada por
@@ -136,4 +136,4 @@ actualizó a `UnloadModelAnimations` para raylib 6.2. Capturas de evidencia:
    (screen = wh − y_draw; los triángulos exigen además shoelace negativo en
    coords de dibujo) y el PNG de captura guarda R/B intercambiados. La demo
    lo workaroundea con `hud_text()`/`hud_rect()` y el orden del wedge
-   (medido y documentado en ESTADO.md, B-F12/B-F12+).
+   (medido y documentado en STATUS.md, B-F12/B-F12+).

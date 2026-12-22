@@ -6,7 +6,7 @@
 determinista y de capacidad fija: el host es dueño de `GarenaWorld` y `GarenaMap`; no hay
 `malloc`, hilos, relojes ni backend gráfico en el núcleo. Usa únicamente la
 API pública de `gmath`. No modifica `procedural`, `ganim`, `gworld` ni
-`representa3d`. El adaptador opcional `garena_raylib` se consume desde
+`repr3d`. El adaptador opcional `garena_raylib` se consume desde
 ProtoFPS y NeoPong por API pública; la congelación histórica de esos
 prototipos fue anulada por orden del admin el 2026-12-22.
 
@@ -66,7 +66,7 @@ largas/cortas, cobertura y elevación).
 `garena_raylib` es una capa opcional fuera del núcleo headless. Genera mallas
 unitarias con `GenMeshCube`, `GenMeshSphere` y `GenMeshCylinder`, crea el
 material nativo y dibuja cada parte con `DrawMesh` usando la matriz TRS completa.
-No carga texturas, GLB, IQM ni modelos externos. `GARaylibDrawEntityPrimitives`
+No carga textures, GLB, IQM ni modelos externos. `GARaylibDrawEntityPrimitives`
 ofrece `DrawCube`, `DrawSphere` y `DrawCylinderEx` como fallback para backends
 software. Los colores usan `0xRRGGBBAA`; RLSW puede invertir R/B, quirk
 documentado por los oráculos de los prototipos.

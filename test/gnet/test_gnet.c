@@ -66,7 +66,7 @@ static void test_ciclo(void) {
     GNET_PeerFree(huerfano);
 }
 
-static void test_fiable_y_rapido(void) {
+static void test_fiable_and_fast(void) {
     GNETPeer* a = GNET_PeerNew(NULL);
     GNETPeer* b = GNET_PeerNew(NULL);
     GNETWireCfg w = {0};
@@ -104,7 +104,7 @@ static void test_fiable_y_rapido(void) {
     GNET_PeerFree(b);
 }
 
-static void test_perdida_y_retransmision(void) {
+static void test_lost_and_retransmision(void) {
     GNETPeer* a = GNET_PeerNew(NULL);
     GNETPeer* b = GNET_PeerNew(NULL);
     /* el 2º datagrama que sale de a se cae (determinista) */
@@ -136,15 +136,15 @@ static void test_perdida_y_retransmision(void) {
     /* integridad: inyectar un paquete con CRC podrido se descarta */
     uint8_t basura[16];
     memset(basura, 0xAB, sizeof basura);
-    uint32_t antes = GNET_Stats(b)->droppedCorrupt;
+    uint32_t before = GNET_Stats(b)->droppedCorrupt;
     GNET_Inject(b, basura, sizeof basura);
-    CHECK(GNET_Stats(b)->droppedCorrupt == antes + 1);
+    CHECK(GNET_Stats(b)->droppedCorrupt == before + 1);
 
     GNET_PeerFree(a);
     GNET_PeerFree(b);
 }
 
-static void test_corte_y_reconexion(void) {
+static void test_corte_and_reconexion(void) {
     GNETPeer* a = GNET_PeerNew(NULL);
     GNETPeer* b = GNET_PeerNew(NULL);
     GNETWireCfg w = {0};
@@ -177,7 +177,7 @@ static void test_corte_y_reconexion(void) {
     GNET_PeerFree(b);
 }
 
-static void test_eventos(void) {
+static void test_events(void) {
     GNETPeer* a = GNET_PeerNew(NULL);
     GNETPeer* b = GNET_PeerNew(NULL);
     GNETWireCfg w = {0};
@@ -251,19 +251,19 @@ static void test_lockstep(void) {
     CHECK(seed == 1234);
     CHECK(GNET_LockstepRecorded(a) == 20); /* 10 ticks x 2 jugadores */
     CHECK(GNET_LockstepStart(r, seed, 2, 0, 0) == GNET_OK);
-    uint8_t jugador;
+    uint8_t player;
     uint32_t cmd, len;
     uint64_t hr = 1469598103934665603ull;
     for (uint32_t t = 0; t < 10; t++) {
         /* el diario guarda los 2 comandos de cada tick en orden */
-        CHECK(GNET_LockstepCmdAt(a, t * 2, &jugador, &cmd, sizeof cmd,
+        CHECK(GNET_LockstepCmdAt(a, t * 2, &player, &cmd, sizeof cmd,
                                  &len) == GNET_OK);
-        CHECK(jugador == 0 && len == 4);
-        CHECK(GNET_LockstepSubmit(r, jugador, &cmd, len) == GNET_OK);
-        CHECK(GNET_LockstepCmdAt(a, t * 2 + 1, &jugador, &cmd, sizeof cmd,
+        CHECK(player == 0 && len == 4);
+        CHECK(GNET_LockstepSubmit(r, player, &cmd, len) == GNET_OK);
+        CHECK(GNET_LockstepCmdAt(a, t * 2 + 1, &player, &cmd, sizeof cmd,
                                  &len) == GNET_OK);
-        CHECK(jugador == 1 && len == 4);
-        CHECK(GNET_LockstepSubmit(r, jugador, &cmd, len) == GNET_OK);
+        CHECK(player == 1 && len == 4);
+        CHECK(GNET_LockstepSubmit(r, player, &cmd, len) == GNET_OK);
         CHECK(GNET_LockstepAdvance(r) == t + 1);
         /* el hash se acumula tras CADA avance: los slots del tick en curso
          * guardan el tick recién ejecutado */
@@ -389,10 +389,10 @@ static void test_transporte_custom(void) {
 int main(void) {
     g_t = GT_New("gnet oráculo");
     test_ciclo();
-    test_fiable_y_rapido();
-    test_perdida_y_retransmision();
-    test_corte_y_reconexion();
-    test_eventos();
+    test_fiable_and_fast();
+    test_lost_and_retransmision();
+    test_corte_and_reconexion();
+    test_events();
     test_lockstep();
     test_regresion_tag();
     test_transporte_custom();

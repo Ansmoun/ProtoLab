@@ -40,7 +40,7 @@ mapa de 40x40). Lo que se sentía como "alcance corto" era
 `FPS_BOT_VIEW_DIST = 22 m`: los bots quedaban ciegos a media arena (no
 ven, no cazan, no disparan más allá) — la mitad del mapa era zona muerta.
 
-Referencias (leídas del código, ver modules/ia/docs/ANALISIS-BOTS-Q3-HL.md):
+Referencias (leídas del código, ver modules/ai/docs/ANALYSIS-BOTS-Q3-HL.md):
 - Quake 3 `BotFindEnemy`: radio de vista `900 + alertness*4000` unidades
   (≈27-148 m) — la vista se ABRE cuando hay combate.
 - Quake 3 y AssaultCube NO usan corte duro de alcance de arma: el alcance
@@ -55,5 +55,5 @@ Cambios:
   visible al jugador en el mapa abierto anterior).
 
 Verificación: `make test` y `make asan` VERDE, golden intacto,
-`evoluciona` determinista (genoma sin cambios). Harness: bot a 30 m con
+`evolve` determinista (genoma sin cambios). Harness: bot a 30 m con
 LOS ahora compromete (vida 100→45 en 6 s).

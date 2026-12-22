@@ -1,6 +1,6 @@
 # gworld — DISEÑO (puerta 2, contrato del módulo)
 
-Complementa `docs/MOTOR.md` (el porqué) con el contrato verificable
+Complementa `docs/ENGINE.md` (el porqué) con el contrato verificable
 (el qué). Fuente de verdad de la puerta 4: todo lo de aquí se prueba
 con números o se marca como NO-objetivo.
 
@@ -75,8 +75,8 @@ firma). Resumen de semántica de error:
   recorrido completo (GT_Budget; nativo 0.014 ms, ASan 0.24 ms — la
   query escanea celdas byte a byte y ASan penaliza ×17 el acceso a
   memoria: el límite cubre ASan con ~2x de holgura; el contrato real
-  en nativo es 0.014 ms medido 2026-12-19, ver ultima_corrida.log).
-- Los números medidos quedan en ../../../test/gworld/ultima_corrida.log.
+  en nativo es 0.014 ms medido 2026-12-19, ver last_run.log).
+- Los números medidos quedan en ../../../test/gworld/last_run.log.
 
 ## Verificación (puerta 4)
 
@@ -97,7 +97,7 @@ firma). Resumen de semántica de error:
 ## Qué NO hace gworld
 
 - No ejecuta lógica de juego ni callbacks por entidad (el consumidor
-  itera: docs/MOTOR.md, "el tick es por fases").
+  itera: docs/ENGINE.md, "el tick es por fases").
 - No hace colisiones ni broadphase (dominio de otro módulo).
 - No crece: techo fijo con error explícito, jamás realloc en el
   camino caliente.

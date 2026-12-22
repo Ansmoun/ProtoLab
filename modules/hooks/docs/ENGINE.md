@@ -1,4 +1,4 @@
-# MOTOR.md — qué es un punto de enganche en ganchos (módulo 20)
+# ENGINE.md — qué es un punto de enganche en hooks (módulo 20)
 
 ## 1. Qué ES aquí
 
@@ -63,14 +63,14 @@ la consumen. Núcleo único de matemáticas, dos salidas: 3D (matriz/quat) y
    declaran antes que los hijos (si no, `GA_ERR_ARG` — orden topológico
    gratis por orden de declaración, como las tablas de la era).
 7. El hospedador (raíz) recibe su transformada del motor cada frame
-   (`GA_SetHostTransform`): ganchos NO hace culling, NO consulta al
+   (`GA_SetHostTransform`): hooks NO hace culling, NO consulta al
    renderizador, NO anima huesos — Animaciones (2) mueve los huesos y este
    módulo solo compone.
 8. Matemáticas propias en float: la era no podía pagar librerías
    generales; aquí tampoco hacen falta (100 líneas).
 
 **Lo que se DESCARTA y por qué:**
-- **Watcher/consultas al renderizador**: ganchos es matemática pura; quien
+- **Watcher/consultas al renderizador**: hooks es matemática pura; quien
   alimenta hospedadores es el juego o la capa raylib.
 - **Animación de huesos aquí**: módulo 2; si no existe, hospedadores
   alimentados a mano (la demo lo demuestra).
@@ -95,7 +95,7 @@ la consumen. Núcleo único de matemáticas, dos salidas: 3D (matriz/quat) y
 - **Lane**: el schema explícito venció al guess; aquí el schema es la tabla
   de anclas y su validación (nombre único, padre declarado antes).
 
-## 6. Límites honestos (lo que ganchos NO hace, v0.1)
+## 6. Límites honestos (lo que hooks NO hace, v0.1)
 
 - No anima huesos ni carga modelos (módulo 2 / capa raylib después).
 - No física: el retardo es damp exponencial, no muelles.

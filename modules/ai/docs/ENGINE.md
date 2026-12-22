@@ -13,7 +13,7 @@
   booleano parametrizado con sus propios números (rango de pánico, rango
   de visión, campo de visión, radio de llegada).
 - **Percepción simple**: distancia + cono de visión (rango y FOV
-  declarados). `RLIA_CanSee` es una función pura: sirve para el agente Y
+  declarados). `RL_AI_CanSee` es una función pura: sirve para el agente Y
   para el juego (el consumidor la usa para sus propias decisiones).
 - **Decisión por prioridades** (utilidad mínima): cada Tick el agente
   puntúa sus instintos activos y ejecuta el de mayor prioridad que dispare
@@ -28,7 +28,7 @@
   (el mismo generador barato ya probado en Cámara), amplitud y frecuencia
   parametrizables.
 - **2D y 3D con el MISMO núcleo**: el agente declara su plano
-  (`RLIA_PLANE_2D` ignora Z y usa el suelo XZ?? — NO: 2D usa X,Y; 3D usa
+  (`RL_AI_PLANE_2D` ignora Z y usa el suelo XZ?? — NO: 2D usa X,Y; 3D usa
   X,Y,Z; el wander 3D añade deriva vertical amortiguada).
 
 Restricción declarada: **Tick con 64 agentes ≤ 0.05 ms**, sin malloc,
@@ -79,10 +79,10 @@ API y el steering local se queda igual), sumas ponderadas de fuerzas,
 
 ## 5. Relación con otros módulos (por API pública)
 
-- **Telemetría (14)**: la demo se mide a sí misma (scope `ia_tick`).
+- **Telemetría (14)**: la demo se mide a sí misma (scope `ai_tick`).
 - **Cámara (3)**: si la IA "pide" atención (grito de alarma), es el
   consumidor quien llama a `RLC_Trauma()` — la IA no llama al render.
 - **Físicas (8) / mundo con colisión — NO EXISTE AÚN**: los agentes no
-  chocan; el consumidor puede corregir posición tras `RLIA_Tick` (el
+  chocan; el consumidor puede corregir posición tras `RL_AI_Tick` (el
   núcleo lee la posición corregida en el siguiente Tick — diseño sin el
   módulo, como permite la orden).

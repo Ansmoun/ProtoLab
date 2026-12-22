@@ -6,7 +6,7 @@
  * remapeo en datos y snapshot único por frame (época: espejo de pad de SNES).
  *
  * C99 puro, sin dependencias. Diseño y fusión de los dos mundos:
- * docs/MOTOR.md. Referencia: docs/API.md.
+ * docs/ENGINE.md. Referencia: docs/API.md.
  */
 #ifndef GINPUT_H
 #define GINPUT_H
@@ -57,8 +57,8 @@ typedef struct GIStats {
 /* Comando de vibración para el ADAPTADOR (el núcleo no toca hardware). */
 typedef struct GIRumble {
     uint32_t ms;     /* duración del pulso */
-    uint16_t fuerte; /* motor fuerte 0..65535 */
-    uint16_t debil;  /* motor débil 0..65535 */
+    uint16_t strong; /* motor fuerte 0..65535 */
+    uint16_t weak;  /* motor débil 0..65535 */
 } GIRumble;
 
 /* ------------------------------------------------------------------ */
@@ -75,26 +75,26 @@ void GI_Update(void);
 /* Fuentes: señales crudas (las entrega el ADAPTADOR)                  */
 /* ------------------------------------------------------------------ */
 
-int GI_AddSource(const char* nombre, uint32_t botones, uint32_t ejes);
-int GI_FindSource(const char* nombre);
-void GI_SetButton(int fuente, uint32_t boton, bool down);
-void GI_SetAxis(int fuente, uint32_t eje, float valor); /* crudo -1..1 */
+int GI_AddSource(const char* name, uint32_t botones, uint32_t axes);
+int GI_FindSource(const char* name);
+void GI_SetButton(int source, uint32_t boton, bool down);
+void GI_SetAxis(int source, uint32_t axis, float value); /* crudo -1..1 */
 /* Dead zone ESCALADA por eje de fuente (estilo SDL): fuera de la zona el
  * valor reaparece suave. 0..0.9, defecto 0.12. */
-GIResult GI_SetDeadZone(int fuente, uint32_t eje, float dz);
+GIResult GI_SetDeadZone(int source, uint32_t axis, float dz);
 
 /* ------------------------------------------------------------------ */
 /* Acciones y remapeo                                                  */
 /* ------------------------------------------------------------------ */
 
-int GI_AddAction(const char* nombre);
-int GI_FindAction(const char* nombre);
+int GI_AddAction(const char* name);
+int GI_FindAction(const char* name);
 /* control = índice de botón o de eje según esEje. Varios bindings por
  * acción = OR (el procesado gana el valor máximo). */
-GIResult GI_Bind(int accion, int fuente, uint32_t control, bool esEje);
+GIResult GI_Bind(int accion, int source, uint32_t control, bool isAxis);
 void GI_UnbindAll(int accion);
 
-GIResult GI_SetCurve(int accion, GICurve curva);
+GIResult GI_SetCurve(int accion, GICurve curve);
 GIResult GI_SetSensitivity(int accion, float s);  /* defecto 1.0 */
 GIResult GI_SetInvert(int accion, bool invertir); /* ejes: valor = 1 - x */
 GIResult GI_SetThreshold(int accion, float t);    /* defecto 0.5 */
@@ -154,7 +154,7 @@ bool GI_Repeated(const char* accion);
 
 /* acciones[] = ids de GI_AddAction; n en 1..GIN_MAX_COMBO; ventana>=1.
  * Devuelve el id del combo o -1 (argumento inválido / pool lleno). */
-int GI_ComboAdd(const int* acciones, uint32_t n, uint32_t ventanaTicks);
+int GI_ComboAdd(const int* acciones, uint32_t n, uint32_t windowTicks);
 bool GI_ComboFiredId(int combo, bool* out);
 bool GI_ComboFired(int combo); /* combo inválido → false */
 
@@ -163,10 +163,10 @@ bool GI_ComboFired(int combo); /* combo inválido → false */
 /* ------------------------------------------------------------------ */
 
 /* Encola un pulso para la fuente. Llena → GIN_ERR_FULL. */
-GIResult GI_Rumble(int fuente, uint32_t ms, uint16_t fuerte, uint16_t debil);
+GIResult GI_Rumble(int source, uint32_t ms, uint16_t strong, uint16_t weak);
 /* Saca el comando MÁS ANTIGUO de ESA fuente (FIFO global, drenaje
  * selectivo). false si no hay: *out queda a cero. */
-bool GI_RumblePop(int fuente, GIRumble* out);
+bool GI_RumblePop(int source, GIRumble* out);
 
 #ifdef __cplusplus
 }

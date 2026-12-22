@@ -22,21 +22,21 @@ static int add_dir(GPKBuilder* b, const char* path, const char* prefix)
     DIR* d = opendir(path);
     if (!d)
         return -1;
-    struct dirent* de;
-    while ((de = readdir(d)) != NULL) {
-        if (de->d_name[0] == '.')
+    struct dirent* of;
+    while ((of = readdir(d)) != NULL) {
+        if (of->d_name[0] == '.')
             continue;
         char full[1024];
-        snprintf(full, sizeof(full), "%s/%s", path, de->d_name);
+        snprintf(full, sizeof(full), "%s/%s", path, of->d_name);
         struct stat st;
         if (stat(full, &st) != 0)
             continue;
         /* nombre plano relativo: sub_archivo.ext ('/' -> '_')             */
         char flat[512];
         if (prefix[0])
-            snprintf(flat, sizeof(flat), "%s_%s", prefix, de->d_name);
+            snprintf(flat, sizeof(flat), "%s_%s", prefix, of->d_name);
         else
-            snprintf(flat, sizeof(flat), "%s", de->d_name);
+            snprintf(flat, sizeof(flat), "%s", of->d_name);
         if (S_ISDIR(st.st_mode)) {
             add_dir(b, full, flat);
             continue;

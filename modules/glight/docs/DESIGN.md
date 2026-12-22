@@ -2,7 +2,7 @@
 
 Contrato verificable del módulo. Fuente de verdad de la puerta 4: todo
 lo de aquí se prueba con números o se marca como NO-objetivo.
-`docs/REFERENCIAS.md` cita las fichas del cuartel que lo inspiran.
+`docs/REFERENCES.md` cita las fichas del cuartel que lo inspiran.
 
 ## Modelo
 
@@ -18,7 +18,7 @@ lo de aquí se prueba con números o se marca como NO-objetivo.
     suave entre ambos; dirección unitaria validada.
 - **CONTRATO DE IDS**: `GLT_Add` devuelve el ÍNDICE del hueco (0..7);
   `GLT_Remove` es swap-with-last y los ids son índices invalidables
-  (el mismo contrato documentado de gworld/texturas — el fuzz lo
+  (el mismo contrato documentado de gworld/textures — el fuzz lo
   modela exactamente). -1 = lleno o argumento inválido.
 - **Validación honesta**: dirección nula rechazada (normalización por
   el propio módulo), radio <= 0 rechazado, outer < inner rechazado,
@@ -77,8 +77,8 @@ const char *GLT_GetError(void);
 
 - GLT_EvalAll sobre 8 luces ≤ 0.001 ms (objetivo: miles de vértices por
   frame caben en el presupuesto §5 de render; límite duro con holgura
-  ASan documentada al medir, patrón texturas/gworld).
-- Los números medidos quedan en ../../../test/glight/ultima_corrida.log.
+  ASan documentada al medir, patrón textures/gworld).
+- Los números medidos quedan en ../../../test/glight/last_run.log.
 
 ## Verificación (puerta 4)
 

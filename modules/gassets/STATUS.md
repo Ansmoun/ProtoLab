@@ -1,7 +1,7 @@
 # ESTADO — ProtoLab/gassets (módulo 28)
 
 - v0.1.0 — UNIDAD 1 verde (BRAVO, B14/P-02, jornada 1).
-  - Contrato ANTES que código: docs/MOTOR.md (WAD/PK3/GRP por nombre
+  - Contrato ANTES que código: docs/ENGINE.md (WAD/PK3/GRP por nombre
     ficha X20 × UIDs/manifiestos/hot-reload de Godot-Unity-Unreal ficha
     G2; fusión: ids estables + versiones + dependencias explícitas con
     suciedad transitiva + consumo en orden determinista; descartes:
@@ -59,7 +59,7 @@
   regenera el fixture en vivo; el chequeo de ganim/gassets
   test_ganim_solidado lo ejercita). Suites intactas: 42+25+43, goldens
   byte a byte, ASAN+UBSAN limpio. El host es consumido por el visor
-  (examples/ganim/demo_ganim_solidado.c): camino
+  (examples/ganim/demo_ganim_soldier.c): camino
   disco→GA_HOST→publish v1→v2→DrainReloads→GAN_LoadGLB en verde.
 - v0.4.0 (OMEGA, 2026-12-18): F0 — handles con refs, bundles GAB1 y
   carga asíncrona (misma unidad que ganim F0; la puerta 4 perdida en el

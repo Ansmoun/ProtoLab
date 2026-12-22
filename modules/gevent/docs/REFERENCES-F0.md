@@ -2,11 +2,11 @@
 
 ## Fuentes que sostienen la unidad
 
-- **Unity/Godot signals** (ficha de signals, docs/MOTOR.md §2) — la
+- **Unity/Godot signals** (ficha de signals, docs/ENGINE.md §2) — la
   suscripción conoce el canal y el remitente; el filtrado por origen
   (tag) es parte de la SUSCRIPCIÓN, no un if del consumidor. Sostiene:
   `GEV_OnTag` con máscara — el suscriptor declara qué tags acepta.
-- **Event buses pub/sub** (docs/MOTOR.md §2) — el bus del operador
+- **Event buses pub/sub** (docs/ENGINE.md §2) — el bus del operador
   reporta tráfico por canal; sin métricas por canal no se puede
   presupuestar el frame. Sostiene: estadísticas por evento
   (emitted/dispatched/skipped/drops) en tabla fija.

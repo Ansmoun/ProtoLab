@@ -8,7 +8,7 @@ Puerta 1 del testamento. Fichas del cuartel leídas con citas verificadas.
 |---|---|---|
 | `handmade-hero/bravo-H1-streaming-assets.md` | streaming single-buffer (day526) | **ADOPTAR CONCEPTO**: el streaming es decisión de buffers, no del frame; audio "no tolera placeholder" — la carga va FUERA del frame |
 | `love/bravo-L22-datastream.md` | interfaz Stream única (audio/Files/red) | **ADOPTAR CONTRATO**: el stream de audio habla el MISMO contrato que gassets (P-02); no se duplica interfaz |
-| `audio/docs/MOTOR.md` (propio) | decisión FMOD/Wwise: volumen como grafo | BASE absorbida (buses×duck×espacial); verificar, no repetir |
+| `audio/docs/ENGINE.md` (propio) | decisión FMOD/Wwise: volumen como grafo | BASE absorbida (buses×duck×espacial); verificar, no repetir |
 | `audio/docs/ROADMAP.md` (propio) | deudas declaradas | "efectos por bus (low-pass por distancia) — exige shaders del backend": la DECISIÓN es del núcleo, no del backend |
 
 ## ADOPTA (con cita)

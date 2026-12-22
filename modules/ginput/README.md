@@ -21,11 +21,11 @@ src/ginput_raylib.h     capa fina raylib (header-only: raylib.h ANTES)
                         integración gsave por API pública)
 ../../test/ginput/test_ginput.c     ORÁCULO del núcleo: 80 checks (stub de fuentes)
 ../../test/ginput/test_raylib_layer.c  validación de la capa raylib contra stub: 10 checks
-../../test/ginput/test_persistencia.c  integración de perfiles con gsave (opcional, make persist)
+../../test/ginput/test_persistence.c  integración de perfiles con gsave (opcional, make persist)
 ../../test/ginput/stub_raylib.h     doble mínimo de raylib (sin ventana, sin GPU)
-docs/MOTOR.md           qué ES el input aquí: fusión de los dos mundos
+docs/ENGINE.md           qué ES el input aquí: fusión de los dos mundos
 docs/API.md             referencia completa + receta + errores comunes
-ESTADO.md               log por versión (qué / por qué / evidencia)
+STATUS.md               log por versión (qué / por qué / evidencia)
 ```
 
 ## En 12 líneas
@@ -46,7 +46,7 @@ jugador.vx = GI_Value("mover_x") * VELOCIDAD;
 ```
 
 Referencia completa: [docs/API.md](docs/API.md). Diseño y fusión:
-[docs/MOTOR.md](docs/MOTOR.md).
+[docs/ENGINE.md](docs/ENGINE.md).
 
 ## Compilar y verificar
 
@@ -106,7 +106,7 @@ gestos, haptics, ratón relativo ni interacciones compuestas (tap/hold: son
 del módulo 10 sobre estos bordes); un snapshot global (perfiles de bindings
 ya existen para montar N jugadores); serialización de bindings sin
 curvas/sensibilidad (tuning del proyecto, no del jugador). Detalles:
-docs/MOTOR.md §6.
+docs/ENGINE.md §6.
 - Multijugador: `make multi` / `make multi-asan` (OPCIONAL, fuera del
   oráculo) — 2 jugadores con espacios de acción P1_/P2_, fuente física
   compartida sin veto, y perfil serializado que reemplaza (no mezcla).
@@ -131,9 +131,9 @@ interactivo entra por la capa fina `ginput_raylib.h`.
   escalado → 0.1865 procesado), remap EN VIVO (tecla vieja muerta, nueva
   dispara), fps (millones en software 2D), captura en frame vivo +
   oráculo de píxeles en C.
-- **Paquete de evidencia committeado**: `../../examples/ginput/captura_final.png` +
+- **Paquete de evidencia committeado**: `../../examples/ginput/capture_final.png` +
   `../../test/ginput/pixel_oracle.py` (stdlib, PIXEL_ORACLE_OK) +
-  `../../test/ginput/ultima_corrida.log`.
+  `../../test/ginput/last_run.log`.
 - **Presupuesto de rendimiento (medido en sandbox, RLSW software
   1280x720)**: `GI_Update` = **0.000114 ms** con 16 acciones + 32
   bindings (restricción declarada ≤ 0.01 ms: ~90× de margen); la demo
@@ -154,7 +154,7 @@ oráculo F0 incluyen regresión de la API previa).
   reinicio por paso equivocado, ventana inclusive desde el primer paso,
   re-arma solo), rumble (FIFO global fija, drenaje selectivo por fuente,
   GIN_ERR_FULL), regresión init 16 ciclos, golden de determinismo
-  (`../../test/ginput/golden/f0_determinismo_v1.txt`, regenerable con
+  (`../../test/ginput/golden/f0_determinism_v1.txt`, regenerable con
   GT_UPDATE_GOLDEN=1), fuzz 20k iteraciones modelo 1:1, presupuesto.
 - **Presupuesto (medido 2026-12-18, método GT_Budget en el oráculo F0,
   gcc -O2)**: `GI_Update` con **64 acciones + 128 bindings + 16 combos** =

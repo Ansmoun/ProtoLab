@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# pixel_oracle.py — oraculo de pixeles para las demos de texturas (protocolo
+# pixel_oracle.py — oracle de pixeles para las demos de textures (protocolo
 # de madurez autonomo): lee la captura --shot (PNG, solo stdlib) y falla si
 # es pantalla negra o el render esperado no es visible.
 #
-#   python3 ../../test/texturas/pixel_oracle.py ../../examples/texturas/captura_final.png [../../examples/texturas/captura_r8.png]
+#   python3 ../../test/textures/pixel_oracle.py ../../examples/textures/capture_final.png [../../examples/textures/capture_r8.png]
 #
 # Demo "pared de pegatinas" (960x540): pared (fondo ~RGB 28,24,24 tras el
 # escalado RLSW, no negro) + las TRES pegatinas de fabrica visibles por
@@ -80,7 +80,7 @@ def count_near(px, w, h, ch, targets, tol=20, step=2):
 
 def main():
     if len(sys.argv) < 2:
-        raise SystemExit('uso: pixel_oracle.py <captura.png> [captura_r8.png]')
+        raise SystemExit('uso: pixel_oracle.py <captura.png> [capture_r8.png]')
     w, h, ch, px = decode(sys.argv[1])
     total = (w // 2) * h
     fails = []

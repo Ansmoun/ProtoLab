@@ -6,17 +6,17 @@ low-poly PSX, sin PBR.
 
 | Archivo | Contenido | Uso sugerido |
 |---|---|---|
-| `arma_ak47.glb` | AK47 low-poly (353 caras) | viewmodel del arma del jugador |
-| `bot_soldado.glb` | soldado low-poly (3098 caras) | bots (todos los equipos; tintar por equipo) |
+| `weapon_ak47.glb` | AK47 low-poly (353 caras) | viewmodel del arma del jugador |
+| `bot_soldier.glb` | soldado low-poly (3098 caras) | bots (todos los equipos; tintar por equipo) |
 | `props_barriles_cajas.glb` | barriles y cajas PSX | decoración sobre celdas libres del mapa |
-| `armas_r2detta.glb` | pack de 26 armas (125 meshes, nodos por arma) | arsenal de Arms Race y armas de bot |
-| `soldado_tactico.glb` | soldado riggeado con 10 anims de combate | skin alternativo del bot (con animación si entra ganim) |
+| `weapons_r2detta.glb` | pack de 26 armas (125 meshes, nodos por arma) | arsenal de Arms Race y armas de bot |
+| `soldier_tactical.glb` | soldado riggeado con 10 anims de combate | skin alternativo del bot (con animación si entra ganim) |
 | `brazos_psx.glb` | brazos en 1ª persona riggeados, 18 anims | viewmodel de brazos (draw/fire/idle) |
 
 Sonidos: 9 WAV deterministas generados por código (`make sonidos`;
 no versionados: regla `*.wav` del `.gitignore`).
 
-## Mapeo ARMS (escalera de 5) → nodos de `armas_r2detta.glb`
+## Mapeo ARMS (escalera de 5) → nodos de `weapons_r2detta.glb`
 
 La escalera del núcleo (`FP_SimSetup`, modo ARMS) es
 rifle → smg → escopeta → ligera → cañón final. Nodos equivalentes en el
@@ -37,7 +37,7 @@ Otros nodos de arma disponibles (por si se recalibra la escalera):
 `Sten`, `PPHS`, `M1Garand`. Cada arma tiene sub-nodos
 (`*_Magazine`, etc.) para animación de recarga.
 
-## Mapeo FSM del bot → anims de `soldado_tactico.glb`
+## Mapeo FSM del bot → anims de `soldier_tactical.glb`
 
 | Estado del núcleo | Animación |
 |---|---|

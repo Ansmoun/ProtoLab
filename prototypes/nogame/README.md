@@ -2,7 +2,7 @@
 
 Demo mínima sobre la fachada **gmotor** (P-17): arranca y muestra una demo
 interna 100% procedural en un directorio SIN ningún asset — sin .pak, sin
-texturas, sin fuentes (usa la fuente por defecto embebida de raylib), sin
+textures, sin fuentes (usa la fuente por defecto embebida de raylib), sin
 sonidos. Espejo del `nogame.lua` de LÖVE (fichas L1/L12 del rescate).
 
 ```sh

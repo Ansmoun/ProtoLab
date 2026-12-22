@@ -32,13 +32,13 @@ timers, 256 tweens, 128 bancos), sin malloc por tick.
   alarma con convención -1, tween BACK_OUT con overshoot > 8 y aterrizaje
   exacto en 8.0f, capa lenta a 0.25x, coste 0.0027 ms/tick con 512 objetos
   vivos (contrato < 0.05 ms).
-- Deriva FP documentada en docs/MOTOR.md (dt binarios para golden, tolerancia
+- Deriva FP documentada en docs/ENGINE.md (dt binarios para golden, tolerancia
   en endpoints de easing).
 
 **Fuente de diseño**: fichas del cuartel (Central-) Godot G52/G53
 (mutex/thread + stubs sin hilos), Phaser PH18 (cola de updates), Defold D36
 (job system con time-limit) — y los modelos Fiedler/GameMaker/Unity resumidos
-en docs/MOTOR.md. Sin GPL: cero código externo.
+en docs/ENGINE.md. Sin GPL: cero código externo.
 
 **Pendiente**: integración con ganim (tween de canales de animación) y con
 el loop del pong (reemplazar su contador de frames).
@@ -60,7 +60,7 @@ el loop del pong (reemplazar su contador de frames).
     marco) y tween BACK_OUT en bucle; HUD con pasos fijos/tiempo/alpha/fps;
     --shot y --frames para corrida headless acotada.
   - Makefile: target `glshot` (RAYLIB_HOME + libs X11 según X11ROOT, mismo
-    patrón que gworld/texturas/gpack).
+    patrón que gworld/textures/gpack).
   - `../../test/gtime/pixel_oracle.py` (solo stdlib): exige no-pantalla-negra, fondo
     dominante, las 4 pistas (llenado proporcional a la escala; pausa sin
     llenado), pulsos, tween y HUD. Documenta y acepta los DOS quirks de
@@ -69,8 +69,8 @@ el loop del pong (reemplazar su contador de frames).
     negra sintética: 8 fallos.
   - Corrida: 240 frames headless (xvfb + RLSW), EXIT 0; tick medio del
     mundo 0.0036 ms (contrato <= 0.05); dos corridas con conteos de color
-    idénticos (determinista); captura `../../examples/gtime/captura_final.png` (960×540);
-    log `../../test/gtime/ultima_corrida.log`.
+    idénticos (determinista); captura `../../examples/gtime/capture_final.png` (960×540);
+    log `../../test/gtime/last_run.log`.
   - Núcleo intacto: oráculo 329/329, demo 9/9, ASan+UBSan limpio, sonda
     G4 OK.
 
@@ -94,8 +94,8 @@ Verificado en sandbox con FIX de auditoría al oráculo:
   commiteada; el bloqueador era la fragilidad del oráculo, corregida).
 
 - Unidad F0 (BETA, 2026-12-17): puertas 1-2 firmadas + fuzz gtest 50k.
-  - docs/REFERENCIAS.md (fichas cuartel: godot/defold/phaser/handmade-hero/
-    verificación-cruzada; descartes justificados) y docs/DISENO.md (API
+  - docs/REFERENCES.md (fichas cuartel: godot/defold/phaser/handmade-hero/
+    verificación-cruzada; descartes justificados) y docs/DESIGN.md (API
     contrato completa, límites, invariantes de fuzz) — commiteados ANTES
     de la unidad de verificación.
   - ../../test/gtime/fuzz_gtime.c (make fuzz): 50k operaciones LCG (determinista)
@@ -105,7 +105,7 @@ Verificado en sandbox con FIX de auditoría al oráculo:
     capa pausada congelada, Time == TickCount*FixedDt, handles
     activo/cancelado al instante, alarma nunca fuera de [-1, inf).
   - Golden byte a byte del estado final de contadores
-    (../../test/gtime/golden/fuzz_estado_v1.bin) + presupuesto medido con límite
+    (../../test/gtime/golden/fuzz_state_v1.bin) + presupuesto medido con límite
     duro (gtest GT_Budget): 0.0002 ms por tick con 8 timers + 2 tweens
     (contrato <= 0.05 ms), medido 2026-12-17.
   - ASan+UBSan limpio en fuzz (make fuzz-asan); salida determinista
@@ -121,13 +121,13 @@ Verificado en sandbox con FIX de auditoría al oráculo:
     determinismo en disco, mundo NULL sin crash). Un fallo contabiliza,
     jamás exit(); GT_ExitCode decide. Cero cambios en src/ (núcleo
     intacto, demo visual y su evidencia siguen válidas).
-  - NUEVO golden: ../../test/gtime/golden/determinismo_v1.bin — el estado final de
+  - NUEVO golden: ../../test/gtime/golden/determinism_v1.bin — el estado final de
     la run de determinismo (gemelos memcmp) ahora también se compara
     byte a byte contra disco (GT_Golden). Dos corridas: sin cambios.
   - Makefile: test_gtime enlaza gtest_core.c (GTS/GTI); target test
     corre oráculo + fuzz (suite completa en un comando); asan cubre
     ambos. make verify (gci) sin cambios: sigue invocando make test.
-  - Evidencia 2026-12-18 (../../test/gtime/ultima_corrida.log): oráculo gtest
+  - Evidencia 2026-12-18 (../../test/gtime/last_run.log): oráculo gtest
     332/332, fuzz 50k 3/3, ASan+UBSan limpio, demo 9/9, G4 OK,
     presupuesto GT_Budget 0.0003 ms/tick <= 0.05 (límite duro),
     pixel_oracle re-validado sobre la captura commiteada.

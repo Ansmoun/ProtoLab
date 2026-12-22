@@ -1,6 +1,6 @@
-/* test_core.c — oraculo de Representacion 3D (7): determinista, con numeros. */
+/* test_core.c — oracle de Representacion 3D (7): determinista, con numeros. */
 #define _POSIX_C_SOURCE 199309L
-#include "../../modules/representa3d/src/rlr3.h"
+#include "../../modules/repr3d/src/rlr3.h"
 #include <stdio.h>
 #include <math.h>
 #include <string.h>
@@ -13,7 +13,7 @@ static int g_pass = 0, g_fail = 0;
 } while (0)
 
 int main(void) {
-    printf("== Representacion 3D (7): oraculo del nucleo ==\n");
+    printf("== Representacion 3D (7): oracle del nucleo ==\n");
 
     /* ---------- 1. terreno 8x8: alturas mapeadas y posiciones ---------- */
     float h8[64];

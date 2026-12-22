@@ -10,7 +10,7 @@ static GTTester* g_t;
 
 #define CHECK(cond) GT_Check(g_t, !!(cond), #cond)
 
-static const char* ES =
+static const char* IS =
     "# español\n"
     "menu.start = Comenzar\n"
     "menu.exit = Salir\n"
@@ -23,18 +23,18 @@ static const char* ES =
     "dup = primera\n"
     "dup = segunda\n";
 
-static const char* EN =
+static const char* IN =
     "# english\n"
     "menu.start = Start\n"
     "menu.exit = Quit\n"
     "menu.options = Options\n";
 
-static void test_carga_y_consulta(void)
+static void test_load_and_query(void)
 {
     GLCWorld* w = GLC_New(NULL);
     CHECK(w != NULL);
 
-    CHECK(GLC_LoadLanguage(w, "es", ES) == 7); /* 7 pares válidos           */
+    CHECK(GLC_LoadLanguage(w, "es", IS) == 7); /* 7 pares válidos           */
     CHECK(GLC_HasLanguage(w, "es"));
     CHECK(!GLC_HasLanguage(w, "en"));
     CHECK(strcmp(GLC_Language(w), "es") == 0); /* primer idioma = activo   */
@@ -56,11 +56,11 @@ static void test_carga_y_consulta(void)
     GLC_Free(w);
 }
 
-static void test_idiomas_y_fallback(void)
+static void test_idiomas_and_fallback(void)
 {
     GLCWorld* w = GLC_New(NULL);
-    CHECK(GLC_LoadLanguage(w, "es", ES) == 7);
-    CHECK(GLC_LoadLanguage(w, "en", EN) == 3);
+    CHECK(GLC_LoadLanguage(w, "es", IS) == 7);
+    CHECK(GLC_LoadLanguage(w, "en", IN) == 3);
 
     CHECK(GLC_SetLanguage(w, "en"));
     CHECK(strcmp(GLC_Text(w, "menu.start"), "Start") == 0);
@@ -93,12 +93,12 @@ static void test_idiomas_y_fallback(void)
 static void test_ids_estables(void)
 {
     GLCWorld* w = GLC_New(NULL);
-    GLC_LoadLanguage(w, "es", ES);
-    GLC_LoadLanguage(w, "en", EN);
+    GLC_LoadLanguage(w, "es", IS);
+    GLC_LoadLanguage(w, "en", IN);
 
     uint32_t idStart = GLC_Intern(w, "menu.start");
-    uint32_t idVida = GLC_Intern(w, "hud.vida");
-    CHECK(idStart != idVida && idStart != GLC_Intern(w, "menu.exit"));
+    uint32_t health_id = GLC_Intern(w, "hud.vida");
+    CHECK(idStart != health_id && idStart != GLC_Intern(w, "menu.exit"));
     CHECK(GLC_Intern(w, "menu.start") == idStart); /* idempotente            */
     CHECK(strcmp(GLC_KeyById(w, idStart), "menu.start") == 0);
     CHECK(GLC_KeyById(w, 99999) == NULL);
@@ -114,7 +114,7 @@ static void test_ids_estables(void)
     CHECK(st.reloads == 1);
     CHECK(GLC_Intern(w, "menu.start") == idStart); /* ids intactos           */
     CHECK(strcmp(GLC_TextById(w, idStart), "START NOW") == 0);
-    CHECK(strcmp(GLC_TextById(w, idVida), "Vida: %d") == 0); /* fallback es  */
+    CHECK(strcmp(GLC_TextById(w, health_id), "Vida: %d") == 0); /* fallback es  */
     CHECK(strcmp(GLC_TextById(w, GLC_Intern(w, "multiline")), "linea1\nlinea2") == 0); /* es por fallback */
 
     /* clave nueva durante la recarga: id fresco y texto accesible          */
@@ -124,7 +124,7 @@ static void test_ids_estables(void)
     GLC_Free(w);
 }
 
-static void test_limites_y_defensiva(void)
+static void test_limites_and_defensiva(void)
 {
     GLCConfig cfg = {0};
     cfg.maxLanguages = 2;
@@ -181,17 +181,17 @@ static void test_limites_y_defensiva(void)
 }
 
 typedef struct Foto {
-    uint32_t idStart, idVida, keys, reloads, misses;
+    uint32_t idStart, health_id, keys, reloads, misses;
 } Foto;
 
-static void escenario(GLCWorld* w, Foto* f)
+static void arena(GLCWorld* w, Foto* f)
 {
-    GLC_LoadLanguage(w, "es", ES);
-    GLC_LoadLanguage(w, "en", EN);
+    GLC_LoadLanguage(w, "es", IS);
+    GLC_LoadLanguage(w, "en", IN);
     GLC_SetLanguage(w, "en");
     GLC_SetFallbackLanguage(w, "es");
     f->idStart = GLC_Intern(w, "menu.start");
-    f->idVida = GLC_Intern(w, "hud.vida");
+    f->health_id = GLC_Intern(w, "hud.vida");
     GLC_Text(w, "menu.start");
     GLC_Text(w, "hud.vida");
     GLC_Text(w, "fantasma");
@@ -203,13 +203,13 @@ static void escenario(GLCWorld* w, Foto* f)
     f->misses = st.misses;
 }
 
-static void test_determinismo(void)
+static void test_determinism(void)
 {
     GLCWorld* a = GLC_New(NULL);
     GLCWorld* b = GLC_New(NULL);
     Foto fa, fb;
-    escenario(a, &fa);
-    escenario(b, &fb);
+    arena(a, &fa);
+    arena(b, &fb);
     CHECK(memcmp(&fa, &fb, sizeof(Foto)) == 0);
     CHECK(strcmp(GLC_Text(a, "menu.start"), GLC_Text(b, "menu.start")) == 0);
     CHECK(strcmp(GLC_Text(a, "hud.vida"), GLC_Text(b, "hud.vida")) == 0);
@@ -217,7 +217,7 @@ static void test_determinismo(void)
     GLC_Free(b);
 }
 
-static void test_formato(void)
+static void test_format(void)
 {
     GLCWorld* w = GLC_New(NULL);
     CHECK(w != NULL);
@@ -237,8 +237,8 @@ static void test_formato(void)
     CHECK(strcmp(out, "Vida: 80 de {1}") == 0);
     CHECK(GLC_Format(w, "fmt.lit", out, sizeof out, a1, 2) == 11);
     CHECK(strcmp(out, "{0} literal") == 0);
-    const char* vacio[] = { NULL };
-    CHECK(GLC_Format(w, "fmt.vida", out, sizeof out, vacio, 1) == 16);
+    const char* empty[] = { NULL };
+    CHECK(GLC_Format(w, "fmt.vida", out, sizeof out, empty, 1) == 16);
     CHECK(strcmp(out, "Vida: {0} de {1}") == 0);
     CHECK(GLC_Format(w, "fmt.solo_en", out, sizeof out, a1, 1) == 12);
     CHECK(strcmp(out, "only 80 here") == 0);
@@ -262,7 +262,7 @@ static void test_formato(void)
     GLC_Free(w);
 }
 
-static void test_formato_por_id(void)
+static void test_format_per_id(void)
 {
     GLCWorld* w = GLC_New(NULL);
     CHECK(w != NULL);
@@ -305,8 +305,8 @@ typedef struct {
     /* mapa clave->texto del modelo: [idioma][clave]; NULL = ausente */
     char vals[FZ_NLANG][FZ_NKEY][16];
     int  tiene[FZ_NLANG][FZ_NKEY];
-    int  cargado[FZ_NLANG];
-    int  activo;      /* índice o -1 */
+    int  loaded[FZ_NLANG];
+    int  active;      /* índice o -1 */
     int  fallback;    /* índice o -1 */
     uint32_t ids[FZ_NKEY]; /* id del modelo por clave */
     int idSet[FZ_NKEY];    /* la clave ya pasó por Intern */
@@ -326,10 +326,10 @@ static const char* clave(int k, char* dst, size_t cap)
 }
 
 /* texto según la cadena del modelo: activo -> fallback -> NULL */
-static const char* modelo_texto(FzCtx* m, int k)
+static const char* model_texto(FzCtx* m, int k)
 {
-    if (m->activo >= 0 && m->tiene[m->activo][k])
-        return m->vals[m->activo][k];
+    if (m->active >= 0 && m->tiene[m->active][k])
+        return m->vals[m->active][k];
     if (m->fallback >= 0 && m->tiene[m->fallback][k])
         return m->vals[m->fallback][k];
     return NULL;
@@ -349,15 +349,15 @@ static int f_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
         int esperadas = 0;
         for (int j = 0; j < FZ_NKEY; j++) {
             if ((b >> j) & 1u) {
-                char linea[32];
-                snprintf(linea, sizeof linea, "k%d = v%u_%d\n", j,
+                char line[32];
+                snprintf(line, sizeof line, "k%d = v%u_%d\n", j,
                          (a >> 4) % 1000, j);
-                strcat(m->buf, linea);
+                strcat(m->buf, line);
                 esperadas++;
             }
         }
         int rc = GLC_LoadLanguage(g_w, m->langName[lang], m->buf);
-        if (!m->cargado[lang] && rc >= 0) m->cargado[lang] = 1;
+        if (!m->loaded[lang] && rc >= 0) m->loaded[lang] = 1;
         if (rc != esperadas) return 1;   /* 1ª carga: pares válidos      */
         for (int j = 0; j < FZ_NKEY; j++) {
             if ((b >> j) & 1u) {
@@ -368,29 +368,29 @@ static int f_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
                 m->tiene[lang][j] = 0;   /* recarga REEMPLAZA el set     */
             }
         }
-        if (m->activo < 0 && rc >= 0) m->activo = (int)lang; /* 1º = activo */
+        if (m->active < 0 && rc >= 0) m->active = (int)lang; /* 1º = activo */
         break;
     }
     case 1: { /* SetLanguage / fallback / estado activo */
-        int quiero = (int)((b / FZ_NKEY) % FZ_NLANG);
-        if (m->cargado[quiero]) {
-            if (!GLC_SetLanguage(g_w, m->langName[quiero])) return 2;
-            m->activo = quiero;
+        int want = (int)((b / FZ_NKEY) % FZ_NLANG);
+        if (m->loaded[want]) {
+            if (!GLC_SetLanguage(g_w, m->langName[want])) return 2;
+            m->active = want;
         } else {
-            if (GLC_SetLanguage(g_w, m->langName[quiero])) return 2;
+            if (GLC_SetLanguage(g_w, m->langName[want])) return 2;
         }
         const char* act = GLC_Language(g_w);
-        if (m->activo < 0) {
+        if (m->active < 0) {
             if (act != NULL) return 2;
-        } else if (!act || strcmp(act, m->langName[m->activo]) != 0) {
+        } else if (!act || strcmp(act, m->langName[m->active]) != 0) {
             return 2;
         }
         break;
     }
     case 2: { /* Text: cadena activo -> fallback -> clave misma */
         const char* t = GLC_Text(g_w, kb);
-        if (m->activo >= 0) m->internada[k] = 1; /* Text internó */
-        const char* mt = modelo_texto(m, (int)k);
+        if (m->active >= 0) m->internada[k] = 1; /* Text internó */
+        const char* mt = model_texto(m, (int)k);
         if (mt) {
             if (!t || strcmp(t, mt) != 0) return 3;
         } else {
@@ -398,13 +398,13 @@ static int f_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
         }
         /* TextOf directo al idioma lang (sin cambiar activo) */
         const char* to = GLC_TextOf(g_w, m->langName[lang], kb);
-        if (m->cargado[lang]) m->internada[k] = 1; /* TextOf internó */
-        if (m->cargado[lang] && m->tiene[lang][k]) {
+        if (m->loaded[lang]) m->internada[k] = 1; /* TextOf internó */
+        if (m->loaded[lang] && m->tiene[lang][k]) {
             if (!to || strcmp(to, m->vals[lang][k]) != 0) return 3;
         }
         const char* act = GLC_Language(g_w);
-        if (m->activo >= 0 && (!act ||
-            strcmp(act, m->langName[m->activo]) != 0)) return 3;
+        if (m->active >= 0 && (!act ||
+            strcmp(act, m->langName[m->active]) != 0)) return 3;
         break;
     }
     case 3: { /* Intern idempotente + TextById coherente con el modelo
@@ -420,7 +420,7 @@ static int f_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
             return 4; /* id estable entre recargas */
         }
         const char* byId = GLC_TextById(g_w, id);
-        const char* mt = modelo_texto(m, (int)k);
+        const char* mt = model_texto(m, (int)k);
         if (mt) {
             if (!byId || strcmp(byId, mt) != 0) return 4;
         } else if (byId != NULL) {
@@ -433,16 +433,16 @@ static int f_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
         GLC_GetStats(g_w, &st);
         int langs = 0;
         for (int i = 0; i < FZ_NLANG; i++)
-            if (m->cargado[i]) langs++;
+            if (m->loaded[i]) langs++;
         if (st.languages != (uint32_t)langs) return 5;
         int internadas = 0;
         for (int j = 0; j < FZ_NKEY; j++)
             if (m->internada[j]) internadas++;
         if (st.keys != (uint32_t)internadas) return 5;
         int entries = 0;
-        if (m->activo >= 0)
+        if (m->active >= 0)
             for (int j = 0; j < FZ_NKEY; j++)
-                if (m->tiene[m->activo][j]) entries++;
+                if (m->tiene[m->active][j]) entries++;
         if (st.entries != (uint32_t)entries) return 5;
         break;
     }
@@ -461,16 +461,16 @@ static void test_fuzz_gtest(void)
         clave(i % FZ_NKEY, kb, sizeof kb);
         hundir += (size_t)GLC_Text(g_w, kb)[0];
     }
-    double msPorConsulta = (GT_NowMs() - t0) / (double)N;
-    printf("coste: GLC_Text lookup = %.4f ms (<= 0.02)\n", msPorConsulta);
+    double ms_per_query = (GT_NowMs() - t0) / (double)N;
+    printf("coste: GLC_Text lookup = %.4f ms (<= 0.02)\n", ms_per_query);
     (void)hundir;
-    GT_Budget(g_t, "GLC_Text lookup", msPorConsulta, 0.02);
+    GT_Budget(g_t, "GLC_Text lookup", ms_per_query, 0.02);
 
     /* fuzz 20k: mundo limpio + modelo limpio */
     memset(&g_fz, 0, sizeof g_fz);
     for (int i = 0; i < FZ_NLANG; i++)
         snprintf(g_fz.langName[i], 8, "L%d", i);
-    g_fz.activo = -1;
+    g_fz.active = -1;
     g_fz.fallback = -1;
     GLC_Free(g_w);
     g_w = GLC_New(NULL);
@@ -505,13 +505,13 @@ int main(void)
     g_t = GT_New("gloc oráculo");
     g_w = GLC_New(NULL);
 
-    test_carga_y_consulta();
-    test_idiomas_y_fallback();
+    test_load_and_query();
+    test_idiomas_and_fallback();
     test_ids_estables();
-    test_limites_y_defensiva();
-    test_determinismo();
-    test_formato();
-    test_formato_por_id();
+    test_limites_and_defensiva();
+    test_determinism();
+    test_format();
+    test_format_per_id();
     test_fuzz_gtest();
 
     GT_Summary(g_t);

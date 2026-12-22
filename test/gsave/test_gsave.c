@@ -3,7 +3,7 @@
  * Puerta de entrada a main (regla del laboratorio): suite de checks +
  * golden determinista (el CRC32 de archivo completo de un dataset canónico
  * es una CONSTANTE: el formato es byte-exacto; si cambia a propósito, se
- * regenera con `make golden-update` y se declara en ESTADO.md).
+ * regenera con `make golden-update` y se declara en STATUS.md).
  *
  * Uso:  build/test_gsave              -> suite completa + golden
  *       build/test_gsave --golden     -> imprime solo el CRC actual
@@ -94,10 +94,10 @@ static void build_canonical(void) {
     static const uint8_t icono[8] = {1, 2, 3, 4, 5, 6, 7, 8};
     GSv_SetBytes("icono", icono, 8);
     struct {
-        uint32_t oro;
+        uint32_t gold;
         uint16_t etapa;
     } progreso;
-    progreso.oro = 900;
+    progreso.gold = 900;
     progreso.etapa = 2;
     GSv_PutBlock("progreso", 2, &progreso, sizeof progreso);
 }
@@ -142,12 +142,12 @@ static void test_kv_roundtrip(void) {
     CHECK(GSv_SetString("jugador", "BRAVO") == GSV_OK);
     CHECK(strcmp(GSv_GetString("jugador", "?"), "BRAVO") == 0);
     CHECK(GSv_GetString("nadie", NULL) == NULL);
-    static const uint8_t datos[5] = {9, 8, 7, 6, 5};
-    CHECK(GSv_SetBytes("blob", datos, 5) == GSV_OK);
+    static const uint8_t data[5] = {9, 8, 7, 6, 5};
+    CHECK(GSv_SetBytes("blob", data, 5) == GSV_OK);
     uint8_t out[8];
     memset(out, 0, sizeof out);
     CHECK(GSv_GetBytes("blob", out, sizeof out) == 5);
-    CHECK(memcmp(out, datos, 5) == 0);
+    CHECK(memcmp(out, data, 5) == 0);
     CHECK(GSv_GetBytes("blob", out, 2) == 0); /* no cabe -> 0, honesto */
     CHECK(GSv_HasKey("nivel"));
     CHECK(!GSv_HasKey("nada"));
@@ -162,7 +162,7 @@ static void test_kv_roundtrip(void) {
     GSv_Shutdown();
 }
 
-static void test_persistencia(void) {
+static void test_persistence(void) {
     GSvConfig cfg = {0};
     cfg.path = PATH1;
     GSv_Init(&cfg);
@@ -273,24 +273,24 @@ static void test_espejo_recuperacion(void) {
 
 static GSvResult mig_v1_a_v2(GSvReader* in, GSvWriter* out) {
     /* v1: u32 puntos | v2: u32 puntos + u16 vidas (defecto 3) */
-    uint32_t puntos = 0;
-    GSvResult r = GSv_ReadU32(in, &puntos);
+    uint32_t points = 0;
+    GSvResult r = GSv_ReadU32(in, &points);
     if (r != GSV_OK) return r;
-    GSv_WriteU32(out, puntos);
+    GSv_WriteU32(out, points);
     GSv_WriteU16(out, 3);
     return GSV_OK;
 }
 
 static GSvResult mig_v2_a_v3(GSvReader* in, GSvWriter* out) {
     /* v2: u32 puntos + u16 vidas | v3: cadena nombre al final */
-    uint32_t puntos = 0;
-    uint16_t vidas = 0;
-    GSvResult r = GSv_ReadU32(in, &puntos);
+    uint32_t points = 0;
+    uint16_t lives = 0;
+    GSvResult r = GSv_ReadU32(in, &points);
     if (r != GSV_OK) return r;
-    r = GSv_ReadU16(in, &vidas);
+    r = GSv_ReadU16(in, &lives);
     if (r != GSV_OK) return r;
-    GSv_WriteU32(out, puntos);
-    GSv_WriteU16(out, vidas);
+    GSv_WriteU32(out, points);
+    GSv_WriteU16(out, lives);
     GSv_WriteStr(out, "sin_nombre");
     return GSV_OK;
 }
@@ -303,7 +303,7 @@ static void test_migraciones(void) {
 
     /* partidas viejas SIN migradores registrados: el bloque queda en v1 */
     struct {
-        uint32_t puntos;
+        uint32_t points;
     } viejo = {77};
     GSv_PutBlock("campeonato", 1, &viejo, sizeof viejo);
     GSv_Commit();
@@ -329,13 +329,13 @@ static void test_migraciones(void) {
     r.data = (const uint8_t*)blk;
     r.len = blen;
     r.pos = 0;
-    uint32_t puntos = 0;
-    uint16_t vidas = 0;
-    char nombre[32] = {0};
-    CHECK(GSv_ReadU32(&r, &puntos) == GSV_OK && puntos == 77);
-    CHECK(GSv_ReadU16(&r, &vidas) == GSV_OK && vidas == 3);
-    CHECK(GSv_ReadStr(&r, nombre, sizeof nombre) == GSV_OK);
-    CHECK(strcmp(nombre, "sin_nombre") == 0);
+    uint32_t points = 0;
+    uint16_t lives = 0;
+    char name[32] = {0};
+    CHECK(GSv_ReadU32(&r, &points) == GSV_OK && points == 77);
+    CHECK(GSv_ReadU16(&r, &lives) == GSV_OK && lives == 3);
+    CHECK(GSv_ReadStr(&r, name, sizeof name) == GSV_OK);
+    CHECK(strcmp(name, "sin_nombre") == 0);
     CHECK(GSv_GetStats()->migrations == 2);
     GSv_Commit(); /* el bloque ya persiste en v3 */
     GSv_Shutdown();
@@ -368,10 +368,10 @@ static void test_presupuestos(void) {
     /* nombre inválido -> error explícito, nunca silencio */
     CHECK(GSv_SetInt("", 1) == GSV_ERR_ARG);
     {
-        char largo[64];
-        memset(largo, 'x', sizeof largo);
-        largo[sizeof largo - 1] = 0;
-        CHECK(GSv_SetInt(largo, 1) == GSV_ERR_ARG);
+        char long_name[64];
+        memset(long_name, 'x', sizeof long_name);
+        long_name[sizeof long_name - 1] = 0;
+        CHECK(GSv_SetInt(long_name, 1) == GSV_ERR_ARG);
     }
     GSv_Shutdown();
 }
@@ -462,31 +462,31 @@ static void test_iteracion_defrag(void) {
     CHECK(GSv_SetString("gamma", "tres-ceros-crecido") == GSV_OK);
     GSv_DeleteKey("alfa");
     const GSvStats* st = GSv_GetStats();
-    uint32_t antes = st->bytes;
-    uint32_t vivo = (uint32_t)strlen("tres-ceros-crecido") + 1u; /* + NUL */
-    CHECK(antes > vivo);           /* hay bytes muertos que reclamar */
+    uint32_t before = st->bytes;
+    uint32_t alive = (uint32_t)strlen("tres-ceros-crecido") + 1u; /* + NUL */
+    CHECK(before > alive);           /* hay bytes muertos que reclamar */
     uint32_t reclamados = 0;
-    bool dirtyAntes = GSv_IsDirty();
+    bool dirtyBefore = GSv_IsDirty();
     CHECK(GSv_Defrag(&reclamados) == GSV_OK);
-    CHECK(st->bytes == vivo);      /* aceptación: lo vivo EXACTO */
-    CHECK(reclamados == antes - vivo);
+    CHECK(st->bytes == alive);      /* aceptación: lo vivo EXACTO */
+    CHECK(reclamados == before - alive);
     CHECK(strcmp(GSv_GetString("gamma", "?"), "tres-ceros-crecido") == 0);
     CHECK(GSv_KeyCount() == 1 && strcmp(GSv_KeyAt(0), "gamma") == 0);
-    CHECK(GSv_IsDirty() == dirtyAntes); /* el defrag no toca el flag */
+    CHECK(GSv_IsDirty() == dirtyBefore); /* el defrag no toca el flag */
 
     /* coste O(bytes) medido: 128 KB con mitad muerta */
     GSv_DeleteKey("gamma");
     for (int i = 0; i < 256; i++) {
-        char nombre[16];
-        snprintf(nombre, sizeof nombre, "t%d", i);
+        char name[16];
+        snprintf(name, sizeof name, "t%d", i);
         uint8_t blob[512];
         memset(blob, (uint8_t)i, sizeof blob);
-        CHECK(GSv_SetBytes(nombre, blob, sizeof blob) == GSV_OK);
+        CHECK(GSv_SetBytes(name, blob, sizeof blob) == GSV_OK);
     }
     for (int i = 0; i < 128; i++) {
-        char nombre[16];
-        snprintf(nombre, sizeof nombre, "t%d", 2 * i);
-        GSv_DeleteKey(nombre);
+        char name[16];
+        snprintf(name, sizeof name, "t%d", 2 * i);
+        GSv_DeleteKey(name);
     }
     struct timespec t0, t1;
     clock_gettime(CLOCK_MONOTONIC, &t0);
@@ -509,7 +509,7 @@ static void test_golden_determinista(void) {
     GT_Check(g_t, crc == GSV_GOLDEN_CRC,
              "golden determinista: CRC32 archivo 0x%08X == 0x%08X "
              "(si el cambio de formato es INTENCIONAL: make golden-update y "
-             "declararlo en ESTADO.md; si no: regresión)",
+             "declararlo en STATUS.md; si no: regresión)",
              crc, GSV_GOLDEN_CRC);
 }
 
@@ -530,44 +530,44 @@ static void put_u32_local(uint8_t* p, uint32_t v) {
 
 static void test_compresion(void) {
     /* dataset con runs largos (mapa/tilemap de la era): RLE debe ganar */
-    static uint8_t mapa[2048];
-    for (int i = 0; i < 2048; i++) mapa[i] = (uint8_t)((i / 64) & 0xFF);
+    static uint8_t map[2048];
+    for (int i = 0; i < 2048; i++) map[i] = (uint8_t)((i / 64) & 0xFF);
 
     GSvConfig cfg = {0};
     cfg.path = PATH1;
     cfg.integrity = GSV_INTEGRITY_CRC32;
     GSv_Init(&cfg); /* NONE por defecto */
     GSv_Clear();
-    GSv_SetBytes("mapa", mapa, sizeof mapa);
+    GSv_SetBytes("mapa", map, sizeof map);
     GSv_Commit();
-    long sinComprimir = file_size(PATH1);
+    long without_compression = file_size(PATH1);
     GSv_Shutdown();
 
     cfg.compress = GSV_COMPRESS_RLE;
     GSv_Init(&cfg);
     GSv_Clear();
-    GSv_SetBytes("mapa", mapa, sizeof mapa);
+    GSv_SetBytes("mapa", map, sizeof map);
     GSv_Commit();
     long comprimido = file_size(PATH1);
-    printf("      RLE: %ld -> %ld bytes (%.1f%%)\n", sinComprimir, comprimido,
-           100.0 * comprimido / sinComprimir);
-    CHECK(comprimido < sinComprimir / 2); /* runs de 64: gana de sobra */
+    printf("      RLE: %ld -> %ld bytes (%.1f%%)\n", without_compression, comprimido,
+           100.0 * comprimido / without_compression);
+    CHECK(comprimido < without_compression / 2); /* runs de 64: gana de sobra */
     GSv_Shutdown();
 
     /* transparente: al cargar, los bytes vivos son los crudos */
     GSv_Init(&cfg);
     CHECK(GSv_Load() == GSV_OK);
     uint8_t out[2048];
-    CHECK(GSv_GetBytes("mapa", out, sizeof out) == sizeof mapa);
-    CHECK(memcmp(out, mapa, sizeof mapa) == 0);
+    CHECK(GSv_GetBytes("mapa", out, sizeof out) == sizeof map);
+    CHECK(memcmp(out, map, sizeof map) == 0);
     GSv_Shutdown();
 
     /* dataset que RLE NO gana (aleatorio): se guarda crudo y no rompe */
     static uint8_t ruido[512];
-    uint32_t semilla = 12345;
+    uint32_t seed = 12345;
     for (int i = 0; i < 512; i++) {
-        semilla = semilla * 1103515245u + 12345u;
-        ruido[i] = (uint8_t)(semilla >> 16);
+        seed = seed * 1103515245u + 12345u;
+        ruido[i] = (uint8_t)(seed >> 16);
     }
     GSv_Init(&cfg);
     GSv_Clear();
@@ -581,7 +581,7 @@ static void test_compresion(void) {
     GSv_Shutdown();
 }
 
-static void test_formato_v1_legado(void) {
+static void test_format_v1_legado(void) {
     /* un archivo GSV1 v1 construido A MANO se sigue leyendo (migración de
      * formato: nunca se descarta un save viejo) */
     uint8_t payload[128];
@@ -599,22 +599,22 @@ static void test_formato_v1_legado(void) {
     put_u64_local(payload + pos, 33);
     pos += 8;
 
-    uint8_t archivo[20 + 128];
-    memcpy(archivo, "GSV1", 4);
-    archivo[4] = 1;
-    archivo[5] = 0; /* fmt = 1 */
-    archivo[6] = 1;
-    archivo[7] = 0; /* flags CRC */
-    archivo[8] = archivo[9] = archivo[10] = archivo[11] = 0;
-    put_u32_local(archivo + 12, pos);
-    put_u32_local(archivo + 16, 1); /* 1 entrada */
-    memcpy(archivo + 20, payload, pos);
+    uint8_t file[20 + 128];
+    memcpy(file, "GSV1", 4);
+    file[4] = 1;
+    file[5] = 0; /* fmt = 1 */
+    file[6] = 1;
+    file[7] = 0; /* flags CRC */
+    file[8] = file[9] = file[10] = file[11] = 0;
+    put_u32_local(file + 12, pos);
+    put_u32_local(file + 16, 1); /* 1 entrada */
+    memcpy(file + 20, payload, pos);
     uint32_t total = 20u + pos;
-    put_u32_local(archivo + 8, GSv_Crc32(archivo, total));
+    put_u32_local(file + 8, GSv_Crc32(file, total));
 
     FILE* f = fopen(PATH1, "wb");
     CHECK(f != NULL);
-    fwrite(archivo, 1, total, f);
+    fwrite(file, 1, total, f);
     fclose(f);
 
     GSvConfig cfg = {0};
@@ -661,7 +661,7 @@ int main(int argc, char** argv) {
             fprintf(g,
                     "/* golden determinista de gsave (regenerado con `make "
                     "golden-update`; un cambio AQUI es un cambio de formato y "
-                    "se declara en ESTADO.md) */\n"
+                    "se declara en STATUS.md) */\n"
                     "#define GSV_GOLDEN_CRC 0x%08Xu\n",
                     c);
             fclose(g);
@@ -675,14 +675,14 @@ int main(int argc, char** argv) {
     g_t = GT_New("gsave oráculo");
     test_crc32();
     test_kv_roundtrip();
-    test_persistencia();
+    test_persistence();
     test_atomicidad_corrupcion();
     test_espejo_recuperacion();
     test_migraciones();
     test_presupuestos();
     test_autosave();
     test_compresion();
-    test_formato_v1_legado();
+    test_format_v1_legado();
     test_iteracion_defrag();
     test_stream_primitivas();
     test_golden_determinista();
