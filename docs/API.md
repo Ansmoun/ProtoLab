@@ -2422,7 +2422,7 @@ Sets the requested value or state.
 
 - `void`: No return value.
 
-> Header contract: Epoca: banderas y hierba de los juegos de los 90 (fuerza senoidal barata por frame). Moderno: la rafaga es una onda de Ammann et al simplificada — strength modulada por 0.7+0.3*sin(t*gustFreq), sin ruido caro. Fusion: empuje continuo al buffer elastico: el material con recovery alto forma equilibrio visible (sag), y al cortar el viento VUELVE solo. Determinista: la fase viene del tiempo acumulado 
+> Header contract: Epoca: banderas y hierba de los juegos de los 90 (fuerza senoidal barata por frame). Moderno: la rafaga es una onda de Ammann et al simplificada — strength modulada por 0.7+0.3*sin(t*gustFreq), sin ruido caro. Fusion: empuje continuo al buffer elastico: el material con recovery alto forma equilibrio visible (sag), y al cortar el viento VUELVE solo. Determinista: la fase viene del tiempo acumulado
 
 Source: `modules/deform/src/rldf.h`.
 
