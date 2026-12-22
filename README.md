@@ -40,8 +40,8 @@ Aquí solo vive código, ejemplos, pruebas y contratos de cabeceras.
 
 ## Reglas (resumen; la versión completa está en Central)
 
-- Siempre se trabaja en `main`; un módulo = una carpeta; APIs públicas
-  solo.
+- Las reglas de ramas y merges están en Central (`PROTOCOLO.md`); APIs
+  públicas solo.
 - Los módulos pueden llamar a otros módulos (nunca copiar su código:
   se enlazan sus núcleos como hace el Makefile del pong).
 - No se salta al siguiente módulo hasta que el actual esté terminado y
