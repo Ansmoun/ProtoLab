@@ -617,7 +617,122 @@ static int fuzz_case(uint32_t caso, uint32_t a, uint32_t b, void* userdata)
         }
         if (GSC_Resolve(w) != GSC_OK || GSC_NodeCount(w) > 4) return 7;
     }
+    {
+        GSCUiQuad quad;
+        GSCUiCamera camera;
+        GSCUiProjectedVertex projected[GSC_UI_QUAD_MAX_VERTICES];
+        uint32_t count = 0, j;
+        if (GSCUiQuadInit(&quad, ids[0], (GSCRect){-1.0f, -1.0f, 2.0f, 2.0f}, 4) != GSC_OK) return 8;
+        for (j = 0; j < GSC_UI_QUAD_MAX_VERTICES; j++) {
+            GM_Vec3 p = quad.vertices[j];
+            p.z = (float)((x >> (j % 16)) & 7u) * 0.125f;
+            if (GSCUiQuadSetVertex(&quad, j % 5, j / 5, p) != GSC_OK) return 9;
+        }
+        camera.eye = (GM_Vec3){0.0f, 0.0f, 5.0f};
+        camera.target = (GM_Vec3){0.0f, 0.0f, 0.0f};
+        camera.up = (GM_Vec3){0.0f, 1.0f, 0.0f};
+        camera.fov_y_deg = 45.0f;
+        camera.aspect = 1.0f;
+        camera.near_z = 0.1f;
+        camera.far_z = 100.0f;
+        if (GSCUiQuadProject(w, &quad, &camera, 64, 64, projected, &count) != GSC_OK ||
+            count != GSC_UI_QUAD_MAX_VERTICES) return 10;
+    }
     return 0;
+}
+
+static void test_ui(GTTester* t)
+{
+    GSCNodeDef d;
+    GSCNodeId node;
+    GSCUiQuad quad;
+    GSCUiCamera camera;
+    GSCUiProjectedVertex projected[GSC_UI_QUAD_MAX_VERTICES];
+    GSCUiProjectedVertex projected2[GSC_UI_QUAD_MAX_VERTICES];
+    GSCTransform transform;
+    GM_Vec3 vertex;
+    uint32_t count = 0, indices[3], row, col;
+    GT_CheckEqU64(t, GSC_Init(&world, NULL), GSC_OK, "ui init");
+    d = make_def("ui", GSC_INVALID_NODE);
+    d.bounds = (GSCRect){-1.0f, -1.0f, 2.0f, 2.0f};
+    node = GSCUiQuadSpawn(&world, &d, 1, &quad);
+    GT_Check(t, node != GSC_INVALID_NODE && quad.node == node, "quad spawn creates node and square");
+    GT_CheckEqU64(t, GSCUiQuadInit(&quad, node, (GSCRect){-1.0f, -1.0f, 2.0f, 2.0f}, 1), GSC_OK, "quad init");
+    GT_CheckEqU64(t, GSCUiQuadVertexCount(&quad), 4, "quad vertex count");
+    GT_CheckEqU64(t, GSCUiQuadTriangleCount(&quad), 2, "quad triangle count");
+    GT_CheckEqU64(t, GSCUiQuadTriangle(&quad, 0, indices), GSC_OK, "quad triangle zero");
+    GT_Check(t, indices[0] == 0 && indices[1] == 1 && indices[2] == 2, "quad triangle winding");
+    GT_CheckEqU64(t, GSCUiQuadTriangle(&quad, 1, indices), GSC_OK, "quad triangle one");
+    GT_Check(t, indices[0] == 1 && indices[1] == 3 && indices[2] == 2, "quad second winding");
+    GT_CheckEqU64(t, GSCUiQuadGetVertex(&quad, 1, 1, &vertex), GSC_OK, "quad get vertex");
+    GT_CheckEqF64(t, vertex.z, 0.0, 0.0001, "quad flat z");
+    GT_CheckEqU64(t, GSCUiQuadSetVertex(&quad, 1, 1, (GM_Vec3){1.0f, 1.0f, 0.5f}), GSC_OK, "quad mold vertex");
+    GT_CheckEqU64(t, GSCUiQuadGetVertex(&quad, 1, 1, &vertex), GSC_OK, "quad get molded vertex");
+    GT_CheckEqF64(t, vertex.z, 0.5, 0.0001, "quad molded z");
+    GSCUiQuadReset(&quad);
+    GT_CheckEqU64(t, GSCUiQuadGetVertex(&quad, 1, 1, &vertex), GSC_OK, "quad reset vertex");
+    GT_CheckEqF64(t, vertex.z, 0.0, 0.0001, "quad reset flat");
+    GT_CheckEqU64(t, GSCUiQuadSetVertex(&quad, 2, 0, vertex), GSC_ERR_ARG, "quad vertex bounds");
+    GT_CheckEqU64(t, GSCUiQuadInit(&quad, node, (GSCRect){0.0f, 0.0f, 1.0f, 1.0f}, 0), GSC_ERR_ARG, "quad zero segments");
+    GT_CheckEqU64(t, GSCUiQuadInit(&quad, node, (GSCRect){0.0f, 0.0f, 1.0f, 1.0f}, 5), GSC_ERR_ARG, "quad segment limit");
+    GT_Check(t, GSCUiQuadSpawn(&world, &d, 0, &quad) == GSC_INVALID_NODE && GSC_NodeCount(&world) == 1, "quad spawn rollback");
+    GT_CheckEqU64(t, GSCUiQuadInit(&quad, node, (GSCRect){-1.0f, -1.0f, 2.0f, 2.0f}, 4), GSC_OK, "quad max init");
+    GT_CheckEqU64(t, GSCUiQuadVertexCount(&quad), 25, "quad max vertices");
+    GT_CheckEqU64(t, GSCUiQuadTriangleCount(&quad), 32, "quad max triangles");
+    GT_CheckEqU64(t, GSCUiQuadTriangle(&quad, 32, indices), GSC_ERR_ARG, "quad triangle limit");
+    camera.eye = (GM_Vec3){0.0f, 0.0f, 5.0f};
+    camera.target = (GM_Vec3){0.0f, 0.0f, 0.0f};
+    camera.up = (GM_Vec3){0.0f, 1.0f, 0.0f};
+    camera.fov_y_deg = 45.0f;
+    camera.aspect = 1.0f;
+    camera.near_z = 0.1f;
+    camera.far_z = 100.0f;
+    GT_CheckEqU64(t, GSCUiQuadInit(&quad, node, (GSCRect){-1.0f, -1.0f, 2.0f, 2.0f}, 1), GSC_OK, "quad projection init");
+    GT_CheckEqU64(t, GSCUiQuadProject(&world, &quad, &camera, 100, 100, projected, &count), GSC_OK, "quad project flat");
+    GT_CheckEqU64(t, count, 4, "quad projected count");
+    GT_Check(t, projected[0].in_frustum && projected[3].in_frustum, "quad flat in frustum");
+    GT_CheckEqF64(t, (projected[0].screen_x + projected[3].screen_x) * 0.5, 50.0, 0.001, "quad projected center x");
+    GT_CheckEqF64(t, (projected[0].screen_y + projected[3].screen_y) * 0.5, 50.0, 0.001, "quad projected center y");
+    GT_CheckEqF64(t, projected[0].depth, 5.0, 0.001, "quad projected depth");
+    transform = GSC_IdentityTransform();
+    transform.pos.z = 1.0f;
+    GT_CheckEqU64(t, GSC_SetLocal(&world, node, &transform), GSC_OK, "quad translate node");
+    GT_CheckEqU64(t, GSCUiQuadProject(&world, &quad, &camera, 100, 100, projected, &count), GSC_OK, "quad project translated");
+    GT_CheckEqF64(t, projected[0].depth, 4.0, 0.001, "quad node transform depth");
+    transform = GSC_IdentityTransform();
+    transform.rot = GM_QuatFromAxisAngle((GM_Vec3){1.0f, 0.0f, 0.0f}, 0.6f);
+    GT_CheckEqU64(t, GSC_SetLocal(&world, node, &transform), GSC_OK, "quad tilt node");
+    GT_CheckEqU64(t, GSCUiQuadProject(&world, &quad, &camera, 100, 100, projected, &count), GSC_OK, "quad project tilted");
+    GT_Check(t, fabsf(projected[0].depth - projected[3].depth) > 0.01f, "quad tilt changes depth");
+    transform = GSC_IdentityTransform();
+    GT_CheckEqU64(t, GSC_SetLocal(&world, node, &transform), GSC_OK, "quad reset transform");
+    GT_CheckEqU64(t, GSCUiQuadSetVertex(&quad, 0, 0, (GM_Vec3){-1.0f, -1.0f, 1.0f}), GSC_OK, "quad deform projection vertex");
+    GT_CheckEqU64(t, GSCUiQuadProject(&world, &quad, &camera, 100, 100, projected, &count), GSC_OK, "quad project deformed");
+    GT_CheckEqF64(t, projected[0].depth, 4.0, 0.001, "quad deformation depth");
+    transform.pos.z = 10.0f;
+    GT_CheckEqU64(t, GSC_SetLocal(&world, node, &transform), GSC_OK, "quad move behind camera");
+    GT_CheckEqU64(t, GSCUiQuadProject(&world, &quad, &camera, 100, 100, projected, &count), GSC_OK, "quad project behind camera");
+    GT_Check(t, !projected[0].in_frustum && !projected[3].in_frustum, "quad behind camera clipped");
+    camera.fov_y_deg = 0.0f;
+    GT_CheckEqU64(t, GSCUiQuadProject(&world, &quad, &camera, 100, 100, projected, &count), GSC_ERR_ARG, "quad invalid camera");
+    camera.fov_y_deg = 45.0f;
+    GT_CheckEqU64(t, GSCUiQuadProject(&world, &quad, &camera, 100, 100, NULL, &count), GSC_ERR_ARG, "quad null projection output");
+    GT_CheckEqU64(t, GSCUiQuadInit(&quad, node, (GSCRect){-1.0f, -1.0f, 2.0f, 2.0f}, 4), GSC_OK, "quad golden init");
+    for (row = 0; row <= 4; row++) {
+        for (col = 0; col <= 4; col++) {
+            uint32_t index = row * 5 + col;
+            float u = (float)col / 4.0f;
+            float v = (float)row / 4.0f;
+            quad.vertices[index].z = 0.4f * u * (1.0f - u) * v * (1.0f - v) * 4.0f;
+        }
+    }
+    transform = GSC_IdentityTransform();
+    transform.rot = GM_QuatFromAxisAngle((GM_Vec3){1.0f, 0.0f, 0.0f}, 0.45f);
+    GT_CheckEqU64(t, GSC_SetLocal(&world, node, &transform), GSC_OK, "quad golden transform");
+    GT_CheckEqU64(t, GSCUiQuadProject(&world, &quad, &camera, 100, 100, projected, &count), GSC_OK, "quad golden project");
+    GT_CheckEqU64(t, GSCUiQuadProject(&world, &quad, &camera, 100, 100, projected2, &count), GSC_OK, "quad golden project repeat");
+    GT_CheckBytes(t, projected, projected2, (size_t)count * sizeof *projected, "quad projection deterministic");
+    GT_Golden(t, "golden/gscene_ui_projection.bin", projected, (size_t)count * sizeof *projected);
 }
 
 static void test_fuzz_and_golden(GTTester* t)
@@ -672,6 +787,7 @@ int main(void)
     test_snapshot(t);
     test_prediction(t);
     test_api_edges(t);
+    test_ui(t);
     test_fuzz_and_golden(t);
     test_budget(t);
     GT_Summary(t);

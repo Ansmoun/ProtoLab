@@ -1,26 +1,41 @@
 gscene verification log
-fecha_utc=2026-12-21T23:22:27Z
+fecha_utc=2026-12-22T00:06:15Z
 directorio=modulos/gscene
 
 $ make test
-gscene budget: 200 frames (32 nodes) = 0.369844 ms (limit 100 ms)
-gscene: 232 checks, 0 fallos
+gscene budget: 200 frames (32 nodes) = 0.369565 ms (limit 100 ms)
+gscene: 284 checks, 0 fallos
 
-$ make asan
-ASAN_OPTIONS=detect_leaks=1 ./build/asan_test_gscene
-gscene budget: 200 frames (32 nodes) = 4.868615 ms (limit 100 ms)
-gscene: 232 checks, 0 fallos
+$ make shot
+./build/visual_demo --auto --shot demo/captura_final.png
+gscene visual: flat=9 tilted=25 png=demo/captura_final.png
+python3 tests/pixel_oracle.py demo/captura_final.png
+pixel_oracle: 13 checks OK, 0 fallos
+PIXEL_ORACLE_OK
 
 $ make demo
 ./build/headless_demo
 gscene demo: nodes=2 st=0.500 at=0.500 render_st=0.500 transition=0.000 snapshot=776
 
-$ cc -Isrc -I../gmath/src -I../gtest/src -O2 -std=c99 -Wall -Wextra -Werror -pedantic src/gscene_core.c src/gscene_snapshot.c ../gmath/src/gmath_core.c tests/test_gscene.c ../gtest/src/gtest_core.c -lm -o /tmp/gscene_pedantic && /tmp/gscene_pedantic
-gscene budget: 200 frames (32 nodes) = 0.384259 ms (limit 100 ms)
-gscene: 232 checks, 0 fallos
+$ make asan
+ASAN_OPTIONS=detect_leaks=1 ./build/asan_test_gscene
+gscene budget: 200 frames (32 nodes) = 5.054599 ms (limit 100 ms)
+gscene: 284 checks, 0 fallos
+ASAN_OPTIONS=detect_leaks=1 ./build/asan_visual_demo --auto --shot build/asan_captura.png
+gscene visual: flat=9 tilted=25 png=build/asan_captura.png
+python3 tests/pixel_oracle.py build/asan_captura.png
+pixel_oracle: 13 checks OK, 0 fallos
+PIXEL_ORACLE_OK
+
+$ cc -Isrc -I../gmath/src -I../gtest/src -O2 -std=c99 -Wall -Wextra -Werror -pedantic src/gscene_core.c src/gscene_snapshot.c src/gscene_ui.c ../gmath/src/gmath_core.c tests/test_gscene.c ../gtest/src/gtest_core.c -lm -o /tmp/gscene_pedantic && /tmp/gscene_pedantic
+$ cc -Isrc -I../gmath/src -O2 -std=c99 -Wall -Wextra -Werror -pedantic src/gscene_core.c src/gscene_snapshot.c src/gscene_ui.c ../gmath/src/gmath_core.c demo/visual_demo.c -lm -o /tmp/gscene_visual_pedantic && /tmp/gscene_visual_pedantic --auto
+gscene budget: 200 frames (32 nodes) = 0.374058 ms (limit 100 ms)
+gscene: 284 checks, 0 fallos
+gscene visual: flat=9 tilted=25 png=memoria
 
 fuzz=determinista,semilla=0x51c3,iteraciones=10000
-golden=golden/gscene_snapshot.bin,byte-a-byte,PASS
+golden=golden/gscene_snapshot.bin,golden/gscene_ui_projection.bin,byte-a-byte,PASS
 asan=clean,ubsan=clean
-visual_demo=PENDIENTE (no hay PNG ni pixel oracle en esta unidad)
+visual_demo=PASS (PNG 640x360 + pixel oracle 13/13)
 audit=PENDIENTE
+primary_ui_references=PENDIENTE

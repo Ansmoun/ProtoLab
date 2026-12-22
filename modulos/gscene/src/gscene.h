@@ -18,7 +18,7 @@
 extern "C" {
 #endif
 
-#define GSCENE_VERSION "gscene v0.1.0"
+#define GSCENE_VERSION "gscene v0.2.0"
 #define GSC_MAX_NODES 256
 #define GSC_MAX_TRACKS 128
 #define GSC_MAX_KEYS 8
@@ -28,6 +28,8 @@ extern "C" {
 #define GSC_MAX_GESTURE_STROKES 16
 #define GSC_MAX_PREDICT 128
 #define GSC_MAX_NAME 31
+#define GSC_UI_QUAD_MAX_SEGMENTS 4
+#define GSC_UI_QUAD_MAX_VERTICES 25
 
 typedef uint32_t GSCNodeId;
 typedef uint32_t GSCTrackId;
@@ -226,6 +228,25 @@ typedef struct GSCTransitionSample {
     float mask;
 } GSCTransitionSample;
 
+typedef struct GSCUiQuad {
+    GSCNodeId node;
+    uint32_t segments;
+    GSCRect bounds;
+    GM_Vec3 vertices[GSC_UI_QUAD_MAX_VERTICES];
+} GSCUiQuad;
+
+typedef struct GSCUiCamera {
+    GM_Vec3 eye, target, up;
+    float fov_y_deg, aspect, near_z, far_z;
+} GSCUiCamera;
+
+typedef struct GSCUiProjectedVertex {
+    GM_Vec4 clip;
+    GM_Vec3 ndc;
+    float screen_x, screen_y, depth;
+    bool in_frustum;
+} GSCUiProjectedVertex;
+
 typedef enum GSCGestureDirection {
     GSC_GESTURE_UP = 0,
     GSC_GESTURE_UP_RIGHT,
@@ -369,7 +390,7 @@ GSCResult GSC_TransitionRender(GSCWorld* w, GSCTransitionId id,
                                const GSCRRender** old_render,
                                const GSCRRender** new_render);
 
-/* Snapshot de estado vivo (no de definitions/callbacks): bit-exacto. */
+/* Snapshot de estado vivo (no de definiciones/callbacks): bytes deterministas. */
 size_t GSC_SnapshotSize(const GSCWorld* w);
 GSCResult GSC_Snapshot(const GSCWorld* w, uint8_t* out, size_t cap);
 GSCResult GSC_Restore(GSCWorld* w, const uint8_t* data, size_t len);
@@ -377,6 +398,24 @@ GSCResult GSC_Restore(GSCWorld* w, const uint8_t* data, size_t len);
 /* Predicción dedupe por asset; el host conecta el callback a gassets/gstream. */
 typedef void (*GSCPredictFn)(uint32_t asset_id, void* userdata);
 uint32_t GSC_Predict(GSCWorld* w, GSCPredictFn fn, void* userdata);
+
+GSCResult GSCUiQuadInit(GSCUiQuad* quad, GSCNodeId node, GSCRect bounds,
+                        uint32_t segments);
+GSCNodeId GSCUiQuadSpawn(GSCWorld* w, const GSCNodeDef* def, uint32_t segments,
+                         GSCUiQuad* quad);
+GSCResult GSCUiQuadSetVertex(GSCUiQuad* quad, uint32_t col, uint32_t row,
+                             GM_Vec3 position);
+GSCResult GSCUiQuadGetVertex(const GSCUiQuad* quad, uint32_t col, uint32_t row,
+                             GM_Vec3* out);
+void GSCUiQuadReset(GSCUiQuad* quad);
+uint32_t GSCUiQuadVertexCount(const GSCUiQuad* quad);
+uint32_t GSCUiQuadTriangleCount(const GSCUiQuad* quad);
+GSCResult GSCUiQuadTriangle(const GSCUiQuad* quad, uint32_t triangle,
+                            uint32_t indices[3]);
+GSCResult GSCUiQuadProject(const GSCWorld* w, const GSCUiQuad* quad,
+                           const GSCUiCamera* camera, uint32_t width,
+                           uint32_t height, GSCUiProjectedVertex* out,
+                           uint32_t* count);
 
 #ifdef __cplusplus
 }

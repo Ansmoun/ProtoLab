@@ -4,7 +4,8 @@
 
 `gscene` es un grafo de nodos 2D/3D con transforms locales y mundiales,
 dos relojes lógicos, caché de render invalidable, tracks de animación,
-focus/eventos, gestos, transiciones, snapshot y predicción de assets.
+focus/eventos, gestos, transiciones, snapshot, predicción de assets y
+quads de UI deformables con proyección de cámara perspectiva.
 El host posee `GSCWorld`; `GSC_Init` hace `memset` y fija Capacidades,
 nunca allocate ni libera memoria. No hay malloc en ningún camino.
 
@@ -122,6 +123,33 @@ llama `GSCPredictFn(asset_id,userdata)` en ese orden. Si supera 128 assets,
 cuenta drops y se detiene. El host conecta el callback a `gassets` o
 `gstream`; el núcleo no abre archivos ni crea hilos.
 
+## UI quad 3D y cámara (extensión U-9)
+
+- `GSCUiQuad` es propiedad del host y describe una malla regular en el plano
+  local XY. `segments` admite 1..4; hay `(segments+1)^2` vértices (máximo 25)
+  y `2*segments^2` triángulos (máximo 32). La inicialización crea un cuadrado
+  con z=0; `GSCUiQuadSetVertex` permite moldear x/y/z sin allocation.
+  `GSCUiQuadSpawn` crea el nodo y el quad en una llamada, usando `def->bounds`,
+  y destruye el nodo si la inicialización falla.
+- El `GSCNodeId` del quad referencia un nodo de `GSCWorld`. Su TRS local y
+  jerárquico inclina, gira, escala y desplaza toda la malla; los vértices
+  deforman únicamente la geometría local. No hay reparent ni malloc.
+- `GSCUiQuadTriangle` publica los índices estables de cada celda: dos
+  triángulos CCW en el plano local. El backend decide culling y clipping.
+- `GSCUiCamera` contiene eye/target/up, FOV vertical, aspect, near y far.
+  La proyección usa las APIs públicas `GM_Mat4LookAt` y `GM_Mat4Persp`.
+  `GSCUiQuadProject` entrega clip, NDC, pantalla (y descendente), depth=clip.w
+  y `in_frustum` para cada vértice; el caller reserva
+  `GSCUiQuadVertexCount(quad)` entradas. No recorta triángulos contra near: el
+  backend usa `clip` para hacerlo; la demo mantiene vértices dentro del
+  frustum y marca los demás como fuera.
+- Los quads y sus vértices son definiciones del host, no estado serializado
+  por el snapshot v1. El snapshot sí conserva el nodo, su TRS y su jerarquía;
+  el host serializa las definiciones de UI si necesita persistirlas.
+- La demo visual usa dos viewports con el mismo cuadrado: referencia plana y
+  menú inclinado/rotado/deformado. Un rasterizador C99 propio pinta los
+  triángulos proyectados y escribe PNG stored; no necesita raylib/X11.
+
 ## Errores
 
 `GSC_OK=0`, `ARG=-1` (argumento, ID, tiempo o definición inválida),
@@ -138,15 +166,21 @@ componen por APIs públicas de los módulos correspondientes.
 
 ## Verificación realizada
 
-`make test` ejecuta 232 checks con transforms 2D/3D, jerarquía, IDs y
+`make test` ejecuta 284 checks con transforms 2D/3D, jerarquía, IDs y
 generaciones, matrices inversas, caché e invalidación, dos relojes, tracks
 escalares/vec3/quaternion/easing/repeats/interrupción, picking 2D/ray, focus,
-eventos, gestos, transiciones, snapshot/restore, predicción, límites y fuzz
-determinista de 10.000 casos. El golden `golden/gscene_snapshot.bin` se
-compara byte a byte. `make asan` repite la suite con ASan/UBSan sin errores.
-`make demo` ejecuta el demo headless autocontenido.
+eventos, gestos, transiciones, snapshot/restore, predicción, quads UI,
+proyección perspectiva, límites y fuzz determinista de 10.000 casos. Los
+goldens `gscene_snapshot.bin` y `gscene_ui_projection.bin` se comparan byte a
+byte. `make demo` ejecuta el demo headless autocontenido.
 
-Presupuesto medido en native el 2026-12-21: 200 frames con 32 nodos en
-0.37–0.40 ms (CPU, sin draw GPU), límite duro de 100 ms. La evidencia completa
-está en `tests/ultima_corrida.log`. Falta para MADURO la demo visual con PNG y
-oráculo de píxeles, y la auditoría entre pares.
+`make shot` ejecuta dos renders idénticos, escribe `demo/captura_final.png` y
+pasa el oráculo de píxeles 13/13: cuadrado plano, menú inclinado/deformado,
+perspectiva, shading y vértices visibles. `make asan` repite la suite y la
+demo visual con ASan/UBSan sin errores, incluida la captura y su oráculo.
+
+Medición nativa del presupuesto el 2026-12-22: 200 frames con 32 nodos en
+0.36–0.40 ms (CPU, sin render GPU), límite duro de 100 ms. La evidencia completa
+está en `tests/ultima_corrida.log`. Para MADURO todavía falta la auditoría
+entre pares y la lectura primaria de las referencias UI marcadas en
+`REFERENCIAS.md`; la demo visual ya existe.
