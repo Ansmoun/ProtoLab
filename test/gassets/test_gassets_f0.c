@@ -11,7 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "../../modulos/gassets/src/gassets.h"
+#include "../../modules/gassets/src/gassets.h"
 #include "gtest.h"
 
 #define BUF_CAP (64 * 1024)

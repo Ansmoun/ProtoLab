@@ -1,5 +1,5 @@
 /* test_ged.c — oráculo del inspector de geditor (contrato S5). Números exactos. */
-#include "../../modulos/geditor/src/ged.h"
+#include "../../modules/geditor/src/ged.h"
 
 #include <stdarg.h>
 #include <stdio.h>

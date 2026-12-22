@@ -2,8 +2,8 @@
  * Solo API pública: los eventos del mazo (distancia entre salas, entrada
  * a sala nueva, peligro cerca) mueven la espacialización, la playlist y
  * el ducking del núcleo de decisión de audio. */
-#include "../../modulos/audio/src/rla.h"
-#include "../../modulos/procedural/src/rlpg.h"
+#include "../../modules/audio/src/rla.h"
+#include "../../modules/procedural/src/rlpg.h"
 #include <stdio.h>
 #include <math.h>
 #include <string.h>

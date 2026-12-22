@@ -4,7 +4,7 @@
  * estado + fuzz 20k con invariantes por iteracion y twin de determinismo
  * (Init + replay del diario de ops → hash identico) + presupuesto duro.
  * Sale 0 solo si TODO paso (gtest: los fallos contabilizan). */
-#include "../../modulos/particles/src/rlpt.h"
+#include "../../modules/particles/src/rlpt.h"
 #include "gtest.h"
 
 #include <math.h>

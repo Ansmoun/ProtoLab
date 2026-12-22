@@ -13,7 +13,7 @@
  */
 #include "raylib.h"
 
-#include "../../modulos/gstream/src/gstream.h"
+#include "../../modules/gstream/src/gstream.h"
 
 #include <math.h>
 #include <stdio.h>

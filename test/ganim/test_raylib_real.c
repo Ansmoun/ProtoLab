@@ -10,7 +10,7 @@
  */
 #include "raylib.h"
 
-#include "../../modulos/ganim/src/ganim.h"
+#include "../../modules/ganim/src/ganim.h"
 
 #include <stdio.h>
 

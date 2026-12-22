@@ -1,5 +1,5 @@
 /* ghost.c — IA (11) debe compilar fuera con -DRLIA_DISABLED. */
-#include "../../modulos/ia/src/rlia.h"
+#include "../../modules/ia/src/rlia.h"
 
 int main(void)
 {

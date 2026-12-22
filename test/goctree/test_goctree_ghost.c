@@ -3,7 +3,7 @@
  * builds finales. Compilado por el Makefile con -DGOT_DISABLED. */
 #include <string.h>
 
-#include "../../modulos/goctree/src/goctree.h"
+#include "../../modules/goctree/src/goctree.h"
 #include "gtest.h"
 
 int main(void) {

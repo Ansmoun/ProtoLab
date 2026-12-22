@@ -4,16 +4,16 @@
  * canal a canal por RLT, con presupuestos y gauges verificados.
  * v2 (2026-12-15): los 9 modulos consumidores de ALFA componen el MISMO
  * frame; Telemetria (14) es el decimo modulo y solo mide. */
-#include "../../modulos/telemetry/src/rlt.h"
-#include "../../modulos/procedural/src/rlpg.h"
-#include "../../modulos/representa3d/src/rlr3.h"
-#include "../../modulos/camera/src/rlc.h"
-#include "../../modulos/ia/src/rlia.h"
-#include "../../modulos/particles/src/rlpt.h"
-#include "../../modulos/audio/src/rla.h"
-#include "../../modulos/texturas/src/rltx.h"
-#include "../../modulos/deform/src/rldf.h"
-#include "../../modulos/postfx/src/rlp.h"
+#include "../../modules/telemetry/src/rlt.h"
+#include "../../modules/procedural/src/rlpg.h"
+#include "../../modules/representa3d/src/rlr3.h"
+#include "../../modules/camera/src/rlc.h"
+#include "../../modules/ia/src/rlia.h"
+#include "../../modules/particles/src/rlpt.h"
+#include "../../modules/audio/src/rla.h"
+#include "../../modules/texturas/src/rltx.h"
+#include "../../modules/deform/src/rldf.h"
+#include "../../modules/postfx/src/rlp.h"
 #include <stdio.h>
 #include <math.h>
 #include <string.h>

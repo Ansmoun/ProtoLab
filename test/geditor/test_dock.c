@@ -1,7 +1,7 @@
 /* test_dock.c — oráculo del dock de assets (S5 §orden 5).
  * geditor + gassets: binding (ent,schema,prop) → asset, sync de versiones. */
-#include "../../modulos/geditor/src/ged_dock.h"
-#include "../../modulos/geditor/src/ged.h"
+#include "../../modules/geditor/src/ged_dock.h"
+#include "../../modules/geditor/src/ged.h"
 
 #include <stdio.h>
 #include <string.h>

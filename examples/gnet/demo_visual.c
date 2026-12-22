@@ -11,7 +11,7 @@
  */
 #include "raylib.h"
 
-#include "../../modulos/gnet/src/gnet.h"
+#include "../../modules/gnet/src/gnet.h"
 
 #include <stdio.h>
 #include <stdlib.h>

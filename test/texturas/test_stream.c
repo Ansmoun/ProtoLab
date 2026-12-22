@@ -1,6 +1,6 @@
 /* test_stream.c — oráculo R8 (v0.9.0): cache de páginas LRU sobre atlas
  * 4096 (16x16 de 256). Determinista, sin malloc, sin reloj del sistema. */
-#include "../../modulos/texturas/src/rltx.h"
+#include "../../modules/texturas/src/rltx.h"
 #include <stdio.h>
 #include <string.h>
 

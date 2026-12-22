@@ -14,7 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "../../modulos/gdraw/src/gdraw.h"
+#include "../../modules/gdraw/src/gdraw.h"
 #include "gtest.h"
 
 static uint64_t digest_frame(const GDView* v) {

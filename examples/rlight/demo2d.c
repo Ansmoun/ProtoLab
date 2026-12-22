@@ -9,7 +9,7 @@
 // Telemetria: F1 panel, F2 liberar FPS, F3 lightmap suave/bloques.
 // Uso: build/demo2d [--shot out.png n] [--scale f] [--trail f]
 
-#include "../../modulos/rlight/src/rlight2d.h"
+#include "../../modules/rlight/src/rlight2d.h"
 #include "telemetry.h"
 
 #include <math.h>

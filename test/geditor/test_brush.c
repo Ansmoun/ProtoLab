@@ -1,6 +1,6 @@
 /* test_brush.c — oráculo del brush por planos (S5 §orden 5, última).
  * Números exactos: cubos axiales, AABB de vértices, save/load epair. */
-#include "../../modulos/geditor/src/ged_brush.h"
+#include "../../modules/geditor/src/ged_brush.h"
 
 #include <stdio.h>
 #include <string.h>

@@ -17,7 +17,7 @@
  *
  * La salida es función pura de la escena fija: misma entrada, mismo
  * PNG byte a byte. */
-#include "../../modulos/gdraw/src/gdraw.h"
+#include "../../modules/gdraw/src/gdraw.h"
 
 #include <stdio.h>
 #include <stdlib.h>

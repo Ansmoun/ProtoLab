@@ -3,7 +3,7 @@
  * contabilizados por GTTester (un fallo jamás aborta; GT_ExitCode decide).
  * NUEVO en F0: golden byte a byte de un Compose en disco + presupuestos
  * con GT_Budget (límite duro). Determinista, sin reloj en la lógica. */
-#include "../../modulos/texturas/src/rltx.h"
+#include "../../modules/texturas/src/rltx.h"
 #include "gtest.h"
 
 #include <math.h>

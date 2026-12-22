@@ -14,7 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "../../modulos/gconsole/src/gconsole.h"
+#include "../../modules/gconsole/src/gconsole.h"
 #include "gtest.h"
 
 static uint64_t digest_log(const GCConsole* c) {

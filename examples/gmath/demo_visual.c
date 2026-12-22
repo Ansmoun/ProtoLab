@@ -12,7 +12,7 @@
  */
 #include "raylib.h"
 
-#include "../../modulos/gmath/src/gmath.h"
+#include "../../modules/gmath/src/gmath.h"
 
 #include <math.h>
 #ifndef M_PI

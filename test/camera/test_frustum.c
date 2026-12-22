@@ -1,5 +1,5 @@
 /* test_frustum.c — oráculo del frustum offset 3D (S3 §3D). Números exactos. */
-#include "../../modulos/camera/src/rlc.h"
+#include "../../modules/camera/src/rlc.h"
 
 #include <stdio.h>
 

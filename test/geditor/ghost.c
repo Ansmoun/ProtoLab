@@ -2,7 +2,7 @@
 #ifndef GED_DISABLED
 #define GED_DISABLED
 #endif
-#include "../../modulos/geditor/src/ged.h"
+#include "../../modules/geditor/src/ged.h"
 #include <stdio.h>
 
 int main(void)

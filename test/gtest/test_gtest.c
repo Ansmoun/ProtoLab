@@ -3,7 +3,7 @@
  * fuzz determinista (50k), protocolo de mínimo 10k, presupuesto con
  * límite duro y comparación de runs por FNV-1a. Sale 0 solo si TODO
  * pasó. */
-#include "../../modulos/gtest/src/gtest.h"
+#include "../../modules/gtest/src/gtest.h"
 
 #include <stdio.h>
 #include <stdlib.h>

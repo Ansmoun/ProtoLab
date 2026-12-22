@@ -5,7 +5,7 @@
  * nombre, assets por prefijo). Determinismo: dos exports -> paquete y
  * manifiesto idénticos byte a byte.
  * Uso: test_export <ruta_pack_tool> [dir_fixture]                      */
-#include "../../modulos/gpack/src/gpack.h"
+#include "../../modules/gpack/src/gpack.h"
 
 #include <stdio.h>
 #include <stdlib.h>

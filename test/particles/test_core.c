@@ -1,6 +1,6 @@
 // test_core.c — oraculo de Particulas (1): determinista, sin raylib.
 #define _POSIX_C_SOURCE 199309L
-#include "../../modulos/particles/src/rlpt.h"
+#include "../../modules/particles/src/rlpt.h"
 #include <stdio.h>
 #include <math.h>
 #include <time.h>

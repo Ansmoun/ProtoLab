@@ -7,7 +7,7 @@
  * exacto, límites sin malloc. Golden byte a byte del estado final +
  * presupuesto de Compose con 64 decals vivos (límite duro).
  * Sale 0 solo si TODO pasó. */
-#include "../../modulos/texturas/src/rltx.h"
+#include "../../modules/texturas/src/rltx.h"
 #include "gtest.h"
 
 #include <stdio.h>

@@ -3,7 +3,7 @@
  * SFX con volúmenes propios; el mute de uno NO toca al otro; master
  * mute silencia ambos; todo medido por RLA_GetEffective tras RLA_Tick.
  * Determinista: sin rand, sin reloj (Tick con dt fijo). */
-#include "../../modulos/audio/src/rla.h"
+#include "../../modules/audio/src/rla.h"
 
 #include <stdio.h>
 

@@ -10,7 +10,7 @@
  */
 #include "raylib.h"
 
-#include "../../modulos/gui/src/gui.h"
+#include "../../modules/gui/src/gui.h"
 
 #include <stdio.h>
 #include <stdlib.h>

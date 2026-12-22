@@ -6,7 +6,7 @@
  * (fuera del radio = 0), desync modelo-motor imposible (incluida la
  * reasignación swap-with-last de los ids-índice). Golden byte a byte
  * del estado final. Sale 0 solo si TODO pasó. */
-#include "../../modulos/glight/src/glight.h"
+#include "../../modules/glight/src/glight.h"
 #include "gtest.h"
 
 #include <math.h>

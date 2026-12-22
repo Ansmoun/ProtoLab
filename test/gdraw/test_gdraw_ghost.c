@@ -3,7 +3,7 @@
  * builds finales. Compilado por el Makefile con -DGD_DISABLED. */
 #include <string.h>
 
-#include "../../modulos/gdraw/src/gdraw.h"
+#include "../../modules/gdraw/src/gdraw.h"
 #include "gtest.h"
 
 int main(void) {

@@ -3,7 +3,7 @@
  * op, defrag periódico, presupuesto duro del commit y golden byte a
  * byte del archivo final. Sin rand(). */
 #include "gsave.h"
-#include "../../modulos/gtest/src/gtest.h"
+#include "../../modules/gtest/src/gtest.h"
 
 #include <stdio.h>
 #include <string.h>

@@ -3,7 +3,7 @@
  * traducción entrega las señales correctas al núcleo. */
 #include "stub_raylib.h" /* ANTES: hace de raylib.h */
 
-#include "../../modulos/ginput/src/ginput_raylib.h"
+#include "../../modules/ginput/src/ginput_raylib.h"
 
 #include <stdio.h>
 

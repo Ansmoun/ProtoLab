@@ -1,7 +1,7 @@
 /* test_gsb.c — oráculo de gsprite (R1, F0: bajo gtest): lotes ordenados
  * por estado. Determinista, sin reloj, sin malloc en el camino del test. */
-#include "../../modulos/gsprite/src/gsb.h"
-#include "../../modulos/gtest/src/gtest.h"
+#include "../../modules/gsprite/src/gsb.h"
+#include "../../modules/gtest/src/gtest.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

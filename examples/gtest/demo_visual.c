@@ -8,7 +8,7 @@
  * pintado (solo en la medición del presupuesto).
  * Uso: ./demo_visual [--shot captura.png] [--frames N]
  */
-#include "../../modulos/gtest/src/gtest.h"
+#include "../../modules/gtest/src/gtest.h"
 #include "raylib.h"
 
 #include <stdio.h>

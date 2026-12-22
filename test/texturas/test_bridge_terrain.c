@@ -5,9 +5,9 @@
  * decal se proyecta al XZ del terreno con sus UVs (la GPU del consumidor
  * haria el render; aqui se valida la MATEMÁTICA de la proyeccion). */
 #define _POSIX_C_SOURCE 199309L
-#include "../../modulos/texturas/src/rltx.h"
-#include "../../modulos/procedural/src/rlpg.h"
-#include "../../modulos/representa3d/src/rlr3.h"
+#include "../../modules/texturas/src/rltx.h"
+#include "../../modules/procedural/src/rlpg.h"
+#include "../../modules/representa3d/src/rlr3.h"
 #include <stdio.h>
 #include <math.h>
 #include <string.h>

@@ -5,7 +5,7 @@
  * idempotencia de Build, gemelas A/B byte a byte + golden binaria del
  * frame + presupuesto GT_Budget (§5: 10k drawables <= 1.00 ms).
  * Determinista, sin reloj en la lógica. */
-#include "../../modulos/gbatch/src/gbatch.h"
+#include "../../modules/gbatch/src/gbatch.h"
 #include "gtest.h"
 
 #include <math.h>

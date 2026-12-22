@@ -2,8 +2,8 @@
  * evitando muros (A* sobre grid)". Composición SOLO por APIs públicas:
  * GNAV (A* en grid) planifica, RLIA (FSM SEEK) persigue por waypoints.
  * Determinista: misma entrada → misma traza ×2 (memcmp). Headless. */
-#include "../../modulos/ia/src/rlia.h"
-#include "../../modulos/gnav/src/gnav.h"
+#include "../../modules/ia/src/rlia.h"
+#include "../../modules/gnav/src/gnav.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

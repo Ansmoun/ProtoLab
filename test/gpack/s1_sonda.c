@@ -2,7 +2,7 @@
  * empaquetados (.gpk) que el runtime lee POR ID (búsqueda binaria por
  * nombre plano) y un paquete CORRUPTO es DETECTABLE (FNV-1a por
  * entrada). Solo API pública de gpack. Determinista. */
-#include "../../modulos/gpack/src/gpack.h"
+#include "../../modules/gpack/src/gpack.h"
 
 #include <stdio.h>
 #include <string.h>

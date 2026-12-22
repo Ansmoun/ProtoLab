@@ -2,8 +2,8 @@
  * Solo API pública: el campo fBm se convierte en textura RGBA, su pico
  * coloca un decal y Pick lo encuentra. */
 #define _POSIX_C_SOURCE 199309L
-#include "../../modulos/texturas/src/rltx.h"
-#include "../../modulos/procedural/src/rlpg.h"
+#include "../../modules/texturas/src/rltx.h"
+#include "../../modules/procedural/src/rlpg.h"
 #include <stdio.h>
 #include <math.h>
 #include <string.h>

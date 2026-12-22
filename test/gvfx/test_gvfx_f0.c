@@ -16,7 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "../../modulos/gvfx/src/gvfx.h"
+#include "../../modules/gvfx/src/gvfx.h"
 #include "gtest.h"
 
 /* fórmula canónica de la vista, repetida aquí (debe ser LA MISMA) */

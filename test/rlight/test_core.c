@@ -4,7 +4,7 @@
 //
 //   make test && ./build/test_core
 
-#include "../../modulos/rlight/src/rlight_core.h"
+#include "../../modules/rlight/src/rlight_core.h"
 
 #include <math.h>
 #include <stdio.h>

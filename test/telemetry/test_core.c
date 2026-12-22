@@ -7,7 +7,7 @@
 // El reloj es INYECTADO y manual: mismo guion -> mismos números.
 #define _POSIX_C_SOURCE 199309L
 
-#include "../../modulos/telemetry/src/rlt.h"
+#include "../../modules/telemetry/src/rlt.h"
 #include "gtest.h"
 
 #include <math.h>

@@ -3,7 +3,7 @@
  * contabilizados por GTTester (un fallo jamás aborta; GT_ExitCode
  * decide). NUEVO en F0: golden byte a byte de un Save GWLD en disco +
  * presupuestos con GT_Budget (límite duro). Determinista. */
-#include "../../modulos/gworld/src/gworld.h"
+#include "../../modules/gworld/src/gworld.h"
 #include "gtest.h"
 
 #include <stdio.h>

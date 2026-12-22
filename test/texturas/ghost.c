@@ -1,5 +1,5 @@
 /* ghost.c — Texturas (5) debe compilar fuera con -DRLTX_DISABLED. */
-#include "../../modulos/texturas/src/rltx.h"
+#include "../../modules/texturas/src/rltx.h"
 
 int main(void)
 {

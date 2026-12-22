@@ -10,7 +10,7 @@
 #include <string.h>
 
 #include "gnet.h"
-#include "../../modulos/gtest/src/gtest.h"
+#include "../../modules/gtest/src/gtest.h"
 
 #include <stdio.h>
 #include <string.h>

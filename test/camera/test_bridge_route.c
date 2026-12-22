@@ -2,9 +2,9 @@
  * -> Camara (3). Solo API pública: la ruta Catmull-Rom de un mazo procedural
  * sobre terreno fBm conduce la toma 3D de la cámara. */
 #define _POSIX_C_SOURCE 199309L
-#include "../../modulos/camera/src/rlc.h"
-#include "../../modulos/procedural/src/rlpg.h"
-#include "../../modulos/representa3d/src/rlr3.h"
+#include "../../modules/camera/src/rlc.h"
+#include "../../modules/procedural/src/rlpg.h"
+#include "../../modules/representa3d/src/rlr3.h"
 #include <stdio.h>
 #include <math.h>
 #include <string.h>

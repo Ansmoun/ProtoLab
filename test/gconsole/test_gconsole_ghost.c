@@ -2,7 +2,7 @@
  * stubs que no explotan y no ejecutan nada. Compilado con -DGCN_DISABLED. */
 #include <string.h>
 
-#include "../../modulos/gconsole/src/gconsole.h"
+#include "../../modules/gconsole/src/gconsole.h"
 #include "gtest.h"
 
 int main(void) {

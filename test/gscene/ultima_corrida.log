@@ -1,6 +1,6 @@
 gscene verification log
 fecha_utc=2026-12-22T00:06:15Z
-directorio=modulos/gscene
+directorio=modules/gscene
 
 $ make test
 gscene budget: 200 frames (32 nodes) = 0.369565 ms (limit 100 ms)

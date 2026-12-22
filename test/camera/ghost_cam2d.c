@@ -2,7 +2,7 @@
 #ifndef RLC2_DISABLED
 #define RLC2_DISABLED
 #endif
-#include "../../modulos/camera/src/rlc2.h"
+#include "../../modules/camera/src/rlc2.h"
 #include <stdio.h>
 
 int main(void)

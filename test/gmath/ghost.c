@@ -1,5 +1,5 @@
 /* ghost.c — compile-out: el módulo entero desaparece con -DGM_DISABLED. */
-#include "../../modulos/gmath/src/gmath.h"
+#include "../../modules/gmath/src/gmath.h"
 
 int main(void) {
 #ifdef GM_DISABLED

@@ -22,7 +22,7 @@
  * fuzz_sesion_v1.bin (regen ×2 con sha256 idéntico).
  */
 #include "gnet.h"
-#include "../../modulos/gtest/src/gtest.h"
+#include "../../modules/gtest/src/gtest.h"
 
 #include <stdint.h>
 #include <stdio.h>

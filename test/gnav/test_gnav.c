@@ -8,7 +8,7 @@
  * (ERR_CAP), stats contables.
  */
 #include "gnav.h"
-#include "../../modulos/gtest/src/gtest.h"
+#include "../../modules/gtest/src/gtest.h"
 
 #include <stdio.h>
 #include <stdlib.h>

@@ -1,5 +1,5 @@
 // ghost.c — Camara debe compilar fuera con -DRLC_DISABLED: binario vacio, sin simbolos.
-#include "../../modulos/camera/src/rlc.h"
+#include "../../modules/camera/src/rlc.h"
 
 int main(void)
 {

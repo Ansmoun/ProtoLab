@@ -1,5 +1,5 @@
 /* ghost.c — gsprite (R1) debe compilar fuera con -DGSB_DISABLED. */
-#include "../../modulos/gsprite/src/gsb.h"
+#include "../../modules/gsprite/src/gsb.h"
 
 int main(void)
 {

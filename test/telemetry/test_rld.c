@@ -2,7 +2,7 @@
  * la casa). Migración F0: mismos checks que el oráculo clásico, ahora
  * contabilizados por GTTester; la golden espejo usa el protocolo de la
  * casa (GT_Golden, regen con GT_UPDATE_GOLDEN=1). Números exactos. */
-#include "../../modulos/telemetry/src/rld.h"
+#include "../../modules/telemetry/src/rld.h"
 #include "gtest.h"
 
 #include <stdarg.h>

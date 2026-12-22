@@ -3,8 +3,8 @@
  * cvars, los cambia (set), los PERSISTE a disco vía bloques de gsave,
  * reinicia AMBOS módulos de verdad y los RECARGA del disco con valores
  * exactos y callback de cambio. Determinista: sin rand, sin reloj. */
-#include "../../modulos/gconf/src/gconf.h"
-#include "../../modulos/gsave/src/gsave.h"
+#include "../../modules/gconf/src/gconf.h"
+#include "../../modules/gsave/src/gsave.h"
 
 #include <stdio.h>
 #include <stdlib.h>

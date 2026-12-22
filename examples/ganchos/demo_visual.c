@@ -11,7 +11,7 @@
  */
 #include "raylib.h"
 
-#include "../../modulos/ganchos/src/ganchos.h"
+#include "../../modules/ganchos/src/ganchos.h"
 
 #include <stdio.h>
 #include <string.h>

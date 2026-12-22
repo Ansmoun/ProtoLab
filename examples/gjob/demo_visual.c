@@ -12,7 +12,7 @@
  */
 #include "raylib.h"
 
-#include "../../modulos/gjob/src/gjob.h"
+#include "../../modules/gjob/src/gjob.h"
 
 #include <stdio.h>
 #include <stdlib.h>

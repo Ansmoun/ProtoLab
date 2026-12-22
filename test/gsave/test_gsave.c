@@ -21,7 +21,7 @@
 
 #include "gsave.h"
 #include "golden.h"
-#include "../../modulos/gtest/src/gtest.h"
+#include "../../modules/gtest/src/gtest.h"
 
 /* F0: oráculo bajo gtest (framework de la casa). Cada check se
  * CONTABILIZA; jamás exit() implícito. */

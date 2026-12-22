@@ -1,6 +1,6 @@
 /* test_ged_docs.c — oráculo multi-documento de geditor (B11 orden 3).
  * Una historia de undo POR documento; aislamiento total entre docs. */
-#include "../../modulos/geditor/src/ged.h"
+#include "../../modules/geditor/src/ged.h"
 
 #include <stdio.h>
 #include <string.h>

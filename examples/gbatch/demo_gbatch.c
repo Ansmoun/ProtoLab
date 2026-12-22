@@ -18,7 +18,7 @@
  *
  * La salida es función pura de la semilla de la escena: misma entrada,
  * mismo PNG byte a byte. */
-#include "../../modulos/gbatch/src/gbatch.h"
+#include "../../modules/gbatch/src/gbatch.h"
 
 #include <stdio.h>
 #include <stdlib.h>

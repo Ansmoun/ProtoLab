@@ -16,7 +16,7 @@
  * Fases del --auto: borde Pressed exacto (sin repetición), dead zone
  * ESCALADA + curva EXPO por número, remapeo EN VIVO (la tecla vieja muere,
  * la nueva manda), presupuesto GI_Update, fps, captura + oráculo de
- * píxeles. Rutas: correr desde modulos/ginput/.
+ * píxeles. Rutas: correr desde modules/ginput/.
  */
 #include <math.h>
 #include <stdarg.h>

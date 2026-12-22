@@ -19,7 +19,7 @@
  */
 #include "raylib.h"
 
-#include "../../modulos/gphys/src/gphys.h"
+#include "../../modules/gphys/src/gphys.h"
 
 #include <stdio.h>
 #include <string.h>

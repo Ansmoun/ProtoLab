@@ -3,7 +3,7 @@
  * ventanado exacto, cono spot, contrato swap-with-last, límites sin
  * malloc y errores como valores + golden byte a byte + presupuesto
  * GT_Budget. Determinista, sin reloj en la lógica. */
-#include "../../modulos/glight/src/glight.h"
+#include "../../modules/glight/src/glight.h"
 #include "gtest.h"
 
 #include <stdio.h>

@@ -11,7 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "../../modulos/ganim/src/ganim.h"
+#include "../../modules/ganim/src/ganim.h"
 #include "gtest.h"
 
 #define N_BONES_FUZZ 6

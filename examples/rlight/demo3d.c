@@ -27,7 +27,7 @@
 // En modo --shot fija el reloj del motor (RL3D_SetFixedTime) y al salir
 // imprime en stderr una linea STATS con la telemetria del ultimo frame.
 
-#include "../../modulos/rlight/src/rlight3d.h"
+#include "../../modules/rlight/src/rlight3d.h"
 #include <rlgl.h>
 #include <raymath.h>
 #include "telemetry.h"

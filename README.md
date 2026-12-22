@@ -7,11 +7,11 @@ consume SOLO por su API pública.
 ## Estructura
 
 ```
-modulos/      un directorio por módulo; sin demos ni tests dentro
+modules/      un directorio por módulo; sin demos ni tests dentro
 examples/     demos y ejemplos, organizados por examples/<módulo>/
 test/         pruebas y smoke tests, organizadas por test/<módulo>/
-prototipos/   demos de integración que consumen varios módulos a la vez
-docs/         documentación global, incluido REGISTRO-MODULOS.md
+prototypes/   demos de integración que consumen varios módulos a la vez
+headers/      contratos públicos congelados de cabeceras
 ```
 
 ## Módulos (48)
@@ -23,15 +23,20 @@ goctree · gpack · gphys · gprofile · gsave · gscene · gscript · gsprite �
 gstream · gtest · gtiles · gtime · gui · gvfx · gworld · ia · particles ·
 postfx · procedural · representa3d · rlight · telemetry · texturas
 
-El roadmap y las reglas universales viven en **Central-**
-(`ordenes/ProtoLab/`): `MODULOS-PENDIENTES.md`, canal del día y órdenes.
-El registro de módulos está en [docs/REGISTRO-MODULOS.md](docs/REGISTRO-MODULOS.md).
-Aquí solo vive código.
+El roadmap, las reglas y la documentación operativa viven en **Central**
+(`Ansmoun/Central`):
+
+- `roadmaps/ProtoLab.md`
+- `ordenes/ProtoLab/REGISTRO-MODULOS.md`
+- `ordenes/ProtoLab/MAQUINA-ANSMOUN.md`
+- `ordenes/ProtoLab/prompts/`
+
+Aquí solo vive código, ejemplos, pruebas y contratos de cabeceras.
 
 ## Prototipos
 
 - **pong** — Pong Neón 2D/3D: primer test de integración real (18
-  módulos en la 3D). Ver `prototipos/pong/README.md`.
+  módulos en la 3D). Ver `prototypes/pong/README.md`.
 
 ## Reglas (resumen; la versión completa está en Central)
 

@@ -2,7 +2,7 @@
  * Cada iteración aplica una op al módulo Y al espejo; el espejo predice
  * el resultado (incluida la contabilidad de pools) y las invariantes se
  * verifican por iteración: slices, counts, stride, sealed y SelectLOD. */
-#include "../../modulos/gmesh/src/gmesh.h"
+#include "../../modules/gmesh/src/gmesh.h"
 #include "gtest.h"
 
 #include <stdio.h>

@@ -1,6 +1,6 @@
 /* test_gloc.c — ORÁCULO del módulo gloc (F0: bajo gtest). */
 #include "gloc.h"
-#include "../../modulos/gtest/src/gtest.h"
+#include "../../modules/gtest/src/gtest.h"
 
 #include <stdio.h>
 #include <string.h>

@@ -1,6 +1,6 @@
 /* test_core.c — oraculo de Generacion Procedural (9): determinista. */
 #define _POSIX_C_SOURCE 199309L
-#include "../../modulos/procedural/src/rlpg.h"
+#include "../../modules/procedural/src/rlpg.h"
 #include <stdio.h>
 #include <math.h>
 #include <string.h>

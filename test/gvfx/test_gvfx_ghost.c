@@ -3,7 +3,7 @@
  * builds finales. Compilado por el Makefile con -DGVFX_DISABLED. */
 #include <string.h>
 
-#include "../../modulos/gvfx/src/gvfx.h"
+#include "../../modules/gvfx/src/gvfx.h"
 #include "gtest.h"
 
 int main(void) {

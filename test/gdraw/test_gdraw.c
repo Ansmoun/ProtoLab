@@ -6,7 +6,7 @@
  * lleno con dropped contado, gemelas A/B byte a byte + golden binaria
  * + presupuesto GT_Budget (carga completa de frame <= 0.30 ms).
  * Determinista, sin reloj en la lógica. */
-#include "../../modulos/gdraw/src/gdraw.h"
+#include "../../modules/gdraw/src/gdraw.h"
 #include "gtest.h"
 
 #include <math.h>

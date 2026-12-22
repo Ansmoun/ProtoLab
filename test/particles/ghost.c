@@ -1,5 +1,5 @@
 // ghost.c — Particulas debe compilar fuera con -DRLPT_DISABLED.
-#include "../../modulos/particles/src/rlpt.h"
+#include "../../modules/particles/src/rlpt.h"
 
 int main(void)
 {

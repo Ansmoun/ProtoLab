@@ -1,7 +1,7 @@
 # gci — ultima corrida de validacion (BRAVO)
 # fecha: 2026-12-17 · commit base: main (rebase origin/main previo)
 
-## make -C modulos/gci test (oraculo, 14 checks)
+## make -C modules/gci test (oraculo, 14 checks)
 GCI ORACLE: TODO OK
 - arbol falso GCI_RAIZ: reporte == golden byte a byte (x2 corridas)
 - exit codes: 0 verde / 1 fallo / 2 uso (--solo inexistente, flag invalido)

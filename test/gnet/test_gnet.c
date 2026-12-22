@@ -7,7 +7,7 @@
  * números), transporte custom y presupuesto de coste (GT_Budget).
  */
 #include "gnet.h"
-#include "../../modulos/gtest/src/gtest.h"
+#include "../../modules/gtest/src/gtest.h"
 
 #include <stdio.h>
 #include <stdlib.h>

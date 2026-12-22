@@ -7,7 +7,7 @@
  *   Paso fijo 60 Hz: captura --shot determinista ×2 (cmp).
  *   Teclas: +/- presupuesto de evicción por frame, ESPACIO pausa.
  */
-#include "../../modulos/texturas/src/rltx.h"
+#include "../../modules/texturas/src/rltx.h"
 #include "raylib.h"
 #include <stdio.h>
 #include <stdlib.h>

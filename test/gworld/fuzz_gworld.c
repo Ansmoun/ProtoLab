@@ -7,7 +7,7 @@
  * generacionales son estables: tras Load todo el modelo sigue vivo).
  * Golden byte a byte del blob GWLD final + contadores del modelo.
  * Sale 0 solo si TODO pasó. */
-#include "../../modulos/gworld/src/gworld.h"
+#include "../../modules/gworld/src/gworld.h"
 #include "gtest.h"
 
 #include <stdio.h>

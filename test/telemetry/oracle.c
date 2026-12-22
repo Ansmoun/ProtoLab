@@ -2,7 +2,7 @@
 // Reloj inyectado y manual: la salida es byte a byte reproducible.
 // Uso: ./oracle [archivo]   (sin archivo -> stdout; diff contra ../../test/telemetry/golden/)
 
-#include "../../modulos/telemetry/src/rlt.h"
+#include "../../modules/telemetry/src/rlt.h"
 #include <stdio.h>
 
 static double g_t = 0.0;

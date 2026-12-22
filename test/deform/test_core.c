@@ -1,6 +1,6 @@
 /* test_core.c — oraculo de Deformacion (19): determinista, con numeros. */
 #define _POSIX_C_SOURCE 199309L
-#include "../../modulos/deform/src/rldf.h"
+#include "../../modules/deform/src/rldf.h"
 #include <stdio.h>
 #include <math.h>
 #include <string.h>

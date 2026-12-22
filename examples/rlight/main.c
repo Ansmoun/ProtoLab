@@ -7,7 +7,7 @@
 //   build/demo --quality 6              # luz cuantizada en 6 niveles (retro)
 //   build/demo --scale 0.5              # lightmap a media resolucion
 
-#include "../../modulos/rlight/src/rlight.h"
+#include "../../modules/rlight/src/rlight.h"
 
 #include <math.h>
 #include <stdio.h>

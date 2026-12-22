@@ -2,7 +2,7 @@
  * El stub ES el adaptador de tests: graba las llamadas raylib que la capa
  * emite; el test verifica CUÁNTAS y CON QUÉ valores exactos. */
 #include "stub_raylib_rld.h" /* ANTES: hace de raylib.h */
-#include "../../modulos/telemetry/src/rld_raylib.h"
+#include "../../modules/telemetry/src/rld_raylib.h"
 
 #include "gtest.h"
 

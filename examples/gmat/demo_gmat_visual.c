@@ -17,7 +17,7 @@
  */
 #include "raylib.h"
 
-#include "../../modulos/gmat/src/gmat.h"
+#include "../../modules/gmat/src/gmat.h"
 
 #include <stdio.h>
 #include <string.h>

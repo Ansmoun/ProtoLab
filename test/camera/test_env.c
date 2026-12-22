@@ -1,6 +1,6 @@
 // test_env.c — oráculo v0.3.0 (R4): niebla lineal, cielo, tonemap, órbita.
 // Determinista, sin raylib, sin allocations.
-#include "../../modulos/camera/src/rlc.h"
+#include "../../modules/camera/src/rlc.h"
 #include <stdio.h>
 #include <string.h>
 #include <math.h>

@@ -1,5 +1,5 @@
 /* ghost.c — Generacion Procedural (9) debe compilar fuera con -DRLPG_DISABLED. */
-#include "../../modulos/procedural/src/rlpg.h"
+#include "../../modules/procedural/src/rlpg.h"
 
 int main(void)
 {

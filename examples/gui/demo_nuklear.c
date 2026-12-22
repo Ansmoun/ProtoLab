@@ -2,7 +2,7 @@
  *
  * REGLA DE ADOPCIÓN (admin 2026-12-15): si existe implementación open-source
  * madura, se ADOPTA y se ADAPTA. Base adoptada: Nuklear (MIT, vendored en
- * ../../modulos/gui/nk/nuklear.h) con backend rawfb (rasterización software en un buffer de
+ * ../../modules/gui/nk/nuklear.h) con backend rawfb (rasterización software en un buffer de
  * memoria — sin X11, sin GL, sin GPU: el sandbox y el Celeron 847 mandan).
  *
  * DEMO DE CADA CARACTERÍSTICA con oráculo numérico + evidencia visual (BMP).
@@ -33,8 +33,8 @@
 #include <stdarg.h>
 #include <string.h>
 #include <math.h>
-#include "../../modulos/gui/nk/nuklear.h"
-#include "../../modulos/gui/nk/nuklear_rawfb.h"
+#include "../../modules/gui/nk/nuklear.h"
+#include "../../modules/gui/nk/nuklear_rawfb.h"
 
 #include <stdio.h>
 #include <time.h>

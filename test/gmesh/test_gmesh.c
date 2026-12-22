@@ -4,7 +4,7 @@
  * OMEGA: chunk JSON con padding, primitives re-basados, u32→u16),
  * atomicidad de la carga, reset post-Init, golden byte a byte y
  * presupuestos GT_Budget. Determinista: cero reloj en la lógica. */
-#include "../../modulos/gmesh/src/gmesh.h"
+#include "../../modules/gmesh/src/gmesh.h"
 #include "gtest.h"
 
 #include <stdio.h>

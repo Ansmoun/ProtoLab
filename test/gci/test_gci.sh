@@ -13,7 +13,7 @@
 # exacta aquí (roadmap puerta 4: "10k iteraciones o justificación").
 
 set -u
-cd "$(dirname "$0")/../../modulos/gci" || exit 2
+cd "$(dirname "$0")/../../modules/gci" || exit 2
 
 fails=0
 check() { # check <cond (0=ok)> <descripcion>
@@ -23,18 +23,18 @@ check() { # check <cond (0=ok)> <descripcion>
 
 S=$(mktemp -d)
 trap 'rm -rf "$S"' EXIT
-mkdir -p "$S/repo/modulos"/{mok,mfail,masan_ok,masan_fail,mnoasan} "$S/repo/build"
+mkdir -p "$S/repo/modules"/{mok,mfail,masan_ok,masan_fail,mnoasan} "$S/repo/build"
 
 mkmod() { # mkmod <dir> <test_exit> <tiene_asan(0|1)> <asan_exit>
     d="$1"; te="$2"; ta="$3"; aa="$4"
-    mkdir -p "$S/repo/modulos/$d"
+    mkdir -p "$S/repo/modules/$d"
     { echo "test:"
       echo "	[ $te -eq 0 ]"
       if [ "$ta" = 1 ]; then
           echo "asan:"
           echo "	[ $aa -eq 0 ]"
       fi
-    } > "$S/repo/modulos/$d/Makefile"
+    } > "$S/repo/modules/$d/Makefile"
 }
 mkmod mok       0 0 0
 mkmod mfail     1 0 0
@@ -42,7 +42,7 @@ mkmod masan_ok  0 1 0
 mkmod masan_fail 0 1 1
 mkmod mnoasan   0 0 0
 
-GCI="$S/repo/modulos/gci"
+GCI="$S/repo/modules/gci"
 mkdir -p "$GCI" "$GCI/build"
 cp verify.sh "$GCI/verify.sh"
 cp ../../test/gci/golden/reporte_falso.golden "$GCI/build/golden.txt"

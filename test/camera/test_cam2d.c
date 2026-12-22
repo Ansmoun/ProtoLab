@@ -1,5 +1,5 @@
 /* test_cam2d.c — oráculo de la capa 2D (contrato S3 §2D). Números exactos. */
-#include "../../modulos/camera/src/rlc2.h"
+#include "../../modules/camera/src/rlc2.h"
 
 #include <math.h>
 #include <stdarg.h>

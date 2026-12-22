@@ -1,7 +1,7 @@
 // ghost.c — con -DRLA_DISABLED el modulo NO EXISTE: mismo consumidor, coste 0.
 
 #define RLA_DISABLED
-#include "../../modulos/audio/src/rla.h"
+#include "../../modules/audio/src/rla.h"
 #include <stdio.h>
 
 int main(void)

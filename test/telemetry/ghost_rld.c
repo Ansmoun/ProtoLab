@@ -2,7 +2,7 @@
 #ifndef RLD_DISABLED
 #define RLD_DISABLED
 #endif
-#include "../../modulos/telemetry/src/rld.h"
+#include "../../modules/telemetry/src/rld.h"
 #include <stdio.h>
 
 int main(void)

@@ -7,7 +7,7 @@
  * (material,texture) en ese orden con instancing por mesh común, y las
  * stats cuadran exacto. Golden byte a byte del último frame. Sale 0
  * solo si TODO pasó. */
-#include "../../modulos/gbatch/src/gbatch.h"
+#include "../../modules/gbatch/src/gbatch.h"
 #include "gtest.h"
 
 #include <stdio.h>

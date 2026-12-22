@@ -3,7 +3,7 @@
 #ifndef RLP_DISABLED
 #define RLP_DISABLED
 #endif
-#include "../../modulos/postfx/src/rlpf.h"
+#include "../../modules/postfx/src/rlpf.h"
 #include <stdio.h>
 #include <string.h>
 

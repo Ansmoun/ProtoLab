@@ -4,7 +4,7 @@
 #   sh ../../test/gsave/golden.sh update   regenera ../../test/gsave/golden.h (cambio de formato
 #                               INTENCIONAL: se declara en ESTADO.md)
 set -e
-cd "$(dirname "$0")/../../modulos/gsave"
+cd "$(dirname "$0")/../../modules/gsave"
 
 case "${1:-}" in
     update)

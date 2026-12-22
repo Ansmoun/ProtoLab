@@ -1,8 +1,8 @@
 /* test_bridge_noise.c — oraculo puente: Procedural (9) -> Particulas (1).
  * Solo API pública: el campo fBm coloca emisores en los picos del terreno
  * y las partículas nacen sobre la superficie. */
-#include "../../modulos/particles/src/rlpt.h"
-#include "../../modulos/procedural/src/rlpg.h"
+#include "../../modules/particles/src/rlpt.h"
+#include "../../modules/procedural/src/rlpg.h"
 #include <stdio.h>
 #include <math.h>
 #include <string.h>

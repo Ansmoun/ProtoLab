@@ -15,7 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "../../modulos/goctree/src/goctree.h"
+#include "../../modules/goctree/src/goctree.h"
 #include "gtest.h"
 
 /* fuerza bruta: id ASC de los puntos que pasan el test fino */

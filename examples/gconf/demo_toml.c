@@ -7,7 +7,7 @@
  *   4. Claves no declaradas SE SALTAN (el schema es la ley).
  *   5. El INI propio sigue funcionando sin regresión (test_gconf).
  */
-#include "../../modulos/gconf/src/gconf.h"
+#include "../../modules/gconf/src/gconf.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdint.h>

@@ -11,7 +11,7 @@
  */
 #include "raylib.h"
 
-#include "../../modulos/gloc/src/gloc.h"
+#include "../../modules/gloc/src/gloc.h"
 
 #include <stdio.h>
 #include <stdlib.h>

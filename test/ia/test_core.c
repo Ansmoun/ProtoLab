@@ -2,7 +2,7 @@
  * EJECUTAR FUERA DE raylib (headless). Compilar con -lm.
  */
 #define _POSIX_C_SOURCE 199309L
-#include "../../modulos/ia/src/rlia.h"
+#include "../../modules/ia/src/rlia.h"
 #include <stdio.h>
 #include <math.h>
 #include <time.h>

@@ -6,14 +6,14 @@ lado, y se adapta con una capa fina a la API del módulo. Este archivo es el
 
 | Base | Versión | Licencia | Módulo | Ubicación vendored |
 |---|---|---|---|---|
-| tomlc99 | master | MIT | gconf | `modulos/gconf/src/vendor/` |
-| Nuklear | master | MIT/zlib | gui | `modulos/gui/nk/` |
-| flecs | v3.2.11 | MIT | gworld (P-01) | `modulos/gworld/vendor/` |
-| miniz | master | MIT (RAD/Valve + contributors) | gassets (P-02) | `modulos/gassets/vendor/` |
-| cgltf | master | MIT | gassets (P-02) | `modulos/gassets/vendor/` |
-| LuaJIT | 2.1 (master) | MIT | gscript (P-04) | `modulos/gscript/vendor/luajit/` |
-| enkiTS | master | zlib | gjob (P-05) | `modulos/gjob/vendor/` |
-| Box2D | v3.1.0 | MIT | gphys (P-09, carril F1) | `modulos/gphys/vendor/box2d/` |
+| tomlc99 | master | MIT | gconf | `modules/gconf/src/vendor/` |
+| Nuklear | master | MIT/zlib | gui | `modules/gui/nk/` |
+| flecs | v3.2.11 | MIT | gworld (P-01) | `modules/gworld/vendor/` |
+| miniz | master | MIT (RAD/Valve + contributors) | gassets (P-02) | `modules/gassets/vendor/` |
+| cgltf | master | MIT | gassets (P-02) | `modules/gassets/vendor/` |
+| LuaJIT | 2.1 (master) | MIT | gscript (P-04) | `modules/gscript/vendor/luajit/` |
+| enkiTS | master | zlib | gjob (P-05) | `modules/gjob/vendor/` |
+| Box2D | v3.1.0 | MIT | gphys (P-09, carril F1) | `modules/gphys/vendor/box2d/` |
 
 Pendientes de adoptar (visto bueno del admin ya dado a las propuestas):
 ENet (gnet, P-12), Tracy/Remotery (telemetry, P-13), FastNoise (procedural,
@@ -23,13 +23,13 @@ Box2D ya adoptada (3.1.0, fila de arriba).
 Notas:
 - Cada módulo mantiene el README de evaluación con el veredicto y las demos
   que validan la base adoptada.
-- El stub `modulos/gassets/vendor/miniz_export.h` es nuestro (build estático).
+- El stub `modules/gassets/vendor/miniz_export.h` es nuestro (build estático).
 - LuaJIT: el vendor queda SOLO fuente; la librería se compila a `build/`.
 
 ## Assets 3D (descargados, no vendored)
 
 | Asset | Autor | Licencia | uid | Ubicación | Fecha |
 |---|---|---|---|---|---|
-| [AK-103 Game-ready Assault Rifle](https://sketchfab.com/3d-models/ak-103-game-ready-assault-rifle-21b2e86d257246639ce187b904d124c8) | bogdanzloy20280 | CC Attribution | `21b2e86d257246639ce187b904d124c8` | `prototipos/fps/assets/ak103.glb` (no versionado; descargar con `assets/descargar.sh`) | 2026-12-16 |
-| [Tactical Soldier game-ready](https://sketchfab.com/3d-models/tactical-soldier-game-ready-low-poly-2bfce585144d4403a3ddf76a0e65767a) (bot con 10 anims de combate) | MissingTray1151 | CC Attribution | `2bfce585144d4403a3ddf76a0e65767a` | `prototipos/fps/assets/soldado_tactico.glb` (versionado ALIGERADO 4.5 MB: texturas 512 JPEG, sin TEXCOORD_1, geometría+skin+anims intactos; regenerable con `assets/aligerar_soldado.sh`) | 2026-12-16 |
-| Red Eclipse (actores + armas IQM) | Red Eclipse Team | CC-BY-SA 4.0+ (piezas aisladas CC-BY-SA 3.0) | — (submódulos `redeclipse/actors`, `redeclipse/weapons`) | `prototipos/fps/assets/re/` (versionado aligerado: sin DDS/normal/mask, PNG≤512) | 2026-12-17 |
+| [AK-103 Game-ready Assault Rifle](https://sketchfab.com/3d-models/ak-103-game-ready-assault-rifle-21b2e86d257246639ce187b904d124c8) | bogdanzloy20280 | CC Attribution | `21b2e86d257246639ce187b904d124c8` | `prototypes/fps/assets/ak103.glb` (no versionado; descargar con `assets/descargar.sh`) | 2026-12-16 |
+| [Tactical Soldier game-ready](https://sketchfab.com/3d-models/tactical-soldier-game-ready-low-poly-2bfce585144d4403a3ddf76a0e65767a) (bot con 10 anims de combate) | MissingTray1151 | CC Attribution | `2bfce585144d4403a3ddf76a0e65767a` | `prototypes/fps/assets/soldado_tactico.glb` (versionado ALIGERADO 4.5 MB: texturas 512 JPEG, sin TEXCOORD_1, geometría+skin+anims intactos; regenerable con `assets/aligerar_soldado.sh`) | 2026-12-16 |
+| Red Eclipse (actores + armas IQM) | Red Eclipse Team | CC-BY-SA 4.0+ (piezas aisladas CC-BY-SA 3.0) | — (submódulos `redeclipse/actors`, `redeclipse/weapons`) | `prototypes/fps/assets/re/` (versionado aligerado: sin DDS/normal/mask, PNG≤512) | 2026-12-17 |

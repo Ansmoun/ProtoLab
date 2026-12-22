@@ -4,7 +4,7 @@
  * sintético, seleccionando LODs y validando cada fase con números
  * exactos. H2 ×2: la escena se reconstruye dos veces y ambas corridas
  * deben ser byte a byte idénticas. --auto corre todas las fases. */
-#include "../../modulos/gmesh/src/gmesh.h"
+#include "../../modules/gmesh/src/gmesh.h"
 
 #include <stdio.h>
 #include <string.h>

@@ -13,7 +13,7 @@
  * waypoints, stats) por iteración → ../../test/gnav/golden/fuzz_lotes_v1.bin.
  */
 #include "gnav.h"
-#include "../../modulos/gtest/src/gtest.h"
+#include "../../modules/gtest/src/gtest.h"
 
 #include <stdint.h>
 #include <stdio.h>

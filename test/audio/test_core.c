@@ -4,7 +4,7 @@
 
 #define _POSIX_C_SOURCE 199309L
 
-#include "../../modulos/audio/src/rla.h"
+#include "../../modules/audio/src/rla.h"
 #include <stdio.h>
 #include <math.h>
 #include <time.h>

@@ -1,6 +1,6 @@
 // ghost.c — con -DRLP_DISABLED el modulo NO EXISTE.
 #define RLP_DISABLED
-#include "../../modulos/postfx/src/rlp.h"
+#include "../../modules/postfx/src/rlp.h"
 #include <stdio.h>
 int main(void)
 {

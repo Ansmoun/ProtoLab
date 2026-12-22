@@ -2,7 +2,7 @@
 // Mismo codigo de consumidor, cero estado, cero coste. Debe compilar y correr.
 
 #define RLT_DISABLED
-#include "../../modulos/telemetry/src/rlt.h"
+#include "../../modules/telemetry/src/rlt.h"
 #include <stdio.h>
 
 int main(void)

@@ -17,7 +17,7 @@
  * Teclas (interactivo): 1 idle · 2 caminar · 3 saludo · Q calidad de
  * esqueleto (LOD) · R regenerar el .vrm (hot-reload en vivo) · F11 captura.
  *
- * Rutas: correr desde modulos/ganim/ (el fixture va a build/soldado.vrm).
+ * Rutas: correr desde modules/ganim/ (el fixture va a build/soldado.vrm).
  */
 #include <math.h>
 #include <stdarg.h>

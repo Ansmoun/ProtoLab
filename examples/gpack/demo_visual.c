@@ -8,7 +8,7 @@
  * 60 Hz, captura --shot reproducible.
  */
 #define _POSIX_C_SOURCE 199309L
-#include "../../modulos/gpack/src/gpack.h"
+#include "../../modules/gpack/src/gpack.h"
 #include "raylib.h"
 #include <stdio.h>
 #include <stdlib.h>

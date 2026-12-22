@@ -2,8 +2,8 @@
  * datos (RLP_Reorder/RLP_GetAt), ACES Q16 entera (tabla congelada de 256
  * valores), transiciones RLPX (maquina de estados entera) y presupuesto.
  * Sale 0 solo si TODO paso. */
-#include "../../modulos/postfx/src/rlp.h"
-#include "../../modulos/postfx/src/rlpf.h"
+#include "../../modules/postfx/src/rlp.h"
+#include "../../modules/postfx/src/rlpf.h"
 #include "gtest.h"
 
 #include <stdio.h>

@@ -15,7 +15,7 @@
 # seguridad LOCAL — en la GPU real del admin la imagen difiere (artefactos
 # de captura documentados: flip vertical + R/B intercambiado).
 set -e
-cd "$(dirname "$0")/../../modulos/rlight"
+cd "$(dirname "$0")/../../modules/rlight"
 
 X11ROOT="${X11ROOT:-/workspace/x11root}"
 DISPLAY="${DISPLAY:-:99}"

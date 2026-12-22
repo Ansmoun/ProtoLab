@@ -5,7 +5,7 @@
 //
 //   make test && ./build/test3d
 
-#include "../../modulos/rlight/src/rlight3d.h"
+#include "../../modules/rlight/src/rlight3d.h"
 #include <raymath.h>
 
 #include <math.h>

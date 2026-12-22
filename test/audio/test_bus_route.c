@@ -6,7 +6,7 @@
 // con volumen por grupo y mute independiente. Determinismo: el guion
 // completo, corrido dos veces desde estado fresco, es bit a bit igual.
 
-#include "../../modulos/audio/src/rla.h"
+#include "../../modules/audio/src/rla.h"
 #include <stdio.h>
 #include <string.h>
 

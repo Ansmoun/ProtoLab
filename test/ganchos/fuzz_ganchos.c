@@ -4,7 +4,7 @@
  * (docs/DISENO.md) verificadas en cada iteración + golden byte a byte
  * del estado final + presupuesto de Resolve con límite duro.
  * Sale 0 solo si TODO pasó. */
-#include "../../modulos/ganchos/src/ganchos.h"
+#include "../../modules/ganchos/src/ganchos.h"
 #include "gtest.h"
 
 #include <math.h>

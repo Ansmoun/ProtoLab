@@ -1,5 +1,5 @@
 /* ghost_brush — modo fantasma del brush: el módulo NO EXISTE (-DGED_BRUSH_DISABLED). */
-#include "../../modulos/geditor/src/ged_brush.h"
+#include "../../modules/geditor/src/ged_brush.h"
 
 #include <stdio.h>
 

@@ -12,7 +12,7 @@
  */
 #define _POSIX_C_SOURCE 200809L
 #define _USE_MATH_DEFINES
-#include "../../modulos/gmath/src/gmath.h"
+#include "../../modules/gmath/src/gmath.h"
 
 #include <math.h>
 #ifndef M_PI

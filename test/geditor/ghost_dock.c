@@ -1,5 +1,5 @@
 /* ghost_dock — modo fantasma del dock: el módulo NO EXISTE (-DGED_DOCK_DISABLED). */
-#include "../../modulos/geditor/src/ged_dock.h"
+#include "../../modules/geditor/src/ged_dock.h"
 
 #include <stdio.h>
 

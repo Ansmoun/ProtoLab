@@ -12,7 +12,7 @@
  */
 #include "raylib.h"
 
-#include "../../modulos/ginput/src/ginput_raylib.h"
+#include "../../modules/ginput/src/ginput_raylib.h"
 
 #include <stdio.h>
 

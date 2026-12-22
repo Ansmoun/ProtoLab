@@ -1,15 +1,15 @@
 # Pruebas y smoke tests
 
 Cada subcarpeta contiene las pruebas de un módulo. El contenido procedente de
-`modulos/<módulo>/tests/` vive aquí, en `test/<módulo>/`.
+`modules/<módulo>/tests/` vive aquí, en `test/<módulo>/`.
 
-Los Makefiles siguen ejecutándose desde `modulos/<módulo>/` y referencia estas
+Los Makefiles siguen ejecutándose desde `modules/<módulo>/` y referencia estas
 pruebas con `../../test/<módulo>/`.
 
 Desde la raíz puedes ejecutar:
 
 ```sh
-make -C modulos/audio test
+make -C modules/audio test
 make verify
 ```
 

@@ -12,7 +12,7 @@
  */
 #include "raylib.h"
 
-#include "../../modulos/gnav/src/gnav.h"
+#include "../../modules/gnav/src/gnav.h"
 
 #include <stdio.h>
 #include <stdlib.h>

@@ -5,7 +5,7 @@
  * ITERACIÓN: Count, orden y contenido exacto de cada prim vía GetPrim,
  * stats de frame y acumulados. Golden byte a byte del estado final.
  * Sale 0 solo si TODO pasó. */
-#include "../../modulos/gdraw/src/gdraw.h"
+#include "../../modules/gdraw/src/gdraw.h"
 #include "gtest.h"
 
 #include <stdio.h>

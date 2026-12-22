@@ -12,7 +12,7 @@
  */
 #include "raylib.h"
 
-#include "../../modulos/gscript/src/gscript.h"
+#include "../../modules/gscript/src/gscript.h"
 
 #include <stdio.h>
 #include <stdlib.h>

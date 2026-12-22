@@ -1,6 +1,6 @@
 /* test_core.c — oraculo de Representacion 3D (7): determinista, con numeros. */
 #define _POSIX_C_SOURCE 199309L
-#include "../../modulos/representa3d/src/rlr3.h"
+#include "../../modules/representa3d/src/rlr3.h"
 #include <stdio.h>
 #include <math.h>
 #include <string.h>

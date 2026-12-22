@@ -6,7 +6,7 @@
  * reporta min/mediana/max en µs. Cero malloc en el lazo.
  */
 #define _POSIX_C_SOURCE 199309L
-#include "../../modulos/gmat/src/gmat.h"
+#include "../../modules/gmat/src/gmat.h"
 
 #include <stdio.h>
 #include <string.h>

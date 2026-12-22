@@ -3,7 +3,7 @@
  * con las invariantes del diseño (docs/DISENO.md) verificadas en cada
  * iteración + golden byte a byte del estado final + presupuesto de tick
  * con límite duro. Sale 0 solo si TODO pasó. */
-#include "../../modulos/gtime/src/gtime.h"
+#include "../../modules/gtime/src/gtime.h"
 #include "gtest.h"
 
 #include <stdio.h>

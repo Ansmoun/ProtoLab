@@ -2,8 +2,8 @@
  * Solo API pública: RLPG_Fbm2Field alimenta RLR3_TerrainFromHeight.
  * Contrato: misma semilla => misma malla, bit a bit. */
 #define _POSIX_C_SOURCE 199309L
-#include "../../modulos/procedural/src/rlpg.h"
-#include "../../modulos/representa3d/src/rlr3.h"
+#include "../../modules/procedural/src/rlpg.h"
+#include "../../modules/representa3d/src/rlr3.h"
 #include <stdio.h>
 #include <math.h>
 #include <string.h>

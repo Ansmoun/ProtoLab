@@ -2,9 +2,9 @@
  * -> IA (11). Solo API pública: los agentes patrullan la ruta Catmull-Rom
  * de un mazo procedural y se ven entre sí sobre el terreno. */
 #define _POSIX_C_SOURCE 199309L
-#include "../../modulos/ia/src/rlia.h"
-#include "../../modulos/procedural/src/rlpg.h"
-#include "../../modulos/representa3d/src/rlr3.h"
+#include "../../modules/ia/src/rlia.h"
+#include "../../modules/procedural/src/rlpg.h"
+#include "../../modules/representa3d/src/rlr3.h"
 #include <stdio.h>
 #include <math.h>
 #include <string.h>

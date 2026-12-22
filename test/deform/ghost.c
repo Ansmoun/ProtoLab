@@ -1,5 +1,5 @@
 /* ghost.c — Deformacion (19) debe compilar fuera con -DRLDF_DISABLED. */
-#include "../../modulos/deform/src/rldf.h"
+#include "../../modules/deform/src/rldf.h"
 
 int main(void)
 {
