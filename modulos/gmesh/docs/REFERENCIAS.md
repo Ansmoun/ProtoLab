@@ -71,3 +71,20 @@ Todas zlib/MIT/Apache/BSD: se adopta CONCEPTO, jamás código.
   deben RESETear el builder (el estado no sobrevive al ciclo).
 - `modulos/gtest/` — el framework de verificación de la casa (checks,
   goldens, fuzz, presupuesto) que consume este módulo.
+
+## Code-first / fast-fps (MIT) y neon_survivor (sin licencia detectada)
+
+- **ADOPTA (concepto) — low-poly generado por código**: caras planas
+  con color por cara, bordes biselados que captan luz y una pequeña
+  kit de primitivas. En gmesh se materializa como `GME_KitBox` y
+  `GME_KitOcta`, sin textures ni pipeline de assets.
+- **ADOPTA (concepto) — merge estático por área y por sombra**: el
+  nivel se agrupa en mallas mergeadas para reducir draws y vistas de
+  sombra. `GME_KitMerge` hace la fusión determinista; la agrupación por
+  área/sombra queda en el caller o en gbatch.
+- **ADOPTA (concepto) — dos RNG**: layout determinista para colisión y
+  paint libre para decoración. gmesh recibe `seed` por pieza; la
+  separación de streams vive en procedural/caller.
+- **DESCARTA — copiar Rust/Bevy**: el núcleo sigue siendo C99, sin
+  malloc y con pools propios. neon_survivor no tiene licencia detectada:
+  solo se usan conceptos, jamás código.

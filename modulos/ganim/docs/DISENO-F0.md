@@ -73,6 +73,29 @@ v0.1 (samplers/cross-fade) y ANTES de exponer `GAN_GetWorld`.
 - Demo headless (`demo/demo_ganim_f0.c`): guion de ticks mostrando
   capas, IK hacia un target que se mueve y eventos disparados.
 
+## 7. Captura/restauración de pose para ragdoll (extensión)
+
+```c
+uint32_t GAN_PoseCapture(GANTransform *localOut, GANTransform *worldOut,
+                         uint32_t max);
+GANResult GAN_PoseRestore(const GANTransform *local, uint32_t count);
+```
+
+- `GAN_PoseCapture` copia la última pose local y/o mundial a buffers del
+  caller (no hay malloc nuevo) y devuelve cuántos huesos escribió.
+  `max = 0` o ambos punteros NULL = 0.
+- `GAN_PoseRestore` exige `count == GAN_BoneCount()` y copia la pose
+  local completa; luego recompone la pose mundial con el mismo orden de
+  padres que `GAN_Tick`. No cambia rest, samplers, capas ni IK: el
+  siguiente Tick sigue su contrato normal.
+- El backend de física usa la pose capturada para crear el ragdoll en la
+  pose exacta de muerte; ganim no implementa física secundaria.
+
+Verificación: captura local/mundo contra `GAN_GetLocal/GetWorld`,
+restauración de una pose modificada y recomposición padre→hijo,
+restauración byte a byte de la pose capturada, count/NULL inválidos y
+ASan/UBSan.
+
 ## 6. gassets F0 (misma unidad, v0.3.0)
 
 Contrato en `../gassets/docs/DISENO-F0.md`: handles con referencia

@@ -41,3 +41,9 @@
   exacto) + tests/ultima_corrida.log completo. 100% reproducible en
   este sandbox: make shot.
 - Faltante: puerta 8 (auditoría entre pares).
+
+## Extensión benchmark de frames
+
+- `GPR_BenchmarkSample/Stats`: avg/p99/worst con array ordenado fijo de
+  1024 muestras y descarte contado. Reloj inyectado por el caller.
+- Verificado: oráculo 63 checks + fuzz + compile-out + ASan limpios.

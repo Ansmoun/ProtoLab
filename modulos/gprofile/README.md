@@ -133,3 +133,15 @@ Conceptos (no código): bgfx (stats de frame por view, orden
 determinista), Filament (presupuesto como contrato verificable),
 handmade-hero (reloj inyectado, replay determinista). Detalle y
 descartes en `docs/REFERENCIAS.md`.
+
+## Benchmark de frames
+
+```c
+GPR_BenchmarkReset();
+GPR_BenchmarkSample(frameNs);
+const GPRFrameStats *fs = GPR_BenchmarkStats();
+```
+
+Avg, p99 y worst con array ordenado fijo de 1024 muestras y descarte
+contado al superarla. El caller inyecta `frameNs`; no hay reloj interno.
+`make test` incluye los checks exactos y `make asan` los repite.

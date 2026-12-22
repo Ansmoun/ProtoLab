@@ -41,3 +41,9 @@
 - Pendiente: puerta 8 (auditoría de par, clone fresco). No hay F1
   planificado más allá del roadmap: el backend raylib consume las
   vistas como los demás módulos de la casa.
+
+## Extensión pooling observable
+
+- `decalHighWater`, `flashHighWater`, `trailHighWater` en `GVFx`:
+  máximo histórico por pool, conservado en `GV_Clear` y reset en Init.
+- Verificado: fase pool en `test_gvfx_f0` + suite y ASan limpios.

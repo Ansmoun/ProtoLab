@@ -189,3 +189,9 @@ de captura (157) — fuera del alcance de la viñeta, que apagaba el halo.
 **Evidencia**: PIXEL_ORACLE_OK (barras 154, halo 327 px, luma 29.4/16.6),
 3 corridas byte a byte idénticas, suite 31+26+47 verde, ASan/UBSan limpio.
 Detalle en tests/ultima_corrida.log y README (v0.5.0).
+
+## Extensión grid anti-aliased
+
+- `RLPF_GridLineWidth`, `RLPF_GridMask` y `RLPF_GridMask2`: ancho por
+  distancia y smoothstep en unidades de mundo, headless determinista.
+- Verificado: 13 checks nuevos en `test_f0` y `f0-asan` limpios.

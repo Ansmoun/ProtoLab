@@ -156,3 +156,10 @@ v0.3 intacta (34+9+29+15 + ghost), ASan/UBSan limpio, presupuesto duro
 (Tick 32v+4capas 0.00020 ms ≤ 0.0005), glshot PIXEL_ORACLE_OK con capas
 (tensión sigue al NPC) y filtro activos. Detalle en docs/DISENO.md y
 tests/ultima_corrida.log.
+
+## Extensión síntesis code-first
+
+- `rla_synth.h/c`: sweep/noise/chime PCM16 a 22050 Hz, WAV RIFF y
+  limiter HIT/DIE/XP con dt inyectado. Sin malloc.
+- Verificado: `make test` 3027 checks de synth + suite completa y
+  `make asan` limpios.

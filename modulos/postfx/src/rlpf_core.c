@@ -2,6 +2,7 @@
 #include "rlpf.h"
 
 #include <string.h>
+#include <math.h>
 
 #ifndef RLP_DISABLED
 #include "rlp.h"
@@ -143,6 +144,34 @@ void RLPF_EndFrame(unsigned char* screen_rgba, int w, int h) {
     RLPF_RunHook(RLPF_POST_TRANSPARENT);
     RLPF_RunHook(RLPF_FINAL);
     RLPF_ApplyTonemap(screen_rgba, w, h); /* etapa FINAL fija (S2 §3.4) */
+}
+
+float RLPF_GridLineWidth(float distToCamera, float pixelScale) {
+    if (!isfinite(distToCamera) || !isfinite(pixelScale) ||
+        distToCamera < 0.0f || pixelScale <= 0.0f)
+        return 0.0f;
+    float w = distToCamera * pixelScale;
+    return w < 1e-6f ? 1e-6f : w;
+}
+
+float RLPF_GridMask(float worldCoord, float lineWidth, float gridSize) {
+    if (!isfinite(worldCoord) || !isfinite(lineWidth) || !isfinite(gridSize) ||
+        lineWidth <= 0.0f || gridSize <= 0.0f)
+        return 0.0f;
+    float g = worldCoord / gridSize;
+    float nearest = roundf(g) * gridSize;
+    float d = fabsf(worldCoord - nearest);
+    float halfWidth = lineWidth * 0.5f;
+    if (d >= halfWidth) return 0.0f;
+    if (d <= 0.0f) return 1.0f;
+    float t = d / halfWidth;
+    return 1.0f - t * t * (3.0f - 2.0f * t);
+}
+
+float RLPF_GridMask2(float x, float z, float lineWidth, float gridSize) {
+    float mx = RLPF_GridMask(x, lineWidth, gridSize);
+    float mz = RLPF_GridMask(z, lineWidth, gridSize);
+    return mx > mz ? mx : mz;
 }
 
 const RLPF_Stats* RLPF_GetStats(void) { return &s_stats; }

@@ -16,9 +16,15 @@ build:
 GTS = ../gtest/src/gtest_core.c
 GTI = -I../gtest/src
 
-test: build build/test_gbatch build/fuzz_gbatch
+test: build build/test_gbatch build/fuzz_gbatch build/test_bridge_gmesh
 	@./build/test_gbatch
 	@./build/fuzz_gbatch
+	@./build/test_bridge_gmesh
+
+build/test_bridge_gmesh: tests/test_bridge_gmesh.c src/gbatch_core.c src/gbatch.h \
+                         ../gmesh/src/gmesh_core.c ../gmesh/src/gmesh.h | build
+	$(CC) $(CFLAGS) -Isrc -I../gmesh/src tests/test_bridge_gmesh.c \
+	  src/gbatch_core.c ../gmesh/src/gmesh_core.c -lm -o $@
 
 build/test_gbatch: src/gbatch_core.c src/gbatch.h tests/test_gbatch.c $(GTS) ../gtest/src/gtest.h | build
 	$(CC) $(CFLAGS) -Isrc $(GTI) tests/test_gbatch.c src/gbatch_core.c $(GTS) -lm -o $@
@@ -45,6 +51,10 @@ asan: | build
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
 		tests/fuzz_gbatch.c src/gbatch_core.c $(GTS) -lm -o build/fuzz_gbatch_asan
 	@./build/fuzz_gbatch_asan
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gmesh/src \
+		tests/test_bridge_gmesh.c src/gbatch_core.c ../gmesh/src/gmesh_core.c \
+		-lm -o build/test_bridge_gmesh_asan
+	@./build/test_bridge_gmesh_asan
 
 clean:
 	rm -rf build

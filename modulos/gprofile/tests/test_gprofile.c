@@ -289,6 +289,44 @@ int main(void)
         GPR_BeginFrame();
     }
 
+    /* 11. Benchmark de frames: avg/p99/worst y capacidad honesta */
+    {
+        GPR_Init();
+        const GPRFrameStats *fs = GPR_BenchmarkStats();
+        GT_Check(t, fs != NULL, "benchmark stats disponible");
+        GT_CheckEqU64(t, fs->count, 0, "benchmark: 0 muestras");
+        GT_CheckEqU64(t, fs->avgNs, 0, "benchmark: avg 0");
+        for (int i = 100; i >= 1; i--) GPR_BenchmarkSample((uint64_t)i);
+        fs = GPR_BenchmarkStats();
+        GT_CheckEqU64(t, fs->count, 100, "benchmark: count=100");
+        GT_CheckEqU64(t, fs->totalNs, 5050, "benchmark: total=5050");
+        GT_CheckEqU64(t, fs->avgNs, 50, "benchmark: avg=50");
+        GT_CheckEqU64(t, fs->p99Ns, 99, "benchmark: p99=99");
+        GT_CheckEqU64(t, fs->worstNs, 100, "benchmark: worst=100");
+        GT_CheckEqU64(t, fs->dropped, 0, "benchmark: sin descartes");
+        GPR_BenchmarkSample(101);
+        fs = GPR_BenchmarkStats();
+        GT_CheckEqU64(t, fs->count, 101, "benchmark: muestra 101 almacenada");
+        GT_CheckEqU64(t, fs->dropped, 0, "benchmark: aún sin descartes");
+        for (int i = 102; i <= 1024; i++) GPR_BenchmarkSample((uint64_t)i);
+        GPR_BenchmarkSample(1025);
+        fs = GPR_BenchmarkStats();
+        GT_CheckEqU64(t, fs->count, 1024, "benchmark: capacidad 1024");
+        GT_CheckEqU64(t, fs->dropped, 1, "benchmark: descarte contado");
+        GPR_BenchmarkReset();
+        GPR_BenchmarkSample(5);
+        GPR_BenchmarkSample(1);
+        GPR_BenchmarkSample(3);
+        fs = GPR_BenchmarkStats();
+        GT_CheckEqU64(t, fs->count, 3, "benchmark reset: count=3");
+        GT_CheckEqU64(t, fs->totalNs, 9, "benchmark reset: total=9");
+        GT_CheckEqU64(t, fs->avgNs, 3, "benchmark reset: avg=3");
+        GT_CheckEqU64(t, fs->p99Ns, 3, "benchmark reset: p99=3");
+        GT_CheckEqU64(t, fs->worstNs, 5, "benchmark reset: worst=5");
+        GPR_Shutdown();
+        GT_Check(t, GPR_BenchmarkStats() == NULL, "benchmark stats NULL tras Shutdown");
+    }
+
     GT_Summary(t);
     int rc = GT_ExitCode(t);
     GT_Free(t);

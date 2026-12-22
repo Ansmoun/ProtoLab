@@ -38,6 +38,10 @@ static int          g_pending = 0;      /* begins sin apilar por emparejar */
 static uint64_t   (*g_clock)(void) = NULL;
 static GPRGlobalStats g_global;
 static int          g_inited = 0;
+static uint64_t     g_benchSamples[GPR_MAX_FRAME_SAMPLES];
+static uint32_t     g_benchCount = 0;
+static uint32_t     g_benchDropped = 0;
+static uint64_t     g_benchTotal = 0;
 
 static uint64_t ahora(void)
 {
@@ -63,6 +67,7 @@ int GPR_Init(void)
     g_pending = 0;
     g_clock = NULL;
     g_inited = 1;
+    GPR_BenchmarkReset();
     return 0;
 }
 
@@ -72,6 +77,7 @@ void GPR_Shutdown(void)
     g_depth = 0;
     g_pending = 0;
     g_inited = 0;
+    GPR_BenchmarkReset();
 }
 
 void GPR_SetClock(uint64_t (*fn)(void))
@@ -241,5 +247,42 @@ int GPR_Dump(char *buf, int cap)
 }
 
 const GPRGlobalStats *GPR_Global(void) { return g_inited ? &g_global : NULL; }
+
+void GPR_BenchmarkReset(void)
+{
+    g_benchCount = 0;
+    g_benchDropped = 0;
+    g_benchTotal = 0;
+}
+
+void GPR_BenchmarkSample(uint64_t frameNs)
+{
+    if (g_benchCount >= GPR_MAX_FRAME_SAMPLES) {
+        g_benchDropped++;
+        return;
+    }
+    uint32_t pos = g_benchCount;
+    while (pos > 0 && g_benchSamples[pos - 1] > frameNs) {
+        g_benchSamples[pos] = g_benchSamples[pos - 1];
+        pos--;
+    }
+    g_benchSamples[pos] = frameNs;
+    g_benchCount++;
+    g_benchTotal += frameNs;
+}
+
+const GPRFrameStats *GPR_BenchmarkStats(void)
+{
+    static GPRFrameStats s;
+    if (!g_inited) return NULL;
+    s.count = g_benchCount;
+    s.dropped = g_benchDropped;
+    s.totalNs = g_benchTotal;
+    s.avgNs = g_benchCount ? g_benchTotal / g_benchCount : 0;
+    s.p99Ns = g_benchCount ?
+        g_benchSamples[((g_benchCount - 1) * 99u) / 100u] : 0;
+    s.worstNs = g_benchCount ? g_benchSamples[g_benchCount - 1] : 0;
+    return &s;
+}
 
 #endif /* GPR_DISABLED */

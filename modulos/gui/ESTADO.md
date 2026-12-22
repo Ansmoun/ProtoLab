@@ -122,3 +122,9 @@ golden byte a byte y presupuesto duro.
   instrumentados (ASan+UBSan limpio 377/377); objetivo viejo retirado.
 - `make demo` 7/7 + pixel_oracle OK sobre `demo/captura_final.png`;
   rlcheck intacto; evidencia completa en `tests/ultima_corrida.log`.
+
+## Extensión iconos SDF
+
+- `gui_sdf.h/c`: rasterizador SDF a RGBA8 con fill/glow/alpha
+  deterministas, sin malloc ni texturas externas.
+- Verificado: `tests/test_sdf.c` 78 checks + suite gui y ASan limpios.

@@ -551,6 +551,93 @@ int main(void) {
                  "GLB grande cargado 512v/510i");
     }
 
+    /* ---- kit procedural code-first: caja biselada, octaedro y merge ---- */
+    GME_Init();
+    {
+        float center[3] = { 1.0f, 2.0f, 3.0f };
+        float center2[3] = { 10.0f, 2.0f, 3.0f };
+        float half[3] = { 2.0f, 3.0f, 4.0f };
+        uint8_t color[4] = { 100, 150, 200, 255 };
+        int box = GME_KitBox("kitbox", center, half, 0.25f, 0.10f, color, 123);
+        GT_Check(t, box >= 0, "KitBox devuelve id");
+        const GMELodInfo *bi = GME_GetLODInfo(box, 0);
+        GT_Check(t, bi != 0, "KitBox LOD0 existe");
+        GT_CheckEqU64(t, bi->vertCount, 96, "caja biselada: 96 vértices");
+        GT_CheckEqU64(t, bi->indexCount, 132, "caja biselada: 132 índices");
+        GT_CheckEqU64(t, bi->fmt, GME_VF_POS | GME_VF_NORMAL | GME_VF_COLOR,
+                      "kit fmt POS|NORMAL|COLOR");
+        const uint8_t *bv = (const uint8_t *)GME_VertexPtr(box, 0);
+        const uint16_t *bidx = GME_IndexPtr(box, 0);
+        int bounds = 1, alpha = 1, indices = 1;
+        for (uint32_t i = 0; i < bi->vertCount; i++) {
+            const uint8_t *v = bv + (size_t)i * bi->stride;
+            float p[3];
+            memcpy(p, v, 12);
+            for (int a = 0; a < 3; a++) {
+                float lo = center[a] - half[a] - 1e-4f;
+                float hi = center[a] + half[a] + 1e-4f;
+                if (p[a] < lo || p[a] > hi) bounds = 0;
+            }
+            if (v[24 + 3] != color[3]) alpha = 0;
+        }
+        for (uint32_t i = 0; i < bi->indexCount; i++)
+            if (bidx[i] >= bi->vertCount) indices = 0;
+        GT_Check(t, bounds, "KitBox respeta bounding box");
+        GT_Check(t, alpha, "KitBox conserva alpha");
+        GT_Check(t, indices, "KitBox índices dentro de rango");
+
+        int box2 = GME_KitBox("kitbox2", center2, half, 0.25f, 0.10f, color, 123);
+        GT_Check(t, box2 >= 0, "KitBox segunda caja");
+        int same = GME_KitBox("kitbox_same", center, half, 0.25f, 0.10f, color, 123);
+        const GMELodInfo *si = GME_GetLODInfo(same, 0);
+        GT_Check(t, memcmp(GME_VertexPtr(box, 0), GME_VertexPtr(same, 0),
+                           (size_t)bi->vertCount * bi->stride) == 0,
+                 "mismo seed = vértices idénticos");
+        GT_Check(t, memcmp(GME_IndexPtr(box, 0), GME_IndexPtr(same, 0),
+                           (size_t)bi->indexCount * 2) == 0,
+                 "mismo seed = índices idénticos");
+        (void)si;
+
+        int octa = GME_KitOcta("kit_octa", center, 2.0f, 0.10f, color, 99);
+        const GMELodInfo *oi = GME_GetLODInfo(octa, 0);
+        GT_Check(t, octa >= 0 && oi != 0, "KitOcta devuelve malla");
+        GT_CheckEqU64(t, oi->vertCount, 24, "octaedro: 24 vértices flat");
+        GT_CheckEqU64(t, oi->indexCount, 24, "octaedro: 8 triángulos");
+
+        int sources[2] = { box, box2 };
+        int before = GME_MeshCount();
+        GT_CheckEqI64(t, GME_KitMerge("bad_merge", NULL, 2, 0.0f), GME_ERR_ARG,
+                      "merge NULL = ARG");
+        GT_CheckEqI64(t, GME_MeshCount(), before, "error de merge no crea malla");
+        int merged = GME_KitMerge("kit_merged", sources, 2, 1.0f);
+        GT_Check(t, merged >= 0, "KitMerge devuelve id");
+        const GMELodInfo *mi = GME_GetLODInfo(merged, 0);
+        GT_CheckEqU64(t, mi->vertCount, 192, "merge: suma de vértices");
+        GT_CheckEqU64(t, mi->indexCount, 264, "merge: suma de índices");
+        const uint16_t *midx = GME_IndexPtr(merged, 0);
+        const uint16_t *s2idx = GME_IndexPtr(box2, 0);
+        int rebase = 1;
+        for (uint32_t k = 0; k < 132; k++)
+            if (midx[132 + k] != (uint16_t)(s2idx[k] + 96)) rebase = 0;
+        GT_Check(t, rebase, "merge re-basea índices de la segunda fuente");
+        GT_Check(t, memcmp(GME_VertexPtr(merged, 0), GME_VertexPtr(box, 0),
+                           (size_t)bi->vertCount * bi->stride) == 0,
+                 "merge conserva primera fuente byte a byte");
+
+        static uint8_t kitGolden[192 * 28 + 264 * 2];
+        size_t kn = 0;
+        memcpy(kitGolden + kn, GME_VertexPtr(merged, 0), (size_t)mi->vertCount * mi->stride);
+        kn += (size_t)mi->vertCount * mi->stride;
+        memcpy(kitGolden + kn, midx, (size_t)mi->indexCount * 2);
+        kn += (size_t)mi->indexCount * 2;
+        GT_Golden(t, "tests/golden/kit_v1.bin", kitGolden, kn);
+
+        GT_CheckEqI64(t, GME_KitBox(NULL, center, half, 0.0f, 0.0f, color, 1),
+                      GME_ERR_ARG, "KitBox name NULL = ARG");
+        GT_CheckEqI64(t, GME_KitOcta("bad_octa", center, 0.0f, 0.0f, color, 1),
+                      GME_ERR_ARG, "KitOcta radius 0 = ARG");
+    }
+
     GT_Summary(t);
     int rc = GT_ExitCode(t);
     GT_Free(t);

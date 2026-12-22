@@ -45,3 +45,15 @@ Puerta 1 del testamento. Fichas del cuartel leídas con citas verificadas.
 3. **HRTF / espacialización avanzada** — gaudio3d es módulo aparte (F3
    del roadmap); audio F0 se queda en la fórmula lineal clampada ya
    testeada.
+
+## Code-first / neon_survivor (conceptos, sin licencia detectada)
+
+- **ADOPTA (concepto) — sintetizar SFX en el propio motor**: osciladores,
+  ruido con seed, envelopes y WAV mono a 22050 Hz, generado al Init y
+  guardado en buffer fijo. No se copian las rutinas Rust: `rla_synth.c`
+  es C99 propio con la misma semántica de PCM determinista.
+- **ADOPTA (concepto) — rate limiting por evento**: HIT/DIE/XP tienen
+  cooldowns independientes para no saturar voces cuando hay enjambres.
+- **DESCARTA — mezclar audio en software dentro del tick**: la mezcla y
+  espacialización siguen en `rla_core.c` y el backend; el synth solo
+  produce PCM, no decide buses ni gain.

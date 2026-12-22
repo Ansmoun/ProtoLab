@@ -218,3 +218,15 @@ cerrada, determinista); fuera de alcance el hueso APUNTA al target.
 Eventos: ventana `[tAnterior, tActual)` con wrap (un Tick no salta más
 de un ciclo), desbordamiento de la cola fija descartado, la cola se
 limpia sola al iniciar el siguiente Tick (consume de la casa).
+
+## Captura de pose para ragdoll
+
+```c
+GANTransform local[64], world[64]; /* con maxBones <= 64 */
+uint32_t n = GAN_PoseCapture(local, world, GAN_BoneCount());
+GAN_PoseRestore(local, GAN_BoneCount()); /* recompone padres→hijos */
+```
+
+Captura local/mundo en buffers del caller para crear el ragdoll desde la
+pose exacta de muerte; no altera rest/samplers/capas/IK. Verificación:
+`tests/test_pose.c` (28 checks) incluida en `make test` y `make asan`.

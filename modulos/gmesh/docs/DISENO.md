@@ -188,6 +188,41 @@ slices, SelectLOD, LoadGLB re-basado, RESET post-Init, presupuesto; ×2
 corridas byte a byte (H2). `tests/ultima_corrida.log` con la corrida
 completa.
 
+## Kit procedural code-first (extensión v0.2.0)
+
+API pública adicional en `src/gmesh.h`:
+
+```c
+int GME_KitBox(const char *name, const float center[3],
+               const float half[3], float bevel, float jitter,
+               const uint8_t color[4], uint32_t seed);
+int GME_KitOcta(const char *name, const float center[3], float radius,
+                float jitter, const uint8_t color[4], uint32_t seed);
+int GME_KitMerge(const char *name, const int *meshes, int n, float errPx);
+```
+
+- `GME_KitBox` crea una malla con LOD0 en `POS|NORMAL|COLOR`. Con
+  `bevel == 0` genera 6 caras (24 vértices, 36 índices); con bisel > 0
+  genera 6 caras principales + 12 biseles de arista + 8 esquinas
+  (96 vértices, 132 índices). Cada cara tiene vértices y normal
+  propios (flat shading) y color RGB multiplicado por un jitter
+  determinista derivado de `seed` y del índice de cara; alpha intacto.
+- `GME_KitOcta` genera los 8 triángulos de un octaedro con el mismo
+  contrato de flat shading/color por cara (24 vértices, 24 índices).
+- `GME_KitMerge` crea una malla nueva y fusiona los LOD0 sellados de
+  `meshes[0..n-1]` en orden dado. Exige mismo `fmt`, valida TODO
+  antes de crear el destino y re-basea los índices u16 por el número
+  de vértices ya copiados. El resultado es determinista y no modifica
+  las mallas fuente.
+- El bisel se clamp a `0.45 * min(half)` y el jitter a `[0,0.5]`.
+  Argumentos nulos, semiejes no positivos, radius no positivo o
+  fuentes inválidas devuelven `GME_ERR_ARG`/`GME_ERR_FMT` sin estado
+  parcial visible.
+
+Verificación nueva: counts exactos, bounding box, índices re-basados,
+colores deterministas por semilla, merge de 2 mallas, errores sin
+estado parcial, golden de los slices y ASan/UBSan.
+
 ## Qué NO hace gmesh
 
 - No toca la GPU ni dibuja: gbatch (F1 #5) y representa3d consumen los

@@ -16,7 +16,7 @@ BUILD = build
 GTS = ../gtest/src/gtest_core.c
 GTI = -I../gtest/src
 
-all: $(BUILD)/test_gui $(BUILD)/demo_gui
+all: $(BUILD)/test_gui $(BUILD)/test_sdf $(BUILD)/demo_gui
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -24,12 +24,16 @@ $(BUILD):
 $(BUILD)/test_gui: tests/test_gui.c src/gui_core.c src/gui.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gui_core.c $(GTS) -o $@ $(LDLIBS)
 
+$(BUILD)/test_sdf: tests/test_sdf.c src/gui_sdf.c src/gui_sdf.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $< src/gui_sdf.c -o $@ $(LDLIBS)
+
 $(BUILD)/demo_gui: demo/demo_gui.c src/gui_core.c | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gui_core.c -o $@ $(LDLIBS)
 
 # Oráculo: nada entra a main sin esta suite en verde.
-test: $(BUILD)/test_gui
+test: $(BUILD)/test_gui $(BUILD)/test_sdf
 	$(BUILD)/test_gui
+	$(BUILD)/test_sdf
 
 demo: $(BUILD)/demo_gui
 	$(BUILD)/demo_gui
@@ -49,7 +53,10 @@ glshot: $(BUILD)/demo_visual
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
 		tests/test_gui.c src/gui_core.c $(GTS) -o $(BUILD)/test_gui_asan $(LDLIBS)
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
+		tests/test_sdf.c src/gui_sdf.c -o $(BUILD)/test_sdf_asan $(LDLIBS)
 	$(BUILD)/test_gui_asan
+	$(BUILD)/test_sdf_asan
 
 # Verificación OPCIONAL contra raylib REAL (setup del cuartel). Requiere
 # ventana (Xvfb :99). NO forma parte del oráculo headless:

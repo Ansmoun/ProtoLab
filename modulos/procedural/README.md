@@ -82,3 +82,16 @@ vista torreón): el oráculo (`tests/pixel_oracle.py`, solo stdlib) falla
 si la imagen es negra, sin contenido, o si no ve el fondo 3D, las celdas
 del torreón, el terreno ni el HUD. Corrida completa en
 `tests/ultima_corrida.log`.
+
+## Par layout/paint
+
+```c
+RLPG_Pair p;
+RLPG_PairInit(&p, masterSeed);
+uint32_t layout = RLPG_LayoutNext(&p); /* colisión determinista */
+uint32_t paint = RLPG_PaintNext(&p);   /* decoración libre */
+```
+
+Dos streams independientes de una semilla maestra, con el contrato de
+`fast-fps`: consumir paint no mueve layout. Verificación en `make test`
+y compile-out con `make ghost`.

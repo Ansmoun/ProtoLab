@@ -64,6 +64,28 @@ int main(void) {
         CHECK(RLPG_NextU32(&s1c) == x1, "mismo maestro = mismo stream", "");
     }
 
+    /* ---------- 2b. par layout/paint: independencia ---------- */
+    {
+        RLPG_Pair a, b, c;
+        RLPG_PairInit(&a, 1234);
+        RLPG_PairInit(&b, 1234);
+        RLPG_PairInit(&c, 1235);
+        uint32_t la = RLPG_LayoutNext(&a);
+        uint32_t pa = RLPG_PaintNext(&a);
+        uint32_t lb = RLPG_LayoutNext(&b);
+        uint32_t pb = RLPG_PaintNext(&b);
+        CHECK(la == lb && pa == pb,
+              "pair: misma semilla = layout/paint idénticos", "");
+        uint32_t la2 = RLPG_LayoutNext(&a);
+        uint32_t lb2 = RLPG_LayoutNext(&b);
+        CHECK(la2 == lb2,
+              "pair: consumir paint no mueve layout", "");
+        CHECK(RLPG_LayoutNext(&c) != la || RLPG_PaintNext(&c) != pa,
+              "pair: semilla distinta diverge", "");
+        CHECK(RLPG_LayoutNext(NULL) == 0 && RLPG_PaintNext(NULL) == 0,
+              "pair: NULL seguro", "");
+    }
+
     /* ---------- 3. ruido: continuo, acotado, reproducible ---------- */
     {
         float n0 = RLPG_Noise2(11, 3.0f, 3.0f);

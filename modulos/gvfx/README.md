@@ -40,3 +40,10 @@ Tick casa llena (1024 decals + 64 trails × 32 pts + 64 flashes) =
 0.0016 ms ≤ 0.05; View casa llena = 0.0051 ms ≤ 0.10; Decal ×1024 =
 0.0037 ms ≤ 0.10. ×4 bajo sanitizers documentado. Fecha y número exacto
 en ESTADO.md y tests/ultima_corrida.log.
+
+## Pooling observable
+
+`GVFx` expone `decalHighWater`, `flashHighWater` y `trailHighWater`:
+máximo histórico de ocupantes de cada pool fijo. `GV_Clear` los conserva;
+solo `GV_Init` los reinicia. El oráculo verifica reutilización sin malloc
+y persistencia tras expirar (`make test`, `make asan`).

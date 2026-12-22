@@ -45,6 +45,20 @@ void RLPG_Stream(RLPG_Rng *rng, uint64_t masterSeed, uint32_t id) {
     RLPG_Seed(rng, z);
 }
 
+void RLPG_PairInit(RLPG_Pair *p, uint64_t masterSeed) {
+    if (!p) return;
+    RLPG_Stream(&p->layout, masterSeed, 0x4C41594Fu);
+    RLPG_Stream(&p->paint, masterSeed, 0x5041494Eu);
+}
+
+uint32_t RLPG_LayoutNext(RLPG_Pair *p) {
+    return p ? RLPG_NextU32(&p->layout) : 0;
+}
+
+uint32_t RLPG_PaintNext(RLPG_Pair *p) {
+    return p ? RLPG_NextU32(&p->paint) : 0;
+}
+
 /* ---------------- value noise entero --------------------------------- */
 /* hash entero 2D/3D (portable, sin trig): [0,1) */
 static float rlpg_hash2(uint64_t seed, int x, int y) {
@@ -589,6 +603,9 @@ uint32_t RLPG_NextU32(RLPG_Rng *rng) { (void)rng; return 0; }
 float RLPG_NextFloat(RLPG_Rng *rng) { (void)rng; return 0.0f; }
 int RLPG_NextRange(RLPG_Rng *rng, int lo, int hi) { (void)rng;(void)lo;(void)hi; return lo; }
 void RLPG_Stream(RLPG_Rng *rng, uint64_t masterSeed, uint32_t id) { (void)rng;(void)masterSeed;(void)id; }
+void RLPG_PairInit(RLPG_Pair *p, uint64_t masterSeed) { (void)p;(void)masterSeed; }
+uint32_t RLPG_LayoutNext(RLPG_Pair *p) { (void)p; return 0; }
+uint32_t RLPG_PaintNext(RLPG_Pair *p) { (void)p; return 0; }
 float RLPG_Noise2(uint64_t seed, float x, float y) { (void)seed;(void)x;(void)y; return 0.0f; }
 float RLPG_Noise3(uint64_t seed, float x, float y, float z) { (void)seed;(void)x;(void)y;(void)z; return 0.0f; }
 float RLPG_Fbm2(uint64_t seed, float x, float y, int o, float p) { (void)seed;(void)x;(void)y;(void)o;(void)p; return 0.0f; }

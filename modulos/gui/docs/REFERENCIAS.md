@@ -51,6 +51,14 @@ no como código.
 - **Score de locales / dominios / plurales** (Godot G9/G33): una sola
   política exacta con fallback documentado; el dato manda.
 
+## Code-first / neon_survivor (conceptos, sin licencia detectada)
+
+- **ADOPTA (concepto)**: iconos UI vectoriales rasterizados desde una
+  función SDF, con glow neon y alpha determinista. `GUISdfRaster` es C99
+  propio; no se copian las closures Rust ni las texturas generadas.
+- **DESCARTA — fuentes externas obligatorias**: el SDF genera iconos, no
+  reemplaza la carga TTF de `GUIFont`; las fuentes siguen siendo datos.
+
 ## Licencias
 
 Sin código de terceros en el módulo. Las fichas citadas son material de

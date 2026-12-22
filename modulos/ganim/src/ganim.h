@@ -132,6 +132,14 @@ void GAN_Tick(float dt);
 const GANTransform* GAN_GetLocal(int boneId);  /* pose mezclada local */
 const GANTransform* GAN_GetWorld(int boneId);  /* pose compuesta */
 
+/* Captura de pose para ragdoll/backend: buffers del caller, sin malloc
+ * nuevo. Devuelve huesos escritos (0 si max=0 o ambas salidas NULL). */
+uint32_t GAN_PoseCapture(GANTransform *localOut, GANTransform *worldOut,
+                         uint32_t max);
+/* Restaura pose local completa y recompone mundo padres→hijos. No altera
+ * rest/samplers/capas/IK; count debe ser GAN_BoneCount(). */
+GANResult GAN_PoseRestore(const GANTransform *local, uint32_t count);
+
 /* ---------------- F0: skinning CPU matricial (DISENO-F0 §1) ------------ */
 
 /* Pose mundial como mat4 COLUMN-MAJOR T·R·S del motor (16 floats). */

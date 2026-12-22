@@ -42,6 +42,7 @@ extern "C" {
 /* Compile-out: no-ops con las mismas firmas (instrumentar sin coste). */
 typedef struct GPRZoneStats { uint32_t calls; uint64_t totalNs, selfNs, maxNs; } GPRZoneStats;
 typedef struct GPRGlobalStats { uint64_t begins, ends, discardedBegins, unclosed, badCalls; uint32_t depthMax; } GPRGlobalStats;
+typedef struct GPRFrameStats { uint32_t count, dropped; uint64_t totalNs, avgNs, p99Ns, worstNs; } GPRFrameStats;
 static inline int GPR_Init(void) { return 0; }
 static inline void GPR_Shutdown(void) {}
 static inline void GPR_SetClock(uint64_t (*fn)(void)) { (void)fn; }
@@ -56,6 +57,10 @@ static inline int GPR_Top(GPRZoneStats *out, int n) { (void)out; (void)n; return
 static inline const char *GPR_ZoneName(int id) { (void)id; return NULL; }
 static inline int GPR_Dump(char *buf, int cap) { (void)buf; (void)cap; return 0; }
 static inline const GPRGlobalStats *GPR_Global(void) { return NULL; }
+#define GPR_MAX_FRAME_SAMPLES 1024
+static inline void GPR_BenchmarkReset(void) {}
+static inline void GPR_BenchmarkSample(uint64_t frameNs) { (void)frameNs; }
+static inline const GPRFrameStats *GPR_BenchmarkStats(void) { return NULL; }
 
 #else /* !GPR_DISABLED */
 
@@ -114,6 +119,18 @@ int  GPR_Session(int id, uint64_t *sumTotalNs, uint64_t *sumSelfNs,
 int  GPR_Dump(char *buf, int cap);
 
 const GPRGlobalStats *GPR_Global(void);
+
+/* Benchmark de frames: avg/p99/worst con muestras ordenadas fijas. */
+#ifndef GPR_MAX_FRAME_SAMPLES
+#define GPR_MAX_FRAME_SAMPLES 1024
+#endif
+typedef struct GPRFrameStats {
+    uint32_t count, dropped;
+    uint64_t totalNs, avgNs, p99Ns, worstNs;
+} GPRFrameStats;
+void GPR_BenchmarkReset(void);
+void GPR_BenchmarkSample(uint64_t frameNs);
+const GPRFrameStats *GPR_BenchmarkStats(void);
 
 #endif /* GPR_DISABLED */
 

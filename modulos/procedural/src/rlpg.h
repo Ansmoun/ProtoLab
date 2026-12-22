@@ -40,6 +40,13 @@ int      RLPG_NextRange(RLPG_Rng *rng, int lo, int hi); /* [lo,hi] entero */
  * Consumir este stream NO afecta a otro con distinto id. */
 void     RLPG_Stream(RLPG_Rng *rng, uint64_t masterSeed, uint32_t id);
 
+/* Par layout/paint: layout determinista para colisión y paint libre para
+ * decoración. Consumir uno no mueve al otro. */
+typedef struct RLPG_Pair { RLPG_Rng layout, paint; } RLPG_Pair;
+void     RLPG_PairInit(RLPG_Pair *p, uint64_t masterSeed);
+uint32_t RLPG_LayoutNext(RLPG_Pair *p);
+uint32_t RLPG_PaintNext(RLPG_Pair *p);
+
 /* ---- ruido ---------------------------------------------------------- */
 /* Value noise entero (hash + smoothstep), 2D y 3D: [0,1). */
 float    RLPG_Noise2(uint64_t seed, float x, float y);

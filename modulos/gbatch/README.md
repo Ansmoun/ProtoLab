@@ -108,3 +108,9 @@ Adopción de CONCEPTO únicamente (sin código): bgfx (BSD-2, SortKey/radix
 y stats), id Tech 4 y Quake (GPL, lectura-concepto: memoria de frame y
 buffers estáticos), Godot (MIT, políticas de orden), Handmade Hero
 (determinismo). Detalle y citas: `docs/REFERENCIAS.md`.
+
+## Bridge con gmesh
+
+`tests/test_bridge_gmesh.c` crea dos cajas con `GME_KitBox`, las fusiona
+con `GME_KitMerge` y verifica que `gbatch` las instancia en un solo lote
+(`drawCalls = 1`). Se ejecuta con `make test` y `make asan`.

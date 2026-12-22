@@ -91,3 +91,17 @@ Estado: [ESTADO.md](ESTADO.md) · API: [docs/API.md](docs/API.md) · Fases: [doc
 Makefile; se llama, nunca se copia). Assets del demo (`assets/*.wav`,
 opcional: sin ellos el demo corre en silencio, sin fallo) no viven en el
 repo del laboratorio.
+
+## Síntesis code-first (`rla_synth.h`)
+
+```c
+RLA_SynthClip clip;
+RLA_SynthSweep(&clip, 0.1f, 880.0f, 260.0f, RLA_SYNTH_SQUARE, 0.25f);
+uint8_t wav[44 + RLA_SYNTH_MAX_SAMPLES * 2];
+int n = RLA_SynthWav(&clip, wav, sizeof wav);
+```
+
+PCM16 mono a 22050 Hz con sweep/noise/chime, encoding RIFF/WAVE y
+limiter HIT/DIE/XP con dt inyectado. Sin malloc: el caller proporciona
+el buffer. `make test` incluye 3027 checks de síntesis y `make asan` los
+repite con ASan/UBSan.

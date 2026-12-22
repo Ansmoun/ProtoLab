@@ -56,3 +56,10 @@ Puerta 1 del testamento. Fichas del cuartel leídas con citas verificadas.
   pases ≤ 1.50 ms; el bloom corre a 1/4 de res por eso).
 - No decide CUÁNDO transicionar: expone la máquina de estados; el juego
   la alimenta por su API.
+
+## Code-first / neon-arena (Three.js, sin licencia detectada)
+
+- **ADOPTA (concepto)**: grid procedural en unidades de mundo con ancho
+  de línea derivado de la distancia a cámara para evitar aliasing. Se
+  implementa como matemática headless `RLPF_GridMask*`; el shader GLSL es
+  opcional, no requisito. No se copia el código JavaScript.
