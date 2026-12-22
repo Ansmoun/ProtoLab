@@ -59,7 +59,7 @@ static bool fps_iqm_cargar(FpsIqm *a, const char *mesh, const char *textura,
         ModelAnimation *vec = LoadModelAnimations(anims[i], &n);
         if (n > 0) a->anims[a->nanims++] = vec[0];
         for (int k = 1; k < n; k++)
-            UnloadModelAnimation(vec[k]);
+            UnloadModelAnimations(&vec[k], 1);
         free(vec);
     }
     BoundingBox bb = GetModelBoundingBox(a->modelo);
@@ -88,7 +88,7 @@ static void fps_iqm_descargar(FpsIqm *a)
         free(a->trabajo);
     }
     for (int i = 0; i < a->nanims; i++)
-        UnloadModelAnimation(a->anims[i]);
+        UnloadModelAnimations(&a->anims[i], 1);
     UnloadModel(a->modelo);
     a->ok = false;
 }

@@ -27,6 +27,9 @@
 #include "rlr3.h"
 #include "rlight_core.h"
 #include "rlight3d.h"
+#include "garena.h"
+#include "garena_raylib.h"
+#include "gscene.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -62,6 +65,91 @@ static Vector3 a3(float x, float y, float z)
 {
     return (Vector3){ (x - PONG_CAMPO_W * 0.5f) * ESCALA, z,
                       (y - PONG_CAMPO_H * 0.5f) * ESCALA };
+}
+
+static GarenaWorld pong_ga_world;
+static GARaylibRenderer pong_ga_renderer;
+static GSCWorld pong_scene;
+static GarenaEntity pong_ball_entity, pong_left_entity, pong_right_entity;
+static GSCNodeId pong_ball_node, pong_left_node, pong_right_node;
+static bool pong_procedural_ready = false;
+
+static void pong_procedural_init(void)
+{
+    if (GARENA_Init(&pong_ga_world) != GARENA_OK || GARaylibInit(&pong_ga_renderer) != 0) return;
+    GSCConfig config = { 0 };
+    if (GSC_Init(&pong_scene, &config) != GSC_OK) return;
+    GarenaShapeDef shape;
+    memset(&shape, 0, sizeof shape);
+    shape.scale = (GM_Vec3){ 1.0f, 1.0f, 1.0f };
+    shape.shape = GARENA_SHAPE_SPHERE;
+    shape.color = 0xffffffffu;
+    pong_ball_entity = GARENA_SpawnShape(&pong_ga_world, &shape);
+    shape.shape = GARENA_SHAPE_BOX;
+    shape.color = 0x40e0ffffu;
+    pong_left_entity = GARENA_SpawnShape(&pong_ga_world, &shape);
+    shape.color = 0xff40c0ffu;
+    pong_right_entity = GARENA_SpawnShape(&pong_ga_world, &shape);
+    if (pong_ball_entity == GARENA_INVALID_ENTITY || pong_left_entity == GARENA_INVALID_ENTITY ||
+        pong_right_entity == GARENA_INVALID_ENTITY) return;
+    GSCNodeDef node;
+    memset(&node, 0, sizeof node);
+    node.flags = GSC_NODE_VISIBLE;
+    node.local.rot = GM_QuatIdentity();
+    node.local.scale = (GM_Vec3){ 1.0f, 1.0f, 1.0f };
+    node.name = "pong.bola";
+    pong_ball_node = GSC_AddNode(&pong_scene, &node);
+    node.name = "pong.pala_izq";
+    pong_left_node = GSC_AddNode(&pong_scene, &node);
+    node.name = "pong.pala_der";
+    pong_right_node = GSC_AddNode(&pong_scene, &node);
+    if (pong_ball_node == GSC_INVALID_NODE || pong_left_node == GSC_INVALID_NODE ||
+        pong_right_node == GSC_INVALID_NODE) return;
+    pong_procedural_ready = GSC_Resolve(&pong_scene) == GSC_OK;
+}
+
+static void pong_procedural_node(GSCNodeId node, GarenaEntity entity, Vector3 position,
+                                 Vector3 scale)
+{
+    GSCTransform transform;
+    memset(&transform, 0, sizeof transform);
+    transform.pos = (GM_Vec3){ position.x, position.y, position.z };
+    transform.rot = GM_QuatIdentity();
+    transform.scale = (GM_Vec3){ scale.x, scale.y, scale.z };
+    (void)GSC_SetLocal(&pong_scene, node, &transform);
+    (void)GSC_Resolve(&pong_scene);
+    if (GSC_GetWorld(&pong_scene, node, &transform) != GSC_OK) return;
+    (void)GARENA_SetTransform(&pong_ga_world, entity, transform.pos, transform.rot, transform.scale);
+}
+
+static void pong_procedural_sync(void)
+{
+    if (!pong_procedural_ready) return;
+    pong_procedural_node(pong_ball_node, pong_ball_entity,
+                         a3(P.bola.x, P.bola.y, 0.42f),
+                         (Vector3){ 0.17f, 0.17f, 0.17f });
+    pong_procedural_node(pong_left_node, pong_left_entity,
+                         a3(P.izq.x, P.izq.y, 0.42f),
+                         (Vector3){ P.izq.w * ESCALA * 0.5f, 0.25f, P.izq.h * ESCALA * 0.5f });
+    pong_procedural_node(pong_right_node, pong_right_entity,
+                         a3(P.der.x, P.der.y, 0.42f),
+                         (Vector3){ P.der.w * ESCALA * 0.5f, 0.25f, P.der.h * ESCALA * 0.5f });
+}
+
+static void pong_procedural_draw(void)
+{
+    if (!pong_procedural_ready) return;
+    GARaylibDrawEntity(&pong_ga_renderer, &pong_ga_world, pong_ball_entity);
+    GARaylibDrawEntity(&pong_ga_renderer, &pong_ga_world, pong_left_entity);
+    GARaylibDrawEntity(&pong_ga_renderer, &pong_ga_world, pong_right_entity);
+}
+
+static void pong_procedural_shutdown(void)
+{
+    GSC_Shutdown(&pong_scene);
+    GARaylibShutdown(&pong_ga_renderer);
+    GARENA_Shutdown(&pong_ga_world);
+    pong_procedural_ready = false;
 }
 
 /* --- terreno de representa3d --------------------------------------------- */
@@ -317,16 +405,23 @@ static void escena3D(Camera3D* cam, float t)
         }
     }
 
-    /* palas */
-    DrawCube(a3(P.izq.x, P.izq.y, 0.42f), P.izq.w * ESCALA, 0.5f,
-             P.izq.h * ESCALA, neon(0.25f, 0.95f, 1.0f, 1.0f));
-    DrawCube(a3(P.der.x, P.der.y, 0.42f), P.der.w * ESCALA, 0.5f,
-             P.der.h * ESCALA, neon(1.0f, 0.45f, 0.75f, 1.0f));
-
-    /* bola + halo */
     Vector3 bp = a3(P.bola.x, P.bola.y, 0.42f);
-    DrawSphere(bp, 0.17f, WHITE);
-    DrawSphereWires(bp, 0.26f, 6, 6, neon(0.3f, 0.85f, 1.0f, 1.0f));
+    if (pong_procedural_ready) {
+        pong_procedural_sync();
+        pong_procedural_draw();
+        DrawCubeWires(a3(P.izq.x, P.izq.y, 0.42f), P.izq.w * ESCALA, 0.5f,
+                      P.izq.h * ESCALA, neon(0.25f, 0.95f, 1.0f, 1.0f));
+        DrawCubeWires(a3(P.der.x, P.der.y, 0.42f), P.der.w * ESCALA, 0.5f,
+                      P.der.h * ESCALA, neon(1.0f, 0.45f, 0.75f, 1.0f));
+        DrawSphereWires(bp, 0.26f, 6, 6, neon(0.3f, 0.85f, 1.0f, 1.0f));
+    } else {
+        DrawCube(a3(P.izq.x, P.izq.y, 0.42f), P.izq.w * ESCALA, 0.5f,
+                 P.izq.h * ESCALA, neon(0.25f, 0.95f, 1.0f, 1.0f));
+        DrawCube(a3(P.der.x, P.der.y, 0.42f), P.der.w * ESCALA, 0.5f,
+                 P.der.h * ESCALA, neon(1.0f, 0.45f, 0.75f, 1.0f));
+        DrawSphere(bp, 0.17f, WHITE);
+        DrawSphereWires(bp, 0.26f, 6, 6, neon(0.3f, 0.85f, 1.0f, 1.0f));
+    }
 
     /* banner proyectado con el canvas 3D de gui (punto -> pantalla) */
     if (P.bannerT > 0.0f && P.banner[0]) {
@@ -370,6 +465,7 @@ static void escena3D(Camera3D* cam, float t)
 }
 
 static int g_frame;   /* reloj determinista de captura: frame/60 (ver gmotor) */
+static int g_shot;
 
 static void hud(void)
 {
@@ -390,11 +486,12 @@ static void hud(void)
     DrawText("W/S o clic mover · ESPACIO sacar · P pausa · F postfx · R reiniciar · F1 telemetria",
              (int)ay.x, (int)ay.y, 16, neon(0.55f, 0.65f, 0.8f, 0.85f));
 
-    /* FPS siempre visible: el rendimiento se mide, no se adivina */
-    DrawText(TextFormat("%d FPS", GetFPS()), GetScreenWidth() - 90, 8, 18,
-             GetFPS() >= 55 ? neon(0.4f, 1.0f, 0.6f, 0.9f)
-                            : GetFPS() >= 40 ? neon(1.0f, 0.8f, 0.3f, 0.9f)
-                                             : neon(1.0f, 0.35f, 0.35f, 0.9f));
+    if (!g_shot) {
+        DrawText(TextFormat("%d FPS", GetFPS()), GetScreenWidth() - 90, 8, 18,
+                 GetFPS() >= 55 ? neon(0.4f, 1.0f, 0.6f, 0.9f)
+                                : GetFPS() >= 40 ? neon(1.0f, 0.8f, 0.3f, 0.9f)
+                                                 : neon(1.0f, 0.35f, 0.35f, 0.9f));
+    }
 
     if (P.estado == PONG_MENU) {
         float t = (float)g_frame / 60.0f;   /* reloj del motor: captura determinista */
@@ -444,7 +541,7 @@ static void hud(void)
 
 static Camera3D* g_cam;
 static const char* g_shotPath;
-static int g_shot, g_frames;
+static int g_frames;
 
 static double rl_clock(void* ud) { (void)ud; return GetTime(); }
 
@@ -571,6 +668,8 @@ int main(int argc, char** argv)
     PONG_SetViewport((float)GetScreenWidth(), (float)GetScreenHeight());
     terreno_init();
     estadio_init();
+    if (!getenv("PONG_PROCEDURAL") || strcmp(getenv("PONG_PROCEDURAL"), "0") != 0)
+        pong_procedural_init();
     if (getenv("PONG_AUTO")) PONG_NuevaPartida();
 
     audioListo = false;
@@ -607,6 +706,7 @@ int main(int argc, char** argv)
     }
     if (audioListo) CloseAudioDevice();
     PONG_Shutdown();
+    pong_procedural_shutdown();
     CloseWindow();
     if (shot) printf("captura: %s\n", shotPath);
     return 0;

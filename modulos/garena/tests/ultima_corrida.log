@@ -1,15 +1,10 @@
-2026-12-22T00:38:17Z
-rm -rf build
-mkdir -p build
-cc -Isrc -I../gmath/src -I../gtest/src -O2 -std=c99 -Wall -Wextra -Werror src/garena_core.c src/garena_map.c ../gmath/src/gmath_core.c tests/test_garena.c ../gtest/src/gtest_core.c -lm -o build/test_garena
+2026-12-22T03:07:47Z
 ./build/test_garena
-garena budget: 1000 ticks / 8 humanoids = 1.539003 ms (limit 100 ms)
+garena budget: 1000 ticks / 8 humanoids = 1.491294 ms (limit 100 ms)
 garena: 141 checks, 0 fallos
-GT_UPDATE_GOLDEN=1 ./build/test_garena
-garena budget: 1000 ticks / 8 humanoids = 1.470326 ms (limit 100 ms)
-garena: 141 checks, 0 fallos
-./build/test_garena
-garena budget: 1000 ticks / 8 humanoids = 1.481973 ms (limit 100 ms)
+cc -Isrc -I../gmath/src -I../gtest/src -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer src/garena_core.c src/garena_map.c ../gmath/src/gmath_core.c tests/test_garena.c ../gtest/src/gtest_core.c -lm -o build/test_garena_asan
+ASAN_OPTIONS=detect_leaks=1 ./build/test_garena_asan
+garena budget: 1000 ticks / 8 humanoids = 4.647955 ms (limit 100 ms)
 garena: 141 checks, 0 fallos
 cc -Isrc -I../gmath/src -I../gtest/src -O2 -std=c99 -Wall -Wextra -Werror -pedantic demo/garena_demo.c src/garena_core.c src/garena_map.c ../gmath/src/gmath_core.c -lm -o build/garena_demo
 ./build/garena_demo --auto
@@ -20,10 +15,6 @@ garena visual: boxes=31 human_parts=11 weapon_parts=7 png=demo/captura_final.png
 garena visual: boxes=31 human_parts=11 weapon_parts=7 png=build/captura_repetida.png
 python3 tests/pixel_oracle.py demo/captura_final.png build/captura_repetida.png
 oráculo visual: 640x480, colores=43, mapa=15828, maniquí=10777, arma=416, sha256=128df50d1b26efd710cc196be0cd1a620a1331ec75a72ec5daec630e194575b8
-cc -Isrc -I../gmath/src -I../gtest/src -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer src/garena_core.c src/garena_map.c ../gmath/src/gmath_core.c tests/test_garena.c ../gtest/src/gtest_core.c -lm -o build/test_garena_asan
-ASAN_OPTIONS=detect_leaks=1 ./build/test_garena_asan
-garena budget: 1000 ticks / 8 humanoids = 5.264918 ms (limit 100 ms)
-garena: 141 checks, 0 fallos
 cc -Isrc -I../gmath/src -I../gtest/src -O1 -g -std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer demo/garena_demo.c src/garena_core.c src/garena_map.c ../gmath/src/gmath_core.c -lm -o build/garena_demo_asan
 ASAN_OPTIONS=detect_leaks=1 ./build/garena_demo_asan --shot build/captura_asan.png
 garena visual: boxes=31 human_parts=11 weapon_parts=7 png=build/captura_asan.png

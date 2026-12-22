@@ -1537,3 +1537,14 @@ arma del disparo (campo cw).
 ASan/UBSan limpio. Verificación por captura A/B (FPS_ARMA=e, stash y
 rebuild): píxeles de cobre en f36 = 3.345 con el cambio, 18 en la
 baseline (ruido).
+
+## 2026-12-22 — Modo procedural 3D (garena + raylib)
+
+**Qué:** nuevo `build/fps_procedural_demo` con arena, maniquíes, armas y
+animaciones generadas por `garena`; mallas nativas raylib y fallback de
+primitivas. Se integran `gvfx`, `gprofile` y `rla_synth`; el demo clásico se
+conserva. El loader IQM usa la API plural de raylib 6.2.
+
+**Verificación:** `make test` y `make procedural-test` verdes; `make asan`
+limpio; `make procedural-shot` genera primera persona y orbital, doble
+captura idéntica y oráculo de píxeles. RLSW invierte R/B (quirk conocido).

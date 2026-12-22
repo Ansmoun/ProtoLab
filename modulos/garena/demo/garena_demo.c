@@ -15,9 +15,9 @@ static unsigned char fb2[W * H * 3];
 static unsigned char raw[RAW_CAP];
 static unsigned char idat[IDAT_CAP];
 static uint32_t crc_table[256];
-static GAWorld world;
-static GAWorld gallery;
-static GAMap map;
+static GarenaWorld world;
+static GarenaWorld gallery;
+static GarenaMap map;
 static uint32_t shown_boxes;
 static uint32_t shown_human_parts;
 static uint32_t shown_weapon_parts;
@@ -211,7 +211,7 @@ static void gallery_project(int mode, float x, float y, float z, float* px, floa
     } else map_project(x, y, z, px, py);
 }
 
-static void draw_map_box(const GABox* box)
+static void draw_map_box(const GarenaBox* box)
 {
     float px, py;
     int w, h, r, g, b;
@@ -227,46 +227,46 @@ static void draw_map_box(const GABox* box)
     rect((int)px - w / 2, (int)py - h / 2, w, h, r, g, b);
 }
 
-static void draw_ramp(const GARamp* ramp)
+static void draw_ramp(const GarenaRamp* ramp)
 {
     int i;
     for (i = 0; i <= 8; i++) {
         float t = (float)i / 8.0f;
-        float x = ramp->axis == GA_RAMP_X ? ramp->x - ramp->length * 0.5f + ramp->length * t : ramp->x;
-        float z = ramp->axis == GA_RAMP_Z ? ramp->z - ramp->length * 0.5f + ramp->length * t : ramp->z;
+        float x = ramp->axis == GARENA_RAMP_X ? ramp->x - ramp->length * 0.5f + ramp->length * t : ramp->x;
+        float z = ramp->axis == GARENA_RAMP_Z ? ramp->z - ramp->length * 0.5f + ramp->length * t : ramp->z;
         float y = ramp->y0 + (ramp->y1 - ramp->y0) * t;
         float px, py;
         int r, g, b;
         map_project(x, y, z, &px, &py);
         rgb(ramp->color, 0.8f + t * 0.35f, &r, &g, &b);
-        if (ramp->axis == GA_RAMP_Z) rect((int)px - (int)(ramp->width * 2.5f), (int)py - 2,
+        if (ramp->axis == GARENA_RAMP_Z) rect((int)px - (int)(ramp->width * 2.5f), (int)py - 2,
                                          (int)(ramp->width * 5.0f), 5, r, g, b);
         else rect((int)px - 2, (int)py - (int)(ramp->width * 2.5f), 5,
                   (int)(ramp->width * 5.0f), r, g, b);
     }
 }
 
-static void draw_entity(const GAWorld* source, GAEntity id, int mode)
+static void draw_entity(const GarenaWorld* source, GarenaEntity id, int mode)
 {
-    const GAEntityData* entity = GA_Get(source, id);
-    const GAWorld* target = mode == 2 ? &world : &gallery;
+    const GarenaEntityData* entity = GARENA_Get(source, id);
+    const GarenaWorld* target = mode == 2 ? &world : &gallery;
     uint32_t i;
     if (!entity) return;
     for (i = 0; i < entity->part_count; i++) {
-        const GAPart* part = &entity->parts[i];
+        const GarenaPart* part = &entity->parts[i];
         GM_Mat4 matrix;
         GM_Vec3 center;
         float px, py, factor = mode == 2 ? 4.0f : 55.0f;
         int r, g, b;
-        if (!part->enabled || GA_GetPartMatrix(target, id, i, &matrix) != GA_OK) continue;
+        if (!part->enabled || GARENA_GetPartMatrix(target, id, i, &matrix) != GARENA_OK) continue;
         center = GM_Mat4TransformPoint(&matrix, (GM_Vec3){0.0f, 0.0f, 0.0f});
         gallery_project(mode, center.x, center.y, center.z, &px, &py);
         rgb(part->color, 1.0f, &r, &g, &b);
-        if (part->shape == GA_SHAPE_SPHERE) {
+        if (part->shape == GARENA_SHAPE_SPHERE) {
             float radius = (part->scale.x + part->scale.y + part->scale.z) / 3.0f * factor;
             if (mode == 2 && radius < 2.0f) radius = 2.0f;
             circle((int)px, (int)py, (int)radius, r, g, b);
-        } else if (part->shape == GA_SHAPE_CAPSULE) {
+        } else if (part->shape == GARENA_SHAPE_CAPSULE) {
             GM_Vec3 direction = GM_QuatRotVec3(&part->rotation, (GM_Vec3){0.0f, 1.0f, 0.0f});
             GM_Vec3 a = GM_Vec3Sub(center, GM_Vec3Scale(direction, part->scale.y));
             GM_Vec3 bpt = GM_Vec3Add(center, GM_Vec3Scale(direction, part->scale.y));
@@ -295,28 +295,28 @@ static void draw_entity(const GAWorld* source, GAEntity id, int mode)
 
 static int render(void)
 {
-    GAHumanoidDef human;
-    GAWeaponDef rifle;
-    GAShapeDef shape;
-    GAEntity person, gun, decorative;
+    GarenaHumanoidDef human;
+    GarenaWeaponDef rifle;
+    GarenaShapeDef shape;
+    GarenaEntity person, gun, decorative;
     uint32_t i;
     memset(&human, 0, sizeof human);
     human.height = 1.8f;
     human.color = 0x909090ffu;
     memset(&rifle, 0, sizeof rifle);
-    rifle.kind = GA_WEAPON_RIFLE;
+    rifle.kind = GARENA_WEAPON_RIFLE;
     rifle.scale = 1.0f;
     rifle.color = 0xa06a32ffu;
     memset(&shape, 0, sizeof shape);
-    shape.shape = GA_SHAPE_SPHERE;
+    shape.shape = GARENA_SHAPE_SPHERE;
     shape.scale = (GM_Vec3){1.0f, 1.0f, 1.0f};
     shape.color = 0x40c0a0ffu;
-    if (GA_Init(&world) != GA_OK || GA_Init(&gallery) != GA_OK) return -1;
+    if (GARENA_Init(&world) != GARENA_OK || GARENA_Init(&gallery) != GARENA_OK) return -1;
     clip_x0 = 0;
     clip_y0 = 0;
     clip_x1 = W;
     clip_y1 = H;
-    GA_MapArena(&map);
+    GARENA_MapArena(&map);
     for (i = 0; i < W * H; i++) {
         int x = i % W, y = i / W;
         int c = (x % 40 == 0 || y % 40 == 0) ? 24 : 14;
@@ -328,24 +328,24 @@ static int render(void)
     for (i = 0; i < map.box_count; i++) draw_map_box(&map.boxes[i]);
     for (i = 0; i < map.ramp_count; i++) draw_ramp(&map.ramps[i]);
     human.position = map.spawns[0];
-    person = GA_SpawnHumanoid(&world, &human);
-    gun = GA_SpawnWeapon(&world, &rifle);
-    if (person == GA_INVALID_ENTITY || gun == GA_INVALID_ENTITY || GA_AttachWeapon(&world, person, gun) != GA_OK) return -1;
-    if (GA_PlayHumanoidAnim(&world, person, GA_HUMAN_WALK) != GA_OK || GA_SeekAnimation(&world, person, 0.25f) != GA_OK) return -1;
+    person = GARENA_SpawnHumanoid(&world, &human);
+    gun = GARENA_SpawnWeapon(&world, &rifle);
+    if (person == GARENA_INVALID_ENTITY || gun == GARENA_INVALID_ENTITY || GARENA_AttachWeapon(&world, person, gun) != GARENA_OK) return -1;
+    if (GARENA_PlayHumanoidAnim(&world, person, GARENA_HUMAN_WALK) != GARENA_OK || GARENA_SeekAnimation(&world, person, 0.25f) != GARENA_OK) return -1;
     shape.position = (GM_Vec3){-24.0f, 3.0f, -22.0f};
-    decorative = GA_SpawnShape(&world, &shape);
-    if (decorative == GA_INVALID_ENTITY) return -1;
+    decorative = GARENA_SpawnShape(&world, &shape);
+    if (decorative == GARENA_INVALID_ENTITY) return -1;
     draw_entity(&world, person, 2);
     draw_entity(&world, gun, 2);
     draw_entity(&world, decorative, 2);
     human.position = (GM_Vec3){0.0f, 0.0f, 0.0f};
-    person = GA_SpawnHumanoid(&gallery, &human);
-    gun = GA_SpawnWeapon(&gallery, &rifle);
-    if (person == GA_INVALID_ENTITY || gun == GA_INVALID_ENTITY) return -1;
-    if (GA_PlayHumanoidAnim(&gallery, person, GA_HUMAN_IDLE) != GA_OK || GA_SeekAnimation(&gallery, person, 0.25f) != GA_OK) return -1;
+    person = GARENA_SpawnHumanoid(&gallery, &human);
+    gun = GARENA_SpawnWeapon(&gallery, &rifle);
+    if (person == GARENA_INVALID_ENTITY || gun == GARENA_INVALID_ENTITY) return -1;
+    if (GARENA_PlayHumanoidAnim(&gallery, person, GARENA_HUMAN_IDLE) != GARENA_OK || GARENA_SeekAnimation(&gallery, person, 0.25f) != GARENA_OK) return -1;
     shown_boxes = map.box_count;
-    shown_human_parts = GA_Get(&gallery, person)->part_count;
-    shown_weapon_parts = GA_Get(&gallery, gun)->part_count;
+    shown_human_parts = GARENA_Get(&gallery, person)->part_count;
+    shown_weapon_parts = GARENA_Get(&gallery, gun)->part_count;
     clip_x0 = 400;
     clip_x1 = W;
     clip_y0 = 0;

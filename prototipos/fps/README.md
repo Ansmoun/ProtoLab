@@ -87,6 +87,31 @@ la ejecución corta en ese frame sin correr su update), `FPS_ARMA=e|l|s|c`
 `FPS_ADS=1` (apunta), `FPS_RONDA` (pre-mata los targets: banner de ronda),
 `FPS_WIN=ANCHOxALTO`.
 
+## Modo procedural 3D (garena + raylib)
+
+`build/fps_procedural_demo` es el modo de integración 3D sin texturas, GLB ni
+IQM. Usa `garena` para la arena de 72×72 m, maniquíes de 11 partes, armas
+multiparte y animaciones; `gmath` para transforms; `gvfx` para impactos;
+`gprofile` para update/draw; y `rla_synth` para el disparo sintetizado en live.
+El render genera mallas con `GenMeshCube`, `GenMeshSphere` y
+`GenMeshCylinder`, o usa primitivas nativas con `FPS_PRIMITIVES=1`.
+
+```sh
+make procedural                 # compila el demo procedural
+make procedural-test            # puente headless: mapa, entidades y animación
+make procedural-shot            # primera persona + orbital + doble render + oráculo
+make procedural-asan            # ASan/UBSan del puente
+FPS_ORBIT=1 ./build/fps_procedural_demo
+FPS_PRIMITIVES=1 ./build/fps_procedural_demo
+```
+
+Controles: WASD, ratón, clic izquierdo para fuego, derecho para ADS, R para
+recargar, ESPACIO para saltar y ESC para salir. `FPS_SHOT=ruta:frames` produce
+captura determinista; `FPS_ORBIT=1` cambia a una cámara orbital de inspección.
+El demo clásico `build/fps_demo` y sus assets se conservan; el loader IQM se
+actualizó a `UnloadModelAnimations` para raylib 6.2. Capturas de evidencia:
+`demo/captura_procedural.png` y `demo/captura_procedural_orbit.png`.
+
 ## Arquitectura
 
 - `src/fps_core.c/.h` — núcleo headless determinista (jugador, movimiento,

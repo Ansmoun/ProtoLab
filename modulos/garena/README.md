@@ -8,37 +8,37 @@ solo de la API pública de `gmath`.
 ## Uso mínimo
 
 ```c
-GAWorld world;
-GAHumanoidDef human = {0};
-GAWeaponDef rifle = {0};
-GAEntity person, gun;
+GarenaWorld world;
+GarenaHumanoidDef human = {0};
+GarenaWeaponDef rifle = {0};
+GarenaEntity person, gun;
 
-GA_Init(&world);
+GARENA_Init(&world);
 human.height = 1.8f;
 human.color = 0x909090FFu;       /* 0xRRGGBBAA */
-person = GA_SpawnHumanoid(&world, &human);
+person = GARENA_SpawnHumanoid(&world, &human);
 
-rifle.kind = GA_WEAPON_RIFLE;
+rifle.kind = GARENA_WEAPON_RIFLE;
 rifle.scale = 1.0f;
 rifle.color = 0xA06A32FFu;
-gun = GA_SpawnWeapon(&world, &rifle);
-GA_AttachWeapon(&world, person, gun);
-GA_PlayHumanoidAnim(&world, person, GA_HUMAN_WALK);
-GA_Tick(&world, 1.0f / 60.0f);
+gun = GARENA_SpawnWeapon(&world, &rifle);
+GARENA_AttachWeapon(&world, person, gun);
+GARENA_PlayHumanoidAnim(&world, person, GARENA_HUMAN_WALK);
+GARENA_Tick(&world, 1.0f / 60.0f);
 
 /* Si no hay malla externa, el maniquí procedural queda disponible. */
-GA_SetMesh(&world, person, 0);
+GARENA_SetMesh(&world, person, 0);
 
-GAMap map;
-GA_MapArena(&map);
-float ground = GA_MapHeight(&map, 0.0f, -8.0f);
+GarenaMap map;
+GARENA_MapArena(&map);
+float ground = GARENA_MapHeight(&map, 0.0f, -8.0f);
 (void)ground;
 ```
 
-`GA_SpawnShape` crea esfera, caja o cápsula. `GA_SpawnHumanoid` crea once
+`GARENA_SpawnShape` crea esfera, caja o cápsula. `GARENA_SpawnHumanoid` crea once
 partes si `mesh_id == 0`; con una malla externa guarda `mesh_id` y deja el
-skinning al host. `GA_PlayClip` anima la raíz (`part = -1`) o cualquier parte
-genérica con posición, rotación o escala. `GA_AttachWeapon` coloca el arma
+skinning al host. `GARENA_PlayClip` anima la raíz (`part = -1`) o cualquier parte
+genérica con posición, rotación o escala. `GARENA_AttachWeapon` coloca el arma
 en la posición de la mano derecha de la raíz del humanoide.
 
 La arena mide 72×72 m e incluye dos sites, plataforma central, rampas,
@@ -50,6 +50,15 @@ ni assets de Counter-Strike 1.6; adopta principios de level design.
 32 entidades, 16 partes por entidad, 12 tracks y 8 keys por track; 256 cajas
 y 32 rampas por mapa. Los IDs incluyen generación para invalidar handles
 antiguos al reutilizar slots.
+
+## Adaptador raylib e integración
+
+`src/garena_raylib.c` genera mallas nativas unitarias y dibuja las matrices
+completas de las partes con `DrawMesh`; no carga texturas ni modelos. La
+function `GARaylibDrawEntityPrimitives` ofrece primitivas nativas como
+fallback. ProtoFPS usa este adaptador para maniquíes, armas y arena; NeoPong
+lo combina con `gscene` para bola y palas. La API pública usa `GARENA_*` y
+`Garena*`, sin colisionar con el prefijo `GA_*` de `ganchos`.
 
 ## Verificación
 

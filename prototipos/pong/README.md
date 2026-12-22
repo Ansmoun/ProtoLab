@@ -16,7 +16,7 @@ byte idénticos antes/después del port, en 2D y 3D.
 | Binario | Qué ejercita |
 |---|---|
 | `build/pong2d` | ginput, gphys, gevent, gui, particles, camera, postfx, audio, gconf, gsave, telemetry, texturas, ganchos, ia, procedural (15) |
-| `build/pong3d` | Lo anterior + representa3d y las rutas 3D de camera/particles/ganchos (16) |
+| `build/pong3d` | Lo anterior + representa3d, rutas 3D de camera/particles/ganchos, `garena`, `gscene` y `gmath` (19) |
 
 La simulación del 2D corre **SOLO sobre la fachada gmotor** (M1-3/G2): el
 loop de siempre quedó reemplazado por `GM_Tick`/`GM_Draw` (paso fijo 60 Hz,
@@ -29,6 +29,22 @@ En la 3D entra también **rlight** (estadio: 4 torres con luz estática
 horneada + AO, luz dinámica siguiendo la bola, flash del estadio en cada
 punto, sombras planares de bola/palas/obstáculo y velo). Quedan fuera (no
 encajan en un Pong): ganim, gnet, gstream, deform.
+
+## Integración procedural 3D
+
+`pong3d` usa `gscene` como grafo de transforms y `garena` como geometría
+procedural para bola y palas. Las palas conservan su tamaño variable y la bola
+conserva su halo; no se cargan texturas ni modelos. `PONG_PROCEDURAL=0`
+restaura el render clásico para A/B.
+
+```sh
+make shot3d-procedural   # clásico + procedural + repetición + oráculo A/B
+```
+
+El oráculo comprueba que las dos capturas procedural son idénticas y que el
+modo procedural cambia píxeles reales de la escena. Evidencia en
+`demo/captura_classica.png` y `demo/captura_procedural.png`. El resto de los
+módulos 2D/3D de la tabla anterior sigue activo.
 
 ## Controles
 

@@ -1,0 +1,229 @@
+2026-12-22T03:06:49Z
+rm -rf build
+cc -std=c99 -Wall -Wextra -O2 tests/test_fps_core.c src/fps_core.c src/fps_combat.c src/fps_grenade.c src/fps_bots.c stubs/fps_collide3d_stub.c ../../modulos/gmotor/src/gmotor_core.c ../../modulos/ginput/src/ginput_core.c ../../modulos/representa3d/src/rlr3_core.c -Isrc -Istubs -I../../modulos/gmotor/src -I../../modulos/ginput/src -I../../modulos/representa3d/src -lm -o build/test_fps
+tests/test_fps_core.c: In function ‘main’:
+tests/test_fps_core.c:567:37: warning: variable ‘d2_fin_b’ set but not used [-Wunused-but-set-variable]
+  567 |     float d2_a = 0.0f, d2_b = 0.0f, d2_fin_b = 0.0f;
+      |                                     ^~~~~~~~
+cc -std=c99 -Wall -Wextra -O2 -pedantic tests/test_fps_procedural.c src/fps_core.c src/fps_procedural.c ../../modulos/garena/src/garena_core.c ../../modulos/garena/src/garena_map.c ../../modulos/gmath/src/gmath_core.c ../../modulos/gvfx/src/gvfx_core.c ../../modulos/gprofile/src/gprofile_core.c ../../modulos/audio/src/rla_synth.c \
+  stubs/fps_collide3d_stub.c -Isrc -Istubs -I../../modulos/gmotor/src -I../../modulos/ginput/src -I../../modulos/representa3d/src -I../../modulos/garena/src -I../../modulos/gmath/src -I../../modulos/gvfx/src -I../../modulos/gprofile/src -I../../modulos/audio/src -lm -o build/test_fps_procedural
+./build/test_fps
+ok: caminar alcanza velocidad de crucero
+ok: caminar avanza
+ok: sprint supera walk
+ok: crouch va más lento
+ok: ojos bajan al agacharse
+ok: salto despega
+ok: salto aterriza en el suelo
+ok: la caja bloquea en X
+ok: step-up sube el escalon
+ok: friccion detiene al jugador
+ok: yaw gira el avance a +X
+ok: pitch acotado arriba
+ok: pitch acotado abajo
+ok: alpha 0 = estado previo
+ok: levantarse bloqueado bajo tapa
+ok: determinismo x2 runs idénticos
+ok: rifle auto respeta cadencia (9 disparos/60 frames)
+ok: pistola semi: 1 disparo sostenido
+ok: pistola semi: 2º click dispara
+ok: recarga llena cargador y descuenta reserva
+ok: hitscan pega en la cara x=4 con normal -X
+ok: el fuego mata blancos de la galería
+ok: cuchillo a 10 m no alcanza blanco
+ok: retroceso sube el pitch
+ok: la vista recupera el retroceso
+ok: el rifle tiene patrón largo (12 pasos)
+ok: el rifle asciende sostenido los 6 primeros pasos
+ok: el rifle swayea a izquierda/derecha tras la subida
+ok: el LMG tiene patrón largo y sube más al final
+ok: agachado cierra el cono de spread
+ok: spread crece al moverse
+ok: determinismo del combate x2 runs idénticos
+ok: ADS llega a 1.0
+ok: ADS vuelve a 0.0 al soltar
+ok: ADS reduce el spread a la mitad
+ok: transición ADS por arma (pistola plena, sniper aún en transición)
+ok: caída alta hace daño sin matar
+ok: la armadura absorbe parte del daño de caída
+ok: caída corta es inocua
+ok: matar un blanco suma al marcador
+ok: la escopeta a bocajarro clava la majority de perdigones
+ok: sacar la escopeta no dispara sola
+ok: la escopeta gasta cartuchos
+ok: a 25 m el perdigón disperso hace menos daño
+ok: el LMG sale con 100 balas
+ok: el LMG dispara en automático (cadencia 12.5/s)
+ok: el patrón del LMG empuja la vista hacia arriba
+ok: el lean llega a inclinacion plena a la derecha
+ok: soltar la tecla devuelve el lean a cero
+ok: el lean interpolado sigue al lean del nucleo
+ok: sin lean el muro bloquea el disparo
+ok: bordeando por la derecha el disparo entra
+ok: caminar avanza la fase del head-bob
+ok: caminar levanta la amplitud del head-bob
+ok: quieto la fase del head-bob no avanza
+ok: quieto el head-bob se apaga
+ok: spawn coloca dos bots
+ok: los bots viven tras los estaticos
+ok: los bots nacen vivos
+ok: el bot patrulla sin linea de vista
+ok: el bot patrulla sin meterse en paredes
+ok: el bot con linea de vista hiere al jugador
+ok: los bots infligen dano acumulado
+ok: un solo bot no mata en 10 s a plena vida
+ok: el bot alertado flanquea el muro (cruza su plano en 10 s)
+ok: tras flanquear, el bot recupera vista y hiere al jugador
+ok: el bot herido persigue sin linea de vista
+ok: ronda 5: la patrulla CON linea de vista tambien combate (el bot ya no es ciego sin alerta)
+ok: ronda 6: el bot caza la ultima posicion conocida (ruido en 0,-5), no la celda viva del jugador
+ok: ronda 6: la proteccion de spawn bloquea el dano del bot
+ok: ronda 6: tras expirar la proteccion, el bot vuelve a dana
+ok: nav: camino sur->norte alrededor del muro (largo=24)
+ok: dos carreras iguales, mismo dano (determinismo)
+ok: el jugador mata al bot a tiros
+ok: lanzar granada con reserva
+ok: lanzar consume reserva y activa la granada
+ok: la granada avanza según la velocidad de lanzamiento
+ok: el impulso vertical domina sobre la gravedad al inicio
+ok: sin reserva no se lanza
+ok: la granada no penetra el suelo
+ok: la granada rebota contra el suelo
+ok: la mecha explota y la granada desaparece
+ok: el daño por área cae con la distancia
+ok: una explosión no mata a blancos de lleno
+ok: fuera del radio no hay daño
+ok: explotar a los pies daña al jugador y gasta armadura
+ok: una granada a los pies no mata con vida/armadura llenas
+ok: granadas deterministas (memcmp de dos carreras)
+ok: golden espejo byte a byte (491 bytes)
+VERDE (0 fallos)
+./build/test_fps_procedural
+fps procedural: mapa, maniqui, armas, animacion y viewmodel OK
+cc -std=c99 -Wall -Wextra -g -fsanitize=address,undefined \
+  tests/test_fps_core.c src/fps_core.c src/fps_combat.c src/fps_grenade.c src/fps_bots.c stubs/fps_collide3d_stub.c ../../modulos/gmotor/src/gmotor_core.c ../../modulos/ginput/src/ginput_core.c ../../modulos/representa3d/src/rlr3_core.c -Isrc -Istubs -I../../modulos/gmotor/src -I../../modulos/ginput/src -I../../modulos/representa3d/src -lm -o build/test_fps_asan
+tests/test_fps_core.c: In function ‘main’:
+tests/test_fps_core.c:567:37: warning: variable ‘d2_fin_b’ set but not used [-Wunused-but-set-variable]
+  567 |     float d2_a = 0.0f, d2_b = 0.0f, d2_fin_b = 0.0f;
+      |                                     ^~~~~~~~
+cc -std=c99 -Wall -Wextra -g -fsanitize=address,undefined -fno-omit-frame-pointer \
+  tests/test_fps_procedural.c src/fps_core.c src/fps_procedural.c ../../modulos/garena/src/garena_core.c ../../modulos/garena/src/garena_map.c ../../modulos/gmath/src/gmath_core.c ../../modulos/gvfx/src/gvfx_core.c ../../modulos/gprofile/src/gprofile_core.c ../../modulos/audio/src/rla_synth.c stubs/fps_collide3d_stub.c \
+  -Isrc -Istubs -I../../modulos/gmotor/src -I../../modulos/ginput/src -I../../modulos/representa3d/src -I../../modulos/garena/src -I../../modulos/gmath/src -I../../modulos/gvfx/src -I../../modulos/gprofile/src -I../../modulos/audio/src -lm -o build/test_fps_procedural_asan
+./build/test_fps_asan
+ok: caminar alcanza velocidad de crucero
+ok: caminar avanza
+ok: sprint supera walk
+ok: crouch va más lento
+ok: ojos bajan al agacharse
+ok: salto despega
+ok: salto aterriza en el suelo
+ok: la caja bloquea en X
+ok: step-up sube el escalon
+ok: friccion detiene al jugador
+ok: yaw gira el avance a +X
+ok: pitch acotado arriba
+ok: pitch acotado abajo
+ok: alpha 0 = estado previo
+ok: levantarse bloqueado bajo tapa
+ok: determinismo x2 runs idénticos
+ok: rifle auto respeta cadencia (9 disparos/60 frames)
+ok: pistola semi: 1 disparo sostenido
+ok: pistola semi: 2º click dispara
+ok: recarga llena cargador y descuenta reserva
+ok: hitscan pega en la cara x=4 con normal -X
+ok: el fuego mata blancos de la galería
+ok: cuchillo a 10 m no alcanza blanco
+ok: retroceso sube el pitch
+ok: la vista recupera el retroceso
+ok: el rifle tiene patrón largo (12 pasos)
+ok: el rifle asciende sostenido los 6 primeros pasos
+ok: el rifle swayea a izquierda/derecha tras la subida
+ok: el LMG tiene patrón largo y sube más al final
+ok: agachado cierra el cono de spread
+ok: spread crece al moverse
+ok: determinismo del combate x2 runs idénticos
+ok: ADS llega a 1.0
+ok: ADS vuelve a 0.0 al soltar
+ok: ADS reduce el spread a la mitad
+ok: transición ADS por arma (pistola plena, sniper aún en transición)
+ok: caída alta hace daño sin matar
+ok: la armadura absorbe parte del daño de caída
+ok: caída corta es inocua
+ok: matar un blanco suma al marcador
+ok: la escopeta a bocajarro clava la majority de perdigones
+ok: sacar la escopeta no dispara sola
+ok: la escopeta gasta cartuchos
+ok: a 25 m el perdigón disperso hace menos daño
+ok: el LMG sale con 100 balas
+ok: el LMG dispara en automático (cadencia 12.5/s)
+ok: el patrón del LMG empuja la vista hacia arriba
+ok: el lean llega a inclinacion plena a la derecha
+ok: soltar la tecla devuelve el lean a cero
+ok: el lean interpolado sigue al lean del nucleo
+ok: sin lean el muro bloquea el disparo
+ok: bordeando por la derecha el disparo entra
+ok: caminar avanza la fase del head-bob
+ok: caminar levanta la amplitud del head-bob
+ok: quieto la fase del head-bob no avanza
+ok: quieto el head-bob se apaga
+ok: spawn coloca dos bots
+ok: los bots viven tras los estaticos
+ok: los bots nacen vivos
+ok: el bot patrulla sin linea de vista
+ok: el bot patrulla sin meterse en paredes
+ok: el bot con linea de vista hiere al jugador
+ok: los bots infligen dano acumulado
+ok: un solo bot no mata en 10 s a plena vida
+ok: el bot alertado flanquea el muro (cruza su plano en 10 s)
+ok: tras flanquear, el bot recupera vista y hiere al jugador
+ok: el bot herido persigue sin linea de vista
+ok: ronda 5: la patrulla CON linea de vista tambien combate (el bot ya no es ciego sin alerta)
+ok: ronda 6: el bot caza la ultima posicion conocida (ruido en 0,-5), no la celda viva del jugador
+ok: ronda 6: la proteccion de spawn bloquea el dano del bot
+ok: ronda 6: tras expirar la proteccion, el bot vuelve a dana
+ok: nav: camino sur->norte alrededor del muro (largo=24)
+ok: dos carreras iguales, mismo dano (determinismo)
+ok: el jugador mata al bot a tiros
+ok: lanzar granada con reserva
+ok: lanzar consume reserva y activa la granada
+ok: la granada avanza según la velocidad de lanzamiento
+ok: el impulso vertical domina sobre la gravedad al inicio
+ok: sin reserva no se lanza
+ok: la granada no penetra el suelo
+ok: la granada rebota contra el suelo
+ok: la mecha explota y la granada desaparece
+ok: el daño por área cae con la distancia
+ok: una explosión no mata a blancos de lleno
+ok: fuera del radio no hay daño
+ok: explotar a los pies daña al jugador y gasta armadura
+ok: una granada a los pies no mata con vida/armadura llenas
+ok: granadas deterministas (memcmp de dos carreras)
+ok: golden espejo byte a byte (491 bytes)
+VERDE (0 fallos)
+ASAN_OPTIONS=detect_leaks=1 ./build/test_fps_procedural_asan
+fps procedural: mapa, maniqui, armas, animacion y viewmodel OK
+cc -std=c99 -Wall -Wextra -Werror -pedantic -O2 demo_fps_procedural.c src/fps_core.c src/fps_combat.c src/fps_procedural.c ../../modulos/garena/src/garena_core.c ../../modulos/garena/src/garena_map.c ../../modulos/gmath/src/gmath_core.c ../../modulos/gvfx/src/gvfx_core.c ../../modulos/gprofile/src/gprofile_core.c ../../modulos/audio/src/rla_synth.c \
+  ../../modulos/garena/src/garena_raylib.c stubs/fps_collide3d_stub.c /workspace/raylib-src-6/src/libraylib.a \
+  -Isrc -Istubs -I../../modulos/gmotor/src -I../../modulos/ginput/src -I../../modulos/representa3d/src -I../../modulos/garena/src -I../../modulos/gmath/src -I../../modulos/gvfx/src -I../../modulos/gprofile/src -I../../modulos/audio/src -I/workspace/raylib-src-6/src -L/workspace/x11root/usr/lib/x86_64-linux-gnu -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp -lm -ldl -lpthread -o build/fps_procedural_demo
+FPS_SHOT=build/fps_procedural.png:120 DISPLAY=:99 LD_LIBRARY_PATH=/workspace/x11root/usr/lib/x86_64-linux-gnu ./build/fps_procedural_demo
+Can't open /dev/input/
+INFO: RLSW: Software renderer initialized successfully
+fps.update 5748 5748 1 5748
+fps.draw 25048487 25048487 1 25048487
+fps procedural captura: build/fps_procedural.png
+FPS_ORBIT=1 FPS_SHOT=build/fps_procedural_orbit.png:120 DISPLAY=:99 LD_LIBRARY_PATH=/workspace/x11root/usr/lib/x86_64-linux-gnu ./build/fps_procedural_demo
+Can't open /dev/input/
+INFO: RLSW: Software renderer initialized successfully
+fps.update 5277 5277 1 5277
+fps.draw 21177120 21177120 1 21177120
+fps procedural captura: build/fps_procedural_orbit.png
+FPS_ORBIT=1 FPS_SHOT=build/fps_procedural_orbit_repeat.png:120 DISPLAY=:99 LD_LIBRARY_PATH=/workspace/x11root/usr/lib/x86_64-linux-gnu ./build/fps_procedural_demo
+Can't open /dev/input/
+INFO: RLSW: Software renderer initialized successfully
+fps.update 5526 5526 1 5526
+fps.draw 22605713 22605713 1 22605713
+fps procedural captura: build/fps_procedural_orbit_repeat.png
+python3 tests/pixel_oracle_procedural.py build/fps_procedural_orbit.png build/fps_procedural_orbit_repeat.png
+oráculo FPS procedural: 1280x800 colores=43 noNegros=1024000 mapa=544228 maniqui=44240 arma=6531 sha256=6695ed810ec73f3d22cd4240130f4b03f2be8fa07183010db1bf928b22a06868
+python3 tests/pixel_oracle_procedural.py build/fps_procedural.png
+oráculo FPS procedural: 1280x800 colores=38 noNegros=1024000 mapa=392476 maniqui=86773 arma=7400 sha256=d1b48607f0131827f4958c34f86518428a51eab2ce6051fa62c97c632664b4f6

@@ -33,12 +33,18 @@ MOD_SRC = src/pong_core.c \
   ../../modulos/representa3d/src/rlr3_core.c \
   ../../modulos/rlight/src/rlight_core.c ../../modulos/rlight/src/rlight2d.c ../../modulos/rlight/src/rlight3d.c
 
+GARENA_SRC = ../../modulos/garena/src/garena_core.c ../../modulos/garena/src/garena_map.c \
+  ../../modulos/garena/src/garena_raylib.c ../../modulos/gmath/src/gmath_core.c
+GSCENE_SRC = ../../modulos/gscene/src/gscene_core.c ../../modulos/gscene/src/gscene_snapshot.c \
+  ../../modulos/gscene/src/gscene_ui.c
+
 MOD_INC = -Isrc -I../../modulos/gmotor/src -I../../modulos/ginput/src -I../../modulos/gphys/src -I../../modulos/gevent/src -I../../modulos/gui/src \
   -I../../modulos/particles/src -I../../modulos/camera/src -I../../modulos/postfx/src -I../../modulos/audio/src -I../../modulos/gconf/src \
   -I../../modulos/gsave/src -I../../modulos/telemetry/src -I../../modulos/texturas/src -I../../modulos/ganchos/src -I../../modulos/ia/src \
-  -I../../modulos/procedural/src -I../../modulos/representa3d/src -I../../modulos/rlight/src -I$(RLDIR)
+  -I../../modulos/procedural/src -I../../modulos/representa3d/src -I../../modulos/rlight/src \
+  -I../../modulos/garena/src -I../../modulos/gmath/src -I../../modulos/gscene/src -I$(RLDIR)
 
-.PHONY: all assets shot2d shot3d oraculo evoluciona export export-test clean
+.PHONY: all assets shot2d shot3d shot3d-procedural oraculo evoluciona export export-test clean
 
 all: assets build/pong2d build/pong3d
 
@@ -58,8 +64,8 @@ build/pong2d: $(MOD_SRC) demo_pong2d.c | build
 	$(CC) $(CFLAGS) demo_pong2d.c $(MOD_SRC) $(RLDIR)/libraylib.a \
 	  $(MOD_INC) $(RAYLIB_LIBS) -o $@
 
-build/pong3d: $(MOD_SRC) demo_pong3d.c | build
-	$(CC) $(CFLAGS) demo_pong3d.c $(MOD_SRC) $(RLDIR)/libraylib.a \
+build/pong3d: $(MOD_SRC) $(GARENA_SRC) $(GSCENE_SRC) demo_pong3d.c | build
+	$(CC) $(CFLAGS) demo_pong3d.c $(MOD_SRC) $(GARENA_SRC) $(GSCENE_SRC) $(RLDIR)/libraylib.a \
 	  $(MOD_INC) $(RAYLIB_LIBS) -o $@
 
 shot2d: build/pong2d
@@ -67,6 +73,12 @@ shot2d: build/pong2d
 
 shot3d: build/pong3d
 	./build/pong3d --shot /tmp/pong3d.png --frames 420
+
+shot3d-procedural: build/pong3d
+	PONG_PROCEDURAL=0 DISPLAY=:99 LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu ./build/pong3d --shot build/pong3d_classic.png --frames 120
+	DISPLAY=:99 LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu ./build/pong3d --shot build/pong3d_procedural.png --frames 120
+	DISPLAY=:99 LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu ./build/pong3d --shot build/pong3d_procedural_repeat.png --frames 120
+	python3 tests/pixel_oracle_pong.py build/pong3d_classic.png build/pong3d_procedural.png build/pong3d_procedural_repeat.png
 
 clean:
 	rm -rf build

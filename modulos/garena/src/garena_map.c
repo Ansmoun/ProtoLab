@@ -8,39 +8,39 @@ static bool ga_map_finite(float value)
     return isfinite((double)value) != 0;
 }
 
-void GA_MapInit(GAMap* map)
+void GARENA_MapInit(GarenaMap* map)
 {
     if (map) memset(map, 0, sizeof *map);
 }
 
-GAResult GA_MapAddBox(GAMap* map, const GABox* box)
+GarenaResult GARENA_MapAddBox(GarenaMap* map, const GarenaBox* box)
 {
-    if (!map || !box || map->box_count >= GA_MAP_MAX_BOXES ||
+    if (!map || !box || map->box_count >= GARENA_MAP_MAX_BOXES ||
         !ga_map_finite(box->center.x) || !ga_map_finite(box->center.y) || !ga_map_finite(box->center.z) ||
         !ga_map_finite(box->half.x) || !ga_map_finite(box->half.y) || !ga_map_finite(box->half.z) ||
-        box->half.x <= 0.0f || box->half.y <= 0.0f || box->half.z <= 0.0f) return GA_ERR_ARG;
+        box->half.x <= 0.0f || box->half.y <= 0.0f || box->half.z <= 0.0f) return GARENA_ERR_ARG;
     map->boxes[map->box_count++] = *box;
-    return GA_OK;
+    return GARENA_OK;
 }
 
-GAResult GA_MapAddRamp(GAMap* map, const GARamp* ramp)
+GarenaResult GARENA_MapAddRamp(GarenaMap* map, const GarenaRamp* ramp)
 {
-    if (!map || !ramp || map->ramp_count >= GA_MAP_MAX_RAMPS ||
+    if (!map || !ramp || map->ramp_count >= GARENA_MAP_MAX_RAMPS ||
         !ga_map_finite(ramp->x) || !ga_map_finite(ramp->z) || !ga_map_finite(ramp->width) ||
         !ga_map_finite(ramp->length) || !ga_map_finite(ramp->y0) || !ga_map_finite(ramp->y1) ||
-        ramp->width <= 0.0f || ramp->length <= 0.0f || ramp->axis < GA_RAMP_Z ||
-        ramp->axis > GA_RAMP_X) return GA_ERR_ARG;
+        ramp->width <= 0.0f || ramp->length <= 0.0f || ramp->axis < GARENA_RAMP_Z ||
+        ramp->axis > GARENA_RAMP_X) return GARENA_ERR_ARG;
     map->ramps[map->ramp_count++] = *ramp;
-    return GA_OK;
+    return GARENA_OK;
 }
 
-float GA_MapHeight(const GAMap* map, float x, float z)
+float GARENA_MapHeight(const GarenaMap* map, float x, float z)
 {
     uint32_t i;
     float best = 0.0f;
     if (!map || !ga_map_finite(x) || !ga_map_finite(z)) return 0.0f;
     for (i = 0; i < map->box_count; i++) {
-        const GABox* box = &map->boxes[i];
+        const GarenaBox* box = &map->boxes[i];
         if (x >= box->center.x - box->half.x && x <= box->center.x + box->half.x &&
             z >= box->center.z - box->half.z && z <= box->center.z + box->half.z) {
             float top = box->center.y + box->half.y;
@@ -48,9 +48,9 @@ float GA_MapHeight(const GAMap* map, float x, float z)
         }
     }
     for (i = 0; i < map->ramp_count; i++) {
-        const GARamp* ramp = &map->ramps[i];
+        const GarenaRamp* ramp = &map->ramps[i];
         float t;
-        if (ramp->axis == GA_RAMP_Z) {
+        if (ramp->axis == GARENA_RAMP_Z) {
             float start = ramp->z - ramp->length * 0.5f;
             if (x < ramp->x - ramp->width * 0.5f || x > ramp->x + ramp->width * 0.5f ||
                 z < start || z > start + ramp->length) continue;
@@ -71,20 +71,20 @@ float GA_MapHeight(const GAMap* map, float x, float z)
     return best;
 }
 
-static void ga_map_box(GAMap* map, float x, float y, float z,
+static void ga_map_box(GarenaMap* map, float x, float y, float z,
                        float hx, float hy, float hz, uint32_t color)
 {
-    GABox box;
+    GarenaBox box;
     box.center = (GM_Vec3){x, y, z};
     box.half = (GM_Vec3){hx, hy, hz};
     box.color = color;
-    (void)GA_MapAddBox(map, &box);
+    (void)GARENA_MapAddBox(map, &box);
 }
 
-static void ga_map_ramp(GAMap* map, float x, float z, float width, float length,
-                        float y0, float y1, GARampAxis axis, uint32_t color)
+static void ga_map_ramp(GarenaMap* map, float x, float z, float width, float length,
+                        float y0, float y1, GarenaRampAxis axis, uint32_t color)
 {
-    GARamp ramp;
+    GarenaRamp ramp;
     ramp.x = x;
     ramp.z = z;
     ramp.width = width;
@@ -93,14 +93,14 @@ static void ga_map_ramp(GAMap* map, float x, float z, float width, float length,
     ramp.y1 = y1;
     ramp.axis = axis;
     ramp.color = color;
-    (void)GA_MapAddRamp(map, &ramp);
+    (void)GARENA_MapAddRamp(map, &ramp);
 }
 
-void GA_MapArena(GAMap* map)
+void GARENA_MapArena(GarenaMap* map)
 {
     uint32_t i;
     if (!map) return;
-    GA_MapInit(map);
+    GARENA_MapInit(map);
     ga_map_box(map, 0.0f, -0.5f, 0.0f, 36.0f, 0.5f, 36.0f, 0x303038ffu);
     ga_map_box(map, 0.0f, 2.0f, -36.0f, 36.0f, 2.0f, 0.5f, 0x505864ffu);
     ga_map_box(map, 0.0f, 2.0f, 36.0f, 36.0f, 2.0f, 0.5f, 0x505864ffu);
@@ -108,9 +108,9 @@ void GA_MapArena(GAMap* map)
     ga_map_box(map, 36.0f, 2.0f, 0.0f, 0.5f, 2.0f, 36.0f, 0x505864ffu);
 
     ga_map_box(map, 0.0f, 1.0f, 0.0f, 8.0f, 1.0f, 6.0f, 0x606870ffu);
-    ga_map_ramp(map, 0.0f, -8.0f, 6.0f, 4.0f, 0.0f, 2.0f, GA_RAMP_Z, 0x407080ffu);
-    ga_map_ramp(map, 0.0f, 8.0f, 6.0f, 4.0f, 2.0f, 0.0f, GA_RAMP_Z, 0x407080ffu);
-    ga_map_ramp(map, -10.0f, 0.0f, 4.0f, 4.0f, 0.0f, 2.0f, GA_RAMP_X, 0x407080ffu);
+    ga_map_ramp(map, 0.0f, -8.0f, 6.0f, 4.0f, 0.0f, 2.0f, GARENA_RAMP_Z, 0x407080ffu);
+    ga_map_ramp(map, 0.0f, 8.0f, 6.0f, 4.0f, 2.0f, 0.0f, GARENA_RAMP_Z, 0x407080ffu);
+    ga_map_ramp(map, -10.0f, 0.0f, 4.0f, 4.0f, 0.0f, 2.0f, GARENA_RAMP_X, 0x407080ffu);
     for (i = 0; i < 8; i++) {
         float top = 2.0f - (float)i * 0.25f;
         ga_map_box(map, 8.25f + (float)i * 0.5f, top * 0.5f, 0.0f,
@@ -124,7 +124,7 @@ void GA_MapArena(GAMap* map)
     ga_map_box(map, -20.0f, 0.75f, -28.0f, 2.0f, 0.75f, 1.0f, 0xa06a32ffu);
 
     ga_map_box(map, 24.0f, 1.0f, 24.0f, 5.0f, 1.0f, 5.0f, 0x606870ffu);
-    ga_map_ramp(map, 24.0f, 17.0f, 4.0f, 4.0f, 0.0f, 2.0f, GA_RAMP_Z, 0x407080ffu);
+    ga_map_ramp(map, 24.0f, 17.0f, 4.0f, 4.0f, 0.0f, 2.0f, GARENA_RAMP_Z, 0x407080ffu);
     ga_map_box(map, 20.0f, 0.75f, 20.0f, 1.5f, 0.75f, 1.5f, 0xa06a32ffu);
     ga_map_box(map, 28.0f, 0.75f, 18.0f, 1.0f, 0.75f, 2.0f, 0xb07a42ffu);
     ga_map_box(map, 18.0f, 0.5f, 28.0f, 3.0f, 0.5f, 0.5f, 0x707880ffu);
@@ -142,5 +142,5 @@ void GA_MapArena(GAMap* map)
     map->spawns[1] = (GM_Vec3){30.0f, 0.0f, -30.0f};
     map->spawns[2] = (GM_Vec3){-30.0f, 0.0f, -30.0f};
     map->spawns[3] = (GM_Vec3){30.0f, 0.0f, 30.0f};
-    for (i = 0; i < 4; i++) map->spawns[i].y = GA_MapHeight(map, map->spawns[i].x, map->spawns[i].z);
+    for (i = 0; i < 4; i++) map->spawns[i].y = GARENA_MapHeight(map, map->spawns[i].x, map->spawns[i].z);
 }
