@@ -1,4 +1,4 @@
-# ultima_corrida.log — gscript (CHARLIE, 2026-12-18 02:10 UTC)
+# last_run.log — gscript (CHARLIE, 2026-12-18 02:10 UTC)
 
 ## Oráculo headless bajo gtest (make test, 1º binario)
 
@@ -41,5 +41,5 @@ determinismo x2: IDENTICO (memcmp)
 HOTFIX_SIN_RECOMPILAR: OK
 
 ## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
-captura: demo/captura_final.png
+captura: demo/capture_final.png
 PIXEL_ORACLE_OK: entidades dirigidas por script Lua visibles

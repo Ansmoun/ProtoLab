@@ -33,7 +33,7 @@ Qué se estudió y qué se adopta para el verificador global de ProtoLab
 ### Defold (pipeline de assets/build) — concepto
 - El build de Defold es un comando con manifiesto de resultados por
   recurso. Concepto tomado: un log por módulo + un manifiesto resumen
-  (`build/gci/reporte.txt`), no outputs sueltos.
+  (`build/gci/report.txt`), no outputs sueltos.
 
 ## Qué se DESCARTA y por qué
 - **Paralelización con gjob (techo)**: en F0 la corrección manda; la
@@ -48,7 +48,7 @@ Qué se estudió y qué se adopta para el verificador global de ProtoLab
 | Ficha | Concepto adoptado | Dónde |
 |---|---|---|
 | bgfx B1 | API única sobre N backends | `verify.sh` consume targets estándar |
-| bgfx B1 stats | reporte de formato fijo sin reloj | `reporte.txt` |
+| bgfx B1 stats | reporte de formato fijo sin reloj | `report.txt` |
 | bgfx B2 | orden declarado como dato | catálogo en `verify.sh` |
 | bgfx E2 | fail-visible sin abortar | exit code + reporte completo |
 | handmade-hero | determinismo del reporte | sin timestamps/duraciones |

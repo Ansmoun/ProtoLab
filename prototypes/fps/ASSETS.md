@@ -7,11 +7,11 @@ low-poly PSX, sin PBR.
 | Archivo | Contenido | Uso sugerido |
 |---|---|---|
 | `weapon_ak47.glb` | AK47 low-poly (353 caras) | viewmodel del arma del jugador |
-| `bot_soldier.glb` | soldado low-poly (3098 caras) | bots (todos los equipos; tintar por equipo) |
+| `bot_soldier.glb` | soldier low-poly (3098 caras) | bots (todos los equipos; tintar por equipo) |
 | `props_barriles_cajas.glb` | barriles y cajas PSX | decoración sobre celdas libres del mapa |
 | `weapons_r2detta.glb` | pack de 26 armas (125 meshes, nodos por arma) | arsenal de Arms Race y armas de bot |
-| `soldier_tactical.glb` | soldado riggeado con 10 anims de combate | skin alternativo del bot (con animación si entra ganim) |
-| `brazos_psx.glb` | brazos en 1ª persona riggeados, 18 anims | viewmodel de brazos (draw/fire/idle) |
+| `soldier_tactical.glb` | soldier riggeado con 10 anims de combate | skin alternativo del bot (con animación si entra ganim) |
+| `arms_psx.glb` | brazos en 1ª persona riggeados, 18 anims | viewmodel de brazos (draw/fire/idle) |
 
 Sonidos: 9 WAV deterministas generados por código (`make sonidos`;
 no versionados: regla `*.wav` del `.gitignore`).
@@ -49,7 +49,7 @@ Otros nodos de arma disponibles (por si se recalibra la escalera):
 | granada (futuro) | `throwing_nade` |
 | salto (futuro) | `jump_up` |
 
-## Mapeo viewmodel → anims de `brazos_psx.glb`
+## Mapeo viewmodel → anims de `arms_psx.glb`
 
 | Momento | Animación |
 |---|---|

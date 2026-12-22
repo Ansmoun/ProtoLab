@@ -1,4 +1,4 @@
-/* gtime — sonda G4 del MANIFIESTO-PARIDAD: tiempo del juego.
+/* gtime — probe G4 del MANIFIESTO-PARIDAD: tiempo del juego.
  *
  * Criterio: fixed-step + 2 escalas simultáneas + pausa por capa (la pausa
  * de una capa no afecta a la otra). Determinista: números EXACTOS, sin
@@ -16,7 +16,7 @@ static void esperar(GTMWorld* w, double dt, int n) {
 }
 
 int main(void) {
-    printf("== gtime %s — sonda G4 del MANIFIESTO (escalas + pausa por capa) ==\n\n",
+    printf("== gtime %s — probe G4 del MANIFIESTO (escalas + pausa por capa) ==\n\n",
            "v0.2");
     GTMConfig cfg = {.fixedDt = 1.0 / 60.0};
     GTMWorld* w = GTM_New(&cfg);

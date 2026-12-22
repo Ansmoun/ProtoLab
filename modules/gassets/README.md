@@ -88,7 +88,7 @@ GA_DrainReloads(fn, user);              /* el juego consume los recargados */
   tick; fichero borrado cuenta error y no corrompe el estado.
 - Oráculo hot-reload 43/43 (edición en vivo, cero churn, dos ediciones
   en el mismo tick en orden de id, borrado/reintento, gemelos memcmp),
-  ASAN+UBSAN limpio, demo S2 con golden propio (captura_hot_v1).
+  ASAN+UBSAN limpio, demo S2 con golden propio (capture_hot_v1).
 - Aviso por gevent: pendiente (v0.4).
 
 ## F0 (v0.4.0) — handles con refs, bundles GAB1 y carga asíncrona
@@ -159,5 +159,5 @@ El stat POSIX por defecto (`GA_HOST_Tick` sin fns inyectadas) mide el
 mtime con `st_mtim` (segundos × 1e9 + nanosegundos): dos escrituras en el
 mismo SEGUNDO ya se detectan — antes, un par de regeneraciones rápidas
 era invisible para el vigía. Los oráculos no cambian (reloj inyectado);
-lo ejercita el oráculo del visor del soldado (`modules/ganim`,
-`test_ganim_solidado`, 52 checks).
+lo ejercita el oráculo del visor del soldier (`modules/ganim`,
+`test_ganim_soldier`, 52 checks).

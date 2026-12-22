@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# pixel_oracle.py — oracle de pixeles para el visor del soldado (protocolo
+# pixel_oracle.py — oracle de pixeles para el visor del soldier (protocolo
 # de madurez autonomo): lee la captura COMMITTEADA (../../examples/ganim/capture_final.png,
-# producida por demo_ganim_solidado --auto) y verifica que el render
+# producida por demo_ganim_soldier --auto) y verifica que el render
 # esperado es visible — NO pantalla negra, fondo del visor, esqueleto verde
 # (capsulas por hueso), articulaciones/rejilla claras y HUD.
 # Solo stdlib (zlib + struct): decodifica el PNG sin dependencias.
@@ -103,7 +103,7 @@ def main():
         for f in fails:
             print('FALLO:', f)
         raise SystemExit(1)
-    print('PIXEL_ORACLE_OK: soldado de capsulas visible sobre el visor')
+    print('PIXEL_ORACLE_OK: soldier de capsulas visible sobre el visor')
 
 
 main()

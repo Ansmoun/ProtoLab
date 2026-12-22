@@ -83,8 +83,8 @@ def main():
     black = 0
     bg = 0        # fondo del 3D (14,13,18)
     wire = 0      # wireframe metal (150,170,200) ± tolerancia
-    marca = 0     # rojo de la marca de impacto (r alto, g/b bajos)
-    texto = 0     # HUD claro (>=180 en todos los canales)
+    marker = 0     # rojo de la marca de impacto (r alto, g/b bajos)
+    text = 0     # HUD claro (>=180 en todos los canales)
     diff = 0      # pixeles distintos entre antes y despues (si hay 2a)
     for y in range(0, h, 3):
         for x in range(0, w, 3):
@@ -100,9 +100,9 @@ def main():
                and b >= g >= r:
                 wire += 1
             if r >= 180 and g <= 110 and b <= 110:
-                marca += 1
+                marker += 1
             if r >= 180 and g >= 180 and b >= 180:
-                texto += 1
+                text += 1
             if px2 is not None:
                 o2 = (y*w + x) * ch
                 if (abs(r - px2[o2]) + abs(g - px2[o2+1])
@@ -117,16 +117,16 @@ def main():
         fails.append('fondo 3D no visible (%d/%d)' % (bg, tot))
     if wire < 100:
         fails.append('chapa wireframe no visible (%d)' % wire)
-    if marca < 3 and px2 is None:
+    if marker < 3 and px2 is None:
         print('nota: sin marca roja (se desvanece; no es fallo en modo 1 captura)')
-    if texto < 20:
-        fails.append('HUD no visible (%d)' % texto)
+    if text < 20:
+        fails.append('HUD no visible (%d)' % text)
     if px2 is not None and diff < tot * 0.003:
         fails.append('la abolladura NO llega al render (diff %.4f < 0.3%)'
                      % (diff/tot))
     print('pixeles: %dx%d muestreo=%d negro=%.4f colores=%d fondo=%d '
           'wire=%d marca=%d texto=%d%s'
-          % (w, h, tot, black/tot, len(cnt), bg, wire, marca, texto,
+          % (w, h, tot, black/tot, len(cnt), bg, wire, marker, text,
              '' if px2 is None else ' diff=%d (%.4f)' % (diff, diff/tot)))
     if fails:
         for f in fails:

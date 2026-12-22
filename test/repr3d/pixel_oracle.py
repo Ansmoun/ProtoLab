@@ -66,8 +66,8 @@ def main():
     tot = 0
     black = 0
     bg = 0        # fondo (14,13,18)
-    terreno = 0   # wireframe verde (90,160,120)
-    ruta = 0      # ruta amarilla (255,200,60)
+    terrain = 0   # wireframe verde (90,160,120)
+    route_pixels = 0      # ruta amarilla (255,200,60)
     wp = 0        # waypoints naranjas (255,120,60)
     hud = 0       # HUD claro (>=180 en todos los canales)
     for y in range(0, h, 3):
@@ -81,9 +81,9 @@ def main():
             if abs(r-14) <= 5 and abs(g-13) <= 5 and abs(b-18) <= 5:
                 bg += 1
             if 55 <= r <= 125 and 125 <= g <= 195 and 85 <= b <= 155:
-                terreno += 1
+                terrain += 1
             if 220 <= r <= 255 and 165 <= g <= 230 and 25 <= b <= 95:
-                ruta += 1
+                route_pixels += 1
             if 220 <= r <= 255 and 85 <= g <= 155 and 25 <= b <= 95:
                 wp += 1
             if r >= 180 and g >= 180 and b >= 180:
@@ -95,17 +95,17 @@ def main():
         fails.append('imagen sin contenido (%d colores)' % len(cnt))
     if bg < tot * 0.2:
         fails.append('fondo 3D no visible (%d/%d)' % (bg, tot))
-    if terreno < 100:
-        fails.append('terreno wireframe no visible (%d)' % terreno)
-    if ruta < 20:
-        fails.append('ruta no visible (%d)' % ruta)
+    if terrain < 100:
+        fails.append('terreno wireframe no visible (%d)' % terrain)
+    if route_pixels < 20:
+        fails.append('ruta no visible (%d)' % route_pixels)
     if wp < 2:
         fails.append('waypoints no visibles (%d)' % wp)
     if hud < 20:
         fails.append('HUD no visible (%d)' % hud)
     print('pixeles: %dx%d muestreo=%d negro=%.4f colores=%d fondo=%d '
           'terreno=%d ruta=%d wp=%d hud=%d'
-          % (w, h, tot, black/tot, len(cnt), bg, terreno, ruta, wp, hud))
+          % (w, h, tot, black/tot, len(cnt), bg, terrain, route_pixels, wp, hud))
     if fails:
         for f in fails:
             print('FALLO:', f)

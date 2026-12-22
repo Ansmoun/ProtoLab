@@ -27,7 +27,7 @@
     GA_GPK_WhereIs y GA_GPK_ResetSources.
   - Oráculo puente 25/25 (parche pisa base, hot-unmount del mod,
     drain con versiones propias, gemelos memcmp), ASAN limpio,
-    demo puente 4 fases con golden propio (captura_gpk_v1).
+    demo puente 4 fases con golden propio (capture_gpk_v1).
   - Bugs cazados: (1) la lista de fuentes del puente era estática sin
     reset — el mundo B heredaba fuentes del A → GA_GPK_ResetSources;
     (2) el bucle gemelo heredaba la sesión de la sección anterior (el
@@ -46,7 +46,7 @@
     mismo tick en orden de id, borrado+recreación, fallo de lectura+
     reintento, techo de vigilados, gemelos memcmp), ASAN+UBSAN limpio,
     demo S2 7 fases con ficheros REALES y reloj inyectado, golden propio
-    (captura_hot_v1). Suite íntegra: 42+25+43 = 110 checks, 3 goldens.
+    (capture_hot_v1). Suite íntegra: 42+25+43 = 110 checks, 3 goldens.
   - Bugs cazados por el propio oráculo antes del commit: (1) el guion
     tocaba el mtime del .mat y el host (correctamente) recargaba también
     SU fichero — el test, no el módulo, era el bug; (2) la carga inicial
@@ -55,9 +55,9 @@
 - Pendiente (v0.4): aviso de recarga por gevent, caché de import.
 - v0.3.1 (OMEGA, 2026-12-17): stat POSIX del host con mtime en
   NANOSEGUNDOS (st_mtim, _POSIX_C_SOURCE 200809L) — dos escrituras en el
-  mismo segundo ya se detectan (requisito del visor del soldado, que
+  mismo segundo ya se detectan (requisito del visor del soldier, que
   regenera el fixture en vivo; el chequeo de ganim/gassets
-  test_ganim_solidado lo ejercita). Suites intactas: 42+25+43, goldens
+  test_ganim_soldier lo ejercita). Suites intactas: 42+25+43, goldens
   byte a byte, ASAN+UBSAN limpio. El host es consumido por el visor
   (examples/ganim/demo_ganim_soldier.c): camino
   disco→GA_HOST→publish v1→v2→DrainReloads→GAN_LoadGLB en verde.

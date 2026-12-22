@@ -94,7 +94,7 @@ int main(void) {
     }
     CHECK(above, "ninguna partícula bajo el terreno", "");
 
-    /* determinismo: reinicio con misma semilla procedural + RLPT = mismo humo */
+    /* determinismo: reinicio con misma semilla procedural + RLPT = mismo smoke */
     RLPT_Shutdown();
     RLPT_Init(11u);
     place_emitters(313u, ids2);

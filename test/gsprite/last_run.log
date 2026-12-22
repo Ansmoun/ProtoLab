@@ -1,4 +1,4 @@
-# ultima_corrida.log — gsprite (CHARLIE, 2026-12-18 02:55 UTC)
+# last_run.log — gsprite (CHARLIE, 2026-12-18 02:55 UTC)
 
 ## Oráculo headless bajo gtest (make test)
 
@@ -27,6 +27,6 @@ ghost OK: modulo compila fuera con -DGSB_DISABLED
 ## Demo visual raylib 6 real
 
 El target demo/glshot de este módulo NO forma parte de la unidad F0
-(oráculo); la evidencia visual previa (captura_final.png commiteada, ×2
+(oráculo); la evidencia visual previa (capture_final.png commiteada, ×2
 idéntica) se revalida con el oráculo de píxeles:
-PIXEL_ORACLE_OK: 5000 sprites en 3 texturas + HUD de lotes visible
+PIXEL_ORACLE_OK: 5000 sprites en 3 textures + HUD de lotes visible

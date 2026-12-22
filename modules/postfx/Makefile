@@ -87,7 +87,7 @@ demo: $(BUILD)/demo
 
 # demo autonomo con oracle de pixeles (protocolo de madurez): corre la
 # demo con --shot bajo Xvfb + GL 3.3 (llvmpipe si no hay GPU) y verifica
-# la captura: no pantalla negra, escena cuantizada visible
+# la capture: no pantalla negra, escena cuantizada visible
 glshot: $(BUILD)/demo
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" $(BUILD)/demo --shot ../../examples/postfx/capture_final.png --frames 160
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" $(BUILD)/demo --shot ../../examples/postfx/capture_transition.png --frames 275

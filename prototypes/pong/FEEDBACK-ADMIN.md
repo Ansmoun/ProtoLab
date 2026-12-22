@@ -96,7 +96,7 @@ regla de verificación de arriba:
 4. **Saque**: primer saque al azar; después saca el perdedor del punto, y
    el perdedor del set saca el set siguiente; la bola nace en la mitad de
    quien saca (T6).
-5. **Música**: loop sintetizado (`assets/musica.wav`, `make assets`) en
+5. **Música**: loop sintetizado (`assets/music.wav`, `make assets`) en
    RLA_BUS_MUSIC + `tools/diag_audio.sh` (3 caminos ALSA/Pulse/motor,
    `--fix` = `pulseaudio -k` + niveles, informe a fichero — enfoque Musi).
 6. **Cámara 3D**: toma de juego CENITAL; al anotar, replay orbital que se

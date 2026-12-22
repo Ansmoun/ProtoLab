@@ -17,7 +17,7 @@
 #define WIN_H 540
 
 static int g_changes = 0;
-static void al_cambiar(const char *name, void *ud)
+static void on_change(const char *name, void *ud)
 {
     (void)name; (void)ud;
     g_changes++;
@@ -46,8 +46,8 @@ int main(int argc, char **argv)
     GC_Define("video.ancho", GC_INT, 1280, NULL, 320, 3840);
     GC_Define("video.pantalla", GC_INT, 0, NULL, 0, 1);
     GC_Define("juego.dificultad", GC_INT, 1, NULL, 0, 2);
-    GC_OnChange("audio.volumen", al_cambiar, NULL);
-    GC_OnChange("video.ancho", al_cambiar, NULL);
+    GC_OnChange("audio.volumen", on_change, NULL);
+    GC_OnChange("video.ancho", on_change, NULL);
 
     Fila filas[4] = {
         { "audio.volumen",     -1, 0, false, 0 },

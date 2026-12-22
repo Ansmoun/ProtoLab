@@ -295,7 +295,7 @@ static void golden_run(GTTester* t)
     dg.type = RLPT_AFF_DRAG; dg.strength = 1.5f;
     RLPT_SetAffector(is, 1, &dg);
 
-    /* humo con emisor EN MOVIMIENTO (interpolacion de spawn) */
+    /* smoke con emisor EN MOVIMIENTO (interpolacion de spawn) */
     RLPT_Emitter smoke = emi(0, 30, 0, 1, 30.0f, 90.0f, 2.5f);
     smoke.area[0] = 4.0f;
     smoke.maxLive = 300;

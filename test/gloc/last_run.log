@@ -1,4 +1,4 @@
-# ultima_corrida.log — gloc (CHARLIE, 2026-12-18 02:35 UTC)
+# last_run.log — gloc (CHARLIE, 2026-12-18 02:35 UTC)
 
 ## Oráculo headless bajo gtest (make test)
 
@@ -25,5 +25,5 @@ gloc oráculo: 117 checks, 0 fallos (oráculo + fuzz instrumentados)
 demo_gloc_gmotor DEMO_OK. Sin fugas ni errores de sanitizador.
 
 ## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
-captura: demo/captura_final.png
+captura: demo/capture_final.png
 PIXEL_ORACLE_OK: menú localizado con recarga en caliente visible

@@ -1,4 +1,4 @@
-/* sonda R9: sprite (plano) wobble determinista — WAVE con fase por frame,
+/* probe R9: sprite (plano) wobble determinista — WAVE con fase por frame,
  * misma secuencia de dt -> mismos vertices x2 (memcmp). API publica. */
 #include "../../modules/deform/src/rldf.h"
 #include <stdio.h>

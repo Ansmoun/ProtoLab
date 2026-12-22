@@ -153,17 +153,17 @@ int main(void) {
         GST_AddSection(w, &d);
     }
     ok = true;
-    uint32_t maxCargadas = 0, totalDescargadas = 0;
+    uint32_t maxLoaded = 0, totalDescargadas = 0;
     for (int f = 0; f < 80; f++) {
         c = cam(-90.0f + f * 2.0f, 0, 0, 1, 0, 0);
         GST_Tick(w, &c);
         if (GST_JustLoadedCount(w) > 2) ok = false; /* presupuesto roto */
-        if (GST_LoadedCount(w) > maxCargadas) maxCargadas = GST_LoadedCount(w);
+        if (GST_LoadedCount(w) > maxLoaded) maxLoaded = GST_LoadedCount(w);
         totalDescargadas += GST_JustUnloadedCount(w);
     }
-    ok = ok && maxCargadas < 32 && totalDescargadas > 0;
+    ok = ok && maxLoaded < 32 && totalDescargadas > 0;
     printf("     (paseo de 80 ticks: pico %u cargadas de 32, %u descargas)\n",
-           maxCargadas, totalDescargadas);
+           maxLoaded, totalDescargadas);
     phase("5. streaming: el paseo carga y descarga solo lo que hace falta",
          ok);
     GST_Free(w);

@@ -37,10 +37,10 @@ typedef enum PongPowerup {
     PONG_PW_CURVE = 3
 } PongPowerup;
 
-typedef struct PongPala {
+typedef struct PongPaddle {
     float x, y, w, h, vy;
     float growT;
-} PongPala;
+} PongPaddle;
 
 typedef struct PongBall {
     float x, y, vx, vy, r;
@@ -63,7 +63,7 @@ typedef enum PongObstState {
 typedef struct Pong {
     PongState state;
     PongMode mode;
-    PongPala left, right;
+    PongPaddle left, right;
     PongBall ball;
     PongPower power;
     int left_score, right_score;
@@ -103,9 +103,9 @@ void PONG_FreshMatch(void);
 void PONG_Note(const char* line); /* aviso del núcleo (hook de demo, opcional) */
 
 /* índices de gconf consultables por las demos (postfx, etc.) */
-int PONG_ConfFxActivated(void);
-int PONG_ConfFxIntensity(void);
-int PONG_ConfAiLevel(void);
+int PONG_CfgFxActivated(void);
+int PONG_CfgFxIntensity(void);
+int PONG_CfgAiLevel(void);
 int PONG_Anchor(const char* name); /* id de hooks para GA_Get2D en la demo */
 void PONG_SetFx(bool on);           /* conmuta postfx desde la demo/CLI */
 

@@ -85,9 +85,9 @@ acciones, re-Lee el bloque, LoadBindings y el mando remapeado funciona
 igual (binario y analógico). **26/26 checks**, ASAN/UBSAN limpio. Oráculo
 headless intacto: 80/80 + stub 10/10. Dependencia declarada en README.
 
-**U77 (2026-12-15 06:10 UTC) — receta multijugador + fix de LoadBindings**:
+**U77 (2026-12-15 06:10 UTC) — receta multiplayer + fix de LoadBindings**:
 la afirmación del README ("perfiles de bindings ya existen para montar N
-jugadores") pasa a evidencia: `../../test/ginput/test_multijugador.c` + targets
+jugadores") pasa a evidencia: `../../test/ginput/test_multiplayer.c` + targets
 `multi`/`multi-asan` (OPCIONALES, fuera del oráculo headless). Dos
 jugadores = dos espacios de acción (P1_/P2_) sobre fuentes distintas,
 incluida una fuente COMPARTIDA (botones distintos, sin veto); ejes

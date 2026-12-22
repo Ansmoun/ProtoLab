@@ -28,7 +28,7 @@ build/nogame: demo_nogame.c ../../modules/gmotor/src/gmotor_core.c | build
 shot: build/nogame
 	./build/nogame --shot /tmp/nogame.png --frames 120
 	./build/nogame --shot /tmp/nogame2.png --frames 120
-	cmp /tmp/nogame.png /tmp/nogame2.png && echo "DETERMINISTA: capturas byte a byte"
+	cmp /tmp/nogame.png /tmp/nogame2.png && echo "DETERMINISTA: captures byte a byte"
 
 clean:
 	rm -rf build

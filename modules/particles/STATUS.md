@@ -23,7 +23,7 @@
 - v0.2.0 — UNIDAD 2 verde: capa raylib + demo "la forja" + SEGUNDA PASADA.
   - `src/rlpt_raylib.h`: `RLPT_Draw2D(additive)` (curvas de tamaño/color,
     blending aditivo para chispas) y `RLPT_Pos3` para billboards 3D.
-  - `../../examples/particles/demo.c`: humo de la fragua (alpha, crece y se apaga), chispas del
+  - `../../examples/particles/demo.c`: smoke de la fragua (alpha, crece y se apaga), chispas del
     martillazo (aditivas, gravedad 500, fricción, burst 60) que SACUDEN la
     **Cámara (3) por su API pública** (`RLC_Trauma`), lluvia de la nave
     (caja de emisión). Medida con **Telemetría (14) por API** (scope
@@ -33,7 +33,7 @@
       coste 0.0017 ms/Tick, ghost verde.
     - SEGUNDA (raylib 6 REAL, RLSW software + Xvfb, setup U56 ejecutado):
       `demo --shot --frames 300` corre limpia (0 warnings de módulo, EXIT 0)
-      y la captura se verificó por análisis de píxeles: humo ~3.6k px,
+      y la captura se verificó por análisis de píxeles: smoke ~3.6k px,
       lluvia presente a lo ancho (~1k px), yunque y textos; bbox de
       partículas en simulación x[24..950] y[-14..634] a los 5 s.
     - Re-lectura contra la doc: API usada = API docada; presupuesto
@@ -165,7 +165,7 @@ paso, límites, presupuesto, plan de verificación).
 - Suite previa intacta: 92/92 + puente 7/7 + atractores 15/15 + ghost.
 - ASan + UBSan limpio (make f0-asan).
 - Demo "la forja" actualizada para MOSTRAR lo nuevo: martillazos
-  scripted (frame%90==60) con VORTEX en cadena, humo con emisor en
+  scripted (frame%90==60) con VORTEX en cadena, smoke con emisor en
   movimiento (interpolación), lluvia que REBOTA en el plano-suelo
   (restitution 0.35 + gravedad 300 → parábolas). Captura 270 frames
   regenerada; oráculo de píxeles EXTENDIDO (anillo del vórtice 947 px,

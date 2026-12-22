@@ -71,7 +71,7 @@ def main():
 
     bg = bytes((16, 17, 22))
     bg_n = counts.get(bg, 0) + counts.get(bg[::-1], 0)
-    esperados = {
+    expected = {
         'huesos del brazo':        ((220, 225, 235), 100),
         'articulaciones (verde)':  ((90, 220, 110), 20),
         'aristas OBB (ambar)':     ((230, 190, 80), 100),
@@ -84,7 +84,7 @@ def main():
     fails = []
     if bg_n > total * 0.97:
         fails.append('pantalla casi vacia: fondo %d/%d' % (bg_n, total))
-    for name, (rgb, mn) in esperados.items():
+    for name, (rgb, mn) in expected.items():
         c = counts.get(bytes(rgb), 0) + counts.get(bytes(rgb[::-1]), 0)
         print('%-24s %7d muestras (min %d)' % (name, c, mn))
         if c < mn:

@@ -103,8 +103,8 @@ rlcheck: | $(BUILD)
 	@if [ -n "$(X11ROOT)" ]; then LD_LIBRARY_PATH="$(X11ROOT)/usr/lib/x86_64-linux-gnu:$${LD_LIBRARY_PATH}" DISPLAY=$(if $(DISPLAY),$(DISPLAY),:99) $(BUILD)/test_raylib_real; else DISPLAY=$(if $(DISPLAY),$(DISPLAY),:99) $(BUILD)/test_raylib_real; fi
 
 # demo visual autonoma con oracle de pixeles (protocolo de madurez):
-# corre la demo bajo Xvfb + GL 3.3 (llvmpipe si no hay GPU), deja captura
-# y verifica que la imagen muestra el estado de la fisica
+# corre la demo bajo Xvfb + GL 3.3 (llvmpipe si no hay GPU), deja capture
+# y verifica que la imagen muestra el estado de la physics
 glshot: | $(BUILD)
 	@test -n "$(RAYLIB_HOME)" || { echo "glshot: define RAYLIB_HOME"; exit 1; }
 	$(CC) -O2 -std=c99 -Isrc -I$(RAYLIB_HOME)/src ../../examples/gphys/demo_gphys_visual.c \

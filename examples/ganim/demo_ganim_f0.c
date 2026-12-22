@@ -50,7 +50,7 @@ static bool nearf(float a, float b, float eps) {
 }
 
 /* cadena raiz->brazo->antebrazo->mano (L1=L2=1) */
-static void armar_cadena(void) {
+static void build_chain(void) {
     int root = GAN_DefineBone("raiz", -1, GAN_H_HIPS);
     int arm = GAN_DefineBone("brazo", root, GAN_H_RIGHT_UPPER_ARM);
     int ante = GAN_DefineBone("antebrazo", arm, GAN_H_RIGHT_LOWER_ARM);
@@ -69,7 +69,7 @@ static void armar_cadena(void) {
 int main(void) {
     /* ---- fase 1: skinning CPU — la paleta ES la pose compuesta ---------- */
     GAN_Init(NULL);
-    armar_cadena();
+    build_chain();
     GAN_Tick(1.0f / 60.0f);
     float pal[4 * 16], m[16];
     int escritas = GAN_SkinPalette(pal, 4);
@@ -84,7 +84,7 @@ int main(void) {
 
     /* ---- fase 2: capas con máscara -------------------------------------- */
     GAN_Init(NULL);
-    armar_cadena();
+    build_chain();
     float ts[2] = {0.0f, 1.0f};
     int base = GAN_ClipBegin("base", 1.0f);
     GANQuat rb[2] = {qz(0.0f), qz(0.5f)};
@@ -111,7 +111,7 @@ int main(void) {
 
     /* ---- fase 3: IK persigue un arco; el pole decide el lado ------------ */
     GAN_Init(NULL);
-    armar_cadena();
+    build_chain();
     int ik = GAN_IKAdd(GAN_BoneId("brazo"), GAN_BoneId("antebrazo"),
                        (float[3]){1.0f, 0.0f, 0.0f}, (float[3]){0, 0, 1});
     bool ok3 = ik >= 0;
@@ -162,7 +162,7 @@ int main(void) {
     float palA[4 * 16], palB[4 * 16];
     for (int run = 0; run < 2; run++) {
         GAN_Init(NULL);
-        armar_cadena();
+        build_chain();
         int c = GAN_ClipBegin("andar", 1.0f);
         GAN_Track(c, GAN_BoneId("brazo"), GAN_CH_ROT, ts, rq, 2);
         GAN_ClipEnd();

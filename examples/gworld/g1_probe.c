@@ -1,4 +1,4 @@
-/* gworld — sonda G1 del MANIFIESTO-PARIDAD: entidades+componentes+query.
+/* gworld — probe G1 del MANIFIESTO-PARIDAD: entidades+componentes+query.
  *
  * Criterio: escena 10k entidades, iteración estable ×2 runs idénticos.
  * Determinista de extremo a extremo: sin reloj, sin azar; la traza de
@@ -49,7 +49,7 @@ static uint64_t frame(int step) {
     return h;
 }
 
-static void guion(uint64_t* traza, int nSteps) {
+static void guion(uint64_t* trace, int nSteps) {
     GWConfig cfg = {.maxEntities = N + 64, .maxTypes = 2};
     if (GW_Init(&cfg) != GW_OK) {
         printf("G1: ERROR init\n");
@@ -79,15 +79,15 @@ static void guion(uint64_t* traza, int nSteps) {
         b = fnv(b, &e, sizeof(e));
     if (a != b) printf("G1: FAIL recorrido no estable\n");
     for (int step = 0; step < nSteps; step++)
-        traza[step] = frame(step);
+        trace[step] = frame(step);
     const GWStats* st = GW_Stats();
     printf("G1: %u vivas (%d con salud), 2 tipos, %d pasos, hash final %016llx\n",
-           st->live, withHealth, nSteps, (unsigned long long)traza[nSteps - 1]);
+           st->live, withHealth, nSteps, (unsigned long long)trace[nSteps - 1]);
     GW_Shutdown();
 }
 
 int main(void) {
-    printf("== gworld %s — sonda G1 del MANIFIESTO (10k entidades) ==\n\n",
+    printf("== gworld %s — probe G1 del MANIFIESTO (10k entidades) ==\n\n",
            GWORLD_VERSION);
     enum { STEPS = 60 };
     static uint64_t t1[STEPS], t2[STEPS];

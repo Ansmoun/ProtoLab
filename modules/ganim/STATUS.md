@@ -23,7 +23,7 @@ Estado tras la unidad de OMEGA (2026-12-18):
   sobre gtest (paleta analítica exacta; capa con máscara: hueso libre
   INTACTO bit a bit; IK triángulo L1=L2=1 con efector en el target y
   codo (0.3,0.4,±0.866) según pole; eventos orden (t,id) + wrap + cola
-  fija; determinismo ×2; goldens f0_paleta_v1.bin y f0_fuzz_state_v1.bin;
+  fija; determinismo ×2; goldens f0_palette_v1.bin y f0_fuzz_state_v1.bin;
   fuzz 20k con réplica EXACTA del compose bit a bit por iteración).
   Suite v0.1 intacta: 175 + 26 + 52.
 - **Puerta 5 (rendimiento)**: presupuesto medido 2026-12-18 (GT_Budget,
@@ -164,8 +164,8 @@ Verificacion 1: oracle 158/158 + lector .VRM/.VRMA 26/26. | Verificacion 2: demo
 **Qué**: la demo visual de madurez del par ganim+gassets (requisito del
 registry). `../../examples/ganim/demo_ganim_soldier.c` + `../../examples/ganim/soldier_fixture.h`
 (generador del .vrm compartido) + `../../test/ganim/test_ganim_soldier.c` (oráculo
-headless del camino completo). El soldado (21 huesos VRM, 3 clips) vive
-en `build/soldado.vrm`; gassets lo vigila y publica; el visor recarga en
+headless del camino completo). El soldier (21 huesos VRM, 3 clips) vive
+en `build/soldier.vrm`; gassets lo vigila y publica; el visor recarga en
 vivo (Shutdown/Init/LoadGLB) y renderiza el esqueleto como cápsulas
 (sin skinning — límite honesto §6 de ENGINE.md).
 
@@ -175,7 +175,7 @@ vivo (Shutdown/Init/LoadGLB) y renderiza el esqueleto como cápsulas
   cross-fade sin salto (2 samplers a mitad, 1 al morir el saliente,
   max salto de pose 0.057), hot-reload en vivo (v2, recarga consumida,
   variante ×2 visible), rendimiento (76 fps sin cap, 281 frames), captura
-  `build/visor_soldado.png` + **oráculo de píxeles** (fondo dominante,
+  `build/visor_soldier.png` + **oráculo de píxeles** (fondo dominante,
   738 muestras de hueso, 0 negras; captura enderezada del quirk RLSW).
 - **Oráculo headless del visor: 52/52** (determinismo del generador,
   lector GLB: 21 huesos/roles/duraciones/poses, pipeline gassets v1→v2

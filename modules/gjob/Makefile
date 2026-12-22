@@ -27,7 +27,7 @@ test: $(BUILD)/test_gjob
 demo: $(BUILD)/demo_gjob
 	$(BUILD)/demo_gjob
 
-# captura commiteada + oráculo de píxeles (protocolo de madurez autónoma)
+# capture commiteada + oráculo de píxeles (protocolo de madurez autónoma)
 RAYLIB_HOME ?= /workspace/raylib-src-6
 X11ROOT ?= /workspace/x11root
 DISPLAY ?= :99
@@ -56,10 +56,10 @@ asan: | $(BUILD)
 clean:
 	rm -rf $(BUILD)
 
-# Golden: la captura de la demo debe ser byte a byte la archivada.
+# Golden: la capture de la demo debe ser byte a byte la archivada.
 golden: $(BUILD)/demo_gjob
-	$(BUILD)/demo_gjob > $(BUILD)/captura.txt
-	diff ../../test/gjob/golden/capture_v1.txt $(BUILD)/captura.txt && echo "GOLDEN: captura = captura_v1 (byte a byte)"
+	$(BUILD)/demo_gjob > $(BUILD)/capture.txt
+	diff ../../test/gjob/golden/capture_v1.txt $(BUILD)/capture.txt && echo "GOLDEN: capture = capture_v1 (byte a byte)"
 
 # Base adoptada (U69): enkiTS (zlib) vendored. Demo C++14 de la base.
 CXX      ?= g++

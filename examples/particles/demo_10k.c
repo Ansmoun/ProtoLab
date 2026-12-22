@@ -30,7 +30,7 @@ static int cmp_d(const void *a, const void *b)
 
 /* corre la escena, mide 600 ticks y deja la traza final; vuelve a
  * dejar el módulo en estado determinista reproducible */
-static void scene(double *ms, int *alive, char *traza, size_t cap)
+static void scene(double *ms, int *alive, char *trace, size_t cap)
 {
     RLPT_Init(99u);
     RLPT_Attractor ventosa = { { 0.0f, 8.0f, 0.0f }, 6.0f, 0.0f };
@@ -66,7 +66,7 @@ static void scene(double *ms, int *alive, char *traza, size_t cap)
     size_t bytes = (size_t)*alive * sizeof(RLPT_Particle);
     if (bytes > cap) bytes = cap;
     for (int i = 0; i < *alive && (size_t)i * sizeof(RLPT_Particle) < cap; i++)
-        memcpy(traza + (size_t)i * sizeof(RLPT_Particle),
+        memcpy(trace + (size_t)i * sizeof(RLPT_Particle),
                RLPT_GetParticle(i), sizeof(RLPT_Particle));
     (void)bytes;
 }
@@ -76,10 +76,10 @@ int main(void)
     printf("== rlpt R6: 10k partículas sin pico de frame ==\n");
 
     static double ms[2][FRAMES];
-    static char traza[2][10240 * (int)sizeof(RLPT_Particle)];
+    static char trace[2][10240 * (int)sizeof(RLPT_Particle)];
     int alive[2] = {0, 0};
-    scene(ms[0], &alive[0], traza[0], sizeof traza[0]);
-    scene(ms[1], &alive[1], traza[1], sizeof traza[1]);
+    scene(ms[0], &alive[0], trace[0], sizeof trace[0]);
+    scene(ms[1], &alive[1], trace[1], sizeof trace[1]);
 
     double ordenado[FRAMES];
     memcpy(ordenado, ms[0], sizeof ms[0]);
@@ -98,15 +98,15 @@ int main(void)
     if (med > 1.5) { printf("  FAIL coste mediano %.4f > contrato 1.5 ms/frame\n", med); ok = 0; }
     if (p99 > 3.0 * med) { printf("  FAIL p99 %.4f > 3x mediana (pico algoritmico)\n", p99); ok = 0; }
     if (alive[0] != alive[1] ||
-        memcmp(traza[0], traza[1], (size_t)alive[0] * sizeof(RLPT_Particle)) != 0) {
+        memcmp(trace[0], trace[1], (size_t)alive[0] * sizeof(RLPT_Particle)) != 0) {
         printf("  FAIL traza ×2 distinta (determinismo)\n");
         for (int i = 0; i < alive[0]; i++) {
-            if (memcmp(traza[0] + (size_t)i * sizeof(RLPT_Particle),
-                       traza[1] + (size_t)i * sizeof(RLPT_Particle),
+            if (memcmp(trace[0] + (size_t)i * sizeof(RLPT_Particle),
+                       trace[1] + (size_t)i * sizeof(RLPT_Particle),
                        sizeof(RLPT_Particle)) != 0) {
                 RLPT_Particle a, b;
-                memcpy(&a, traza[0] + (size_t)i * sizeof(RLPT_Particle), sizeof a);
-                memcpy(&b, traza[1] + (size_t)i * sizeof(RLPT_Particle), sizeof b);
+                memcpy(&a, trace[0] + (size_t)i * sizeof(RLPT_Particle), sizeof a);
+                memcpy(&b, trace[1] + (size_t)i * sizeof(RLPT_Particle), sizeof b);
                 printf("    1a dif i=%d age=%.5f/%.5f em=%d/%d pos0=%.6f/%.6f\n",
                        i, a.age, b.age, a.emitter, b.emitter, a.pos[0], b.pos[0]);
                 break;

@@ -40,7 +40,7 @@ int main(void)
         printf("FALLO add\n");
         return 2;
     }
-    FILE* f = fopen("/tmp/s1_sonda.gpk", "wb");
+    FILE* f = fopen("/tmp/s1_probe.gpk", "wb");
     if (!f || GPKB_Write(b, f) != 0) {
         printf("FALLO write\n");
         return 2;
@@ -52,7 +52,7 @@ int main(void)
 
     /* runtime: leer POR ID */
     static uint8_t buf[8192];
-    f = fopen("/tmp/s1_sonda.gpk", "rb");
+    f = fopen("/tmp/s1_probe.gpk", "rb");
     uint32_t n = (uint32_t)fread(buf, 1, sizeof(buf), f);
     fclose(f);
     GPKPack* p = GPK_Mount(buf, n);

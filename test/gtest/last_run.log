@@ -5,14 +5,14 @@
 - make determinista: dos corridas byte a byte (cmp vacío) — regresión del bug
   'dirección de puntero en el reporte'
 - make golden: goldens commiteados verificados (buffer_v1.bin 256 B,
-  reporte_v1.txt 27 B, byte a byte)
+  report_v1.txt 27 B, byte a byte)
 - make glshot: demo visual autónoma — tablero donde CADA fila EJECUTA su
   batería real de gtest (checks exactos, goldens, fuzz 20k, mínimo 10k,
   presupuesto medido, comparación de runs por FNV-1a; fila 7 con fallos
   inyectados a propósito para mostrar el reporte de fallos); 240 frames
-  headless (xvfb + RLSW), EXIT 0; captura demo/captura_final.png (960x540)
+  headless (xvfb + RLSW), EXIT 0; captura demo/capture_final.png (960x540)
   DETERMINISTA: dos corridas byte a byte
-- tests/pixel_oracle.py demo/captura_final.png: PIXEL_ORACLE_OK — 5 tiles
+- tests/pixel_oracle.py demo/capture_final.png: PIXEL_ORACLE_OK — 5 tiles
   PASS + 2 tiles FALLO (inyectados) + barra de presupuesto + HUD; quirks
   RLSW aceptados (R/B intercambiado + flip vertical); captura negra
   sintética: 9 fallos (anti-pantalla-negra validado)

@@ -34,13 +34,13 @@
 typedef struct {
     Vector3 pos;
     float   ttl;
-    bool    blanco;
+    bool    target_hit;
     Vector3 vel;   /* B-F38: velocidad (solo casquillos) */
     bool    smoke;  /* B-F40: nube gris que crece */
     bool    marca; /* B-F55: agujero de bala en pared */
     bool    blood; /* B-F59: charco donde cae un blanco */
     bool    quema;  /* B-F80: quemadura de la explosión */
-    bool    traza;  /* B-F100: trazadora del disparo */
+    bool    trace;  /* B-F100: trazadora del disparo */
     Vector3 fin;    /* B-F100: destino de la trazadora */
     bool    chispa; /* B-F103: chispa de impacto en pared */
     bool    polvo;  /* B-F104: nube de polvo del impacto */
@@ -79,7 +79,7 @@ typedef struct {
     FpsPlayer player;
     FpsInput  input;
     FpsCombat combat;
-    FpsRango  rango;
+    FpsTargetSet  target_set;
     FpsStats  stats;
     FpsGrenades granaderas;
     FpsHitEvent last_hit;
@@ -224,11 +224,11 @@ static void terrain_build(void) {
             m = m * m * (3.0f - 2.0f * m);
             g_ter[j * TER_N + i] *= m;
             /* los blancos de la galería quedan en terreno plano */
-            static const float blanco[3][2] = {
+            static const float target_hit[3][2] = {
                 { 0.0f, -10.0f }, { -3.0f, -20.0f }, { 3.0f, -20.0f }
             };
             for (int k = 0; k < 3; k++) {
-                float dx = x - blanco[k][0], dz = z - blanco[k][1];
+                float dx = x - target_hit[k][0], dz = z - target_hit[k][1];
                 float db = sqrtf(dx * dx + dz * dz);
                 float mb = (db - 2.5f) / 3.0f;
                 if (mb < 0.0f) mb = 0.0f;
@@ -266,18 +266,18 @@ static void enlazar_input(Game *j) {
     GI_Bind(j->acc_crouch, kb, KEY_C, false);
 }
 
-static void efecto_push_ttl(Game *j, Vector3 pos, bool blanco, float ttl,
+static void efecto_push_ttl(Game *j, Vector3 pos, bool target_hit, float ttl,
                             bool smoke);
 
-static void efecto_push(Game *j, Vector3 pos, bool blanco) {
-    efecto_push_ttl(j, pos, blanco, blanco ? 0.25f : 0.08f, false);
+static void efecto_push(Game *j, Vector3 pos, bool target_hit) {
+    efecto_push_ttl(j, pos, target_hit, target_hit ? 0.25f : 0.08f, false);
 }
 
-static void efecto_push_ttl(Game *j, Vector3 pos, bool blanco, float ttl,
+static void efecto_push_ttl(Game *j, Vector3 pos, bool target_hit, float ttl,
                             bool smoke) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
-    j->efectos[idx] = (Efecto){ pos, ttl, blanco, (Vector3){ 0, 0, 0 }, smoke, false, false, false, false, (Vector3){ 0, 0, 0 }, false, false, false, 0 };
+    j->efectos[idx] = (Efecto){ pos, ttl, target_hit, (Vector3){ 0, 0, 0 }, smoke, false, false, false, false, (Vector3){ 0, 0, 0 }, false, false, false, 0 };
     j->n_efectos++;
 }
 
@@ -310,7 +310,7 @@ static void efecto_marca(Game *j, Vector3 pos) {
 }
 
 /* B-F100: trazadora — punteado del cañón al punto de impacto, 0.22 s */
-static void efecto_traza(Game *j, Vector3 pos, Vector3 fin) {
+static void trace_effect(Game *j, Vector3 pos, Vector3 fin) {
     int idx = j->n_efectos < MAX_EFECTOS ? j->n_efectos
                                          : (j->n_efectos % MAX_EFECTOS);
     Efecto e = { pos, 0.22f, false, (Vector3){ 0, 0, 0 }, false, false,
@@ -560,9 +560,9 @@ static void round_reset(void) {
      * z=-35 quedaban DETRÁS del muro norte, fuera del mapa: no se movían,
      * no atacaban, reaparecían cada 4 s y contaban como enemigos). El
      * combate es solo contra bots. */
-    fps_rango_init(&g_j.rango);
-    g_j.rango.count = 0;
-    g_j.rango.n_estaticos = 0;
+    fps_target_set_init(&g_j.target_set);
+    g_j.target_set.count = 0;
+    g_j.target_set.n_static_entities = 0;
     fps_stats_init(&g_j.stats);
     fps_bots_navigate(&g_j.map);   /* ronda 5: nav antes de spawn */
     fps_bots_reset();
@@ -571,10 +571,10 @@ static void round_reset(void) {
     {
         int nb = (g_mode == 1) ? 3 : (1 + g_round_n < FPS_MAX_BOTS
                                           ? 1 + g_round_n : FPS_MAX_BOTS);
-        fps_bots_spawn_in(&g_j.rango, nb, g_j.player.x, g_j.player.z);
+        fps_bots_spawn_in(&g_j.target_set, nb, g_j.player.x, g_j.player.z);
         fps_bots_dificultad((g_mode == 1) ? 1.0f
                                           : 0.85f + 0.08f * (float)(g_round_n - 1));
-        g_j.stats.invuln_t = 2.5f;   /* proteccion de spawn */
+        g_j.stats.invulnerability_time = 2.5f;   /* proteccion de spawn */
     }
     {
         char txt[48];
@@ -583,7 +583,7 @@ static void round_reset(void) {
         notice(txt, 2.5f);
     }
     for (int i = 0; i < FPS_MAX_TARGETS; i++) {
-        g_j.respawn_def[i] = g_j.rango.targets[i];
+        g_j.respawn_def[i] = g_j.target_set.targets[i];
         g_j.respawn_t[i] = 0.0f;
     }
     fps_grenades_init(&g_j.granaderas);
@@ -637,7 +637,7 @@ static void fps_load(GMotor *m, void *ud) {
     g_j.rounds_perd = 0;
     enlazar_input(&g_j);
     if (getenv("FPS_RONDA") != NULL) {
-        for (int i = 0; i < g_j.rango.count; i++) g_j.rango.targets[i].alive = false;
+        for (int i = 0; i < g_j.target_set.count; i++) g_j.target_set.targets[i].alive = false;
     }
 }
 
@@ -925,7 +925,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     j->input.mdx = GetMouseDelta().x * g_sens;
     j->input.mdy = GetMouseDelta().y * g_sens;
     /* B-F2: combate */
-    j->input.cambiar_weapon = false;
+    j->input.change_weapon = false;
     if (g_shot_mode) {
         /* script determinista de captura: rifle, granada y fuego a la galería;
          * FPS_ARMA=esc|lmg cambia el arma del fotograma 5 (B-F7) */
@@ -935,7 +935,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         if (ae && ae[0] == 'l') weapon = FPS_W_LMG;
         if (ae && ae[0] == 's') weapon = FPS_W_SNIPER;
         if (ae && ae[0] == 'c') weapon = FPS_W_KNIFE;
-        if (g_frame == 5) { j->input.cambiar_weapon = true; j->input.want_weapon = weapon; }
+        if (g_frame == 5) { j->input.change_weapon = true; j->input.want_weapon = weapon; }
         if (getenv("FPS_MOVE")) j->input.move_z = 1.0f;
         if (getenv("FPS_CORRE")) j->input.sprint = true;
         if (getenv("FPS_SALTA")) j->input.jump = true;
@@ -959,13 +959,13 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     }
     j->input.reload = IsKeyPressed(KEY_R);
     j->input.grenade = g_shot_mode ? (g_frame == 6) : IsKeyPressed(KEY_G);
-    if (IsKeyPressed(KEY_ONE))   { j->input.cambiar_weapon = true; j->input.want_weapon = FPS_W_PISTOL; }
-    if (IsKeyPressed(KEY_TWO))   { j->input.cambiar_weapon = true; j->input.want_weapon = FPS_W_RIFLE; }
-    if (IsKeyPressed(KEY_THREE)) { j->input.cambiar_weapon = true; j->input.want_weapon = FPS_W_SMG; }
-    if (IsKeyPressed(KEY_FOUR))  { j->input.cambiar_weapon = true; j->input.want_weapon = FPS_W_SNIPER; }
-    if (IsKeyPressed(KEY_FIVE))  { j->input.cambiar_weapon = true; j->input.want_weapon = FPS_W_KNIFE; }
-    if (IsKeyPressed(KEY_SIX))   { j->input.cambiar_weapon = true; j->input.want_weapon = FPS_W_SHOTGUN; }
-    if (IsKeyPressed(KEY_SEVEN)) { j->input.cambiar_weapon = true; j->input.want_weapon = FPS_W_LMG; }
+    if (IsKeyPressed(KEY_ONE))   { j->input.change_weapon = true; j->input.want_weapon = FPS_W_PISTOL; }
+    if (IsKeyPressed(KEY_TWO))   { j->input.change_weapon = true; j->input.want_weapon = FPS_W_RIFLE; }
+    if (IsKeyPressed(KEY_THREE)) { j->input.change_weapon = true; j->input.want_weapon = FPS_W_SMG; }
+    if (IsKeyPressed(KEY_FOUR))  { j->input.change_weapon = true; j->input.want_weapon = FPS_W_SNIPER; }
+    if (IsKeyPressed(KEY_FIVE))  { j->input.change_weapon = true; j->input.want_weapon = FPS_W_KNIFE; }
+    if (IsKeyPressed(KEY_SIX))   { j->input.change_weapon = true; j->input.want_weapon = FPS_W_SHOTGUN; }
+    if (IsKeyPressed(KEY_SEVEN)) { j->input.change_weapon = true; j->input.want_weapon = FPS_W_LMG; }
     int lean_in = IsKeyDown(KEY_Q) ? -1 : (IsKeyDown(KEY_E) ? 1 : 0);
     if (g_shot_mode) {
         const char *le = getenv("FPS_LEAN");
@@ -1003,7 +1003,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
             && j->combat.actual != FPS_W_PISTOL
             && w->ammo == 0 && w->reserve == 0
             && w->reloading <= 0.0f) {
-            j->input.cambiar_weapon = true;
+            j->input.change_weapon = true;
             j->input.want_weapon = FPS_W_PISTOL;
         }
     }
@@ -1030,15 +1030,15 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         }
     }
     FpsHitEvent ev = fps_combat_update(&j->combat, &j->player, &j->map,
-                                       &j->rango, &j->stats, &j->input, (float)dt);
+                                       &j->target_set, &j->stats, &j->input, (float)dt);
     if (j->input.grenade) {
         /* B-F52: la granada lanzada lleva un whoosh de aire */
         if (fps_grenade_launch(&j->granaderas, &j->player))
             snd_play(g_snd_launch);
     }
-    fps_grenades_update(&j->granaderas, &j->map, &j->rango, &j->stats,
+    fps_grenades_update(&j->granaderas, &j->map, &j->target_set, &j->stats,
                         &j->player, (float)dt);
-    /* B-F93: la granada en vuelo deja una estela de humo */
+    /* B-F93: la granada en vuelo deja una estela de smoke */
     if (g_frame % 8 == 0) {
         for (int gi = 0; gi < FPS_MAX_GRENADES; gi++) {
             const FpsGrenade *gtr = &j->granaderas.g[gi];
@@ -1048,22 +1048,22 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         }
     }
     /* B-F29: cada rebote fuerte de granada suena */
-    if (j->granaderas.bounces_pend > 0) {
+    if (j->granaderas.pending_bounces > 0) {
         snd_play(g_snd_bounce);
-        j->granaderas.bounces_pend = 0;
+        j->granaderas.pending_bounces = 0;
     }
-    fps_bots_update(&j->rango, &j->map, &j->player, &j->stats, (float)dt);
+    fps_bots_update(&j->target_set, &j->map, &j->player, &j->stats, (float)dt);
     /* terreno (ronda 4): los bots pisan la altura del terreno */
     if (g_ter_mesh >= 0) {
-        for (int i = j->rango.n_estaticos; i < j->rango.count; i++) {
-            FpsTarget *tb = &j->rango.targets[i];
+        for (int i = j->target_set.n_static_entities; i < j->target_set.count; i++) {
+            FpsTarget *tb = &j->target_set.targets[i];
             if (tb->alive) tb->y = ter_altura(tb->x, tb->z);
         }
     }
     /* B-F44: pisadas de bots, más fuertes cuanto más cerca */
-    for (int b = j->rango.n_estaticos; b < j->rango.count && b < j->rango.n_estaticos + 4; b++) {
-        const FpsTarget *t = &j->rango.targets[b];
-        int k = b - j->rango.n_estaticos;
+    for (int b = j->target_set.n_static_entities; b < j->target_set.count && b < j->target_set.n_static_entities + 4; b++) {
+        const FpsTarget *t = &j->target_set.targets[b];
+        int k = b - j->target_set.n_static_entities;
         if (!t->alive) { j->bot_step_t[k] = 0.3f; continue; }
         float dx = t->x - j->bot_prev_x[k];
         float dz = t->z - j->bot_prev_z[k];
@@ -1090,8 +1090,8 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         int dispara = fps_bots_last_shot();
         if (dispara >= 0) {
             /* B-F46: el disparo del bot se atenúa con la distancia */
-            float bx = j->rango.targets[dispara].x - j->player.x;
-            float bz = j->rango.targets[dispara].z - j->player.z;
+            float bx = j->target_set.targets[dispara].x - j->player.x;
+            float bz = j->target_set.targets[dispara].z - j->player.z;
             float dist = sqrtf(bx * bx + bz * bz);
             float vol = dist < 40.0f ? 0.55f * (1.0f - dist / 40.0f) + 0.05f : 0.0f;
             if (vol > 0.02f) {
@@ -1112,20 +1112,20 @@ static void fps_update(GMotor *m, double dt, void *ud) {
             }
             /* B-F102: trazadora del bot — del tirador al jugador */
             {
-                const FpsTarget *tb = &j->rango.targets[dispara];
-                efecto_traza(j, (Vector3){ tb->x, tb->y, tb->z },
+                const FpsTarget *tb = &j->target_set.targets[dispara];
+                trace_effect(j, (Vector3){ tb->x, tb->y, tb->z },
                                 (Vector3){ j->player.x,
                                            j->player.y + j->player.eye,
                                            j->player.z });
             }
         }
     }
-    if (j->granaderas.exploto) {
+    if (j->granaderas.exploded) {
         efecto_push(j, (Vector3){ j->granaderas.boom[0], j->granaderas.boom[1],
                                   j->granaderas.boom[2] }, false);
         snd_play(g_snd_explosion);
         /* ronda 3: la explosión se OYE — bots cercanos se alertan */
-        fps_bots_ruido(&j->rango, j->granaderas.boom[0],
+        fps_bots_ruido(&j->target_set, j->granaderas.boom[0],
                        j->granaderas.boom[2], 18.0f);
         /* B-F105: onda expansiva — wireframe que crece y se apaga */
         {
@@ -1144,7 +1144,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         if (j->granaderas.boom[1] < 1.0f)
             efecto_quemadura(j, (Vector3){ j->granaderas.boom[0], 0.03f,
                                            j->granaderas.boom[2] });
-        /* B-F40: nube de humo en el punto de la explosión */
+        /* B-F40: nube de smoke en el punto de la explosión */
         for (int s = 0; s < 6; s++) {
             float ox = (float)((s * 37) % 11 - 5) * 0.12f;
             float oz = (float)((s * 53) % 11 - 5) * 0.12f;
@@ -1175,12 +1175,12 @@ static void fps_update(GMotor *m, double dt, void *ud) {
             }
         }
         /* B-F21: la explosión alerta a los bots en el doble de radio de daño */
-        for (int i = j->rango.n_estaticos; i < j->rango.count; i++) {
-            const FpsTarget *t = &j->rango.targets[i];
+        for (int i = j->target_set.n_static_entities; i < j->target_set.count; i++) {
+            const FpsTarget *t = &j->target_set.targets[i];
             float dx = t->x - j->granaderas.boom[0];
             float dz = t->z - j->granaderas.boom[2];
             if (t->alive && dx * dx + dz * dz < 100.0f)
-                fps_bots_alerta(&j->rango, i);
+                fps_bots_alert(&j->target_set, i);
         }
     }
     /* B-F38: eyectar casquillo al disparar (no melee) */
@@ -1198,7 +1198,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         /* B-F100: trazadora del cañón al punto de impacto */
         if (ev.point[0] != 0.0f || ev.point[1] != 0.0f ||
             ev.point[2] != 0.0f)
-            efecto_traza(j, e->pos, (Vector3){ ev.point[0], ev.point[1],
+            trace_effect(j, e->pos, (Vector3){ ev.point[0], ev.point[1],
                                                ev.point[2] });
         /* feedback admin r3: la escopeta VUELA un abanico — trazadora por
          * perdigón (patrón fijo en espiral áurea, sin RNG de la demo) */
@@ -1223,14 +1223,14 @@ static void fps_update(GMotor *m, double dt, void *ud) {
                 float d[3] = { dfx, dfy, dfz };
                 FpsRayHit hit = fps_stub_raycast(&j->map, org, d, 40.0f);
                 float tfin = hit.impact ? hit.t : 40.0f;
-                efecto_traza(j, e->pos,
+                trace_effect(j, e->pos,
                              (Vector3){ org[0] + dfx * tfin,
                                         org[1] + dfy * tfin,
                                         org[2] + dfz * tfin });
             }
         }
     }
-    /* B-F119: soplo de humo en la boca en cada disparo (no melee) */
+    /* B-F119: soplo de smoke en la boca en cada disparo (no melee) */
     if (ev.impact && !fps_weapon_def(j->combat.actual)->melee) {
         float fx3 = -sinf(j->player.yaw), fz3 = -cosf(j->player.yaw);
         efecto_push_ttl(j, (Vector3){ j->player.x + fx3 * 0.5f,
@@ -1241,9 +1241,9 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     /* B-F90: contador de precision de la ronda (sin cuchillo) */
     if (ev.impact && !fps_weapon_def(j->combat.actual)->melee) {
         j->shots++;
-        if (ev.blanco) j->impactos++;
+        if (ev.target_hit) j->impactos++;
         /* ronda 3: tu disparo se OYE — bots en 20 m se alertan */
-        fps_bots_ruido(&j->rango, j->player.x, j->player.z, 20.0f);
+        fps_bots_ruido(&j->target_set, j->player.x, j->player.z, 20.0f);
     }
     if (ev.impact) {
         /* B-F35: el cuchillo suena distinto que las armas de fuego */
@@ -1346,7 +1346,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         j->jingle_hecho = true;
     }
 
-    /* B-F61: humo del canon al soltar tras una rafaga (>=3) */
+    /* B-F61: smoke del canon al soltar tras una rafaga (>=3) */
     if (j->input.fire) {
         j->rafaga++;
     } else {
@@ -1384,9 +1384,9 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         prev_weapon = actual;
     }
     /* B-F12: feedback de impacto y de dano recibido */
-    if (ev.blanco) {
+    if (ev.target_hit) {
         j->hitmark = 0.15f;
-        j->hitkill = ev.blanco_id >= 0 && !j->rango.targets[ev.blanco_id].alive;
+        j->hitkill = ev.target_id >= 0 && !j->target_set.targets[ev.target_id].alive;
         /* B-F96: racha de bajas en menos de 1 s */
         if (j->hitkill) {
             j->racha = (j->round_t - j->ult_baja_t < 1.0f) ? j->racha + 1 : 1;
@@ -1396,10 +1396,10 @@ static void fps_update(GMotor *m, double dt, void *ud) {
             j->ult_baja_t = j->round_t;
         }
         /* B-F59: el blanco caído deja charco en el suelo */
-        if (j->hitkill && ev.blanco_id >= 0) {
-            efecto_blood(j, (Vector3){ j->rango.targets[ev.blanco_id].x,
+        if (j->hitkill && ev.target_id >= 0) {
+            efecto_blood(j, (Vector3){ j->target_set.targets[ev.target_id].x,
                                         0.04f,
-                                        j->rango.targets[ev.blanco_id].z });
+                                        j->target_set.targets[ev.target_id].z });
             /* B-F77: el blanco cae con un golpe sordo */
             snd_pitch(g_snd_jump, 0.55f);
             snd_vol(g_snd_jump, 0.8f);
@@ -1407,7 +1407,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
             snd_pitch(g_snd_jump, 1.0f);
             snd_vol(g_snd_jump, 1.0f);
         }
-        fps_bots_alerta(&j->rango, ev.blanco_id);
+        fps_bots_alert(&j->target_set, ev.target_id);
         snd_vol(g_snd_hit, j->hitkill ? 1.0f : 0.6f);
         snd_play(g_snd_hit);
     }
@@ -1416,16 +1416,16 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         if (prev_health_bots >= 0 && j->stats.health < prev_health_bots) {
             /* fuente del dano: el bot vivo mas cercano */
             float best = 1e9f; int mi = -1;
-            for (int i = j->rango.n_estaticos; i < j->rango.count; i++) {
-                const FpsTarget *t = &j->rango.targets[i];
+            for (int i = j->target_set.n_static_entities; i < j->target_set.count; i++) {
+                const FpsTarget *t = &j->target_set.targets[i];
                 if (!t->alive) continue;
                 float dx = t->x - j->player.x, dz = t->z - j->player.z;
                 float d2 = dx * dx + dz * dz;
                 if (d2 < best) { best = d2; mi = i; }
             }
             if (mi >= 0) {
-                float dx = j->rango.targets[mi].x - j->player.x;
-                float dz = j->rango.targets[mi].z - j->player.z;
+                float dx = j->target_set.targets[mi].x - j->player.x;
+                float dz = j->target_set.targets[mi].z - j->player.z;
                 float fx = -sinf(j->player.yaw), fz = -cosf(j->player.yaw);
                 float dot = dx * fx + dz * fz;
                 float cross = dx * fz - dz * fx;
@@ -1436,27 +1436,27 @@ static void fps_update(GMotor *m, double dt, void *ud) {
         prev_health_bots = j->stats.health;
     }
     /* kill feed (B-F15): baja = transicion vivo -> muerto de cualquier target */
-    for (int i = 0; i < j->rango.count; i++) {
-        if (j->alive_prev[i] && !j->rango.targets[i].alive) {
+    for (int i = 0; i < j->target_set.count; i++) {
+        if (j->alive_prev[i] && !j->target_set.targets[i].alive) {
             /* B-F89: el feed nombra el arma del derribo
              * (B-F106: si hubo explosión en este paso, la baja es de la
              * granada, no del arma en mano) */
-            const char *weapon = j->granaderas.exploto
+            const char *weapon = j->granaderas.exploded
                                    ? "GRANADA"
                                    : fps_weapon_def(j->combat.actual)->name;
-            if (i < j->rango.n_estaticos)
+            if (i < j->target_set.n_static_entities)
                 snprintf(j->feed[j->feed_head], sizeof j->feed[0],
                          "BLANCO %d DERRIBADO (%s)", i + 1, weapon);
             else
                 snprintf(j->feed[j->feed_head], sizeof j->feed[0],
-                         "BOT-%d ELIMINADO (%s)", i - j->rango.n_estaticos + 1,
+                         "BOT-%d ELIMINADO (%s)", i - j->target_set.n_static_entities + 1,
                          weapon);
             j->feed_ttl[j->feed_head] = 2.5f;
             j->feed_head = (j->feed_head + 1) % 4;
         }
-        j->alive_prev[i] = j->rango.targets[i].alive;
+        j->alive_prev[i] = j->target_set.targets[i].alive;
         /* B-F108: cronómetro de la baja para el hundimiento */
-        if (j->rango.targets[i].alive) j->dead_t[i] = 0.0f;
+        if (j->target_set.targets[i].alive) j->dead_t[i] = 0.0f;
         else j->dead_t[i] += (float)dt;
     }
     for (int i = 0; i < 4; i++)
@@ -1467,11 +1467,11 @@ static void fps_update(GMotor *m, double dt, void *ud) {
     if (ev.impact && (ev.point[0] != 0.0f || ev.point[1] != 0.0f ||
                      ev.point[2] != 0.0f)) {
         efecto_push(j, (Vector3){ ev.point[0], ev.point[1], ev.point[2] },
-                    ev.blanco);
+                    ev.target_hit);
         j->last_hit = ev;
         j->flash = 0.05f;
         /* B-F55: la bala en pared deja agujero */
-        if (!ev.blanco) {
+        if (!ev.target_hit) {
             efecto_marca(j, (Vector3){ ev.point[0], ev.point[1],
                                        ev.point[2] });
             /* B-F103: chispas que saltan del impacto */
@@ -1540,7 +1540,7 @@ static void fps_update(GMotor *m, double dt, void *ud) {
                 int kills = j->stats.kills;
                 fps_stats_init(&j->stats);
                 j->stats.kills = kills;
-                j->stats.invuln_t = 2.5f;   /* proteccion de respawn */
+                j->stats.invulnerability_time = 2.5f;   /* proteccion de respawn */
                 fps_player_init(&j->player, 8.0f, 14.0f);
                 j->player.yaw = 0.3217f;
                 fps_weapons_init(&j->combat);
@@ -1556,16 +1556,16 @@ static void fps_update(GMotor *m, double dt, void *ud) {
             }
             j->round_lost = true;
         }
-        else if (j->rango.count > 0) {
+        else if (j->target_set.count > 0) {
             bool alive = false;
-            for (int i = 0; i < j->rango.count && !alive; i++)
-                alive = j->rango.targets[i].alive;
+            for (int i = 0; i < j->target_set.count && !alive; i++)
+                alive = j->target_set.targets[i].alive;
             if (!alive) {
                 if (!j->round_ok) {
                     j->rounds_ok++;
                     /* ronda 3 admin: superar cura (vida + armadura) */
                     j->stats.health = 100;
-                    j->stats.armadura = 50;
+                    j->stats.armor = 50;
                     snprintf(g_notice_txt, sizeof g_notice_txt,
                              "RONDA %d SUPERADA", g_round_n);
                     g_notice_t = 3.0f;
@@ -1578,16 +1578,16 @@ static void fps_update(GMotor *m, double dt, void *ud) {
      * infinita); la ronda cerrada (ronda_ok/perdida) ya no repone;
      * DM: los bots también reaparecen */
     {
-        int tope = (g_mode == 1) ? j->rango.count : j->rango.n_estaticos;
+        int tope = (g_mode == 1) ? j->target_set.count : j->target_set.n_static_entities;
         for (int i = 0; i < tope && i < FPS_MAX_TARGETS; i++) {
             if (j->round_ok || j->round_lost) break;
-            if (j->rango.targets[i].alive) {
+            if (j->target_set.targets[i].alive) {
                 j->respawn_t[i] = 0.0f;
                 continue;
             }
             j->respawn_t[i] += (float)dt;
             if (j->respawn_t[i] >= 4.0f) {
-                j->rango.targets[i] = j->respawn_def[i];
+                j->target_set.targets[i] = j->respawn_def[i];
                 j->respawn_t[i] = 0.0f;
                 j->spawn_flash[i] = 0.4f;  /* B-F110: destello de reaparición */
             }
@@ -1663,12 +1663,12 @@ static void hud_rect(int x, int y, int w, int h, Color c) {
 }
 
 /* B-F64: ¿el rayo central pasa por la caja de un blanco vivo? */
-static bool mira_sobre_blanco(const Game *j, float ex, float ey, float ez,
+static bool look_over_target(const Game *j, float ex, float ey, float ez,
                               float yaw, float pitch) {
     float cp = cosf(pitch);
     float fx = -sinf(yaw) * cp, fy = sinf(pitch), fz = -cosf(yaw) * cp;
-    for (int i = 0; i < j->rango.count; i++) {
-        const FpsTarget *t = &j->rango.targets[i];
+    for (int i = 0; i < j->target_set.count; i++) {
+        const FpsTarget *t = &j->target_set.targets[i];
         if (!t->alive) continue;
         float ox = t->x - ex, oy = t->y - ey, oz = t->z - ez;
         float proj = ox * fx + oy * fy + oz * fz;
@@ -1818,8 +1818,8 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         }
     }
     /* blancos de la galería (rojo vivo, gris muerto) */
-    for (int i = 0; i < j->rango.count; i++) {
-        const FpsTarget *t = &j->rango.targets[i];
+    for (int i = 0; i < j->target_set.count; i++) {
+        const FpsTarget *t = &j->target_set.targets[i];
         Color c = t->alive ? (Color){ 190, 60, 50, 255 }
                           : (Color){ 90, 85, 80, 255 };
         /* B-F108: el muerto se hunde en el suelo (cuerpo que cae, CS) */
@@ -1829,9 +1829,9 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         /* B-F110: el recién reaparecido destella en blanco 0.4 s */
         if (t->alive && j->spawn_flash[i] > 0.0f)
             c = (Color){ 250, 250, 250, 255 };
-        if (i >= j->rango.n_estaticos && j->spawn_flash[i] <= 0.0f) {
+        if (i >= j->target_set.n_static_entities && j->spawn_flash[i] <= 0.0f) {
             /* actores IQM de Red Eclipse: cada bot usa uno de los 7 tipos
-             * (soldado, bailarín, conserje, roller, sentría, dron, torreta)
+             * (soldier, bailarín, conserje, roller, sentría, dron, torreta)
              * con animación de esqueleto según su estado */
             FpsActor *act = &g_actores[i % 7];
             if (act->iqm.ok) {
@@ -1896,9 +1896,9 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     /* efectos de impacto + fogonazo */
     for (int i = 0; i < MAX_EFECTOS; i++) {
         if (j->efectos[i].ttl <= 0.0f) continue;
-        Color c = j->efectos[i].blanco ? (Color){ 255, 80, 60, 255 }
+        Color c = j->efectos[i].target_hit ? (Color){ 255, 80, 60, 255 }
                                        : (Color){ 255, 220, 120, 255 };
-        float s = j->efectos[i].blanco ? 0.12f : 0.06f;
+        float s = j->efectos[i].target_hit ? 0.12f : 0.06f;
         /* B-F55: agujero de bala gris que se desvanece */
         if (j->efectos[i].marca) {
             float fa = j->efectos[i].ttl < 2.0f ? j->efectos[i].ttl / 2.0f
@@ -1927,7 +1927,7 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
                          (unsigned char)(150.0f * (j->efectos[i].ttl / 1.4f)) };
             float sh = 0.25f + (1.4f - j->efectos[i].ttl) * 0.5f;
             DrawCube(j->efectos[i].pos, sh, sh, sh, gh);
-        } else if (j->efectos[i].traza) {
+        } else if (j->efectos[i].trace) {
             /* B-F100: trazadora punteada — 8 cubos del cañón al impacto
              * (opaco: el alfa en RLSW se mezcla errático, B-F86) */
             Color ct = { 255, 240, 170, 255 };
@@ -1960,7 +1960,7 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
             float sd = 0.25f + (1.0f - fd) * 0.7f;
             Color cd = { 188, 178, 158, 255 };
             DrawCube(j->efectos[i].pos, sd, sd, sd, cd);
-        } else if (!j->efectos[i].blanco && j->efectos[i].vel.x != 0.0f) {
+        } else if (!j->efectos[i].target_hit && j->efectos[i].vel.x != 0.0f) {
             /* B-F67: el casquillo se desvanece al agotarse
              * B-F112: latón por arma (pistola plateada, escopeta cobre)
              * B-F114: SMG rosada, sniper acerada, LMG oscura */
@@ -2181,7 +2181,7 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     Vector2 c = { ww / 2.0f, wh / 2.0f };
     Color ch = (Color){ 60, 230, 90, 255 };
     /* B-F64: la cruz se enciende roja sobre un blanco vivo */
-    if (mira_sobre_blanco(j, ex, ey, ez, yaw, pitch))
+    if (look_over_target(j, ex, ey, ez, yaw, pitch))
         ch = (Color){ 230, 60, 50, 255 };
     /* B-F36: con el cuchillo tampoco hay crosshair (estilo CS) */
     if (!scoped && !fps_weapon_def(j->combat.actual)->melee) {
@@ -2251,7 +2251,7 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
                          (unsigned char)(150 + 105 * sinf((float)GetTime() * 8.0f)) };
     hud_text(TextFormat("%d", j->stats.health), 24, wh - 52, 34, cvida);
     hud_text("HP", 24, wh - 84, 16, hud);
-    hud_text(TextFormat("%d", j->stats.armadura), 120, wh - 52, 34, hud);
+    hud_text(TextFormat("%d", j->stats.armor), 120, wh - 52, 34, hud);
     hud_text("ARMOR", 120, wh - 84, 16, hud);
 
     /* munición abajo-derecha */
@@ -2262,8 +2262,8 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         /* B-F62: munición baja parpadea en rojo */
         Color ca = hud;
         const FpsWeaponDef *wdm = fps_weapon_def(j->combat.actual);
-        if (wdm->cargador > 0
-            && w->ammo <= wdm->cargador / 5
+        if (wdm->magazine > 0
+            && w->ammo <= wdm->magazine / 5
             && fmodf(GetTime() * 4.0f, 1.0f) < 0.5f)
             ca = (Color){ 230, 60, 50, 255 };
         hud_text(TextFormat("%d | %d", w->ammo, w->reserve),
@@ -2303,8 +2303,8 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     /* marcador arriba-derecha (kills) */
     hud_text(TextFormat("KILLS %d", j->stats.kills), ww - 130, 14, 20, hud);
     /* ronda 6: proteccion de spawn activa (aviso bajo el cronometro) */
-    if (j->stats.invuln_t > 0.0f)
-        hud_text(TextFormat("PROTECCION %.1f", (double)j->stats.invuln_t),
+    if (j->stats.invulnerability_time > 0.0f)
+        hud_text(TextFormat("PROTECCION %.1f", (double)j->stats.invulnerability_time),
                  ww / 2 - 62, 64, 16, (Color){ 120, 220, 255, 230 });
     /* ronda (B-F22): cronometro arriba-centro y banner de estado */
     hud_text(TextFormat("W%d L%d", j->rounds_ok, j->rounds_perd),
@@ -2314,8 +2314,8 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
     /* B-F87: enemigos vivos bajo el cronometro */
     {
         int alive = 0;
-        for (int i = 0; i < j->rango.count; i++)
-            if (j->rango.targets[i].alive) alive++;
+        for (int i = 0; i < j->target_set.count; i++)
+            if (j->target_set.targets[i].alive) alive++;
         hud_text(TextFormat("ENEMIGOS %d", alive), ww / 2 - 52, 40, 16,
                  (Color){ 180, 200, 190, 220 });
     }
@@ -2371,18 +2371,18 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         float fx = -sinf(yaw), fz = -cosf(yaw);
         float rx = cosf(yaw), rz = -sinf(yaw);
         float escala = (float)rr / 25.0f;
-        for (int i = 0; i < j->rango.count; i++) {
-            const FpsTarget *t = &j->rango.targets[i];
+        for (int i = 0; i < j->target_set.count; i++) {
+            const FpsTarget *t = &j->target_set.targets[i];
             if (!t->alive) continue;
             float dx = t->x - ex, dz = t->z - ez;
             float mx = dx * rx + dz * rz;
             float mf = dx * fx + dz * fz;
             if (mx * mx + mf * mf > (float)rr * (float)rr) continue;
-            Color blip = i < j->rango.n_estaticos
+            Color blip = i < j->target_set.n_static_entities
                              ? (Color){ 80, 200, 90, 255 }
                              : (Color){ 230, 60, 50, 255 };
-            if (i >= j->rango.n_estaticos
-                && fps_bots_alertado(&j->rango, i)
+            if (i >= j->target_set.n_static_entities
+                && fps_bots_alerted(&j->target_set, i)
                 && (g_frame / 10) % 2 == 0)
                 continue;
             DrawCircle(rcx + (int)(mx * escala), rcy - (int)(mf * escala),
@@ -2432,12 +2432,12 @@ static void fps_render(GMotor *m, double alpha, void *ud) {
         hud_text(TextFormat("Ronda          %d:%02d",
                             (int)j->round_t / 60, (int)j->round_t % 60),
                  px + 12, py + 60, 15, RAYWHITE);
-        hud_text(TextFormat("Armadura       %d", j->stats.armadura),
+        hud_text(TextFormat("Armadura       %d", j->stats.armor),
                  px + 12, py + 82, 15, RAYWHITE);
         int bv = 0;
-        for (int i = 0; i < j->rango.count; i++)
-            if (j->rango.targets[i].alive) bv++;
-        hud_text(TextFormat("Blancos vivos  %d/%d", bv, j->rango.count),
+        for (int i = 0; i < j->target_set.count; i++)
+            if (j->target_set.targets[i].alive) bv++;
+        hud_text(TextFormat("Blancos vivos  %d/%d", bv, j->target_set.count),
                  px + 12, py + 104, 15, RAYWHITE);
         hud_text(TextFormat("Granadas       %d", j->granaderas.reserve),
                  px + 12, py + 126, 15, RAYWHITE);

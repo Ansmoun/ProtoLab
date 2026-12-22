@@ -47,7 +47,7 @@ static void dump_pool(Dump *d)
         du32(d, (uint32_t)p.segments);
         du32(d, (uint32_t)p.id);
         for (int k = 0; k < GDR_MAX_TEXT; k++)
-            d->b[d->n++] = (uint8_t)p.texto[k];
+            d->b[d->n++] = (uint8_t)p.text[k];
     }
 }
 
@@ -109,16 +109,16 @@ int main(void)
     GT_CheckEqI64(t, GDR_GetPrim(3, &p), GDR_OK, "GetPrim 3 (segmentos)");
     GT_CheckEqI64(t, p.segments, 4, "p3 segmentos 4");
     GT_CheckEqI64(t, GDR_GetPrim(4, &p), GDR_OK, "GetPrim 4");
-    GT_CheckEqI64(t, strcmp(p.texto, "hola debug") == 0 ? 1 : 0, 1, "p4 texto");
+    GT_CheckEqI64(t, strcmp(p.text, "hola debug") == 0 ? 1 : 0, 1, "p4 texto");
     for (int k = (int)strlen("hola debug") + 1; k < GDR_MAX_TEXT; k++)
-        GT_CheckEqI64(t, p.texto[k], 0, "p4 texto resto a 0 (determinismo)");
+        GT_CheckEqI64(t, p.text[k], 0, "p4 texto resto a 0 (determinismo)");
     /* truncado: 40 chars → 31 + NUL + ceros */
     char long_name[64];
     memset(long_name, 'x', 40);
     long_name[40] = 0;
     GT_CheckEqI64(t, GDR_Text(0, 0, 6, long_name, 9, 9, 9), 5, "texto largo idx 5");
     GT_CheckEqI64(t, GDR_GetPrim(5, &p), GDR_OK, "GetPrim 5");
-    GT_CheckEqI64(t, (int)strlen(p.texto), 31, "texto truncado a 31");
+    GT_CheckEqI64(t, (int)strlen(p.text), 31, "texto truncado a 31");
     GT_CheckEqI64(t, GDR_GetPrim(6, &p), GDR_ERR_ARG, "GetPrim fuera = ARG");
 
     /* ---- 3. Fórmulas del contrato §4 (expansión del consumidor) ---- */

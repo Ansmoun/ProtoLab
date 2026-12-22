@@ -38,7 +38,7 @@ test: $(BUILD)/test_gui $(BUILD)/test_sdf
 demo: $(BUILD)/demo_gui
 	$(BUILD)/demo_gui
 
-# demo visual raylib real + captura commiteada + oráculo de pixeles
+# demo visual raylib real + capture commiteada + oráculo de pixeles
 # (protocolo de madurez autónoma)
 $(BUILD)/demo_visual: ../../examples/gui/demo_visual.c src/gui_core.c src/gui.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(RAYLIB_HOME)/src $< src/gui_core.c -o $@ \

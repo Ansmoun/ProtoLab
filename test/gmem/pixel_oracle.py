@@ -81,13 +81,13 @@ def main():
           f'amarillo={cls["hue2_amarillo"]} lila={cls["hue3_lila"]} '
           f'naranja={cls["hue4_naranja"]} '
           f'highwater={cls["highwater"]} overlay={cls["overlay"]}')
-    hues = sum(1 for k in ('hue0_cian', 'hue1_verde', 'hue2_amarillo',
+    height_samples = sum(1 for k in ('hue0_cian', 'hue1_verde', 'hue2_amarillo',
                            'hue3_lila', 'hue4_naranja') if cls[k] > 0)
     ok = (w == 960 and h == 540
           and frac('negro') < 0.01
           and frac('fondo') > 0.55
           and cls['tira'] >= 3000
-          and hues >= 3
+          and height_samples >= 3
           and cls['highwater'] >= 5
           and cls['overlay'] >= 100)
     if not ok:

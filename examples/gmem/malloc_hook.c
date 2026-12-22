@@ -1,4 +1,4 @@
-/* malloc_hook.c — interposición de malloc para la sonda G5 (SOLO en la
+/* malloc_hook.c — interposición de malloc para la probe G5 (SOLO en la
  * compilación sin sanitizers: ASan/UBSan traen su propio allocator).
  *
  * Define malloc/calloc/realloc/free en el ejecutable: glibc deja que el
@@ -7,7 +7,7 @@
  */
 #include <stddef.h>
 
-extern size_t g5_mallocs; /* contador de la sonda */
+extern size_t g5_mallocs; /* contador de la probe */
 
 void* __libc_malloc(size_t);
 void __libc_free(void*);

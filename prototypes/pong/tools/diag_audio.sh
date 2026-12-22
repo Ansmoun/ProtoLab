@@ -45,16 +45,16 @@ echo "Informe: $OUT"
   fi
   echo
   echo "-- caminos de prueba --"
-  if [ ! -f assets/musica.wav ]; then
-    echo "(assets/musica.wav no existe: corre 'make assets' desde pong/)"
+  if [ ! -f assets/music.wav ]; then
+    echo "(assets/music.wav no existe: corre 'make assets' desde pong/)"
   fi
-  if command -v aplay >/dev/null 2>&1 && [ -f assets/musica.wav ]; then
+  if command -v aplay >/dev/null 2>&1 && [ -f assets/music.wav ]; then
     echo "[1/3] ALSA directo (aplay):"
-    timeout 3 aplay assets/musica.wav 2>&1 && echo "  -> OK" || echo "  -> FALLO"
+    timeout 3 aplay assets/music.wav 2>&1 && echo "  -> OK" || echo "  -> FALLO"
   fi
-  if command -v paplay >/dev/null 2>&1 && [ -f assets/musica.wav ]; then
+  if command -v paplay >/dev/null 2>&1 && [ -f assets/music.wav ]; then
     echo "[2/3] Pulse/PipeWire (paplay):"
-    timeout 3 paplay assets/musica.wav 2>&1 && echo "  -> OK" || echo "  -> FALLO"
+    timeout 3 paplay assets/music.wav 2>&1 && echo "  -> OK" || echo "  -> FALLO"
   fi
   echo "[3/3] motor del juego:"
   if [ -x build/pong2d ]; then

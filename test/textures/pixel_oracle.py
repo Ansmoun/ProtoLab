@@ -89,21 +89,21 @@ def main():
     bg = count_near(px, w, h, ch, bgs, tol=6, step=3) * 9
     if bg < total * 0.4:
         fails.append('pared no dominante (%.1f%%)' % (100.0 * bg / total))
-    negro = sum(1 for o in range(0, len(px) - 3, 4 * ch)
+    black = sum(1 for o in range(0, len(px) - 3, 4 * ch)
                 if max(px[o], px[o + 1], px[o + 2]) < 8)
-    if negro > total * 0.05:
-        fails.append('casi pantalla negra (%.1f%%)' % (100.0 * negro / total))
+    if black > total * 0.05:
+        fails.append('casi pantalla negra (%.1f%%)' % (100.0 * black / total))
 
-    estrella = count_near(px, w, h, ch,
+    star = count_near(px, w, h, ch,
                           [(255, 210, 60), (60, 210, 255)])
-    anillo = count_near(px, w, h, ch, [(90, 200, 255), (255, 200, 90)])
-    cara = count_near(px, w, h, ch, [(120, 230, 120)])
-    if estrella < 500:
-        fails.append('estrella no visible (%d px)' % estrella)
-    if anillo < 500:
-        fails.append('anillo no visible (%d px)' % anillo)
-    if cara < 800:
-        fails.append('cara no visible (%d px)' % cara)
+    ring = count_near(px, w, h, ch, [(90, 200, 255), (255, 200, 90)])
+    face = count_near(px, w, h, ch, [(120, 230, 120)])
+    if star < 500:
+        fails.append('estrella no visible (%d px)' % star)
+    if ring < 500:
+        fails.append('anillo no visible (%d px)' % ring)
+    if face < 800:
+        fails.append('cara no visible (%d px)' % face)
 
     if len(sys.argv) > 2:
         w2, h2, ch2, px2 = decode(sys.argv[2])
@@ -112,14 +112,14 @@ def main():
             base = y * w2 * ch2
             for x in range(0, w2, 3):
                 cnt[px2[base + x * ch2:base + x * ch2 + 3]] += 1
-        vivos = sum(1 for c, n in cnt.items() if n >= 3)
-        if vivos < 100:
-            fails.append('grid r8 sin paginas vivas (%d colores)' % vivos)
-        nofondo = sum(n for c, n in cnt.items()
+        alive_count = sum(1 for c, n in cnt.items() if n >= 3)
+        if alive_count < 100:
+            fails.append('grid r8 sin paginas vivas (%d colores)' % alive_count)
+        no_background = sum(n for c, n in cnt.items()
                       if max(abs(c[0] - 22), abs(c[1] - 14), abs(c[2] - 12)) > 25)
-        if nofondo < 0.10 * sum(cnt.values()):
+        if no_background < 0.10 * sum(cnt.values()):
             fails.append('grid r8 casi vacio (%.1f%% no-fondo)'
-                         % (100.0 * nofondo / sum(cnt.values())))
+                         % (100.0 * no_background / sum(cnt.values())))
 
     if fails:
         for f in fails:
@@ -127,7 +127,7 @@ def main():
         raise SystemExit(1)
     print('PIXEL_ORACLE_OK: pared + 3 pegatinas visibles'
           ' (estrella %d, anillo %d, cara %d px)%s'
-          % (estrella, anillo, cara,
+          % (star, ring, face,
              ' + grid r8 vivo' if len(sys.argv) > 2 else ''))
 
 

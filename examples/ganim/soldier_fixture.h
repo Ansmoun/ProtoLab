@@ -1,4 +1,4 @@
-/* ganim + gassets — generador del .vrm del soldado (fixture compartido).
+/* ganim + gassets — generador del .vrm del soldier (fixture compartido).
  *
  * Escribe un GLB mínimo (JSON a mano + chunk BIN, como el oráculo del
  * lector): esqueleto humanoid de 21 nodos con nombres VRM + 3 animaciones
@@ -123,7 +123,7 @@ static void quat_z(float rad, float* out) {
     out[3] = cosf(rad * 0.5f);
 }
 
-/* esqueleto del soldado: T-pose, brazos por X, piernas por -Y, cara a +Z */
+/* esqueleto del soldier: T-pose, brazos por X, piernas por -Y, cara a +Z */
 typedef struct {
     const char* name;
     int parent;
@@ -299,7 +299,7 @@ static bool write_soldier(const char* path, int variante) {
                                      0.45f, -0.45f, 0.45f, 0.45f};
         static const float tilta[9] = {0, -0.07f, 0.07f, -0.07f, 0.07f,
                                        -0.07f, 0.07f, -0.07f, 0};
-        static const float mira[2] = {0, 0.15f};
+        static const float look[2] = {0, 0.15f};
         float q[9][4], p[2][3];
         for (int k = 0; k < 9; k++) quat_z(sube[k], q[k]);
         anim_track(&g, &a, t9, 9, q, 4, id_of("rightUpperArm"), "rotation");
@@ -307,7 +307,7 @@ static bool write_soldier(const char* path, int variante) {
         anim_track(&g, &a, t9, 9, q, 4, id_of("rightLowerArm"), "rotation");
         for (int k = 0; k < 9; k++) quat_z(tilta[k], q[k]);
         anim_track(&g, &a, t9, 9, q, 4, id_of("head"), "rotation");
-        for (int k = 0; k < 2; k++) quat_y(mira[k], q[k]);
+        for (int k = 0; k < 2; k++) quat_y(look[k], q[k]);
         anim_track(&g, &a, t2, 2, q, 4, id_of("chest"), "rotation");
         for (int k = 0; k < 2; k++) {
             p[k][0] = 0;

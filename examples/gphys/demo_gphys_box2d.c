@@ -96,9 +96,9 @@ static void sesion(float* out) {
 int main(void) {
     printf("== gphys/Box2D F1: caja+plano vía componentes ==\n");
 
-    float traza1[MUESTRAS * 3], traza2[MUESTRAS * 3];
-    sesion(traza1);
-    sesion(traza2);
+    float trace1[MUESTRAS * 3], trace2[MUESTRAS * 3];
+    sesion(trace1);
+    sesion(trace2);
 
     /* --- sesión de verificación (la 3ª) para leer estado final --- */
     GWConfig cfg = {0};
@@ -143,7 +143,7 @@ int main(void) {
     CHECK(pvx == 0.0f && pvy == 0.0f, "plano sin velocidad (estático)");
 
     /* determinismo: dos sesiones del mismo guion, byte a byte */
-    CHECK(memcmp(traza1, traza2, sizeof traza1) == 0,
+    CHECK(memcmp(trace1, trace2, sizeof trace1) == 0,
           "traza ×2 idéntica byte a byte (determinismo)");
 
     GPB_Destroy(w);

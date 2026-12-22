@@ -22,7 +22,7 @@ typedef struct {
     int32_t x, y;
 } Progreso;
 
-static const char* PATH = "guardado_visual.bin";
+static const char* PATH = "save_visual.bin";
 
 static uint32_t crc_of_disk(const char* path) {
     FILE* f = fopen(path, "rb");
@@ -56,7 +56,7 @@ int main(int argc, char** argv) {
 
     /* partida limpia: sin archivos previos (determinismo) */
     remove(PATH);
-    remove("guardado_visual.bin.bak");
+    remove("save_visual.bin.bak");
 
     GSvConfig cfg = {.path = PATH, .integrity = GSV_INTEGRITY_MIRROR,
                      .syncWrites = 1};
@@ -169,7 +169,7 @@ int main(int argc, char** argv) {
            st->loads, st->recoveries);
     GSv_Shutdown();
     remove(PATH);
-    remove("guardado_visual.bin.bak");
+    remove("save_visual.bin.bak");
     printf("captura: %s\n", shotPath);
     return 0;
 }

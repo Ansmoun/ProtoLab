@@ -91,7 +91,7 @@ demo: build $(RLT_OBJ) build/demo
 shot: demo
 	./build/demo --shot /tmp/particles_shot.png --frames 240
 
-# captura commiteada + oráculo de pixeles (protocolo de madurez autónoma)
+# capture commiteada + oráculo de pixeles (protocolo de madurez autónoma)
 X11ROOT ?= /workspace/x11root
 glshot: demo
 	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu:$${LD_LIBRARY_PATH} \

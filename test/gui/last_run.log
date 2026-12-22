@@ -1,14 +1,14 @@
-# ultima_corrida.log — gui (CHARLIE, 2026-12-18 01:19 UTC)
+# last_run.log — gui (CHARLIE, 2026-12-18 01:19 UTC)
 
 ## Oráculo headless bajo gtest (make test)
 
 gui oráculo: 377 checks, 0 fallos
-(fuzz gtest 20k, semilla 0x6A4C47: 0 fallos; golden tests/golden/fuzz_estado_v1.bin comparada OK)
+(fuzz gtest 20k, semilla 0x6A4C47: 0 fallos; golden tests/golden/fuzz_state_v1.bin comparada OK)
 
 ## Golden byte a byte
 
 sha256 (regen ×2 idéntico): 8c2d212fce1c142f0e50b4c80a449bf6bd3ebe3a7f4d352084a7eb3698a80953
-tests/golden/fuzz_estado_v1.bin (magic "GUG1": rects + visibilidad + tweens del estado final del fuzz)
+tests/golden/fuzz_state_v1.bin (magic "GUG1": rects + visibilidad + tweens del estado final del fuzz)
 
 ## Demo headless de 7 fases (make demo)
 
@@ -23,7 +23,7 @@ gui oráculo: 377 checks, 0 fallos
 coste: Resolve 256 widgets = 0.0004 ms (<= 0.05), WrapText 512 chars = 0.0006 ms (<= 0.02)
 
 ## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
-captura: demo/captura_final.png
+captura: demo/capture_final.png
 PIXEL_ORACLE_OK: menu visible con hover real, 9-slice, tween y texto
 
 ## rlcheck (píxeles del frame real, orientación autodetectada)

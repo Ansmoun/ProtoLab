@@ -116,7 +116,7 @@ int GCN_Execute(GCConsole* c, const char* line);
 /* log ring: len de la línea i (orden de llegada) | -1 si fuera de rango;
  * out NULL cuenta la longitud sin copiar */
 int GCN_LogLine(GCConsole* c, uint32_t i, char* out, uint32_t cap);
-void GCN_Log(GCConsole* c, const char* texto); /* prefixa y encola */
+void GCN_Log(GCConsole* c, const char* text); /* prefixa y encola */
 const GCNStats* GCN_GetStats(GCConsole* c);
 
 #ifdef __cplusplus

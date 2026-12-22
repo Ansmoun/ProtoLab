@@ -164,7 +164,7 @@ tipo siguen declarados; nada del fix toca el núcleo de decisión).
 
 **El bug que se llevó dos sesiones**: la demo bajo el backend reconstruido
 (raylib 6 vanilla + llvmpipe GL 4.5) no dibujaba geometría dentro del RT.
-Bisect con sondas mínimas (`/workspace/probe`):
+Bisect con probes mínimas (`/workspace/probe`):
 
 1. Sonda raw (`BeginTextureMode` + rect): geometría OK — el backend es válido.
 2. Sonda RLPP (`RLPP_BeginScene/EndScene`): geometría perdida, fondo exacto.

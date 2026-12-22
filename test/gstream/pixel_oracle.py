@@ -73,7 +73,7 @@ def main():
 
     bg = bytes((16, 17, 22))
     bg_n = counts.get(bg, 0) + counts.get(bg[::-1], 0)
-    esperados = {
+    expected = {
         'LOD0 visible (verde)':     ((90, 220, 110), 500),
         'LOD1 visible (ambar)':     ((230, 190, 80), 300),
         'LOD2 visible (naranja)':   ((230, 120, 70), 200),
@@ -85,7 +85,7 @@ def main():
     fails = []
     if bg_n > total * 0.8:
         fails.append('pantalla casi vacia: fondo %d/%d' % (bg_n, total))
-    for name, (rgb, mn) in esperados.items():
+    for name, (rgb, mn) in expected.items():
         c = counts.get(bytes(rgb), 0) + counts.get(bytes(rgb[::-1]), 0)
         print('%-26s %7d muestras (min %d)' % (name, c, mn))
         if c < mn:

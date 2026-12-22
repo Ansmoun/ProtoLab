@@ -1,8 +1,8 @@
 // demo.c — demo de Particulas (modulo 1): "la forja".
-// Un yunque central: humo (alpha, sube, crece y se apaga), chispas del
+// Un yunque central: smoke (alpha, sube, crece y se apaga), chispas del
 // golpe (aditivas, gravedad, friccion) y lluvia de la nave (recta, cae).
 //   ESPACIO  golpe del martillo: burst de chispas + trauma a la camara (API)
-//   R        lluvia on/off        H  humo on/off
+//   R        lluvia on/off        H  smoke on/off
 //   F2/F3/F4 escalones de calidad 0-3 de particulas (presupuesto visible)
 // El demo SE MIDE con Telemetria (14) por su API publica (dependencia
 // declarada) y SACUDE con Camara (3) por su API publica.
@@ -33,7 +33,7 @@ int main(int argc, char **argv)
     RLPT_Init(20261215u);                      // semilla fija: mismo guion
     RLPT_SetQuality(3);
 
-    // humo de la fragua: alpha, sube lento, crece y se apaga
+    // smoke de la fragua: alpha, sube lento, crece y se apaga
     RLPT_Emitter smoke;
     memset(&smoke, 0, sizeof smoke);
     smoke.pos[0] = 480; smoke.pos[1] = 400;
@@ -130,7 +130,7 @@ int main(int argc, char **argv)
         if (IsKeyPressed(KEY_F3)) RLPT_SetQuality(2);
         if (IsKeyPressed(KEY_F4)) RLPT_SetQuality(3);
         RLPT_SetEmitterPos(idRain, rainOn ? (float[3]){480,-20,0} : (float[3]){480,9999,0});
-        // humo con emisor EN MOVIMIENTO: interpolacion de spawn (v0.4)
+        // smoke con emisor EN MOVIMIENTO: interpolacion de spawn (v0.4)
         if (shot || !smokeOff) {
             float sx[3] = { 480.0f + 120.0f * sinf(frame * 0.02f), 400.0f, 0 };
             RLPT_SetEmitterPos(idSmoke, sx);
@@ -156,7 +156,7 @@ int main(int argc, char **argv)
             DrawRectangle(430, 430, 100, 24, (Color){ 70, 70, 78, 255 });
             DrawRectangle(450, 454, 60, 46, (Color){ 55, 55, 62, 255 });
 
-            // lluvia DETRAS del humo (alpha normal, sin additive)
+            // lluvia DETRAS del smoke (alpha normal, sin additive)
             RLPT_Draw2D(0);
             // chispas ENCIMA con blending aditivo (el truco de la epoca)
             RLPT_Draw2D(1);

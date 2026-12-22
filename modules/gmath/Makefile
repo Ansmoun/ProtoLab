@@ -44,7 +44,7 @@ golden: $(BUILD)/test_gmath
 	$(BUILD)/test_gmath
 	@echo "golden regenerada: committearla"
 
-# captura commiteada + oráculo de píxeles (protocolo de madurez autónoma)
+# capture commiteada + oráculo de píxeles (protocolo de madurez autónoma)
 RAYLIB_HOME ?= /workspace/raylib-src-6
 X11ROOT ?= /workspace/x11root
 DISPLAY ?= :99

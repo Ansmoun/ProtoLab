@@ -377,7 +377,7 @@ int main(void)
         GW_Shutdown();
     }
 
-    /* 11. REGRESIÓN del bug cazado por la sonda G1 (ASan): con un tipo de
+    /* 11. REGRESIÓN del bug cazado por la probe G1 (ASan): con un tipo de
      * maxSlots < maxEntities, las queries y Destroy NO deben tocar used[]
      * fuera de su buffer (lectura/escritura fuera de rango). */
     {

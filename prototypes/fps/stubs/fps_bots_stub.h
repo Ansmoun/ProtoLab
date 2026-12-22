@@ -14,23 +14,23 @@
 
 /* añade n bots vivos al rango (targets[n_estaticos..count)) y devuelve el
  * total de bots activos */
-int fps_bots_spawn(FpsRango *r, int n);
+int fps_bots_spawn(FpsTargetSet *r, int n);
 /* ronda 6 (feedback admin): n bots en las esquinas MAS LEJANAS a (px,pz),
  * con cooldown de primer disparo largo. Devuelve el total de bots */
-int fps_bots_spawn_in(FpsRango *r, int n, float px, float pz);
+int fps_bots_spawn_in(FpsTargetSet *r, int n, float px, float pz);
 
 /* un paso fijo: percepción (línea de vista), patrulla/persecución con
  * colisión eje por eje, y disparo hitscan con jitter determinista.
  * Devuelve el daño infligido al jugador ESTE paso (0.0 si no hubo). */
-float fps_bots_update(FpsRango *r, const FpsMap *map, const FpsPlayer *p,
+float fps_bots_update(FpsTargetSet *r, const FpsMap *map, const FpsPlayer *p,
                       FpsStats *st, float dt);
 
 /* nº de bots activos y reset del contador (para recargas de mapa) */
 /* B-F20: el bot herido persigue al jugador sin linea de vista durante 5 s */
-void fps_bots_alerta(const FpsRango *r, int blanco_id);
+void fps_bots_alert(const FpsTargetSet *r, int target_id);
 
 /* B-F26: true si el target id (bot) esta alertado (persigue al jugador) */
-bool fps_bots_alertado(const FpsRango *r, int blanco_id);
+bool fps_bots_alerted(const FpsTargetSet *r, int target_id);
 
 /* B-F27: id del bot que disparo en el ULTIMO fps_bots_update (o -1);
  * leer lo consume (vuelve a -1) */
@@ -42,8 +42,8 @@ void fps_bots_reset(void);
 /* ronda 3 (feedback admin): dificultad por ronda, oído de disparos del
  * jugador y rearme entre rondas */
 void fps_bots_dificultad(float mult);
-void fps_bots_ruido(const FpsRango *r, float x, float z, float radius);
-void fps_bots_rearm(const FpsRango *r);
+void fps_bots_ruido(const FpsTargetSet *r, float x, float z, float radius);
+void fps_bots_rearm(const FpsTargetSet *r);
 
 /* ---- ronda 5: navegación + genoma evolutivo -------------------------- */
 #define NAV_MAX_CELLS 1024          /* 32x32 celdas de 1.25 m */
@@ -61,9 +61,9 @@ int fps_bots_nav_path(int desde, int hasta, int *path, int max);
 /* genoma del bot (afinado por tools/evolve_bots.c, misma mecánica
  * que la antena ST5 del pong): carácter, puntería y ferocidad */
 typedef struct FpsBotGen {
-    float reaccion;     /* s al primer avistamiento            */
+    float reaction;     /* s al primer avistamiento            */
     float spread;       /* jitter de puntería (m a 10 m)       */
-    float cadencia;     /* s entre ráfagas                     */
+    float fire_rate;     /* s entre ráfagas                     */
     float rafaga;       /* balas por ráfaga                    */
     float agresion;     /* 0 torpe .. 1 feroz (dist. parada)   */
     float strafe_amp;   /* amplitud del strafe en duelo        */

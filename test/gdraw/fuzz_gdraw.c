@@ -50,7 +50,7 @@ static void dump_prim(uint8_t *b, int *n, const GDRPrim *p)
     df32(b, n, p->radius);
     du32(b, n, (uint32_t)p->segments);
     du32(b, n, p->id);
-    for (int k = 0; k < GDR_MAX_TEXT; k++) b[(*n)++] = (uint8_t)p->texto[k];
+    for (int k = 0; k < GDR_MAX_TEXT; k++) b[(*n)++] = (uint8_t)p->text[k];
 }
 
 /* alta en el modelo (devuelve 0 ok, -1 lleno) */
@@ -116,7 +116,7 @@ static int fuzz_iter(uint32_t caso, uint32_t a, uint32_t b, void *ud)
             break;
         default:
             d.a[0] = 0; d.a[1] = 0; d.a[2] = 5;
-            memcpy(d.texto, "fuzz", 5);
+            memcpy(d.text, "fuzz", 5);
             break;
         }
         int persistent = (int)((r >> 7) & 1u);
@@ -223,7 +223,7 @@ static int fuzz_iter(uint32_t caso, uint32_t a, uint32_t b, void *ud)
             p.r != m->r || p.g != m->g || p.b != m->b || p.id != m->id ||
             memcmp(p.a, m->a, sizeof p.a) != 0 ||
             memcmp(p.b2, m->b2, sizeof p.b2) != 0 ||
-            memcmp(p.texto, m->texto, sizeof p.texto) != 0) {
+            memcmp(p.text, m->text, sizeof p.text) != 0) {
             printf("fuzz caso %u: prim %d no cuadra: motor(t=%d pers=%d id=%u "
                    "r=%d) modelo(t=%d pers=%d id=%u r=%d) | motor(pers=%u "
                    "inst=%u) modelo(nPers=%d nInst=%d)\n",

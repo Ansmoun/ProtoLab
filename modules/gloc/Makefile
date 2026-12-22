@@ -36,7 +36,7 @@ demo: $(BUILD)/demo_gloc $(BUILD)/demo_gloc_gmotor
 	$(BUILD)/demo_gloc
 	$(BUILD)/demo_gloc_gmotor
 
-# captura commiteada + oráculo de píxeles (protocolo de madurez autónoma)
+# capture commiteada + oráculo de píxeles (protocolo de madurez autónoma)
 RAYLIB_HOME ?= /workspace/raylib-src-6
 X11ROOT ?= /workspace/x11root
 DISPLAY ?= :99

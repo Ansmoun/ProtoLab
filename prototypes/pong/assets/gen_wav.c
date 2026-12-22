@@ -40,7 +40,7 @@ static void wav_write(const char* path, const int16_t* m, uint32_t n)
 typedef enum { WAVE_QUAD, WAVE_WITHOUT } Wave;
 
 /* barra de tono: f0 -> f1 (barrido lineal), envolvente exp, duty opcional */
-static void tono(int16_t* m, uint32_t n, Wave o, float f0, float f1,
+static void tone(int16_t* m, uint32_t n, Wave o, float f0, float f1,
                  float vol, float decay)
 {
     float phase = 0.0f;
@@ -61,30 +61,30 @@ int main(void)
     int16_t* m = malloc(sizeof(int16_t) * SR * 2);
     if (!m) return 1;
 
-    tono(m, SR / 10, WAVE_QUAD, 420, 640, 0.9f, 22.0f);
-    wav_write("assets/pala.wav", m, SR / 10);
+    tone(m, SR / 10, WAVE_QUAD, 420, 640, 0.9f, 22.0f);
+    wav_write("assets/paddle.wav", m, SR / 10);
 
-    tono(m, SR / 14, WAVE_QUAD, 200, 200, 0.55f, 30.0f);
-    wav_write("assets/muro.wav", m, SR / 14);
+    tone(m, SR / 14, WAVE_QUAD, 200, 200, 0.55f, 30.0f);
+    wav_write("assets/wall.wav", m, SR / 14);
 
     /* punto: barrido descendente largo, senoidal */
-    tono(m, SR / 2, WAVE_WITHOUT, 520, 130, 0.85f, 5.5f);
-    wav_write("assets/punto.wav", m, SR / 2);
+    tone(m, SR / 2, WAVE_WITHOUT, 520, 130, 0.85f, 5.5f);
+    wav_write("assets/point.wav", m, SR / 2);
 
     /* powerup: senoidal ascendente rapida */
-    tono(m, SR / 4, WAVE_WITHOUT, 330, 990, 0.8f, 9.0f);
+    tone(m, SR / 4, WAVE_WITHOUT, 330, 990, 0.8f, 9.0f);
     wav_write("assets/powerup.wav", m, SR / 4);
 
     /* victoria: dos barridos ascendentes */
-    tono(m, SR * 3 / 5, WAVE_WITHOUT, 260, 1040, 0.85f, 2.6f);
-    wav_write("assets/victoria.wav", m, SR * 3 / 5);
+    tone(m, SR * 3 / 5, WAVE_WITHOUT, 260, 1040, 0.85f, 2.6f);
+    wav_write("assets/victory.wav", m, SR * 3 / 5);
 
     /* obstaculo: golpe metalico grave (aparece un pilar en el campo) */
-    tono(m, SR / 5, WAVE_QUAD, 150, 88, 0.9f, 14.0f);
-    wav_write("assets/obstaculo.wav", m, SR / 5);
+    tone(m, SR / 5, WAVE_QUAD, 150, 88, 0.9f, 14.0f);
+    wav_write("assets/obstacle.wav", m, SR / 5);
 
     /* portal: barrido ascendente-cortante (la bola entra y sale) */
-    tono(m, SR / 5, WAVE_WITHOUT, 220, 1400, 0.8f, 11.0f);
+    tone(m, SR / 5, WAVE_WITHOUT, 220, 1400, 0.8f, 11.0f);
     wav_write("assets/portal.wav", m, SR / 5);
 
     /* musica (feedback 5): loop de 8 pasos, arpegio menor + bajo pulsante.
@@ -114,7 +114,7 @@ int main(void)
             if (s < -1.0f) s = -1.0f;
             mus[i] = (int16_t)(s * 32000.0f);
         }
-        wav_write("assets/musica.wav", mus, n);
+        wav_write("assets/music.wav", mus, n);
         free(mus);
     }
 

@@ -60,7 +60,7 @@ ACUSE [R01] (BRAVO) - 2026-12-15 04:23 UTC - visto [P01].
 Verificacion 1: oracle 213/213; Tick de 2 peers con 64 fiables en vuelo 0.0002 ms <= 0.05. | Verificacion 2: demo 8/8 fases (0.0004 ms), incluye sesion persistente semilla+comandos a gsave con replay exacto. Relectura API-vs-doc: 24/24 simbolos docados (seccion "API publica completa" anadida). Modulo headless C99 puro por diseno (transporte inyectable).
 
 **U73 (2026-12-15 04:57 UTC)**: receta de fragmentación convertida a código
-VERIFICADO: `make fragmenta` / `make fragmenta-asan` — payloads de 503,
+VERIFICADO: `make fragmentation` / `make fragmentation-asan` — payloads de 503,
 504 y 1500 bytes troceados a <= 512 (cabecera id/idx/total/len de la capa
 de proyecto), reensamblados byte a byte en orden sobre el canal fiable.
 **37/37 checks**, ASAN/UBSAN limpio. Oráculo intacto: 219/219. Descubrimiento
@@ -108,7 +108,7 @@ Capacidad nueva sobre los canales existentes, sin tocar su contrato:
 6. Gemelos byte a byte: guion de 120 ticks con latencia 2 y pérdida 1/13
    (determinista), estado replicado muestreado cada tick → memcmp == 0.
 
-- Regresión: oráculo histórico **219/0** y fragmenta **37/37** intactos;
+- Regresión: oráculo histórico **219/0** y fragmentation **37/37** intactos;
   ASAN+UBSAN limpio (rc 0) en la suite A4 completa.
 - La corrección de cabecera (12 en el aire vs 11 en el receptor) la cazó el
   propio oráculo midiendo bytes, no mirando código.
@@ -130,7 +130,7 @@ siendo el único pendiente declarado del módulo.
 - `../../test/gnet/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; barras host 710
   px, cliente 643 px, banner 2183 px, HUD 241 px, pie 104 px).
 - `../../test/gnet/last_run.log` — corrida completa: oráculo 219/219, snapshot
-  A4 245/245, fragmenta 37/37, demo headless 8/8, ASan+UBSan limpio en
+  A4 245/245, fragmentation 37/37, demo headless 8/8, ASan+UBSan limpio en
   las tres suites, coste 0.0002–0.0003 ms (contrato <= 0.05), demo visual
   EXIT 0, pixel oracle OK.
 
@@ -145,7 +145,7 @@ siendo el único pendiente declarado del módulo.
   bit-exacto) y `docs/DESIGN.md` (migración 1:1 de 3 oráculos, fuzz 100k
   con 3 modos exactos, golden, presupuesto).
 - **Oráculos gtest**: test_gnet 226 checks (219 1:1 + 7 de regresión),
-  test_gnet_snap 245 (1:1), test_fragmenta 37 (1:1) — todos 0 fallos.
+  test_gnet_snap 245 (1:1), test_fragmentation 37 (1:1) — todos 0 fallos.
 - **BUG CORREGIDO en src/gnet_core.c** (cazado por el fuzz, regresión
   documentada en test_gnet.c y last_run.log): el body fiable
   multiplexaba APP/EVT/LSCMD por el primer byte del payload SIN tag APP —
@@ -163,7 +163,7 @@ siendo el único pendiente declarado del módulo.
   (755017c5…).
 - **Presupuesto** `GT_Budget`: Tick 2 peers con 64 fiables = 0.0002 ms
   <= 0.05 (ASan 0.0006 SOLO reporte con GT_ASAN=1, método casa).
-- `make demo` 8/8, `make demo-snap` gemelos IDÉNTICOS, `make fragmenta`
+- `make demo` 8/8, `make demo-snap` gemelos IDÉNTICOS, `make fragmentation`
   37/37, `make asan` EXIT 0.
 - `make glshot` NO re-corrido (raylib 6 ausente en este sandbox,
   precedente gsprite): pixel_oracle re-verificado sobre la captura

@@ -159,7 +159,7 @@ bombardeo — la madurez medida, no asumida.
   iteraciones (techo F0 módulos críticos), semilla 0x65A17E; ops set(5
   tipos)/delete/verificar contra sombra clave a clave, defrag periódico
   con verificación total; al final commit→apagón→load con sombra EXACTA.
-  Golden byte a byte del archivo final `../../test/gsave/golden/fuzz_archivo_v1.bin`
+  Golden byte a byte del archivo final `../../test/gsave/golden/fuzz_file_v1.bin`
   (magic GSV1; regen ×2 sha256 idéntico ff058e7f…).
 - Presupuesto duro `GT_Budget`: Commit fuzz 64 claves (MIRROR, sin fsync)
   ≤ 1.0 ms — mismo contrato "< 1 ms" de la madurez (0.758 ms). El commit

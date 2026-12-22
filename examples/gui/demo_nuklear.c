@@ -53,7 +53,7 @@ static unsigned int checksum(const unsigned int* px, int n) {
     return h;
 }
 
-static void guardar_bmp(const char* path, const unsigned int* px, int w, int h) {
+static void save_bmp(const char* path, const unsigned int* px, int w, int h) {
     FILE* f = fopen(path, "wb");
     if (!f) return;
     int rowBytes = w * 4;
@@ -238,7 +238,7 @@ int main(void) {
     printf("  (presupuesto: %.0f us/frame promedio en 60 frames de software raster a %dx%d)\n", us, W, H);
     CHECK(us < 16666.0, "9. presupuesto: por debajo del frame de 16.6 ms");
 
-    guardar_bmp("build/demo_nk_final.bmp", fb, W, H);
+    save_bmp("build/demo_nk_final.bmp", fb, W, H);
     printf("  evidencia visual: build/demo_nk_final.bmp (%dx%d)\n", W, H);
     printf("== resultados: %d fallos ==\n", failures);
     nk_rawfb_shutdown(rawfb);

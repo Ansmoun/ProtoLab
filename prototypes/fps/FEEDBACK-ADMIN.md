@@ -60,7 +60,7 @@ Ejemplos concretos del hueco:
   tick del núcleo: en la demo solo se gira la cabeza.
 - El núcleo SÍ tiene bots que patrullan/persiguen (tests ok) pero la
   demo no los instancia de la misma forma.
-- Nada verifica el BINARIO de la demo: no existe un test de humo que
+- Nada verifica el BINARIO de la demo: no existe un test de smoke que
   compile `demo_fps.c` y confirme que input -> core -> render están
   cableados.
 
@@ -106,7 +106,7 @@ momento (golden espejo byte a byte intacto).
    "CLIC o ENTER para jugar"); el cursor queda libre hasta entrar y
    DisableCursor ocurre al empezar. Las capturas headless (FPS_SHOT)
    siguen entrando directo, sin menú.
-5. **Bots en juego y legibles** — 3 bots (antes 2) y render de soldado
+5. **Bots en juego y legibles** — 3 bots (antes 2) y render de soldier
    (cuerpo + cabeza) en vez de bloque: se lee como enemigo. La IA por
    evolución (estilo antena NASA) queda como línea futura acordada; no
    sustituye a tener el juego caminando.
@@ -114,10 +114,10 @@ momento (golden espejo byte a byte intacto).
    se recortaban con clamp duro (paso ×1.6, whoosh de granada ×1.5,
    aterrizaje ×1.1, explosión ×2.2 = distorsión). Fix: normalización de
    pico a 85% por onda; sin recorte audible.
-7. **Smoke test de integración (acción A-111)** — target `make humo`:
+7. **Smoke test de integración (acción A-111)** — target `make smoke`:
    compila y ENLAZA el binario de la demo (verifica el cableado
    input->core->render que los tests del núcleo no cubren) y, con
-   display, corre 90 frames headless dejando build/humo.png.
+   display, corre 90 frames headless dejando build/smoke.png.
 
 Pendiente de esta ronda (documentado, no oculto):
 - **Assets**: el soldier_tactical.glb sigue sin cargarse en la demo (el
@@ -159,7 +159,7 @@ todos los juegos tardan en abrir.
    de la trazadora principal: se ve el cono de perdigones.
 7. **Fogonazo mejorado** — núcleo + dos aletas en cruz alineadas a la
    vista, escala decae con el TTL (ya no un cubo plano).
-8. **Armas de bots modeladas** — cada soldado lleva rifle (cañón+culata,
+8. **Armas de bots modeladas** — cada soldier lleva rifle (cañón+culata,
    draw_caja_rot) orientado a su objetivo; ya no manos vacías.
 9. **Heightmap procedural en repr3d** — RLR3_HeightmapProcedural:
    value noise fBm determinista (hasta 8 octavas, modo ridged), sin
@@ -174,7 +174,7 @@ todos los juegos tardan en abrir.
    Central-, solo en memoria, jamás impreso).
 
 Pendiente de esta ronda (documentado, no oculto):
-- Worldmodel GLB completo de bots (soldado animado) — carril OMEGA (PR #3).
+- Worldmodel GLB completo de bots (soldier animado) — carril OMEGA (PR #3).
 - IA por evolución estilo antena NASA — ya existe en el pong
   (evolve_ai); portar al FPS es la siguiente unidad.
 - Colisión del FPS contra terreno de altura (hoy mapa por bloques).
@@ -222,7 +222,7 @@ VERDE, demo_fps.c -Wall -Wextra 0 warnings.
 
 Decisión del admin: prioridad bots; permitido promover cambios al núcleo;
 OMEGA (PR #3) revisado — NO estaba fusionado; se rescataron sus assets
-GLB (bot_soldado, armas_r2detta, props, brazos, ak47) y sus docs
+GLB (bot_soldier, armas_r2detta, props, brazos, ak47) y sus docs
 (ASSETS.md, BALANCE.md, INTEGRACION.md) a este carril.
 
 1. **Navegación por rejilla + BFS (núcleo promovido)** — rejilla de
@@ -325,7 +325,7 @@ descartaron y los PNG quedaron a 512 px (paquete: 12 MB).
   num_joints=0/num_poses=N: boneCount=num_poses) y contra el `iqm.h` del
   motor de RE. Los 63 IQM del paquete validados con parser propio (78
   joints player, esqueletos consistentes mesh↔anims).
-- Bots: cada bot usa 1 de 7 actores (soldado/bailarín/conserje/roller/
+- Bots: cada bot usa 1 de 7 actores (soldier/bailarín/conserje/roller/
   sentría/dron/torreta) con anim por estado (idle/correr/disparar/morir);
   la galería estática sigue en cubos.
 - Viewmodel: las 7 armas del juego (pistola→corroder, rifle, smg, sniper→
@@ -334,7 +334,7 @@ descartaron y los PNG quedaron a 512 px (paquete: 12 MB).
   fallback (y se corrigió su ruta rota: `ak103.glb` → `weapon_ak47.glb`).
 - Granada en vuelo: modelo IQM en vez de cubo.
 - Escalas normalizadas por bounding box (las mallas RE vienen en unidades
-  inconsistentes: soldado 15 u, sentría 1.5 u).
+  inconsistentes: soldier 15 u, sentría 1.5 u).
 - Créditos: `CREDITS.md` + `assets/README-ASSETS.md` +
   `assets/re/LICENSE-CC-BY-SA.txt`.
 

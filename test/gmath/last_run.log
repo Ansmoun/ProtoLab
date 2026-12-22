@@ -1,4 +1,4 @@
-# ultima_corrida.log — gmath (OMEGA, 2026-12-17 02:45 UTC)
+# last_run.log — gmath (OMEGA, 2026-12-17 02:45 UTC)
 
 ## Oráculo del núcleo (make test, -O2)
 == gmath: oraculo del nucleo ==
@@ -28,11 +28,11 @@ gconf/gphys/procedural).
 
 ## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
 comando: LD_LIBRARY_PATH=.../x11root/... DISPLAY=:99 ./build/demo_visual
-         --shot demo/captura_final.png --frames 240
+         --shot demo/capture_final.png --frames 240
 EXIT 0 (240 frames, ventana 800x480, RLSW/Xvfb)
-captura: demo/captura_final.png
+captura: demo/capture_final.png
 
-python3 tests/pixel_oracle.py demo/captura_final.png
+python3 tests/pixel_oracle.py demo/capture_final.png
 huesos del brazo             148 muestras (min 100)
 articulaciones (verde)       270 muestras (min 20)
 aristas OBB (ambar)         1698 muestras (min 100)

@@ -46,11 +46,11 @@ asan: build
 	  src/gsb_core.c $(GTS) -Isrc $(GTI) -lm -o build/test_gsb_asan
 	@GT_ASAN=1 ./build/test_gsb_asan
 
-# --- demo R1 (raylib): 5000 sprites en lotes, captura determinista ---
+# --- demo R1 (raylib): 5000 sprites en lotes, capture determinista ---
 demo: build build/demo
 	@echo "demo construida: ./build/demo (requiere display)"
 
-# captura commiteada + oráculo de píxeles (protocolo de madurez autónoma)
+# capture commiteada + oráculo de píxeles (protocolo de madurez autónoma)
 X11ROOT ?= /workspace/x11root
 DISPLAY ?= :99
 

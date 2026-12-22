@@ -43,7 +43,7 @@
     resultados; Next no valida prev (continúa desde su índice, igual que
     Query2). Equivalencia máscara(2 tipos) == Query2 probada.
   - Oráculo 113/113 (antes 101), puente 169/169, ASAN limpio, goldens
-    (captura_v1 y captura_bridge_v1) byte a byte, demo OK.
+    (captura_v1 y capture_bridge_v1) byte a byte, demo OK.
 
 - v0.4.0 — B19 (BRAVO, jornada 1): jerarquía padre/hijo determinista.
   - `GW_SetParent/Parent/ChildFirst/ChildNext`: un padre por entidad,
@@ -60,7 +60,7 @@
   - El gen sube en lápida Y en reuso: handle reusado = gen+2 sobre el
     handle muerto (check corregido durante la unidad).
 
-**Bug real v0.4.0 (cazado por la sonda G1 del MANIFIESTO con ASan, j4 2026-12-16)**:
+**Bug real v0.4.0 (cazado por la probe G1 del MANIFIESTO con ASan, j4 2026-12-16)**:
 `used[]` se dimensiona con `maxSlots`, pero las queries (QueryFirst/Next,
 Query2, QueryMask) iteraban hasta `g_nextFree` y `GW_Destroy` escribía
 `used[idx]` para TODOS los tipos sin mirar `maxSlots` → lectura/escritura

@@ -180,7 +180,7 @@ bool GUI_Canvas3DUnproject(const GUICanvas3D* c, GUIVec3 world, float* outPx,
 /* Localización: tablas clave→cadena, cambio de locale en caliente      */
 /* ------------------------------------------------------------------ */
 
-GUIResult GUI_LocAdd(const char* locale, const char* clave, const char* texto);
+GUIResult GUI_LocAdd(const char* locale, const char* clave, const char* text);
 GUIResult GUI_LocSet(const char* locale);       /* NULL = defecto */
 const char* GUI_Loc(const char* clave);         /* fallback al defecto */
 uint32_t GUI_LocMissing(void);                  /* faltantes en el último tick

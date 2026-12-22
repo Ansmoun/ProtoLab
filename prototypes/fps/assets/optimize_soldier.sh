@@ -25,7 +25,7 @@ CUARTEL="${1:-$HOME/github__Ansmoun__Central-}"
 TOKEN_FILE="$CUARTEL/ordenes/universales/TOKEN-SKETCHFAB.md"
 UID_S="2bfce585144d4403a3ddf76a0e65767a"
 DEST="$(dirname "$0")/soldier_tactical.glb"
-ORIG="$(mktemp /tmp/soldado_orig.XXXXXX.glb)"
+ORIG="$(mktemp /tmp/soldier_orig.XXXXXX.glb)"
 
 [ -f "$TOKEN_FILE" ] || { echo "No se encontro $TOKEN_FILE (clona/actualiza el cuartel)" >&2; exit 1; }
 [ -f "$DEST" ] && { echo "Ya existe $DEST"; exit 0; }

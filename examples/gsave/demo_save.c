@@ -105,7 +105,7 @@ int main(void) {
         uint16_t etapa;
     } progreso = {.gold = 250, .etapa = 1};
     GSv_PutBlock("progreso", 1, &progreso, sizeof progreso);
-    GSvResult guardado = GSv_Commit();
+    GSvResult save_result = GSv_Commit();
     /* segundo commit: es el que deja el ESPEJO .bak (el primero no tiene
      * copia previa que resguardar — así funciona la atomicidad por capas) */
     GSv_SetInt("puntos", 100);
@@ -124,7 +124,7 @@ int main(void) {
            fsize, crc1, GSv_KeyCount(), GSv_GetStats()->bytes,
            GSv_GetStats()->arenaCap);
     phase("2. jugando + commit atómico (con espejo)",
-         guardado == GSV_OK && crc1 != 0 && GSv_GetStats()->saves == 2);
+         save_result == GSV_OK && crc1 != 0 && GSv_GetStats()->saves == 2);
     GSv_Shutdown();
 
     /* FASE 3 — re-apertura: todo sobrevive */

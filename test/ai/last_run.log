@@ -8,8 +8,8 @@
 - ASan+UBSan (-O1 -fsanitize=address,undefined): 0 errores en test_core
   (51/51) y test_bridge_route (7/7)
 - make glshot: demo headless 240 frames (xvfb + llvmpipe, GL 3.3 software),
-  EXIT 0; captura demo/captura_final.png (960x540)
-- tests/pixel_oracle.py demo/captura_final.png: PIXEL_ORACLE_OK —
+  EXIT 0; captura demo/capture_final.png (960x540)
+- tests/pixel_oracle.py demo/capture_final.png: PIXEL_ORACLE_OK —
   negro 0.0000 · fondo 56194 px · presas errando (azul) 14 px ·
   cazador (dorado) 2 px · huida (rojo) 12 px · overlay 359 px.
   Dos corridas glshot consecutivas: conteos idénticos (determinista).

@@ -10,8 +10,8 @@
   mapa de la demo headless RENDERIZADO (tierra + autotile de hierba +
   plataforma + foso con agua animada + jugador), cámara en paseo
   determinista, 240 frames headless (xvfb + llvmpipe, GL 3.3 software),
-  EXIT 0; captura demo/captura_final.png (960x540)
-- tests/pixel_oracle.py demo/captura_final.png: PIXEL_ORACLE_OK —
+  EXIT 0; captura demo/capture_final.png (960x540)
+- tests/pixel_oracle.py demo/capture_final.png: PIXEL_ORACLE_OK —
   negro 0.0000 · fondo 51965 px · tierra 2880 px · hierba 2109 px ·
   agua 320 px · jugador 16 px · overlay 96 px.
   Dos corridas glshot consecutivas: conteos idénticos (determinista).

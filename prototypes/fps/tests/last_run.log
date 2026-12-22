@@ -1,12 +1,12 @@
 2026-12-22T03:06:49Z
 rm -rf build
-cc -std=c99 -Wall -Wextra -O2 tests/test_fps_core.c src/fps_core.c src/fps_combat.c src/fps_grenade.c src/fps_bots.c stubs/fps_collide3d_stub.c ../../modules/gmotor/src/gmotor_core.c ../../modules/ginput/src/ginput_core.c ../../modules/representa3d/src/rlr3_core.c -Isrc -Istubs -I../../modules/gmotor/src -I../../modules/ginput/src -I../../modules/representa3d/src -lm -o build/test_fps
+cc -std=c99 -Wall -Wextra -O2 tests/test_fps_core.c src/fps_core.c src/fps_combat.c src/fps_grenade.c src/fps_bots.c stubs/fps_collide3d_stub.c ../../modules/gmotor/src/gmotor_core.c ../../modules/ginput/src/ginput_core.c ../../modules/repr3d/src/rlr3_core.c -Isrc -Istubs -I../../modules/gmotor/src -I../../modules/ginput/src -I../../modules/repr3d/src -lm -o build/test_fps
 tests/test_fps_core.c: In function ‘main’:
 tests/test_fps_core.c:567:37: warning: variable ‘d2_fin_b’ set but not used [-Wunused-but-set-variable]
   567 |     float d2_a = 0.0f, d2_b = 0.0f, d2_fin_b = 0.0f;
       |                                     ^~~~~~~~
 cc -std=c99 -Wall -Wextra -O2 -pedantic tests/test_fps_procedural.c src/fps_core.c src/fps_procedural.c ../../modules/garena/src/garena_core.c ../../modules/garena/src/garena_map.c ../../modules/gmath/src/gmath_core.c ../../modules/gvfx/src/gvfx_core.c ../../modules/gprofile/src/gprofile_core.c ../../modules/audio/src/rla_synth.c \
-  stubs/fps_collide3d_stub.c -Isrc -Istubs -I../../modules/gmotor/src -I../../modules/ginput/src -I../../modules/representa3d/src -I../../modules/garena/src -I../../modules/gmath/src -I../../modules/gvfx/src -I../../modules/gprofile/src -I../../modules/audio/src -lm -o build/test_fps_procedural
+  stubs/fps_collide3d_stub.c -Isrc -Istubs -I../../modules/gmotor/src -I../../modules/ginput/src -I../../modules/repr3d/src -I../../modules/garena/src -I../../modules/gmath/src -I../../modules/gvfx/src -I../../modules/gprofile/src -I../../modules/audio/src -lm -o build/test_fps_procedural
 ./build/test_fps
 ok: caminar alcanza velocidad de crucero
 ok: caminar avanza
@@ -101,14 +101,14 @@ VERDE (0 fallos)
 ./build/test_fps_procedural
 fps procedural: mapa, maniqui, armas, animacion y viewmodel OK
 cc -std=c99 -Wall -Wextra -g -fsanitize=address,undefined \
-  tests/test_fps_core.c src/fps_core.c src/fps_combat.c src/fps_grenade.c src/fps_bots.c stubs/fps_collide3d_stub.c ../../modules/gmotor/src/gmotor_core.c ../../modules/ginput/src/ginput_core.c ../../modules/representa3d/src/rlr3_core.c -Isrc -Istubs -I../../modules/gmotor/src -I../../modules/ginput/src -I../../modules/representa3d/src -lm -o build/test_fps_asan
+  tests/test_fps_core.c src/fps_core.c src/fps_combat.c src/fps_grenade.c src/fps_bots.c stubs/fps_collide3d_stub.c ../../modules/gmotor/src/gmotor_core.c ../../modules/ginput/src/ginput_core.c ../../modules/repr3d/src/rlr3_core.c -Isrc -Istubs -I../../modules/gmotor/src -I../../modules/ginput/src -I../../modules/repr3d/src -lm -o build/test_fps_asan
 tests/test_fps_core.c: In function ‘main’:
 tests/test_fps_core.c:567:37: warning: variable ‘d2_fin_b’ set but not used [-Wunused-but-set-variable]
   567 |     float d2_a = 0.0f, d2_b = 0.0f, d2_fin_b = 0.0f;
       |                                     ^~~~~~~~
 cc -std=c99 -Wall -Wextra -g -fsanitize=address,undefined -fno-omit-frame-pointer \
   tests/test_fps_procedural.c src/fps_core.c src/fps_procedural.c ../../modules/garena/src/garena_core.c ../../modules/garena/src/garena_map.c ../../modules/gmath/src/gmath_core.c ../../modules/gvfx/src/gvfx_core.c ../../modules/gprofile/src/gprofile_core.c ../../modules/audio/src/rla_synth.c stubs/fps_collide3d_stub.c \
-  -Isrc -Istubs -I../../modules/gmotor/src -I../../modules/ginput/src -I../../modules/representa3d/src -I../../modules/garena/src -I../../modules/gmath/src -I../../modules/gvfx/src -I../../modules/gprofile/src -I../../modules/audio/src -lm -o build/test_fps_procedural_asan
+  -Isrc -Istubs -I../../modules/gmotor/src -I../../modules/ginput/src -I../../modules/repr3d/src -I../../modules/garena/src -I../../modules/gmath/src -I../../modules/gvfx/src -I../../modules/gprofile/src -I../../modules/audio/src -lm -o build/test_fps_procedural_asan
 ./build/test_fps_asan
 ok: caminar alcanza velocidad de crucero
 ok: caminar avanza
@@ -204,7 +204,7 @@ ASAN_OPTIONS=detect_leaks=1 ./build/test_fps_procedural_asan
 fps procedural: mapa, maniqui, armas, animacion y viewmodel OK
 cc -std=c99 -Wall -Wextra -Werror -pedantic -O2 demo_fps_procedural.c src/fps_core.c src/fps_combat.c src/fps_procedural.c ../../modules/garena/src/garena_core.c ../../modules/garena/src/garena_map.c ../../modules/gmath/src/gmath_core.c ../../modules/gvfx/src/gvfx_core.c ../../modules/gprofile/src/gprofile_core.c ../../modules/audio/src/rla_synth.c \
   ../../modules/garena/src/garena_raylib.c stubs/fps_collide3d_stub.c /workspace/raylib-src-6/src/libraylib.a \
-  -Isrc -Istubs -I../../modules/gmotor/src -I../../modules/ginput/src -I../../modules/representa3d/src -I../../modules/garena/src -I../../modules/gmath/src -I../../modules/gvfx/src -I../../modules/gprofile/src -I../../modules/audio/src -I/workspace/raylib-src-6/src -L/workspace/x11root/usr/lib/x86_64-linux-gnu -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp -lm -ldl -lpthread -o build/fps_procedural_demo
+  -Isrc -Istubs -I../../modules/gmotor/src -I../../modules/ginput/src -I../../modules/repr3d/src -I../../modules/garena/src -I../../modules/gmath/src -I../../modules/gvfx/src -I../../modules/gprofile/src -I../../modules/audio/src -I/workspace/raylib-src-6/src -L/workspace/x11root/usr/lib/x86_64-linux-gnu -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp -lm -ldl -lpthread -o build/fps_procedural_demo
 FPS_SHOT=build/fps_procedural.png:120 DISPLAY=:99 LD_LIBRARY_PATH=/workspace/x11root/usr/lib/x86_64-linux-gnu ./build/fps_procedural_demo
 Can't open /dev/input/
 INFO: RLSW: Software renderer initialized successfully

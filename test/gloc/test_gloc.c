@@ -56,7 +56,7 @@ static void test_load_and_query(void)
     GLC_Free(w);
 }
 
-static void test_idiomas_and_fallback(void)
+static void test_languages_and_fallback(void)
 {
     GLCWorld* w = GLC_New(NULL);
     CHECK(GLC_LoadLanguage(w, "es", IS) == 7);
@@ -326,7 +326,7 @@ static const char* clave(int k, char* dst, size_t cap)
 }
 
 /* texto según la cadena del modelo: activo -> fallback -> NULL */
-static const char* model_texto(FzCtx* m, int k)
+static const char* model_text(FzCtx* m, int k)
 {
     if (m->active >= 0 && m->tiene[m->active][k])
         return m->vals[m->active][k];
@@ -390,7 +390,7 @@ static int f_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
     case 2: { /* Text: cadena activo -> fallback -> clave misma */
         const char* t = GLC_Text(g_w, kb);
         if (m->active >= 0) m->internada[k] = 1; /* Text internó */
-        const char* mt = model_texto(m, (int)k);
+        const char* mt = model_text(m, (int)k);
         if (mt) {
             if (!t || strcmp(t, mt) != 0) return 3;
         } else {
@@ -420,7 +420,7 @@ static int f_op(uint32_t caso, uint32_t a, uint32_t b, void* ud)
             return 4; /* id estable entre recargas */
         }
         const char* byId = GLC_TextById(g_w, id);
-        const char* mt = model_texto(m, (int)k);
+        const char* mt = model_text(m, (int)k);
         if (mt) {
             if (!byId || strcmp(byId, mt) != 0) return 4;
         } else if (byId != NULL) {
@@ -506,7 +506,7 @@ int main(void)
     g_w = GLC_New(NULL);
 
     test_load_and_query();
-    test_idiomas_and_fallback();
+    test_languages_and_fallback();
     test_ids_estables();
     test_limites_and_defensiva();
     test_determinism();

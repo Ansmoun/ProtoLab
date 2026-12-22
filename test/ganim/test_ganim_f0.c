@@ -219,7 +219,7 @@ static int phase_layers(GTTester* t) {
 }
 
 /* cadena raiz->brazo->antebrazo->mano con L1=L2=1 (triángulo exacto) */
-static void armar_cadena_ik(void) {
+static void build_ik_chain(void) {
     int root = GAN_DefineBone("raiz", -1, GAN_H_HIPS);
     int arm = GAN_DefineBone("brazo", root, GAN_H_RIGHT_UPPER_ARM);
     int ante = GAN_DefineBone("antebrazo", arm, GAN_H_RIGHT_LOWER_ARM);
@@ -234,7 +234,7 @@ static void armar_cadena_ik(void) {
 
 static int phase_ik(GTTester* t) {
     GAN_Init(NULL);
-    armar_cadena_ik();
+    build_ik_chain();
     int arm = GAN_BoneId("brazo"), ante = GAN_BoneId("antebrazo"),
         hand = GAN_BoneId("mano");
 
@@ -263,7 +263,7 @@ static int phase_ik(GTTester* t) {
     GANTransform reposo = *GAN_GetWorld(hand);
     (void)reposo;
     GAN_Init(NULL);
-    armar_cadena_ik();
+    build_ik_chain();
     arm = GAN_BoneId("brazo");
     ante = GAN_BoneId("antebrazo");
     hand = GAN_BoneId("mano");
@@ -291,7 +291,7 @@ static int phase_ik(GTTester* t) {
     float pole2[3] = {0, 0, -1};
     GAN_Shutdown();
     GAN_Init(NULL);
-    armar_cadena_ik();
+    build_ik_chain();
     arm = GAN_BoneId("brazo");
     ante = GAN_BoneId("antebrazo");
     ik = GAN_IKAdd(arm, ante, tgt, pole2);
@@ -456,7 +456,7 @@ static int phase_determinism(GTTester* t) {
         }
     }
     GAN_SkinPalette(pal1, 8);
-    GT_Golden(t, "../../test/ganim/golden/f0_paleta_v1.bin", pal1, sizeof pal1);
+    GT_Golden(t, "../../test/ganim/golden/f0_palette_v1.bin", pal1, sizeof pal1);
     GAN_Shutdown();
     return 0;
 }

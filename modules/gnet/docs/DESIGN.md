@@ -17,7 +17,7 @@ jamás exit()):
    cliente==host, cadencia FULL/DELTA con bytes, hueco→resync→
    recuperación con estado viejo intacto, gemelos byte a byte.
    245 checks actuales.
-3. `../../../test/gnet/test_fragmenta.c` — fragmentación como receta de capa de
+3. `../../../test/gnet/test_fragmentation.c` — fragmentación como receta de capa de
    proyecto. 37 checks.
 
 ## Fuzz con modelo (../../../test/gnet/fuzz_gnet.c, NUEVO)
@@ -79,7 +79,7 @@ converge y corrige por resync; gemelos byte a byte; coste acotado.
 ## Verificación de la unidad
 
 - `make test` — oráculo gtest + snap gtest + fuzz 100k.
-- `make fragmenta` — receta migrada a gtest (37 checks).
+- `make fragmentation` — receta migrada a gtest (37 checks).
 - `make demo` / `make demo-snap` — intactos.
 - `make asan` — oráculo + snap + fuzz + demo bajo ASan/UBSan.
 - `../../../test/gnet/last_run.log` con fecha UTC y números reales.

@@ -8,7 +8,7 @@ LDLIBS    = -lm
 
 BUILD = build
 NUCLEO = src/ganim_core.c src/ganim_glb.c
-# el visor del soldado consume gassets SOLO por API pública
+# el visor del soldier consume gassets SOLO por API pública
 GASSETS_SRC = ../gassets/src/gassets_core.c ../gassets/src/gassets_host.c
 
 all: $(BUILD)/test_ganim $(BUILD)/test_ganim_glb $(BUILD)/test_ganim_f0 $(BUILD)/test_pose $(BUILD)/demo_ganim
@@ -32,18 +32,18 @@ $(BUILD)/test_ganim_glb: ../../test/ganim/test_ganim_glb.c $(NUCLEO) src/ganim.h
 $(BUILD)/test_pose: ../../test/ganim/test_pose.c src/ganim_core.c src/ganim.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/ganim_core.c -o $@ $(LDLIBS)
 
-$(BUILD)/test_ganim_solidado: ../../test/ganim/test_ganim_soldier.c ../../examples/ganim/soldier_fixture.h $(NUCLEO) src/ganim.h $(GASSETS_SRC) ../gassets/src/gassets.h ../gassets/src/gassets_host.h | $(BUILD)
+$(BUILD)/test_ganim_soldier: ../../test/ganim/test_ganim_soldier.c ../../examples/ganim/soldier_fixture.h $(NUCLEO) src/ganim.h $(GASSETS_SRC) ../gassets/src/gassets.h ../gassets/src/gassets_host.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I../gassets/src $< $(NUCLEO) $(GASSETS_SRC) -o $@ $(LDLIBS)
 
 $(BUILD)/demo_ganim: ../../examples/ganim/demo_ganim.c $(NUCLEO) | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< $(NUCLEO) -o $@ $(LDLIBS)
 
 # Oráculo: nada entra a main sin esta suite en verde.
-test: $(BUILD)/test_ganim $(BUILD)/test_ganim_glb $(BUILD)/test_ganim_f0 $(BUILD)/test_ganim_solidado $(BUILD)/test_pose
+test: $(BUILD)/test_ganim $(BUILD)/test_ganim_glb $(BUILD)/test_ganim_f0 $(BUILD)/test_ganim_soldier $(BUILD)/test_pose
 	$(BUILD)/test_ganim
 	$(BUILD)/test_ganim_glb
 	$(BUILD)/test_ganim_f0
-	$(BUILD)/test_ganim_solidado
+	$(BUILD)/test_ganim_soldier
 	$(BUILD)/test_pose
 
 demo: $(BUILD)/demo_ganim
@@ -68,12 +68,12 @@ asan: | $(BUILD)
 		../../test/ganim/test_ganim_glb.c $(NUCLEO) -o $(BUILD)/test_glb_asan $(LDLIBS)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gassets/src \
 		../../test/ganim/test_ganim_soldier.c $(NUCLEO) $(GASSETS_SRC) \
-		-o $(BUILD)/test_solidado_asan $(LDLIBS)
+		-o $(BUILD)/test_soldier_asan $(LDLIBS)
 	$(BUILD)/test_ganim_asan
 	$(BUILD)/test_ganim_f0_asan
 	$(BUILD)/test_pose_asan
 	$(BUILD)/test_glb_asan
-	$(BUILD)/test_solidado_asan
+	$(BUILD)/test_soldier_asan
 
 # Verificación OPCIONAL contra raylib REAL (setup del cuartel). Requiere
 # ventana (Xvfb :99). NO forma parte del oráculo headless:
@@ -94,9 +94,9 @@ clean:
 # ---- VISOR DEL SOLDADO (demo visual de madurez: ganim + gassets) --------
 # Requiere raylib real y ventana (Xvfb :99 en el cuartel). NO es headless.
 #   make visor RAYLIB_HOME=/home/ansmoun/Descargas/raylib/src
-#   ./build/demo_ganim_solidado            (interactivo)
-#   ./build/demo_ganim_solidado --auto     (fases + captura + EXIT)
-$(BUILD)/demo_ganim_solidado: ../../examples/ganim/demo_ganim_soldier.c ../../examples/ganim/soldier_fixture.h \
+#   ./build/demo_ganim_soldier            (interactivo)
+#   ./build/demo_ganim_soldier --auto     (fases + capture + EXIT)
+$(BUILD)/demo_ganim_soldier: ../../examples/ganim/demo_ganim_soldier.c ../../examples/ganim/soldier_fixture.h \
                               $(NUCLEO) src/ganim.h $(GASSETS_SRC) \
                               ../gassets/src/gassets.h ../gassets/src/gassets_host.h | $(BUILD)
 	@test -n "$(RAYLIB_HOME)" || { echo "visor: define RAYLIB_HOME (p. ej. /home/ansmoun/Descargas/raylib/src)"; exit 1; }
@@ -105,7 +105,7 @@ $(BUILD)/demo_ganim_solidado: ../../examples/ganim/demo_ganim_soldier.c ../../ex
 		-o $@ $(LDLIBS) -L$(RAYLIB_HOME)/src -lraylib \
 		$(if $(X11ROOT),-L$(X11ROOT)/usr/lib/x86_64-linux-gnu,) $(RL_LDFLAGS) -lm
 
-visor: $(BUILD)/demo_ganim_solidado
-	@if [ -n "$(X11ROOT)" ]; then LD_LIBRARY_PATH="$(X11ROOT)/usr/lib/x86_64-linux-gnu:$${LD_LIBRARY_PATH}" DISPLAY=$(if $(DISPLAY),$(DISPLAY),:99) $(BUILD)/demo_ganim_solidado --auto; else DISPLAY=$(if $(DISPLAY),$(DISPLAY),:99) $(BUILD)/demo_ganim_solidado --auto; fi
+visor: $(BUILD)/demo_ganim_soldier
+	@if [ -n "$(X11ROOT)" ]; then LD_LIBRARY_PATH="$(X11ROOT)/usr/lib/x86_64-linux-gnu:$${LD_LIBRARY_PATH}" DISPLAY=$(if $(DISPLAY),$(DISPLAY),:99) $(BUILD)/demo_ganim_soldier --auto; else DISPLAY=$(if $(DISPLAY),$(DISPLAY),:99) $(BUILD)/demo_ganim_soldier --auto; fi
 
 .PHONY: all test demo asan rlcheck visor clean

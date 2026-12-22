@@ -94,7 +94,7 @@ GCResult GC_ReloadTomlFile(const char* path);
 /* INI plano de la era: parser de una pasada, tolerante, con conteo.
  * Líneas: "clave = valor". Comentarios '#' y ';'. Valor inválido o ajuste
  * no declarado se SALTA con conteo (nunca aborta el archivo entero). */
-GCResult GC_ReloadText(const char* texto);
+GCResult GC_ReloadText(const char* text);
 uint32_t GC_DumpText(char* buf, uint32_t cap); /* 0 = no cabe */
 
 /* Overrides binarios compactos (solo lo no-default) para gsave (13). */

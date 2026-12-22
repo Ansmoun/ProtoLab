@@ -1,5 +1,5 @@
 /* test_gtiles_tiled — oráculo del cargador JSON Tiled (M2-2/R7).
- * Fixture real de Tiled (../../test/gtiles/fixtures/tiled_plataformas.json):
+ * Fixture real de Tiled (../../test/gtiles/fixtures/tiled_platforms.json):
  *   - capa "suelo": fila 9 sólida completa, bloque con FLIP H en (6..8,4),
  *     tiles sólidos sueltos en (2,7) y (12,7)
  *   - capa "plataformas": one-way en (4..6,3)
@@ -131,7 +131,7 @@ static void test_errors(void)
 
 int main(void)
 {
-    test_load_basica("../../test/gtiles/fixtures/tiled_plataformas.json");
+    test_load_basica("../../test/gtiles/fixtures/tiled_platforms.json");
     test_errors();
 
     printf("gtiles_tiled oráculo: %d checks, %d fallos\n", checks, fails);

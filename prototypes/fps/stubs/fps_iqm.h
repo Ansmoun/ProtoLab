@@ -37,7 +37,7 @@ typedef struct {
 } FpsIqm;
 
 /* alto_objetivo > 0: normaliza la altura del modelo (las mallas RE vienen
- * en unidades inconsistentes: el soldado mide 15 u, la sentría 1.5 u) */
+ * en unidades inconsistentes: el soldier mide 15 u, la sentría 1.5 u) */
 static bool fps_iqm_load(FpsIqm *a, const char *mesh, const char *texture,
                            const char *const *anims, int nanims,
                            float height_target)

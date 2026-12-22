@@ -14,6 +14,6 @@
 - make glshot: demo headless 240 frames (xvfb + llvmpipe), 3 corridas
   byte a byte idénticas (cmp), PIXEL_ORACLE_OK — negro 0.0000 ·
   cielo 28517 px · actor 228 px · cartel 40 px · suelo 1680 px
-  (captura idéntica a demo/captura_final.png, md5 e8aa9af3)
+  (captura idéntica a demo/capture_final.png, md5 e8aa9af3)
 - Ruta 3D de la demo verificada headless (--mode3d): suelo/cielo/columnas/
   actor visibles, HUD v0.4.0 (follow+stack+culling) presente, 0% negro

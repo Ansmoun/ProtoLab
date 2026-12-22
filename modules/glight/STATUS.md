@@ -49,7 +49,7 @@ fina rl3d + demo visual con luces visibles y evidencia), puerta 8
   que pinta las contribuciones REALES de GLT_EvalAll: 3 paneles (point
   con caída inversa-cuadrado + círculo de ventanado, spot con bordes de
   cono 20°/45°, direccional constante) + HUD con 3 barras de
-  contribución en el punto sonda vía EvalAll (dir 28 > spot 19 >
+  contribución en el punto probe vía EvalAll (dir 28 > spot 19 >
   point 11 px). H2 ×2: dos rasterizados byte a byte. Evidencia
   commiteada y reproducible EN ESTE sandbox: `make shot` =
   ../../examples/glight/capture_final.png (480x360) + ../../test/glight/pixel_oracle.py (14 checks

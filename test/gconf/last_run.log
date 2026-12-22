@@ -12,8 +12,8 @@
   callback contando disparos (7), y persistencia de overrides con
   GC_DumpOverrides/ResetAll/GC_LoadOverrides (f150, cian). 240 frames
   headless (xvfb + llvmpipe, GL 3.3 software), EXIT 0; captura
-  demo/captura_final.png (960x540)
-- tests/pixel_oracle.py demo/captura_final.png: PIXEL_ORACLE_OK —
+  demo/capture_final.png (960x540)
+- tests/pixel_oracle.py demo/capture_final.png: PIXEL_ORACLE_OK —
   negro 0.0000 · fondo 40254 px · filas 15910 px · barra 493 px ·
   clamp 52 px · override 22 px.
   Dos corridas glshot: conteos idénticos (determinista).

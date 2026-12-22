@@ -21,8 +21,8 @@ typedef struct FpsProcedural {
 int fps_procedural_init(FpsProcedural* procedural);
 void fps_procedural_shutdown(FpsProcedural* procedural);
 int fps_procedural_map_to_fps(const GarenaMap* source, FpsMap* destination);
-int fps_procedural_spawn(FpsProcedural* procedural, const FpsRango* range);
-void fps_procedural_sync(FpsProcedural* procedural, const FpsRango* range,
+int fps_procedural_spawn(FpsProcedural* procedural, const FpsTargetSet* range);
+void fps_procedural_sync(FpsProcedural* procedural, const FpsTargetSet* range,
                          const FpsPlayer* player, float dt);
 const GarenaWorld* fps_procedural_world(const FpsProcedural* procedural);
 GarenaEntity fps_procedural_view_weapon(const FpsProcedural* procedural);

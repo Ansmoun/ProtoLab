@@ -1,6 +1,6 @@
 /* ganim + gassets — VISOR DEL SOLDADO ALIGERADO (demo visual, raylib 6).
  *
- * El demo de madurez de ambos módulos: un soldado humanoid (21 huesos con
+ * El demo de madurez de ambos módulos: un soldier humanoid (21 huesos con
  * roles VRM) cuyo esqueleto y clips viven en un .vrm del DISCO; gassets
  * vigila el fichero (GA_HOST por mtime) y publica cada versión; el visor
  * recarga en vivo (Shutdown/Init + GAN_LoadGLB) cuando la versión cambia.
@@ -9,15 +9,15 @@
  * la era para ver un esqueleto animado (cajas/huesos, no vértices).
  *
  * Modos:
- *   ./build/demo_ganim_solidado          interactivo (teclas en pantalla)
- *   ./build/demo_ganim_solidado --auto   secuencia scripted: fases PASS/FAIL,
- *                                        captura build/visor_soldado.png,
+ *   ./build/demo_ganim_soldier          interactivo (teclas en pantalla)
+ *   ./build/demo_ganim_soldier --auto   secuencia scripted: fases PASS/FAIL,
+ *                                        captura build/visor_soldier.png,
  *                                        EXIT 0/1
  *
  * Teclas (interactivo): 1 idle · 2 caminar · 3 saludo · Q calidad de
  * esqueleto (LOD) · R regenerar el .vrm (hot-reload en vivo) · F11 captura.
  *
- * Rutas: correr desde modules/ganim/ (el fixture va a build/soldado.vrm).
+ * Rutas: correr desde modules/ganim/ (el fixture va a build/soldier.vrm).
  */
 #include <math.h>
 #include <stdarg.h>
@@ -34,8 +34,8 @@
 #include "gassets_host.h"
 #include "soldier_fixture.h"
 
-#define FIXTURE "build/soldado.vrm"
-#define CAPTURE "build/visor_soldado.png"
+#define FIXTURE "build/soldier.vrm"
+#define CAPTURE "build/visor_soldier.png"
 
 static int g_phases_ok, g_phases_total;
 
@@ -158,7 +158,7 @@ static void draw_bones(Color cCore, Color cAcc, Color cJoint) {
 static void hud(const Visor* vis, const char* clipPrev) {
     const GANStats* st = GAN_GetStats();
     char line[160];
-    DrawText("PROTO LAB — visor del soldado aligerado (ganim + gassets)", 12,
+    DrawText("PROTO LAB — visor del soldier aligerado (ganim + gassets)", 12,
              10, 20, RAYWHITE);
     snprintf(line, sizeof line, "asset v%u  recargas %d  variante %d",
              GA_Version(vis->assetId), vis->reloads, vis->variante);
@@ -202,7 +202,7 @@ int main(int argc, char** argv) {
     GA_HOST_Tick(NULL); /* primera observación del host: publica v1 */
     uint32_t v1 = GA_Version(vis.assetId);
 
-    InitWindow(1280, 720, "ProtoLab — visor del soldado (ganim+gassets)");
+    InitWindow(1280, 720, "ProtoLab — visor del soldier (ganim+gassets)");
     if (autoMode) SetTargetFPS(0); /* sin cap: fps REAL del render */
 
     Camera cam = {0};
@@ -400,7 +400,7 @@ int main(int argc, char** argv) {
     GAN_Shutdown();
 
     if (autoMode) {
-        printf("\nvisor del soldado: %d/%d fases  EXIT %d\n", g_phases_ok,
+        printf("\nvisor del soldier: %d/%d fases  EXIT %d\n", g_phases_ok,
                g_phases_total, g_phases_ok == g_phases_total ? 0 : 1);
         return g_phases_ok == g_phases_total ? 0 : 1;
     }

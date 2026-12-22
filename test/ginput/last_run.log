@@ -1,5 +1,5 @@
-# ultima_corrida.log — ginput (OMEGA, 2026-12-18 02:35 UTC)
-# comandos: make test f0 f0demo asan multi persist remap · pixel_oracle.py demo/captura_final.png
+# last_run.log — ginput (OMEGA, 2026-12-18 02:35 UTC)
+# comandos: make test f0 f0demo asan multi persist remap · pixel_oracle.py demo/capture_final.png
 # unidad: F0 v0.3.0 (consumo · auto-repeat · combos · vibración FIFO)
 
 ## make test (oráculo headless: núcleo + capa raylib-stub)
@@ -33,13 +33,13 @@ ginput_f0: 255 checks, 0 fallos
 # nota: fix UB de esta unidad — GI_Init(NULL) memseteaba el GIConfig default
 #       antes de rellenar campos nuevos; sin el fix, capacidades garbage a -O2.
 
-## make multi (multijugador) / make persist (integración gsave) / make remap
-multijugador (ginput): 30 pasan, 0 fallan
+## make multi (multiplayer) / make persist (integración gsave) / make remap
+multiplayer (ginput): 30 pasan, 0 fallan
 persistencia integración: 26/26 checks ok
 DEMO_OK   (remap en vivo + persistencia, headless)
 
 ## pixel_oracle (captura visual v0.2 commiteada, re-verificada hoy)
-python3 tests/pixel_oracle.py demo/captura_final.png
+python3 tests/pixel_oracle.py demo/capture_final.png
 pixeles: 1280x720 muestreo=102480 negro=0.0000 colores=6 fondo=92360 verde=2006 claro=849
 PIXEL_ORACLE_OK: el input en pantalla (barras, pad, traza) visible
 
@@ -52,5 +52,5 @@ GI_Update (64 acc + 128 bind + 16 combos): 0.003705 ms  <= 0.033 ms (GT_Budget d
   servidor no crea FBConfigs sin root → captura nueva no reproducible aquí.
 - La demo visual F0 (demo/demo_ginput_visual.c, fases 9-12: panel combo/
   repeat/vibración/consume + guion extendido) queda lista en fuente; la
-  evidencia v0.2 (captura_final.png + PIXEL_ORACLE_OK) sigue vigente y la
+  evidencia v0.2 (capture_final.png + PIXEL_ORACLE_OK) sigue vigente y la
   corrida visual completa queda para el entorno del cuartel (make visual).

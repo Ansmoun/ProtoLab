@@ -45,7 +45,7 @@ efectos y la UI siguen la escala de su capa sin cuantizar.
 make test      # oráculo gtest: 332 checks + fuzz 50k (debe estar verde)
 make demo      # demo de 9 fases; sale 0 solo si TODO pasó
 make asan      # oráculo + fuzz bajo ASAN+UBSAN
-make g4        # sonda G4: 2 escalas simultáneas + pausa por capa
+make g4        # probe G4: 2 escalas simultáneas + pausa por capa
 make glshot    # demo visual + captura + oráculo de píxeles (ver abajo)
 ```
 

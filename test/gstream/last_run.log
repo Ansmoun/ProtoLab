@@ -1,5 +1,5 @@
-# ultima_corrida.log — gstream (OMEGA, 2026-12-18 03:20 UTC)
-# comandos: make test f0 f0demo asan · pixel_oracle.py demo/captura_final.png
+# last_run.log — gstream (OMEGA, 2026-12-18 03:20 UTC)
+# comandos: make test f0 f0demo asan · pixel_oracle.py demo/capture_final.png
 # unidad: F0 v0.3.0 (prioridad por distancia · presupuesto de IO · precarga predictiva)
 
 ## make test (oráculo clásico, regresión)
@@ -39,7 +39,7 @@ gstream_f0: 33 checks, 0 fallos
 (0× "ERROR:" / "runtime error" = limpio)
 
 ## pixel_oracle (captura visual v0.2 commiteada, re-verificada hoy)
-python3 tests/pixel_oracle.py demo/captura_final.png
+python3 tests/pixel_oracle.py demo/capture_final.png
 panel del director visible: fondo 293547/384000, 3 LODs + cargadas + camara presentes
 PIXEL_ORACLE_OK
 

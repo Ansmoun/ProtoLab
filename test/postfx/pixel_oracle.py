@@ -58,7 +58,7 @@ def decode(path):
     return w, h, ch, out
 
 
-def luma_media(path):
+def mean_luma(path):
     w, h, ch, px = decode(path)
     tot, acc = 0, 0
     for y in range(0, h, 5):
@@ -108,8 +108,8 @@ def main():
     print('pixeles: %dx%d muestreo=%d negro=%.4f colores=%d fondo_cu=%d barras=%d halo=%d'
           % (w, h, tot, black/tot, len(cnt), bg_q, warm, halo))
     if len(sys.argv) >= 3:
-        l1 = luma_media(sys.argv[1])
-        l2 = luma_media(sys.argv[2])
+        l1 = mean_luma(sys.argv[1])
+        l2 = mean_luma(sys.argv[2])
         print('luma normal=%.1f transicion=%.1f' % (l1, l2))
         if l2 >= l1 * 0.8:
             fails.append('FADE_OUT no visible: la captura de transicion '

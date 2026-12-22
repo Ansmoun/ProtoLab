@@ -47,11 +47,11 @@ f0-asan: | $(BUILD)
 		../../test/audio/test_f0.c src/rla_core.c -o $(BUILD)/test_f0_asan -lm
 	$(BUILD)/test_f0_asan
 
-# sonda A1 (MANIFIESTO-PARIDAD): 2 buses con mute independiente
-a1: $(BUILD)/rla_core.o $(BUILD)/a1_sonda
-	$(BUILD)/a1_sonda
+# probe A1 (MANIFIESTO-PARIDAD): 2 buses con mute independiente
+a1: $(BUILD)/rla_core.o $(BUILD)/a1_probe
+	$(BUILD)/a1_probe
 
-$(BUILD)/a1_sonda: ../../examples/audio/a1_probe.c src/rla.h $(BUILD)/rla_core.o
+$(BUILD)/a1_probe: ../../examples/audio/a1_probe.c src/rla.h $(BUILD)/rla_core.o
 	$(CC) $(CFLAGS) -Isrc ../../examples/audio/a1_probe.c $(BUILD)/rla_core.o -lm -o $@
 
 $(BUILD):
@@ -97,7 +97,7 @@ demo: $(BUILD)/demo
 	$(if $(X11ROOT),LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu,) DISPLAY=$(DISPLAY) $(BUILD)/demo
 
 # demo autónoma con oráculo de píxeles (protocolo de madurez): sin device
-# de audio el módulo degrada a silencio por diseño; la captura verifica
+# de audio el módulo degrada a silencio por diseño; la capture verifica
 # escena + NPC + overlay
 glshot: $(BUILD)/demo
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \

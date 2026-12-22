@@ -16,7 +16,7 @@ gmath          OK    -         (38 modulos en total, catálogo completo)
 gtest          OK    -
 gmotor         OK    -
 gmem           OK    -
-ganchos        OK    -
+hooks        OK    -
 gtime          OK    -
 gassets        OK    -
 gpack          OK    -
@@ -27,7 +27,7 @@ ginput         OK    -
 telemetry      OK    -
 audio/camera/deform/ganim/geditor/gci/gloc/gmat/gnav/gnet/gphys/OK
 gsave/gscript/gsprite/gstream/gtiles/gui/gworld/ia/particles OK
-postfx/procedural/representa3d/rlight/texturas OK
+postfx/procedural/repr3d/rlight/textures OK
 TOTAL          38/38 verdes
 exit code: 0
 
@@ -37,7 +37,7 @@ exit code: 0
   RL3D_ApplyWalls/wall_free tocaban GPU sin guard IsWindowReady, contra
   la propia intencion del modulo ("prueba sin ventana"). Fix espejando
   el patron del suelo (rutas GPU solo con ventana). test 100% ok headless.
-- representa3d: un check de presupuesto resulto timing-sensible bajo
+- repr3d: un check de presupuesto resulto timing-sensible bajo
   carga (FALLO esporadico en la 1a corrida global, OK en las 2
   siguientes y en directa). NOTA para su dueno: el budget "min de 5"
   sigue siendo fragil bajo carga; candidato a endurecer.
@@ -51,6 +51,6 @@ exit code: 0
   591->49 ms, verify completo 3.9->2.1 s
 
 ## determinismo del reporte
-build/gci/reporte.txt identico byte a byte entre corridas del mismo
+build/gci/report.txt identico byte a byte entre corridas del mismo
 codigo (verificado por el oraculo en repo real y arbol falso).
-golden del estado F0: tests/golden/reporte_repo.golden
+golden del estado F0: tests/golden/report_repo.golden

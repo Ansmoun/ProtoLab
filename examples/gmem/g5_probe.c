@@ -1,11 +1,11 @@
-/* gmem — sonda G5 del MANIFIESTO-PARIDAD: presupuesto de memoria sin malloc
+/* gmem — probe G5 del MANIFIESTO-PARIDAD: presupuesto de memoria sin malloc
  * en frame, medido con HOOK (malloc/calloc/realloc/free interpuestos).
  *
  * Un "frame" de juego puro: partículas en la ARENA (se reciclan de golpe),
  * proyectiles en el POOL (van y vienen por freelist). El host pide sus
  * buffers ANTES del frame (calloc contado); durante los frames el contador
  * de mallocs NO se mueve — ni de gmem (que jamás llama malloc por diseño)
- * ni de ningún otro (la sonda no usa libc que asigne).
+ * ni de ningún otro (la probe no usa libc que asigne).
  */
 #include <stdio.h>
 #include <string.h>
@@ -30,7 +30,7 @@ static unsigned char bufArena[NP * sizeof(Particula)];
 static unsigned char bufPool[NB * sizeof(Projectile)];
 
 int main(void) {
-    printf("== gmem %s — sonda G5 del MANIFIESTO (0 mallocs en frame) ==\n\n",
+    printf("== gmem %s — probe G5 del MANIFIESTO (0 mallocs en frame) ==\n\n",
            GMEM_VERSION);
     printf("mallocs del arranque (buffers del host, medidos con hook): %zu\n",
            g5_mallocs);

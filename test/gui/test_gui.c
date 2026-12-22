@@ -159,7 +159,7 @@ static void test_nine_slice_atlas(void) {
     GUI_Shutdown();
 }
 
-static void test_texto(void) {
+static void test_text(void) {
     CHECK(GUI_Init(NULL) == GUI_OK);
 
     /* tabla de la era: anchos por glifo, inyectada a mano */
@@ -351,12 +351,12 @@ static void test_coste(void) {
     for (int i = 0; i < 96; i++) widths[i] = 6.0f;
     GUIFont f = {12.0f, 9.0f, 32, 96, widths, 6.0f};
     GUI_SetFont(&f);
-    static char texto[513];
-    for (int i = 0; i < 512; i++) texto[i] = 'a' + (i % 26);
-    texto[512] = '\0';
+    static char text[513];
+    for (int i = 0; i < 512; i++) text[i] = 'a' + (i % 26);
+    text[512] = '\0';
     static GUILine lines[64];
     t0 = now_ms();
-    for (int i = 0; i < REPS; i++) GUI_WrapText(texto, 200.0f, lines, 64);
+    for (int i = 0; i < REPS; i++) GUI_WrapText(text, 200.0f, lines, 64);
     double msWrap = (now_ms() - t0) / REPS;
 
     printf("coste: Resolve 256 widgets = %.4f ms (<= 0.05), WrapText 512 "
@@ -494,7 +494,7 @@ int main(void) {
     test_layout();
     test_input();
     test_nine_slice_atlas();
-    test_texto();
+    test_text();
     test_easing_tweens();
     test_planes_clips_canvas();
     test_localizacion();

@@ -40,13 +40,13 @@ documentación (B-F23), kick de viewmodel y sonido de cambio (B-F24/25),
 blips de radar alertados y de granadas (B-F26/45/74), viñeta de daño y
 vida baja ligada al latido (B-F28/60/84), rebotes y sonidos de granada
 (B-F29/52/69), salto/aterrizaje (B-F32), arma vacía y recargas
-(B-F33/34/47/48/83), cuchillo (B-F35/36), destello y humo de explosión,
+(B-F33/34/47/48/83), cuchillo (B-F35/36), destello y smoke de explosión,
 quemadura y estela (B-F37/40/80/93), casquillos con clink (B-F38/67/68),
 peso del arma, freno de ADS y sigilo (B-F42/43/58/91), pisadas de bots
 (B-F44/46), progreso de recarga (B-F47), cooldown de granada (B-F49),
 respiración del arma (B-F50/76), pausa (B-F51/53), respawn de blancos
 (B-F54), agujeros de bala (B-F55), reinicio de ronda (B-F56/63),
-marcador TAB (B-F57), charco y golpe sordo (B-F59/77), humo de cañón
+marcador TAB (B-F57), charco y golpe sordo (B-F59/77), smoke de cañón
 (B-F61), munición parpadeante (B-F62), crosshair rojo y bloom
 (B-F64/78), punch de cámara (B-F65), barrido por arma (B-F66), feed con
 arma (B-F15/89), ayuda de controles (B-F70/98), sway lateral (B-F71),

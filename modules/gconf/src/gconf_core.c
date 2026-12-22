@@ -335,13 +335,13 @@ static void apply_text_pair(const char* clave, char* value) {
     if (r != GC_OK) g_stats.badLines++;
 }
 
-GCResult GC_ReloadText(const char* texto) {
+GCResult GC_ReloadText(const char* text) {
     if (!g_inited) return GC_ERR_ARG;
-    if (!texto) return GC_ERR_ARG;
+    if (!text) return GC_ERR_ARG;
     g_stats.badLines = 0;
     g_stats.unknown = 0;
     static char line[256]; /* una pasada, buffer fijo */
-    const char* p = texto;
+    const char* p = text;
     while (*p) {
         size_t n = 0;
         while (p[n] && p[n] != '\n' && n < sizeof line - 1) n++;

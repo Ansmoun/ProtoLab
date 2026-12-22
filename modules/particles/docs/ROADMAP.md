@@ -20,13 +20,13 @@
 - [x] `rlpt_raylib.h`: `RLPT_Draw2D(additive)` (circulos con curva de
       tamano/color; blending aditivo para chispas) + `RLPT_Pos3` para
       billboards 3D del consumidor.
-- [x] `../../../examples/particles/demo.c` "la forja": humo (alpha), chispas de martillazo
+- [x] `../../../examples/particles/demo.c` "la forja": smoke (alpha), chispas de martillazo
       (aditivas + gravedad + friccion + trauma a Camara (3) por API) y
       lluvia de la nave (caja de emision de medio ancho). Medida con
       Telemetria (14) por su API publica (scope `particles_tick`).
 - [x] **Segunda pasada con raylib 6 REAL (RLSW software, Xvfb)**: compila
       sin warnings, corre, captura verificada por analisis de pixeles
-      (humo ~3.6k px, lluvia presente a lo ancho, yunque y textos) con
+      (smoke ~3.6k px, lluvia presente a lo ancho, yunque y textos) con
       `--shot` a 300 frames. Nota de entorno: la captura de rlsw sale con
       canales BGR y volteada verticalmente (peculiaridad de la captura del
       renderer software, no del modulo; en GPU real no aplica).
@@ -36,7 +36,7 @@
       acoplado, escalones de calidad F2/F3/F4 con conteo de vivas visible.
 
 ## Fase 4 — Extensiones (propuestas, NO empiezan sin orden)
-- Subemisores (humo que pare chispas) con presupuesto heredado.
+- Subemisores (smoke que pare chispas) con presupuesto heredado.
 - Colision con mundo via Fisicas (8) por API cuando exista (hook ya anotado).
 - Billboard 3D con textura de la epoca (sprite de 8 frames) en la capa raylib.
 - Emisores con forma circular/esferica ademas de caja.

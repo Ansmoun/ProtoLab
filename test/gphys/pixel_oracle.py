@@ -12,9 +12,9 @@ import struct
 
 # mismos colores que ../../examples/gphys/demo_gphys_visual.c
 C_BG = (20, 30, 60)
-C_SUELO = (90, 90, 100)
-C_BOLA = (230, 160, 40)
-C_RAMPA = (120, 70, 40)
+C_FLOOR = (90, 90, 100)
+C_BALL = (230, 160, 40)
+C_RAMP = (120, 70, 40)
 
 
 def sy(wy):
@@ -100,7 +100,7 @@ def main():
 
     w, h, ch, px = decode(sys.argv[1])
 
-    def corrida(flip):
+    def run(flip):
         # evalúa los 6 puntos en una orientación: upright o volteada
         # (quirk de flip vertical de RLSW; bajo GL 3.3 queda upright)
         def spot(x, dy_extra, wy):
@@ -112,26 +112,26 @@ def main():
         framp = (370.0 + 0.707107 * 6.0, -25.0 + 0.707107 * 6.0)
         return [
             ('fondo libre', spot(6, None, 6), C_BG),
-            ('suelo bajo la bola', spot(x1, 5.0, -40.0), C_SUELO),
-            ('bola1 en reposo (centro)', spot(x1, None, y1), C_BOLA),
-            ('cara de la rampa', spot(framp[0], None, framp[1]), C_RAMPA),
-            ('bola2 en reposo (centro)', spot(x2, None, y2), C_BOLA),
-            ('suelo bajo bola2', spot(x2, 5.0, -40.0), C_SUELO),
+            ('suelo bajo la bola', spot(x1, 5.0, -40.0), C_FLOOR),
+            ('bola1 en reposo (centro)', spot(x1, None, y1), C_BALL),
+            ('cara de la rampa', spot(framp[0], None, framp[1]), C_RAMP),
+            ('bola2 en reposo (centro)', spot(x2, None, y2), C_BALL),
+            ('suelo bajo bola2', spot(x2, 5.0, -40.0), C_FLOOR),
         ]
 
-    resultados = []
+    results = []
     for flip in (False, True):
-        checks = corrida(flip)
+        checks = run(flip)
         ok = sum(1 for _, got, ref in checks if near_quirk(got, ref))
-        resultados.append((ok, flip, checks))
-    resultados.sort(reverse=True)
-    ok, FLIP, checks = resultados[0]
+        results.append((ok, flip, checks))
+    results.sort(reverse=True)
+    ok, FLIP, checks = results[0]
 
     fails = 0
     for name, got, ref in checks:
-        pasa = near_quirk(got, ref)
-        print('%-24s px=%s esperado=%s %s' % (name, got, ref, 'PASS' if pasa else 'FALLO'))
-        fails += 0 if pasa else 1
+        passed = near_quirk(got, ref)
+        print('%-24s px=%s esperado=%s %s' % (name, got, ref, 'PASS' if passed else 'FALLO'))
+        fails += 0 if passed else 1
 
     if fails:
         print('gphys pixel oracle: %d FALLOS' % fails)

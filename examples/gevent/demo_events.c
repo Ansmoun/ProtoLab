@@ -11,7 +11,7 @@
  *      sonidos/partículas/puntaje en orden, un paso por frame
  *   7. coste del bus (contrato <= 0.05 ms)
  *
- * make demo && build/demo_eventos
+ * make demo && build/demo_events
  */
 #define _POSIX_C_SOURCE 199309L
 

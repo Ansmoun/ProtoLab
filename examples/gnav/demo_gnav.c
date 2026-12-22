@@ -21,18 +21,18 @@
 
 static unsigned char map[W * H];
 static unsigned char ws[GNAV_WORK_BYTES(W, H)];
-static char traza[8192];
+static char trace[8192];
 
-static void traza_add(const char* fmt, ...) {
+static void trace_add(const char* fmt, ...) {
     char line[96];
     va_list args;
     va_start(args, fmt);
     vsnprintf(line, sizeof line, fmt, args);
     va_end(args);
-    size_t n = strlen(traza);
-    if (n + strlen(line) + 2 < sizeof traza) {
-        if (n > 0) traza[n++] = '\n';
-        strcpy(traza + n, line);
+    size_t n = strlen(trace);
+    if (n + strlen(line) + 2 < sizeof trace) {
+        if (n > 0) trace[n++] = '\n';
+        strcpy(trace + n, line);
     }
 }
 
@@ -76,7 +76,7 @@ static void frame(Cazador* c, GNavGrid* g) {
         c->plan_i++;
     }
     if (c->tick % 30 == 0)
-        traza_add("t=%d cazador=(%d,%d) objetivo=(%d,%d) plan=%d",
+        trace_add("t=%d cazador=(%d,%d) objetivo=(%d,%d) plan=%d",
                   c->tick, c->x, c->y, c->target_x, c->target_y,
                   c->plan_n);
 }
@@ -90,7 +90,7 @@ static void map_with_walls(void) {
 }
 
 static void corre(char* salida, size_t cap) {
-    traza[0] = '\0';
+    trace[0] = '\0';
     Cazador c = { 0 };
     c.x = 2; c.y = 6;
     GNavGrid g;
@@ -103,9 +103,9 @@ static void corre(char* salida, size_t cap) {
 int main(void) {
     corre(NULL, 0);
     char copy[8192];
-    memcpy(copy, traza, sizeof copy);
+    memcpy(copy, trace, sizeof copy);
     corre(NULL, 0);                      /* ×2: mismo estado, misma traza */
-    int identica = memcmp(copy, traza, sizeof copy) == 0;
+    int identical = memcmp(copy, trace, sizeof copy) == 0;
 
     GNavGrid g;
     map_with_walls();
@@ -126,9 +126,9 @@ int main(void) {
         if (px == 8 && py != 5) cruza_wall = 1;
     }
 
-    printf("%s", traza);
-    printf("determinismo ×2: %s\n", identica ? "IDENTICO" : "DIFIERE");
+    printf("%s", trace);
+    printf("determinismo ×2: %s\n", identical ? "IDENTICO" : "DIFIERE");
     printf("A/B muro: con muro=%d wp, sin muro=%d wp "
            "(mismos=%d, cruza_muro=%d)\n", n1, n2, same, cruza_wall);
-    return (identica && !same && !cruza_wall) ? 0 : 1;
+    return (identical && !same && !cruza_wall) ? 0 : 1;
 }

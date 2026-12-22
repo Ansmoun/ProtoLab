@@ -104,7 +104,7 @@ static void test_golden_package(GTTester* t)
     GT_Check(t, g != NULL, "releer golden");
     size_t n = fread(big, 1, sizeof(big), g);
     fclose(g);
-    GT_Golden(t, "../../test/gpack/golden/paquete_muestra_v1.bin", big, n);
+    GT_Golden(t, "../../test/gpack/golden/package_sample_v1.bin", big, n);
     remove("/tmp/gpk_golden.gpk");
 }
 

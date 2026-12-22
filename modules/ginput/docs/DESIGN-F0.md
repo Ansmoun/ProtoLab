@@ -177,7 +177,7 @@ false (contrato v0.1 de los `*Id`).
   estado final de una run de combos+repeat (determinismo), y
   **presupuesto duro** `GT_Budget`.
 - Suite previa INTACTA: oráculo clásico 80/80 + stub 10/10 +
-  persistencia 26/26 + multijugador 30/30 + remap 20/20 + ASan.
+  persistencia 26/26 + multiplayer 30/30 + remap 20/20 + ASan.
 - Presupuesto (puerta 5): `GI_Update` con 64 acciones + 128 bindings +
   16 combos + cola de rumble activa ≤ **0.033 ms** (un tercio de la
   franja §5 de ginput+gtime+gevent = 0.10 ms con 64 acciones), medido

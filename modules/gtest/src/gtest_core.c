@@ -194,9 +194,9 @@ void GT_Golden(GTTester* t, const char* path, const void* data, size_t n)
     golden_comun(t, path, data, n);
 }
 
-void GT_GoldenText(GTTester* t, const char* path, const char* texto)
+void GT_GoldenText(GTTester* t, const char* path, const char* text)
 {
-    golden_comun(t, path, texto, texto ? strlen(texto) : 0);
+    golden_comun(t, path, text, text ? strlen(text) : 0);
 }
 
 /* ------------------------------------------------------------------ fuzz */

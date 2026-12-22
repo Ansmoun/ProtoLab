@@ -19,11 +19,11 @@
 #define TICKS 240
 
 typedef struct {
-    char traza[8192];
+    char trace[8192];
     int captures;
     int alive_final;
     uint64_t hash_final;
-} Corrida;
+} Run;
 
 static const char* SCRIPT =
     "-- IA de los enemigos: caminar hacia el jugador (100,100) y\n"
@@ -60,7 +60,7 @@ static uint64_t hash_world(void)
     return h;
 }
 
-static void corre(Corrida* c, int with_script)
+static void corre(Run* c, int with_script)
 {
     memset(c, 0, sizeof *c);
     GSCR* s = GSCR_New(NULL, NULL);
@@ -100,9 +100,9 @@ static void corre(Corrida* c, int with_script)
             char line[96];
             snprintf(line, sizeof line, "t=%d vivos=%d capturas=%d\n",
                      t, alive, capturados);
-            size_t n = strlen(c->traza);
-            if (n + strlen(line) < sizeof c->traza)
-                strcpy(c->traza + n, line);
+            size_t n = strlen(c->trace);
+            if (n + strlen(line) < sizeof c->trace)
+                strcpy(c->trace + n, line);
         }
     }
     c->captures = ENEMIES;
@@ -118,28 +118,28 @@ static void corre(Corrida* c, int with_script)
 
 int main(void)
 {
-    Corrida a, b, without_script;
+    Run a, b, without_script;
     corre(&a, 1);
     corre(&b, 1);
     corre(&without_script, 0);
 
-    int identica = memcmp(a.traza, b.traza, sizeof a.traza) == 0;
+    int identical = memcmp(a.trace, b.trace, sizeof a.trace) == 0;
     int hash_equal = a.hash_final == b.hash_final;
     int ab_different = a.hash_final != without_script.hash_final;
 
-    printf("traza: %s", a.traza);
+    printf("traza: %s", a.trace);
     printf("capturas (script): %d, sin script: %d\n",
            a.captures, without_script.captures);
     printf("hash mundo: script=%llu sin_script=%llu\n",
            (unsigned long long)a.hash_final,
            (unsigned long long)without_script.hash_final);
     printf("determinismo ×2: %s (hash %s)\n",
-           identica ? "IDENTICO" : "DIFIERE",
+           identical ? "IDENTICO" : "DIFIERE",
            hash_equal ? "IGUAL" : "DIFERENTE");
     printf("A/B (el script es la causa): %s\n",
            ab_different ? "DISTINTO" : "IGUAL");
     int ok = a.captures == ENEMIES && without_script.captures == 0 &&
-             identica && hash_equal && ab_different;
+             identical && hash_equal && ab_different;
     printf("GSCRIPT_WORLD: %s\n", ok ? "OK" : "FALLO");
     return ok ? 0 : 1;
 }

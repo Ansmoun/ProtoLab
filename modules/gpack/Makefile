@@ -6,7 +6,7 @@ LDLIBS    =
 
 BUILD = build
 
-all: $(BUILD)/test_gpack $(BUILD)/test_export $(BUILD)/s1_sonda $(BUILD)/demo_gpack $(BUILD)/pack_tool
+all: $(BUILD)/test_gpack $(BUILD)/test_export $(BUILD)/s1_probe $(BUILD)/demo_gpack $(BUILD)/pack_tool
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -25,12 +25,12 @@ $(BUILD)/test_export: ../../test/gpack/test_export.c src/gpack_core.c src/gpack.
 export-demo: $(BUILD)/test_export
 	$(BUILD)/test_export $(BUILD)/pack_tool /tmp/gexport_demo
 
-# sonda S1 (MANIFIESTO-PARIDAD): pak + lectura por id + corrupción detectable
-$(BUILD)/s1_sonda: ../../test/gpack/s1_probe.c src/gpack_core.c src/gpack.h | $(BUILD)
+# probe S1 (MANIFIESTO-PARIDAD): pak + lectura por id + corrupción detectable
+$(BUILD)/s1_probe: ../../test/gpack/s1_probe.c src/gpack_core.c src/gpack.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc ../../test/gpack/s1_probe.c src/gpack_core.c -o $@
 
-s1: $(BUILD)/s1_sonda
-	$(BUILD)/s1_sonda
+s1: $(BUILD)/s1_probe
+	$(BUILD)/s1_probe
 
 # Oráculo: nada entra a main sin esta suite en verde.
 # F0: el oráculo corre sobre gtest (framework de verificación de la casa);

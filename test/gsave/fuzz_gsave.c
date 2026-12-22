@@ -189,7 +189,7 @@ int main(void) {
     size_t n = fread(file, 1, sizeof file, f);
     fclose(f);
     CHECK(n > 20);
-    GT_Golden(g_t, "../../test/gsave/golden/fuzz_archivo_v1.bin", file, n);
+    GT_Golden(g_t, "../../test/gsave/golden/fuzz_file_v1.bin", file, n);
 
     GSv_Shutdown();
     CHECK(GSv_Init(&cfg) == GSV_OK);

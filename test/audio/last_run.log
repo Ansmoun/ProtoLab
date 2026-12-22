@@ -3,7 +3,7 @@
 - make test: ghost ok · test_core 34/34 + coste 0.00020 ms/tick (32 voces,
   5000 ticks) · test_bridge 9/9 · test_bus_route 29/29 (ORACULO_OK) ·
   test_f0 v0.4.0 24 checks / 0 fallos — TODO VERDE
-- test_f0 cubre (docs/DISENO.md §4): fade exacto de capas (0.25×4 ticks,
+- test_f0 cubre (docs/DESIGN.md §4): fade exacto de capas (0.25×4 ticks,
   clamp, bajada 0.5 s, capa inválida no-op), gain efectivo con capa en el
   orden del contrato bus→capa→duck→espacial (0.5×1.0=0.5, 0.5×0.5=0.25,
   voz sin capa intacta con capa a 0), low-pass por distancia Q8 exacto

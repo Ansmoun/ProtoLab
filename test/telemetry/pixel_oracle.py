@@ -66,12 +66,12 @@ def main():
     tot = 0
     black = 0
     bg = 0        # fondo de la fábrica (24,26,34)
-    cinta = 0     # cinta de cajas (90,110,150)
+    strip = 0     # cinta de cajas (90,110,150)
     panel = 0     # panel del overlay (11,12,16 aprox, alpha 200)
-    barra = 0     # barras en presupuesto (120,220,130)
+    bar = 0     # barras en presupuesto (120,220,130)
     over = 0      # over de presupuesto (235,80,70)
     header = 0    # cabecera TELEMETRIA (90,200,255)
-    texto = 0     # canales (210,210,220)
+    text = 0     # canales (210,210,220)
     for y in range(0, h, 3):
         for x in range(0, w, 3):
             o = (y*w + x) * ch
@@ -83,17 +83,17 @@ def main():
             if abs(r-24) <= 5 and abs(g-26) <= 5 and abs(b-34) <= 5:
                 bg += 1
             if abs(r-90) <= 15 and abs(g-110) <= 15 and abs(b-150) <= 15:
-                cinta += 1
+                strip += 1
             if abs(r-11) <= 4 and abs(g-12) <= 4 and abs(b-16) <= 4:
                 panel += 1
             if abs(r-120) <= 20 and abs(g-220) <= 20 and abs(b-130) <= 20:
-                barra += 1
+                bar += 1
             if abs(r-235) <= 20 and abs(g-80) <= 20 and abs(b-70) <= 20:
                 over += 1
             if abs(r-90) <= 20 and abs(g-200) <= 20 and abs(b-255) <= 20:
                 header += 1
             if abs(r-210) <= 12 and abs(g-210) <= 12 and abs(b-220) <= 12:
-                texto += 1
+                text += 1
     fails = []
     if black / tot > 0.5:
         fails.append('pantalla negra (%.2f de pixeles en negro)' % (black/tot))
@@ -101,22 +101,22 @@ def main():
         fails.append('imagen sin contenido (%d colores)' % len(cnt))
     if bg < tot * 0.3:
         fails.append('fondo de la fábrica no visible (%d/%d)' % (bg, tot))
-    if cinta < 20:
-        fails.append('cinta de cajas no visible (%d)' % cinta)
+    if strip < 20:
+        fails.append('cinta de cajas no visible (%d)' % strip)
     if panel < 20:
         fails.append('panel del overlay no visible (%d)' % panel)
-    if barra < 5:
-        fails.append('barras de presupuesto no visibles (%d)' % barra)
+    if bar < 5:
+        fails.append('barras de presupuesto no visibles (%d)' % bar)
     if over < 5:
         fails.append('over de presupuesto (rojo) no visible (%d)' % over)
     if header < 3:
         fails.append('cabecera TELEMETRIA no visible (%d)' % header)
-    if texto < 3:
-        fails.append('canales del overlay no visibles (%d)' % texto)
+    if text < 3:
+        fails.append('canales del overlay no visibles (%d)' % text)
     print('pixeles: %dx%d muestreo=%d negro=%.4f colores=%d fondo=%d '
           'cinta=%d panel=%d barra=%d over=%d header=%d texto=%d'
-          % (w, h, tot, black/tot, len(cnt), bg, cinta, panel, barra,
-             over, header, texto))
+          % (w, h, tot, black/tot, len(cnt), bg, strip, panel, bar,
+             over, header, text))
     if fails:
         for f in fails:
             print('FALLO:', f)

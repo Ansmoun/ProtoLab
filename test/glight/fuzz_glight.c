@@ -172,7 +172,7 @@ int main(void)
         static float table[8][MAXL];
         for (int i = 0; i < 8; i++)
             GLT_EvalAll((float)i - 3.5f, 0.25f * (float)i, 1.0f, table[i], MAXL);
-        GT_Golden(t, "../../test/glight/golden/fuzz_luces_v1.bin", table, sizeof table);
+        GT_Golden(t, "../../test/glight/golden/fuzz_lights_v1.bin", table, sizeof table);
         GLTStats st;
         memset(&st, 0, sizeof st);          /* cero padding: golden estable */
         st = *GLT_Stats();

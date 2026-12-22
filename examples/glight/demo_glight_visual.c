@@ -8,7 +8,7 @@
  *                              (corte exacto en el círculo marcado)
  *   P2 spot:   candela 60, r 4, eje +x, cono 20°/45° (bordes marcados)
  *   P3 dir:    lux 30           → irradiancia constante
- *   HUD: barras = contribución de cada luz en el punto sonda (-1.5, 0.5)
+ *   HUD: barras = contribución de cada luz en el punto probe (-1.5, 0.5)
  *        vía GLT_EvalAll (dir > spot > point).
  *
  * Determinista: entrada fija, solo +,*,/ y sqrtf IEEE; H2 ×2 (la imagen
@@ -262,7 +262,7 @@ static void render(void)
         line(ox, oy, ox + (int)(80 * c20), oy + (int)(80 * s20), 120, 200, 120);
     }
 
-    /* HUD: fondo + barras de contribución por luz en la sonda */
+    /* HUD: fondo + barras de contribución por luz en la probe */
     for (int y = HUD_Y; y < H; y++)
         for (int x = 0; x < W; x++)
             pixel(x, y, 12, 12, 16);

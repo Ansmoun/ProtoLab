@@ -37,7 +37,7 @@ static uint64_t digest_view(const GVView* v)
     return h;
 }
 
-static void llena_casa(GVFx* fx)
+static void fill_pools(GVFx* fx)
 {
     float p[3] = {0.5f, 1.f, -0.25f}, n[3] = {0.f, 1.f, 0.f};
     for (uint32_t i = 0; i < GV_MAX_DECALS; i++) {
@@ -343,7 +343,7 @@ static int phase_budget(GTTester* t)
 #endif
     GVFx fx;
     GV_Init(&fx);
-    llena_casa(&fx);
+    fill_pools(&fx);
 
     const int N = 500;
     double t0 = GT_NowMs();

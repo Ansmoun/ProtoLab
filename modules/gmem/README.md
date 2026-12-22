@@ -81,7 +81,7 @@ byte en corridas repetidas (verificado con `cmp`).
 
 ## Presupuesto de rendimiento
 
-Medido 2026-12-17 (cc -O2, sandbox; sonda 100000 allocs ×5, mediana):
+Medido 2026-12-17 (cc -O2, sandbox; probe 100000 allocs ×5, mediana):
 
 - Arena: ~1.6 ns/op (bump + alineación 16), sandbox O2.
 - Pool: ~2.1 ns/op (freelist en sitio), sandbox O2.

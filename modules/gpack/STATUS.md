@@ -130,7 +130,7 @@ ASan+UBSan limpio, oráculo 83/83 + 62/62 intacto.
     49.5 fps medios, verify=0, 229648 bytes presupuestados; captura
     `../../examples/gpack/capture_final.png` (960×540); log `../../test/gpack/last_run.log`.
   - Núcleo intacto: oráculo 83/83 + test_export 62/62, ASan+UBSan limpio,
-    sonda S1 OK, demo headless 6/6.
+    probe S1 OK, demo headless 6/6.
 
 - v0.4.0 — Unidad F0 (BETA, 2026-12-18): puertas 1-2 + verificación gtest
   + hallazgo O(n²) arreglado.

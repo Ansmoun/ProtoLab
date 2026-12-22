@@ -67,11 +67,11 @@ def main():
     tot = 0
     black = 0
     bg = 0        # fondo (18,20,26)
-    filas = 0     # filas de trabajos (28,30,40)
+    rows = 0     # filas de trabajos (28,30,40)
     banner = 0    # banner de orden fijo (24,60,32)
-    verde = 0     # EJECUTADO (120,255,140)
-    aplazado = 0  # APLAZADO (235,190,90)
-    azul = 0      # barra de presupuesto (90,200,255)
+    green = 0     # EJECUTADO (120,255,140)
+    deferred = 0  # APLAZADO (235,190,90)
+    blue = 0      # barra de presupuesto (90,200,255)
     hud = 0       # HUD gris (160,170,190)
     footer = 0    # pie (90,110,150)
     for y in range(0, h, 3):
@@ -85,15 +85,15 @@ def main():
             if abs(r-18) <= 5 and abs(g-20) <= 5 and abs(b-26) <= 5:
                 bg += 1
             if abs(r-28) <= 6 and abs(g-30) <= 6 and abs(b-40) <= 6:
-                filas += 1
+                rows += 1
             if abs(r-24) <= 8 and abs(g-60) <= 12 and abs(b-32) <= 10:
                 banner += 1
             if abs(r-120) <= 20 and abs(g-255) <= 20 and abs(b-140) <= 20:
-                verde += 1
+                green += 1
             if abs(r-235) <= 20 and abs(g-190) <= 20 and abs(b-90) <= 20:
-                aplazado += 1
+                deferred += 1
             if abs(r-90) <= 20 and abs(g-200) <= 20 and abs(b-255) <= 20:
-                azul += 1
+                blue += 1
             if abs(r-160) <= 15 and abs(g-170) <= 15 and abs(b-190) <= 15:
                 hud += 1
             if abs(r-90) <= 15 and abs(g-110) <= 15 and abs(b-150) <= 15:
@@ -105,24 +105,24 @@ def main():
         fails.append('imagen sin contenido (%d colores)' % len(cnt))
     if bg < tot * 0.2:
         fails.append('fondo no visible (%d/%d)' % (bg, tot))
-    if filas < 20:
-        fails.append('tabla de trabajos no visible (%d)' % filas)
+    if rows < 20:
+        fails.append('tabla de trabajos no visible (%d)' % rows)
     if banner < 20:
         fails.append('banner de orden fijo no visible (%d)' % banner)
-    if verde < 5:
-        fails.append('trabajos EJECUTADO no visibles (%d)' % verde)
-    if aplazado < 5:
-        fails.append('trabajos APLAZADO no visibles (%d)' % aplazado)
-    if azul < 5:
-        fails.append('barra de presupuesto no visible (%d)' % azul)
+    if green < 5:
+        fails.append('trabajos EJECUTADO no visibles (%d)' % green)
+    if deferred < 5:
+        fails.append('trabajos APLAZADO no visibles (%d)' % deferred)
+    if blue < 5:
+        fails.append('barra de presupuesto no visible (%d)' % blue)
     if hud < 10:
         fails.append('HUD no visible (%d)' % hud)
     if footer < 1:
         fails.append('pie de frame no visible (%d)' % footer)
     print('pixeles: %dx%d muestreo=%d negro=%.4f colores=%d fondo=%d '
           'filas=%d banner=%d verde=%d aplazado=%d azul=%d hud=%d pie=%d'
-          % (w, h, tot, black/tot, len(cnt), bg, filas, banner, verde,
-             aplazado, azul, hud, footer))
+          % (w, h, tot, black/tot, len(cnt), bg, rows, banner, green,
+             deferred, blue, hud, footer))
     if fails:
         for f in fails:
             print('FALLO:', f)

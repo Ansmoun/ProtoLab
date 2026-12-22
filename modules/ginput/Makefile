@@ -51,16 +51,16 @@ $(BUILD)/test_persistence: ../../test/ginput/test_persistence.c src/ginput_core.
 
 # Multijugador (receta "N jugadores con perfiles"): solo API pública,
 # sin gsave. OPCIONAL, fuera del oráculo headless.
-$(BUILD)/test_multijugador: ../../test/ginput/test_multijugador.c src/ginput_core.c src/ginput.h | $(BUILD)
+$(BUILD)/test_multiplayer: ../../test/ginput/test_multiplayer.c src/ginput_core.c src/ginput.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/ginput_core.c -o $@
 
-multi: $(BUILD)/test_multijugador
-	$(BUILD)/test_multijugador
+multiplayer: $(BUILD)/test_multiplayer
+	$(BUILD)/test_multiplayer
 
-multi-asan:
+multiplayer-asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		../../test/ginput/test_multijugador.c src/ginput_core.c -o $(BUILD)/test_multijugador_asan
-	$(BUILD)/test_multijugador_asan
+		../../test/ginput/test_multiplayer.c src/ginput_core.c -o $(BUILD)/test_multiplayer_asan
+	$(BUILD)/test_multiplayer_asan
 
 # Oráculo: nada entra a main sin esta suite en verde.
 test: $(BUILD)/test_ginput $(BUILD)/test_raylib_layer $(BUILD)/test_ginput_f0
@@ -116,13 +116,13 @@ rlcheck: | $(BUILD)
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all test persist persist-asan multi multi-asan demo asan rlcheck clean
+.PHONY: all test persist persist-asan multiplayer multiplayer-asan demo asan rlcheck clean
 
 # ---- DEMO VISUAL (protocolo de madurez autónoma, raylib 6) --------------
 # Requiere raylib real y ventana (Xvfb :99 en el sandbox del cuartel).
 #   make visual RAYLIB_HOME=/workspace/raylib-src-6
 #   ./build/demo_ginput_visual          (interactivo: teclado/pad reales)
-#   ./build/demo_ginput_visual --auto   (fases + captura + EXIT)
+#   ./build/demo_ginput_visual --auto   (fases + capture + EXIT)
 $(BUILD)/demo_ginput_visual: ../../examples/ginput/demo_ginput_visual.c src/ginput_core.c \
                              src/ginput.h src/ginput_raylib.h | $(BUILD)
 	@test -n "$(RAYLIB_HOME)" || { echo "visual: define RAYLIB_HOME (p. ej. /workspace/raylib-src-6)"; exit 1; }

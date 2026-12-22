@@ -28,23 +28,23 @@ typedef struct {
     int    ticks;      /* paso fijo consumido                   */
     int    edit_tick;  /* tick de la edición runtime (0=nunca)  */
     int    undo_tick;  /* tick del undo runtime   (0=nunca)    */
-    char   traza[2048];
+    char   trace[2048];
     int    edits, undoes;
     float  vel_final;
 } World;
 
 static int g_schema;
 
-static void traza_add(World* m, const char* fmt, ...) {
+static void trace_add(World* m, const char* fmt, ...) {
     char line[96];
     va_list args;
     va_start(args, fmt);
     vsnprintf(line, sizeof line, fmt, args);
     va_end(args);
-    size_t n = strlen(m->traza);
-    if (n + strlen(line) + 2 < sizeof m->traza) {
-        if (n > 0) m->traza[n++] = '\n';
-        strcpy(m->traza + n, line);
+    size_t n = strlen(m->trace);
+    if (n + strlen(line) + 2 < sizeof m->trace) {
+        if (n > 0) m->trace[n++] = '\n';
+        strcpy(m->trace + n, line);
     }
 }
 
@@ -69,7 +69,7 @@ static void world_update(GMotor* mot, double dt, void* ud) {
     if (m->x <= 0.0)   m->x = -m->x;
 
     if (m->ticks % 60 == 0)
-        traza_add(m, "t=%d x=%.3f vel=%.2f", m->ticks, m->x, vel);
+        trace_add(m, "t=%d x=%.3f vel=%.2f", m->ticks, m->x, vel);
 }
 
 static void world_render(GMotor* mot, double alpha, void* ud) {
@@ -128,18 +128,18 @@ int main(int argc, char** argv) {
     corre(&with, 300, 450);
     if (ab) corre(&sin, 0, 0);
 
-    uint64_t h1 = fnv1a(with.traza);
+    uint64_t h1 = fnv1a(with.trace);
     printf("runtime: ticks=%d edits=%d undoes=%d vel_final=%.2f "
            "hash=%016llx\n",
            with.ticks, with.edits, with.undoes,
            with.vel_final, (unsigned long long)h1);
     if (ab) {
-        uint64_t h0 = fnv1a(sin.traza);
+        uint64_t h0 = fnv1a(sin.trace);
         printf("ab: hash_con=%016llx hash_sin=%016llx distintos=%d\n",
                (unsigned long long)h1, (unsigned long long)h0,
                h1 != h0);
     } else {
-        puts(with.traza);
+        puts(with.trace);
     }
     return 0;
 }

@@ -146,7 +146,7 @@ static Color cPanel = {30, 36, 52, 255};
 static Color cApagado = {70, 78, 96, 255};
 static Color cGreen = {90, 200, 120, 255};
 static Color cAmbar = {230, 170, 60, 255};
-static Color cTexto = {225, 228, 236, 255};
+static Color cText = {225, 228, 236, 255};
 
 static void barra(int x, int y, const char* name, float v, bool down,
                   Color color) {
@@ -156,7 +156,7 @@ static void barra(int x, int y, const char* name, float v, bool down,
     Rectangle full = r;
     full.width = (v < 0 ? 0 : v > 1 ? 1 : v) * 258;
     if (full.width > 1) DrawRectangleRec(full, color);
-    DrawText(name, x, y - 20, 18, cTexto);
+    DrawText(name, x, y - 20, 18, cText);
     char val[32];
     snprintf(val, sizeof val, "%.3f%s", (double)v, down ? "  DOWN" : "");
     DrawText(val, x + 270, y + 2, 18, down ? cGreen : cApagado);
@@ -172,7 +172,7 @@ static void stick(int cx, int cy, const char* name, float rawX,
     char r[64];
     snprintf(r, sizeof r, "%s crudo (%.2f, %.2f)", name, (double)rawX,
              (double)rawY);
-    DrawText(r, cx - 100, cy + 56, 16, cTexto);
+    DrawText(r, cx - 100, cy + 56, 16, cText);
 }
 
 int main(int argc, char** argv) {
@@ -196,7 +196,7 @@ int main(int argc, char** argv) {
     int repeat_shots = 0;      /* F0: ticks con GI_Repeated */
     int comboFlash = 0;          /* F0: frames restantes del flash COMBO */
     float jumpDown = 0; /* GI_Value de mover_x para la traza */
-    float traza[240] = {0};
+    float trace[240] = {0};
     int frame = 0;
     while (!WindowShouldClose()) {
         if (autoMode) {
@@ -221,8 +221,8 @@ int main(int argc, char** argv) {
         }
 
         jumpDown = GI_Value("mover_x");
-        memmove(traza, traza + 1, sizeof traza - sizeof(float));
-        traza[239] = jumpDown;
+        memmove(trace, trace + 1, sizeof trace - sizeof(float));
+        trace[239] = jumpDown;
 
         if (autoMode) {
             if (frame == 10) {
@@ -320,7 +320,7 @@ int main(int argc, char** argv) {
         BeginDrawing();
         ClearBackground(cBackground);
         DrawText("PROTO LAB — ginput: el input en pantalla", 20, 14, 20,
-                 cTexto);
+                 cText);
 
         barra(20, 90, GI_Consumed("saltar") ? "saltar [ROBADA POR UI]"
                                             : "saltar",
@@ -344,12 +344,12 @@ int main(int argc, char** argv) {
 
         /* traza de mover_x: últimos 240 frames */
         int tx = 20, ty = 520;
-        DrawText("traza mover_x (240 frames)", tx, ty - 24, 16, cTexto);
+        DrawText("traza mover_x (240 frames)", tx, ty - 24, 16, cText);
         DrawRectangle(tx, ty, 480, 90, cPanel);
         DrawLineEx((Vector2){(float)tx, (float)ty + 45},
                    (Vector2){(float)tx + 480, (float)ty + 45}, 1, cApagado);
         for (int i = 0; i < 240; i++) {
-            float v = traza[i];
+            float v = trace[i];
             if (v <= 0.001f) continue;
             float h = v * 42;
             DrawRectangle(tx + i * 2, ty + 45 - (int)h, 2, (int)h + 1,
@@ -360,7 +360,7 @@ int main(int argc, char** argv) {
         {
             int px = 560, py = 380;
             DrawText("F0: combo · repeat · vibración · consumo", px, py - 24,
-                     16, cTexto);
+                     16, cText);
             DrawRectangle(px, py, 240, 110, cPanel);
             DrawRectangleLinesEx((Rectangle){(float)px, (float)py, 240, 110},
                                  1, cApagado);
@@ -369,7 +369,7 @@ int main(int argc, char** argv) {
             DrawCircle(px + 30, py + 24, 10, f1 ? cGreen : cApagado);
             DrawCircle(px + 60, py + 24, 10, f2 ? cGreen : cApagado);
             DrawText("saltar -> disparar (ventana 10)", px + 80, py + 16, 14,
-                     cTexto);
+                     cText);
             char rep[64];
             snprintf(rep, sizeof rep, "repeat disparar: %d", repeat_shots);
             DrawText(rep, px + 14, py + 46, 14,
@@ -386,7 +386,7 @@ int main(int argc, char** argv) {
         }
 
         /* pad virtual (estado CRUDO de la fuente) */
-        stick(880, 200, "stick L", traza[239], 0);
+        stick(880, 200, "stick L", trace[239], 0);
         stick(1080, 200, "stick R", 0, 0);
         Rectangle btns[2] = {{820, 330, 70, 70}, {920, 330, 70, 70}};
         const char* nb[2] = {"salta", "disp"};
@@ -395,9 +395,9 @@ int main(int argc, char** argv) {
             DrawRectangleRec(btns[i], bd[i] ? cGreen : cPanel);
             DrawRectangleLinesEx(btns[i], 2, cApagado);
             DrawText(nb[i], (int)btns[i].x + 8, (int)btns[i].y + 26, 18,
-                     bd[i] ? cBackground : cTexto);
+                     bd[i] ? cBackground : cText);
         }
-        DrawText("pad: botones y sticks crudos", 820, 430, 16, cTexto);
+        DrawText("pad: botones y sticks crudos", 820, 430, 16, cText);
 
         /* HUD */
         const GIStats* st = GI_GetStats();

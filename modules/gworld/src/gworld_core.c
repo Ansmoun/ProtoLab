@@ -257,7 +257,7 @@ int GW_Has(GWEntity e, int typeId)
 
 /* techo efectivo de iteración para un tipo: used[] se dimensiona con
  * maxSlots (que puede ser MENOR que maxEntities) — iterar más allá es
- * leer fuera de los buffers (bug cazado por la sonda G1 con ASan) */
+ * leer fuera de los buffers (bug cazado por la probe G1 con ASan) */
 static uint32_t ty_lim(const GWType *ty)
 {
     uint32_t lim = ty->def.maxSlots;

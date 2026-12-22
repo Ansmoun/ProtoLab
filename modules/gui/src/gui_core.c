@@ -552,13 +552,13 @@ bool GUI_Canvas3DUnproject(const GUICanvas3D* c, GUIVec3 world, float* outPx,
 /* ---------------- localización ------------------------------------------- */
 
 GUIResult GUI_LocAdd(const char* locale, const char* clave,
-                     const char* texto) {
+                     const char* text) {
     g_lastError = GUI_OK;
-    if (!name_ok(locale) || !name_ok(clave) || !texto) {
+    if (!name_ok(locale) || !name_ok(clave) || !text) {
         g_lastError = GUI_ERR_ARG;
         return GUI_ERR_ARG;
     }
-    uint32_t len = (uint32_t)strlen(texto);
+    uint32_t len = (uint32_t)strlen(text);
     if (g_arenaUsed + len + 1 > g_arenaCap) {
         g_lastError = GUI_ERR_FULL;
         return GUI_ERR_FULL;
@@ -580,7 +580,7 @@ GUIResult GUI_LocAdd(const char* locale, const char* clave,
     strcpy(e->clave, clave);
     e->offset = g_arenaUsed;
     e->len = (uint16_t)len;
-    memcpy(g_arena + g_arenaUsed, texto, len + 1);
+    memcpy(g_arena + g_arenaUsed, text, len + 1);
     g_arenaUsed += len + 1;
     e->active = true;
     return GUI_OK;

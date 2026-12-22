@@ -77,20 +77,20 @@ def main():
     w, h, ch, px = decode(sys.argv[1])
 
     # colores de ../../examples/gmat/demo_gmat_visual.c
-    cMuro = (60, 60, 70)
-    cCaja = (230, 120, 30)
+    cWall = (60, 60, 70)
+    cBox = (230, 120, 30)
     # blend esperado en el centro, lejos→cerca con alpha 0.5:
     # muro → +rojo → +verde → +azul
-    centro = blend(blend(blend(cMuro, (200, 40, 40), 0.5), (40, 200, 40), 0.5),
+    center = blend(blend(blend(cWall, (200, 40, 40), 0.5), (40, 200, 40), 0.5),
                    (40, 40, 200), 0.5)
     # si el orden fuera cercano→lejano (bug del sort), saldría rojizo
-    centro_mal = blend(blend(blend(cMuro, (40, 40, 200), 0.5), (40, 200, 40), 0.5),
+    bad_center = blend(blend(blend(cWall, (40, 40, 200), 0.5), (40, 200, 40), 0.5),
                        (200, 40, 40), 0.5)
 
     checks = [
-        ('muro de fondo (esquina)', px_at(w, h, ch, px, 460, 20), cMuro, 3),
-        ('caja opaca sobre muro', px_at(w, h, ch, px, 80, 130), cCaja, 3),
-        ('centro: translúcidos lejos→cerca', px_at(w, h, ch, px, 240, 135), centro, 3),
+        ('muro de fondo (esquina)', px_at(w, h, ch, px, 460, 20), cWall, 3),
+        ('caja opaca sobre muro', px_at(w, h, ch, px, 80, 130), cBox, 3),
+        ('centro: translúcidos lejos→cerca', px_at(w, h, ch, px, 240, 135), center, 3),
         ('next_pass: marco blanco', px_at(w, h, ch, px, 240, 63), (255, 255, 255), 6),
     ]
     # v0.3 (pase F0): fila de instancias resueltas — base vs override.
@@ -114,8 +114,8 @@ def main():
         print('%-32s px=%s esperado=%s %s' % (name, got, ref, 'PASS' if ok else 'FALLO'))
         fails += 0 if ok else 1
 
-    cen = px_at(w, h, ch, px, 240, 135)
-    if near(cen, centro_mal, 3):
+    center_sample = px_at(w, h, ch, px, 240, 135)
+    if near(center_sample, bad_center, 3):
         print('FALLO: el centro coincide con el orden INVERTIDO (cerca→lejos)')
         fails += 1
 

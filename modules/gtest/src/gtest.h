@@ -43,7 +43,7 @@ void GT_CheckBytes(GTTester* t, const void* got, const void* want,
 void GT_Golden(GTTester* t, const char* path, const void* data, size_t n);
 /* mismo protocolo para reportes de texto (sin NUL final en la
  * comparación: se compara lo emitido) */
-void GT_GoldenText(GTTester* t, const char* path, const char* texto);
+void GT_GoldenText(GTTester* t, const char* path, const char* text);
 
 /* ----------------------------------------------------- fuzz determinista */
 

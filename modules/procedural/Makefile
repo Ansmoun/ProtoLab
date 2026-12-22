@@ -62,7 +62,7 @@ build/demo: src/rlpg_core.c src/rlpg.h ../../examples/procedural/demo.c $(RLT_OB
 clean:
 	rm -rf build
 
-# captura commiteada + oráculo de pixeles (protocolo de madurez autónoma)
+# capture commiteada + oráculo de pixeles (protocolo de madurez autónoma)
 X11ROOT ?= /workspace/x11root
 glshot: demo
 	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu \

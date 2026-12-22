@@ -1,10 +1,10 @@
 #!/bin/sh
 # test_gci — oráculo de gci (puerta 4 del roadmap).
 #
-# 1. Árbol FALSO con módulos ok/fail/asan (GCI_RAIZ): reporte byte a
+# 1. Árbol FALSO con módulos ok/fail/asan (GCI_ROOT_DIR): report byte a
 #    byte contra golden, exit codes (0 verde, 1 fallo, 2 uso), --solo,
 #    --asan y orden declarado (F0 primero, resto alfabético).
-# 2. Repo REAL: dos corridas → reportes idénticos byte a byte
+# 2. Repo REAL: dos corridas → reports idénticos byte a byte
 #    (determinismo) y salida 0.
 #
 # Fuzz: NO APLICA por diseño — gci no parsea entrada de datos (sus
@@ -47,51 +47,51 @@ mkdir -p "$GCI" "$GCI/build"
 cp verify.sh "$GCI/verify.sh"
 cp ../../test/gci/golden/report_falso.golden "$GCI/build/golden.txt"
 
-# --- 1. tree falso: reporte determinista ---------------------------------
-GCI_RAIZ="$S/repo" sh "$GCI/verify.sh" > "$S/stdout1.txt" 2>/dev/null
+# --- 1. tree falso: report determinista ---------------------------------
+GCI_ROOT_DIR="$S/repo" sh "$GCI/verify.sh" > "$S/stdout1.txt" 2>/dev/null
 rc1=$?
 check $([ $rc1 -eq 1 ] && echo 0 || echo 1) "exit=1 con un modulo fail"
-cmp -s "$S/repo/build/gci/reporte.txt" "$GCI/build/golden.txt"
-check $? "reporte == golden byte a byte (arbol falso)"
+cmp -s "$S/repo/build/gci/report.txt" "$GCI/build/golden.txt"
+check $? "report == golden byte a byte (arbol falso)"
 
 # --- 2. determinismo: segunda corrida identica ---------------------------
-GCI_RAIZ="$S/repo" sh "$GCI/verify.sh" > /dev/null 2>&1
-cmp -s "$S/repo/build/gci/reporte.txt" "$GCI/build/golden.txt"
-check $? "segunda corrida: mismo reporte byte a byte"
+GCI_ROOT_DIR="$S/repo" sh "$GCI/verify.sh" > /dev/null 2>&1
+cmp -s "$S/repo/build/gci/report.txt" "$GCI/build/golden.txt"
+check $? "segunda corrida: mismo report byte a byte"
 
 # --- 3. --solo ------------------------------------------------------------
-GCI_RAIZ="$S/repo" sh "$GCI/verify.sh" --solo mok > /dev/null 2>&1
+GCI_ROOT_DIR="$S/repo" sh "$GCI/verify.sh" --solo mok > /dev/null 2>&1
 check $? "--solo mok: exit 0"
-grep -q "^mfail" "$S/repo/build/gci/reporte.txt"
+grep -q "^mfail" "$S/repo/build/gci/report.txt"
 check $([ $? -ne 0 ] && echo 0 || echo 1) "--solo excluye los demas"
 
 # --- 4. --solo inexistente y flag invalido: exit 2 -----------------------
-GCI_RAIZ="$S/repo" sh "$GCI/verify.sh" --solo inexistente > /dev/null 2>&1
+GCI_ROOT_DIR="$S/repo" sh "$GCI/verify.sh" --solo inexistente > /dev/null 2>&1
 check $([ $? -eq 2 ] && echo 0 || echo 1) "--solo inexistente: exit 2"
-GCI_RAIZ="$S/repo" sh "$GCI/verify.sh --badflag" > /dev/null 2>&1
+GCI_ROOT_DIR="$S/repo" sh "$GCI/verify.sh --badflag" > /dev/null 2>&1
 check $([ $? -eq 2 ] && echo 0 || echo 1) "flag invalido: exit 2"
 
 # --- 5. --asan: columna con OK/FALLO y contador --------------------------
-GCI_RAIZ="$S/repo" sh "$GCI/verify.sh" --asan > /dev/null 2>&1
-grep -q "^masan_ok *OK *OK" "$S/repo/build/gci/reporte.txt"
+GCI_ROOT_DIR="$S/repo" sh "$GCI/verify.sh" --asan > /dev/null 2>&1
+grep -q "^masan_ok *OK *OK" "$S/repo/build/gci/report.txt"
 check $? "--asan: masan_ok OK/OK"
-grep -q "^masan_fail *OK *FALLO" "$S/repo/build/gci/reporte.txt"
+grep -q "^masan_fail *OK *FALLO" "$S/repo/build/gci/report.txt"
 check $? "--asan: masan_fail OK/FALLO"
-grep -q "^mnoasan *OK *-$" "$S/repo/build/gci/reporte.txt"
+grep -q "^mnoasan *OK *-$" "$S/repo/build/gci/report.txt"
 check $? "--asan: sin asan = '-'"
 
 # --- 6. orden declarado: sin F0 en el arbol falso -> alfabetico ----------
-head -3 "$S/repo/build/gci/reporte.txt" | tail -1 | grep -q "^masan_fail"
+head -3 "$S/repo/build/gci/report.txt" | tail -1 | grep -q "^masan_fail"
 check $? "sin F0 en el arbol falso: alfabetico (masan_fail primero)"
 
 # --- 7. repo real: determinismo + verde (GCI_NO_SELF: sin recursion) -----
 GCI_NO_SELF=1 sh ./verify.sh --solo gmotor > "$S/real1.txt" 2>/dev/null; r1=$?
-cp ../../build/gci/reporte.txt "$S/real_report1.txt"
+cp ../../build/gci/report.txt "$S/real_report1.txt"
 GCI_NO_SELF=1 sh ./verify.sh --solo gmotor > "$S/real2.txt" 2>/dev/null; r2=$?
 check $([ $r1 -eq 0 ] && echo 0 || echo 1) "repo real: exit 0 (corrida 1)"
 check $([ $r2 -eq 0 ] && echo 0 || echo 1) "repo real: exit 0 (corrida 2)"
-cmp -s "$S/real_report1.txt" ../../build/gci/reporte.txt
-check $? "repo real: reportes identicos byte a byte"
+cmp -s "$S/real_report1.txt" ../../build/gci/report.txt
+check $? "repo real: reports identicos byte a byte"
 
 echo
 if [ $fails -eq 0 ]; then

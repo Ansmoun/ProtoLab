@@ -1,4 +1,4 @@
-/* ginput — receta multijugador declarada en README: "un snapshot global
+/* ginput — receta multiplayer declarada en README: "un snapshot global
  * (perfiles de bindings ya existen para montar N jugadores)". SOLO API
  * pública: dos jugadores = dos espacios de acción (prefijo P1_/P2_)
  * atados a fuentes distintas, más intercambio de perfil serializado. */
@@ -21,7 +21,7 @@ static int g_total, g_fallan;
 static void frame(void) { GI_Update(); }
 
 int main(void) {
-    printf("== ginput — receta multijugador (2 jugadores, snapshot global) ==\n\n");
+    printf("== ginput — receta multiplayer (2 jugadores, snapshot global) ==\n\n");
 
     GIConfig cfg = {0};
     CHECK(GI_Init(&cfg) == GIN_OK);
@@ -126,7 +126,7 @@ int main(void) {
     GI_SetButton(pad, 0, false);
 
     GI_Shutdown();
-    printf("\nmultijugador (ginput): %d pasan, %d fallan\n",
+    printf("\nmultiplayer (ginput): %d pasan, %d fallan\n",
            g_total - g_fallan, g_fallan);
     return g_fallan ? 1 : 0;
 }

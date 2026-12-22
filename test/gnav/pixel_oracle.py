@@ -66,11 +66,11 @@ def main():
     tot = 0
     black = 0
     bg = 0       # fondo (18,20,26)
-    muros = 0    # muros del grid (52,56,70)
-    rejilla = 0  # líneas de celdas (34,37,46)
+    walls = 0    # muros del grid (52,56,70)
+    grid = 0  # líneas de celdas (34,37,46)
     banner = 0   # banner de estado (24,60,32)
-    verde = 0    # cazador y acentos (120,255,140)
-    azul = 0     # objetivo y stats (90,200,255)
+    green = 0    # cazador y acentos (120,255,140)
+    blue = 0     # objetivo y stats (90,200,255)
     hud = 0      # HUD gris (160,170,190)
     footer = 0   # pie (90,110,150)
     for y in range(0, h, 3):
@@ -84,15 +84,15 @@ def main():
             if abs(r-18) <= 5 and abs(g-20) <= 5 and abs(b-26) <= 5:
                 bg += 1
             if abs(r-52) <= 6 and abs(g-56) <= 6 and abs(b-70) <= 6:
-                muros += 1
+                walls += 1
             if abs(r-34) <= 5 and abs(g-37) <= 5 and abs(b-46) <= 5:
-                rejilla += 1
+                grid += 1
             if abs(r-24) <= 8 and abs(g-60) <= 12 and abs(b-32) <= 10:
                 banner += 1
             if abs(r-120) <= 20 and abs(g-255) <= 20 and abs(b-140) <= 20:
-                verde += 1
+                green += 1
             if abs(r-90) <= 20 and abs(g-200) <= 20 and abs(b-255) <= 20:
-                azul += 1
+                blue += 1
             if abs(r-160) <= 15 and abs(g-170) <= 15 and abs(b-190) <= 15:
                 hud += 1
             if abs(r-90) <= 15 and abs(g-110) <= 15 and abs(b-150) <= 15:
@@ -104,24 +104,24 @@ def main():
         fails.append('imagen sin contenido (%d colores)' % len(cnt))
     if bg < tot * 0.2:
         fails.append('fondo no visible (%d/%d)' % (bg, tot))
-    if muros < 50:
-        fails.append('muros del grid no visibles (%d)' % muros)
-    if rejilla < 30:
-        fails.append('rejilla del grid no visible (%d)' % rejilla)
+    if walls < 50:
+        fails.append('muros del grid no visibles (%d)' % walls)
+    if grid < 30:
+        fails.append('rejilla del grid no visible (%d)' % grid)
     if banner < 20:
         fails.append('banner de estado no visible (%d)' % banner)
-    if verde < 10:
-        fails.append('cazador/acentos verdes no visibles (%d)' % verde)
-    if azul < 5:
-        fails.append('objetivo (azul) no visible (%d)' % azul)
+    if green < 10:
+        fails.append('cazador/acentos verdes no visibles (%d)' % green)
+    if blue < 5:
+        fails.append('objetivo (azul) no visible (%d)' % blue)
     if hud < 10:
         fails.append('stats del A* no visibles (%d)' % hud)
     if footer < 1:
         fails.append('pie de frame no visible (%d)' % footer)
     print('pixeles: %dx%d muestreo=%d negro=%.4f colores=%d fondo=%d '
           'muros=%d rejilla=%d banner=%d verde=%d azul=%d hud=%d pie=%d'
-          % (w, h, tot, black/tot, len(cnt), bg, muros, rejilla, banner,
-             verde, azul, hud, footer))
+          % (w, h, tot, black/tot, len(cnt), bg, walls, grid, banner,
+             green, blue, hud, footer))
     if fails:
         for f in fails:
             print('FALLO:', f)

@@ -39,7 +39,7 @@ test: $(BUILD)/test_gstream
 demo: $(BUILD)/demo_gstream
 	$(BUILD)/demo_gstream
 
-# captura commiteada + oráculo de píxeles (protocolo de madurez autónoma)
+# capture commiteada + oráculo de píxeles (protocolo de madurez autónoma)
 RAYLIB_HOME ?= /workspace/raylib-src-6
 X11ROOT ?= /workspace/x11root
 DISPLAY ?= :99

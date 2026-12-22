@@ -126,12 +126,12 @@ int main(void) {
 
     /* 4. rayo: slab method determinista */
     float o[3] = {qx, qy, -2.f}, d[3] = {0, 0, 1};
-    GOTAabb blanco = {qx - 0.05f, qy - 0.05f, 0.f, qx + 0.05f, qy + 0.05f,
+    GOTAabb hit_box = {qx - 0.05f, qy - 0.05f, 0.f, qx + 0.05f, qy + 0.05f,
                       1.f};
-    GOTAabb black = {0.8f, 0.8f, 0.8f, 0.9f, 0.9f, 0.9f};
-    bool ok4 = GOT_RayAabb(&tr, o, d, 10.f, &blanco) == 1 &&
-               GOT_RayAabb(&tr, o, d, 10.f, &black) == 0 &&
-               GOT_RayAabb(&tr, o, d, 1.5f, &blanco) == 0;
+    GOTAabb miss_box = {0.8f, 0.8f, 0.8f, 0.9f, 0.9f, 0.9f};
+    bool ok4 = GOT_RayAabb(&tr, o, d, 10.f, &hit_box) == 1 &&
+               GOT_RayAabb(&tr, o, d, 10.f, &miss_box) == 0 &&
+               GOT_RayAabb(&tr, o, d, 1.5f, &hit_box) == 0;
     printf("   rayo: blanco=1, negro=0, maxDist corto=0\n");
     phase("4. rayo-AABB slab 1/0", ok4);
 

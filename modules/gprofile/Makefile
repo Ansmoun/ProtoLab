@@ -52,7 +52,7 @@ demo: build/demo_gprofile
 	@./build/demo_gprofile
 
 # demo visual AUTÓNOMA (rasterizador software propio, sin raylib/X11):
-# captura PNG + oráculo de píxeles. Evidencia reproducible en este sandbox.
+# capture PNG + oráculo de píxeles. Evidencia reproducible en este sandbox.
 build/demo_gprofile_visual: ../../examples/gprofile/demo_gprofile_visual.c src/gprofile_core.c src/gprofile.h | build
 	$(CC) $(CFLAGS) -Isrc $< src/gprofile_core.c -lm -o $@
 

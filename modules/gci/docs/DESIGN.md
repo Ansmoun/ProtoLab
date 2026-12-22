@@ -15,7 +15,7 @@ Corre `modules/gci/verify.sh`. Código de salida: 0 = todo verde,
   que lo tienen (default: OFF — el pase de ASan global es explícito).
 - `--solo <modulo>`: verifica un solo módulo (uso del auditor).
 
-### 3. Reporte `build/gci/reporte.txt` (formato fijo, byte a byte)
+### 3. Reporte `build/gci/report.txt` (formato fijo, byte a byte)
 ```
 GCI VERIFY — ProtoLab (F0)
 modulo         test  asan

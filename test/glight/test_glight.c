@@ -188,7 +188,7 @@ int main(void)
             GLT_EvalAll(points[i].x, points[i].y, points[i].z, table2[i], 8);
         GT_CheckBytes(t, table, table2, sizeof table,
                       "dos pasadas de la escena byte a byte");
-        GT_Golden(t, "../../test/glight/golden/scene_luces_v1.bin", table, sizeof table);
+        GT_Golden(t, "../../test/glight/golden/scene_lights_v1.bin", table, sizeof table);
     }
 
     /* 8. presupuesto: EvalAll de 8 luces con límite duro */

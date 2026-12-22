@@ -4,7 +4,7 @@
 // input, ai (dentro de update), fisica, render. El overlay muestra en vivo
 // scopes, contadores, gauges y presupuestos. Teclas:
 //   F1  escalon del overlay (0-3)      F2  pico de carga en IA (over de presupuesto)
-//   F3  pausa                          F4  captura CSV a captura_demo.csv
+//   F3  pausa                          F4  captura CSV a capture_demo.csv
 //   F5  baja la carga de fisica (ver el cambio en el overlay)
 //
 // La carga se simula girando la CPU: el tiempo medido por los scopes es
@@ -77,7 +77,7 @@ int main(int argc, char **argv)
         if (IsKeyPressed(KEY_F3)) paused = !paused;
         if (IsKeyPressed(KEY_F4)) {
             capturing = !capturing;
-            if (capturing) { capFile = fopen("captura_demo.csv", "w"); RLT_CaptureStart(capFile, RLT_CAP_PER_FRAME | RLT_CAP_SUMMARY); }
+            if (capturing) { capFile = fopen("capture_demo.csv", "w"); RLT_CaptureStart(capFile, RLT_CAP_PER_FRAME | RLT_CAP_SUMMARY); }
             else { RLT_CaptureStop(); if (capFile) fclose(capFile); capFile = NULL; }
         }
         if (IsKeyPressed(KEY_F5)) easyPhysics = !easyPhysics;

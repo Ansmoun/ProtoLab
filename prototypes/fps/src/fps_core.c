@@ -20,8 +20,8 @@ int fps_map_add(FpsMap *m, float x, float y, float z,
 }
 
 void fps_stats_init(FpsStats *st) {
-    st->health = 100; st->armadura = 100; st->kills = 0; st->alive = true;
-    st->invuln_t = 0.0f;
+    st->health = 100; st->armor = 100; st->kills = 0; st->alive = true;
+    st->invulnerability_time = 0.0f;
 }
 
 void fps_player_init(FpsPlayer *p, float x, float z) {
@@ -135,14 +135,14 @@ float fps_player_update(FpsPlayer *p, const FpsMap *map, const FpsInput *in,
     if (p->grounded && estaba_aire && vy_impacto < -12.0f && st && st->alive) {
         damage = (-vy_impacto - 12.0f) * 6.0f;
         int absorbe = (int)(damage * 0.5f);
-        if (absorbe > st->armadura) absorbe = st->armadura;
-        st->armadura -= absorbe;
+        if (absorbe > st->armor) absorbe = st->armor;
+        st->armor -= absorbe;
         st->health -= (int)(damage - absorbe);
         if (st->health <= 0) { st->health = 0; st->alive = false; }
     }
 
     /* ronda 6: proteccion de spawn (cuenta atras) */
-    if (st && st->invuln_t > 0.0f) st->invuln_t -= dt;
+    if (st && st->invulnerability_time > 0.0f) st->invulnerability_time -= dt;
 
     /* altura de ojos suavizada */
     float eye_target = p->crouching ? FPS_CROUCH_EYE : FPS_STAND_EYE;

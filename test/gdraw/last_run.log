@@ -6,7 +6,7 @@ gdraw: 4205 checks, 0 fallos
 gdraw-fuzz: 4 checks, 0 fallos
 ## make asan (ASan+UBSan, -O1)
 	tests/test_gdraw.c src/gdraw_core.c ../gtest/src/gtest_core.c -lm -o build/test_gdraw_asan
-nota ASan: limite relajado x4 bajo sanitizers (metodo de la casa, precedente goctree/texturas); medicion de ESTA corrida (ASan) = 0.032358 ms; el limite duro 0.30 ms §5 se mide nativo a -O2
+nota ASan: limite relajado x4 bajo sanitizers (metodo de la casa, precedente goctree/textures); medicion de ESTA corrida (ASan) = 0.032358 ms; el limite duro 0.30 ms §5 se mide nativo a -O2
 presupuesto: BeginFrame = 0.000064 ms (<= 0.02)
 gdraw: 4205 checks, 0 fallos
 	tests/fuzz_gdraw.c src/gdraw_core.c ../gtest/src/gtest_core.c -lm -o build/fuzz_gdraw_asan
@@ -24,7 +24,7 @@ FASE 3 OK (BeginFrame: 14 instantáneas mueren, 5 persistentes sobreviven con id
 FASE 4 OK (Borra(id) baja 1; re-Borra y Borra(0) = ERR_ARG)
 FASE 5 OK (PNG corrida ×2 byte a byte, 691678 bytes)
 FASE 6 OK (pool lleno: 4096 aceptadas, la 4097 = ERR_FULL con dropped=1 contado, nunca silencio)
-demo_gdraw DEMO_OK captura=demo/captura_final.png (0 fallos)
+demo_gdraw DEMO_OK captura=demo/capture_final.png (0 fallos)
 PASS dimensiones 640x360 | 640x360
 PASS fondo ajedrez presente (imagen renderizada) | 216877/230400 px
 PASS 6 líneas rojas en abanico (GDR_Linea) | 1849 px
@@ -42,5 +42,5 @@ PASS carriles HUD de fondo (2 × 600 × 8 - llenado) | 8384 px
 
 PIXEL_ORACLE_OK
 ## captura ×2 md5 (determinismo de la captura)
-68c441e2a5f0f3dc56e7ea24327f9bff  demo/captura_final.png
-68c441e2a5f0f3dc56e7ea24327f9bff  demo/captura_final.png
+68c441e2a5f0f3dc56e7ea24327f9bff  demo/capture_final.png
+68c441e2a5f0f3dc56e7ea24327f9bff  demo/capture_final.png

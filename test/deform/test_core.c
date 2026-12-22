@@ -565,7 +565,7 @@ int main(void) {
                 sheet[i+2] = (float)z * 1.0f;
             }
         RLDF_Material gum = RLDF_Rubber();
-        float dev_sin_pbd = 0.0f, dev_with_pbd = 0.0f;
+        float dev_without_pbd = 0.0f, dev_with_pbd = 0.0f;
 
         /* helper local: desviacion total de longitudes de arista (4-vec) */
         #define SHEET_DEV()                                            \
@@ -609,10 +609,10 @@ int main(void) {
         int id2 = RLDF_AddMesh(sheet, GN2, &gum);
         RLDF_Impact(id2, point, dir, 2.0f, 5.0f);
         for (int i = 0; i < 120; i++) RLDF_Tick(1.0f / 60.0f);
-        dev_sin_pbd = SHEET_DEV();
-        CHECK(dev_with_pbd < dev_sin_pbd,
+        dev_without_pbd = SHEET_DEV();
+        CHECK(dev_with_pbd < dev_without_pbd,
               "pbd: cohesion (desviacion de aristas MENOR que sin PBD)",
-              "con=%.2f sin=%.2f", dev_with_pbd, dev_sin_pbd);
+              "con=%.2f sin=%.2f", dev_with_pbd, dev_without_pbd);
 
         /* determinismo: misma coreografia bit a bit */
         RLDF_Init(7);

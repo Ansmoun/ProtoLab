@@ -13,8 +13,8 @@
   verde=perseguir), muro rojo, objetivo verde, panel inspector con
   valores en vivo. dt=1.0, determinista. 180 frames headless (xvfb +
   llvmpipe, GL 3.3 software), EXIT 0 (frame 180, x=199.0); captura
-  demo/captura_final.png (960x540)
-- tests/pixel_oracle.py demo/captura_final.png: PIXEL_ORACLE_OK —
+  demo/capture_final.png (960x540)
+- tests/pixel_oracle.py demo/capture_final.png: PIXEL_ORACLE_OK —
   negro 0.0000 · fondo 56784 px · jugador 53 px · muro 27 px ·
   objetivo 21 px · pista 226 px · overlay 426 px · estela 63 px.
   Dos corridas glshot: conteos idénticos (determinista).

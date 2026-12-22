@@ -1,11 +1,11 @@
-/* test_carga — M2-3 (S5): test de carga del paquete jugable.
+/* test_load — M2-3 (S5): test de carga del paquete jugable.
  *
  * Monta el .gpk exportado por pack_tool (gpack, GPK2) y verifica CADA
  * entrada byte a byte contra el fichero original en assets/: tamaño,
  * memcmp completo y FNV-1a calculado por nuestro lado (cruce doble con
  * la integridad interna del formato). Sale 0 solo si TODO coincide.
  *
- * Uso: test_carga <paquete.gpk> <directorio-assets>
+ * Uso: test_load <paquete.gpk> <directorio-assets>
  */
 #include <stdio.h>
 #include <stdint.h>

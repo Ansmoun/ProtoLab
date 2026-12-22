@@ -99,7 +99,7 @@ void fps_procedural_shutdown(FpsProcedural* procedural)
     procedural->view_weapon = GARENA_INVALID_ENTITY;
 }
 
-int fps_procedural_spawn(FpsProcedural* procedural, const FpsRango* range)
+int fps_procedural_spawn(FpsProcedural* procedural, const FpsTargetSet* range)
 {
     if (!procedural || !range) return -1;
     for (int i = 0; i < procedural->actor_count; i++) {
@@ -136,7 +136,7 @@ int fps_procedural_spawn(FpsProcedural* procedural, const FpsRango* range)
     return 0;
 }
 
-void fps_procedural_sync(FpsProcedural* procedural, const FpsRango* range,
+void fps_procedural_sync(FpsProcedural* procedural, const FpsTargetSet* range,
                          const FpsPlayer* player, float dt)
 {
     if (!procedural || !range || !player) return;

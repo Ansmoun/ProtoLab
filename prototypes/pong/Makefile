@@ -51,12 +51,12 @@ all: assets build/pong2d build/pong3d
 build:
 	@mkdir -p build
 
-assets: build assets/pala.wav assets/muro.wav assets/punto.wav \
-        assets/powerup.wav assets/victoria.wav assets/obstaculo.wav \
-        assets/portal.wav assets/musica.wav
+assets: build assets/paddle.wav assets/wall.wav assets/point.wav \
+        assets/powerup.wav assets/victory.wav assets/obstacle.wav \
+        assets/portal.wav assets/music.wav
 
-assets/pala.wav assets/muro.wav assets/punto.wav assets/powerup.wav \
-assets/victoria.wav assets/obstaculo.wav assets/portal.wav assets/musica.wav: assets/gen_wav.c | build
+assets/paddle.wav assets/wall.wav assets/point.wav assets/powerup.wav \
+assets/victory.wav assets/obstacle.wav assets/portal.wav assets/music.wav: assets/gen_wav.c | build
 	$(CC) $(CFLAGS) assets/gen_wav.c -lm -o build/gen_wav
 	./build/gen_wav
 
@@ -90,15 +90,15 @@ build/pack_tool: $(GPACK)/tools/pack_tool.c $(GPACK)/src/gpack_core.c | build
 	$(CC) $(CFLAGS) -I$(GPACK)/src $< $(GPACK)/src/gpack_core.c -lm -o $@
 
 export: build/pack_tool
-	@rm -rf build/pkg && mkdir -p build/pkg
-	@cp assets/*.wav build/pkg/
-	./build/pack_tool build/pkg build/juego.gpk
+	@rm -rf build/package && mkdir -p build/package
+	@cp assets/*.wav build/package/
+	./build/pack_tool build/package build/game.gpk
 
-build/test_carga: tools/test_load.c $(GPACK)/src/gpack_core.c $(GPACK)/src/gpack.h | build
+build/test_load: tools/test_load.c $(GPACK)/src/gpack_core.c $(GPACK)/src/gpack.h | build
 	$(CC) $(CFLAGS) -I$(GPACK)/src tools/test_load.c $(GPACK)/src/gpack_core.c -o $@
 
-export-test: export build/test_carga
-	./build/test_carga build/juego.gpk build/pkg
+export-test: export build/test_load
+	./build/test_load build/game.gpk build/package
 
 # --- oráculo headless (lección A-111): núcleo puro C99, sin raylib -------
 # Prueba los casos del FEEDBACK-ADMIN: ángulo degenerado ~90°, colisión del

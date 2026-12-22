@@ -1,16 +1,16 @@
-# ultima_corrida.log — texturas (BETA, 2026-12-19)
+# last_run.log — textures (BETA, 2026-12-19)
 
 Unidad F0: oráculo clásico MIGRADO a gtest (67→68 checks) + fuzz gtest
 de 12k ops (NUEVO) + goldens (NUEVOS) + presupuestos calibrados con
-holgura ASan documentada en docs/DISENO.md.
+holgura ASan documentada en docs/DESIGN.md.
 
 ## Oráculo gtest + puentes + fuzz (make test, -O2)
 
-texturas oraculo: 68 checks, 0 fallos
+textures oraculo: 68 checks, 0 fallos
 == 9 PASS / 0 FAIL ==
 == 9 PASS / 0 FAIL ==
 1064/1064 checks en verde
-texturas fuzz: 4 checks, 0 fallos (12k ops LCG, invariantes por iteración)
+textures fuzz: 4 checks, 0 fallos (12k ops LCG, invariantes por iteración)
 
 ## Ghost
 ghost OK: modulo compila fuera con -DRLTX_DISABLED
@@ -20,13 +20,13 @@ ghost OK: modulo compila fuera con -DRLTX_DISABLED
 Los 5 binarios (oráculo, fuzz, 2 puentes, streaming) rc=0, 0 errores de
 sanitizador. Presupuestos bajo ASan: compose 16 decals 0.047 ms,
 compose 64 decals 0.117-0.146 ms — Compose es compute-bound, ASan
-apenas penaliza (límites fijados a ~2x la observación, ver DISENO.md).
+apenas penaliza (límites fijados a ~2x la observación, ver DESIGN.md).
 
 ## Goldens (tests/golden/)
 
 - compose_wrap_v1.bin: Compose con wrap toroidal byte a byte (oráculo).
 - fuzz_compose_v1.bin: estado final del fuzz compuesto a lienzo.
-- fuzz_estado_v1.bin: contadores del fuzz (adds/removes/sets/picks/
+- fuzz_state_v1.bin: contadores del fuzz (adds/removes/sets/picks/
   composes/n_ids). Dos corridas: goldens sin cambios (determinista).
 
 ## HALLAZGO del fuzz (cazado con modelo de estado)
@@ -35,7 +35,7 @@ Los ids de RLTX_AddDecal son ÍNDICES, no handles: con remove
 swap-with-last, el decal del último hueco migra al hueco liberado y los
 ids rancios apuntan fuera de rango (el modelo del fuzz lo detectó en la
 iteración 33: id=9 vivo con count=9). Contrato documentado en
-docs/DISENO.md (CONTRATO DE IDS); el fuzz modela la reasignación y
+docs/DESIGN.md (CONTRATO DE IDS); el fuzz modela la reasignación y
 verifica 12k ops sin desviarse del motor.
 
 ## Presupuestos medidos 2026-12-19 con GT_Budget (límite duro)

@@ -6,12 +6,12 @@ duros. HALLAZGO de rendimiento cazado y arreglado en el núcleo (abajo).
 
 - make test: oráculo gtest 89/89 + test de carga gexport 62/62 +
   fuzz 12k 4/4 — TODO VERDE. NUEVOS goldens: paquete de muestra byte a
-  byte en disco (tests/golden/paquete_muestra_v1.bin) y estado final de
-  contadores del fuzz (tests/golden/fuzz_estado_v1.bin). Dos corridas:
+  byte en disco (tests/golden/package_sample_v1.bin) y estado final de
+  contadores del fuzz (tests/golden/fuzz_state_v1.bin). Dos corridas:
   goldens sin cambios (determinista).
 - make asan: oráculo 89/89 + fuzz 4/4 + carga 62/62 bajo ASan+UBSan,
   0 errores.
-- make demo: 6/6 fases OK · make s1: sonda S1 OK · pixel_oracle
+- make demo: 6/6 fases OK · make s1: probe S1 OK · pixel_oracle
   PIXEL_ORACLE_OK sobre la captura commiteada (fondo + 6 mosaicos +
   HUD; quirks RLSW aceptados y documentados).
 - PRESUPUESTOS medidos 2026-12-18 con GT_Budget (límite duro):
@@ -33,8 +33,8 @@ consulta) y toda consulta es O(1): Find O(log n) real, Verify O(n).
 regresión desde el fix. El FORMATO no cambia: bytes idénticos (golden
 del paquete y export ×2 lo verifican).
 
-Puertas: 1-2 (commit 338714b: docs/REFERENCIAS.md fichas G16/G24/G36/
-D2/L11/H1/H2/S5 con adopta/descarta + docs/DISENO.md formato/API/
+Puertas: 1-2 (commit 338714b: docs/REFERENCES.md fichas G16/G24/G36/
+D2/L11/H1/H2/S5 con adopta/descarta + docs/DESIGN.md formato/API/
 límites/errores/determinismo/presupuesto) · 3-4-5-6 firmadas en esta
 unidad · 7 (demo visual + captura + pixel_oracle) en verde · 8
 (auditoría entre pares) ABIERTA.

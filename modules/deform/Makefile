@@ -60,11 +60,11 @@ build/demo: src/rldf_core.c src/rldf.h ../../examples/deform/demo.c $(RLT_OBJ) $
 	$(CC) $(CFLAGS) ../../examples/deform/demo.c src/rldf_core.c $(RLT_OBJ) $(RLC_OBJ) $(RLLIB) \
 	  -Isrc -I$(RLT_INC) -I../camera/src -I$(RLDIR) $(RAYLIB_LIBS) -o $@
 
-# sonda R9 del manifiesto: sprite wobble determinista (WAVE, fase por frame)
-r9: build build/r9_sonda
-	@./build/r9_sonda
+# probe R9 del manifiesto: sprite wobble determinista (WAVE, fase por frame)
+r9: build build/r9_probe
+	@./build/r9_probe
 
-build/r9_sonda: src/rldf_core.c src/rldf.h ../../examples/deform/r9_probe.c | build
+build/r9_probe: src/rldf_core.c src/rldf.h ../../examples/deform/r9_probe.c | build
 	$(CC) $(CFLAGS) ../../examples/deform/r9_probe.c src/rldf_core.c -Isrc -lm -o $@
 
 clean:
@@ -73,7 +73,7 @@ clean:
 $(RLC_OBJ): ../camera/src/rlc_core.c ../camera/src/rlc.h | build
 	$(CC) $(CFLAGS) -c ../camera/src/rlc_core.c -I../camera/src -o $@
 
-# captura commiteada + oráculo de pixeles (protocolo de madurez autónoma)
+# capture commiteada + oráculo de pixeles (protocolo de madurez autónoma)
 X11ROOT ?= /workspace/x11root
 glshot: demo
 	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu \

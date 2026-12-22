@@ -28,12 +28,12 @@ Pong P;
 
 #define FIELD_W PONG_FIELD_W
 #define FIELD_H PONG_FIELD_H
-#define PALA_W 22.0f
-#define PALA_H 120.0f
-#define PALA_X 70.0f
+#define PADDLE_W 22.0f
+#define PADDLE_H 120.0f
+#define PADDLE_X 70.0f
 #define BALL_R 11.0f
 #define POINTS_WIN 7
-#define VEL_PALA 560.0f
+#define VEL_PADDLE 560.0f
 #define BALL_VX_MIN 0.20f      /* fracción mínima de velocidad horizontal:
                                 * mata el rebote degenerado ~90° (feedback 2) */
 
@@ -47,8 +47,8 @@ static int shotGame = -1, shotCine = -1;
  * cae dentro y el menu lo toma como JUGAR (partido fantasma al abrir) */
 static float inputGrace = 0.0f;
 static int texLogo = -1, decalLogo = -1;
-static int confFxOn = -1, confFxInt = -1, confAiLevel = -1, confVol = -1;
-static int confVel = -1, confCal = -1, confIdioma = -1, confMode = -1;
+static int cfgFxOn = -1, cfgFxInt = -1, cfgAiLevel = -1, cfgVol = -1;
+static int cfgVel = -1, cfgCal = -1, cfgLanguage = -1, cfgMode = -1;
 static int accUp = -1, accDown = -1, accPause = -1, accLaunch = -1;
 static int accFx = -1, accReset = -1;
 static PongSoundFn soundHook;
@@ -57,9 +57,9 @@ static RLPG_Rng rngServe, rngPower, rngAI;
 static GPBody* ballBody;
 static GPBody* left_paddle_body;
 static GPBody* right_paddle_body;
-static float prevVx, prevVy, coolWall, coolPala;
+static float prevVx, prevVy, coolWall, coolPaddle;
 static float sacaDir = 1.0f;
-static int impactsPalaDesdePower;
+static int impactsPaddleDesdePower;
 
 /* --- estadio variable (feedback 7/9/10) -------------------------------- */
 typedef struct {
@@ -87,10 +87,10 @@ static PongFx fxRing[4];
 static int fxFecha;
 
 static void PONG_applyLevelAI(void);
-static void banner(const char* texto, float seg);
+static void banner(const char* text, float seg);
 static void stadium_build(void);
 static void powerup_apply(PongPowerup kind);
-static void conf_guardar(void);
+static void cfg_save(void);
 
 /* ------------------------------------------------------------------ */
 static PongFx* fx_reservar(float x, float y, int side, int power)
@@ -121,7 +121,7 @@ static void in_ball_wall(const GEVEvent* ev, void* ud)
     }
 }
 
-static void in_ball_pala(const GEVEvent* ev, void* ud)
+static void in_ball_paddle(const GEVEvent* ev, void* ud)
 {
     const PongFx* f = (const PongFx*)ev->payload;
     (void)ud;
@@ -144,9 +144,9 @@ static void in_obstacle_nace(const GEVEvent* ev, void* ud)
     }
 }
 
-static void banner(const char* texto, float seg)
+static void banner(const char* text, float seg)
 {
-    snprintf(P.banner, sizeof P.banner, "%s", texto);
+    snprintf(P.banner, sizeof P.banner, "%s", text);
     P.bannerT = seg;
 }
 
@@ -237,25 +237,25 @@ static void in_portal(const GEVEvent* ev, void* ud)
 }
 
 /* ------------------------------------------------------------------ */
-static void conf_guardar(void)
+static void cfg_save(void)
 {
     uint8_t buf[256];
     uint32_t n = GC_DumpOverrides(buf, sizeof buf);
     if (n > 0) GSv_SetBytes("conf", buf, n);
 }
 
-static void in_conf_change(const char* name, void* ud)
+static void in_cfg_change(const char* name, void* ud)
 {
     (void)ud;
     if (!strcmp(name, "postfx.activado")) {
-        P.fxActive = GC_GetBool(confFxOn, false);
+        P.fxActive = GC_GetBool(cfgFxOn, false);
         PONG_Note(P.fxActive ? "postfx ACTIVADO" : "postfx desactivado");
     } else if (!strcmp(name, "audio.volumen")) {
-        RLA_SetBusVolume(RLA_BUS_MASTER, (float)GC_GetFloat(confVol, 0.8));
+        RLA_SetBusVolume(RLA_BUS_MASTER, (float)GC_GetFloat(cfgVol, 0.8));
     } else if (!strcmp(name, "particulas.calidad")) {
-        RLPT_SetQuality((int)GC_GetInt(confCal, 3));
+        RLPT_SetQuality((int)GC_GetInt(cfgCal, 3));
     }
-    conf_guardar();
+    cfg_save();
 }
 
 static void declarar_gui(void)
@@ -276,7 +276,7 @@ static void declarar_gui(void)
     GUI_LocAdd("es", "menu.salir", "SALIR");
     GUI_LocAdd("en", "menu.reanudar", "RESUME");
     GUI_LocAdd("en", "menu.salir", "QUIT");
-    GUI_LocSet(GC_GetStr(confIdioma, "es"));
+    GUI_LocSet(GC_GetStr(cfgLanguage, "es"));
 }
 
 static void declarar_hooks(void)
@@ -288,8 +288,8 @@ static void declarar_hooks(void)
         { "pala.izq", -1, { 0, 0, 0 }, { 0, 0, 0, 1 }, { 1, 1, 1 } },
         { "pala.der", -1, { 0, 0, 0 }, { 0, 0, 0, 1 }, { 1, 1, 1 } },
         { "bola.cola", 0, { -BALL_R - 2, 0, 0 }, { 0, 0, 0, 1 }, { 1, 1, 1 } },
-        { "pala.izq.morro", 1, { PALA_W * 0.5f + 3, 0, 0 }, { 0, 0, 0, 1 }, { 1, 1, 1 } },
-        { "pala.der.morro", 2, { -PALA_W * 0.5f - 3, 0, 0 }, { 0, 0, 0, 1 }, { 1, 1, 1 } }
+        { "pala.izq.morro", 1, { PADDLE_W * 0.5f + 3, 0, 0 }, { 0, 0, 0, 1 }, { 1, 1, 1 } },
+        { "pala.der.morro", 2, { -PADDLE_W * 0.5f - 3, 0, 0 }, { 0, 0, 0, 1 }, { 1, 1, 1 } }
     };
     hostBall = GH_Define(&anchors[0]);
     hostLeft = GH_Define(&anchors[1]);
@@ -333,7 +333,7 @@ static void declarar_postfx(void)
     int scan = RLP_Add(RLP_SCANLINE, 0.30f, RLP_PRI_MID);
     int vin = RLP_Add(RLP_VIGNETTE, 0.40f, RLP_PRI_MID);
     int cua = RLP_Add(RLP_QUANTIZE, 0.18f, RLP_PRI_LOW);
-    float k = (float)GC_GetFloat(confFxInt, 0.6);
+    float k = (float)GC_GetFloat(cfgFxInt, 0.6);
     RLP_SetIntensity(scan, 0.30f * k);
     RLP_SetIntensity(vin, 0.45f * k);
     RLP_SetIntensity(cua, 0.15f * k);
@@ -366,7 +366,7 @@ static void bind_keyboard(void)
 static void declarar_audio(void)
 {
     RLA_Init(16);
-    RLA_SetBusVolume(RLA_BUS_MASTER, (float)GC_GetFloat(confVol, 0.8));
+    RLA_SetBusVolume(RLA_BUS_MASTER, (float)GC_GetFloat(cfgVol, 0.8));
     RLA_SetBusVolume(RLA_BUS_MUSIC, (float)GC_GetFloat(GC_Id("musica.volumen"), 0.55f));
     RLA_SetListener(FIELD_W * 0.5f, 0.0f, 0.0f, RLA_DIM_2D);
     RLA_SetSpatial(900.0f, RLA_ROLL_LINEAR_CLAMPED, 0.15f);
@@ -443,9 +443,9 @@ void PONG_SetAiGenome(const float g[PONG_AI_GEN_N])
 static void PONG_applyLevelAI(void)
 {
     if (agenteAI < 0) return;
-    int level = (int)GC_GetInt(confAiLevel, 1);
+    int level = (int)GC_GetInt(cfgAiLevel, 1);
     RL_AI_AgentCfg ai = { 0 };
-    ai.pos[0] = FIELD_W - PALA_X; ai.pos[1] = FIELD_H * 0.5f;
+    ai.pos[0] = FIELD_W - PADDLE_X; ai.pos[1] = FIELD_H * 0.5f;
     static const float vel[3] = { 300.0f, 400.0f, 520.0f };
     static const float rotation[3] = { 2.2f, 3.4f, 5.0f };
     static const float zigzag[3] = { 0.04f, 0.04f, 0.02f };
@@ -463,9 +463,9 @@ static void PONG_applyLevelAI(void)
     RL_AI_SetParams(agenteAI, &ai);
 }
 
-int PONG_ConfFxActivated(void) { return GC_GetBool(confFxOn, false); }
-int PONG_ConfFxIntensity(void) { return (int)(GC_GetFloat(confFxInt, 0.6) * 100.0); }
-int PONG_ConfAiLevel(void) { return (int)GC_GetInt(confAiLevel, 1); }
+int PONG_CfgFxActivated(void) { return GC_GetBool(cfgFxOn, false); }
+int PONG_CfgFxIntensity(void) { return (int)(GC_GetFloat(cfgFxInt, 0.6) * 100.0); }
+int PONG_CfgAiLevel(void) { return (int)GC_GetInt(cfgAiLevel, 1); }
 
 /* --- obstaculos dinamicos (feedback 9): hasta 2 a la vez en CAOS -------- */
 static int obsMax(void) { return P.mode == PONG_MODE_CHAOS ? 2 : 1; }
@@ -676,9 +676,9 @@ int PONG_Mode(void) { return (int)P.mode; }
 void PONG_SetMode(int mode)
 {
     if (mode < 0 || mode > 1) return;
-    GC_SetInt(confMode, mode);
+    GC_SetInt(cfgMode, mode);
     P.mode = (PongMode)mode;   /* el estadio nuevo rige en la próxima partida */
-    conf_guardar();
+    cfg_save();
 }
 
 int PONG_WallsN(void) { return wallsN; }
@@ -761,7 +761,7 @@ void PONG_TestObstacleDying(void)
 }
 
 int PONG_Anchor(const char* name) { return GH_Id(name); }
-void PONG_SetFx(bool on) { GC_SetBool(confFxOn, on); }
+void PONG_SetFx(bool on) { GC_SetBool(cfgFxOn, on); }
 
 void PONG_Pointer(float x, float y, bool pressed)
 {
@@ -774,12 +774,12 @@ void PONG_FreshMatch(void)
     P.rally = 0;
     P.clock = 0.0f;
     P.setIdx = P.wins_left + P.wins_right;   /* cada set, un estadio distinto */
-    P.mode = (PongMode)GC_GetInt(confMode, 0);
+    P.mode = (PongMode)GC_GetInt(cfgMode, 0);
     P.left.growT = P.right.growT = 0.0f;
-    P.left.x = PALA_X;
-    P.right.x = FIELD_W - PALA_X;
-    P.left.h = PALA_H; P.right.h = PALA_H;
-    P.left.w = PALA_W; P.right.w = PALA_W;
+    P.left.x = PADDLE_X;
+    P.right.x = FIELD_W - PADDLE_X;
+    P.left.h = PADDLE_H; P.right.h = PADDLE_H;
+    P.left.w = PADDLE_W; P.right.w = PADDLE_W;
     P.ball.r = BALL_R;
     P.left.y = P.right.y = FIELD_H * 0.5f;
     if (agenteAI >= 0) {
@@ -799,11 +799,11 @@ void PONG_FreshMatch(void)
     /* feedback 4: la bola nace junto a quien saca y viaja hacia el rival;
      * el primer saque de la partida es al azar (hecho en PONG_Init) */
     sacaDir = P.sacaSide == 0 ? 1.0f : -1.0f;
-    P.ball.speed = (float)GC_GetFloat(confVel, 420.0);
+    P.ball.speed = (float)GC_GetFloat(cfgVel, 420.0);
     P.ball.x = P.sacaSide == 0 ? FIELD_W * 0.5f - 180.0f : FIELD_W * 0.5f + 180.0f;
     P.ball.y = FIELD_H * 0.5f;
     P.ball.vx = P.ball.vy = 0.0f;
-    impactsPalaDesdePower = 0;
+    impactsPaddleDesdePower = 0;
     if (shotCine >= 0 && shotGame >= 0) RLC_Go(shotGame, 0.7f);
     banner("", 0.0f);
 }
@@ -839,17 +839,17 @@ void PONG_Init(uint64_t seed, const char* savePath, bool demo3d)
     GC_Define("idioma", GC_STR, 0, "es", 0, 0);
     GC_Define("modo.juego", GC_INT, 0, NULL, 0, 1);
     GC_Define("musica.volumen", GC_FLOAT, 0.55f, NULL, 0.0, 1.0);
-    confFxOn = GC_Id("postfx.activado");
-    confFxInt = GC_Id("postfx.intensidad");
-    confAiLevel = GC_Id("ai.nivel");
-    confVol = GC_Id("audio.volumen");
-    confVel = GC_Id("velocidad.base");
-    confCal = GC_Id("particulas.calidad");
-    confIdioma = GC_Id("idioma");
-    confMode = GC_Id("modo.juego");
-    GC_OnChange("postfx.activado", in_conf_change, NULL);
-    GC_OnChange("audio.volumen", in_conf_change, NULL);
-    GC_OnChange("particulas.calidad", in_conf_change, NULL);
+    cfgFxOn = GC_Id("postfx.activado");
+    cfgFxInt = GC_Id("postfx.intensidad");
+    cfgAiLevel = GC_Id("ai.nivel");
+    cfgVol = GC_Id("audio.volumen");
+    cfgVel = GC_Id("velocidad.base");
+    cfgCal = GC_Id("particulas.calidad");
+    cfgLanguage = GC_Id("idioma");
+    cfgMode = GC_Id("modo.juego");
+    GC_OnChange("postfx.activado", in_cfg_change, NULL);
+    GC_OnChange("audio.volumen", in_cfg_change, NULL);
+    GC_OnChange("particulas.calidad", in_cfg_change, NULL);
 
     GSvConfig sc = { 0 };
     sc.path = savePath;
@@ -863,7 +863,7 @@ void PONG_Init(uint64_t seed, const char* savePath, bool demo3d)
         P.wins_left = (int)GSv_GetInt("victorias.izq", 0);
         P.wins_right = (int)GSv_GetInt("victorias.der", 0);
     }
-    P.fxActive = GC_GetBool(confFxOn, false);
+    P.fxActive = GC_GetBool(cfgFxOn, false);
 
     GUIConfig guic = { 0 };
     GUI_Init(&guic);
@@ -872,7 +872,7 @@ void PONG_Init(uint64_t seed, const char* savePath, bool demo3d)
     GEVConfig evc = { 0 };
     GEV_Init(&evc);
     GEV_On("bola.muro", in_ball_wall, NULL, 0);
-    GEV_On("bola.pala", in_ball_pala, NULL, 0);
+    GEV_On("bola.pala", in_ball_paddle, NULL, 0);
     GEV_On("punto", in_point, NULL, 0);
     GEV_On("powerup.nace", in_power_nace, NULL, 0);
     GEV_On("powerup.tomado", in_power_tomado, NULL, 0);
@@ -881,7 +881,7 @@ void PONG_Init(uint64_t seed, const char* savePath, bool demo3d)
     GEV_On("portal", in_portal, NULL, 0);
 
     RLPT_Init((unsigned)seed);
-    RLPT_SetQuality((int)GC_GetInt(confCal, 3));
+    RLPT_SetQuality((int)GC_GetInt(cfgCal, 3));
     RLPT_Emitter e = { 0 };
     e.rate = 90.0f;
     e.life0 = 0.30f; e.life1 = 0.42f;
@@ -911,7 +911,7 @@ void PONG_Init(uint64_t seed, const char* savePath, bool demo3d)
 
     RL_AI_Init((uint32_t)seed + 1);
     RL_AI_AgentCfg ai = { 0 };
-    ai.pos[0] = FIELD_W - PALA_X; ai.pos[1] = FIELD_H * 0.5f;
+    ai.pos[0] = FIELD_W - PADDLE_X; ai.pos[1] = FIELD_H * 0.5f;
     ai.maxSpeed = 300.0f; ai.turnRate = 2.5f; ai.arriveRadius = 30.0f;
     ai.seeRange = 3000.0f; ai.seeFovDeg = 180.0f; ai.panicRange = 0.0f;
     ai.wanderAmp = 0.04f; ai.wanderFreq = 0.55f;
@@ -937,9 +937,9 @@ void PONG_Init(uint64_t seed, const char* savePath, bool demo3d)
     bd.layer = 1; bd.mask = 1;
     ballBody = GP_AddBody(physics, &bd);
     bd.shape = GP_SHAPE_BOX; bd.type = GP_STATIC;
-    bd.x = PALA_X; bd.y = FIELD_H * 0.5f; bd.hx = PALA_W * 0.5f; bd.hy = PALA_H * 0.5f;
+    bd.x = PADDLE_X; bd.y = FIELD_H * 0.5f; bd.hx = PADDLE_W * 0.5f; bd.hy = PADDLE_H * 0.5f;
     left_paddle_body = GP_AddBody(physics, &bd);
-    bd.x = FIELD_W - PALA_X;
+    bd.x = FIELD_W - PADDLE_X;
     right_paddle_body = GP_AddBody(physics, &bd);
     bd.x = FIELD_W * 0.5f; bd.y = -40.0f; bd.hx = FIELD_W; bd.hy = 40.0f;
     GP_AddBody(physics, &bd);
@@ -985,7 +985,7 @@ static void hooks_feed(void)
     GH_SetHostTransform(hostRight, &t);
 }
 
-static void move_paddle(PongPala* p, GPBody* b, float dy, float dt)
+static void move_paddle(PongPaddle* p, GPBody* b, float dy, float dt)
 {
     float mitad = p->h * 0.5f;
     float before = p->y;
@@ -1013,10 +1013,10 @@ static void move_paddle(PongPala* p, GPBody* b, float dy, float dt)
     b->vy = p->vy;
 }
 
-static void grow_apply(PongPala* p, GPBody* b)
+static void grow_apply(PongPaddle* p, GPBody* b)
 {
-    if (p->h > PALA_H * 1.5f) return;   /* ya creció */
-    float nh = PALA_H * 1.6f;
+    if (p->h > PADDLE_H * 1.5f) return;   /* ya creció */
+    float nh = PADDLE_H * 1.6f;
     /* feedback 3: nunca crecer POR ENCIMA de la bola — el nuevo borde la
      * dejaría dentro de la pala y el solver la expulsaría con la normal
      * invertida (teleport). Se difiere al tick hasta que la bola esté fuera. */
@@ -1034,7 +1034,7 @@ static void powerup_spawn(void)
     P.power.health = 9.0f;
     P.power.alive = true;
     P.power.phase = 0.0f;
-    impactsPalaDesdePower = 0;
+    impactsPaddleDesdePower = 0;
     GEV_Emit("powerup.nace", fx_reservar(P.power.x, P.power.y, -1, (int)P.power.kind), 0);
 }
 
@@ -1055,12 +1055,12 @@ static void powerup_apply(PongPowerup kind)
 
 static void detect_events(float dt)
 {
-    coolWall -= dt; coolPala -= dt;
+    coolWall -= dt; coolPaddle -= dt;
     if (prevVy * ballBody->vy < 0.0f && coolWall <= 0.0f) {
         GEV_Emit("bola.muro", fx_reservar(ballBody->x, ballBody->y, -1, 0), 0);
         coolWall = 0.08f;
     }
-    if (prevVx * ballBody->vx < 0.0f && coolPala <= 0.0f) {
+    if (prevVx * ballBody->vx < 0.0f && coolPaddle <= 0.0f) {
         /* ¿rebote contra un obstaculo? no cuenta como golpe de pala */
         bool inObst = false;
         for (int i = 0; i < PONG_MAX_OBS; i++) {
@@ -1087,21 +1087,21 @@ static void detect_events(float dt)
         /* mecanica clasica del Pong: el angulo de salida depende del punto
          * de impacto en la pala (+ algo de "ingles" por su velocidad) */
         {
-            const PongPala* pal = side == 0 ? &P.left : &P.right;
+            const PongPaddle* pal = side == 0 ? &P.left : &P.right;
             float off = (ballBody->y - pal->y) / (pal->h * 0.5f);
             if (off > 1.0f) off = 1.0f;
             if (off < -1.0f) off = -1.0f;
-            off += pal->vy / VEL_PALA * 0.20f;
+            off += pal->vy / VEL_PADDLE * 0.20f;
             if (off > 1.15f) off = 1.15f;
             if (off < -1.15f) off = -1.15f;
             ballBody->vy = off * P.ball.speed * 0.72f;
             normalizar_ball();
         }
-        impactsPalaDesdePower++;
-        if (impactsPalaDesdePower >= 4 && !P.power.alive) powerup_spawn();
+        impactsPaddleDesdePower++;
+        if (impactsPaddleDesdePower >= 4 && !P.power.alive) powerup_spawn();
         GEV_Emit("bola.pala", fx_reservar(ballBody->x, ballBody->y, side, 0), 0);
         }
-        coolPala = 0.08f;
+        coolPaddle = 0.08f;
     }
     prevVx = ballBody->vx;
     prevVy = ballBody->vy;
@@ -1111,14 +1111,14 @@ static void detect_events(float dt)
 static void control_player(float dt)
 {
     float dir = GI_Value("abajo") - GI_Value("arriba");
-    float target_speed = dir * VEL_PALA;
+    float target_speed = dir * VEL_PADDLE;
     if (P.dragActive) {
         float d = P.dragY - P.left.y;
-        if (d > VEL_PALA) d = VEL_PALA;
-        if (d < -VEL_PALA) d = -VEL_PALA;
+        if (d > VEL_PADDLE) d = VEL_PADDLE;
+        if (d < -VEL_PADDLE) d = -VEL_PADDLE;
         target_speed = d * 12.0f;
-        if (target_speed > VEL_PALA) target_speed = VEL_PALA;
-        if (target_speed < -VEL_PALA) target_speed = -VEL_PALA;
+        if (target_speed > VEL_PADDLE) target_speed = VEL_PADDLE;
+        if (target_speed < -VEL_PADDLE) target_speed = -VEL_PADDLE;
     }
     float suave = 1.0f - expf(-14.0f * dt);
     P.left.vy += (target_speed - P.left.vy) * suave;
@@ -1144,7 +1144,7 @@ static void logica_jugando(float dt)
          * mata la oscilación "tapa bien y se aparta en el momento justo". */
         static float aiObjY = 0.0f, aiRetarget = 0.0f;
         static bool aiPaseValid = false;
-        int level = (int)GC_GetInt(confAiLevel, 1);
+        int level = (int)GC_GetInt(cfgAiLevel, 1);
         static const float error[3] = { 160.0f, 60.0f, 14.0f };
         static const float reacc[3] = { 0.38f, 0.20f, 0.07f };
         static const float dead[3] = { 70.0f, 42.0f, 18.0f };
@@ -1237,13 +1237,13 @@ static void logica_jugando(float dt)
      * quedó diferido por tener la bola encima */
     if (P.left.growT > 0.0f) {
         P.left.growT -= dt;
-        if (P.left.h <= PALA_H * 1.5f) grow_apply(&P.left, left_paddle_body);
-        if (P.left.growT <= 0.0f) { P.left.h = PALA_H; left_paddle_body->hy = PALA_H * 0.5f; }
+        if (P.left.h <= PADDLE_H * 1.5f) grow_apply(&P.left, left_paddle_body);
+        if (P.left.growT <= 0.0f) { P.left.h = PADDLE_H; left_paddle_body->hy = PADDLE_H * 0.5f; }
     }
     if (P.right.growT > 0.0f) {
         P.right.growT -= dt;
-        if (P.right.h <= PALA_H * 1.5f) grow_apply(&P.right, right_paddle_body);
-        if (P.right.growT <= 0.0f) { P.right.h = PALA_H; right_paddle_body->hy = PALA_H * 0.5f; }
+        if (P.right.h <= PADDLE_H * 1.5f) grow_apply(&P.right, right_paddle_body);
+        if (P.right.growT <= 0.0f) { P.right.h = PADDLE_H; right_paddle_body->hy = PADDLE_H * 0.5f; }
     }
 
     /* gol: la bola salió por un lateral. Saca el perdedor del punto
@@ -1254,7 +1254,7 @@ static void logica_jugando(float dt)
         sacaDir = P.sacaSide == 0 ? 1.0f : -1.0f;
         ballBody->x = FIELD_W * 0.5f; ballBody->y = FIELD_H * 0.5f;
         ballBody->vx = ballBody->vy = 0.0f;
-        P.ball.speed = (float)GC_GetFloat(confVel, 420.0);
+        P.ball.speed = (float)GC_GetFloat(cfgVel, 420.0);
         P.state = PONG_SACANDO;
         P.sacaT = 1.0f;
         remove_all_obstacles();   /* el timer NO se reinicia: el obstaculo
@@ -1306,11 +1306,11 @@ static void gui_menu(float dt)
             PONG_SetMode(P.mode == PONG_MODE_CHAOS ? PONG_MODE_CLASSIC : PONG_MODE_CHAOS);
         }
         if (GUI_Clicked("menu.ianivel")) {
-            int n = (int)GC_GetInt(confAiLevel, 1) + 1;
+            int n = (int)GC_GetInt(cfgAiLevel, 1) + 1;
             if (n > 2) n = 0;
-            GC_SetInt(confAiLevel, n);
+            GC_SetInt(cfgAiLevel, n);
             PONG_applyLevelAI();
-            conf_guardar();
+            cfg_save();
         }
         if (GUI_Clicked("menu.salir")) P.exit = true;
     }
@@ -1331,7 +1331,7 @@ void PONG_Update(float dt)
     }
     if (inputGrace > 0.0f) inputGrace -= dt;
     if (GI_Pressed("fx"))
-        GC_SetBool(confFxOn, !GC_GetBool(confFxOn, false));
+        GC_SetBool(cfgFxOn, !GC_GetBool(cfgFxOn, false));
     if (GI_Pressed("reiniciar") && P.state != PONG_MENU) PONG_FreshMatch();
 
     gui_menu(dt);
@@ -1409,7 +1409,7 @@ void PONG_Update(float dt)
 
 void PONG_Shutdown(void)
 {
-    conf_guardar();
+    cfg_save();
     GSv_Commit();
     RL_TEX_Shutdown();
     RLR3_Shutdown();

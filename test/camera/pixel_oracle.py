@@ -84,8 +84,8 @@ def main():
     black = 0
     bg = 0       # fondo del plato (18,20,30)
     actor = 0    # actor dorado (240,200,110)
-    cartel = 0   # texto del cartel (200,220,255)
-    suelo = 0    # franja del suelo (40,34,50)
+    label = 0   # texto del cartel (200,220,255)
+    floor = 0    # franja del suelo (40,34,50)
     for y in range(0, h, 4):
         for x in range(0, w, 4):
             o = (y*w + x) * ch
@@ -99,9 +99,9 @@ def main():
             elif (r, g, b) == (240, 200, 110):
                 actor += 1
             elif (r, g, b) == (200, 220, 255):
-                cartel += 1
+                label += 1
             elif (r, g, b) == (40, 34, 50):
-                suelo += 1
+                floor += 1
     fails = []
     if black / tot > 0.5:
         fails.append('pantalla negra (%.2f)' % (black/tot))
@@ -109,12 +109,12 @@ def main():
         fails.append('fondo del plato no visible (%d/%d)' % (bg, tot))
     if actor < 5:
         fails.append('actor dorado no visible (%d)' % actor)
-    if cartel < 1:
-        fails.append('cartel de la toma no visible (%d)' % cartel)
-    if suelo < 10:
-        fails.append('suelo no visible (%d)' % suelo)
+    if label < 1:
+        fails.append('cartel de la toma no visible (%d)' % label)
+    if floor < 10:
+        fails.append('suelo no visible (%d)' % floor)
     print('pixeles: %dx%d muestreo=%d negro=%.4f bg=%d actor=%d cartel=%d suelo=%d'
-          % (w, h, tot, black/tot, bg, actor, cartel, suelo))
+          % (w, h, tot, black/tot, bg, actor, label, floor))
     if fails:
         for f in fails:
             print('FALLO:', f)

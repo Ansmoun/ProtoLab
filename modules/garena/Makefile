@@ -34,16 +34,16 @@ demo: build/garena_demo
 
 shot: build/garena_demo
 	./build/garena_demo --shot ../../examples/garena/capture_final.png
-	./build/garena_demo --shot build/captura_repetida.png
-	python3 ../../test/garena/pixel_oracle.py ../../examples/garena/capture_final.png build/captura_repetida.png
+	./build/garena_demo --shot build/capture_repeated.png
+	python3 ../../test/garena/pixel_oracle.py ../../examples/garena/capture_final.png build/capture_repeated.png
 
 asan: build/test_garena
 	$(CC) $(CPPFLAGS) -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer $(CORE) $(TEST) $(LDLIBS) -o build/test_garena_asan
 	ASAN_OPTIONS=detect_leaks=1 ./build/test_garena_asan
 
 asan-visual: build/garena_demo_asan
-	ASAN_OPTIONS=detect_leaks=1 ./build/garena_demo_asan --shot build/captura_asan.png
-	python3 ../../test/garena/pixel_oracle.py build/captura_asan.png
+	ASAN_OPTIONS=detect_leaks=1 ./build/garena_demo_asan --shot build/capture_asan.png
+	python3 ../../test/garena/pixel_oracle.py build/capture_asan.png
 
 clean:
 	rm -rf build

@@ -216,7 +216,7 @@ int GDR_Sphere(float x, float y, float z, float radius, int segments,
     return high_sphere(x, y, z, radius, segments, r, g, b, 0);
 }
 
-static int high_texto(float x, float y, float z, const char *txt, int r,
+static int high_text(float x, float y, float z, const char *txt, int r,
                       int g, int b, int pers)
 {
     if (!point_ok(x, y, z)) { gdr_err("texto con ancla NaN/inf"); return GDR_ERR_ARG; }
@@ -229,15 +229,15 @@ static int high_texto(float x, float y, float z, const char *txt, int r,
     p->a[0] = x; p->a[1] = y; p->a[2] = z;
     size_t n = strlen(txt);
     if (n > GDR_MAX_TEXT - 1) n = GDR_MAX_TEXT - 1;
-    memcpy(p->texto, txt, n);
-    memset(p->texto + n, 0, (size_t)GDR_MAX_TEXT - n);
+    memcpy(p->text, txt, n);
+    memset(p->text + n, 0, (size_t)GDR_MAX_TEXT - n);
     gdr.stats.texts++;
     return rc;
 }
 
 int GDR_Text(float x, float y, float z, const char *txt, int r, int g, int b)
 {
-    return high_texto(x, y, z, txt, r, g, b, 0);
+    return high_text(x, y, z, txt, r, g, b, 0);
 }
 
 int GDR_LineP(float ax, float ay, float az, float bx, float by, float bz,
@@ -276,7 +276,7 @@ int GDR_SphereP(float x, float y, float z, float radius, int segments,
 
 int GDR_TextP(float x, float y, float z, const char *txt, int r, int g, int b)
 {
-    return high_texto(x, y, z, txt, r, g, b, 1);
+    return high_text(x, y, z, txt, r, g, b, 1);
 }
 
 int GDR_Remove(uint32_t id)

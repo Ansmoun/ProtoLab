@@ -45,8 +45,8 @@ build/asan_visual_demo: $(CORE) $(VISUAL_DEMO) src/gscene.h | build
 
 asan: build/asan_test_gscene build/asan_visual_demo
 	ASAN_OPTIONS=detect_leaks=1 ./build/asan_test_gscene
-	ASAN_OPTIONS=detect_leaks=1 ./build/asan_visual_demo --auto --shot build/asan_captura.png
-	python3 ../../test/gscene/pixel_oracle.py build/asan_captura.png
+	ASAN_OPTIONS=detect_leaks=1 ./build/asan_visual_demo --auto --shot build/asan_capture.png
+	python3 ../../test/gscene/pixel_oracle.py build/asan_capture.png
 
 clean:
 	rm -rf build

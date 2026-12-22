@@ -66,10 +66,10 @@ def main():
     tot = 0
     black = 0
     bg = 0        # fondo (18,20,26)
-    chasis = 0    # chasis (90,96,116)
-    canon = 0     # canon (230,160,40)
-    bandera = 0   # banderin rojo (220,70,70)
-    verde = 0     # ancla del hospedador (120,255,140)
+    chassis = 0    # chasis (90,96,116)
+    canonical = 0     # canon (230,160,40)
+    flag = 0   # banderin rojo (220,70,70)
+    green = 0     # ancla del hospedador (120,255,140)
     hud = 0       # HUD verde (120,200,140)
     for y in range(0, h, 3):
         for x in range(0, w, 3):
@@ -82,13 +82,13 @@ def main():
             if abs(r-18) <= 5 and abs(g-20) <= 5 and abs(b-26) <= 5:
                 bg += 1
             if abs(r-90) <= 8 and abs(g-96) <= 8 and abs(b-116) <= 8:
-                chasis += 1
+                chassis += 1
             if abs(r-230) <= 20 and abs(g-160) <= 20 and abs(b-40) <= 20:
-                canon += 1
+                canonical += 1
             if abs(r-220) <= 25 and abs(g-70) <= 25 and abs(b-70) <= 25:
-                bandera += 1
+                flag += 1
             if abs(r-120) <= 25 and abs(g-255) <= 20 and abs(b-140) <= 25:
-                verde += 1
+                green += 1
             if abs(r-120) <= 15 and abs(g-200) <= 15 and abs(b-140) <= 15:
                 hud += 1
     fails = []
@@ -98,20 +98,20 @@ def main():
         fails.append('imagen sin contenido (%d colores)' % len(cnt))
     if bg < tot * 0.2:
         fails.append('fondo no visible (%d/%d)' % (bg, tot))
-    if chasis < 20:
-        fails.append('chasis del coche no visible (%d)' % chasis)
-    if canon < 3:
-        fails.append('canon (offset rotado) no visible (%d)' % canon)
-    if bandera < 2:
-        fails.append('banderin SMOOTH no visible (%d)' % bandera)
-    if verde < 1:
-        fails.append('ancla del hospedador no visible (%d)' % verde)
+    if chassis < 20:
+        fails.append('chasis del coche no visible (%d)' % chassis)
+    if canonical < 3:
+        fails.append('canon (offset rotado) no visible (%d)' % canonical)
+    if flag < 2:
+        fails.append('banderin SMOOTH no visible (%d)' % flag)
+    if green < 1:
+        fails.append('ancla del hospedador no visible (%d)' % green)
     if hud < 20:
         fails.append('HUD no visible (%d)' % hud)
     print('pixeles: %dx%d muestreo=%d negro=%.4f colores=%d fondo=%d '
           'chasis=%d canon=%d bandera=%d verde=%d hud=%d'
-          % (w, h, tot, black/tot, len(cnt), bg, chasis, canon, bandera,
-             verde, hud))
+          % (w, h, tot, black/tot, len(cnt), bg, chassis, canonical, flag,
+             green, hud))
     if fails:
         for f in fails:
             print('FALLO:', f)

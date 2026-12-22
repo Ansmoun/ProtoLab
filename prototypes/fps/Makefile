@@ -28,7 +28,7 @@ CORE_INC = -Isrc -Istubs -I../../modules/gmotor/src -I../../modules/ginput/src -
 PROC_INC = -I../../modules/garena/src -I../../modules/gmath/src \
   -I../../modules/gvfx/src -I../../modules/gprofile/src -I../../modules/audio/src
 
-.PHONY: all test asan golden humo clean procedural procedural-test procedural-shot procedural-asan
+.PHONY: all test asan golden smoke clean procedural procedural-test procedural-shot procedural-asan
 
 all: build/fps_demo build/fps_procedural_demo test procedural-test
 
@@ -98,14 +98,14 @@ shot: build/fps_demo
 	FPS_SHOT=/tmp/fps_shot.png:120 LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu \
 	  DISPLAY=:99 ./build/fps_demo
 
-# humo (feedback admin r2, acción A-111): los checks verdes prueban el
+# smoke (feedback admin r2, acción A-111): los checks verdes prueban el
 # NÚCLEO, no el ensamblaje. Este target compila+enlaza el BINARIO de la
 # demo (input -> core -> render cableados) y, si hay display, corre 90
-# frames headless y deja la captura en build/humo.png.
-humo: build/fps_demo
-	@echo "== humo fps: binario de la demo enlazado con todos los modulos =="
-	FPS_SHOT=build/humo.png:90 LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu \
-	  DISPLAY=:99 ./build/fps_demo && echo "humo OK: 90 frames sin colgar"
+# frames headless y deja la capture en build/smoke.png.
+smoke: build/fps_demo
+	@echo "== smoke fps: binario de la demo enlazado con todos los modulos =="
+	FPS_SHOT=build/smoke.png:90 LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu \
+	  DISPLAY=:99 ./build/fps_demo && echo "smoke OK: 90 frames sin colgar"
 
 clean:
 	rm -rf build

@@ -71,7 +71,7 @@ el loop del pong (reemplazar su contador de frames).
     mundo 0.0036 ms (contrato <= 0.05); dos corridas con conteos de color
     idénticos (determinista); captura `../../examples/gtime/capture_final.png` (960×540);
     log `../../test/gtime/last_run.log`.
-  - Núcleo intacto: oráculo 329/329, demo 9/9, ASan+UBSan limpio, sonda
+  - Núcleo intacto: oráculo 329/329, demo 9/9, ASan+UBSan limpio, probe
     G4 OK.
 
 ## Auditoría entre pares (BRAVO) — 2026-12-17

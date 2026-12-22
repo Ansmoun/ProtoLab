@@ -20,7 +20,7 @@ src/gevent_core.c       núcleo: cola fija, despacho por prioridad, cooldown
 ../../examples/gevent/demo_events.c     demo "si saltas, el mundo reacciona" (8 fases, con
                         integración ginput por API pública)
 ../../test/gevent/test_gevent.c     ORÁCULO: 75 checks
-../../test/gevent/test_gestos.c     integración de gestos con ginput (opcional, make gesto)
+../../test/gevent/test_gestures.c     integración de gestos con ginput (opcional, make gesto)
 docs/ENGINE.md           qué ES un evento aquí: fusión de los dos mundos
 docs/API.md             referencia completa + receta + errores comunes
 STATUS.md               log por versión (qué / por qué / evidencia)

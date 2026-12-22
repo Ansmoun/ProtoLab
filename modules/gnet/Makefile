@@ -33,7 +33,7 @@ $(BUILD)/demo_gnet_snap: ../../examples/gnet/demo_gnet_snap.c src/gnet_core.c sr
 
 # Fragmentación de payloads grandes (receta de capa de proyecto sobre el
 # canal fiable). OPCIONAL, fuera del oráculo headless.
-$(BUILD)/test_fragmenta: ../../test/gnet/test_fragmenta.c src/gnet_core.c src/gnet.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+$(BUILD)/test_fragmentation: ../../test/gnet/test_fragmentation.c src/gnet_core.c src/gnet.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gnet_core.c $(GTS) -o $@ $(LDLIBS)
 
 $(BUILD)/demo_gnet: ../../examples/gnet/demo_gnet.c src/gnet_core.c src/gnet.h \
@@ -41,7 +41,7 @@ $(BUILD)/demo_gnet: ../../examples/gnet/demo_gnet.c src/gnet_core.c src/gnet.h \
 	$(CC) $(CFLAGS) -Isrc -I$(GSAVE) $< src/gnet_core.c \
 		$(GSAVE)/gsave_core.c -o $@ $(LDLIBS)
 
-# captura commiteada + oráculo de píxeles (protocolo de madurez autónoma)
+# capture commiteada + oráculo de píxeles (protocolo de madurez autónoma)
 RAYLIB_HOME ?= /workspace/raylib-src-6
 X11ROOT ?= /workspace/x11root
 DISPLAY ?= :99
@@ -67,14 +67,14 @@ test: $(BUILD)/test_gnet $(BUILD)/test_gnet_snap $(BUILD)/test_fuzz
 demo-snap: $(BUILD)/demo_gnet_snap
 	$(BUILD)/demo_gnet_snap
 
-fragmenta: $(BUILD)/test_fragmenta
-	$(BUILD)/test_fragmenta
+fragmentation: $(BUILD)/test_fragmentation
+	$(BUILD)/test_fragmentation
 
-fragmenta-asan:
+fragmentation-asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		../../test/gnet/test_fragmenta.c src/gnet_core.c \
-		-o $(BUILD)/test_fragmenta_asan $(LDLIBS)
-	$(BUILD)/test_fragmenta_asan
+		../../test/gnet/test_fragmentation.c src/gnet_core.c \
+		-o $(BUILD)/test_fragmentation_asan $(LDLIBS)
+	$(BUILD)/test_fragmentation_asan
 
 demo: $(BUILD)/demo_gnet
 	$(BUILD)/demo_gnet
@@ -96,4 +96,4 @@ asan: | $(BUILD)
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all test fragmenta fragmenta-asan demo glshot asan clean
+.PHONY: all test fragmentation fragmentation-asan demo glshot asan clean

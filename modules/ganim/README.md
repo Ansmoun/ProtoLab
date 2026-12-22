@@ -124,9 +124,9 @@ hueso). Sin IK ni root motion: la pose es local; el desplazamiento del
 personaje lo integra el juego. Solo humanoid VRM mapeado; esqueletos
 personalizados = `GAN_H_NONE` con nombres propios. Detalles: docs/ENGINE.md.
 
-## Visor del soldado aligerado (v0.2, con gassets — demo visual de madurez)
+## Visor del soldier aligerado (v0.2, con gassets — demo visual de madurez)
 
-`../../examples/ganim/demo_ganim_soldier.c` (raylib 6): un soldado humanoid de 21 huesos
+`../../examples/ganim/demo_ganim_soldier.c` (raylib 6): un soldier humanoid de 21 huesos
 cuyo esqueleto y 3 clips (idle / caminar / saludo) viven en un .vrm del
 disco; gassets lo vigila (GA_HOST por mtime) y el visor lo RECARGA EN
 VIVO cuando cambia (tecla R). Render "aligerado": cápsula por hueso con
@@ -134,8 +134,8 @@ la pose mundial de `GAN_GetWorld` — sin skinning, O(huesos), ~2k
 triángulos. Cross-fade con 1/2/3, LOD de esqueleto con Q.
 
     make visor RAYLIB_HOME=/home/ansmoun/Descargas/raylib/src   # compila + corre --auto
-    ./build/demo_ganim_solidado          # interactivo (teclas en pantalla)
-    ./build/demo_ganim_solidado --auto   # 7 fases + captura + EXIT
+    ./build/demo_ganim_soldier          # interactivo (teclas en pantalla)
+    ./build/demo_ganim_soldier --auto   # 7 fases + captura + EXIT
 
 - **Corre solo en el sandbox** (Xvfb + raylib software RLSW): 7/7 fases
   EXIT 0 (79 fps sin cap, renderer 100% software). Paquete de evidencia
@@ -145,8 +145,8 @@ triángulos. Cross-fade con 1/2/3, LOD de esqueleto con Q.
   (oráculos + ASan + corrida del visor + PIXEL_ORACLE_OK).
 
     # reproducir la captura committeada:
-    make visor RAYLIB_HOME=<raylib-src>     # corre --auto, deja build/visor_soldado.png
-    cp build/visor_soldado.png ../../examples/ganim/capture_final.png
+    make visor RAYLIB_HOME=<raylib-src>     # corre --auto, deja build/visor_soldier.png
+    cp build/visor_soldier.png ../../examples/ganim/capture_final.png
     python3 ../../test/ganim/pixel_oracle.py ../../examples/ganim/capture_final.png   # PIXEL_ORACLE_OK
 - **Presupuesto medido**: 76 fps sin cap en renderer 100% software
   (1280x720, ~2k tris); Tick de ganim 0.0002 ms; GL 3.3 con GPU sobra.
@@ -198,7 +198,7 @@ lápida de ids), IK con triángulo exacto L1=L2=1 (efector CAE en el
 target a 1e-4; codo en (0.3, 0.4, ±0.866) según el pole; fuera de
 alcance = apunta al target con clamp L1+L2), eventos en orden (t, id)
 con wrap de loop y cola fija (`maxEvents`, 0=32), determinismo ×2
-(paleta byte a byte), goldens `../../test/ganim/golden/f0_paleta_v1.bin` y
+(paleta byte a byte), goldens `../../test/ganim/golden/f0_palette_v1.bin` y
 `f0_fuzz_state_v1.bin`, fuzz 20k con réplica EXACTA del compose del
 núcleo verificada bit a bit por iteración, presupuesto con límite
 duro. BUG de puerta 4 con regresión: `GAN_ClipBegin` hacía memset y

@@ -1,4 +1,4 @@
-# ultima_corrida.log — representa3d (CHARLIE, 2026-12-16 23:57 UTC)
+# last_run.log — repr3d (CHARLIE, 2026-12-16 23:57 UTC)
 
 ## Oráculo headless (make test)
 == Representacion 3D (7): oraculo del nucleo ==
@@ -17,5 +17,5 @@ corrida: /tmp/r3_asan → == 62 PASS / 1 FAIL == (solo el check de presupuesto t
   PASS presupuesto: voxel 320x200 <= 4 ms                 0.1103 ms (min de 10)
 
 ## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
-captura: demo/captura_final.png
+captura: demo/capture_final.png
 PIXEL_ORACLE_OK: terreno + ruta + waypoints visibles con HUD

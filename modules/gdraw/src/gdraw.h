@@ -50,7 +50,7 @@ typedef struct GDRPrim {
     float    axes[9];      /* OBB: 3 ejes unitarios fila-major; resto 0 */
     float    radius;        /* esfera */
     int      segments;    /* esfera: lados por círculo (3..GDR_MAX_LADOS) */
-    char     texto[GDR_MAX_TEXT]; /* TEXTO: string NUL-terminado; resto 0 */
+    char     text[GDR_MAX_TEXT]; /* TEXTO: string NUL-terminado; resto 0 */
     uint32_t id;           /* persistente: id estable para GDR_Borra;
                             instantánea: 0 */
 } GDRPrim;

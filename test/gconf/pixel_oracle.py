@@ -45,7 +45,7 @@ def decode_png(path):
         prev = line
     return w, h, out
 
-def cerca(r, g, b, cr, cg, cb, tol=14):
+def near(r, g, b, cr, cg, cb, tol=14):
     return abs(r-cr) <= tol and abs(g-cg) <= tol and abs(b-cb) <= tol
 
 def main():
@@ -58,15 +58,15 @@ def main():
             r, g, b = px[i], px[i+1], px[i+2]
             if r < 6 and g < 6 and b < 6:
                 cls['negro'] += 1
-            elif cerca(r, g, b, 22, 24, 32, 8):
+            elif near(r, g, b, 22, 24, 32, 8):
                 cls['fondo'] += 1
-            elif cerca(r, g, b, 52, 58, 74):
+            elif near(r, g, b, 52, 58, 74):
                 cls['filas'] += 1
-            elif cerca(r, g, b, 80, 170, 220):
+            elif near(r, g, b, 80, 170, 220):
                 cls['barra'] += 1
-            elif cerca(r, g, b, 200, 80, 80):
+            elif near(r, g, b, 200, 80, 80):
                 cls['clamp'] += 1
-            elif cerca(r, g, b, 90, 200, 120):
+            elif near(r, g, b, 90, 200, 120):
                 cls['override'] += 1
             else:
                 cls['texto'] += 1

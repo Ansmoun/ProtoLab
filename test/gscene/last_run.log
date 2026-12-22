@@ -7,9 +7,9 @@ gscene budget: 200 frames (32 nodes) = 0.369565 ms (limit 100 ms)
 gscene: 284 checks, 0 fallos
 
 $ make shot
-./build/visual_demo --auto --shot demo/captura_final.png
-gscene visual: flat=9 tilted=25 png=demo/captura_final.png
-python3 tests/pixel_oracle.py demo/captura_final.png
+./build/visual_demo --auto --shot demo/capture_final.png
+gscene visual: flat=9 tilted=25 png=demo/capture_final.png
+python3 tests/pixel_oracle.py demo/capture_final.png
 pixel_oracle: 13 checks OK, 0 fallos
 PIXEL_ORACLE_OK
 
@@ -21,9 +21,9 @@ $ make asan
 ASAN_OPTIONS=detect_leaks=1 ./build/asan_test_gscene
 gscene budget: 200 frames (32 nodes) = 5.054599 ms (limit 100 ms)
 gscene: 284 checks, 0 fallos
-ASAN_OPTIONS=detect_leaks=1 ./build/asan_visual_demo --auto --shot build/asan_captura.png
-gscene visual: flat=9 tilted=25 png=build/asan_captura.png
-python3 tests/pixel_oracle.py build/asan_captura.png
+ASAN_OPTIONS=detect_leaks=1 ./build/asan_visual_demo --auto --shot build/asan_capture.png
+gscene visual: flat=9 tilted=25 png=build/asan_capture.png
+python3 tests/pixel_oracle.py build/asan_capture.png
 pixel_oracle: 13 checks OK, 0 fallos
 PIXEL_ORACLE_OK
 

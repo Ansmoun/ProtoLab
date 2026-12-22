@@ -88,9 +88,9 @@ int GCN_Init(GCConsole* c)
 
 /* -------- log ring FIFO ------------------------------------------------- */
 
-void GCN_Log(GCConsole* c, const char* texto)
+void GCN_Log(GCConsole* c, const char* text)
 {
-    if (!c || !texto) return;
+    if (!c || !text) return;
     uint32_t pos;
     if (c->logLen < GCN_LOG_LINES) {
         pos = (c->logHead + c->logLen) % GCN_LOG_LINES;
@@ -100,7 +100,7 @@ void GCN_Log(GCConsole* c, const char* texto)
         c->logHead = (c->logHead + 1) % GCN_LOG_LINES;
         c->stats.logDropped++;
     }
-    snprintf(c->log[pos], GCN_LOG_LINE, "%s", texto);
+    snprintf(c->log[pos], GCN_LOG_LINE, "%s", text);
 }
 
 int GCN_LogLine(GCConsole* c, uint32_t i, char* out, uint32_t cap)

@@ -9,7 +9,7 @@
 # Escena (480x360): P1 point (candela 40, r 3: caída inversa-cuadrado +
 # VENTANADO con corte exacto en el círculo verde), P2 spot (candela 60,
 # r 4, eje +x, cono 20°/45° con bordes verdes), P3 direccional (lux 30,
-# plano constante), HUD con 3 barras = GLT_EvalAll en la sonda (-1.5,0.5)
+# plano constante), HUD con 3 barras = GLT_EvalAll en la probe (-1.5,0.5)
 # → dir (28) > spot (19) > point (11).
 import sys
 import zlib
@@ -39,29 +39,29 @@ def decode(path):
     for _ in range(h):
         f = raw[i]
         i += 1
-        fila = bytearray(raw[i:i + stride])
+        row = bytearray(raw[i:i + stride])
         i += stride
         if f == 1:
             for j in range(ch, stride):
-                fila[j] = (fila[j] + fila[j - ch]) & 0xFF
+                row[j] = (row[j] + row[j - ch]) & 0xFF
         elif f == 2:
             for j in range(stride):
-                fila[j] = (fila[j] + prev[j]) & 0xFF
+                row[j] = (row[j] + prev[j]) & 0xFF
         elif f == 3:
             for j in range(stride):
-                a = fila[j - ch] if j >= ch else 0
-                fila[j] = (fila[j] + ((a + prev[j]) >> 1)) & 0xFF
+                a = row[j - ch] if j >= ch else 0
+                row[j] = (row[j] + ((a + prev[j]) >> 1)) & 0xFF
         elif f == 4:
             for j in range(stride):
-                a = fila[j - ch] if j >= ch else 0
+                a = row[j - ch] if j >= ch else 0
                 b = prev[j]
                 c2 = prev[j - ch] if j >= ch else 0
                 p = a + b - c2
                 pa, pb, pc = abs(p - a), abs(p - b), abs(p - c2)
                 pr = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c2)
-                fila[j] = (fila[j] + pr) & 0xFF
-        out += fila
-        prev = fila
+                row[j] = (row[j] + pr) & 0xFF
+        out += row
+        prev = row
     return w, h, ch, bytes(out)
 
 
@@ -87,12 +87,12 @@ def main():
     w, h, ch, img = decode(path)
     check(w == 480 and h == 360, 'tamaño %dx%d != 480x360' % (w, h))
 
-    brillantes = sum(
+    bright_count = sum(
         1 for y in range(0, h, 4) for x in range(0, w, 4)
         if lum(img, w, ch, x, y) > 30)
     total = (h // 4) * (w // 4)
-    check(brillantes > total * 3 // 100,
-          'casi negra: %d/%d muestras brillantes' % (brillantes, total))
+    check(bright_count > total * 3 // 100,
+          'casi negra: %d/%d muestras brillantes' % (bright_count, total))
 
     CY = 154  # centro vertical de los paneles
 
@@ -108,50 +108,50 @@ def main():
     check(lum(img, w, ch, 85, CY - 64) == 0,
           'P1: ventanado roto (luz a d=3.2, r=3)')
     # círculo verde del radio
-    verdes = sum(
+    greens = sum(
         1 for y in range(0, 310) for x in range(0, 160)
         if img[(y * w + x) * ch + 1] > 120
         and img[(y * w + x) * ch] < 230
         and img[(y * w + x) * ch + 2] < 230)
-    check(verdes > 40, 'P1: círculo del radio no visible (%d px)' % verdes)
+    check(greens > 40, 'P1: círculo del radio no visible (%d px)' % greens)
 
     # P2 (spot): eje vs fuera del cono a la misma distancia
     check(lum(img, w, ch, 210, CY) > 100, 'P2: eje del cono sin luz')
     check(lum(img, w, ch, 200, 119) < 10, 'P2: luz fuera del cono (60 grados)')
     check(lum(img, w, ch, 250, 60) < 10, 'P2: luz en la esquina sup. derecha')
     # bordes del cono marcados en verde
-    verdes2 = sum(
+    greens2 = sum(
         1 for y in range(0, 310) for x in range(160, 320)
         if img[(y * w + x) * ch + 1] > 120
         and img[(y * w + x) * ch] < 230
         and img[(y * w + x) * ch + 2] < 230)
-    check(verdes2 > 40, 'P2: bordes del cono no visibles (%d px)' % verdes2)
+    check(greens2 > 40, 'P2: bordes del cono no visibles (%d px)' % greens2)
 
     # P3 (direccional): plano constante (muestras sin rejilla)
-    planos = [lum(img, w, ch, x, y)
+    planes = [lum(img, w, ch, x, y)
               for x, y in [(402, 100), (410, 105), (405, 200), (415, 250),
                            (350, 60), (330, 300), (470, 155), (355, 180)]]
-    check(all(abs(v - planos[0]) <= 4 for v in planos),
-          'P3: direccional no constante %s' % planos)
-    check(planos[0] > 200, 'P3: plano direccional demasiado oscuro')
+    check(all(abs(v - planes[0]) <= 4 for v in planes),
+          'P3: direccional no constante %s' % planes)
+    check(planes[0] > 200, 'P3: plano direccional demasiado oscuro')
 
     # HUD: tres barras con alturas distintas y orden dir > spot > point
     base = 350
-    alturas = []
+    heights = []
     for i, (rmin, gmin) in enumerate([(100, 0), (0, 100), (0, 0)]):
         xs = 40 + i * 40 + 8
         top = None
         for y in range(310, 351):
             o = (y * w + xs) * ch
             r, g, b = img[o], img[o + 1], img[o + 2]
-            es_barra = (r > 100 and g < 100) if i == 0 else (
+            is_bar = (r > 100 and g < 100) if i == 0 else (
                 (g > 100 and r < 100) if i == 1 else (b > 100 and r < 100))
-            if es_barra and top is None:
+            if is_bar and top is None:
                 top = y
                 break
-        alturas.append(base - top if top is not None else 0)
-    check(alturas[2] > alturas[1] > alturas[0] > 0,
-          'HUD: alturas de barras %s (esperado dir>spot>point>0)' % alturas)
+        heights.append(base - top if top is not None else 0)
+    check(heights[2] > heights[1] > heights[0] > 0,
+          'HUD: alturas de barras %s (esperado dir>spot>point>0)' % heights)
 
     print('pixel_oracle: %d checks OK, %d fallos' % (oksn, len(fails)))
     for f in fails:

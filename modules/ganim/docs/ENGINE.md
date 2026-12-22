@@ -143,7 +143,7 @@ de animación pintan huesos como cajas/líneas; el coste es O(huesos),
 - **Ficha H2 Handmade Hero (determinismo)**: el modo --auto alimenta
   GAN_Tick con dt fijo de 1/60 (las fases son deterministas aunque el
   render real corra a otra velocidad); el fps se mide aparte, sin cap.
-- **gassets (hermano)**: el esqueleto y los clips del soldado NO viven en
+- **gassets (hermano)**: el esqueleto y los clips del soldier NO viven en
   el código: viven en un .vrm del disco escrito por el propio demo
   (fixture determinista por variante) y entran por el pipeline —
   GA_HOST (vigía mtime) publica, GA_DrainReloads consume, la recarga es

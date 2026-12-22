@@ -35,9 +35,9 @@ static Sound sounds[8];
 static volatile bool audioReady = false;
 static int curW = WIDTH, curH = HEIGHT;   /* tamaño de ventana actual */
 static const char* const sound_paths[8] = {
-    "assets/pala.wav", "assets/muro.wav", "assets/punto.wav",
-    "assets/powerup.wav", "assets/victoria.wav", "assets/obstaculo.wav",
-    "assets/portal.wav", "assets/musica.wav"
+    "assets/paddle.wav", "assets/wall.wav", "assets/point.wav",
+    "assets/powerup.wav", "assets/victory.wav", "assets/obstacle.wav",
+    "assets/portal.wav", "assets/music.wav"
 };
 
 static void note(const char* line) { printf("[pong] %s\n", line); }
@@ -267,7 +267,7 @@ static void hud(void)
     char ai[64];
     const char* modes[2] = { "CLASICO", "CAOS" };
     snprintf(ai, sizeof ai, "%s · set %d · IA %d · rally %d (max %d)",
-             modes[PONG_Mode()], P.setIdx + 1, PONG_ConfAiLevel(),
+             modes[PONG_Mode()], P.setIdx + 1, PONG_CfgAiLevel(),
              P.rally, P.maxRally);
     Rectangle r = r2(GUI_Rect(GUI_Id("hud.ai")));
     DrawText(ai, (int)r.x, (int)r.y, 18, neon(0.6f, 0.8f, 1.0f, 0.8f));
@@ -323,7 +323,7 @@ static void hud(void)
             const char* etq;
             if (i == 0 && P.state == PONG_MENU) etq = "JUGAR  (ESPACIO)";
             else if (i == 1) etq = modesLbl[PONG_Mode()];
-            else if (i == 2) etq = levels[PONG_ConfAiLevel()];
+            else if (i == 2) etq = levels[PONG_CfgAiLevel()];
             else etq = GUI_Loc(filas[i]);
             centered_text(b, etq, 24,
                            hover ? WHITE : neon(0.8f, 0.9f, 1.0f, 0.9f));

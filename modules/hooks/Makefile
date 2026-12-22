@@ -49,19 +49,19 @@ fuzz: $(BUILD)/fuzz_hooks
 # solo API pública de ambos módulos (el oráculo de hooks no depende de él).
 GPHYS_DIR := ../gphys
 
-$(BUILD)/test_fisica: ../../test/hooks/test_physics.c src/hooks_core.c src/hooks.h \
+$(BUILD)/test_physics: ../../test/hooks/test_physics.c src/hooks_core.c src/hooks.h \
 		$(GPHYS_DIR)/src/gphys_core.c $(GPHYS_DIR)/src/gphys.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(GPHYS_DIR)/src $< src/hooks_core.c \
 		$(GPHYS_DIR)/src/gphys_core.c -o $@ $(LDLIBS)
 
-fisica: $(BUILD)/test_fisica
-	$(BUILD)/test_fisica
+physics: $(BUILD)/test_physics
+	$(BUILD)/test_physics
 
-fisica-asan:
+physics-asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
 		-I$(GPHYS_DIR)/src ../../test/hooks/test_physics.c src/hooks_core.c \
-		$(GPHYS_DIR)/src/gphys_core.c -o $(BUILD)/test_fisica_asan $(LDLIBS)
-	$(BUILD)/test_fisica_asan
+		$(GPHYS_DIR)/src/gphys_core.c -o $(BUILD)/test_physics_asan $(LDLIBS)
+	$(BUILD)/test_physics_asan
 
 # Verificación OPCIONAL contra raylib REAL (setup del cuartel). Requiere
 # ventana (Xvfb :99). NO forma parte del oráculo headless:
@@ -79,9 +79,9 @@ rlcheck: | $(BUILD)
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all test demo glshot fisica fisica-asan asan rlcheck clean
+.PHONY: all test demo glshot physics physics-asan asan rlcheck clean
 
-# captura commiteada + oráculo de pixeles (protocolo de madurez autónoma)
+# capture commiteada + oráculo de pixeles (protocolo de madurez autónoma)
 RAYLIB_HOME ?= /workspace/raylib-src-6
 X11ROOT ?= /workspace/x11root
 DISPLAY ?= :99

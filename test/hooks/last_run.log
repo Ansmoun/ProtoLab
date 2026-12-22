@@ -1,36 +1,36 @@
-# ultima_corrida.log — ganchos (unidad F0.3: oráculo clásico migrado a gtest)
+# last_run.log — hooks (unidad F0.3: oráculo clásico migrado a gtest)
 fecha: 2026-12-18 01:10 UTC
 
 ## make test (oráculo gtest + fuzz, -O2)
-build/test_ganchos
+build/test_hooks
 coste Resolve (128 anclas en cadena + 128 acoplamientos) = 0.0050 ms
-ganchos oráculo: 371 checks, 0 fallos
-build/fuzz_ganchos
+hooks oráculo: 371 checks, 0 fallos
+build/fuzz_hooks
 presupuesto: 0.0068 ms por resolve (contrato <= 0.05)
-ganchos fuzz: 3 checks, 0 fallos
+hooks fuzz: 3 checks, 0 fallos
 
 ## make asan (ASan+UBSan, oráculo + fuzz)
-	tests/test_ganchos.c src/ganchos_core.c ../gtest/src/gtest_core.c -o build/test_ganchos_asan -lm
-build/test_ganchos_asan
+	tests/test_hooks.c src/hooks_core.c ../gtest/src/gtest_core.c -o build/test_hooks_asan -lm
+build/test_hooks_asan
 coste Resolve (128 anclas en cadena + 128 acoplamientos) = 0.0168 ms
-ganchos oráculo: 371 checks, 0 fallos
-	tests/fuzz_ganchos.c src/ganchos_core.c ../gtest/src/gtest_core.c -o build/fuzz_ganchos_asan -lm
-build/fuzz_ganchos_asan
+hooks oráculo: 371 checks, 0 fallos
+	tests/fuzz_hooks.c src/hooks_core.c ../gtest/src/gtest_core.c -o build/fuzz_hooks_asan -lm
+build/fuzz_hooks_asan
 presupuesto: 0.0203 ms por resolve (contrato <= 0.05)
-ganchos fuzz: 3 checks, 0 fallos
+hooks fuzz: 3 checks, 0 fallos
 
 ## make demo (7 fases)
 PASS  7. coste: una pasada O(n+m) dentro del presupuesto
 
 7/7 fases en verde
 
-## make fisica (ganchos x gphys)
-fisica (ganchos∩gphys): 26 pasan, 0 fallan
+## make fisica (hooks x gphys)
+fisica (hooks∩gphys): 26 pasan, 0 fallan
 
 ## pixel_oracle sobre captura commiteada
 pixeles: 800x480 muestreo=42720 negro=0.0000 colores=11 fondo=35783 chasis=192 canon=20 bandera=15 verde=2 hud=137
 PIXEL_ORACLE_OK: coche con anclas + acoplamientos visible
 
 ## goldens byte a byte (regen GT_UPDATE_GOLDEN=1 x2, idénticas)
-3d263725ecae8f173b4e58e92db7a5e541dd4727ee11f38c9d882a745b629581  tests/golden/determinismo_v1.bin
-aa62657a36d0124c9ccc7f1d172bbe4bfd34a4d3c2faac875fef301f4d86dd4d  tests/golden/fuzz_estado_v1.bin
+3d263725ecae8f173b4e58e92db7a5e541dd4727ee11f38c9d882a745b629581  tests/golden/determinism_v1.bin
+aa62657a36d0124c9ccc7f1d172bbe4bfd34a4d3c2faac875fef301f4d86dd4d  tests/golden/fuzz_state_v1.bin

@@ -176,26 +176,26 @@ static void test_off_real(void) {
     GEV_Shutdown();
 }
 
-static int g_cadenaSteps;
-static void cb_cadena(const GEVEvent* ev, void* ud) {
+static int g_chain_steps;
+static void chain_callback(const GEVEvent* ev, void* ud) {
     (void)ev;
     (void)ud;
-    g_cadenaSteps++;
-    if (g_cadenaSteps < 3) GEV_Emit("eslabon", NULL, 0); /* cadena de 3 */
+    g_chain_steps++;
+    if (g_chain_steps < 3) GEV_Emit("eslabon", NULL, 0); /* cadena de 3 */
 }
 
-static void test_cadena_doom(void) {
+static void test_chain_doom(void) {
     /* re-emisión desde un callback: UN paso por tick, sin cascada */
     GEV_Init(NULL);
-    g_cadenaSteps = 0;
-    GEV_On("eslabon", cb_cadena, NULL, 0);
+    g_chain_steps = 0;
+    GEV_On("eslabon", chain_callback, NULL, 0);
     GEV_Emit("eslabon", NULL, 0);
     GEV_Tick(0.0f);
-    CHECK(g_cadenaSteps == 1);
+    CHECK(g_chain_steps == 1);
     GEV_Tick(0.0f);
-    CHECK(g_cadenaSteps == 2);
+    CHECK(g_chain_steps == 2);
     GEV_Tick(0.0f);
-    CHECK(g_cadenaSteps == 3);
+    CHECK(g_chain_steps == 3);
     CHECK(GEV_Pending() == 0);
     GEV_Shutdown();
 }
@@ -204,13 +204,13 @@ static void test_emitnow_profundidad(void) {
     GEVConfig cfg = {0};
     cfg.maxDepth = 1;
     GEV_Init(&cfg);
-    g_cadenaSteps = 0;
+    g_chain_steps = 0;
     /* EmitNow dentro de EmitNow: con profundidad 1, el anidado pasa a cola */
-    GEV_On("eslabon", cb_cadena, NULL, 0);
+    GEV_On("eslabon", chain_callback, NULL, 0);
     GEV_EmitNow("eslabon", NULL, 0);
-    CHECK(g_cadenaSteps == 1); /* el primer EmitNow ejecutó */
+    CHECK(g_chain_steps == 1); /* el primer EmitNow ejecutó */
     GEV_Tick(0.0f);
-    CHECK(g_cadenaSteps == 2); /* el anidado fue a cola, no anidó */
+    CHECK(g_chain_steps == 2); /* el anidado fue a cola, no anidó */
     GEV_Shutdown();
 }
 
@@ -405,7 +405,7 @@ int main(void) {
     test_once();
     test_cooldown_per_suscriptor();
     test_off_real();
-    test_cadena_doom();
+    test_chain_doom();
     test_emitnow_profundidad();
     test_payload();
     test_errors();

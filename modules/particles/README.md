@@ -132,7 +132,7 @@ particles/
   src/rlpt.h          API publica (nucleo puro, seccion ghost)
   src/rlpt_core.c     decision: spawn/integracion/curvas/atractores/presupuestos
   src/rlpt_raylib.h   aplicacion: RLPT_Draw2D (2D) + lectura 3D
-  ../../examples/particles/demo.c         "la forja" (humo en movimiento + vortice + lluvia que rebota)
+  ../../examples/particles/demo.c         "la forja" (smoke en movimiento + vortice + lluvia que rebota)
   ../../examples/particles/demo_10k.c     escala R6: 10k vivas sin pico (make r6)
   ../../test/particles/              oracle (core + atractores + puente + F0 gtest) + ghost + golden
   docs/               MOTOR (dos mundos), API, ROADMAP

@@ -45,7 +45,7 @@ def decode_png(path):
         prev = line
     return w, h, out
 
-def cerca(r, g, b, cr, cg, cb, tol=18):
+def near(r, g, b, cr, cg, cb, tol=18):
     return abs(r-cr) <= tol and abs(g-cg) <= tol and abs(b-cb) <= tol
 
 def main():
@@ -58,17 +58,17 @@ def main():
             r, g, b = px[i], px[i+1], px[i+2]
             if r < 6 and g < 6 and b < 6:
                 cls['negro'] += 1
-            elif cerca(r, g, b, 18, 20, 28, 8):
+            elif near(r, g, b, 18, 20, 28, 8):
                 cls['fondo'] += 1
-            elif cerca(r, g, b, 240, 200, 70) or cerca(r, g, b, 255, 230, 140):
+            elif near(r, g, b, 240, 200, 70) or near(r, g, b, 255, 230, 140):
                 cls['jugador'] += 1
-            elif cerca(r, g, b, 200, 80, 80):
+            elif near(r, g, b, 200, 80, 80):
                 cls['muro'] += 1
-            elif cerca(r, g, b, 90, 200, 120):
+            elif near(r, g, b, 90, 200, 120):
                 cls['objetivo'] += 1
-            elif cerca(r, g, b, 200, 220, 255) or cerca(r, g, b, 150, 160, 190):
+            elif near(r, g, b, 200, 220, 255) or near(r, g, b, 150, 160, 190):
                 cls['overlay'] += 1
-            elif cerca(r, g, b, 70, 78, 96, 10):
+            elif near(r, g, b, 70, 78, 96, 10):
                 cls['pista'] += 1
             else:
                 cls['estela'] += 1

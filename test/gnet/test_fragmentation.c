@@ -2,12 +2,12 @@
  * capa de proyecto, README "payloads mayores se fragmentan").
  *
  * NO forma parte del oráculo headless: es la receta convertida a código
- * verificado, con dependencia CERO (solo gnet). El núcleo no fragmenta:
+ * verificado, con dependencia CERO (solo gnet). El núcleo no fragmentation:
  * la capa de proyecto parte el payload en trozos <= maxMsg con una
  * cabecera (id, idx, total, len) y reensambla del otro lado. El canal
  * fiable es ordenado, así que los fragmentos llegan en orden.
  *
- * Uso: make fragmenta
+ * Uso: make fragmentation
  */
 #define _POSIX_C_SOURCE 199309L
 
@@ -53,7 +53,7 @@ static uint16_t get_u16(const uint8_t* p) {
 }
 
 /* envía un payload arbitrario troceado; devuelve fragmentos emitidos */
-static uint32_t send_fragmentado(GNETPeer* p, uint16_t id,
+static uint32_t send_fragmented(GNETPeer* p, uint16_t id,
                                    const uint8_t* data, uint32_t len) {
     uint16_t total = (uint16_t)((len + FRAG_PAYLOAD - 1) / FRAG_PAYLOAD);
     for (uint16_t i = 0; i < total; i++) {
@@ -74,7 +74,7 @@ static uint32_t send_fragmentado(GNETPeer* p, uint16_t id,
 }
 
 int main(void) {
-    g_t = GT_New("gnet fragmenta");
+    g_t = GT_New("gnet fragmentation");
     printf("fragmentación sobre el canal fiable (receta de proyecto):\n");
 
     GNETPeer* a = GNET_PeerNew(NULL);
@@ -91,9 +91,9 @@ int main(void) {
     for (uint32_t i = 0; i < sizeof origin; i++)
         origin[i] = (uint8_t)(i * 7 + 3);
 
-    CHECK(send_fragmentado(a, 10, origin, FRAG_PAYLOAD) == 1);
-    CHECK(send_fragmentado(a, 11, origin, FRAG_PAYLOAD + 1) == 2);
-    CHECK(send_fragmentado(a, 12, origin, sizeof origin) == 3);
+    CHECK(send_fragmented(a, 10, origin, FRAG_PAYLOAD) == 1);
+    CHECK(send_fragmented(a, 11, origin, FRAG_PAYLOAD + 1) == 2);
+    CHECK(send_fragmented(a, 12, origin, sizeof origin) == 3);
 
     tick_n(a, b, 1);
 

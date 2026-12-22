@@ -90,7 +90,7 @@ orientaciones isométrica/hex (estrategias de Phaser), loader de Tiled JSON.
     alfabéticamente ("layers" ANTES que "width") → las capas se difieren
     con sus gids y se validan al final; las properties llegan antes de que
     existan los tiles → se difieren y se aplican tras el volcado.
-  - Fixture real de Tiled: ../../test/gtiles/fixtures/tiled_plataformas.json (20x10,
+  - Fixture real de Tiled: ../../test/gtiles/fixtures/tiled_platforms.json (20x10,
     2 capas: suelo sólido en fila 9, bloque con FLIP H en (6..8,4),
     sólidos sueltos en (2,7)/(12,7), one-way en (4..6,3)).
   - Oráculo +47: test_gtiles_tiled (47/47) — carga, atlas coords, props,

@@ -14,11 +14,11 @@ f31 bota en f80). A/B por píxeles descartado: los spawns reordenan el
 ring buffer (lección 5). Sin recursión: los destellos son chispa y la
 rama de bote la excluye.
 
-## 2026-12-16 — B-F119 v0.1.0 (soplo de humo en la boca por disparo)
+## 2026-12-16 — B-F119 v0.1.0 (soplo de smoke en la boca por disparo)
 
 **Qué:** cada disparo de arma de fuego (ev.golpe, no melee) suelta una
-nube de humo pequeña (efecto B-F40, ttl 0.6 s) medio metro delante de
-los ojos, en la boca del arma. Complementa el humo de ráfaga B-F61
+nube de smoke pequeña (efecto B-F40, ttl 0.6 s) medio metro delante de
+los ojos, en la boca del arma. Complementa el smoke de ráfaga B-F61
 (solo al soltar el gatillo tras >=3).
 
 **Oráculo:** 84 checks VERDE + golden intacto + 0 warnings + ASan/UBSan
@@ -403,7 +403,7 @@ y con canal R/B intercambiado en el PNG de captura. Detalles medidos:
 pacing real (no hay lock de frames en la lógica de IA), así que el frame
 del primer impacto varía entre ejecuciones: una captura de un único frame
 puede no coincidir con el DBG de otra. Y `strings`/grep sobre el binario
-no sirve para verificar comentarios o cadenas < 4 chars; las sondas de
+no sirve para verificar comentarios o cadenas < 4 chars; las probes de
 verificación deben quedar fuera del código antes del commit.
 
 ## 2026-12-16 — B-F12+ auditoría HUD (workaround RLSW-2D aplicado a todo el texto)
@@ -731,9 +731,9 @@ f32); captura f33 muestra latón en escena (f20 no).
 0 warnings (comportamiento visual; el color ya era rojo, el pulso es el
 mismo patrón senoidal verificado en B-F28).
 
-## 2026-12-16 — B-F40 v0.1.0 (humo de la explosión)
+## 2026-12-16 — B-F40 v0.1.0 (smoke de la explosión)
 
-**Qué:** `efecto_push_ttl` generaliza el push de efectos (ttl y humo); la
+**Qué:** `efecto_push_ttl` generaliza el push de efectos (ttl y smoke); la
 explosión genera 6 cubos grises (offsets deterministas, ttl 1.4 s) que
 crecen de 0.25 a 0.75 m y se apagan (alpha 150→0).
 
@@ -949,7 +949,7 @@ al recuperar vida o morir.
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
 con vida inyectada a 15, latidos en f40/95/150/205 (cadencia 0.9 s).
 
-## 2026-12-16 — B-F61 v0.1.0 (humo del cañón al soltar la ráfaga)
+## 2026-12-16 — B-F61 v0.1.0 (smoke del cañón al soltar la ráfaga)
 
 **Qué:** al pasar el gatillo de presionado a solto con 3+ disparos
 seguidos, la nube gris de B-F40 aparece en la boca del arma (0.6 m
@@ -957,7 +957,7 @@ delante del jugador); ráfagas cortas no humean.
 
 **Oráculo:** 84 checks VERDE + golden intacto + ASan/UBSan limpio +
 0 warnings. Verificación por DBG temporal (quitado antes del commit):
-gatillo soltado en f70 → humo exactamente ese frame con rafaga=38.
+gatillo soltado en f70 → smoke exactamente ese frame con rafaga=38.
 
 ## 2026-12-16 — B-F62 v0.1.0 (munición baja parpadea)
 
@@ -1285,10 +1285,10 @@ ASan/UBSan limpio. Verificación por captura (golpe forzado por DBG
 temporal, quitado antes del commit): f16 con golpe vs f16 control
 sin golpe — 4973 píxeles cambian, 2521 oscurecidos (gotas + viñeta).
 
-## 2026-12-16 — B-F93 v0.1.0 (estela de humo de la granada)
+## 2026-12-16 — B-F93 v0.1.0 (estela de smoke de la granada)
 
 **Qué:** la granada en vuelo deja una estela: cada 8 frames suelta
-una nube de humo (mismo efecto B-F40, TTL 1.4 s) en su posición —
+una nube de smoke (mismo efecto B-F40, TTL 1.4 s) en su posición —
 trayectoria visible de principio a fin.
 
 **Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +
@@ -1447,7 +1447,7 @@ resto (difusión de borde cielo/muro en la comparación).
 
 **Qué:** la explosión emite una onda expansiva visual: wireframe
 naranja (255,120,60) que crece de 0.4 a 3.6 m en 0.35 s sobre el punto
-del boom, junto al destello (B-F37), la quemadura (B-F80) y el humo
+del boom, junto al destello (B-F37), la quemadura (B-F80) y el smoke
 (B-F40).
 
 **Oráculo:** 84 checks VERDE + golden intacto + 0 warnings +

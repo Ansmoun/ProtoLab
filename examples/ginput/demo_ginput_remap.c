@@ -26,13 +26,13 @@ static int g_fail = 0, g_checks = 0;
     if (!(cond)) { printf("  FAIL %s (línea %d)\n", msg, __LINE__); g_fail++; } \
 } while (0)
 
-typedef struct { char lines[80][48]; int n; } Traza;
+typedef struct { char lines[80][48]; int n; } Trace;
 
-static Traza *g_t;
+static Trace *g_t;
 static int    g_jump_id, g_kb;
 static int    g_frame;
 
-static void traza(void)
+static void trace(void)
 {
     bool d = false;
     GI_DownId(g_jump_id, &d);
@@ -45,10 +45,10 @@ static void frame(void)
 {
     g_frame++;
     GI_Update();
-    traza();
+    trace();
 }
 
-static void init(const char *path_save, int load_profile, Traza *t)
+static void init(const char *path_save, int load_profile, Trace *t)
 {
     GIConfig ic = { 0, 0, 0 };
     GSvConfig sc = { 0 };
@@ -93,7 +93,7 @@ int main(void)
     remove(PATH_SAVE);
 
     /* ---- SESIÓN 1: jugar, remap en vivo, persistir ---- */
-    Traza t1;
+    Trace t1;
     memset(&t1, 0, sizeof t1);
     init(PATH_SAVE, 0, &t1);
     GI_SetButton(g_kb, 3, true);
@@ -125,7 +125,7 @@ int main(void)
     cerrar();
 
     /* ---- SESIÓN 2: nuevo mundo, SOLO carga del perfil ---- */
-    Traza t2;
+    Trace t2;
     memset(&t2, 0, sizeof t2);
     init(PATH_SAVE, 1, &t2);
     GI_SetButton(g_kb, 7, true);
@@ -143,12 +143,12 @@ int main(void)
 
     /* ---- GEMELOS: dos sesiones frescas idénticas, sin save ---- */
     remove(PATH_SAVE);
-    Traza g1, g2;
+    Trace g1, g2;
     memset(&g1, 0, sizeof g1);
     memset(&g2, 0, sizeof g2);
     for (int w = 0; w < 2; w++) {
         remove(PATH_SAVE);
-        Traza *tw = w ? &g2 : &g1;
+        Trace *tw = w ? &g2 : &g1;
         init(PATH_SAVE, 0, tw);
         GI_SetButton(g_kb, 3, true); frame(); frame();
         while (g_frame < 20) frame();

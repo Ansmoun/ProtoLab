@@ -103,7 +103,7 @@ Coste: tick de 2 peers con 64 fiables en vuelo 0.0002 ms (<= 0.05,
 `GT_Budget` 2026-12-18). ASAN+UBSAN limpio, sin fugas (U3/U58 y F0).
 
 Verificación F0 (gtest, 2026-12-18): oráculo 226 checks + snapshot A4
-245 + fragmenta 37, todos en verde; FUZZ 100000 iteraciones (semilla
+245 + fragmentation 37, todos en verde; FUZZ 100000 iteraciones (semilla
 0x6E4BE7) con 3 modos exactos (fiable bajo defectos = prefijo en orden
 byte a byte; rápido último-gana con wire calculado; lockstep con replay
 grabado exacto) y golden `../../test/gnet/golden/fuzz_sesion_v1.bin` (regen ×2
@@ -126,7 +126,7 @@ frame). Integridad por CRC, no seguridad: sin encriptación ni firma (tarea
 de la capa del proyecto). Transporte socket/NAT/descubrimiento de peers:
 tarea del proyecto vía `GNET_SetTransport` (la vtable no toca el núcleo).
 Mensajes de hasta `maxMsg` bytes (0 = 512): payloads mayores se fragmentan
-en la capa del proyecto (`make fragmenta` lo verifica). El body fiable
+en la capa del proyecto (`make fragmentation` lo verifica). El body fiable
 viaja ETIQUETADO por el módulo (`0` = aplicación, `1`/`2` = lockstep/
 eventos internos): el payload de aplicación puede EMPEZAR por cualquier
 byte y jamás se interpreta (fix F0 2026-12-18, antes se comía un payload
@@ -160,4 +160,4 @@ contratos se certifican a -O2 nativo (precedente gconf/gphys).
 Paquete de evidencia: `../../examples/gnet/capture_final.png` (corrida real raylib 6 con
 `make glshot`), `../../test/gnet/pixel_oracle.py` (falla si pantalla negra o falta
 el render esperado), `../../test/gnet/last_run.log` (oráculo 219 + snapshot
-245 + fragmenta 37/37 + demo 8/8 + ASan limpio + coste, con fecha).
+245 + fragmentation 37/37 + demo 8/8 + ASan limpio + coste, con fecha).

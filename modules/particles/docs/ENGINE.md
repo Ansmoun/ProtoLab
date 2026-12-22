@@ -54,12 +54,12 @@ Restricción declarada: **Tick con 256 partículas vivas y 4 emisores
   corta, presupuestos duros, nada de estados por partícula salvo lo mínimo
   (pos, vel, edad). Se adopta: struct de partícula mínima en un pool estático
   y físicas baratas (gravedad + fricción exponencial, sin colisiones).
-- **Sprites encadenados (build engines, SNES/PS1)**: el humo eran 8 frames
+- **Sprites encadenados (build engines, SNES/PS1)**: el smoke eran 8 frames
   de sprite interpolados; el color, una rampa de paleta. Se adopta: curvas
   por interpolación lineal color-inicial→color-final y
   tamaño-inicial→tamaño-final, exactamente el mismo truco con floats.
 - **Blending aditivo (chispas/explosiones)**: se documenta como MODO de
-  render en la capa raylib (additive para chispas, alpha para humo), no como
+  render en la capa raylib (additive para chispas, alpha para smoke), no como
   parte del núcleo: el núcleo no sabe de blending.
 
 ## 4. La fusión y qué se descarta, explícitamente

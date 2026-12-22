@@ -1,4 +1,4 @@
-# ultima_corrida.log — ganim F0 (2026-12-18, OMEGA)
+# last_run.log — ganim F0 (2026-12-18, OMEGA)
 
 == make test ==
 ganim oráculo: 175 pasan, 0 fallan
@@ -29,4 +29,4 @@ Tick+capa+IK+paleta 21 huesos = 0.0028 ms <= 0.10 (contrato DISENO-F0 §5)
 paleta sola 21 matrices = 0.00008 ms <= 0.02
 
 == goldens ==
-tests/golden/f0_paleta_v1.bin + f0_fuzz_estado_v1.bin: verificación byte a byte en el oráculo (80/0)
+tests/golden/f0_palette_v1.bin + f0_fuzz_state_v1.bin: verificación byte a byte en el oráculo (80/0)

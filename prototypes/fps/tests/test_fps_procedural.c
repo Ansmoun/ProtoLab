@@ -12,7 +12,7 @@ int main(void)
 {
     FpsProcedural procedural;
     FpsMap map;
-    FpsRango range;
+    FpsTargetSet range;
     FpsPlayer player;
     CHECK(fps_procedural_init(&procedural) == 0);
     CHECK(procedural.map.box_count > 30);

@@ -72,25 +72,25 @@ def main():
     # orientacion: el quirk de flip vertical de RLSW no existe en todos
     # los entornos; se prueba AMBAS y basta con que una pase los checks
     # (el contenido exigido es el mismo en cualquiera de las dos).
-    resultados = []
-    for volteada in (False, True):
-        px = b''.join(rows if not volteada else list(reversed(rows)))
-        ok, fails = chequear(w, h, ch, px)
-        resultados.append((volteada, ok, fails))
-    for volteada, ok, fails in resultados:
+    results = []
+    for flipped in (False, True):
+        px = b''.join(rows if not flipped else list(reversed(rows)))
+        ok, fails = check(w, h, ch, px)
+        results.append((flipped, ok, fails))
+    for flipped, ok, fails in results:
         if ok:
             print('PIXEL_ORACLE_OK: fondo + 4 pistas de capa '
                   '(pausa congelada) + pulsos + tween + HUD '
-                  '(flip=%s)' % volteada)
+                  '(flip=%s)' % flipped)
             return
-    for volteada, ok, fails in resultados:
+    for flipped, ok, fails in results:
         if fails:
             for f in fails:
-                print('FALLO (flip=%s): %s' % (volteada, f))
+                print('FALLO (flip=%s): %s' % (flipped, f))
     raise SystemExit(1)
 
 
-def chequear(w, h, ch, px):
+def check(w, h, ch, px):
     fails = []
 
     def color_at(x, y):
@@ -104,7 +104,7 @@ def chequear(w, h, ch, px):
                 or (abs(b - ref[0]) <= tol and abs(g - ref[1]) <= tol
                     and abs(r - ref[2]) <= tol))
 
-    def cuenta(x0, y0, x1, y1, ref, tol=10):
+    def count(x0, y0, x1, y1, ref, tol=10):
         n = 0
         for y in range(y0, y1, 2):
             for x in range(x0, x1, 2):
@@ -113,55 +113,55 @@ def chequear(w, h, ch, px):
         return n
 
     total = 0
-    negro = 0
+    black = 0
     for y in range(0, h, 3):
         for x in range(0, w, 3):
             total += 1
             if max(color_at(x, y)) < 6:
-                negro += 1
-    if negro > total * 0.05:
-        fails.append('casi pantalla negra (%.1f%%)' % (100.0 * negro / total))
+                black += 1
+    if black > total * 0.05:
+        fails.append('casi pantalla negra (%.1f%%)' % (100.0 * black / total))
 
-    def en_fondo(c):
+    def in_background(c):
         r, g, b = c
         return ((abs(r - 12) <= 6 and abs(g - 14) <= 6 and abs(b - 22) <= 6)
                 or (abs(r - 22) <= 6 and abs(g - 14) <= 6 and abs(b - 12) <= 6))
 
-    fondo = sum(1 for y in range(0, h, 3) for x in range(0, w, 3)
-                if en_fondo(color_at(x, y)))
-    if fondo < total * 0.35:
-        fails.append('fondo no dominante (%.1f%%)' % (100.0 * fondo / total))
+    background = sum(1 for y in range(0, h, 3) for x in range(0, w, 3)
+                if in_background(color_at(x, y)))
+    if background < total * 0.35:
+        fails.append('fondo no dominante (%.1f%%)' % (100.0 * background / total))
 
     # 4 pistas de capa: fill visible en ui/fx/lenta; pausa CONGELADA sin fill
-    pistas = [
+    hints = [
         ('ui x2', 120, (120, 220, 255), 2000),
         ('fx x0.5', 178, (140, 255, 140), 900),
         ('lenta x0.25', 236, (255, 180, 90), 500),
     ]
-    for nombre, ly, ref, minimo in pistas:
-        n = cuenta(180, ly, 745, ly + 30, ref)
-        if n < minimo:
-            fails.append('pista %s sin llenado (%d px)' % (nombre, n))
-    roja = cuenta(180, 294, 745, 324, (255, 120, 120))
-    if roja > 50:
-        fails.append('capa pausa NO congelada (%d px de fill rojo)' % roja)
-    etiqueta = cuenta(20, 294, 180, 324, (255, 120, 120))
-    if etiqueta < 10:
-        fails.append('etiqueta de capa pausa no visible (%d px)' % etiqueta)
+    for name, ly, ref, minimum in hints:
+        n = count(180, ly, 745, ly + 30, ref)
+        if n < minimum:
+            fails.append('pista %s sin llenado (%d px)' % (name, n))
+    red = count(180, 294, 745, 324, (255, 120, 120))
+    if red > 50:
+        fails.append('capa pausa NO congelada (%d px de fill rojo)' % red)
+    label = count(20, 294, 180, 324, (255, 120, 120))
+    if label < 10:
+        fails.append('etiqueta de capa pausa no visible (%d px)' % label)
 
     # pulsos del timer: banda 392..432 con >=2 colores vivos
     cc = Counter()
     for y in range(392, 432, 2):
         for x in range(200, 745, 2):
             c = color_at(x, y)
-            if not en_fondo(c) and c != (48, 34, 30) and c != (96, 76, 70):
+            if not in_background(c) and c != (48, 34, 30) and c != (96, 76, 70):
                 cc[c] += 1
     if len(cc) < 2 or sum(cc.values()) < 300:
         fails.append('pulsos del timer no visibles (%d colores, %d px)'
                      % (len(cc), sum(cc.values())))
 
     # tween BACK_OUT: bloque (255,200,80) en la pista inferior
-    tw = cuenta(420, 484, 905, 508, (255, 200, 80))
+    tw = count(420, 484, 905, 508, (255, 200, 80))
     if tw < 15:
         fails.append('bloque del tween no visible (%d px)' % tw)
 
@@ -169,7 +169,7 @@ def chequear(w, h, ch, px):
     hud = 0
     for y in range(0, 60):
         for x in range(0, w):
-            if not en_fondo(color_at(x, y)):
+            if not in_background(color_at(x, y)):
                 hud += 1
     if hud < 500:
         fails.append('HUD de stats no visible (%d px)' % hud)

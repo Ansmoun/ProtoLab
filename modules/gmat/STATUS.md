@@ -83,7 +83,7 @@ decal con offset cruzado; orden observado conforme al contrato S1.
 
 ## Sonda R2 (ALFA, j4, M2-5/M3 BACKLOG): 3 materiales en 1 frame
 
-`../../examples/gmat/r2_sonda.c` (make r2): criterio R2 del MANIFIESTO-PARIDAD headless
+`../../examples/gmat/r2_probe.c` (make r2): criterio R2 del MANIFIESTO-PARIDAD headless
 — opaco (CL_OPAQUE, no blend), alfa (CL_ALPHA, blend) y aditivo (CL_FX,
 blend) sometidos DESORDENADOS en un frame; el sort key de 64 bits los
 emite: opacos front-to-back (depth directa ascendente), luego clase
@@ -123,7 +123,7 @@ Protocolo de madurez autónoma aplicado a gmat:
   orden emitido id a id y sale != 0 si el sort se rompe.
 - Hallazgo del propio demo (doc corregida): los OPACOS salen
   front-to-back por PROFUNDIDAD (depth directa ascendente, seq como
-  desempate), no por secuencia de envío — coherente con la sonda R2; el
+  desempate), no por secuencia de envío — coherente con la probe R2; el
   README no lo decía así.
 - `make bench` (`../../test/gmat/bench_sort.c`): radix 4096 ítems ×200 → mediana
   ~115 µs, cero malloc (bajo ASan ~800 µs, sobrecoste esperado del

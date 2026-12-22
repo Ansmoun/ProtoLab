@@ -40,17 +40,17 @@ asan: | $(BUILD)
 clean:
 	rm -rf $(BUILD)
 
-# sonda G4 (MANIFIESTO-PARIDAD): 2 escalas simultaneas + pausa por capa
-$(BUILD)/g4_sonda: ../../examples/gtime/g4_probe.c src/gtime_core.c src/gtime.h | $(BUILD)
+# probe G4 (MANIFIESTO-PARIDAD): 2 escalas simultaneas + pausa por capa
+$(BUILD)/g4_probe: ../../examples/gtime/g4_probe.c src/gtime_core.c src/gtime.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gtime_core.c -o $@ $(LDLIBS)
 
-g4: $(BUILD)/g4_sonda
-	$(BUILD)/g4_sonda
+g4: $(BUILD)/g4_probe
+	$(BUILD)/g4_probe
 
 g4-asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		../../examples/gtime/g4_probe.c src/gtime_core.c -o $(BUILD)/g4_sonda_asan $(LDLIBS)
-	$(BUILD)/g4_sonda_asan
+		../../examples/gtime/g4_probe.c src/gtime_core.c -o $(BUILD)/g4_probe_asan $(LDLIBS)
+	$(BUILD)/g4_probe_asan
 
 # fuzz determinista con gtest (50k ops + golden + presupuesto duro)
 $(BUILD)/fuzz_gtime: ../../test/gtime/fuzz_gtime.c src/gtime_core.c src/gtime.h                      ../gtest/src/gtest_core.c ../gtest/src/gtest.h | $(BUILD)

@@ -71,15 +71,15 @@ static void t2_powerup_extremos(void)
     float bx = P.left.x + P.left.w * 0.5f + P.ball.r + 1.0f;
     float by = P.left.y - P.left.h * 0.5f + P.ball.r - 2.0f;
     PONG_TestInjectBall(bx, by, 120.0f, -60.0f);
-    float palaBefore = P.left.y;
+    float paddleBefore = P.left.y;
     float jumpMax = 0.0f;
     PONG_TestForzarPowerup(PONG_PW_GROW);
     int cruzo = 0;
     for (int i = 0; i < 240; i++) {
         PONG_Update(1.0f / 60.0f);
-        float jump = fabsf(P.left.y - palaBefore);
+        float jump = fabsf(P.left.y - paddleBefore);
         if (jump > jumpMax) jumpMax = jump;
-        palaBefore = P.left.y;
+        paddleBefore = P.left.y;
         /* la bola nunca debe acabar al otro lado del plano de la pala */
         if (P.ball.x < P.left.x - P.left.w * 0.5f - 2.0f) cruzo = 1;
     }

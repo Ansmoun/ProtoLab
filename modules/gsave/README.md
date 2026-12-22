@@ -132,5 +132,5 @@ completan la superficie (referencia canónica: `src/gsave.h`):
   100k iteraciones (techo F0 módulos críticos), semilla 0x65A17E, ops
   set(5 tipos)/delete/verificar contra sombra clave a clave + defrag
   periódico + commit→apagón→load EXACTO; golden byte a byte del archivo
-  final (`../../test/gsave/golden/fuzz_archivo_v1.bin`, regen estable) y presupuesto
+  final (`../../test/gsave/golden/fuzz_file_v1.bin`, regen estable) y presupuesto
   duro `GT_Budget` del commit sin fsync ≤ 1 ms.

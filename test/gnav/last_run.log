@@ -1,4 +1,4 @@
-# ultima_corrida.log — gnav (CHARLIE, 2026-12-18T01:35Z, unidad F0)
+# last_run.log — gnav (CHARLIE, 2026-12-18T01:35Z, unidad F0)
 
 ## Oráculo gtest (make test → build/test_gnav)
 gnav oráculo: 29 checks, 0 fallos
@@ -39,6 +39,6 @@ demo_gnav_asan: traza íntegra, sin fugas ni errores de sanitizador.
 
 ## Demo visual (sin re-corrida)
 `make glshot` no re-corrido esta unidad: la captura commiteada
-demo/captura_final.png y su pixel_oracle (PIXEL_ORACLE_OK) siguen
+demo/capture_final.png y su pixel_oracle (PIXEL_ORACLE_OK) siguen
 vigentes del cierre de madurez 2026-12-17 (commit 49e7bc0) y de la
 auditoría de BRAVO; gnav F0 NO tocó src/ ni demo_visual.

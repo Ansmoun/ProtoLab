@@ -21,9 +21,9 @@ demo_glight: 9/9 fases OK
 
 == make shot ==
 DETERMINISMO OK (2 rasterizados byte a byte)
-captura: demo/captura_final.png (480x360, PNG stored)
+captura: demo/capture_final.png (480x360, PNG stored)
 stats: live=3 added=3 removed=0 evals=446403
-python3 tests/pixel_oracle.py demo/captura_final.png
+python3 tests/pixel_oracle.py demo/capture_final.png
 pixel_oracle: 14 checks OK, 0 fallos
 PIXEL_ORACLE_OK
 

@@ -39,14 +39,14 @@ static void map_duelo(FpsMap *m) {         /* S2/S3: plaza abierta */
 /* S1: bot tras un muro, alertado. Premio por flanquear y por dañar. */
 static float fit_flanqueo(const FpsBotGen *g) {
     FpsMap m; map_wall(&m);
-    FpsRango r; memset(&r, 0, sizeof r);
-    r.n_estaticos = 0; r.rng_bots = 0x1234567u;
+    FpsTargetSet r; memset(&r, 0, sizeof r);
+    r.n_static_entities = 0; r.rng_bots = 0x1234567u;
     FpsPlayer p; fps_player_init(&p, 0, 0);
     FpsStats s; fps_stats_init(&s);
     fps_bots_reset(); fps_bots_navigate(&m); fps_bots_genome(g);
     fps_bots_spawn(&r, 1);
     r.targets[0].x = 0; r.targets[0].z = -30;
-    fps_bots_alerta(&r, 0);
+    fps_bots_alert(&r, 0);
     float fit = 0.0f; bool flanqueo = false;
     for (int i = 0; i < 720; i++) {
         fps_bots_update(&r, &m, &p, &s, DT);
@@ -62,8 +62,8 @@ static float fit_flanqueo(const FpsBotGen *g) {
 /* S2: duelo a 8 m con vista contra un jugador que strafea (script). */
 static float fit_duelo(const FpsBotGen *g) {
     FpsMap m; map_duelo(&m);
-    FpsRango r; memset(&r, 0, sizeof r);
-    r.n_estaticos = 0; r.rng_bots = 0x1234567u;
+    FpsTargetSet r; memset(&r, 0, sizeof r);
+    r.n_static_entities = 0; r.rng_bots = 0x1234567u;
     FpsPlayer p; fps_player_init(&p, 0, 0);
     FpsStats s; fps_stats_init(&s);
     fps_bots_reset(); fps_bots_navigate(&m); fps_bots_genome(g);
@@ -81,8 +81,8 @@ static float fit_duelo(const FpsBotGen *g) {
 /* S3: presión — 3 bots en campo abierto contra el jugador. */
 static float fit_pressure(const FpsBotGen *g) {
     FpsMap m; map_duelo(&m);
-    FpsRango r; memset(&r, 0, sizeof r);
-    r.n_estaticos = 0; r.rng_bots = 0x9999999u;
+    FpsTargetSet r; memset(&r, 0, sizeof r);
+    r.n_static_entities = 0; r.rng_bots = 0x9999999u;
     FpsPlayer p; fps_player_init(&p, 0, 0);
     FpsStats s; fps_stats_init(&s);
     fps_bots_reset(); fps_bots_navigate(&m); fps_bots_genome(g);
@@ -101,8 +101,8 @@ static float fit_pressure(const FpsBotGen *g) {
  * vida: tras 10 s debe seguir vivo (contrato de la suite). */
 static bool balance_ok(const FpsBotGen *g) {
     FpsMap m; map_duelo(&m);
-    FpsRango r; memset(&r, 0, sizeof r);
-    r.n_estaticos = 0; r.rng_bots = 0x1234567u;
+    FpsTargetSet r; memset(&r, 0, sizeof r);
+    r.n_static_entities = 0; r.rng_bots = 0x1234567u;
     FpsPlayer p; fps_player_init(&p, 0, 0);
     FpsStats s; fps_stats_init(&s);
     fps_bots_reset(); fps_bots_navigate(&m); fps_bots_genome(g);
@@ -143,9 +143,9 @@ int main(void) {
                 float step = (lcg_uniform() - 0.5f)
                            * (k_max[gi] - k_min[gi]) * 0.4f;
                 c = best;
-                (&c.reaccion)[gi] += step;
-                if ((&c.reaccion)[gi] < k_min[gi]) (&c.reaccion)[gi] = k_min[gi];
-                if ((&c.reaccion)[gi] > k_max[gi]) (&c.reaccion)[gi] = k_max[gi];
+                (&c.reaction)[gi] += step;
+                if ((&c.reaction)[gi] < k_min[gi]) (&c.reaction)[gi] = k_min[gi];
+                if ((&c.reaction)[gi] > k_max[gi]) (&c.reaction)[gi] = k_max[gi];
             }
             float f = fitness(&c);
             if (f > fit_gen) { fit_gen = f; best_gen = c; }
@@ -153,7 +153,7 @@ int main(void) {
         if (fit_gen > fit_best) { fit_best = fit_gen; best = best_gen; }
         printf("gen %2d  fitness = %8.1f   rafaga=%.0f cadencia=%.2f "
                "agresion=%.2f vel=%.2f\n",
-               gen, fit_best, best.rafaga, best.cadencia,
+               gen, fit_best, best.rafaga, best.fire_rate,
                best.agresion, best.speed);
     }
 
@@ -165,7 +165,7 @@ int main(void) {
            "rafaga agresion strafe_amp velocidad) --\n");
     printf("static const FpsBotGen FPS_BOT_GEN_EVOL = {\n");
     printf("    %.3ff, %.3ff, %.3ff, %.1ff, %.3ff, %.3ff, %.3ff\n",
-           best.reaccion, best.spread, best.cadencia, best.rafaga,
+           best.reaction, best.spread, best.fire_rate, best.rafaga,
            best.agresion, best.strafe_amp, best.speed);
     printf("};\n");
     (void)k_names;

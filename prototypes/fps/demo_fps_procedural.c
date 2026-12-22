@@ -19,7 +19,7 @@ static FpsMap map;
 static FpsPlayer player;
 static FpsInput input;
 static FpsCombat combat;
-static FpsRango range;
+static FpsTargetSet range;
 static FpsStats stats;
 static GARaylibRenderer renderer;
 static Camera3D camera;

@@ -81,16 +81,16 @@ clean:
 
 .PHONY: all test demo golden asan clean
 
-# sonda G5 (MANIFIESTO-PARIDAD): 0 mallocs en frame, medidos con hook.
+# probe G5 (MANIFIESTO-PARIDAD): 0 mallocs en frame, medidos con hook.
 # El hook NO compila con sanitizers (ASan trae su propio allocator):
-# la version asan de la sonda corre sin interposicion.
-$(BUILD)/g5_sonda: ../../examples/gmem/g5_probe.c ../../examples/gmem/malloc_hook.c src/gmem_core.c src/gmem.h | $(BUILD)
+# la version asan de la probe corre sin interposicion.
+$(BUILD)/g5_probe: ../../examples/gmem/g5_probe.c ../../examples/gmem/malloc_hook.c src/gmem_core.c src/gmem.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc ../../examples/gmem/g5_probe.c ../../examples/gmem/malloc_hook.c src/gmem_core.c -o $@ $(LDLIBS)
 
-g5: $(BUILD)/g5_sonda
-	$(BUILD)/g5_sonda
+g5: $(BUILD)/g5_probe
+	$(BUILD)/g5_probe
 
 g5-asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		../../examples/gmem/g5_probe.c src/gmem_core.c -o $(BUILD)/g5_sonda_asan $(LDLIBS)
-	$(BUILD)/g5_sonda_asan
+		../../examples/gmem/g5_probe.c src/gmem_core.c -o $(BUILD)/g5_probe_asan $(LDLIBS)
+	$(BUILD)/g5_probe_asan

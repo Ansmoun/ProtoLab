@@ -75,11 +75,11 @@ build/demo: src/rl_ai_core.c src/rl_ai.h src/rl_ai_raylib.h ../../examples/ai/de
 	$(CC) $(CFLAGS) ../../examples/ai/demo.c src/rl_ai_core.c $(RLT_OBJ) $(RLLIB) \
 	  -Isrc -I$(RLT_INC) -I$(RLDIR) $(RAYLIB_LIBS) -o $@
 
-# sonda F3 del manifiesto: NPC (RL_AI FSM SEEK) persigue por waypoints A* (GNAV)
-f3: build build/f3_sonda
-	@./build/f3_sonda
+# probe F3 del manifiesto: NPC (RL_AI FSM SEEK) persigue por waypoints A* (GNAV)
+f3: build build/f3_probe
+	@./build/f3_probe
 
-build/f3_sonda: src/rl_ai_core.c src/rl_ai.h ../gnav/src/gnav_core.c ../gnav/src/gnav.h ../../examples/ai/f3_probe.c | build
+build/f3_probe: src/rl_ai_core.c src/rl_ai.h ../gnav/src/gnav_core.c ../gnav/src/gnav.h ../../examples/ai/f3_probe.c | build
 	$(CC) $(CFLAGS) ../../examples/ai/f3_probe.c src/rl_ai_core.c ../gnav/src/gnav_core.c \
 	  -Isrc -I../gnav/src -lm -o $@
 

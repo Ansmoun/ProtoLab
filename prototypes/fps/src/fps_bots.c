@@ -33,9 +33,9 @@
  * punteria +3x, cadencia x2, velocidad al tope — mismo dano por segundo
  * maximo que la base por la restriccion dura de balance. */
 const FpsBotGen FPS_BOT_GEN_BASE = {
-    .reaccion   = 0.30f,   /* s al primer avistamiento          */
+    .reaction   = 0.30f,   /* s al primer avistamiento          */
     .spread     = 0.019f,  /* jitter de punteria a 10 m          */
-    .cadencia   = 0.54f,   /* s entre rafagas                    */
+    .fire_rate   = 0.54f,   /* s entre rafagas                    */
     .rafaga     = 1.0f,    /* balas por rafaga                   */
     .agresion   = 0.55f,   /* 0 torpe .. 1 feroz (dist parada)   */
     .strafe_amp = 0.60f,   /* amplitud del strafe en duelo       */
@@ -53,12 +53,12 @@ static float g_dist_parada(void) { return 7.0f - 4.0f * g_gen.agresion; }
 void fps_bots_genome(const FpsBotGen *g) {
     if (!g) { g_gen = FPS_BOT_GEN_BASE; return; }
     g_gen = *g;
-    if (g_gen.reaccion < 0.05f) g_gen.reaccion = 0.05f;
-    if (g_gen.reaccion > 1.0f) g_gen.reaccion = 1.0f;
+    if (g_gen.reaction < 0.05f) g_gen.reaction = 0.05f;
+    if (g_gen.reaction > 1.0f) g_gen.reaction = 1.0f;
     if (g_gen.spread < 0.005f) g_gen.spread = 0.005f;
     if (g_gen.spread > 0.30f) g_gen.spread = 0.30f;
-    if (g_gen.cadencia < 0.25f) g_gen.cadencia = 0.25f;
-    if (g_gen.cadencia > 3.0f) g_gen.cadencia = 3.0f;
+    if (g_gen.fire_rate < 0.25f) g_gen.fire_rate = 0.25f;
+    if (g_gen.fire_rate > 3.0f) g_gen.fire_rate = 3.0f;
     if (g_gen.rafaga < 1.0f) g_gen.rafaga = 1.0f;
     if (g_gen.rafaga > 6.0f) g_gen.rafaga = 6.0f;
     if (g_gen.agresion < 0.0f) g_gen.agresion = 0.0f;
@@ -223,8 +223,8 @@ int fps_bots_nav_path(int desde, int hasta, int *path, int max) {
 typedef struct BotAI {
     float cooldown;
     int   wp;              /* waypoint actual de patrulla */
-    float alerta;          /* persigue sin LOS durante N s tras un dano */
-    bool  veia;            /* reaccion al PRIMER avistamiento */
+    float alert;          /* persigue sin LOS durante N s tras un dano */
+    bool  has_seen;            /* reaccion al PRIMER avistamiento */
     float reacc_t;         /* tiempo de reaccion pendiente */
     float strafe_t;        /* fase del strafe en combate */
     int   path[NAV_CELLS];
@@ -247,7 +247,7 @@ static float g_mult = 1.0f;           /* dificultad por ronda */
 static float g_clock = 0.0f;          /* strafe determinista */
 
 /* ronda 6: nacimiento de UN bot en (sx,sz), ajustado a celda caminable */
-static void bot_nacer_in(FpsRango *r, float sx, float sz) {
+static void bot_nacer_in(FpsTargetSet *r, float sx, float sz) {
     FpsTarget *t = &r->targets[r->count];
     if (g_nav_ready) {
         bool ok = false;
@@ -285,7 +285,7 @@ static void bot_nacer_in(FpsRango *r, float sx, float sz) {
     g_n_bots++;
 }
 
-int fps_bots_spawn(FpsRango *r, int n) {
+int fps_bots_spawn(FpsTargetSet *r, int n) {
     for (int i = 0; i < n && r->count < FPS_MAX_TARGETS && g_n_bots < FPS_MAX_BOTS; i++) {
         float *wp = (float *)k_waypoints[(g_n_bots * 2 + 1) % 4];
         bot_nacer_in(r, wp[0], wp[1]);
@@ -296,7 +296,7 @@ int fps_bots_spawn(FpsRango *r, int n) {
 /* ronda 6 (feedback admin): spawn lejos del jugador. Elige las esquinas
  * ordenadas por distancia a (px,pz), la mas LEJANA primero, para que el
  * bot no nazca encima (ni a la vista) del jugador que acaba de aparecer */
-int fps_bots_spawn_in(FpsRango *r, int n, float px, float pz) {
+int fps_bots_spawn_in(FpsTargetSet *r, int n, float px, float pz) {
     int order[4] = { 0, 1, 2, 3 };
     for (int a = 0; a < 4; a++) {
         for (int b = a + 1; b < 4; b++) {
@@ -321,11 +321,11 @@ int fps_bots_spawn_in(FpsRango *r, int n, float px, float pz) {
 
 int fps_bots_count(void) { return g_n_bots; }
 
-void fps_bots_alerta(const FpsRango *r, int blanco_id) {
-    if (blanco_id < r->n_estaticos || blanco_id >= r->count) return;
-    int b = blanco_id - r->n_estaticos;
+void fps_bots_alert(const FpsTargetSet *r, int target_id) {
+    if (target_id < r->n_static_entities || target_id >= r->count) return;
+    int b = target_id - r->n_static_entities;
     if (b < 0 || b >= g_n_bots) return;
-    if (r->targets[blanco_id].alive) g_ai[b].alerta = 5.0f;
+    if (r->targets[target_id].alive) g_ai[b].alert = 5.0f;
 }
 
 int fps_bots_last_shot(void) {
@@ -334,11 +334,11 @@ int fps_bots_last_shot(void) {
     return id;
 }
 
-bool fps_bots_alertado(const FpsRango *r, int blanco_id) {
-    if (blanco_id < r->n_estaticos || blanco_id >= r->count) return false;
-    int b = blanco_id - r->n_estaticos;
+bool fps_bots_alerted(const FpsTargetSet *r, int target_id) {
+    if (target_id < r->n_static_entities || target_id >= r->count) return false;
+    int b = target_id - r->n_static_entities;
     if (b < 0 || b >= g_n_bots) return false;
-    return g_ai[b].alerta > 0.0f;
+    return g_ai[b].alert > 0.0f;
 }
 
 void fps_bots_reset(void) { g_n_bots = 0; g_last_shot = -1; }
@@ -349,13 +349,13 @@ void fps_bots_dificultad(float mult) {
     g_mult = mult;
 }
 
-void fps_bots_ruido(const FpsRango *r, float x, float z, float radius) {
+void fps_bots_ruido(const FpsTargetSet *r, float x, float z, float radius) {
     for (int i = 0; i < g_n_bots; i++) {
-        const FpsTarget *t = &r->targets[r->n_estaticos + i];
+        const FpsTarget *t = &r->targets[r->n_static_entities + i];
         if (!t->alive) continue;
         float dx = t->x - x, dz = t->z - z;
         if (dx * dx + dz * dz <= radius * radius) {
-            g_ai[i].alerta = 4.0f;
+            g_ai[i].alert = 4.0f;
             /* ronda 6: el ruido DEJA POSICION (no solo alarma) */
             g_ai[i].last_x = x;
             g_ai[i].last_z = z;
@@ -364,12 +364,12 @@ void fps_bots_ruido(const FpsRango *r, float x, float z, float radius) {
     }
 }
 
-void fps_bots_rearm(const FpsRango *r) {
+void fps_bots_rearm(const FpsTargetSet *r) {
     (void)r;
     for (int i = 0; i < g_n_bots; i++) {
         g_ai[i].cooldown = 0.35f + 0.15f * (float)i;
-        g_ai[i].alerta = 0.0f;
-        g_ai[i].veia = false;
+        g_ai[i].alert = 0.0f;
+        g_ai[i].has_seen = false;
         g_ai[i].reacc_t = 0.0f;
         g_ai[i].strafe_t = 0.0f;
         g_ai[i].path_n = 0;
@@ -388,7 +388,7 @@ static bool line_view(const FpsMap *map, const float a[3], const float b[3]) {
 }
 
 /* un disparo del bot: jitter determinista + slab test contra el jugador */
-static float bot_dispara(FpsRango *r, const FpsMap *map, const FpsPlayer *p,
+static float bot_dispara(FpsTargetSet *r, const FpsMap *map, const FpsPlayer *p,
                          FpsStats *st, const FpsTarget *t, int idx) {
     float eye_b[3] = { t->x, t->y + 0.7f, t->z };
     float eye_j[3] = { p->x, p->y + p->eye, p->z };
@@ -411,13 +411,13 @@ static float bot_dispara(FpsRango *r, const FpsMap *map, const FpsPlayer *p,
     FpsRayHit wall = fps_stub_raycast(map, eye_b, dir, dist + 1.0f);
     if (!pega || (wall.impact && th >= wall.t)) return 0.0f;
     /* ronda 6: proteccion de spawn del jugador */
-    if (st->invuln_t > 0.0f) {
+    if (st->invulnerability_time > 0.0f) {
         g_last_shot = idx;
         return 0.0f;
     }
     int absorbe = (int)(FPS_BOT_DAMAGE * 0.5f);
-    if (absorbe > st->armadura) absorbe = st->armadura;
-    st->armadura -= absorbe;
+    if (absorbe > st->armor) absorbe = st->armor;
+    st->armor -= absorbe;
     float aplicado = FPS_BOT_DAMAGE - (float)absorbe;
     st->health -= (int)aplicado;
     if (st->health <= 0) { st->health = 0; st->alive = false; }
@@ -451,7 +451,7 @@ static void bot_seguir_path(BotAI *ai, const FpsMap *map, FpsTarget *t,
     *mvz = dz / d * vel * dt;
 }
 
-float fps_bots_update(FpsRango *r, const FpsMap *map, const FpsPlayer *p,
+float fps_bots_update(FpsTargetSet *r, const FpsMap *map, const FpsPlayer *p,
                       FpsStats *st, float dt) {
     float damage_total = 0.0f;
     float eye_j[3] = { p->x, p->y + p->eye, p->z };
@@ -459,30 +459,30 @@ float fps_bots_update(FpsRango *r, const FpsMap *map, const FpsPlayer *p,
     nav_asegurar(map);
 
     for (int i = 0; i < g_n_bots; i++) {
-        FpsTarget *t = &r->targets[r->n_estaticos + i];
+        FpsTarget *t = &r->targets[r->n_static_entities + i];
         BotAI *ai = &g_ai[i];
         if (!t->alive) continue;
 
         float eye_b[3] = { t->x, t->y + 0.7f, t->z };
         float dx = p->x - t->x, dz = p->z - t->z;
         float dist = sqrtf(dx * dx + dz * dz);
-        if (ai->alerta > 0.0f) ai->alerta -= dt;
+        if (ai->alert > 0.0f) ai->alert -= dt;
         /* ref Q3: la vista se ABRE con la alerta (daño oido/disparos) */
-        float view = (ai->alerta > 0.0f) ? FPS_BOT_VIEW_HIGH
+        float view = (ai->alert > 0.0f) ? FPS_BOT_VIEW_HIGH
                                           : FPS_BOT_VIEW_BASE;
-        bool los = dist < view && line_view(map, eye_b, eye_j);
-        bool alertado = ai->alerta > 0.0f;
+        bool has_line_of_sight = dist < view && line_view(map, eye_b, eye_j);
+        bool alertado = ai->alert > 0.0f;
 
         /* reaccion humana al PRIMER avistamiento */
-        if (los && !ai->veia) {
-            ai->veia = true;
-            ai->reacc_t = g_gen.reaccion;
-            if (ai->cooldown < g_gen.reaccion) ai->cooldown = g_gen.reaccion;
+        if (has_line_of_sight && !ai->has_seen) {
+            ai->has_seen = true;
+            ai->reacc_t = g_gen.reaction;
+            if (ai->cooldown < g_gen.reaction) ai->cooldown = g_gen.reaction;
         }
-        if (!los && ai->alerta <= 0.0f) ai->veia = false;
+        if (!has_line_of_sight && ai->alert <= 0.0f) ai->has_seen = false;
 
         float mvx = 0.0f, mvz = 0.0f;
-        if (los) {
+        if (has_line_of_sight) {
             /* ronda 6: mientras me ve, esa ES mi ultima posicion conocida */
             ai->last_x = p->x;
             ai->last_z = p->z;
@@ -510,10 +510,10 @@ float fps_bots_update(FpsRango *r, const FpsMap *map, const FpsPlayer *p,
                     ai->rafaga_t = 0.13f;
                     ai->rafaga_pend--;
                     damage_total += bot_dispara(r, map, p, st, t,
-                                              i + r->n_estaticos);
+                                              i + r->n_static_entities);
                 }
             } else if (ai->cooldown <= 0.0f && ai->reacc_t <= 0.0f) {
-                ai->cooldown = g_gen.cadencia / g_mult;
+                ai->cooldown = g_gen.fire_rate / g_mult;
                 ai->rafaga_pend = (int)g_gen.rafaga;
                 ai->rafaga_t = 0.0f;
             }
@@ -523,7 +523,7 @@ float fps_bots_update(FpsRango *r, const FpsMap *map, const FpsPlayer *p,
              * llegar y no ver nada, la alerta caduca y vuelve a patrullar */
             float vel_caza = g_vel_chase() * 1.35f * g_mult;
             if (ai->path_n > 0 && ai->path_i < ai->path_n
-                && ai->alerta < 1.0f) ai->alerta = 1.0f;
+                && ai->alert < 1.0f) ai->alert = 1.0f;
             ai->reacc_t = 0.0f;
             ai->repato_t -= dt;
             bool ok = false;
@@ -544,8 +544,8 @@ float fps_bots_update(FpsRango *r, const FpsMap *map, const FpsPlayer *p,
                               &mvx, &mvz);
             /* llego al last-known y no hay vista: punto limpio, caduca */
             float ddx = t->x - lx, ddz = t->z - lz;
-            if (!los && ddx * ddx + ddz * ddz < 1.0f) {
-                ai->alerta = 0.0f;
+            if (!has_line_of_sight && ddx * ddx + ddz * ddz < 1.0f) {
+                ai->alert = 0.0f;
                 ai->tiene_last = false;
                 ai->path_n = 0;
             }

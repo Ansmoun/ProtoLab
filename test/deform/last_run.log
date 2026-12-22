@@ -1,4 +1,4 @@
-# ultima_corrida.log — deform (CHARLIE, 2026-12-16 23:53 UTC)
+# last_run.log — deform (CHARLIE, 2026-12-16 23:53 UTC)
 
 ## Oráculo headless + puente (make test)
 == Deformacion (19): oraculo del nucleo ==
@@ -6,7 +6,7 @@
 == Puente Terreno fBm (procedural) -> Deformacion ==
 == 6 PASS / 0 FAIL ==
 
-## Ghost + sonda R9
+## Ghost + probe R9
 ghost OK: modulo compila fuera con -DRLDF_DISABLED
 R9 OK: wobble ×2 memcmp 0, desplazamiento máximo 0.3500
 
@@ -20,6 +20,6 @@ nota: los 3 checks de presupuesto fallan SOLO bajo sanitizador (contrato a -O2 n
   PASS presupuesto: operador 4096 verts <= 0.1 ms       0.0246 ms (min de 10)
 
 ## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
-captura: demo/captura_antes.png
-captura: demo/captura_final.png
+captura: demo/capture_before.png
+captura: demo/capture_final.png
 PIXEL_ORACLE_OK: chapa deformada visible con impacto y HUD

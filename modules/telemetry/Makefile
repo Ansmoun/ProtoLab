@@ -29,12 +29,12 @@ test: $(BUILD)/test_core $(BUILD)/oracle $(BUILD)/ghost $(BUILD)/compare $(BUILD
 	$(BUILD)/ghost
 	$(BUILD)/test_core
 	$(BUILD)/test_bridge
-	$(BUILD)/oracle $(BUILD)/captura.txt
-	diff ../../test/telemetry/golden/capture_v1.txt $(BUILD)/captura.txt && echo "ORACLE: captura 8/8 frames = golden"
-	$(BUILD)/oracle $(BUILD)/captura2.txt
-	$(BUILD)/compare $(BUILD)/captura.txt $(BUILD)/captura2.txt 0.0 >/dev/null \
+	$(BUILD)/oracle $(BUILD)/capture.txt
+	diff ../../test/telemetry/golden/capture_v1.txt $(BUILD)/capture.txt && echo "ORACLE: capture 8/8 frames = golden"
+	$(BUILD)/oracle $(BUILD)/capture2.txt
+	$(BUILD)/compare $(BUILD)/capture.txt $(BUILD)/capture2.txt 0.0 >/dev/null \
 		&& echo "COMPARADOR: dos corridas del oracle, 0 regresiones (tol 0)"
-	$(BUILD)/compare ../../test/telemetry/golden/capture_v1.txt $(BUILD)/captura2.txt 0.0 >/dev/null \
+	$(BUILD)/compare ../../test/telemetry/golden/capture_v1.txt $(BUILD)/capture2.txt 0.0 >/dev/null \
 		&& echo "COMPARADOR: golden vs corrida nueva, 0 regresiones (tol 0)"
 	$(BUILD)/ghost_rld
 	$(BUILD)/test_rld
@@ -93,13 +93,13 @@ $(BUILD)/demo: $(BUILD)/demo.o $(BUILD)/rlt_core.o
 demo: $(BUILD)/demo
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" $(BUILD)/demo
 
-# captura determinista del demo (sin GPU la estetica cambia; la captura del
+# capture determinista del demo (sin GPU la estetica cambia; la capture del
 # oracle del modulo es la headless de arriba)
 shot: $(BUILD)/demo
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
 		$(BUILD)/demo --shot /tmp/telemetry_demo.png --frames 240
 
-# captura commiteada + oráculo de píxeles (protocolo de madurez autónoma)
+# capture commiteada + oráculo de píxeles (protocolo de madurez autónoma)
 glshot: $(BUILD)/demo
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
 		$(BUILD)/demo --shot ../../examples/telemetry/capture_final.png --frames 240

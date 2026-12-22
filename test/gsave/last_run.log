@@ -1,4 +1,4 @@
-# ultima_corrida.log — gsave (CHARLIE, 2026-12-18 01:45 UTC)
+# last_run.log — gsave (CHARLIE, 2026-12-18 01:45 UTC)
 
 ## Oráculo headless bajo gtest (make test, 1º binario)
 
@@ -15,7 +15,7 @@ periódico + verificación total; al final commit→apagón→load con sombra EX
 
 ## Golden byte a byte (archivo final del fuzz)
 
-tests/golden/fuzz_archivo_v1.bin — regen ×2 idéntico:
+tests/golden/fuzz_file_v1.bin — regen ×2 idéntico:
 sha256 ff058e7fb57e995deba8d72f096092001b9055252b10c7d01c2829823017ced6
 golden CRC de formato (tests/golden.h): 0x55EA3170 (INTACTO — la unidad F0 no toca el formato)
 
@@ -37,5 +37,5 @@ defrag: 65536 bytes vivos en 1463 ns (22 ns/KB)
 7/7 fases ok — LA PARTIDA SOBREVIVE AL APAGON
 
 ## Demo visual raylib 6 real + oráculo de píxeles (make glshot)
-captura: demo/captura_final.png
+captura: demo/capture_final.png
 PIXEL_ORACLE_OK: memory card con recuperación del espejo visible

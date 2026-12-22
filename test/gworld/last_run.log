@@ -3,22 +3,22 @@
 Unidad F0: oráculo clásico MIGRADO a gtest (193→198 checks, con 2
 goldens GWLD NUEVOS en disco) + fuzz gtest 12k ops con MODELO DE
 ESTADO (NUEVO) + presupuestos calibrados con holgura ASan documentada
-en docs/DISENO.md.
+en docs/DESIGN.md.
 
 - make test: oráculo gtest 198/198 · puente BRAVO (gtime+gloc+gtiles+
   gpack+gjob+gworld+gassets) checks=169 fail=0 · fuzz 12k 3/3 — TODO
   VERDE.
 - make golden: captura = captura_v1 (byte a byte) · make golden_bridge:
-  captura_bridge = captura_bridge_v1 (byte a byte) · make demo: DEMO_OK.
+  capture_bridge = capture_bridge_v1 (byte a byte) · make demo: DEMO_OK.
 - make asan: oráculo 198/198 + fuzz 3/3 bajo ASan+UBSan, 0 errores,
   EXIT 0.
-- make demo + tests/pixel_oracle.py demo/captura_final.png:
+- make demo + tests/pixel_oracle.py demo/capture_final.png:
   PIXEL_ORACLE_OK — colonia visible (veteranos + recién nacidos +
   overlay; fondo 56511 px, negro 0.0000).
-- Goldens (tests/golden/): gwld1_escena_v1.bin (Save GWLD1 de escena
+- Goldens (tests/golden/): gwld1_scene_v1.bin (Save GWLD1 de escena
   con lápida y reuso) + gwld2_jerarquia_v1.bin (Save GWLD2 con padres)
   del oráculo + fuzz_gwld_v1.bin (blob GWLD del estado final del fuzz)
-  + fuzz_estado_v1.bin (contadores del modelo). Cuatro corridas:
+  + fuzz_state_v1.bin (contadores del modelo). Cuatro corridas:
   byte a byte idénticas (determinista; el estado del fuzz lleva
   memset de padding — golden estable por diseño).
 
@@ -29,13 +29,13 @@ en docs/DISENO.md.
    (flags/padre) — el modelo se desincronizó y colgó en
    esDescendiente (iteración 3945). Arreglado con compactación que
    migra TODOS los arrays paralelos; lección análoga al fuzz de
-   texturas (ids/handles + reordenamiento interno).
+   textures (ids/handles + reordenamiento interno).
 2. MOTOR (contrato confirmado, no bug): los slots de componente se
    indexan por ÍNDICE DE ENTIDAD (used[entityIdx]), no por allocador
    de slots — GW_ERR_FULL por techo ocurre cuando el ÍNDICE de la
    entidad >= maxSlots del tipo, aunque haya slots libres de sobra.
    El modelo lo esperaba por conteo y el fuzz lo destapó en la
-   iteración 1297; contrato documentado en docs/DISENO.md y modelado
+   iteración 1297; contrato documentado en docs/DESIGN.md y modelado
    exactamente por el fuzz (12k ops sin desviarse del motor).
 3. GOLDEN (protocolo): el struct de contadores del fuzz llevaba
    padding sin inicializar en el offset 4 (uint32 antes de uint64

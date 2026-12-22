@@ -58,11 +58,11 @@ int main(void) {
     enkiTaskSet *tarea = enkiCreateTaskSet(ts, calculate_task);
     double r[3];
     clock_t t0 = clock();
-    for (int corrida = 0; corrida < 3; corrida++) {
+    for (int run = 0; run < 3; run++) {
         memset(resultados, 0, sizeof resultados);
         enkiAddTaskSetMinRange(ts, tarea, nullptr, N, SPLIT);
         enkiWaitForTaskSet(ts, tarea);
-        r[corrida] = reduce_in_fixed_order();
+        r[run] = reduce_in_fixed_order();
     }
     double dt = (double)(clock() - t0) / CLOCKS_PER_SEC;
     CHECK(r[0] != 0 && r[0] == r[1] && r[1] == r[2], "3. reducción determinista: 3 corridas, suma idéntica");

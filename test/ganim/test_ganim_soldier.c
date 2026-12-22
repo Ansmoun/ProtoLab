@@ -1,4 +1,4 @@
-/* ganim + gassets — oráculo headless del visor del soldado (fixture).
+/* ganim + gassets — oráculo headless del visor del soldier (fixture).
  *
  * Valida el generador del .vrm y el CAMINO COMPLETO del visor sin ventana:
  * generador → lector GLB (huesos, roles, rest, duraciones, poses) →
@@ -59,7 +59,7 @@ static void contar_reload(int id, uint32_t version, void* user) {
 
 int main(void) {
     mkdir("build", 0755);
-    printf("== visor del soldado — oráculo headless ==\n\n");
+    printf("== visor del soldier — oráculo headless ==\n\n");
 
     /* generador: escribe y es determinista */
     CHECK(contar_nodes() == 21);
@@ -115,7 +115,7 @@ int main(void) {
     CHECK(nearf(GAN_ClipDuration(v_cam), 1.0f, 1e-6f));
     CHECK(nearf(GAN_ClipDuration(v_sal), 1.6f, 1e-6f));
 
-    /* rest cargado desde el TRS de los nodos (T-pose del soldado) */
+    /* rest cargado desde el TRS de los nodos (T-pose del soldier) */
     GAN_Tick(0.0f);
     CHECK(nearf(GAN_GetWorld(GAN_BoneId("hips"))->pos.y, 1.0f, 1e-6f));
     CHECK(nearf(GAN_GetWorld(hand)->pos.x, -0.74f, 1e-5f));

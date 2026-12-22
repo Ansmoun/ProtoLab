@@ -179,7 +179,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   HUD) y par de capturas con exigencia de diff ≥ 0.3% muestreado (medido:
   0.62% = 357/57600 px, la abolladura llega al render). PIXEL_ORACLE_OK.
 - `../../test/deform/last_run.log` — corrida completa: oráculo 63/63 + puente
-  6/6, ghost OK, sonda R9 OK, costes a -O2 dentro de contrato, ASan
+  6/6, ghost OK, probe R9 OK, costes a -O2 dentro de contrato, ASan
   limpio salvo los checks de presupuesto bajo sanitizador (contrato a
   -O2 nativo, precedente gconf/gphys — documentado en el log), demo
   visual EXIT 0, pixel oracle OK.

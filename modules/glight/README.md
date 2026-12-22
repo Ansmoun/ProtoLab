@@ -108,7 +108,7 @@ trascendentes, determinista bit a bit. Números en `../../test/glight/last_run.l
   en C99 puro (sin raylib, sin X11, PNG con deflate stored) que pinta
   las contribuciones REALES de `GLT_EvalAll` en 3 paneles — point con
   círculo de ventanado, spot con bordes de cono, direccional constante —
-  más HUD con las 3 barras de contribución en el punto sonda. H2 ×2:
+  más HUD con las 3 barras de contribución en el punto probe. H2 ×2:
   dos rasterizados comparados byte a byte antes de escribir.
   Evidencia: `../../examples/glight/capture_final.png` + `../../test/glight/pixel_oracle.py`
   (14 checks: perfil de caída monótono, corte exacto en r, cono visible,

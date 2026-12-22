@@ -79,15 +79,15 @@ bool fps_grenade_launch(FpsGrenades *gs, const FpsPlayer *p) {
 }
 
 static void explotar(FpsGrenades *gs, const FpsGrenade *g,
-                     FpsRango *rango, FpsStats *st, const FpsPlayer *p,
+                     FpsTargetSet *target_set, FpsStats *st, const FpsPlayer *p,
                      float *damage_player) {
-    gs->exploto = true;
+    gs->exploded = true;
     gs->boom[0] = g->x;
     gs->boom[1] = g->y;
     gs->boom[2] = g->z;
     /* blancos: distancia del centro de la explosión al AABB */
-    for (int i = 0; i < rango->count; i++) {
-        FpsTarget *t = &rango->targets[i];
+    for (int i = 0; i < target_set->count; i++) {
+        FpsTarget *t = &target_set->targets[i];
         if (!t->alive) continue;
         FpsBox box = { t->x, t->y, t->z, t->hx, t->hy, t->hz };
         float d = dist_point_aabb(g->x, g->y, g->z, &box);
@@ -105,11 +105,11 @@ static void explotar(FpsGrenades *gs, const FpsGrenade *g,
         float cx = p->x, cy = p->y + p->height * 0.5f, cz = p->z;
         float d = sqrtf((g->x - cx) * (g->x - cx) + (g->y - cy) * (g->y - cy) +
                         (g->z - cz) * (g->z - cz));
-        if (d < FPS_GRENADE_RADIUS && st->invuln_t <= 0.0f) {
+        if (d < FPS_GRENADE_RADIUS && st->invulnerability_time <= 0.0f) {
             float damage = FPS_GRENADE_DAMAGE * (1.0f - d / FPS_GRENADE_RADIUS);
             int absorbe = (int)(damage * 0.5f);
-            if (absorbe > st->armadura) absorbe = st->armadura;
-            st->armadura -= absorbe;
+            if (absorbe > st->armor) absorbe = st->armor;
+            st->armor -= absorbe;
             *damage_player = damage - (float)absorbe;
             st->health -= (int)(damage - (float)absorbe);
             if (st->health <= 0) { st->health = 0; st->alive = false; }
@@ -118,10 +118,10 @@ static void explotar(FpsGrenades *gs, const FpsGrenade *g,
 }
 
 float fps_grenades_update(FpsGrenades *gs, const FpsMap *map,
-                          FpsRango *rango, FpsStats *st, const FpsPlayer *p,
+                          FpsTargetSet *target_set, FpsStats *st, const FpsPlayer *p,
                           float dt) {
     float damage_player = 0.0f;
-    gs->exploto = false;
+    gs->exploded = false;
     if (gs->cd > 0.0f) gs->cd -= dt;
     float r = FPS_GRENADE_RADIUS_PHYSICAL;
     for (int i = 0; i < FPS_MAX_GRENADES; i++) {
@@ -129,7 +129,7 @@ float fps_grenades_update(FpsGrenades *gs, const FpsMap *map,
         if (!g->active) continue;
         g->fuse -= dt;
         if (g->fuse <= 0.0f) {
-            explotar(gs, g, rango, st, p, &damage_player);
+            explotar(gs, g, target_set, st, p, &damage_player);
             g->active = false;
             gs->count--;
             continue;
@@ -141,19 +141,19 @@ float fps_grenades_update(FpsGrenades *gs, const FpsMap *map,
           for (int b = 0; b < map->count; b++)
               g->vx = bounce_axis(&map->boxes[b], &g->vx, 'x', g->x, g->y, g->z,
                                  r, &g->x, &g->y, &g->z);
-          if (v0 * g->vx < 0.0f && fabsf(g->vx) > 0.2f) gs->bounces_pend++; }
+          if (v0 * g->vx < 0.0f && fabsf(g->vx) > 0.2f) gs->pending_bounces++; }
         g->y += g->vy * dt;
         { float v0 = g->vy;
           for (int b = 0; b < map->count; b++)
               g->vy = bounce_axis(&map->boxes[b], &g->vy, 'y', g->x, g->y, g->z,
                                  r, &g->x, &g->y, &g->z);
-          if (v0 * g->vy < 0.0f && fabsf(g->vy) > 0.2f) gs->bounces_pend++; }
+          if (v0 * g->vy < 0.0f && fabsf(g->vy) > 0.2f) gs->pending_bounces++; }
         g->z += g->vz * dt;
         { float v0 = g->vz;
           for (int b = 0; b < map->count; b++)
               g->vz = bounce_axis(&map->boxes[b], &g->vz, 'z', g->x, g->y, g->z,
                                  r, &g->x, &g->y, &g->z);
-          if (v0 * g->vz < 0.0f && fabsf(g->vz) > 0.2f) gs->bounces_pend++; }
+          if (v0 * g->vz < 0.0f && fabsf(g->vz) > 0.2f) gs->pending_bounces++; }
         /* reposo: rebotes residuales bajo umbral se apagan */
         if (fabsf(g->vx) < 0.05f) g->vx = 0.0f;
         if (fabsf(g->vz) < 0.05f) g->vz = 0.0f;

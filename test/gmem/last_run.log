@@ -1,4 +1,4 @@
-# gmem v0.3.0 — ultima_corrida.log (F0: tracking por sistema)
+# gmem v0.3.0 — last_run.log (F0: tracking por sistema)
 # fecha UTC: 2026-12-17T02:49:38Z
 
 == make test ==
@@ -15,7 +15,7 @@ gmem-f0: 39 checks, 0 fallos
 gmem oracle: 32 pass, 0 fail
 gmem-f0: 39 checks, 0 fallos
 
-== presupuesto medido (sonda 100000 allocs x5, mediana, cc -O2, 2026-12-17) ==
+== presupuesto medido (probe 100000 allocs x5, mediana, cc -O2, 2026-12-17) ==
 alloc sin tag: 0.000001 ms/alloc (mediana)
 allocT con tag: 0.000002 ms/alloc (mediana)
 overhead: 0.00 ns (presupuesto 5 ns)

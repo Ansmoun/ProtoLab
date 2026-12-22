@@ -29,15 +29,15 @@ static void phase(const char* name, bool ok, const char* detalle) {
 
 int main(void) {
     GI_Init(NULL);
-    int tec = GI_AddSource("teclado", 8, 0);
-    int sal = GI_AddAction("saltar");
-    int dis = GI_AddAction("disparar");
-    GI_Bind(sal, tec, 0, false);
-    GI_Bind(dis, tec, 1, false);
-    GI_SetRepeatId(dis, 3, 2);
-    int seq[2] = {sal, dis};
+    int keyboard_source = GI_AddSource("teclado", 8, 0);
+    int jump_action = GI_AddAction("saltar");
+    int shoot_action = GI_AddAction("disparar");
+    GI_Bind(jump_action, keyboard_source, 0, false);
+    GI_Bind(shoot_action, keyboard_source, 1, false);
+    GI_SetRepeatId(shoot_action, 3, 2);
+    int seq[2] = {jump_action, shoot_action};
     int combo = GI_ComboAdd(seq, 2, 10);
-    if (combo < 0 || tec < 0 || sal < 0 || dis < 0) {
+    if (combo < 0 || keyboard_source < 0 || jump_action < 0 || shoot_action < 0) {
         printf("montaje fallido\n");
         return 1;
     }
@@ -55,17 +55,17 @@ int main(void) {
     for (int t = 1; t <= 30; t++) {
         bool b0 = (t >= 5 && t < 8) || (t >= 15 && t < 30);
         bool b1 = (t >= 10 && t < 30);
-        GI_SetButton(tec, 0, b0);
-        GI_SetButton(tec, 1, b1);
+        GI_SetButton(keyboard_source, 0, b0);
+        GI_SetButton(keyboard_source, 1, b1);
         GI_Update();
-        if (t == 16) GI_ConsumeId(sal); /* la UI roba, botón aún presionado */
+        if (t == 16) GI_ConsumeId(jump_action); /* la UI roba, botón aún presionado */
         bool fired = GI_ComboFired(combo);
         if (fired) {
             tickFired = t;
-            GI_Rumble(tec, 120, 65535, 32768); /* el juego encola el pulso */
+            GI_Rumble(keyboard_source, 120, 65535, 32768); /* el juego encola el pulso */
         }
         /* el ADAPTADOR drena 1 comando por frame, como en demo visual */
-        if (GI_RumblePop(tec, &r)) {
+        if (GI_RumblePop(keyboard_source, &r)) {
             drenados++;
             if (primerDrenaje < 0) {
                 primerDrenaje = t;
@@ -158,9 +158,9 @@ int main(void) {
     {
         char d[64];
         GIRumble v;
-        bool vacia = !GI_RumblePop(tec, &v);
+        bool rumble_empty = !GI_RumblePop(keyboard_source, &v);
         snprintf(d, sizeof d, "cola agotada tras el drenaje");
-        phase("la cola queda vacía (drenaje selectivo completo)", vacia, d);
+        phase("la cola queda vacía (drenaje selectivo completo)", rumble_empty, d);
     }
 
     GI_Shutdown();

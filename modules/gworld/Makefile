@@ -42,10 +42,10 @@ asan: | $(BUILD)
 		../../test/gworld/fuzz_gworld.c src/gworld_core.c $(GTS) -o $(BUILD)/fuzz_gworld_asan $(LDLIBS)
 	$(BUILD)/fuzz_gworld_asan
 
-# Golden: la captura de la demo debe ser byte a byte la archivada.
+# Golden: la capture de la demo debe ser byte a byte la archivada.
 golden: $(BUILD)/demo_gworld
-	$(BUILD)/demo_gworld > $(BUILD)/captura.txt
-	diff ../../test/gworld/golden/capture_v1.txt $(BUILD)/captura.txt && echo "GOLDEN: captura = captura_v1 (byte a byte)"
+	$(BUILD)/demo_gworld > $(BUILD)/capture.txt
+	diff ../../test/gworld/golden/capture_v1.txt $(BUILD)/capture.txt && echo "GOLDEN: capture = capture_v1 (byte a byte)"
 
 # demo visual autonoma con oracle de pixeles (protocolo de madurez)
 RAYLIB_HOME ?= /workspace/raylib-src-6
@@ -100,8 +100,8 @@ asan_bridge:
 	$(BUILD)/tbb_asan
 
 golden_bridge: $(BUILD)/test_bridge_bravo
-	$(BUILD)/test_bridge_bravo --volcar > $(BUILD)/captura_bridge.txt
-	diff ../../test/gworld/golden/capture_bridge_v1.txt $(BUILD)/captura_bridge.txt && echo "GOLDEN: captura = captura_bridge_v1 (byte a byte)"
+	$(BUILD)/test_bridge_bravo --volcar > $(BUILD)/capture_bridge.txt
+	diff ../../test/gworld/golden/capture_bridge_v1.txt $(BUILD)/capture_bridge.txt && echo "GOLDEN: capture = capture_bridge_v1 (byte a byte)"
 
 # Base adoptada (U69, regla de adopcion del admin): flecs v3.2.11 vendored.
 # La implementacion propia (src/) sigue siendo el modulo vivo; vendor/ y esta
@@ -110,14 +110,14 @@ demo_flecs: $(BUILD)/demo_flecs
 $(BUILD)/demo_flecs: ../../examples/gworld/demo_flecs.c vendor/flecs.c vendor/flecs.h | $(BUILD)
 	$(CC) $(CFLAGS) -D_GNU_SOURCE -Ivendor ../../examples/gworld/demo_flecs.c vendor/flecs.c -o $@ $(LDLIBS)
 
-# sonda G1 (MANIFIESTO-PARIDAD): 10k entidades + query estable x2
-$(BUILD)/g1_sonda: ../../examples/gworld/g1_probe.c src/gworld_core.c src/gworld.h | $(BUILD)
+# probe G1 (MANIFIESTO-PARIDAD): 10k entidades + query estable x2
+$(BUILD)/g1_probe: ../../examples/gworld/g1_probe.c src/gworld_core.c src/gworld.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gworld_core.c -o $@ $(LDLIBS)
 
-g1: $(BUILD)/g1_sonda
-	$(BUILD)/g1_sonda
+g1: $(BUILD)/g1_probe
+	$(BUILD)/g1_probe
 
 g1-asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		../../examples/gworld/g1_probe.c src/gworld_core.c -o $(BUILD)/g1_sonda_asan $(LDLIBS)
-	$(BUILD)/g1_sonda_asan
+		../../examples/gworld/g1_probe.c src/gworld_core.c -o $(BUILD)/g1_probe_asan $(LDLIBS)
+	$(BUILD)/g1_probe_asan

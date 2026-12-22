@@ -42,7 +42,7 @@ testworld: build/test_gscript_world
 demoworld: build/demo_gscript_world
 	build/demo_gscript_world
 
-# captura commiteada + oráculo de píxeles (protocolo de madurez autónoma)
+# capture commiteada + oráculo de píxeles (protocolo de madurez autónoma)
 RAYLIB_HOME ?= /workspace/raylib-src-6
 X11ROOT ?= /workspace/x11root
 DISPLAY ?= :99
