@@ -13,7 +13,7 @@ asignación. Descartes documentados: watcher del renderizador, física de
 tela en el retardo, ciclos y topológico general, persistencia.
 
 **U2 — núcleo + oráculo en verde.** `src/hooks.h` + `src/hooks_core.c`.
-- Schema: anclas con nombre por `GA_Define`/`GA_DefineAll` (duplicado y
+- Schema: anclas con nombre por `GH_Define`/`GH_DefineAll` (duplicado y
   padre-no-declarado = error honesto; el orden de declaración es el orden
   de resolución).
 - Composición jerárquica con quats (sin gimbal lock): `world = parentWorld
@@ -21,7 +21,7 @@ tela en el retardo, ciclos y topológico general, persistencia.
 - Acoplamientos: rígido exacto o SMOOTH con damp exponencial + nlerp
   (primera vez salta al objetivo; dt=0 congelado — idempotencia del reloj).
 - Compensación de escala parametrizable por pieza (INHERIT/COMPENSATE).
-- Presupuestos fijos (maxAnchors/maxAttachments), `GA_ERR_FULL`, cero
+- Presupuestos fijos (maxAnchors/maxAttachments), `GH_ERR_FULL`, cero
   malloc tras Init.
 - Bugs cazados por el oráculo durante la construcción: (1) detach con swap
   cambiaba ids por debajo del usuario — fix: lápidas con reutilización de

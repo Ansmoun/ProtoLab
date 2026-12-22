@@ -3,7 +3,7 @@
  * Requiere raylib (RAYLIB_HOME). Corre sola y deja captura con --shot:
  *   ./build/demo_visual --shot ../../examples/hooks/capture_final.png --frames 240
  *
- * Escena (salida 2D del núcleo, GA_Get2D): un coche hospedador recorre
+ * Escena (salida 2D del núcleo, GH_Get2D): un coche hospedador recorre
  * una curva senoidal; dos RUEDAS acopladas RÍGIDAS a sus anclas giran
  * con el coche; el CAÑÓN (offset rotado con el hospedador, el caso del
  * rlcheck) apunta en la dirección de marcha; el BANDERÍN acoplado SMOOTH

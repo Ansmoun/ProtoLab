@@ -2,7 +2,7 @@
  * matemática; la demo demuestra el ciclo completo que un juego necesita).
  *
  * Fases:
- *   1. tabla de datos: un coche se declara con GADef[], no con código
+ *   1. tabla de datos: un coche se declara con GHDef[], no con código
  *   2. jerarquía viva: el chasis se mueve y gira, las ruedas viajan pegadas
  *   3. slots: alerón y antena en el MISMO ancla, acoplamiento rígido exacto
  *   4. retardo: la bufanda/premio cuelga con damp y converge (sin física)
@@ -68,7 +68,7 @@ int main(void) {
     GH_Init(NULL);
     bool f1 = GH_DefineAll(coche, 4) == 0 && GH_Count() == 4 &&
               GH_Id("rueda_fl") == 2;
-    phase("1. tabla de datos: el coche se declara con GADef[], no con codigo",
+    phase("1. tabla de datos: el coche se declara con GHDef[], no con codigo",
          f1);
 
     /* ---- fase 2: jerarquía viva ---------------------------------------- */

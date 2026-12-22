@@ -82,11 +82,11 @@ static void test_composicion_jerarquia(GTTester* t) {
     /* definición con padre no declarado antes: error honesto */
     GHDef huerrfano = {"x", 99, v3(0, 0, 0), {0, 0, 0, 1}, v3s(1)};
     GT_Check(t, GH_Define(&huerrfano) == -1 && GH_GetError() == GH_ERR_ARG,
-             "padre no declarado antes: GA_ERR_ARG");
+             "padre no declarado antes: GH_ERR_ARG");
 
     /* duplicado */
     GT_Check(t, GH_Define(&chasis) == -1 && GH_GetError() == GH_ERR_ARG,
-             "nombre duplicado: GA_ERR_ARG");
+             "nombre duplicado: GH_ERR_ARG");
 
     /* nombre inválido */
     GHDef unnamed = {"", -1, v3(0, 0, 0), {0, 0, 0, 1}, v3s(1)};
@@ -124,7 +124,7 @@ static void test_table_data(GTTester* t) {
     GT_Check(t, wC && nearv(wC->pos, v3(0, 0, 2.5f), 1e-5f),
              "cabeza recomuesta tras SetLocal del torso (2.0+0.5)");
     GT_CheckEqI64(t, GH_SetLocal(99, &fresh), GH_ERR_ARG,
-                  "SetLocal de id malo: GA_ERR_ARG");
+                  "SetLocal de id malo: GH_ERR_ARG");
 
     GH_Shutdown();
 }
@@ -145,9 +145,9 @@ static void test_hosts_and_contrato(GTTester* t) {
     /* SetHostTransform solo en raíces */
     GT_Check(t, GH_SetHostTransform(1, &(GHTransform){v3(9, 9, 9), {0, 0, 0, 1},
                                                       v3s(1)}) == GH_ERR_ARG,
-             "SetHostTransform en no-raíz: GA_ERR_ARG");
+             "SetHostTransform en no-raíz: GH_ERR_ARG");
     GT_CheckEqI64(t, GH_SetHostTransform(99, NULL), GH_ERR_ARG,
-                  "SetHostTransform de id malo: GA_ERR_ARG");
+                  "SetHostTransform de id malo: GH_ERR_ARG");
 
     /* el contrato: alimentar CADA frame; sin llamada vuelve a identidad */
     GT_Check(t, GH_SetHostTransform(0, &(GHTransform){v3(5, 0, 0), {0, 0, 0, 1},
@@ -208,12 +208,12 @@ static void test_slots_and_rigido(GTTester* t) {
     GHAttachDef mal = {"mal", 99, v3(0, 0, 0), {0, 0, 0, 1}, v3s(1), GH_RIGID,
                        0, GH_SCALE_INHERIT};
     GT_Check(t, GH_Attach(&mal) == -1 && GH_GetError() == GH_ERR_NOT_FOUND,
-             "acoplar a ancla inexistente: GA_ERR_NOT_FOUND");
+             "acoplar a ancla inexistente: GH_ERR_NOT_FOUND");
     /* modo desconocido */
     GHAttachDef mode = {"modo", 0, v3(0, 0, 0), {0, 0, 0, 1}, v3s(1), 7, 0,
                         GH_SCALE_INHERIT};
     GT_Check(t, GH_Attach(&mode) == -1 && GH_GetError() == GH_ERR_TYPE,
-             "modo desconocido: GA_ERR_TYPE");
+             "modo desconocido: GH_ERR_TYPE");
     /* el nombre de un acoplamiento desmontado queda LIBRE (lápida) */
     GHAttachDef dup = {"mochila", 0, v3(0, 0, 0), {0, 0, 0, 1}, v3s(1),
                        GH_RIGID, 0, GH_SCALE_INHERIT};
@@ -223,7 +223,7 @@ static void test_slots_and_rigido(GTTester* t) {
     GHAttachDef dup2 = {"hombrera", 0, v3(0, 0, 0), {0, 0, 0, 1}, v3s(1),
                         GH_RIGID, 0, GH_SCALE_INHERIT};
     GT_Check(t, GH_Attach(&dup2) == -1 && GH_GetError() == GH_ERR_ARG,
-             "nombre de acoplamiento VIVO duplicado: GA_ERR_ARG");
+             "nombre de acoplamiento VIVO duplicado: GH_ERR_ARG");
 
     GH_Shutdown();
 }
@@ -344,7 +344,7 @@ static void test_presupuestos(GTTester* t) {
         GT_CheckEqI64(t, GH_Define(&d), i, "ancla dentro del presupuesto");
     }
     GT_Check(t, GH_Define(&d) == -1 && GH_GetError() == GH_ERR_FULL,
-             "quinta ancla: GA_ERR_FULL");
+             "quinta ancla: GH_ERR_FULL");
 
     GHAttachDef ad = {"s1", 0, v3(0, 0, 0), {0, 0, 0, 1}, v3s(1), GH_RIGID, 0,
                       GH_SCALE_INHERIT};
@@ -355,7 +355,7 @@ static void test_presupuestos(GTTester* t) {
     GT_CheckEqI64(t, GH_Attach(&ad), 2, "slot 3");
     ad.name = "s4";
     GT_Check(t, GH_Attach(&ad) == -1 && GH_GetError() == GH_ERR_FULL,
-             "cuarto acoplamiento: GA_ERR_FULL");
+             "cuarto acoplamiento: GH_ERR_FULL");
 
     /* stats coherentes */
     GT_CheckEqU64(t, GH_GetStats()->anchors, 4, "stats: 4 anclas");

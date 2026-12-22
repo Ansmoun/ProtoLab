@@ -6,9 +6,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define GA_DEF_ANCHORS 128
-#define GA_DEF_ATTACH 128
-#define GA_DEF_RATE 12.0f
+#define GH_DEF_ANCHORS 128
+#define GH_DEF_ATTACH 128
+#define GH_DEF_RATE 12.0f
 
 typedef struct {
     char name[GH_MAX_NAME + 1];
@@ -107,10 +107,10 @@ GHResult GH_Init(const GHConfig* cfg) {
         def.smoothDefaultRate = 0;
         cfg = &def;
     }
-    g_anchorCap = cfg->maxAnchors ? cfg->maxAnchors : GA_DEF_ANCHORS;
-    g_attachCap = cfg->maxAttachments ? cfg->maxAttachments : GA_DEF_ATTACH;
+    g_anchorCap = cfg->maxAnchors ? cfg->maxAnchors : GH_DEF_ANCHORS;
+    g_attachCap = cfg->maxAttachments ? cfg->maxAttachments : GH_DEF_ATTACH;
     g_rateDef = cfg->smoothDefaultRate > 0 ? cfg->smoothDefaultRate
-                                           : GA_DEF_RATE;
+                                           : GH_DEF_RATE;
     g_anchors = (GaAnchor*)calloc(g_anchorCap, sizeof(GaAnchor));
     g_attach = (GaAttach*)calloc(g_attachCap, sizeof(GaAttach));
     if (!g_anchors || !g_attach) {

@@ -6,54 +6,54 @@ sigue sin costura. Transformada local + composición mundial en UNA pasada
 por frame, orden de declaración = orden de resolución (padres primero).
 Núcleo único vec3/quat con dos salidas: 3D (transformada completa) y 2D
 (x, y, rotación Z, escala plana). C99 puro, matemáticas propias mínimas,
-cero malloc tras `GA_Init`.
+cero malloc tras `GH_Init`.
 
 ## API pública (v0.1.0)
 
 ```c
-GA_Init(&cfg); GA_Shutdown();
+GH_Init(&cfg); GH_Shutdown();
 
 /* la tabla viaja con el modelo: datos, no código */
-GADef coche[] = {
+GHDef coche[] = {
     {"chasis",  -1, {0,0,0}, {0,0,0,1}, {1,1,1}},   /* raíz = hospedador */
     {"eje_del",  0, {1.2,0,-0.8}, {0,0,0,1}, {1,1,1}},
     {"rueda_fl", 1, {0,0,-0.4}, {0,0,0,1}, {1,1,1}},
 };
-GA_DefineAll(coche, 4);
+GH_DefineAll(coche, 4);
 
 /* cada frame: el motor alimenta las raíces y resuelve UNA pasada */
-GA_SetHostTransform(0, &world_del_chasis);
-GA_Resolve(dt);
-const GATransform* w = GA_GetWorld(GA_Id("rueda_fl"));  /* O(1) */
+GH_SetHostTransform(0, &world_del_chasis);
+GH_Resolve(dt);
+const GHTransform* w = GH_GetWorld(GH_Id("rueda_fl"));  /* O(1) */
 
 /* acoplar algo con SU local encima: rígido o con retardo */
-GAAttachDef banderin = {"banderin", GA_Id("maletero"),
+GHAttachDef banderin = {"banderin", GH_Id("maletero"),
                         {0,0,0.5}, {0,0,0,1}, {1,1,1},
-                        GA_SMOOTH, 8.0f, GA_SCALE_INHERIT};
-int b = GA_Attach(&banderin);
-const GATransform* wb = GA_GetAttachWorld(b);
-GA_Detach(b);                       /* lápida: ids estables, slot reutilizado */
+                        GH_SMOOTH, 8.0f, GH_SCALE_INHERIT};
+int b = GH_Attach(&banderin);
+const GHTransform* wb = GH_GetAttachWorld(b);
+GH_Detach(b);                       /* lápida: ids estables, slot reutilizado */
 
 /* salida 2D del mismo núcleo */
-GA_Get2D(id, &x, &y, &rotZ, &escalaXY);
+GH_Get2D(id, &x, &y, &rotZ, &escalaXY);
 ```
 
 ## Parametrización
 
 - Presupuestos en Init: `maxAnchors` (0=128), `maxAttachments` (0=128);
-  desborde = `GA_ERR_FULL`, nunca crece.
-- Modo de acoplamiento por pieza: `GA_RIGID` (rueda, alerón) o `GA_SMOOTH`
+  desborde = `GH_ERR_FULL`, nunca crece.
+- Modo de acoplamiento por pieza: `GH_RIGID` (rueda, alerón) o `GH_SMOOTH`
   con tasa de damp por segundo (prendas ligeras; el retraso estacionario
   es v/tasa — física real es módulo 8).
-- Escala del padre por pieza: `GA_SCALE_INHERIT` o `GA_SCALE_COMPENSATE`
+- Escala del padre por pieza: `GH_SCALE_INHERIT` o `GH_SCALE_COMPENSATE`
   (anti-skew, la lección de Unreal hecha opción).
 
 ## Contrato del motor
 
 Las raíces (hospedadores) se alimentan CADA frame con
-`GA_SetHostTransform` antes de `GA_Resolve`; sin llamada vuelven a
+`GH_SetHostTransform` antes de `GH_Resolve`; sin llamada vuelven a
 identidad. Los padres se declaran ANTES que los hijos (si no,
-`GA_ERR_ARG`): el orden de declaración ES la pasada topológica, gratis.
+`GH_ERR_ARG`): el orden de declaración ES la pasada topológica, gratis.
 
 ## Verificación
 
@@ -69,7 +69,7 @@ identidad. Los padres se declaran ANTES que los hijos (si no,
   aborta; `GT_ExitCode` decide. ASAN+UBSAN limpio.
 - Demo: `make demo` — 7/7 fases (coche declarado en datos, jerarquía viva,
   slots, banderín con damp siguiendo al coche, anti-skew, HUD 2D, coste).
-- Coste medido: `GA_Resolve` con 128 anclas en cadena + 128 acoplamientos
+- Coste medido: `GH_Resolve` con 128 anclas en cadena + 128 acoplamientos
   = 0.0069-0.0072 ms (2026-12-18, GT_Budget con límite duro ≤ 0.05 ms;
   0.0172 bajo ASan).
 
@@ -95,9 +95,9 @@ requiere ventana: Xvfb :99), opcional:
 make rlcheck RAYLIB_HOME=/workspace/raylib-src-6 X11ROOT=/workspace/x11root
 ```
 
-Prueba: la salida 2D (`GA_Get2D`) pintada en una ventana real cae a píxel
+Prueba: la salida 2D (`GH_Get2D`) pintada en una ventana real cae a píxel
 exacto donde toca — hospedador + ancla hija con offset, y el offset
-ROTADO 90° cuando el hospedador gira (`GA_QuatFromZRot` verificado en el
+ROTADO 90° cuando el hospedador gira (`GH_QuatFromZRot` verificado en el
 frame, no solo en números).
 
 ## API pública completa
@@ -108,13 +108,13 @@ la superficie (referencia canónica: `src/hooks.h`):
 
 | Símbolo | Papel |
 | --- | --- |
-| `GA_Parent` | id del padre del ancla (-1 si raíz/hospedador) |
-| `GA_Count` | número de anclas declaradas |
-| `GA_SetLocal` | ajuste en caliente de la transformada local de un ancla |
-| `GA_AttachmentsOf` | lista los ids de acoplamiento montados en un ancla (slots) |
-| `GA_QuatFromAxisAngle` / `GA_QuatMul` / `GA_QuatRotate` | matemática de quaternions pública del núcleo 3D |
-| `GA_QuatFromZRot` / `GA_QuatToZRot` | puente 2D: rotación Z ↔ quat |
-| `GA_GetError` | último error (para ids -1 de Define/Attach) |
+| `GH_Parent` | id del padre del ancla (-1 si raíz/hospedador) |
+| `GH_Count` | número de anclas declaradas |
+| `GH_SetLocal` | ajuste en caliente de la transformada local de un ancla |
+| `GH_AttachmentsOf` | lista los ids de acoplamiento montados en un ancla (slots) |
+| `GH_QuatFromAxisAngle` / `GH_QuatMul` / `GH_QuatRotate` | matemática de quaternions pública del núcleo 3D |
+| `GH_QuatFromZRot` / `GH_QuatToZRot` | puente 2D: rotación Z ↔ quat |
+| `GH_GetError` | último error (para ids -1 de Define/Attach) |
 
 ## Garantías (verificadas por el oráculo)
 

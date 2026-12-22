@@ -1,7 +1,7 @@
 /* hooks ∩ gphys — receta de composición declarada en README:
  * "una cadena que cuelga es gphys 8 + hooks". SOLO API pública de ambos:
  * gphys mueve los cuerpos; hooks lee su transformada por frame
- * (GA_SetHostTransform) y compone anclas/acoplamientos encima. Headless. */
+ * (GH_SetHostTransform) y compone anclas/acoplamientos encima. Headless. */
 #include "hooks.h"
 #include "gphys.h"
 

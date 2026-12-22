@@ -46,9 +46,9 @@ la consumen. Núcleo único de matemáticas, dos salidas: 3D (matriz/quat) y
 **De lo moderno (expresividad):**
 1. Ancla = transformada local respecto del padre; el acoplamiento añade SU
    propia local encima (dos capas, como el socket de Unreal).
-2. Declaración en datos: `GA_Define` suelto o tabla completa
-   (`GA_DefineAll`) — la tabla viaja con el modelo, no con el código.
-3. Acoplamiento rígido O con retardo (`GA_MODE_SMOOTH` con tasa
+2. Declaración en datos: `GH_Define` suelto o tabla completa
+   (`GH_DefineAll`) — la tabla viaja con el modelo, no con el código.
+3. Acoplamiento rígido O con retardo (`GH_SMOOTH` con tasa
    parametrizable): posición con lerp exponencial, rotación con nlerp de
    quats — barato, estable y sin gimbal lock.
 4. Compensación de escala del padre parametrizable por acoplamiento:
@@ -58,12 +58,12 @@ la consumen. Núcleo único de matemáticas, dos salidas: 3D (matriz/quat) y
 
 **De la época (coste acotado):**
 5. Presupuestos fijos declarados en Init (`maxAnchors` 0=128,
-   `maxAttachments` 0=128); desborde = `GA_ERR_FULL`, nunca crece.
-6. Resolución en UNA pasada por frame (`GA_Resolve`): los padres se
-   declaran antes que los hijos (si no, `GA_ERR_ARG` — orden topológico
+   `maxAttachments` 0=128); desborde = `GH_ERR_FULL`, nunca crece.
+6. Resolución en UNA pasada por frame (`GH_Resolve`): los padres se
+   declaran antes que los hijos (si no, `GH_ERR_ARG` — orden topológico
    gratis por orden de declaración, como las tablas de la era).
 7. El hospedador (raíz) recibe su transformada del motor cada frame
-   (`GA_SetHostTransform`): hooks NO hace culling, NO consulta al
+   (`GH_SetHostTransform`): hooks NO hace culling, NO consulta al
    renderizador, NO anima huesos — Animaciones (2) mueve los huesos y este
    módulo solo compone.
 8. Matemáticas propias en float: la era no podía pagar librerías
@@ -82,8 +82,8 @@ la consumen. Núcleo único de matemáticas, dos salidas: 3D (matriz/quat) y
   no entra aquí.
 
 ### Coste declarado (contrato, verificado en el oráculo)
-- `GA_Resolve` con 128 anclas + 128 acoplamientos: **≤ 0.05 ms** por frame.
-- Cero malloc tras `GA_Init`; cero asignación por frame.
+- `GH_Resolve` con 128 anclas + 128 acoplamientos: **≤ 0.05 ms** por frame.
+- Cero malloc tras `GH_Init`; cero asignación por frame.
 - Consulta mundial O(1) por id (valores cacheados en la última Resolve).
 
 ## 5. Lecciones de las bases del ecosistema (revisadas, NO copiadas)
@@ -102,4 +102,4 @@ la consumen. Núcleo único de matemáticas, dos salidas: 3D (matriz/quat) y
 - Sin ciclos ni padres declarados después: se rechaza con error honesto.
 - No dibuja: entrega transformadas; el renderizador decide qué hacer.
 - La resolución asume que los hospedadores se alimentan ANTES de
-  `GA_Resolve` cada frame (contrato del motor, documentado y demostrado).
+  `GH_Resolve` cada frame (contrato del motor, documentado y demostrado).

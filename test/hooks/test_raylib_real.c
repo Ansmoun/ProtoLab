@@ -4,7 +4,7 @@
  * oráculo headless: se invoca a mano con
  *   make rlcheck RAYLIB_HOME=/workspace/raylib-src-6 X11ROOT=/workspace/x11root
  *
- * Qué prueba: la salida 2D del núcleo (GA_Get2D) pintada en una ventana
+ * Qué prueba: la salida 2D del núcleo (GH_Get2D) pintada en una ventana
  * real cae donde toca — hospedador + ancla hija con offset, y el offset
  * ROTADO 90° cuando el hospedador gira (quaternions verificados a píxel).
  */

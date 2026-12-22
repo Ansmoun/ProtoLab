@@ -106,7 +106,7 @@ void PONG_Note(const char* line); /* aviso del núcleo (hook de demo, opcional) 
 int PONG_CfgFxActivated(void);
 int PONG_CfgFxIntensity(void);
 int PONG_CfgAiLevel(void);
-int PONG_Anchor(const char* name); /* id de hooks para GA_Get2D en la demo */
+int PONG_Anchor(const char* name); /* id de hooks para GH_Get2D en la demo */
 void PONG_SetFx(bool on);           /* conmuta postfx desde la demo/CLI */
 
 /* --- estadio variable / caos: lectura para el render ------------------- */

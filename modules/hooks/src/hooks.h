@@ -76,7 +76,7 @@ void GH_Shutdown(void);
 
 /* Schema: declarar es crear. Los PADRES se declaran antes que los hijos;
  * el orden de declaración ES el orden de resolución (una pasada). */
-int GH_Define(const GHDef* def);            /* id o -1 (GA_GetError) */
+int GH_Define(const GHDef* def);            /* id o -1 (GH_GetError) */
 int GH_DefineAll(const GHDef* defs, int n); /* primer id o -1; define n */
 
 int GH_Id(const char* name);              /* -1 si no declarado */
@@ -89,7 +89,7 @@ const GHTransform* GH_GetLocal(int id);
 GHResult GH_SetLocal(int id, const GHTransform* t);
 
 /* Hospedadores (anclas raíz): el motor alimenta esto CADA FRAME, antes de
- * GA_Resolve. Sin llamada, el hospedador queda en identidad. */
+ * GH_Resolve. Sin llamada, el hospedador queda en identidad. */
 GHResult GH_SetHostTransform(int hostId, const GHTransform* world);
 
 /* Acoplamientos: algo (un mesh, una cámara, un emisor) montado en un
@@ -100,12 +100,12 @@ typedef struct GHAttachDef {
     GHVec3 pos;           /* local respecto del ancla */
     GHQuat rot;
     GHVec3 scale;
-    GHSmooth smooth;      /* GA_RIGID o GA_SMOOTH */
+    GHSmooth smooth;      /* GH_RIGID o GH_SMOOTH */
     float rate;           /* tasa de damp (solo SMOOTH); 0 = defecto */
     GHScale scaleMode;    /* heredar o compensar la escala del padre */
 } GHAttachDef;
 
-int GH_Attach(const GHAttachDef* def);      /* id o -1 (GA_GetError) */
+int GH_Attach(const GHAttachDef* def);      /* id o -1 (GH_GetError) */
 GHResult GH_Detach(int attachId);
 int GH_AttachmentsOf(int anchorId, int* outIds, int cap); /* cuántos */
 
@@ -134,7 +134,7 @@ GHResult GH_GetError(void);             /* último error (para id -1) */
 typedef struct GHStats {
     uint32_t anchors;
     uint32_t attachments;
-    uint32_t resolves;     /* llamadas a GA_Resolve */
+    uint32_t resolves;     /* llamadas a GH_Resolve */
     float lastResolveMs;   /* coste de la última pasada */
 } GHStats;
 const GHStats* GH_GetStats(void);
