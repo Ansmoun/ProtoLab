@@ -126,7 +126,7 @@ personalizados = `GAN_H_NONE` con nombres propios. Detalles: docs/MOTOR.md.
 
 ## Visor del soldado aligerado (v0.2, con gassets — demo visual de madurez)
 
-`demo/demo_ganim_solidado.c` (raylib 6): un soldado humanoid de 21 huesos
+`../../examples/ganim/demo_ganim_solidado.c` (raylib 6): un soldado humanoid de 21 huesos
 cuyo esqueleto y 3 clips (idle / caminar / saludo) viven en un .vrm del
 disco; gassets lo vigila (GA_HOST por mtime) y el visor lo RECARGA EN
 VIVO cuando cambia (tecla R). Render "aligerado": cápsula por hueso con
@@ -139,15 +139,15 @@ triángulos. Cross-fade con 1/2/3, LOD de esqueleto con Q.
 
 - **Corre solo en el sandbox** (Xvfb + raylib software RLSW): 7/7 fases
   EXIT 0 (79 fps sin cap, renderer 100% software). Paquete de evidencia
-  committeado (protocolo de madurez): `demo/captura_final.png` +
-  `tests/pixel_oracle.py` (stdlib pura, lee la captura y falla si es
-  negra o no muestra el esqueleto) + `tests/ultima_corrida.log`
+  committeado (protocolo de madurez): `../../examples/ganim/captura_final.png` +
+  `../../test/ganim/pixel_oracle.py` (stdlib pura, lee la captura y falla si es
+  negra o no muestra el esqueleto) + `../../test/ganim/ultima_corrida.log`
   (oráculos + ASan + corrida del visor + PIXEL_ORACLE_OK).
 
     # reproducir la captura committeada:
     make visor RAYLIB_HOME=<raylib-src>     # corre --auto, deja build/visor_soldado.png
-    cp build/visor_soldado.png demo/captura_final.png
-    python3 tests/pixel_oracle.py demo/captura_final.png   # PIXEL_ORACLE_OK
+    cp build/visor_soldado.png ../../examples/ganim/captura_final.png
+    python3 ../../test/ganim/pixel_oracle.py ../../examples/ganim/captura_final.png   # PIXEL_ORACLE_OK
 - **Presupuesto medido**: 76 fps sin cap en renderer 100% software
   (1280x720, ~2k tris); Tick de ganim 0.0002 ms; GL 3.3 con GPU sobra.
 - **Oráculo headless propio** (52 checks, en `make test`): generador del
@@ -191,14 +191,14 @@ for (int i = 0; i < GAN_EventCount(); i++) { GANEvent e; GAN_EventAt(i, &e); }
 | Tick + capa + IK + paleta, 21 huesos | **0.0028 ms** | ≤ 0.10 ms |
 | Paleta sola, 21 matrices | **0.00008 ms** | ≤ 0.02 ms |
 
-**Verificación (puerta 4):** oráculo F0 `tests/test_ganim_f0.c`
+**Verificación (puerta 4):** oráculo F0 `../../test/ganim/test_ganim_f0.c`
 (gtest de la casa) 80/0: paleta analítica exacta (T·R·S column-major),
 capa con máscara (hueso NO enmascarado INTACTO bit a bit, peso en vivo,
 lápida de ids), IK con triángulo exacto L1=L2=1 (efector CAE en el
 target a 1e-4; codo en (0.3, 0.4, ±0.866) según el pole; fuera de
 alcance = apunta al target con clamp L1+L2), eventos en orden (t, id)
 con wrap de loop y cola fija (`maxEvents`, 0=32), determinismo ×2
-(paleta byte a byte), goldens `tests/golden/f0_paleta_v1.bin` y
+(paleta byte a byte), goldens `../../test/ganim/golden/f0_paleta_v1.bin` y
 `f0_fuzz_estado_v1.bin`, fuzz 20k con réplica EXACTA del compose del
 núcleo verificada bit a bit por iteración, presupuesto con límite
 duro. BUG de puerta 4 con regresión: `GAN_ClipBegin` hacía memset y
@@ -229,4 +229,4 @@ GAN_PoseRestore(local, GAN_BoneCount()); /* recompone padres→hijos */
 
 Captura local/mundo en buffers del caller para crear el ragdoll desde la
 pose exacta de muerte; no altera rest/samplers/capas/IK. Verificación:
-`tests/test_pose.c` (28 checks) incluida en `make test` y `make asan`.
+`../../test/ganim/test_pose.c` (28 checks) incluida en `make test` y `make asan`.

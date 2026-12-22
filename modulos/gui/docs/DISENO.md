@@ -133,5 +133,5 @@ inexistente). El último error se consulta con `GUI_GetError()`.
   modelo exacto done/valor-final, LocAdd (claves únicas; saturación
   ERR_FULL como estado del modelo, no fallo) + LocSet + lectura exacta,
   Resolve con rects finitos. Golden byte a byte
-  `tests/golden/fuzz_estado_v1.bin`.
+  `../../../test/gui/golden/fuzz_estado_v1.bin`.
 - ASan+UBSan (`make asan`); `make test` = oráculo + fuzz en un comando.

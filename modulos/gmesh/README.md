@@ -52,7 +52,7 @@ SelectLOD, contratos, stats, H2 ×2 y reset).
 | `GME_LoadGLB` 512 verts (JSON+BIN, 1 primitive) | **0.150 ms** | 1.00 |
 
 Método de la casa: `GT_NowMs` en bucle cerrado (200 / 20000 / 100
-muestras respectivamente). Log completo: `tests/ultima_corrida.log`.
+muestras respectivamente). Log completo: `../../test/gmesh/ultima_corrida.log`.
 
 ## Contratos clave
 
@@ -75,7 +75,7 @@ muestras respectivamente). Log completo: `tests/ultima_corrida.log`.
 
 - Oráculo gtest **186 checks, 0 fallos** + fuzz 12k con modelo espejo
   (predice cada resultado incluida la contabilidad de pools) + golden
-  byte a byte `tests/golden/mesh_v1.bin` + ASan/UBSan limpio.
+  byte a byte `../../test/gmesh/golden/mesh_v1.bin` + ASan/UBSan limpio.
 - `make test` (oráculo+fuzz), `make asan`, `make demo`.
 
 ## Qué NO hace
@@ -99,4 +99,4 @@ int merged = GME_KitMerge("merged", sources, 2, 0.0f);
 
 Caja biselada con flat shading y color por cara determinista, octaedro
 y merge de LOD0 con re-baseo de índices u16. Verificación:
-`make test` (210 checks + fuzz) y `make asan`; golden `tests/golden/kit_v1.bin`.
+`make test` (210 checks + fuzz) y `make asan`; golden `../../test/gmesh/golden/kit_v1.bin`.

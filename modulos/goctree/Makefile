@@ -11,13 +11,13 @@ $(BUILD):
 
 # Oráculo F0 (gtest de la casa): fuerza bruta como verdad + ASC exacto +
 # gemelos + fuzz 20k + golden + presupuesto, un binario.
-$(BUILD)/test_goctree_f0: tests/test_goctree_f0.c src/goctree_core.c src/goctree.h \
+$(BUILD)/test_goctree_f0: ../../test/goctree/test_goctree_f0.c src/goctree_core.c src/goctree.h \
                         ../gtest/src/gtest_core.c ../gtest/src/gtest.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I../gtest/src $< src/goctree_core.c \
 		../gtest/src/gtest_core.c -o $@ $(LDLIBS)
 
 # Compile-out: el módulo entero se apaga con -DGOT_DISABLED (stubs).
-$(BUILD)/test_goctree_ghost: tests/test_goctree_ghost.c src/goctree_core.c src/goctree.h | $(BUILD)
+$(BUILD)/test_goctree_ghost: ../../test/goctree/test_goctree_ghost.c src/goctree_core.c src/goctree.h | $(BUILD)
 	$(CC) $(CFLAGS) -DGOT_DISABLED -Isrc -I../gtest/src $< src/goctree_core.c ../gtest/src/gtest_core.c -o $@ $(LDLIBS)
 
 test: $(BUILD)/test_goctree_f0 $(BUILD)/test_goctree_ghost
@@ -32,18 +32,18 @@ demo: $(BUILD)/demo_goctree_f0
 f0demo: $(BUILD)/demo_goctree_f0
 	$(BUILD)/demo_goctree_f0
 
-$(BUILD)/demo_goctree_f0: demo/demo_goctree_f0.c src/goctree_core.c src/goctree.h | $(BUILD)
+$(BUILD)/demo_goctree_f0: ../../examples/goctree/demo_goctree_f0.c src/goctree_core.c src/goctree.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/goctree_core.c -o $@ $(LDLIBS)
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src \
-		tests/test_goctree_f0.c src/goctree_core.c ../gtest/src/gtest_core.c \
+		../../test/goctree/test_goctree_f0.c src/goctree_core.c ../gtest/src/gtest_core.c \
 		-o $(BUILD)/test_goctree_f0_asan $(LDLIBS)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -DGOT_DISABLED \
-		-Isrc -I../gtest/src tests/test_goctree_ghost.c src/goctree_core.c \
+		-Isrc -I../gtest/src ../../test/goctree/test_goctree_ghost.c src/goctree_core.c \
 		../gtest/src/gtest_core.c -o $(BUILD)/test_goctree_ghost_asan $(LDLIBS)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		demo/demo_goctree_f0.c src/goctree_core.c \
+		../../examples/goctree/demo_goctree_f0.c src/goctree_core.c \
 		-o $(BUILD)/demo_goctree_f0_asan $(LDLIBS)
 	$(BUILD)/test_goctree_f0_asan
 	$(BUILD)/test_goctree_ghost_asan

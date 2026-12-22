@@ -19,15 +19,15 @@ $(BUILD):
 $(BUILD)/gsave_core.o: src/gsave_core.c src/gsave.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -c $< -o $@
 
-$(BUILD)/test_gsave: tests/test_gsave.c src/gsave_core.c src/gsave.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+$(BUILD)/test_gsave: ../../test/gsave/test_gsave.c src/gsave_core.c src/gsave.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gsave_core.c $(GTS) -o $@
 
-$(BUILD)/demo_save: demo/demo_save.c src/gsave_core.c src/gsave.h | $(BUILD)
+$(BUILD)/demo_save: ../../examples/gsave/demo_save.c src/gsave_core.c src/gsave.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gsave_core.c -o $@
 
 # Fuzz determinista del núcleo clave-valor (semilla fija, sin rand()).
 # OPCIONAL, fuera del oráculo: es una hormigonadora, no una puerta.
-$(BUILD)/test_fuzz: tests/fuzz_gsave.c src/gsave_core.c src/gsave.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+$(BUILD)/test_fuzz: ../../test/gsave/fuzz_gsave.c src/gsave_core.c src/gsave.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gsave_core.c $(GTS) -o $@ $(LDLIBS)
 
 fuzz: $(BUILD)/test_fuzz
@@ -35,7 +35,7 @@ fuzz: $(BUILD)/test_fuzz
 
 fuzz-asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		tests/test_fuzz.c src/gsave_core.c -o $(BUILD)/test_fuzz_asan $(LDLIBS)
+		../../test/gsave/fuzz_gsave.c src/gsave_core.c -o $(BUILD)/test_fuzz_asan $(LDLIBS)
 	$(BUILD)/test_fuzz_asan
 
 # Oráculo: nada entra a main sin esta suite en verde.
@@ -46,7 +46,7 @@ test: $(BUILD)/test_gsave $(BUILD)/test_fuzz
 	$(BUILD)/test_fuzz
 
 golden-update: $(BUILD)/test_gsave
-	sh tests/golden.sh update
+	sh ../../test/gsave/golden.sh update
 
 demo: $(BUILD)/demo_save
 	$(BUILD)/demo_save
@@ -65,26 +65,26 @@ RL_LDFLAGS ?= -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
 RL_RUNPATH = $(X11ROOT)/usr/lib/x86_64-linux-gnu
 endif
 
-$(BUILD)/demo_visual: demo/demo_visual.c src/gsave_core.c src/gsave.h | $(BUILD)
+$(BUILD)/demo_visual: ../../examples/gsave/demo_visual.c src/gsave_core.c src/gsave.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(RAYLIB_HOME)/src $< src/gsave_core.c -o $@ \
 	  -L$(RAYLIB_HOME)/src -lraylib $(if $(RL_RUNPATH),-L$(RL_RUNPATH),) \
 	  $(RL_LDFLAGS) -lm -ldl -lpthread
 
 glshot: $(BUILD)/demo_visual
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
-	  $(BUILD)/demo_visual --shot demo/captura_final.png --frames 240
-	python3 tests/pixel_oracle.py demo/captura_final.png
+	  $(BUILD)/demo_visual --shot ../../examples/gsave/captura_final.png --frames 240
+	python3 ../../test/gsave/pixel_oracle.py ../../examples/gsave/captura_final.png
 
 asan: $(BUILD)/test_gsave_asan $(BUILD)/test_fuzz_asan
 
 $(BUILD)/test_gsave_asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
-		tests/test_gsave.c src/gsave_core.c $(GTS) -o $(BUILD)/test_gsave_asan $(LDLIBS)
+		../../test/gsave/test_gsave.c src/gsave_core.c $(GTS) -o $(BUILD)/test_gsave_asan $(LDLIBS)
 	$(BUILD)/test_gsave_asan
 
 $(BUILD)/test_fuzz_asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
-		tests/fuzz_gsave.c src/gsave_core.c $(GTS) -o $(BUILD)/test_fuzz_asan $(LDLIBS)
+		../../test/gsave/fuzz_gsave.c src/gsave_core.c $(GTS) -o $(BUILD)/test_fuzz_asan $(LDLIBS)
 	$(BUILD)/test_fuzz_asan
 
 clean:

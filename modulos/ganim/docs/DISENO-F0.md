@@ -65,12 +65,12 @@ v0.1 (samplers/cross-fade) y ANTES de exponer `GAN_GetWorld`.
 - Franja §5: skinning CPU ≤ **2.00 ms** para 64 humanoides × 21 huesos.
   Contrato duro propio: Tick + capas + IK + paleta de UN humanoide 21
   huesos ≤ **0.10 ms** (GT_Budget); paleta sola ≤ 0.02 ms.
-- Oráculo (`tests/test_ganim_f0.c`): paleta vs composición manual
+- Oráculo (`../../../test/ganim/test_ganim_f0.c`): paleta vs composición manual
   (números exactos), capa con máscara (huesos no enmascarados
   INTACTOS), peso en vivo, IK ángulos exactos (triángulo conocido),
   eventos en orden con wrap de loop, determinismo ×2, golden de paleta,
   fuzz con modelo espejo, presupuesto.
-- Demo headless (`demo/demo_ganim_f0.c`): guion de ticks mostrando
+- Demo headless (`../../../examples/ganim/demo_ganim_f0.c`): guion de ticks mostrando
   capas, IK hacia un target que se mueve y eventos disparados.
 
 ## 7. Captura/restauración de pose para ragdoll (extensión)

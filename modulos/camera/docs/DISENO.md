@@ -84,7 +84,7 @@ El catálogo no asigna celda a camera (presentación, dentro del margen
 | `RLC_FrustumSphere` | ≤ 0.0002 ms/op | 100k ops |
 | `RLC_StackPush` (8 entradas) | ≤ 0.0001 ms/op | 100k ops |
 
-## 5. Oráculo (tests/test_f0.c, estilo de la casa)
+## 5. Oráculo (../../../test/camera/test_f0.c, estilo de la casa)
 
 1. Follow: avance exponencial exacto (1 tick dt=0.1, speed=10 ⇒ factor
    1−e⁻¹; comparación con expf del test, tol 1e-5), convergencia
@@ -102,7 +102,7 @@ Suite v0.3 intacta (38+26+11+41+7 + ghosts rlc/rlc2). ASan/UBSan en todo.
 
 ## 6. Demo
 
-`demo/demo.c` extendido: modo follow (la cámara persigue al actor con
+`../../../examples/camera/demo.c` extendido: modo follow (la cámara persigue al actor con
 speed 4) y vista de split-screen declarada con 2 entradas de stack. La
 captura y el pixel_oracle existentes no cambian (la geometría de la
 escena es la misma; el follow mueve la CÁMARA, no el mundo dibujado en

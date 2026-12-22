@@ -16,25 +16,25 @@ test: build build/test_core build/test_bridge
 	@./build/test_core
 	@./build/test_bridge
 
-build/test_core: src/rlia_core.c src/rlia.h tests/test_core.c | build
-	$(CC) $(CFLAGS) tests/test_core.c src/rlia_core.c -Isrc -lm -o $@
+build/test_core: src/rlia_core.c src/rlia.h ../../test/ia/test_core.c | build
+	$(CC) $(CFLAGS) ../../test/ia/test_core.c src/rlia_core.c -Isrc -lm -o $@
 
 # puente procedural+representa3d -> ia, solo API publica (deps declaradas)
 bridge: build build/test_bridge
 	@./build/test_bridge
 
-build/test_bridge: src/rlia_core.c src/rlia.h tests/test_bridge_route.c \
+build/test_bridge: src/rlia_core.c src/rlia.h ../../test/ia/test_bridge_route.c \
                    ../procedural/src/rlpg_core.c ../procedural/src/rlpg.h \
                    ../representa3d/src/rlr3_core.c ../representa3d/src/rlr3.h | build
-	$(CC) $(CFLAGS) tests/test_bridge_route.c src/rlia_core.c \
+	$(CC) $(CFLAGS) ../../test/ia/test_bridge_route.c src/rlia_core.c \
 	  ../procedural/src/rlpg_core.c ../representa3d/src/rlr3_core.c \
 	  -Isrc -I../procedural/src -I../representa3d/src -lm -o $@
 
 ghost: build build/ghost
 	@./build/ghost && echo "ghost OK: modulo compila fuera con -DRLIA_DISABLED"
 
-build/ghost: tests/ghost.c | build
-	$(CC) $(CFLAGS) -DRLIA_DISABLED tests/ghost.c -Isrc -o $@
+build/ghost: ../../test/ia/ghost.c | build
+	$(CC) $(CFLAGS) -DRLIA_DISABLED ../../test/ia/ghost.c -Isrc -o $@
 
 # --- demo: raylib real (laboratorio) o stub headless (sandbox) ---
 RLT_INC = ../telemetry/src
@@ -66,21 +66,21 @@ shot: demo
 glshot: build/demo
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
 		./build/demo --shot glshot.png --frames 240
-	python3 tests/pixel_oracle.py glshot.png
+	python3 ../../test/ia/pixel_oracle.py glshot.png
 
 $(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h | build
 	$(CC) $(CFLAGS) -c ../telemetry/src/rlt_core.c -I$(RLT_INC) -o $@
 
-build/demo: src/rlia_core.c src/rlia.h src/rlia_raylib.h demo/demo.c $(RLT_OBJ)
-	$(CC) $(CFLAGS) demo/demo.c src/rlia_core.c $(RLT_OBJ) $(RLLIB) \
+build/demo: src/rlia_core.c src/rlia.h src/rlia_raylib.h ../../examples/ia/demo.c $(RLT_OBJ)
+	$(CC) $(CFLAGS) ../../examples/ia/demo.c src/rlia_core.c $(RLT_OBJ) $(RLLIB) \
 	  -Isrc -I$(RLT_INC) -I$(RLDIR) $(RAYLIB_LIBS) -o $@
 
 # sonda F3 del manifiesto: NPC (RLIA FSM SEEK) persigue por waypoints A* (GNAV)
 f3: build build/f3_sonda
 	@./build/f3_sonda
 
-build/f3_sonda: src/rlia_core.c src/rlia.h ../gnav/src/gnav_core.c ../gnav/src/gnav.h demo/f3_sonda.c | build
-	$(CC) $(CFLAGS) demo/f3_sonda.c src/rlia_core.c ../gnav/src/gnav_core.c \
+build/f3_sonda: src/rlia_core.c src/rlia.h ../gnav/src/gnav_core.c ../gnav/src/gnav.h ../../examples/ia/f3_sonda.c | build
+	$(CC) $(CFLAGS) ../../examples/ia/f3_sonda.c src/rlia_core.c ../gnav/src/gnav_core.c \
 	  -Isrc -I../gnav/src -lm -o $@
 
 clean:

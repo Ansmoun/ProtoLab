@@ -29,7 +29,7 @@ dentro del módulo.
 - Coste medido: INI dump+reload 64 ajustes = 0.026 ms; binario =
   0.017 ms (restricción ≤ 0.05 ms, margen ~2-3x).
 
-**U3 — demo + integración gsave (13).** `demo/demo_gconf.c`: **7/7 fases**.
+**U3 — demo + integración gsave (13).** `../../examples/gconf/demo_gconf.c`: **7/7 fases**.
 Fase 5 demuestra el contrato entre módulos: overrides binarios →
 `GSv_PutBlock("config", 1, ...)` → `GSv_Commit()` (atómico+CRC+espejo,
 trabajo de gsave) → reinicio real de ambos módulos → `GSv_Load()` →
@@ -76,7 +76,7 @@ Verificacion 1: oraculo 118/118; 64 ajustes: INI dump+reload 0.0267 ms, binario 
 
 ## Sonda A5 (ALFA, j4, M2-5 BACKLOG): cvar set+persist+reload
 
-`demo/a5_sonda.c` (make a5): criterio A5 del MANIFIESTO-PARIDAD con solo
+`../../examples/gconf/a5_sonda.c` (make a5): criterio A5 del MANIFIESTO-PARIDAD con solo
 APIs públicas de gconf+gsave — set de 4 cvars (callbacks disparados),
 GC_DumpOverrides -> GSv_PutBlock("config",1) -> GSv_Commit (a disco),
 apagón REAL de ambos módulos, GSv_Init+GSv_Load+GC_LoadOverrides,
@@ -89,7 +89,7 @@ vacío), ASan+UBSan limpio, oráculo 118/118 intacto.
 - Protocolo de madurez (commit 410eb70): demo visual que corre sola +
   captura verificada por oráculo de píxeles + oráculo/ASan verdes + log
   de corrida. Hecho para gconf.
-- `demo/demo_gconf_visual.c` (nueva) + `make glshot`: el menú de ajustes
+- `../../examples/gconf/demo_gconf_visual.c` (nueva) + `make glshot`: el menú de ajustes
   del schema jugado en vivo con el estado REAL del núcleo por API —
   SETs válidos (volumen 55, ancho 2560), un SET fuera de límites que el
   modo CLAMP satura a 100 (insignia roja), hot-reload con callback
@@ -97,7 +97,7 @@ vacío), ASan+UBSan limpio, oráculo 118/118 intacto.
   GC_DumpOverrides → GC_ResetAll → GC_LoadOverrides (la recarga se ve:
   los valores vuelven y siguen marcados como override en verde).
   Makefile con fallback de libs X11/GL.
-- `tests/pixel_oracle.py` (stdlib pura): 960x540, negro 0.0000, fondo
+- `../../test/gconf/pixel_oracle.py` (stdlib pura): 960x540, negro 0.0000, fondo
   40254 px, filas 15910 px, barra 493 px, clamp 52 px, override 22 px.
   Dos corridas: conteos idénticos (determinista).
 - Suite intacta: oráculo 118/118, demo headless 7/7, ASan+UBSan limpio.

@@ -19,7 +19,7 @@
    la bandeja Y se pega como decal en fila superior (evidencia por
    píxeles: 3 PNGs de colores = 3 decals visibles).
 2. ~~**Decals proyectados en 3D**~~ — **CUBIERTO POR PUENTE
-   (2026-12-15)**: `tests/test_bridge_terrain.c` demuestra el hook con
+   (2026-12-15)**: `../../../test/texturas/test_bridge_terrain.c` demuestra el hook con
    Representación 3D existente: terreno fBm → malla RLR3, altura
    consultada por la malla pública, decal proyectado al XZ del terreno
    (UVs normalizadas, 4 esquinas coherentes, reproyección bit a bit).

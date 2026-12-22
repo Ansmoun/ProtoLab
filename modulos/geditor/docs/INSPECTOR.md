@@ -55,14 +55,14 @@ deja el flag por entidad listo para el save selectivo.
 
 - Coste medido: **106 ns/set** (1M sets sobre 32 entidades; op de editor,
   no de frame). Cero malloc por operación.
-- Oráculo `tests/test_ged.c` (**84 checks**): schemas inválidos, ids de
+- Oráculo `../../../test/geditor/test_ged.c` (**84 checks**): schemas inválidos, ids de
   ranura, duplicados, defaults, validación completa (prop/tipo/rango),
   no-op sin op, merge de arrastre (3 ediciones = 1 op, undo al valor
   previo al arrastre), no-merge entre props distintas, invalidación de
   redo, selección, dirty, y ESPEJO GOLDEN de una sesión completa
-  (`tests/golden/geditor_inspector_trace.golden`; regenerar con
+  (`../../../test/geditor/golden/geditor_inspector_trace.golden`; regenerar con
   `-DGED_GEN_GOLDEN` solo ante cambio de contrato).
-- Fantasma `tests/ghost.c` con `-DGED_DISABLED`. `make test` = ambos.
+- Fantasma `../../../test/geditor/ghost.c` con `-DGED_DISABLED`. `make test` = ambos.
 
 ## 8. Qué NO entra en v0.1.0 (S5 §3 y orden de construcción)
 
@@ -182,5 +182,5 @@ save epairs + dock de assets + brush por planos.
 deterministas — documento (schema+2 entidades+selección), edición con
 arrastre (3 sets = 1 op), undo/redo, save/load con roundtrip byte a
 byte, y dock de assets con sync de recarga + brush por planos con
-AABB. Captura dorada: `tests/golden/geditor_demo_v1.txt`
+AABB. Captura dorada: `../../../test/geditor/golden/geditor_demo_v1.txt`
 (`make golden-ged` la regenera solo ante cambio de contrato).

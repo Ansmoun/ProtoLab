@@ -13,21 +13,21 @@ all: $(BUILD)/test_gstream $(BUILD)/demo_gstream
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/test_gstream: tests/test_gstream.c src/gstream_core.c src/gstream.h | $(BUILD)
+$(BUILD)/test_gstream: ../../test/gstream/test_gstream.c src/gstream_core.c src/gstream.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gstream_core.c -o $@ $(LDLIBS)
 
-$(BUILD)/demo_gstream: demo/demo_gstream.c src/gstream_core.c src/gstream.h | $(BUILD)
+$(BUILD)/demo_gstream: ../../examples/gstream/demo_gstream.c src/gstream_core.c src/gstream.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gstream_core.c -o $@ $(LDLIBS)
 
 # F0: prioridad por distancia + presupuesto de IO + precarga predictiva
 GTI = -Isrc -I../gtest/src
 GTS = src/gstream_core.c ../gtest/src/gtest_core.c
-$(BUILD)/test_gstream_f0: tests/test_gstream_f0.c src/gstream_core.c src/gstream.h ../gtest/src/gtest.h | $(BUILD)
+$(BUILD)/test_gstream_f0: ../../test/gstream/test_gstream_f0.c src/gstream_core.c src/gstream.h ../gtest/src/gtest.h | $(BUILD)
 	$(CC) $(CFLAGS) $(GTI) $< $(GTS) -o $@ $(LDLIBS)
 f0: $(BUILD)/test_gstream_f0
 	$(BUILD)/test_gstream_f0
 
-$(BUILD)/demo_gstream_f0: demo/demo_gstream_f0.c src/gstream_core.c src/gstream.h | $(BUILD)
+$(BUILD)/demo_gstream_f0: ../../examples/gstream/demo_gstream_f0.c src/gstream_core.c src/gstream.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gstream_core.c -o $@ $(LDLIBS)
 f0demo: $(BUILD)/demo_gstream_f0
 	$(BUILD)/demo_gstream_f0
@@ -52,21 +52,21 @@ RL_LDFLAGS ?= -L$(X11ROOT)/usr/lib/x86_64-linux-gnu -lX11 -lXrandr \
               -lxcb -lXau -lXdmcp
 endif
 
-$(BUILD)/demo_visual: demo/demo_visual.c src/gstream_core.c src/gstream.h | $(BUILD)
+$(BUILD)/demo_visual: ../../examples/gstream/demo_visual.c src/gstream_core.c src/gstream.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(RAYLIB_HOME)/src $< src/gstream_core.c -o $@ \
 	  -L$(RAYLIB_HOME)/src -lraylib $(RL_LDFLAGS) -lm -ldl -lpthread
 
 glshot: $(BUILD)/demo_visual
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
-	  $(BUILD)/demo_visual --shot demo/captura_final.png --frames 240
-	python3 tests/pixel_oracle.py demo/captura_final.png
+	  $(BUILD)/demo_visual --shot ../../examples/gstream/captura_final.png --frames 240
+	python3 ../../test/gstream/pixel_oracle.py ../../examples/gstream/captura_final.png
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		tests/test_gstream.c src/gstream_core.c -o $(BUILD)/test_gstream_asan $(LDLIBS)
+		../../test/gstream/test_gstream.c src/gstream_core.c -o $(BUILD)/test_gstream_asan $(LDLIBS)
 	$(BUILD)/test_gstream_asan
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined $(GTI) \
-		tests/test_gstream_f0.c $(GTS) -o $(BUILD)/test_gstream_f0_asan $(LDLIBS)
+		../../test/gstream/test_gstream_f0.c $(GTS) -o $(BUILD)/test_gstream_f0_asan $(LDLIBS)
 	$(BUILD)/test_gstream_f0_asan
 
 clean:

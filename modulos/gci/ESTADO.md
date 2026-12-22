@@ -15,7 +15,7 @@
   completo: orden declarado (pase F0 + alfabético), reporte unificado,
   incorporación automática de módulos nuevos (target `test:` = alta).
   Techo (paralelización con gjob) declarado, no implementado.
-- **P4 VERIFICACIÓN**: oráculo de 14 checks exactos (`tests/test_gci.sh`)
+- **P4 VERIFICACIÓN**: oráculo de 14 checks exactos (`../../test/gci/test_gci.sh`)
   con árbol falso bajo GCI_RAIZ (ok/fail/asan), golden byte a byte,
   exit codes, --solo, --asan y determinismo del repo real. Auto-hospedado
   con GCI_NO_SELF (sin recursión). Fuzz justificado como no aplicable.
@@ -28,8 +28,8 @@
 - **P7 DEMO + EVIDENCIA**: para una herramienta transversal la "demo"
   que muestra el sistema es `make verify` mismo (corre sola, exit code,
   reporte visible): corrida completa commiteada en
-  `tests/ultima_corrida.log` (38/38 verdes) + golden del estado F0
-  (`tests/golden/reporte_repo.golden`). No hay captura de píxeles: no
+  `../../test/gci/ultima_corrida.log` (38/38 verdes) + golden del estado F0
+  (`../../test/gci/golden/reporte_repo.golden`). No hay captura de píxeles: no
   hay render que validar — justificado en DISENO.md.
 - **P8 AUDITORÍA**: ABIERTA (no bloquea; el auditor corre `make verify`
   y el oráculo en clone fresco).

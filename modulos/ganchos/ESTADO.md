@@ -31,7 +31,7 @@ tela en el retardo, ciclos y topológico general, persistencia.
 - Coste medido: Resolve de 128 anclas en cadena + 128 acoplamientos =
   0.005 ms (contrato ≤ 0.05 ms, margen ~10x).
 
-**U3 — demo + docs.** `demo/demo_ganchos.c`: **7/7 fases** (coche
+**U3 — demo + docs.** `../../examples/ganchos/demo_ganchos.c`: **7/7 fases** (coche
 declarado en datos, jerarquía viva de 2 niveles, slots múltiples rígidos,
 banderín con damp siguiendo al coche — lag estacionario v/tasa documentado
 en la propia demo —, anti-skew con escala no uniforme, salida 2D del mismo
@@ -76,7 +76,7 @@ Verificacion 1: oraculo 353/353; Resolve (128 anclas en cadena + 128 acoplamient
 
 **U75 (2026-12-15 05:20 UTC) — receta ganchos∩gphys verificada**: la
 composición declarada en README ("una cadena que cuelga es gphys 8 +
-ganchos") pasa de afirmación a evidencia: `tests/test_fisica.c` + targets
+ganchos") pasa de afirmación a evidencia: `../../test/ganchos/test_fisica.c` + targets
 `fisica`/`fisica-asan` (OPCIONALES, fuera del oráculo headless; solo API
 pública de ambos). Escena: carro gphys con ancla "morro" (offset local
 compone bien), acoplamiento RÍGIDO pegado al hueso (dist 1e-4),
@@ -92,18 +92,18 @@ frescos.
 ## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 00:25 UTC) — protocolo de madurez autónoma
 
 **Paquete de evidencia (commiteado con esta declaración):**
-- `demo/demo_visual.c` — demo visual nueva contra raylib real (salida 2D
+- `../../examples/ganchos/demo_visual.c` — demo visual nueva contra raylib real (salida 2D
   del núcleo): coche hospedador, 2 ruedas RÍGIDAS, cañón con offset
   rotado por quaternion, banderín SMOOTH con damp, HUD con coste.
-- `demo/captura_final.png` — captura real (240 frames, raylib 6.0 +
+- `../../examples/ganchos/captura_final.png` — captura real (240 frames, raylib 6.0 +
   Xvfb/llvmpipe, EXIT 0). Comando exacto en README (target `make glshot`).
-- `tests/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; chasis 192 px,
+- `../../test/ganchos/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; chasis 192 px,
   cañón 20 px, banderín 15 px, ancla verde 2 px, HUD 137 px).
-- `tests/ultima_corrida.log` — corrida completa: oráculo 353/353, demo
+- `../../test/ganchos/ultima_corrida.log` — corrida completa: oráculo 353/353, demo
   7/7, composición × gphys 26/26 (headless y ASan), coste 0.005 ms dentro
   de contrato, demo visual EXIT 0, pixel oracle OK, rlcheck OK (2 casos
   de quaternion a píxel).
-- Fix en `tests/test_raylib_real.c`: igualdad de píxel con AUTODETECCIÓN
+- Fix en `../../test/ganchos/test_raylib_real.c`: igualdad de píxel con AUTODETECCIÓN
   de quirks (orientación + orden de canales); pasa en GL estándar y en el
   RLSW del cuartel.
 
@@ -118,20 +118,20 @@ práctica de verificación de la casa; adopta/descarta con citas) y
 invariantes de fuzz, presupuesto, goldens). `docs/MOTOR.md` sigue siendo
 el PORQUÉ; DISENO es el contrato verificable.
 
-**U-F0.2 — fuzz determinista con gtest.** `tests/fuzz_ganchos.c`:
+**U-F0.2 — fuzz determinista con gtest.** `../../test/ganchos/fuzz_ganchos.c`:
 50k operaciones LCG (hospedadores, SetLocal en caliente, attach
 RIGID/SMOOTH, detach con lápidas, Resolve con dt binarios 1/64 y 1/128,
 Resolve(0), Get2D, schema) con invariantes por iteración: composición de
 anclas hijas BIT A BIT contra réplica exacta del compose del núcleo,
 attach rígido exacto, SMOOTH congelado con dt=0, ids estables tras
 detach, quats unitarios, monotonía de resolves. Golden
-`tests/golden/fuzz_estado_v1.bin` byte a byte (regen GT_UPDATE_GOLDEN=1).
+`../../test/ganchos/golden/fuzz_estado_v1.bin` byte a byte (regen GT_UPDATE_GOLDEN=1).
 Presupuesto con GT_Budget: 0.0069 ms por resolve (128 anclas en cadena +
 128 SMOOTH, contrato ≤ 0.05; 0.0203 bajo ASan). fuzz-asan limpio.
-Oráculo clásico 353/353 intacto. Salida en `tests/ultima_corrida.log`.
+Oráculo clásico 353/353 intacto. Salida en `../../test/ganchos/ultima_corrida.log`.
 
 **U-F0.3 — oráculo clásico MIGRADO a gtest (misma unidad que gtime,
-pendiente anotado por la auditoría de BETA).** `tests/test_ganchos.c`
+pendiente anotado por la auditoría de BETA).** `../../test/ganchos/test_ganchos.c`
 reescrito sobre GTTester: los 353 checks del oráculo clásico migrados 1:1
 (mismos escenarios, un fallo jamás aborta; `GT_ExitCode` decide al final)
 + sección NUEVA de determinismo: escena fija de 8 anclas (2 raíces, 6
@@ -139,7 +139,7 @@ hijas en árbol mezclado, padres SIEMPRE ya declarados) + 8 acoplamientos
 RIGID/SMOOTH, 120 pasos con dt binarios 1/64/1/128 alternados y
 hospedadores alimentados de tablas de componentes binarias; estado final
 completo commiteado como golden byte a byte
-`tests/golden/determinismo_v1.bin` (regen GT_UPDATE_GOLDEN=1 ×2 idéntica,
+`../../test/ganchos/golden/determinismo_v1.bin` (regen GT_UPDATE_GOLDEN=1 ×2 idéntica,
 sha256 3d263725...). Lección cazada: el fuzz original "pasaba" porque su
 Ctx va a memset (padres no declarados leían 0 = raíz); la escena nueva
 declara sus padres a propósito. Presupuesto como límite duro GT_Budget:
@@ -147,7 +147,7 @@ Resolve 128+128 = 0.0068-0.0072 ms ≤ 0.05 (0.0168-0.0172 ASan). Makefile:
 `make test` = oráculo + fuzz en un comando, `make asan` cubre ambos;
 cero cambios en `src/`. Fix del hallazgo cosmético de la auditoría:
 `-Wunused-parameter` en fuzz_ganchos.c (caso reservado). Evidencia
-`tests/ultima_corrida.log` (2026-12-18): oráculo gtest 371/371, fuzz 3/3,
+`../../test/ganchos/ultima_corrida.log` (2026-12-18): oráculo gtest 371/371, fuzz 3/3,
 ASan+UBSan limpio, demo 7/7, ×gphys 26/26, pixel_oracle PIXEL_ORACLE_OK
 sobre la captura commiteada. La puerta 8 (auditoría) ya estaba FIRMADA
 por BETA; esta unidad completa la puerta 4 al estándar del testamento.

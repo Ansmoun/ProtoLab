@@ -15,23 +15,23 @@ test: build build/test_core build/test_bridge
 	@./build/test_core
 	@./build/test_bridge
 
-build/test_core: src/rlpg_core.c src/rlpg.h tests/test_core.c | build
-	$(CC) $(CFLAGS) tests/test_core.c src/rlpg_core.c -Isrc -lm -o $@
+build/test_core: src/rlpg_core.c src/rlpg.h ../../test/procedural/test_core.c | build
+	$(CC) $(CFLAGS) ../../test/procedural/test_core.c src/rlpg_core.c -Isrc -lm -o $@
 
 # puente procedural -> representa3d, solo API publica (dependencia declarada)
 bridge: build build/test_bridge
 	@./build/test_bridge
 
-build/test_bridge: src/rlpg_core.c src/rlpg.h tests/test_bridge_r3.c \
+build/test_bridge: src/rlpg_core.c src/rlpg.h ../../test/procedural/test_bridge_r3.c \
                    ../representa3d/src/rlr3_core.c ../representa3d/src/rlr3.h | build
-	$(CC) $(CFLAGS) tests/test_bridge_r3.c src/rlpg_core.c \
+	$(CC) $(CFLAGS) ../../test/procedural/test_bridge_r3.c src/rlpg_core.c \
 	  ../representa3d/src/rlr3_core.c -Isrc -I../representa3d/src -lm -o $@
 
 ghost: build build/ghost
 	@./build/ghost && echo "ghost OK: modulo compila fuera con -DRLPG_DISABLED"
 
-build/ghost: tests/ghost.c | build
-	$(CC) $(CFLAGS) -DRLPG_DISABLED tests/ghost.c -Isrc -o $@
+build/ghost: ../../test/procedural/ghost.c | build
+	$(CC) $(CFLAGS) -DRLPG_DISABLED ../../test/procedural/ghost.c -Isrc -o $@
 
 # --- demo: raylib real (laboratorio) o stub headless (sandbox) ---
 RLT_INC = ../telemetry/src
@@ -55,8 +55,8 @@ shot: demo
 $(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h | build
 	$(CC) $(CFLAGS) -c ../telemetry/src/rlt_core.c -I$(RLT_INC) -o $@
 
-build/demo: src/rlpg_core.c src/rlpg.h demo/demo.c $(RLT_OBJ)
-	$(CC) $(CFLAGS) demo/demo.c src/rlpg_core.c $(RLT_OBJ) $(RLLIB) \
+build/demo: src/rlpg_core.c src/rlpg.h ../../examples/procedural/demo.c $(RLT_OBJ)
+	$(CC) $(CFLAGS) ../../examples/procedural/demo.c src/rlpg_core.c $(RLT_OBJ) $(RLLIB) \
 	  -Isrc -I$(RLT_INC) -I$(RLDIR) $(RAYLIB_LIBS) -o $@
 
 clean:
@@ -66,5 +66,5 @@ clean:
 X11ROOT ?= /workspace/x11root
 glshot: demo
 	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu \
-	  ./build/demo --shot demo/captura_final.png --frames 240
-	python3 tests/pixel_oracle.py demo/captura_final.png
+	  ./build/demo --shot ../../examples/procedural/captura_final.png --frames 240
+	python3 ../../test/procedural/pixel_oracle.py ../../examples/procedural/captura_final.png

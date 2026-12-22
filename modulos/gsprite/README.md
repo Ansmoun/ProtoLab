@@ -25,12 +25,12 @@ Begin + Add* + End con 5000 sprites <= **0.1 ms** por frame. Medido:
 
 ## Verificación (oráculo)
 
-- `make test` (F0: bajo gtest) — `tests/test_gsb.c`: **18237 checks**
+- `make test` (F0: bajo gtest) — `../../test/gsprite/test_gsb.c`: **18237 checks**
   en verde (18234 clásicos 1:1 + presupuesto duro GT_Budget
   Begin+Add×5000+End = 0.052 ms <= 0.1, 2026-12-18 + fuzz GT_Fuzz 20k,
   semilla 0x6B07: UN frame por iteración verificado BIT A BIT contra el
   modelo counting-sort estable + golden del digest de lotes
-  `tests/golden/fuzz_lotes_v1.bin`, regen estable). Orden estable,
+  `../../test/gsprite/golden/fuzz_lotes_v1.bin`, regen estable). Orden estable,
   lotes = runs contiguos, recortes de capa/tex, vacío, llenado,
   idempotencia de End.
 - `make ghost` — compila fuera con `-DGSB_DISABLED`.
@@ -57,7 +57,7 @@ ms). Sin malloc en el camino caliente; counting sort O(n). Bajo ASan/UBSan
 
 ```sh
 make glshot   # 120 frames deterministas (paso fijo 60 Hz), deja
-              # demo/captura_final.png y pasa tests/pixel_oracle.py
+              # ../../examples/gsprite/captura_final.png y pasa ../../test/gsprite/pixel_oracle.py
 ```
 
 Capturas consecutivas idénticas byte a byte (cmp ×2). El oráculo de

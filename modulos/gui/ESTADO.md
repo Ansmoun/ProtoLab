@@ -36,7 +36,7 @@ completo, catálogo de widgets, splines de animación.
 - Coste medido: Resolve 256 widgets = 0.0004 ms; WrapText 512 chars =
   0.0005 ms (contratos 0.05 / 0.02 ms — margen ~100x).
 
-**U3 — demo + docs.** `demo/demo_gui.c`: **7/7 fases** (menú anclado a dos
+**U3 — demo + docs.** `../../examples/gui/demo_gui.c`: **7/7 fases** (menú anclado a dos
 resoluciones, dedo simulado que pulsa "Jugar", 9-slice+atlas, texto de la
 era medido y partido, elastic+expo, planos PS2, ES/EN en caliente + UI
 sobre un cubo). Makefile, README con API y bugs documentados, ESTADO.
@@ -81,19 +81,19 @@ Verificacion 1: oraculo 374/374; Resolve 256 widgets 0.0004 ms <= 0.05, WrapText
 ## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 00:05 UTC) — protocolo de madurez autónoma
 
 **Paquete de evidencia (commiteado con esta declaración):**
-- `demo/demo_visual.c` — demo visual nueva contra raylib real: menú
+- `../../examples/gui/demo_visual.c` — demo visual nueva contra raylib real: menú
   anclado (HUD inferior, 3 botones), puntero simulado con `GUI_Hover`
   real, panel 9-slice con texto partido por `GUI_WrapText`, banner con
   tween elástico ping-pong (determinista por frame), lista con `PushClip`.
-- `demo/captura_final.png` — captura real (240 frames, raylib 6.0 +
+- `../../examples/gui/captura_final.png` — captura real (240 frames, raylib 6.0 +
   Xvfb/llvmpipe, EXIT 0).
-- `tests/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; HUD 5642 px,
+- `../../test/gui/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; HUD 5642 px,
   hover 841 px, 9-slice 9144 px, banner 205 px, texto 202 px).
   Comando exacto en README (target `make glshot`).
-- `tests/ultima_corrida.log` — corrida completa: oráculo 374/374, demo
+- `../../test/gui/ultima_corrida.log` — corrida completa: oráculo 374/374, demo
   7/7, ASan+UBSan limpio, costes dentro de contrato, demo visual EXIT 0,
   pixel oracle OK, rlcheck OK.
-- Fix en `tests/test_raylib_real.c`: la orientación del framebuffer se
+- Fix en `../../test/gui/test_raylib_real.c`: la orientación del framebuffer se
   AUTODETECTA (el quirk de flip + BGRA era del renderer RLSW del cuartel;
   GL estándar nace derecho y RGB). El check ahora pasa en ambos entornos.
 
@@ -105,7 +105,7 @@ Verificacion 1: oraculo 374/374; Resolve 256 widgets 0.0004 ms <= 0.05, WrapText
 sin tocar `src/` (cero cambios en el núcleo), más fuzz con modelo exacto,
 golden byte a byte y presupuesto duro.
 
-- `tests/test_gui.c`: 35 checks clásicos 1:1 bajo gtest (377 checks en
+- `../../test/gui/test_gui.c`: 35 checks clásicos 1:1 bajo gtest (377 checks en
   total con costes/sección de determinismo), `CHECK` sobre `GT_Check`,
   fallos contabilizados (jamás exit implícito).
 - Fuzz `GT_Fuzz` 20k iteraciones, semilla 0x6A4C47, ops: Define (padre
@@ -114,17 +114,17 @@ golden byte a byte y presupuesto duro.
   (33/34), LocAdd con claves únicas + LocSet + lectura exacta (35/36/37;
   saturación `GUI_ERR_FULL` modelada como ESTADO del modelo, no fallo:
   capacidad finita documentada), Resolve + rects finitos (38).
-- Golden nueva `tests/golden/fuzz_estado_v1.bin` (magic "GUG1": rects +
+- Golden nueva `../../test/gui/golden/fuzz_estado_v1.bin` (magic "GUG1": rects +
   visibilidad + tweens; regen ×2 con sha256 idéntico).
 - Presupuesto duro `GT_Budget`: Resolve 256 widgets ≤ 0.05, WrapText
   512 chars ≤ 0.02 (medido 0.0004/0.0006 ms, margen ~100x).
 - `Makefile`: test_gui enlaza gtest_core; `asan` = oráculo + fuzz
   instrumentados (ASan+UBSan limpio 377/377); objetivo viejo retirado.
-- `make demo` 7/7 + pixel_oracle OK sobre `demo/captura_final.png`;
-  rlcheck intacto; evidencia completa en `tests/ultima_corrida.log`.
+- `make demo` 7/7 + pixel_oracle OK sobre `../../examples/gui/captura_final.png`;
+  rlcheck intacto; evidencia completa en `../../test/gui/ultima_corrida.log`.
 
 ## Extensión iconos SDF
 
 - `gui_sdf.h/c`: rasterizador SDF a RGBA8 con fill/glow/alpha
   deterministas, sin malloc ni texturas externas.
-- Verificado: `tests/test_sdf.c` 78 checks + suite gui y ASan limpios.
+- Verificado: `../../test/gui/test_sdf.c` 78 checks + suite gui y ASan limpios.

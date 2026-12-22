@@ -48,12 +48,12 @@ INTACTA: todo aditivo.
 - Franja §5: gstream+gassets ≤ 0.20 ms/frame de IO. Contrato duro
   propio: BundleSerialize de 64 assets ≤ 0.05 ms; BundleLoad de 64
   assets ≤ 0.10 ms; Acquire/Release ≤ 0.0001 ms (GT_Budget).
-- Oráculo (`tests/test_gassets_f0.c`): refcount exacto (acumular
+- Oráculo (`../../../test/gassets/test_gassets_f0.c`): refcount exacto (acumular
   adquirir, liberar, stale tras Publish, GA_Refs), bundle roundtrip
   (serialize → Shutdown → Init → load → bytes iguales + versiones +
   deps vivas), bundle truncado/corrupto rechazado sin aplicar nada,
   Request/Fulfill/Cancel con orden FIFO y suciedad transitiva, goldens
   (bundle byte a byte), fuzz con modelo espejo, presupuesto.
-- Demo headless (`demo/demo_gassets_f0.c`): ciclo completo de la era —
+- Demo headless (`../../../examples/gassets/demo_gassets_f0.c`): ciclo completo de la era —
   registrar, adquirir, publicar v2, stale handle, bundle a/desde buffer,
   petición asíncrona cumplida.

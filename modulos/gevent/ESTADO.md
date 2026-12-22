@@ -16,7 +16,7 @@ referencias con fichas en docs/REFERENCIAS-F0.md):
   fuente de verdad que el global). Llena = deja de rastrear, el global
   sigue contando.
 
-**Oráculo** `tests/test_gevent_f0.c` (gtest): **32/0** — filtro exacto
+**Oráculo** `../../test/gevent/test_gevent_f0.c` (gtest): **32/0** — filtro exacto
 pasa/bloquea, orden por prioridad solo entre los que pasan, desconexión
 segura de suscriptor filtrado, filtro≠skip, tráfico por evento con
 cooldown/drops, orden de primera aparición, Init resetea, tabla llena,
@@ -105,7 +105,7 @@ ASAN/UBSAN limpio. Oráculo headless intacto: 75/75. Dependencia declarada
 en README y docs/API.md.
 
 **U79 (2026-12-15 07:15 UTC) — fuzz determinista de la cola**:
-`tests/test_fuzz.c` + targets `fuzz`/`fuzz-asan` (OPCIONALES, fuera del
+`../../test/gevent/test_fuzz.c` + targets `fuzz`/`fuzz-asan` (OPCIONALES, fuera del
 oráculo). LCG semilla fija, 20 000 ops sobre 8 eventos con suscriptor
 fijo: emit (con drops honestos ERR_FULL cuando la cola de 128 se llena),
 EmitNow inmediato, tick drenante y consultas de Pending. La sombra
@@ -121,7 +121,7 @@ hormigonado con números.
 - Protocolo de madurez (commit 410eb70): demo visual que corre sola +
   captura verificada por oráculo de píxeles + oráculo/ASan verdes + log
   de corrida. Hecho para gevent.
-- `demo/demo_gevent_visual.c` (nueva) + `make glshot`: el bus
+- `../../examples/gevent/demo_gevent_visual.c` (nueva) + `make glshot`: el bus
   RENDERIZADO con el contrato entero — encolar (cuadrito amarillo en la
   cola; pendientes=1 al capturar, emitido DESPUÉS del Tick del último
   frame) vs despachar en el punto fijo (GEV_Tick); salto con arco, dano
@@ -129,7 +129,7 @@ hormigonado con números.
   ONCE (cian), barra de vida que solo baja con lo despachado. Estado
   real por API (GEV_Emit/Tick/OnOnce/SetCooldown/Pending).
   Makefile con fallback de libs X11/GL.
-- `tests/pixel_oracle.py` (stdlib pura): 960x540, negro 0.0000, fondo
+- `../../test/gevent/pixel_oracle.py` (stdlib pura): 960x540, negro 0.0000, fondo
   55865 px, despachado 671 px, cooldown 127 px, jugador 158 px,
   cola 36 px. Dos corridas: conteos idénticos (determinista).
 - Lección de la corrida: la captura toma el ÚLTIMO frame dibujado; para

@@ -24,17 +24,17 @@
 ## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 UTC) — protocolo de madurez autónoma
 
 **Paquete de evidencia (commiteado con esta declaración):**
-- `demo/demo_visual.c` — demo visual nueva contra raylib real: el
+- `../../examples/gjob/demo_visual.c` — demo visual nueva contra raylib real: el
   scheduler real con 8 trabajos y presupuesto 8/frame; tabla en orden de
   declaración con dependencia real (fisica→ia), estados EJECUTADO/APLAZADO
   con contador acumulado, barra de presupuesto y reducción en orden de
   declaración.
-- `demo/captura_final.png` — captura real (240 frames, raylib 6.0 +
+- `../../examples/gjob/captura_final.png` — captura real (240 frames, raylib 6.0 +
   Xvfb/llvmpipe, EXIT 0; ran=3 deferred=5 coste=8 — el presupuesto muerde).
   Comando exacto en README (target `make glshot`).
-- `tests/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; filas 8357 px,
+- `../../test/gjob/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; filas 8357 px,
   banner 2113 px, verdes 901 px, aplazados 929 px, presupuesto 838 px).
-- `tests/ultima_corrida.log` — corrida completa: oráculo 37/37, golden
+- `../../test/gjob/ultima_corrida.log` — corrida completa: oráculo 37/37, golden
   byte a byte, demo headless DEMO_OK (gemelos memcmp), base enkiTS 5/5,
   ASan+UBSan limpio, demo visual EXIT 0, pixel oracle OK.
 
@@ -50,7 +50,7 @@ Verificado en sandbox con FIX de auditoría al Makefile:
   (wildcard libGLdispatch.so + xvfb-run + LIBGL_ALWAYS_SOFTWARE).
 - Post-fix: `make glshot` ×2 → PIXEL_ORACLE_OK (scheduler con
   presupuesto y aplazos) y capturas byte a byte idénticas ENTRE SÍ y a
-  la `demo/captura_final.png` commiteada (`cmp`).
+  la `../../examples/gjob/captura_final.png` commiteada (`cmp`).
 - Veredicto: MADURO se SOSTIENE (bloqueador solo de enlazado, corregido).
 
 ## Unidad F0 (8 puertas, testamento v1.0) — CHARLIE 2026-12-18
@@ -65,13 +65,13 @@ frame, errores, límites, determinismo por contrato, presupuesto, plan de
 verificación) ANTES del código.
 
 **U-F0.2 — oráculo migrado a gtest + fuzz + BUG cazado.**
-`tests/test_gjob.c` reescrito sobre GTTester: los 37 checks del oráculo
+`../../test/gjob/test_gjob.c` reescrito sobre GTTester: los 37 checks del oráculo
 clásico migrados 1:1 + fuzz determinista 20k ops LCG con modelo exacto
 del scheduler verificado por frame (stats exactas, orden de ejecución =
 declaración, prereq satisfecho antes que el hijo, reduce solo ejecutados
 en orden de declaración, deferredTotal delta exacto por trabajo y GLOBAL
 = suma por-trabajo, define-dentro-del-frame = ARG, re-Init sin estado
-rancio) + golden byte a byte `tests/golden/fuzz_estado_v1.bin` (regen
+rancio) + golden byte a byte `../../test/gjob/golden/fuzz_estado_v1.bin` (regen
 ×2 idéntica, sha256 b924e7e4...) + presupuesto GT_Budget duro: RunAll de
 256 trabajos = 0.0006 ms ≤ 0.05 (0.0024 ASan), medido 2026-12-18.
 
@@ -81,7 +81,7 @@ que telemetry consumiría) + `Init` sin limpiar `g_stats` (rancio entre
 re-Init). Fix en `gjob_core.c` (acumular aplazamiento global; Init a
 cero). Sin cambios de API ni de formato de estado.
 
-Evidencia `tests/ultima_corrida.log` (2026-12-18): oráculo gtest 298/298
+Evidencia `../../test/gjob/ultima_corrida.log` (2026-12-18): oráculo gtest 298/298
 (37 clásicos 1:1 + fuzz + golden + presupuesto + banco), ASan+UBSan
 limpio, demo headless DEMO_OK (gemelos memcmp), golden de captura byte a
 byte, pixel_oracle PIXEL_ORACLE_OK sobre la captura commiteada.

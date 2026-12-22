@@ -11,8 +11,8 @@ misma secuencia produce el mismo estado bit a bit (contrato con gnet/gsave).
 src/gtime.h          API pública (config, tick, capas, timers, alarms, tweens)
 src/gtime_core.c     núcleo: acumulador fijo, capas, pools de timers/tweens,
                      bancos de alarmas, 13 easings
-demo/demo_gtime.c    demo de 8 fases (sin ventana: el reloj corre y se mide)
-tests/test_gtime.c   ORÁCULO gtest: 332 checks (determinismo memcmp + golden incluidos)
+../../examples/gtime/demo_gtime.c    demo de 8 fases (sin ventana: el reloj corre y se mide)
+../../test/gtime/test_gtime.c   ORÁCULO gtest: 332 checks (determinismo memcmp + golden incluidos)
 docs/MOTOR.md        fusión de los dos mundos + hallazgos de implementación
 ESTADO.md            log por versión (qué / por qué / evidencia)
 ```
@@ -51,7 +51,7 @@ make glshot    # demo visual + captura + oráculo de píxeles (ver abajo)
 
 ## Demo visual (protocolo de madurez)
 
-`demo/demo_visual.c` pinta el reloj en vivo con dt de entrada FIJO
+`../../examples/gtime/demo_visual.c` pinta el reloj en vivo con dt de entrada FIJO
 (1/60, captura determinista): 4 pistas de capa (ui x2, fx x0.5, lenta
 x0.25 y pausa x1 CONGELADA — su barra queda vacía y atenuada), 8
 pulsos del timer infinito de 1 s, alarma de 2.5 s que destella el
@@ -61,19 +61,19 @@ pasos fijos, tiempo de juego, alpha y fps.
 ```sh
 make glshot  # o, a mano:
 cc -O2 -std=c99 -D_GNU_SOURCE -Isrc -I$(RAYLIB_HOME)/src \
-    demo/demo_visual.c src/gtime_core.c -o build/demo_visual \
+    ../../examples/gtime/demo_visual.c src/gtime_core.c -o build/demo_visual \
     -L$(RAYLIB_HOME)/src -lraylib $(RLIBS)
-build/demo_visual --shot demo/captura_final.png --frames 240
-python3 tests/pixel_oracle.py demo/captura_final.png
+build/demo_visual --shot ../../examples/gtime/captura_final.png --frames 240
+python3 ../../test/gtime/pixel_oracle.py ../../examples/gtime/captura_final.png
 ```
 
-El oráculo (`tests/pixel_oracle.py`, solo stdlib) decodifica el PNG y
+El oráculo (`../../test/gtime/pixel_oracle.py`, solo stdlib) decodifica el PNG y
 exige: no-pantalla-negra, fondo dominante, las 4 pistas (llenado
 proporcional a la escala de cada capa; la capa pausada SIN llenado),
 pulsos del timer, bloque del tween y HUD. Acepta los dos quirks del
 rasterizador software (RLSW) documentados: R/B intercambiado e imagen
 volteada verticalmente. Evidencia de la última corrida:
-`tests/ultima_corrida.log`.
+`../../test/gtime/ultima_corrida.log`.
 
 ## Estado
 

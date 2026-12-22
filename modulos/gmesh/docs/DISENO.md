@@ -156,12 +156,12 @@ bytes ≈ 3.5 MB en estáticos — presupuesto declarado, cero malloc.
 - `GME_SelectLOD` ≤ 0.0005 ms.
 - `GME_LoadGLB` de malla sintética de 512 verts (primitives múltiples
   re-basados) ≤ 1.00 ms.
-- Números con fecha en tests/ultima_corrida.log y README; holgura ASan
+- Números con fecha en ../../../test/gmesh/ultima_corrida.log y README; holgura ASan
   documentada al medir (patrón de la casa).
 
 ## Verificación (puerta 4)
 
-- Oráculo gtest `tests/test_gmesh.c`: tabla de stride exacta, builder
+- Oráculo gtest `../../../test/gmesh/test_gmesh.c`: tabla de stride exacta, builder
   completo (begin/vertex/index/tri/end), sellado e inmutabilidad,
   errores como valores, agotamiento de pools, contrato de destroy,
   RESET del builder tras Init (regresión de la lección OMEGA),
@@ -169,7 +169,7 @@ bytes ≈ 3.5 MB en estáticos — presupuesto declarado, cero malloc.
   dentro del propio test (lección OMEGA: GLB sintéticos en el test) con
   re-basado de primitives y normalización u32→u16 verificada con
   números exactos.
-- Golden byte a byte `tests/golden/mesh_v1.bin`: dump del estado
+- Golden byte a byte `../../../test/gmesh/golden/mesh_v1.bin`: dump del estado
   serializado (tabla + slices de una escena fija de 2 mallas × LODs).
 - Fuzz gtest ≥ 12k ops LCG con modelo espejo (tabla de mallas con
   counts/fmt/umbral por LOD + cursor de pools) e invariantes por
@@ -181,11 +181,11 @@ bytes ≈ 3.5 MB en estáticos — presupuesto declarado, cero malloc.
 
 ## Demo (puerta 7)
 
-Demo headless `demo/demo_gmesh.c` con fases `--auto` (el sandbox no
+Demo headless `../../../examples/gmesh/demo_gmesh.c` con fases `--auto` (el sandbox no
 tiene raylib/X11: precedente ginput/gstream — la evidencia visual es el
 oráculo in-demo + log commiteado). Fases: construir escena, validar
 slices, SelectLOD, LoadGLB re-basado, RESET post-Init, presupuesto; ×2
-corridas byte a byte (H2). `tests/ultima_corrida.log` con la corrida
+corridas byte a byte (H2). `../../../test/gmesh/ultima_corrida.log` con la corrida
 completa.
 
 ## Kit procedural code-first (extensión v0.2.0)

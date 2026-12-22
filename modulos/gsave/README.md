@@ -15,10 +15,10 @@ carpeta y usa `src/gsave.h`.
 src/gsave.h            API pública completa (ciclo, KV, bloques, migraciones)
 src/gsave_core.c       núcleo: contenedor binario, CRC32, atómica, arena de
                        presupuestos fijos, cadena de migraciones
-demo/demo_save.c       demo "la partida que sobrevive al apagón" (7 fases,
+../../examples/gsave/demo_save.c       demo "la partida que sobrevive al apagón" (7 fases,
                        sin ventana: el guardado no es visual)
-tests/test_gsave.c     ORÁCULO: 94 checks + golden determinista del formato
-tests/golden.sh        golden del formato: ver / regenerar a propósito
+../../test/gsave/test_gsave.c     ORÁCULO: 94 checks + golden determinista del formato
+../../test/gsave/golden.sh        golden del formato: ver / regenerar a propósito
 docs/MOTOR.md          qué ES el guardado aquí: fusión de los dos mundos
 docs/API.md            referencia completa + recetas + errores comunes
 ESTADO.md              log por versión (qué / por qué / evidencia)
@@ -61,8 +61,8 @@ recupera del espejo y repara solo (banner RECUPERADO DEL ESPEJO, contador
 `recoveries` en verde). Todo determinista.
 
 ```sh
-make glshot   # corre 240 ticks, deja demo/captura_final.png y pasa
-              # tests/pixel_oracle.py (oráculo de píxeles, stdlib)
+make glshot   # corre 240 ticks, deja ../../examples/gsave/captura_final.png y pasa
+              # ../../test/gsave/pixel_oracle.py (oráculo de píxeles, stdlib)
 ```
 
 ## Presupuesto de rendimiento
@@ -75,9 +75,9 @@ gconf/gphys).
 
 ## Madurez autónoma
 
-Paquete de evidencia: `demo/captura_final.png` (corrida real raylib 6 con
-`make glshot`), `tests/pixel_oracle.py` (falla si pantalla negra o falta
-la memory card / banner de recuperación), `tests/ultima_corrida.log`
+Paquete de evidencia: `../../examples/gsave/captura_final.png` (corrida real raylib 6 con
+`make glshot`), `../../test/gsave/pixel_oracle.py` (falla si pantalla negra o falta
+la memory card / banner de recuperación), `../../test/gsave/ultima_corrida.log`
 (oráculo gtest 390/390 + golden CRC 0x55EA3170 + fuzz gtest 100k + demo
 7/7 + ASan limpio + presupuesto del commit, con fecha; unidad F0
 2026-12-18).
@@ -132,5 +132,5 @@ completan la superficie (referencia canónica: `src/gsave.h`):
   100k iteraciones (techo F0 módulos críticos), semilla 0x65A17E, ops
   set(5 tipos)/delete/verificar contra sombra clave a clave + defrag
   periódico + commit→apagón→load EXACTO; golden byte a byte del archivo
-  final (`tests/golden/fuzz_archivo_v1.bin`, regen estable) y presupuesto
+  final (`../../test/gsave/golden/fuzz_archivo_v1.bin`, regen estable) y presupuesto
   duro `GT_Budget` del commit sin fsync ≤ 1 ms.

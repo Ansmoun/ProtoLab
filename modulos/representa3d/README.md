@@ -11,9 +11,9 @@ representa3d/
   Makefile            test | ghost | demo | shot | clean
   src/rlr3.h          API pública (compile-out -DRLR3_DISABLED)
   src/rlr3_core.c     núcleo: terreno (LOD) + rutas (Catmull-Rom)
-  demo/demo.c         "el valle": heightmap (PNG o procedural) → 3D + ruta
-  tests/test_core.c   oráculo determinista (25 checks con números)
-  tests/ghost.c       compile-out
+  ../../examples/representa3d/demo.c         "el valle": heightmap (PNG o procedural) → 3D + ruta
+  ../../test/representa3d/test_core.c   oráculo determinista (25 checks con números)
+  ../../test/representa3d/ghost.c       compile-out
   docs/MOTOR.md       método de los dos mundos (ANTES de programar)
   docs/API.md         referencia de la API
   docs/ROADMAP.md     qué falta (splatting, chunks, GPX)
@@ -76,13 +76,13 @@ El paquete de evidencia del registry se reproduce exacto con:
 make test                   # oráculo headless: 63/63
 make glshot                 # RAYLIB_HOME=/workspace/raylib-src-6
 # (equivalente: LD_LIBRARY_PATH=/workspace/x11root/usr/lib/x86_64-linux-gnu \
-#  DISPLAY=:99 ./build/demo --shot demo/captura_final.png --frames 240)
-python3 tests/pixel_oracle.py demo/captura_final.png   # PIXEL_ORACLE_OK
+#  DISPLAY=:99 ./build/demo --shot ../../examples/representa3d/captura_final.png --frames 240)
+python3 ../../test/representa3d/pixel_oracle.py ../../examples/representa3d/captura_final.png   # PIXEL_ORACLE_OK
 ```
 
-La captura commiteada es `demo/captura_final.png` (960x540, 240 frames):
+La captura commiteada es `../../examples/representa3d/captura_final.png` (960x540, 240 frames):
 terreno wireframe por fuente procedural (LOD), ruta Catmull-Rom amarilla
 flotando sobre el valle, waypoints naranjas y HUD. El oráculo
-(`tests/pixel_oracle.py`, solo stdlib) falla si la imagen es negra, sin
+(`../../test/representa3d/pixel_oracle.py`, solo stdlib) falla si la imagen es negra, sin
 contenido, o si no ve terreno, ruta, waypoints ni HUD. Corrida completa
-en `tests/ultima_corrida.log`.
+en `../../test/representa3d/ultima_corrida.log`.

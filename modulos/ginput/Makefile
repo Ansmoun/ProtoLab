@@ -16,17 +16,17 @@ all: $(BUILD)/test_ginput $(BUILD)/test_raylib_layer $(BUILD)/demo_input
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/test_ginput: tests/test_ginput.c src/ginput_core.c src/ginput.h | $(BUILD)
+$(BUILD)/test_ginput: ../../test/ginput/test_ginput.c src/ginput_core.c src/ginput.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/ginput_core.c -o $@
 
-$(BUILD)/test_raylib_layer: tests/test_raylib_layer.c src/ginput_core.c | $(BUILD)
+$(BUILD)/test_raylib_layer: ../../test/ginput/test_raylib_layer.c src/ginput_core.c | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/ginput_core.c -o $@
 
-$(BUILD)/demo_input: demo/demo_input.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c | $(BUILD)
+$(BUILD)/demo_input: ../../examples/ginput/demo_input.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(GSAVE_DIR) $< src/ginput_core.c $(GSAVE_DIR)/gsave_core.c -o $@
 
 # MANIFIESTO-PARIDAD A2: "remap en vivo persiste" — demo de aceptación.
-$(BUILD)/demo_ginput_remap: demo/demo_ginput_remap.c src/ginput_core.c src/ginput.h \
+$(BUILD)/demo_ginput_remap: ../../examples/ginput/demo_ginput_remap.c src/ginput_core.c src/ginput.h \
 		$(GSAVE_DIR)/gsave_core.c $(GSAVE_DIR)/gsave.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(GSAVE_DIR) $< src/ginput_core.c \
 		$(GSAVE_DIR)/gsave_core.c -o $@
@@ -34,24 +34,24 @@ remap: $(BUILD)/demo_ginput_remap
 	$(BUILD)/demo_ginput_remap
 
 # F0 headless: combo · repeat · consume · vibración, sin raylib.
-$(BUILD)/demo_ginput_f0: demo/demo_ginput_f0.c src/ginput_core.c src/ginput.h | $(BUILD)
+$(BUILD)/demo_ginput_f0: ../../examples/ginput/demo_ginput_f0.c src/ginput_core.c src/ginput.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/ginput_core.c -o $@
 f0demo: $(BUILD)/demo_ginput_f0
 	$(BUILD)/demo_ginput_f0
 remap-asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I$(GSAVE_DIR) \
-		demo/demo_ginput_remap.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c \
+		../../examples/ginput/demo_ginput_remap.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c \
 		-o $(BUILD)/demo_ginput_remap_asan
 	$(BUILD)/demo_ginput_remap_asan
 
 # Persistencia de perfiles (receta "bindings como datos"): consume gsave
 # por API pública. OPCIONAL, fuera del oráculo headless (que es puro).
-$(BUILD)/test_persistencia: tests/test_persistencia.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c | $(BUILD)
+$(BUILD)/test_persistencia: ../../test/ginput/test_persistencia.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(GSAVE_DIR) $< src/ginput_core.c $(GSAVE_DIR)/gsave_core.c -o $@
 
 # Multijugador (receta "N jugadores con perfiles"): solo API pública,
 # sin gsave. OPCIONAL, fuera del oráculo headless.
-$(BUILD)/test_multijugador: tests/test_multijugador.c src/ginput_core.c src/ginput.h | $(BUILD)
+$(BUILD)/test_multijugador: ../../test/ginput/test_multijugador.c src/ginput_core.c src/ginput.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/ginput_core.c -o $@
 
 multi: $(BUILD)/test_multijugador
@@ -59,7 +59,7 @@ multi: $(BUILD)/test_multijugador
 
 multi-asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		tests/test_multijugador.c src/ginput_core.c -o $(BUILD)/test_multijugador_asan
+		../../test/ginput/test_multijugador.c src/ginput_core.c -o $(BUILD)/test_multijugador_asan
 	$(BUILD)/test_multijugador_asan
 
 # Oráculo: nada entra a main sin esta suite en verde.
@@ -71,8 +71,8 @@ test: $(BUILD)/test_ginput $(BUILD)/test_raylib_layer $(BUILD)/test_ginput_f0
 # F0 (gtest): consumo, repeat, combos, rumble + fuzz 20k + golden + budget.
 GTI = -Isrc -I../gtest/src
 GTS = src/ginput_core.c ../gtest/src/gtest_core.c
-$(BUILD)/test_ginput_f0: tests/test_ginput_f0.c src/ginput.h ../gtest/src/gtest.h | $(BUILD)
-	$(CC) $(CFLAGS) $(GTI) tests/test_ginput_f0.c $(GTS) -o $@
+$(BUILD)/test_ginput_f0: ../../test/ginput/test_ginput_f0.c src/ginput.h ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) $(GTI) ../../test/ginput/test_ginput_f0.c $(GTS) -o $@
 f0: $(BUILD)/test_ginput_f0
 	$(BUILD)/test_ginput_f0
 
@@ -81,7 +81,7 @@ persist: $(BUILD)/test_persistencia
 
 persist-asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I$(GSAVE_DIR) \
-		tests/test_persistencia.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c \
+		../../test/ginput/test_persistencia.c src/ginput_core.c $(GSAVE_DIR)/gsave_core.c \
 		-o $(BUILD)/test_persistencia_asan
 	$(BUILD)/test_persistencia_asan
 
@@ -90,11 +90,11 @@ demo: $(BUILD)/demo_input
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		tests/test_ginput.c src/ginput_core.c -o $(BUILD)/test_ginput_asan $(LDLIBS)
+		../../test/ginput/test_ginput.c src/ginput_core.c -o $(BUILD)/test_ginput_asan $(LDLIBS)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		tests/test_raylib_layer.c src/ginput_core.c -o $(BUILD)/test_raylib_layer_asan $(LDLIBS)
+		../../test/ginput/test_raylib_layer.c src/ginput_core.c -o $(BUILD)/test_raylib_layer_asan $(LDLIBS)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined $(GTI) \
-		tests/test_ginput_f0.c $(GTS) -o $(BUILD)/test_ginput_f0_asan
+		../../test/ginput/test_ginput_f0.c $(GTS) -o $(BUILD)/test_ginput_f0_asan
 	$(BUILD)/test_ginput_asan
 	$(BUILD)/test_raylib_layer_asan
 	$(BUILD)/test_ginput_f0_asan
@@ -107,7 +107,7 @@ RL_LDFLAGS ?= -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
               -lxcb -lXau -lXdmcp
 rlcheck: | $(BUILD)
 	@test -n "$(RAYLIB_HOME)" || { echo "rlcheck: define RAYLIB_HOME (p. ej. /workspace/raylib-src-6)"; exit 1; }
-	$(CC) -O1 -g -std=c99 -Isrc -I$(RAYLIB_HOME)/src tests/test_raylib_real.c \
+	$(CC) -O1 -g -std=c99 -Isrc -I$(RAYLIB_HOME)/src ../../test/ginput/test_raylib_real.c \
 		src/ginput_core.c -o $(BUILD)/test_raylib_real $(LDLIBS) \
 		-L$(RAYLIB_HOME)/src -lraylib \
 		$(if $(X11ROOT),-L$(X11ROOT)/usr/lib/x86_64-linux-gnu,) $(RL_LDFLAGS) -lm
@@ -123,11 +123,11 @@ clean:
 #   make visual RAYLIB_HOME=/workspace/raylib-src-6
 #   ./build/demo_ginput_visual          (interactivo: teclado/pad reales)
 #   ./build/demo_ginput_visual --auto   (fases + captura + EXIT)
-$(BUILD)/demo_ginput_visual: demo/demo_ginput_visual.c src/ginput_core.c \
+$(BUILD)/demo_ginput_visual: ../../examples/ginput/demo_ginput_visual.c src/ginput_core.c \
                              src/ginput.h src/ginput_raylib.h | $(BUILD)
 	@test -n "$(RAYLIB_HOME)" || { echo "visual: define RAYLIB_HOME (p. ej. /workspace/raylib-src-6)"; exit 1; }
 	$(CC) $(CFLAGS) -Isrc -I$(RAYLIB_HOME)/src \
-		demo/demo_ginput_visual.c src/ginput_core.c \
+		../../examples/ginput/demo_ginput_visual.c src/ginput_core.c \
 		-o $@ $(LDLIBS) -L$(RAYLIB_HOME)/src -lraylib \
 		$(if $(X11ROOT),-L$(X11ROOT)/usr/lib/x86_64-linux-gnu,) $(RL_LDFLAGS) -lm
 

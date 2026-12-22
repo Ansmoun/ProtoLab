@@ -24,7 +24,7 @@ semántica idéntica verificada con el mismo 7/7).
 - Cero malloc por frame de juego: el host decide la política; el módulo
   solo usa calloc en el New del estado (uno por escena).
 
-**U2 — oráculo 36/0.** `tests/test_gscript.c`: sandbox (6 checks de
+**U2 — oráculo 36/0.** `../../test/gscript/test_gscript.c`: sandbox (6 checks de
 superficies prohibidas), librerías seguras presentes, API C, print,
 errores de sintaxis/ejecución con traceback, GSCR_Call (args, múltiples
 rets, función ausente, error recuperable), DoFile + hot-reload en vivo
@@ -32,7 +32,7 @@ rets, función ausente, error recuperable), DoFile + hot-reload en vivo
 (hash de tabla idéntico). ASan+UBSan limpio.
 
 **U3 — criterio S3: BUG CORREGIDO SIN RECOMPILAR.**
-`demo/demo_gscript_hotfix.c`: torreta vs objetivo determinista (círculo
+`../../examples/gscript/demo_gscript_hotfix.c`: torreta vs objetivo determinista (círculo
 r=5). behavior.lua v1 con eje Y invertido → **0 aciertos** (síntoma
 medible). A mitad de partida el HOST edita el fichero EN VIVO (escribe
 v2 con el signo corregido) y re-ejecuta `GSCR_DoFile` sobre el MISMO
@@ -63,17 +63,17 @@ tiene; el binding no lo duplica).
 ## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 UTC) — protocolo de madurez autónoma
 
 **Paquete de evidencia (commiteado con esta declaración):**
-- `demo/demo_visual.c` — demo visual nueva contra raylib real: 8 entidades
+- `../../examples/gscript/demo_visual.c` — demo visual nueva contra raylib real: 8 entidades
   movidas por UN script Lua del sandbox (pos(i,t) con pcall + traceback
   cada frame); chunk roto en el tick 150 → error capturado, estado
   RECUPERABLE; HUD con seguro() (sandbox: io/os/math.random ausentes) y
   prints de Lua redirigidos al host.
-- `demo/captura_final.png` — captura real (240 frames, raylib 6.0 +
+- `../../examples/gscript/captura_final.png` — captura real (240 frames, raylib 6.0 +
   Xvfb/llvmpipe, EXIT 0; do_ok=1 seguro=1 errores_capturados=1). Comando
   exacto en README (target `make glshot`).
-- `tests/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; entidades 627 px,
+- `../../test/gscript/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; entidades 627 px,
   banner 2178 px, verdes 649 px, sandbox azul 160 px).
-- `tests/ultima_corrida.log` — corrida completa: oráculo 36/36, hotfix
+- `../../test/gscript/ultima_corrida.log` — corrida completa: oráculo 36/36, hotfix
   en vivo 15/15 (A/B sin hotfix 0), binding gworld 11/11, demo LuaJIT
   7/7, ASan+UBSan limpio, demo visual EXIT 0, pixel oracle OK.
 
@@ -81,15 +81,15 @@ tiene; el binding no lo duplica).
 
 ## Unidad F0 (CHARLIE, 2026-12-18 02:10 UTC) — oráculos y fuzz bajo gtest
 
-- `tests/test_gscript.c`: oráculo clásico MIGRADO 1:1 a gtest (36
+- `../../test/gscript/test_gscript.c`: oráculo clásico MIGRADO 1:1 a gtest (36
   checks) + presupuesto duro `GT_Budget` (DoString expresión corta
   ≤ 0.05 ms; medido 0.0004 ms) + fuzz `GT_Fuzz` 100k iteraciones
   (techo F0 módulos críticos, semilla 0x67A99): expresiones Lua contra
   aritmética C exacta en double, funciones definidas + `GSCR_Call`
   exacto, globals, sandbox re-verificado por tandas, recuperación tras
   error por tandas; golden byte a byte del digest FNV
-  `tests/golden/fuzz_digest_v1.bin` (regen ×2 idéntico).
-- `tests/test_gscript_world.c`: oráculo ×gworld migrado a gtest (11
+  `../../test/gscript/golden/fuzz_digest_v1.bin` (regen ×2 idéntico).
+- `../../test/gscript/test_gscript_world.c`: oráculo ×gworld migrado a gtest (11
   checks intactos); asan lo cubre.
 - **HALLAZGO F0 (bug del ORÁCULO, no del núcleo):** la sección de
   determinismo ×2 comparaba 0 == 0 — leía `lua_tonumber(L, -1)` de una
@@ -99,5 +99,5 @@ tiene; el binding no lo duplica).
   Cero cambios en `src/`.
 - Makefile: `make test` = oráculo + binding world en un comando; asan
   cubre oráculo + world + demo hotfix (ASan+UBSan limpio).
-- Evidencia: tests/ultima_corrida.log (2026-12-18); demo hotfix 15/15,
+- Evidencia: ../../test/gscript/ultima_corrida.log (2026-12-18); demo hotfix 15/15,
   determinismo memcmp ×2, demo LuaJIT 7/7, pixel_oracle OK.

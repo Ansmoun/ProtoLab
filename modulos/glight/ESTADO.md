@@ -44,7 +44,7 @@ fina rl3d + demo visual con luces visibles y evidencia), puerta 8
   (compilado y corrido por BETA: salida 3.0000 / 27.5534 lux exactas),
   decisiones de diseño, límites, presupuesto medido y créditos.
 - **Puerta 7 (demo + evidencia)**: demo visual AUTÓNOMA nueva
-  (demo/demo_glight_visual.c): rasterizador software propio en C99 puro
+  (../../examples/glight/demo_glight_visual.c): rasterizador software propio en C99 puro
   (sin raylib/X11/zlib: PNG con deflate stored, CRC32/adler32 propios)
   que pinta las contribuciones REALES de GLT_EvalAll: 3 paneles (point
   con caída inversa-cuadrado + círculo de ventanado, spot con bordes de
@@ -52,9 +52,9 @@ fina rl3d + demo visual con luces visibles y evidencia), puerta 8
   contribución en el punto sonda vía EvalAll (dir 28 > spot 19 >
   point 11 px). H2 ×2: dos rasterizados byte a byte. Evidencia
   commiteada y reproducible EN ESTE sandbox: `make shot` =
-  demo/captura_final.png (480x360) + tests/pixel_oracle.py (14 checks
+  ../../examples/glight/captura_final.png (480x360) + ../../test/glight/pixel_oracle.py (14 checks
   PIXEL_ORACLE_OK: perfil monótono, corte exacto en r, cono visible,
-  plano constante, barras ordenadas) + tests/ultima_corrida.log.
+  plano constante, barras ordenadas) + ../../test/glight/ultima_corrida.log.
 - Demo headless ampliada a 9 fases (H2 determinismo incluido);
   make asan cubre oráculo + fuzz + AMBAS demos: 0 errores.
 - **HALLAZGO de la demo (fix propio, no del núcleo)**: la rejilla usaba

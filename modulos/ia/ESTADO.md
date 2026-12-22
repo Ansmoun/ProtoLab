@@ -32,7 +32,7 @@ de Telemetría). Módulo iniciado: ~03:15 UTC 2026-12-15.
 
 - `src/rlia_raylib.h`: triángulo orientado por velocidad, color por estado,
   cono de visión opcional; `RLIA_DrawCfg` parametrizable.
-- `demo/demo.c`: 9 presas (cobarde: panico 130, errar) + 1 cazador
+- `../../examples/ia/demo.c`: 9 presas (cobarde: panico 130, errar) + 1 cazador
   (persigue punto WASD); ESPACIO amenaza ON/OFF; F2/F3/F4 calidad; medido
   con Telemetría (14) por API (scope `ia_tick`, gauge `ia_agentes`,
   presupuesto 0.05 ms).
@@ -50,7 +50,7 @@ de Telemetría). Módulo iniciado: ~03:15 UTC 2026-12-15.
 
 - ROADMAP.md CERRADO: percepción multi-objetivo, separación local,
   alarma propagada y roles de manada HECHOS (oráculo 51/51). El hook de
-  pathfinding está CUBIERTO POR EL PUENTE (tests/test_bridge_route.c:
+  pathfinding está CUBIERTO POR EL PUENTE (../../test/ia/test_bridge_route.c:
   ruta RLR3 → agentes IA); falta solo el módulo Físicas para mundo
   dinámico (ver Bloqueos).
 
@@ -77,7 +77,7 @@ de Telemetría). Módulo iniciado: ~03:15 UTC 2026-12-15.
 - **Regresión sellada**: 4 chequeos 3D nuevos en el oráculo base
   (24 → **28/28 PASS**): Z se mueve, llega a objetivo solo-Z, deriva
   vertical, CanSee respeta distancia 3D.
-- **Puente** `tests/test_bridge_route.c` (`make bridge`, en `make test`):
+- **Puente** `../../test/ia/test_bridge_route.c` (`make bridge`, en `make test`):
   **7/7 PASS** — agentes patrullan 16 waypoints de la ruta
   procedural→RLR3, percepción sobre la ruta, determinismo bit a bit,
   presupuesto 64 agentes = 0.00015 ms/tick (contrato ≤ 0.05).
@@ -176,7 +176,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   ASan verdes + log de corrida. Hecho para ia.
 - `make glshot` (nuevo): compila la demo contra raylib 6 real (GL 3.3
   software, llvmpipe) y la corre headless bajo Xvfb 240 frames con
-  `--shot`; luego `tests/pixel_oracle.py` (stdlib pura: PNG decoder con
+  `--shot`; luego `../../test/ia/pixel_oracle.py` (stdlib pura: PNG decoder con
   zlib+struct) verifica 960x540, **negro 0.0000**, presas errando en
   azul (14 px), cazador dorado (2 px), huida roja (12 px) y overlay de
   Telemetría (359 px). Dos corridas consecutivas: conteos idénticos.

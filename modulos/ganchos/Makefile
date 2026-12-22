@@ -18,13 +18,13 @@ all: $(BUILD)/test_ganchos $(BUILD)/demo_ganchos
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/demo_ganchos: demo/demo_ganchos.c src/ganchos_core.c | $(BUILD)
+$(BUILD)/demo_ganchos: ../../examples/ganchos/demo_ganchos.c src/ganchos_core.c | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/ganchos_core.c -o $@ $(LDLIBS)
 
-$(BUILD)/test_ganchos: tests/test_ganchos.c src/ganchos_core.c src/ganchos.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+$(BUILD)/test_ganchos: ../../test/ganchos/test_ganchos.c src/ganchos_core.c src/ganchos.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/ganchos_core.c $(GTS) -o $@ $(LDLIBS)
 
-$(BUILD)/fuzz_ganchos: tests/fuzz_ganchos.c src/ganchos_core.c src/ganchos.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+$(BUILD)/fuzz_ganchos: ../../test/ganchos/fuzz_ganchos.c src/ganchos_core.c src/ganchos.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/ganchos_core.c $(GTS) -o $@ $(LDLIBS)
 
 test: $(BUILD)/test_ganchos $(BUILD)/fuzz_ganchos
@@ -36,10 +36,10 @@ demo: $(BUILD)/demo_ganchos
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
-		tests/test_ganchos.c src/ganchos_core.c $(GTS) -o $(BUILD)/test_ganchos_asan $(LDLIBS)
+		../../test/ganchos/test_ganchos.c src/ganchos_core.c $(GTS) -o $(BUILD)/test_ganchos_asan $(LDLIBS)
 	$(BUILD)/test_ganchos_asan
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
-		tests/fuzz_ganchos.c src/ganchos_core.c $(GTS) -o $(BUILD)/fuzz_ganchos_asan $(LDLIBS)
+		../../test/ganchos/fuzz_ganchos.c src/ganchos_core.c $(GTS) -o $(BUILD)/fuzz_ganchos_asan $(LDLIBS)
 	$(BUILD)/fuzz_ganchos_asan
 
 fuzz: $(BUILD)/fuzz_ganchos
@@ -49,7 +49,7 @@ fuzz: $(BUILD)/fuzz_ganchos
 # solo API pública de ambos módulos (el oráculo de ganchos no depende de él).
 GPHYS_DIR := ../gphys
 
-$(BUILD)/test_fisica: tests/test_fisica.c src/ganchos_core.c src/ganchos.h \
+$(BUILD)/test_fisica: ../../test/ganchos/test_fisica.c src/ganchos_core.c src/ganchos.h \
 		$(GPHYS_DIR)/src/gphys_core.c $(GPHYS_DIR)/src/gphys.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(GPHYS_DIR)/src $< src/ganchos_core.c \
 		$(GPHYS_DIR)/src/gphys_core.c -o $@ $(LDLIBS)
@@ -59,7 +59,7 @@ fisica: $(BUILD)/test_fisica
 
 fisica-asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		-I$(GPHYS_DIR)/src tests/test_fisica.c src/ganchos_core.c \
+		-I$(GPHYS_DIR)/src ../../test/ganchos/test_fisica.c src/ganchos_core.c \
 		$(GPHYS_DIR)/src/gphys_core.c -o $(BUILD)/test_fisica_asan $(LDLIBS)
 	$(BUILD)/test_fisica_asan
 
@@ -70,7 +70,7 @@ RL_LDFLAGS ?= -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
               -lxcb -lXau -lXdmcp
 rlcheck: | $(BUILD)
 	@test -n "$(RAYLIB_HOME)" || { echo "rlcheck: define RAYLIB_HOME (p. ej. /workspace/raylib-src-6)"; exit 1; }
-	$(CC) -O1 -g -std=c99 -Isrc -I$(RAYLIB_HOME)/src tests/test_raylib_real.c \
+	$(CC) -O1 -g -std=c99 -Isrc -I$(RAYLIB_HOME)/src ../../test/ganchos/test_raylib_real.c \
 		src/ganchos_core.c -o $(BUILD)/test_raylib_real $(LDLIBS) \
 		-L$(RAYLIB_HOME)/src -lraylib \
 		$(if $(X11ROOT),-L$(X11ROOT)/usr/lib/x86_64-linux-gnu,) $(RL_LDFLAGS) -lm
@@ -88,12 +88,12 @@ DISPLAY ?= :99
 RL_LDFLAGS ?= -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
               -lxcb -lXau -lXdmcp
 
-$(BUILD)/demo_visual: demo/demo_visual.c src/ganchos_core.c src/ganchos.h | $(BUILD)
+$(BUILD)/demo_visual: ../../examples/ganchos/demo_visual.c src/ganchos_core.c src/ganchos.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(RAYLIB_HOME)/src $< src/ganchos_core.c -o $@ \
 	  -L$(RAYLIB_HOME)/src -lraylib -L$(X11ROOT)/usr/lib/x86_64-linux-gnu \
 	  $(RL_LDFLAGS) -lm -ldl -lpthread
 
 glshot: $(BUILD)/demo_visual
 	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) \
-	  $(BUILD)/demo_visual --shot demo/captura_final.png --frames 240
-	python3 tests/pixel_oracle.py demo/captura_final.png
+	  $(BUILD)/demo_visual --shot ../../examples/ganchos/captura_final.png --frames 240
+	python3 ../../test/ganchos/pixel_oracle.py ../../examples/ganchos/captura_final.png

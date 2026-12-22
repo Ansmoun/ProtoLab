@@ -52,7 +52,7 @@
 
 ## Oráculo (puerta 4)
 
-`tests/test_gevent_f0.c` (gtest): filtro exacto (pasa/bloquea), mask
+`../../../test/gevent/test_gevent_f0.c` (gtest): filtro exacto (pasa/bloquea), mask
 0 = todo, prioridad solo entre los que pasan, desconexión segura, tráfico por
 evento (emitted/dispatched/skipped/drops, orden de primera aparición,
 tabla llena), fuzz GT_Fuzz ≥ 10k iters con réplica del modelo

@@ -93,12 +93,12 @@ const GAStats* GA_GetStats(void);   /* anchors, attachments, resolves,
 | Operación | Medido | Contrato |
 |---|---|---|
 | `GA_Resolve` 128 anclas en cadena + 128 acoplamientos | 0.0049 ms | ≤ 0.05 ms |
-| `GA_Resolve` con presupuesto del fuzz (límite duro GT_Budget) | ver `tests/ultima_corrida.log` | ≤ 0.05 ms |
+| `GA_Resolve` con presupuesto del fuzz (límite duro GT_Budget) | ver `../../../test/ganchos/ultima_corrida.log` | ≤ 0.05 ms |
 
 El presupuesto es UN TEST: superarlo hace fallar el oráculo.
 
 ## Goldens
 
-- `tests/golden/fuzz_estado_v1.bin`: estado final del fuzz (stats +
+- `../../../test/ganchos/golden/fuzz_estado_v1.bin`: estado final del fuzz (stats +
   hash FNV-1a de las mundiales de anclas y acoplamientos) byte a byte.
   Regeneración explícita con `GT_UPDATE_GOLDEN=1` + `cmp`.

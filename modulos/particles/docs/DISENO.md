@@ -116,7 +116,7 @@ vórtice, lluvia con plano que rebota) a 300 pasos fijos.
 
 ## 8. Plan de verificación (puertas 4-5)
 
-- tests/test_f0.c con gtest de la casa: checks de números exactos para
+- ../../../test/particles/test_f0.c con gtest de la casa: checks de números exactos para
   cada tipo de afector, formas, interpolación y planos (rebote exacto,
   deslizamiento, kill); golden byte a byte del snapshot; fuzz GT_Fuzz
   20k iteraciones con invariantes del §2; GT_Budget del §5; twin de

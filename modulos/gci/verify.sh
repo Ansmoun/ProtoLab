@@ -8,7 +8,7 @@
 # exit code cuenta. Sin root, sin red, escribe solo en build/gci/.
 
 set -u
-# GCI_RAIZ: raiz alternativa SOLO para el oraculo de gci (tests/test_gci.sh
+# GCI_RAIZ: raiz alternativa SOLO para el oraculo de gci (../../test/gci/test_gci.sh
 # monta un arbol falso con modulos ok/fail); default: la raiz del repo.
 RAIZ=${GCI_RAIZ:-$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)}
 cd "$RAIZ" || exit 2

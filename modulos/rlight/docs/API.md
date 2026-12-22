@@ -454,7 +454,7 @@ RL3D_Room(sala.x0, sala.z0, sala.x1, sala.z1); // por frame, al cambiar de sala
 Hook SOLO de verificación (no usar en juego): `RL3D_SetFixedTime(t)` congela
 el reloj del motor para capturas deterministas (`t < 0` = reloj real). Es la
 base de los tests de oro: `make test-golden` compara por píxel la captura
-contra `tests/golden/*.png` (regenerar con `make golden-update` SOLO en
+contra `../../../test/rlight/golden/*.png` (regenerar con `make golden-update` SOLO en
 cambios visuales intencionales).
 
 ### 3.9 Luces de área (FASE 3, v0.9)

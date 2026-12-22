@@ -54,15 +54,15 @@ trabajo es fijo (100k ops); el reloj solo mide, nunca decide.
 ## Estado
 
 - Oráculo 19/0 en verde (también bajo ASan/UBSan) + golden espejo de
-  la traza de offsets/stats (`tests/golden/gmem_trace.golden`).
+  la traza de offsets/stats (`../../test/gmem/golden/gmem_trace.golden`).
 - Pendiente v0.2: allocador de frame "con marca" (marcar/retroceder en
   la arena para sub-frames), y gancho para el presupuesto de gjob.
 
 ## Demo visual + glshot (madurez BRAVO)
 
 `make glshot` — corre la demo visual bajo xvfb+llvmpipe (raylib 6 real,
-GL 3.3 software) y valida la captura con `tests/pixel_oracle.py`
-(stdlib pura). La demo (`demo/demo_gmem_visual.c`) renderiza el estado
+GL 3.3 software) y valida la captura con `../../test/gmem/pixel_oracle.py`
+(stdlib pura). La demo (`../../examples/gmem/demo_gmem_visual.c`) renderiza el estado
 REAL del núcleo por API pública:
 
 - Tira de la arena (4096 B → 840 px) con bloques coloreados por hue de

@@ -37,4 +37,4 @@ int hit = GOT_RayAabb(&tr, origen, dir, maxDist, &caja); /* slab 1/0 */
 
 Build 4096 puntos ≤ 0.50 ms y 1000 queries de esfera (r=0.1) ≤ 0.50 ms
 (roadmap §6.10 F0). Medidos con GT_Budget, gcc -O2; fecha y número
-exacto en ESTADO.md y tests/ultima_corrida.log.
+exacto en ESTADO.md y ../../test/goctree/ultima_corrida.log.

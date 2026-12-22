@@ -15,14 +15,14 @@ build:
 test: build build/test_core
 	@./build/test_core
 
-build/test_core: src/rlr3_core.c src/rlr3.h tests/test_core.c | build
-	$(CC) $(CFLAGS) -DRLR3_MAX_ROUTES=1024 tests/test_core.c src/rlr3_core.c -Isrc -lm -o $@
+build/test_core: src/rlr3_core.c src/rlr3.h ../../test/representa3d/test_core.c | build
+	$(CC) $(CFLAGS) -DRLR3_MAX_ROUTES=1024 ../../test/representa3d/test_core.c src/rlr3_core.c -Isrc -lm -o $@
 
 ghost: build build/ghost
 	@./build/ghost && echo "ghost OK: modulo compila fuera con -DRLR3_DISABLED"
 
-build/ghost: tests/ghost.c | build
-	$(CC) $(CFLAGS) -DRLR3_DISABLED tests/ghost.c -Isrc -o $@
+build/ghost: ../../test/representa3d/ghost.c | build
+	$(CC) $(CFLAGS) -DRLR3_DISABLED ../../test/representa3d/ghost.c -Isrc -o $@
 
 # --- demo: raylib real (laboratorio) o stub headless (sandbox) ---
 RLT_INC = ../telemetry/src
@@ -50,8 +50,8 @@ $(RLT_OBJ): ../telemetry/src/rlt_core.c ../telemetry/src/rlt.h | build
 $(RLC_OBJ): ../camera/src/rlc_core.c ../camera/src/rlc.h | build
 	$(CC) $(CFLAGS) -c ../camera/src/rlc_core.c -I../camera/src -o $@
 
-build/demo: src/rlr3_core.c src/rlr3.h demo/demo.c $(RLT_OBJ) $(RLC_OBJ)
-	$(CC) $(CFLAGS) demo/demo.c src/rlr3_core.c $(RLT_OBJ) $(RLC_OBJ) $(RLLIB) \
+build/demo: src/rlr3_core.c src/rlr3.h ../../examples/representa3d/demo.c $(RLT_OBJ) $(RLC_OBJ)
+	$(CC) $(CFLAGS) ../../examples/representa3d/demo.c src/rlr3_core.c $(RLT_OBJ) $(RLC_OBJ) $(RLLIB) \
 	  -Isrc -I$(RLT_INC) -I../camera/src -I$(RLDIR) $(RAYLIB_LIBS) -o $@
 
 clean:
@@ -61,5 +61,5 @@ clean:
 X11ROOT ?= /workspace/x11root
 glshot: demo
 	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu \
-	  ./build/demo --shot demo/captura_final.png --frames 240
-	python3 tests/pixel_oracle.py demo/captura_final.png
+	  ./build/demo --shot ../../examples/representa3d/captura_final.png --frames 240
+	python3 ../../test/representa3d/pixel_oracle.py ../../examples/representa3d/captura_final.png

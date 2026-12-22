@@ -53,7 +53,7 @@ el loop del pong (reemplazar su contador de frames).
   - Oráculo 329/329 (antes 313), ASAN+UBSAN limpio, demo fase 9.
 
 - v0.3.0 — BETA (j5): MADURO — paquete de evidencia visual completo.
-  - `demo/demo_visual.c` (make glshot): el reloj pintado en vivo con dt de
+  - `../../examples/gtime/demo_visual.c` (make glshot): el reloj pintado en vivo con dt de
     entrada FIJO (1/60 → captura determinista): 4 pistas de capa (ui x2,
     fx x0.5, lenta x0.25, pausa x1 CONGELADA — barra vacía y atenuada),
     8 pulsos del timer infinito de 1 s, alarma de 2.5 s (destello del
@@ -61,7 +61,7 @@ el loop del pong (reemplazar su contador de frames).
     --shot y --frames para corrida headless acotada.
   - Makefile: target `glshot` (RAYLIB_HOME + libs X11 según X11ROOT, mismo
     patrón que gworld/texturas/gpack).
-  - `tests/pixel_oracle.py` (solo stdlib): exige no-pantalla-negra, fondo
+  - `../../test/gtime/pixel_oracle.py` (solo stdlib): exige no-pantalla-negra, fondo
     dominante, las 4 pistas (llenado proporcional a la escala; pausa sin
     llenado), pulsos, tween y HUD. Documenta y acepta los DOS quirks de
     RLSW detectados en este módulo: R/B intercambiado E imagen volteada
@@ -69,8 +69,8 @@ el loop del pong (reemplazar su contador de frames).
     negra sintética: 8 fallos.
   - Corrida: 240 frames headless (xvfb + RLSW), EXIT 0; tick medio del
     mundo 0.0036 ms (contrato <= 0.05); dos corridas con conteos de color
-    idénticos (determinista); captura `demo/captura_final.png` (960×540);
-    log `tests/ultima_corrida.log`.
+    idénticos (determinista); captura `../../examples/gtime/captura_final.png` (960×540);
+    log `../../test/gtime/ultima_corrida.log`.
   - Núcleo intacto: oráculo 329/329, demo 9/9, ASan+UBSan limpio, sonda
     G4 OK.
 
@@ -79,7 +79,7 @@ el loop del pong (reemplazar su contador de frames).
 Verificado en sandbox con FIX de auditoría al oráculo:
 - `make test`: oráculo 329/329. `make asan` (address+undefined): 329/329
   limpio.
-- HALLAZGO: `tests/pixel_oracle.py` fallaba en este sandbox Y sobre la
+- HALLAZGO: `../../test/gtime/pixel_oracle.py` fallaba en este sandbox Y sobre la
   propia captura commiteada — hacía `rows.reverse()` INCONDICIONAL
   (quirk de flip vertical de RLSW) y en este entorno el PNG no viene
   volteado: el oráculo miraba regiones equivocadas (0 px de pausa y
@@ -98,14 +98,14 @@ Verificado en sandbox con FIX de auditoría al oráculo:
     verificación-cruzada; descartes justificados) y docs/DISENO.md (API
     contrato completa, límites, invariantes de fuzz) — commiteados ANTES
     de la unidad de verificación.
-  - tests/fuzz_gtime.c (make fuzz): 50k operaciones LCG (determinista)
+  - ../../test/gtime/fuzz_gtime.c (make fuzz): 50k operaciones LCG (determinista)
     sobre un mundo real — ticks con dt binarios 1/64 y 1/128, pausas,
     cambios de escala, timers, cancels, tweens (13 easings), alarms —
     verificando EN CADA iteración: delta de capa == dt*escala (eps 1e-9),
     capa pausada congelada, Time == TickCount*FixedDt, handles
     activo/cancelado al instante, alarma nunca fuera de [-1, inf).
   - Golden byte a byte del estado final de contadores
-    (tests/golden/fuzz_estado_v1.bin) + presupuesto medido con límite
+    (../../test/gtime/golden/fuzz_estado_v1.bin) + presupuesto medido con límite
     duro (gtest GT_Budget): 0.0002 ms por tick con 8 timers + 2 tweens
     (contrato <= 0.05 ms), medido 2026-12-17.
   - ASan+UBSan limpio en fuzz (make fuzz-asan); salida determinista
@@ -116,18 +116,18 @@ Verificado en sandbox con FIX de auditoría al oráculo:
     Ambos documentados en DISEÑO.
 
 - Unidad F0 (BETA, 2026-12-18): oráculo clásico MIGRADO a gtest.
-  - tests/test_gtime.c reescrito sobre la API GTTester (332 checks,
+  - ../../test/gtime/test_gtime.c reescrito sobre la API GTTester (332 checks,
     mismos escenarios que el oráculo de 329 + 3 nuevos: golden de
     determinismo en disco, mundo NULL sin crash). Un fallo contabiliza,
     jamás exit(); GT_ExitCode decide. Cero cambios en src/ (núcleo
     intacto, demo visual y su evidencia siguen válidas).
-  - NUEVO golden: tests/golden/determinismo_v1.bin — el estado final de
+  - NUEVO golden: ../../test/gtime/golden/determinismo_v1.bin — el estado final de
     la run de determinismo (gemelos memcmp) ahora también se compara
     byte a byte contra disco (GT_Golden). Dos corridas: sin cambios.
   - Makefile: test_gtime enlaza gtest_core.c (GTS/GTI); target test
     corre oráculo + fuzz (suite completa en un comando); asan cubre
     ambos. make verify (gci) sin cambios: sigue invocando make test.
-  - Evidencia 2026-12-18 (tests/ultima_corrida.log): oráculo gtest
+  - Evidencia 2026-12-18 (../../test/gtime/ultima_corrida.log): oráculo gtest
     332/332, fuzz 50k 3/3, ASan+UBSan limpio, demo 9/9, G4 OK,
     presupuesto GT_Budget 0.0003 ms/tick <= 0.05 (límite duro),
     pixel_oracle re-validado sobre la captura commiteada.

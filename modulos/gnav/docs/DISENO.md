@@ -38,7 +38,7 @@ byte a byte y presupuesto medido.
 
 ## Máquina de estados del fuzz (modelo exacto)
 
-`tests/fuzz_gnav.c` con `GT_Fuzz` (≥10000 iteraciones, LCG de gtest,
+`../../../test/gnav/fuzz_gnav.c` con `GT_Fuzz` (≥10000 iteraciones, LCG de gtest,
 semilla fija grabada). Cada iteración:
 
 1. Genera un grid aleatorio W×H (W,H ∈ [6,20]) con densidad de sólidos
@@ -55,7 +55,7 @@ semilla fija grabada). Cada iteración:
    idéntico (determinismo).
 4. Digest FNV-1a 32 del camino+stats por iteración → acumulado.
 5. Al terminar escribe el golden (`GT_Golden`) con el digest final y
-   una traza de resúmenes: `tests/golden/fuzz_lotes_v1.bin` —
+   una traza de resúmenes: `../../../test/gnav/golden/fuzz_lotes_v1.bin` —
    regen ×2 con sha256 idéntico.
 
 El modelo es EXACTO (alcanzabilidad por BFS), no heurístico: un camino
@@ -64,7 +64,7 @@ presupuesto agotado con hit_budget coherente.
 
 ## Golden y presupuesto
 
-- `tests/golden/fuzz_lotes_v1.bin`: digest del fuzz + resumen por
+- `../../../test/gnav/golden/fuzz_lotes_v1.bin`: digest del fuzz + resumen por
   bloque. Regen ×2 → sha256 idéntico antes de commit.
 - `GT_Budget`: `GNAV_Path` sobre el grid 24×13 del demo (replan del
   cazador) — techo 0.05 ms (puro cómputo entero, sin I/O). Bajo ASan
@@ -86,7 +86,7 @@ presupuesto agotado con hit_budget coherente.
   de presupuesto y determinismo) + fuzz.
 - `make demo` — traza headless ×2 idéntica (se conserva).
 - `make asan` — oráculo + fuzz + demo bajo ASan/UBSan.
-- `tests/ultima_corrida.log` actualizado con fecha UTC y números reales.
+- `../../../test/gnav/ultima_corrida.log` actualizado con fecha UTC y números reales.
 
 Estados del REGISTRO: gnav queda `F0 EN CURSO 7/8` (pendiente puerta 8
 = auditoría de par). NUNCA se declara MADURO desde esta unidad.

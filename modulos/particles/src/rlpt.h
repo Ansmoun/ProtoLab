@@ -143,7 +143,7 @@ int   RLPT_LiveCount(void);
 void  RLPT_SetDropped(int on);       // telemetria propia: cuenta descartes
 int   RLPT_Dropped(void);
 
-// determinismo: resembrar en marcha (tests/oraculo)
+// determinismo: resembrar en marcha (../../../test/particles/)
 void  RLPT_ReSeed(unsigned seed);
 
 // volcado canonico del estado completo (goldens byte a byte / twins de

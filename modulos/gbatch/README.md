@@ -10,8 +10,8 @@ C99 puro, cero malloc tras Init, determinista byte a byte.
 
 - Diseño completo (puerta 2): `docs/DISENO.md`
 - Referencias del cuartel (puerta 1): `docs/REFERENCIAS.md`
-- Verificación (puerta 4): `tests/test_gbatch.c` + `tests/fuzz_gbatch.c`
-- Demo autónoma (puerta 7): `demo/demo_gbatch.c`
+- Verificación (puerta 4): `../../test/gbatch/test_gbatch.c` + `../../test/gbatch/fuzz_gbatch.c`
+- Demo autónoma (puerta 7): `../../examples/gbatch/demo_gbatch.c`
 
 ## Ejemplo de uso (compila y corre: `make ejemplo`)
 
@@ -72,13 +72,13 @@ se relaja ×4 con nota impresa (precedente de la casa goctree/texturas).
 make test    # oráculo gtest (20216 checks) + fuzz 12000 frames + goldens
 make asan    # ASan+UBSan sobre oráculo + fuzz
 make demo    # demo autónoma 6 fases (--auto) con H2 ×2
-make shot    # captura demo/captura_final.png
-python3 tests/pixel_oracle.py demo/captura_final.png
+make shot    # captura ../../examples/gbatch/captura_final.png
+python3 ../../test/gbatch/pixel_oracle.py ../../examples/gbatch/captura_final.png
 ```
 
-Evidencia commiteada: `tests/ultima_corrida.log` (fecha + resumen),
-`tests/golden/frame_v1.bin`, `tests/golden/fuzz_frame_v1.bin` (regen ×2
-byte a byte), `demo/captura_final.png` + oráculo de píxeles.
+Evidencia commiteada: `../../test/gbatch/ultima_corrida.log` (fecha + resumen),
+`../../test/gbatch/golden/frame_v1.bin`, `../../test/gbatch/golden/fuzz_frame_v1.bin` (regen ×2
+byte a byte), `../../examples/gbatch/captura_final.png` + oráculo de píxeles.
 
 ## Decisiones de diseño (resumen; detalle en docs/DISENO.md)
 
@@ -111,6 +111,6 @@ buffers estáticos), Godot (MIT, políticas de orden), Handmade Hero
 
 ## Bridge con gmesh
 
-`tests/test_bridge_gmesh.c` crea dos cajas con `GME_KitBox`, las fusiona
+`../../test/gbatch/test_bridge_gmesh.c` crea dos cajas con `GME_KitBox`, las fusiona
 con `GME_KitMerge` y verifica que `gbatch` las instancia en un solo lote
 (`drawCalls = 1`). Se ejecuta con `make test` y `make asan`.

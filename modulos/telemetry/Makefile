@@ -30,11 +30,11 @@ test: $(BUILD)/test_core $(BUILD)/oracle $(BUILD)/ghost $(BUILD)/compare $(BUILD
 	$(BUILD)/test_core
 	$(BUILD)/test_bridge
 	$(BUILD)/oracle $(BUILD)/captura.txt
-	diff tests/golden/captura_v1.txt $(BUILD)/captura.txt && echo "ORACULO: captura 8/8 frames = golden"
+	diff ../../test/telemetry/golden/captura_v1.txt $(BUILD)/captura.txt && echo "ORACULO: captura 8/8 frames = golden"
 	$(BUILD)/oracle $(BUILD)/captura2.txt
 	$(BUILD)/compare $(BUILD)/captura.txt $(BUILD)/captura2.txt 0.0 >/dev/null \
 		&& echo "COMPARADOR: dos corridas del oraculo, 0 regresiones (tol 0)"
-	$(BUILD)/compare tests/golden/captura_v1.txt $(BUILD)/captura2.txt 0.0 >/dev/null \
+	$(BUILD)/compare ../../test/telemetry/golden/captura_v1.txt $(BUILD)/captura2.txt 0.0 >/dev/null \
 		&& echo "COMPARADOR: golden vs corrida nueva, 0 regresiones (tol 0)"
 	$(BUILD)/ghost_rld
 	$(BUILD)/test_rld
@@ -43,14 +43,14 @@ test: $(BUILD)/test_core $(BUILD)/oracle $(BUILD)/ghost $(BUILD)/compare $(BUILD
 $(BUILD)/rld_core.o: src/rld_core.c src/rld.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/test_rld: tests/test_rld.c $(BUILD)/rld_core.o $(GTS) ../gtest/src/gtest.h
-	$(CC) $(CFLAGS) -Isrc $(GTI) tests/test_rld.c $(BUILD)/rld_core.o $(GTS) -o $@
+$(BUILD)/test_rld: ../../test/telemetry/test_rld.c $(BUILD)/rld_core.o $(GTS) ../gtest/src/gtest.h
+	$(CC) $(CFLAGS) -Isrc $(GTI) ../../test/telemetry/test_rld.c $(BUILD)/rld_core.o $(GTS) -o $@
 
-$(BUILD)/ghost_rld: tests/ghost_rld.c
-	$(CC) $(CFLAGS) -DRLD_DISABLED -Isrc tests/ghost_rld.c -o $@
+$(BUILD)/ghost_rld: ../../test/telemetry/ghost_rld.c
+	$(CC) $(CFLAGS) -DRLD_DISABLED -Isrc ../../test/telemetry/ghost_rld.c -o $@
 
-$(BUILD)/test_rld_layer: tests/test_rld_layer.c $(BUILD)/rld_core.o $(GTS) ../gtest/src/gtest.h
-	$(CC) $(CFLAGS) -Isrc $(GTI) tests/test_rld_layer.c $(BUILD)/rld_core.o $(GTS) -o $@
+$(BUILD)/test_rld_layer: ../../test/telemetry/test_rld_layer.c $(BUILD)/rld_core.o $(GTS) ../gtest/src/gtest.h
+	$(CC) $(CFLAGS) -Isrc $(GTI) ../../test/telemetry/test_rld_layer.c $(BUILD)/rld_core.o $(GTS) -o $@
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -58,7 +58,7 @@ $(BUILD):
 $(BUILD)/rlt_core.o: src/rlt_core.c src/rlt.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/test_core: tests/test_core.c $(BUILD)/rlt_core.o $(GTS) ../gtest/src/gtest.h
+$(BUILD)/test_core: ../../test/telemetry/test_core.c $(BUILD)/rlt_core.o $(GTS) ../gtest/src/gtest.h
 	$(CC) $(CFLAGS) -Isrc $(GTI) $< $(BUILD)/rlt_core.o $(GTS) -o $@ -lm
 
 # puente "laboratorio completo" -> telemetria, solo API publica
@@ -69,22 +69,22 @@ LAB_SRCS = ../procedural/src/rlpg_core.c ../representa3d/src/rlr3_core.c \
            ../particles/src/rlpt_core.c ../audio/src/rla_core.c \
            ../texturas/src/rltx_core.c ../deform/src/rldf_core.c \
            ../postfx/src/rlp_core.c
-$(BUILD)/test_bridge: tests/test_bridge_lab.c $(BUILD)/rlt_core.o $(LAB_SRCS)
+$(BUILD)/test_bridge: ../../test/telemetry/test_bridge_lab.c $(BUILD)/rlt_core.o $(LAB_SRCS)
 	$(CC) $(CFLAGS) -Isrc -I../procedural/src -I../representa3d/src \
 	  -I../camera/src -I../ia/src -I../particles/src -I../audio/src \
 	  -I../texturas/src -I../deform/src -I../postfx/src \
 	  $< $(BUILD)/rlt_core.o $(LAB_SRCS) -o $@ -lm
 
-$(BUILD)/oracle: tests/oracle.c $(BUILD)/rlt_core.o
+$(BUILD)/oracle: ../../test/telemetry/oracle.c $(BUILD)/rlt_core.o
 	$(CC) $(CFLAGS) -Isrc $< $(BUILD)/rlt_core.o -o $@
 
-$(BUILD)/ghost: tests/ghost.c
+$(BUILD)/ghost: ../../test/telemetry/ghost.c
 	$(CC) $(CFLAGS) -Isrc $< -o $@
 
-$(BUILD)/compare: tests/compare.c
+$(BUILD)/compare: ../../test/telemetry/compare.c
 	$(CC) $(CFLAGS) $< -o $@ -lm
 
-$(BUILD)/demo.o: demo/demo.c src/rlt.h src/rlt_raylib.h | $(BUILD)
+$(BUILD)/demo.o: ../../examples/telemetry/demo.c src/rlt.h src/rlt_raylib.h | $(BUILD)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
 $(BUILD)/demo: $(BUILD)/demo.o $(BUILD)/rlt_core.o
@@ -102,22 +102,22 @@ shot: $(BUILD)/demo
 # captura commiteada + oráculo de píxeles (protocolo de madurez autónoma)
 glshot: $(BUILD)/demo
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
-		$(BUILD)/demo --shot demo/captura_final.png --frames 240
-	python3 tests/pixel_oracle.py demo/captura_final.png
+		$(BUILD)/demo --shot ../../examples/telemetry/captura_final.png --frames 240
+	python3 ../../test/telemetry/pixel_oracle.py ../../examples/telemetry/captura_final.png
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
-		tests/test_core.c src/rlt_core.c $(GTS) -o $(BUILD)/test_core_asan -lm
+		../../test/telemetry/test_core.c src/rlt_core.c $(GTS) -o $(BUILD)/test_core_asan -lm
 	$(BUILD)/test_core_asan
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
-		tests/test_rld.c src/rld_core.c $(GTS) -o $(BUILD)/test_rld_asan
+		../../test/telemetry/test_rld.c src/rld_core.c $(GTS) -o $(BUILD)/test_rld_asan
 	$(BUILD)/test_rld_asan
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
-		tests/test_rld_layer.c src/rld_core.c $(GTS) -o $(BUILD)/test_rld_layer_asan
+		../../test/telemetry/test_rld_layer.c src/rld_core.c $(GTS) -o $(BUILD)/test_rld_layer_asan
 	$(BUILD)/test_rld_layer_asan
 
 golden-update: $(BUILD)/oracle
-	$(BUILD)/oracle tests/golden/captura_v1.txt
+	$(BUILD)/oracle ../../test/telemetry/golden/captura_v1.txt
 
 clean:
 	rm -rf $(BUILD)
@@ -125,12 +125,12 @@ clean:
 .PHONY: test demo-rld golden-rld demo shot glshot golden-update clean
 
 # Demo headless de rld (sin raylib): make demo-rld; golden: make golden-rld
-$(BUILD)/demo_rld: demo/demo_rld.c $(BUILD)/rld_core.o
-	$(CC) $(CFLAGS) -Isrc demo/demo_rld.c $(BUILD)/rld_core.o -o $@
+$(BUILD)/demo_rld: ../../examples/telemetry/demo_rld.c $(BUILD)/rld_core.o
+	$(CC) $(CFLAGS) -Isrc ../../examples/telemetry/demo_rld.c $(BUILD)/rld_core.o -o $@
 
 demo-rld: $(BUILD)/demo_rld
 	$(BUILD)/demo_rld
 
 golden-rld: $(BUILD)/demo_rld
-	$(BUILD)/demo_rld > tests/golden/rld_demo_v1.txt
-	@echo "golden actualizado: tests/golden/rld_demo_v1.txt"
+	$(BUILD)/demo_rld > ../../test/telemetry/golden/rld_demo_v1.txt
+	@echo "golden actualizado: ../../test/telemetry/golden/rld_demo_v1.txt"

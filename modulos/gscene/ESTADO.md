@@ -8,8 +8,8 @@
 - Extensión UI 3D, spawn y demo visual: commit `a0e2523`.
 - Oráculo: `make test` = **284 checks, 0 fallos**, incluye fuzz determinista
   de 10.000 casos, golden de snapshot y golden de proyección UI.
-- Demo visual: `make shot` genera `demo/captura_final.png` (640x360) y
-  `tests/pixel_oracle.py` = **13 checks OK, PIXEL_ORACLE_OK**. La escena
+- Demo visual: `make shot` genera `../../examples/gscene/captura_final.png` (640x360) y
+  `../../test/gscene/pixel_oracle.py` = **13 checks OK, PIXEL_ORACLE_OK**. La escena
   muestra un cuadrado plano y un menú 3D inclinado/rotado/deformado.
 - Sanitizers: `make asan` = **284 checks, 0 fallos**, ASan/UBSan limpio;
   también ejecuta la demo visual y su oráculo.
@@ -19,5 +19,5 @@
   pares y lectura primaria de las referencias UI señaladas en
   `docs/REFERENCIAS.md`. No se declara MADURO.
 - Análisis de motores y gaps: `docs/MOTOR-GRAFICO.md`.
-- Evidencia: `tests/ultima_corrida.log`, `golden/gscene_snapshot.bin` y
+- Evidencia: `../../test/gscene/ultima_corrida.log`, `golden/gscene_snapshot.bin` y
   `golden/gscene_ui_projection.bin`.

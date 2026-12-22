@@ -60,9 +60,9 @@ GW_Query2First(tPos, tIA);                     /* intersección de dos tipos */
 - Demo visual autónoma: `make glshot` — la colonia RENDERIZADA (48
   entidades con plagas periódicas: lápida + reuso de ranura; veteranos
   azules, recién nacidos dorados), 240 frames headless (xvfb+llvmpipe),
-  verificada por `tests/pixel_oracle.py` (stdlib pura: 0% negro). La
-  captura de evidencia es `demo/captura_final.png`; resumen en
-  `tests/ultima_corrida.log`.
+  verificada por `../../test/gworld/pixel_oracle.py` (stdlib pura: 0% negro). La
+  captura de evidencia es `../../examples/gworld/captura_final.png`; resumen en
+  `../../test/gworld/ultima_corrida.log`.
 
 ## Dependencias
 

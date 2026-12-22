@@ -21,38 +21,38 @@ test: build build/test_gbatch build/fuzz_gbatch build/test_bridge_gmesh
 	@./build/fuzz_gbatch
 	@./build/test_bridge_gmesh
 
-build/test_bridge_gmesh: tests/test_bridge_gmesh.c src/gbatch_core.c src/gbatch.h \
+build/test_bridge_gmesh: ../../test/gbatch/test_bridge_gmesh.c src/gbatch_core.c src/gbatch.h \
                          ../gmesh/src/gmesh_core.c ../gmesh/src/gmesh.h | build
-	$(CC) $(CFLAGS) -Isrc -I../gmesh/src tests/test_bridge_gmesh.c \
+	$(CC) $(CFLAGS) -Isrc -I../gmesh/src ../../test/gbatch/test_bridge_gmesh.c \
 	  src/gbatch_core.c ../gmesh/src/gmesh_core.c -lm -o $@
 
-build/test_gbatch: src/gbatch_core.c src/gbatch.h tests/test_gbatch.c $(GTS) ../gtest/src/gtest.h | build
-	$(CC) $(CFLAGS) -Isrc $(GTI) tests/test_gbatch.c src/gbatch_core.c $(GTS) -lm -o $@
+build/test_gbatch: src/gbatch_core.c src/gbatch.h ../../test/gbatch/test_gbatch.c $(GTS) ../gtest/src/gtest.h | build
+	$(CC) $(CFLAGS) -Isrc $(GTI) ../../test/gbatch/test_gbatch.c src/gbatch_core.c $(GTS) -lm -o $@
 
-build/fuzz_gbatch: src/gbatch_core.c src/gbatch.h tests/fuzz_gbatch.c $(GTS) ../gtest/src/gtest.h | build
-	$(CC) $(CFLAGS) -Isrc $(GTI) tests/fuzz_gbatch.c src/gbatch_core.c $(GTS) -lm -o $@
+build/fuzz_gbatch: src/gbatch_core.c src/gbatch.h ../../test/gbatch/fuzz_gbatch.c $(GTS) ../gtest/src/gtest.h | build
+	$(CC) $(CFLAGS) -Isrc $(GTI) ../../test/gbatch/fuzz_gbatch.c src/gbatch_core.c $(GTS) -lm -o $@
 
 fuzz: build build/fuzz_gbatch
 	@./build/fuzz_gbatch
 
-build/demo_gbatch: src/gbatch_core.c src/gbatch.h demo/demo_gbatch.c | build
-	$(CC) $(CFLAGS) -Isrc demo/demo_gbatch.c src/gbatch_core.c -lm -o $@
+build/demo_gbatch: src/gbatch_core.c src/gbatch.h ../../examples/gbatch/demo_gbatch.c | build
+	$(CC) $(CFLAGS) -Isrc ../../examples/gbatch/demo_gbatch.c src/gbatch_core.c -lm -o $@
 
 demo: build build/demo_gbatch
 	@./build/demo_gbatch --auto
 
 shot: build build/demo_gbatch
-	@./build/demo_gbatch --shot demo/captura_final.png
+	@./build/demo_gbatch --shot ../../examples/gbatch/captura_final.png
 
 asan: | build
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
-		tests/test_gbatch.c src/gbatch_core.c $(GTS) -lm -o build/test_gbatch_asan
+		../../test/gbatch/test_gbatch.c src/gbatch_core.c $(GTS) -lm -o build/test_gbatch_asan
 	@./build/test_gbatch_asan
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
-		tests/fuzz_gbatch.c src/gbatch_core.c $(GTS) -lm -o build/fuzz_gbatch_asan
+		../../test/gbatch/fuzz_gbatch.c src/gbatch_core.c $(GTS) -lm -o build/fuzz_gbatch_asan
 	@./build/fuzz_gbatch_asan
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gmesh/src \
-		tests/test_bridge_gmesh.c src/gbatch_core.c ../gmesh/src/gmesh_core.c \
+		../../test/gbatch/test_bridge_gmesh.c src/gbatch_core.c ../gmesh/src/gmesh_core.c \
 		-lm -o build/test_bridge_gmesh_asan
 	@./build/test_bridge_gmesh_asan
 

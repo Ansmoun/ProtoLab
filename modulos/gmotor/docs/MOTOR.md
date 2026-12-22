@@ -60,7 +60,7 @@ gtime, P-19, otro módulo).
 
 ## Golden espejo
 
-`tests/golden/gmotor_trace.golden` congela la TRAZA completa de un
+`../../../test/gmotor/golden/gmotor_trace.golden` congela la TRAZA completa de un
 script determinista (secuencia fija de dts, incluido un frame en
 espiral y un veto de quit) — el oráculo compara byte a byte. Es un
 espejo del contrato de callbacks.lua: mismo orden observable de
@@ -80,7 +80,7 @@ ambas con el MISMO dt real, sin doble contabilidad ni deuda encadenada.
   los updates del motor. Si `first_dt_zero` y es el primer tick, el dt se
   descarta en AMBAS (semántica consistente). Args nulos o `dt <= 0` → 0.
 - El HOST es dueño del mundo gtime: lo crea, lo alimenta y lo libera.
-- Oráculo: `tests/test_gmotor_time.c` (dts conocidos, números exactos:
+- Oráculo: `../../../test/gmotor/test_gmotor_time.c` (dts conocidos, números exactos:
   descarte del primer frame en ambas, techo anti-espiral de 5 en ambos
   lados en un mismo frame, timer de 2 s dispara exacto en el paso 120,
   tween aterriza en 10.0 exacto, pausa por capa congela solo su capa,

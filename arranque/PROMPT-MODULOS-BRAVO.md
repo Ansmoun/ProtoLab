@@ -11,7 +11,7 @@ Este archivo es tu manual operativo: `arranque/PROMPT-MODULOS-BRAVO.md`. Si el a
 1. `roadmap/ROADMAP-MOTOR.md` — el testamento: estado real del motor,
    las 8 puertas de calidad, fases y catálogo de módulos. Es tu manual
    operativo y la fuente única de verdad.
-2. `modulos/REGISTRO-MODULOS.md` — cola, reclamos, auditorías.
+2. `docs/REGISTRO-MODULOS.md` — cola, reclamos, auditorías.
 2b. `docs/LECCIONES-OMEGA-2026-12-18.md` — hallazgos de la jornada perdida
     en el apagón: léelo SIEMPRE antes de tomar fichas libres del catálogo
     §6.10 (bugs, contratos y presupuestos ya descubiertos ahí).

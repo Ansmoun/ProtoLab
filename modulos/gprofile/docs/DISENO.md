@@ -124,7 +124,7 @@ const GPRGlobalStats *GPR_Global(void);
   Begin/End en todos los bordes (pila llena, End huérfano, zona sin
   cerrar al BeginFrame), Top-N orden y desempates, Dump golden,
   compile-out, presupuesto GT_Budget.
-- Golden: `tests/golden/perfil_frame_v1.txt` (dump de la escena fija).
+- Golden: `../../../test/gprofile/golden/perfil_frame_v1.txt` (dump de la escena fija).
 - Fuzz ≥ 20k ops con reloj falso LCG + modelo espejo (máquina de pila
   que replica contabilidad self/total) + invariantes por iteración.
 - H2: la demo corre el escenario ×2 y compara el dump byte a byte;

@@ -13,7 +13,7 @@
     guion, misma simulación), cono con distribución uniforme en el disco,
     muerte por swap-remove, RNG xorshift32. docs/MOTOR.md (dos mundos)
     escrito ANTES de programar.
-  - `tests/test_core.c`: **92/92 checks en verde** con números exactos.
+  - `../../test/particles/test_core.c`: **92/92 checks en verde** con números exactos.
     Detectó antes del commit: 2 errores del propio oráculo (conteo del
     acumulador de caudal y el punto de partida del test de gravedad) y
     motivó 1 mejora real del núcleo (caja de emisión `area[3]`, necesaria
@@ -23,7 +23,7 @@
 - v0.2.0 — UNIDAD 2 verde: capa raylib + demo "la forja" + SEGUNDA PASADA.
   - `src/rlpt_raylib.h`: `RLPT_Draw2D(additive)` (curvas de tamaño/color,
     blending aditivo para chispas) y `RLPT_Pos3` para billboards 3D.
-  - `demo/demo.c`: humo de la fragua (alpha, crece y se apaga), chispas del
+  - `../../examples/particles/demo.c`: humo de la fragua (alpha, crece y se apaga), chispas del
     martillazo (aditivas, gravedad 500, fricción, burst 60) que SACUDEN la
     **Cámara (3) por su API pública** (`RLC_Trauma`), lluvia de la nave
     (caja de emisión). Medida con **Telemetría (14) por API** (scope
@@ -66,7 +66,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
 
 - **Qué**: composabilidad SOLO API pública: `RLPG_Fbm2Field` (procedural)
   sitúa emisores en los picos del terreno; las partículas nacen sobre la
-  superficie y suben. Oráculo nuevo `tests/test_bridge_noise.c`, target
+  superficie y suben. Oráculo nuevo `../../test/particles/test_bridge_noise.c`, target
   `make bridge`, integrado en `make test`.
 - **Evidencia**: puente 7/7 PASS (4 emisores-pico, 120 partículas vivas
   tras 30 ticks, ninguna bajo el terreno, determinismo bit a bit al
@@ -80,11 +80,11 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
     aplicada en el paso fijo en orden de slot (determinista). Pool
     parametrizable por compilación (`-DRLPT_MAX_PARTICLES`, defecto 1024:
     contrato v0.1 intacto).
-  - Oráculo nuevo `tests/test_attract.c` 15/0: aceleración medida (v =
+  - Oráculo nuevo `../../test/particles/test_attract.c` 15/0: aceleración medida (v =
     strength·dt tras 1 paso desde reposo), fuera del radio NO afecta
     (velocidad intacta), slots desactivables/inválidos, traza con atractor
     ×2 memcmp bit a bit.
-  - Demo R6 `demo/demo_10k.c` + `make r6` (-DRLPT_MAX_PARTICLES=10240):
+  - Demo R6 `../../examples/particles/demo_10k.c` + `make r6` (-DRLPT_MAX_PARTICLES=10240):
     10219 vivas (≥ 10k), coste mediano 1.0 ms/frame con 2 emisores +
     ventosa (contrato ≤ 1.5 ms), p99/mediana ≤ 2.3 (sin pico algorítmico;
     el max absoluto incluye ruido del sandbox compartido, anotado), traza
@@ -120,12 +120,12 @@ backend RGFW/X11, `/workspace/raylib-src-6`) — sin artefactos de sesiones
 previas.
 
 **Paquete de evidencia (commiteado con esta declaración):**
-- `demo/captura_final.png` — captura real de la demo ("la forja", 300
+- `../../examples/particles/captura_final.png` — captura real de la demo ("la forja", 300
   frames, raylib 6.0 + Xvfb/llvmpipe, EXIT 0).
-- `tests/pixel_oracle.py` — oráculo de píxeles: PIXEL_ORACLE_OK (negro
+- `../../test/particles/pixel_oracle.py` — oráculo de píxeles: PIXEL_ORACLE_OK (negro
   0.00, 190 colores, fondo/suelo/yunque visibles, 1293 px brillantes de
   partículas). Comando exacto documentado en README (target `make glshot`).
-- `tests/ultima_corrida.log` — corrida completa: oráculo 92/92 + puente
+- `../../test/particles/ultima_corrida.log` — corrida completa: oráculo 92/92 + puente
   7/7 + atractores 15/15, ghost OK, demo 10k determinista (10219 vivas ×2
   memcmp, mediana 1.02 ms), ASan+UBSan limpio (92/92 y 15/15), demo visual
   EXIT 0, pixel oracle OK.
@@ -153,10 +153,10 @@ paso, límites, presupuesto, plan de verificación).
   con restitution/friction/kill; BUG dePlaneCount cazado por el oráculo
   (no incrementaba PL_n) y arreglado.
 - **RLPT_DebugState**: volcado canónico para goldens/twins.
-- Oráculo gtest de la casa (tests/test_f0.c): 50 checks exactos
+- Oráculo gtest de la casa (../../test/particles/test_f0.c): 50 checks exactos
   (números exactos por tipo de afector, radio, cadena, interp a mitad
   exacta, rebote 0.5/slide/fricción/kill, formas) + golden byte a byte
-  (tests/golden/estado_v4.bin, guion de 300 pasos fijos) + fuzz 20k con
+  (../../test/particles/golden/estado_v4.bin, guion de 300 pasos fijos) + fuzz 20k con
   invariantes por iteración y twin de determinismo (Init+replay del
   diario → hash idéntico) + banco GT_Budget.
 - **Presupuesto MEDIDO 2026-12-18**: Tick con 8200 vivas + afectores +

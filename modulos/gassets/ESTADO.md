@@ -59,7 +59,7 @@
   regenera el fixture en vivo; el chequeo de ganim/gassets
   test_ganim_solidado lo ejercita). Suites intactas: 42+25+43, goldens
   byte a byte, ASAN+UBSAN limpio. El host es consumido por el visor
-  (modulos/ganim/demo/demo_ganim_solidado.c): camino
+  (examples/ganim/demo_ganim_solidado.c): camino
   disco→GA_HOST→publish v1→v2→DrainReloads→GAN_LoadGLB en verde.
 - v0.4.0 (OMEGA, 2026-12-18): F0 — handles con refs, bundles GAB1 y
   carga asíncrona (misma unidad que ganim F0; la puerta 4 perdida en el

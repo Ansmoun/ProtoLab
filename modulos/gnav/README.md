@@ -34,7 +34,7 @@ producen el mismo camino byte a byte.
   inalcanzable con presupuesto 8 (expanded==8, hit_budget), buffer
   corto (ERR_CAP), stats contables — más el FUZZ determinista de la
   casa (GT_Fuzz, 20000 iteraciones, semilla 0x6E47C1) con modelo EXACTO
-  BFS: 0 fallos, golden byte a byte `tests/golden/fuzz_lotes_v1.bin`
+  BFS: 0 fallos, golden byte a byte `../../test/gnav/golden/fuzz_lotes_v1.bin`
   (regen ×2 sha256 idéntico 6cfb6188…).
 - `make asan` — oráculo + fuzz + demo limpios bajo ASan+UBSan.
 - `make demo` — perseguidor headless que replanifica cada 30 ticks
@@ -59,8 +59,8 @@ camino restante (amarillo), cazador (verde) y objetivo (azul), con las
 stats de la última búsqueda (expandidos/presupuesto, hit_budget).
 
 ```sh
-make glshot   # corre 240 ticks, deja demo/captura_final.png y pasa
-              # tests/pixel_oracle.py (oráculo de píxeles, stdlib)
+make glshot   # corre 240 ticks, deja ../../examples/gnav/captura_final.png y pasa
+              # ../../test/gnav/pixel_oracle.py (oráculo de píxeles, stdlib)
 ```
 
 ## Presupuesto de rendimiento
@@ -73,7 +73,7 @@ gconf/gphys).
 
 ## Madurez autónoma
 
-Paquete de evidencia: `demo/captura_final.png` (corrida real raylib 6 con
-`make glshot`), `tests/pixel_oracle.py` (falla si pantalla negra o falta
-el grid con muros / cazador / objetivo / stats), `tests/ultima_corrida.log`
+Paquete de evidencia: `../../examples/gnav/captura_final.png` (corrida real raylib 6 con
+`make glshot`), `../../test/gnav/pixel_oracle.py` (falla si pantalla negra o falta
+el grid con muros / cazador / objetivo / stats), `../../test/gnav/ultima_corrida.log`
 (oráculo 27/27 + traza ×2 idéntica + A/B muro + ASan limpio, con fecha).

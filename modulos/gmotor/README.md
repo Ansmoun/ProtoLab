@@ -75,7 +75,7 @@ magic/versión/cap/hash, y presupuestos con `GT_Budget`.
 
 - Oráculo en verde (13 pass, 0 fail, también bajo ASan/UBSan) con
   GOLDEN ESPEJO: la traza completa del contrato congelada en
-  `tests/golden/gmotor_trace.golden`.
+  `../../test/gmotor/golden/gmotor_trace.golden`.
 - Demo headless determinista (`make demo`): bola rebotando con
   interpolación por alpha.
 - Pendiente v0.2: integrar el pump de eventos del host como callback
@@ -85,8 +85,8 @@ magic/versión/cap/hash, y presupuestos con `GT_Budget`.
 ## Demo visual + glshot (madurez BRAVO)
 
 `make glshot` — corre la demo visual bajo xvfb+llvmpipe (raylib 6 real,
-GL 3.3 software) y valida la captura con `tests/pixel_oracle.py`
-(stdlib pura). La demo (`demo/demo_gmotor_visual.c`) usa SOLO la API
+GL 3.3 software) y valida la captura con `../../test/gmotor/pixel_oracle.py`
+(stdlib pura). La demo (`../../examples/gmotor/demo_gmotor_visual.c`) usa SOLO la API
 pública del motor real:
 
 - `GM_Tick` con dt del host guionizado (loop por defecto REEMPLAZADO a

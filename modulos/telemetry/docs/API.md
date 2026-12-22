@@ -63,8 +63,8 @@ todas las llamadas de medición son O(1) sin asignación; frame completo con
 - `unsigned long RLT_FrameChecksum(void)` — FNV-1a de la fila del último
   frame: comparar corridas sin archivos. Mismo guion → mismos checksums.
 - Con reloj inyectado, la captura es byte a byte reproducible
-  (`tests/oracle.c` → `tests/golden/captura_v1.txt`).
-- `tests/compare.c baseline actual [tol_pct]` — comparador de capturas para
+  (`../../../test/telemetry/oracle.c` → `../../../test/telemetry/golden/captura_v1.txt`).
+- `../../../test/telemetry/compare.c baseline actual [tol_pct]` — comparador de capturas para
   corridas de reloj REAL (demo F4): contadores exactos, ms con tolerancia
   relativa (defecto 5%) + suelo 0.05 ms; cuenta distinta de frames, canales
   ausentes o nuevos = regresión. Exit 1 si hay regresión (para CI).

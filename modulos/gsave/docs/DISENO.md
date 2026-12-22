@@ -69,9 +69,9 @@ formato), `GSV_ERR_NO_ARCHIVE` (primera partida, sin archivo).
 ## Determinismo (contrato §4.2 verificado)
 
 - Mismo dataset + mismo código → archivo BIT A BIT idéntico: golden
-  CRC32 en `tests/golden.h` (CONSTANTE de formato; cambio = declarado
+  CRC32 en `../../../test/gsave/golden.h` (CONSTANTE de formato; cambio = declarado
   en ESTADO.md) + golden byte a byte del archivo del fuzz en
-  `tests/golden/`.
+  `../../../test/gsave/golden/`.
 - Migraciones y defrag en orden de inserción; cero reloj en el formato.
 
 ## Presupuesto (puerta 5, límite duro en el oráculo)

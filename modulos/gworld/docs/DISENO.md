@@ -76,15 +76,15 @@ firma). Resumen de semántica de error:
   query escanea celdas byte a byte y ASan penaliza ×17 el acceso a
   memoria: el límite cubre ASan con ~2x de holgura; el contrato real
   en nativo es 0.014 ms medido 2026-12-19, ver ultima_corrida.log).
-- Los números medidos quedan en tests/ultima_corrida.log.
+- Los números medidos quedan en ../../../test/gworld/ultima_corrida.log.
 
 ## Verificación (puerta 4)
 
-- Oráculo gtest (`tests/test_gworld.c` migrado): lápidas y
+- Oráculo gtest (`../../../test/gworld/test_gworld.c` migrado): lápidas y
   generaciones, componentes con datos, queries por tipo/2/máscara,
   jerarquía con cascada, límites sin malloc, GWLD roundtrip bit-exacto
   + golden byte a byte en disco.
-- Fuzz gtest (`tests/fuzz_gworld.c`, NUEVO): ≥10k ops LCG
+- Fuzz gtest (`../../../test/gworld/fuzz_gworld.c`, NUEVO): ≥10k ops LCG
   (spawn/destroy/attach/detach/setparent + queries + Save/Load) con
   MODELO DE ESTADO espejo (handles vivos, componentes, padres) e
   invariantes por iteración: ningún handle muerto visible, queries en

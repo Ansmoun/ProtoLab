@@ -59,7 +59,7 @@ hot-reload en vivo (v1→v2), fichero inexistente/roto, determinismo ×2
 una pila que dochunk SIEMPRE limpia; hallazgo y fix en el oráculo, src/
 intacto) + fuzz GT_Fuzz 100k (techo F0, semilla 0x67A99: expresiones
 contra aritmética C exacta, sandbox por tandas, recuperación tras error)
-+ golden del digest (tests/golden/fuzz_digest_v1.bin, regen estable) +
++ golden del digest (../../test/gscript/golden/fuzz_digest_v1.bin, regen estable) +
 presupuesto duro GT_Budget (DoString expresión corta 0.0004 ms <= 0.05,
 2026-12-18).
 `make asan` — oráculo + binding world + demo hotfix limpios
@@ -93,8 +93,8 @@ entidades). El HUD muestra `seguro()` (io/os/math.random ausentes) y los
 `print` de Lua redirigidos al host.
 
 ```sh
-make glshot   # corre 240 ticks, deja demo/captura_final.png y pasa
-              # tests/pixel_oracle.py (oráculo de píxeles, stdlib)
+make glshot   # corre 240 ticks, deja ../../examples/gscript/captura_final.png y pasa
+              # ../../test/gscript/pixel_oracle.py (oráculo de píxeles, stdlib)
 ```
 
 ## Presupuesto de rendimiento
@@ -107,9 +107,9 @@ sobrado dentro del presupuesto del frame). Coste por llamada del demo:
 
 ## Madurez autónoma
 
-Paquete de evidencia: `demo/captura_final.png` (corrida real raylib 6 con
-`make glshot`), `tests/pixel_oracle.py` (falla si pantalla negra o faltan
-las entidades del script / banner / HUD), `tests/ultima_corrida.log`
+Paquete de evidencia: `../../examples/gscript/captura_final.png` (corrida real raylib 6 con
+`make glshot`), `../../test/gscript/pixel_oracle.py` (falla si pantalla negra o faltan
+las entidades del script / banner / HUD), `../../test/gscript/ultima_corrida.log`
 (oráculo gtest 41/41 + fuzz 100k + golden digest + binding gworld 11/11 +
 hotfix 15/15 + demo LuaJIT 7/7 + ASan limpio + presupuesto DoString
 0.0004 ms <= 0.05, con fecha; unidad F0 2026-12-18).

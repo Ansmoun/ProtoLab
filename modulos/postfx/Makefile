@@ -34,17 +34,17 @@ f0: $(BUILD)/test_f0
 	$(BUILD)/test_f0
 
 $(BUILD)/test_f0: src/rlp_core.c src/rlp.h src/rlpf_core.c src/rlpf.h \
-                  tests/test_f0.c ../gtest/src/gtest_core.c ../gtest/src/gtest.h | $(BUILD)
-	$(CC) $(CFLAGS) -Isrc -I../gtest/src tests/test_f0.c src/rlp_core.c \
+                  ../../test/postfx/test_f0.c ../gtest/src/gtest_core.c ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -I../gtest/src ../../test/postfx/test_f0.c src/rlp_core.c \
 	  src/rlpf_core.c ../gtest/src/gtest_core.c -lm -o $@
 
 f0-asan: $(BUILD)/test_f0_asan
 	$(BUILD)/test_f0_asan
 
 $(BUILD)/test_f0_asan: src/rlp_core.c src/rlp.h src/rlpf_core.c src/rlpf.h \
-                  tests/test_f0.c ../gtest/src/gtest_core.c ../gtest/src/gtest.h | $(BUILD)
+                  ../../test/postfx/test_f0.c ../gtest/src/gtest_core.c ../gtest/src/gtest.h | $(BUILD)
 	$(CC) -O1 -g -std=c99 -Wall -Wextra -fsanitize=address,undefined \
-	  -Isrc -I../gtest/src tests/test_f0.c src/rlp_core.c src/rlpf_core.c \
+	  -Isrc -I../gtest/src ../../test/postfx/test_f0.c src/rlp_core.c src/rlpf_core.c \
 	  ../gtest/src/gtest_core.c -lm -o $@
 
 $(BUILD):
@@ -53,10 +53,10 @@ $(BUILD):
 $(BUILD)/rlp_core.o: src/rlp_core.c src/rlp.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/test_core: tests/test_core.c $(BUILD)/rlp_core.o
+$(BUILD)/test_core: ../../test/postfx/test_core.c $(BUILD)/rlp_core.o
 	$(CC) $(CFLAGS) -Isrc $< $(BUILD)/rlp_core.o -o $@ -lm
 
-$(BUILD)/ghost: tests/ghost.c
+$(BUILD)/ghost: ../../test/postfx/ghost.c
 	$(CC) $(CFLAGS) -Isrc $< -o $@
 
 $(BUILD)/rlpf_core.o: src/rlpf_core.c src/rlpf.h src/rlp.h | $(BUILD)
@@ -66,13 +66,13 @@ $(BUILD)/rlpf_core.o: src/rlpf_core.c src/rlpf.h src/rlp.h | $(BUILD)
 $(BUILD)/rlpf_core_ghost.o: src/rlpf_core.c src/rlpf.h | $(BUILD)
 	$(CC) $(CFLAGS) -DRLP_DISABLED -c $< -o $@
 
-$(BUILD)/test_frame: tests/test_frame.c $(BUILD)/rlpf_core.o $(BUILD)/rlp_core.o
+$(BUILD)/test_frame: ../../test/postfx/test_frame.c $(BUILD)/rlpf_core.o $(BUILD)/rlp_core.o
 	$(CC) $(CFLAGS) -Isrc $< $(BUILD)/rlpf_core.o $(BUILD)/rlp_core.o -o $@ -lm
 
-$(BUILD)/ghost_frame: tests/ghost_frame.c $(BUILD)/rlpf_core_ghost.o
+$(BUILD)/ghost_frame: ../../test/postfx/ghost_frame.c $(BUILD)/rlpf_core_ghost.o
 	$(CC) $(CFLAGS) -DRLP_DISABLED -Isrc $< $(BUILD)/rlpf_core_ghost.o -o $@ -lm
 
-$(BUILD)/demo.o: demo/demo.c src/rlp.h src/rlp_raylib.h | $(BUILD)
+$(BUILD)/demo.o: ../../examples/postfx/demo.c src/rlp.h src/rlp_raylib.h | $(BUILD)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
 # dependencia declarada: el demo consume Telemetria (14) por su API publica
@@ -89,9 +89,9 @@ demo: $(BUILD)/demo
 # demo con --shot bajo Xvfb + GL 3.3 (llvmpipe si no hay GPU) y verifica
 # la captura: no pantalla negra, escena cuantizada visible
 glshot: $(BUILD)/demo
-	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" $(BUILD)/demo --shot demo/captura_final.png --frames 160
-	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" $(BUILD)/demo --shot demo/captura_transicion.png --frames 275
-	python3 tests/pixel_oracle.py demo/captura_final.png demo/captura_transicion.png
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" $(BUILD)/demo --shot ../../examples/postfx/captura_final.png --frames 160
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" $(BUILD)/demo --shot ../../examples/postfx/captura_transicion.png --frames 275
+	python3 ../../test/postfx/pixel_oracle.py ../../examples/postfx/captura_final.png ../../examples/postfx/captura_transicion.png
 
 clean:
 	rm -rf $(BUILD)

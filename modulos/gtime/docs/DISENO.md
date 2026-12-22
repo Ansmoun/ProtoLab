@@ -95,7 +95,7 @@ void GTM_GetStats(GTMWorld* w, GTMStats* out);
 Sin malloc por tick: pools preasignados en GTM_New; el contexto entero
 vive en un bloque owned (patrón Handmade Hero / contrato §4.2.3).
 
-## Invariantes que el fuzz vigila (tests/fuzz_gtime.c, 50k ops LCG)
+## Invariantes que el fuzz vigila (../../../test/gtime/fuzz_gtime.c, 50k ops LCG)
 
 1. `TickCount` es monótono no decreciente y `Time == TickCount*FixedDt`
    (exacto en u64→double para fixedDt binario).

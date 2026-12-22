@@ -2,7 +2,7 @@
 
 ## Unidad M3-5 (S4) — inspector integrado a gmotor: edición EN RUNTIME
 
-- `demo/demo_ged_runtime.c` (+ `make demo-runtime`, golden en `make
+- `../../examples/geditor/demo_ged_runtime.c` (+ `make demo-runtime`, golden en `make
   test`): un mundo mínimo (bola en [0,100]) corre SOLO sobre la fachada
   gmotor (P-17, paso fijo 60 Hz, reloj falsificado); la velocidad de la
   bola VIVE en geditor (schema tipado) y el mundo la lee por tick con
@@ -12,7 +12,7 @@
   vuelve con el undo, sin recompilar ni reiniciar (criterio S4:
   "editar entidad en runtime").
 - Verificación con números: golden espejo de la línea final
-  (tests/golden/geditor_runtime_v1.txt: ticks=600 edits=1 undoes=1
+  (../../test/geditor/golden/geditor_runtime_v1.txt: ticks=600 edits=1 undoes=1
   vel_final=1.00, hash FNV-1a de la traza fb04a17c3e3b8ff3, estable
   entre corridas); A/B medido con `--ab`: traza con edición ≠ traza sin
   edición (hashes fb04a17c… ≠ aa4a7342…, distintos=1). Suite íntegra
@@ -36,7 +36,7 @@
   continuo de Godot G3 = UNA op que deshace al valor previo al arrastre),
   invalidación de redo al editar, presupuesto de 256 ops.
 - Oráculo: **84/0** con números exactos + ESPEJO GOLDEN de sesión completa
-  verificado a mano (`tests/golden/geditor_inspector_trace.golden`) +
+  verificado a mano (`../../test/geditor/golden/geditor_inspector_trace.golden`) +
   modo fantasma (`-DGED_DISABLED`). `make test` íntegro. ASan limpio.
 - **Coste medido: 106 ns/set** (1M sets, 32 entidades) — op de editor.
 - Contrato: `docs/INSPECTOR.md` (schema, validación, merge, fuera de alcance).
@@ -83,14 +83,14 @@
 - ACUSE [R10] (ALFA) - 2026-12-16 ~06:10 UTC - B11 orden 3 (multi-documento) CERRADA: pool estático GED_MAX_DOCS=4, doc 0 principal no cerrable, API global sobre el doc activo (back-compat 161/0), oráculo nuevo 148/0, ASan/UBSan limpio. Fricción: 3 expectativas mías corregidas (merge restaura el ORIGINAL, AddComp marca dirty, doc vacío al salvar) + sed que rompió un comentario.
 - ACUSE [R12] (ALFA) - 2026-12-16 ~06:45 UTC - B11 orden 5 (dock de assets, S5) CERRADA: ged_dock v0.1.0 capa fina sobre gassets P-02 de BRAVO (dependencia dirigida), GED_MarkDirty en núcleo v0.4.1, oráculo dock 340/0, suite íntegra verde (161+148+340+fantasmas), ASan/UBSan limpio. Fricción: 4 expectativas mías de guion corregidas (dedup actualiza sin añadir ranura, ids de gassets desde GA_Init propio, dirty heredada de SetStr, pool lleno necesita objetivo NUEVO) — el núcleo de gassets no necesitó cambios.
 - ACUSE [R13] (ALFA) - 2026-12-16 ~07:05 UTC - B11 orden 5b (brush por planos, S5 última) CERRADA: ged-brush v0.1.0 (semi-espacios estilo .map, AABB por triples Cramer, save/load atómico), oráculo 80/0, suite íntegra verde (161+148+340+80+3 fantasmas), ASan/UBSan limpio. FICHA S5 COMPLETA — a puerta COORD. Fricción: 1 cofactor de Cramer mal escrito (corregido con expansión por menores) + 2 expectativas mías (winding del cross, signos de umbrales del prisma).
-- ACUSE [R14] (ALFA) - 2026-12-16 ~07:35 UTC - demo headless de geditor CERRADA (completa el criterio de B11 "demo de inspector + golden"): 5 fases deterministas, golden tests/golden/geditor_demo_v1.txt byte a byte, ASan/UBSan limpio, targets demo-ged/golden-ged. Fricción: Makefile de geditor sin variable BUILD (2 iteraciones).
+- ACUSE [R14] (ALFA) - 2026-12-16 ~07:35 UTC - demo headless de geditor CERRADA (completa el criterio de B11 "demo de inspector + golden"): 5 fases deterministas, golden ../../test/geditor/golden/geditor_demo_v1.txt byte a byte, ASan/UBSan limpio, targets demo-ged/golden-ged. Fricción: Makefile de geditor sin variable BUILD (2 iteraciones).
 
 ## UNIDAD B5 — geditor × gmotor: inspector EN VIVO (BRAVO, jornada 4, 2026-12-16)
 
 - **Qué**: demo-oráculo S4 del manifiesto — el inspector edita una entidad
   de juego DENTRO del bucle gmotor determinista (180 ticks, dt = 1.0) y el
   comportamiento cambia en el tick siguiente, sin pausar la partida:
-  `demo/demo_geditor_gmotor.c`. Solo APIs públicas de ambos módulos.
+  `../../examples/geditor/demo_geditor_gmotor.c`. Solo APIs públicas de ambos módulos.
 - **Guion medido**: f030 velocidad 1→4 en vivo (+4/tick desde el mismo
   frame), f035 rebote EXACTO en el muro (x=50), f060 modo patrulla→
   perseguir en vivo, f090 velocidad→1, f120 UNDO del inspector (vel vuelve
@@ -108,7 +108,7 @@
 - Protocolo de madurez (commit 410eb70): demo visual que corre sola +
   captura verificada por oráculo de píxeles + oráculo/ASan verdes + log
   de corrida. Hecho para geditor.
-- `demo/demo_geditor_visual.c` (nueva) + `make glshot`: la sesión de
+- `../../examples/geditor/demo_geditor_visual.c` (nueva) + `make glshot`: la sesión de
   edición EN VIVO del demo-oráculo S4, RENDERIZADA — el jugador
   patrulla/persegue según lo que el inspector manda cada frame
   (GED_SetFloat f30/f90, GED_SetEnum f60, GED_Undo f120, GED_Redo f150);
@@ -117,7 +117,7 @@
   (rebote en el muro rojo, oscilación al objetivo verde). Panel
   inspector con los valores que el núcleo sostiene. dt=1.0, sin reloj
   del sistema; Makefile con fallback de libs X11/GL.
-- `tests/pixel_oracle.py` (stdlib pura): 960x540, negro 0.0000, fondo
+- `../../test/geditor/pixel_oracle.py` (stdlib pura): 960x540, negro 0.0000, fondo
   56784 px, jugador 53 px, muro 27 px, objetivo 21 px, pista 226 px,
   overlay 426 px, estela 63 px. Dos corridas: conteos idénticos.
 - Suite intacta: ged 161/0 + docs 148/0 + dock 340/0 + brush 80/0 +

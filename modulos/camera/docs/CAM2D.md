@@ -62,13 +62,13 @@ teletransportar" de la ficha S3.
 
 - Coste medido: **14.7 ns/update** (1M updates, márgenes + límites +
   exponencial activos) — contrato del módulo ≤ 0.01 ms (~680× de margen).
-- Oráculo `tests/test_cam2d.c` (**26 checks**): defaults, seco, factor
+- Oráculo `../../../test/camera/test_cam2d.c` (**26 checks**): defaults, seco, factor
   exacto 1/2, invariante de dt, márgenes simétricos/asimétricos, límites
   por modo, vista más grande que los límites, zoom por eje, zoom inválido,
   teleport, y ESPEJO GOLDEN de 6 frames con target/zoom/teleport
-  (`tests/golden/camera_cam2d_trace.golden`; regenerar con
+  (`../../../test/camera/golden/camera_cam2d_trace.golden`; regenerar con
   `-DRLC2_GEN_GOLDEN` solo ante cambio de contrato).
-- Fantasma `tests/ghost_cam2d.c` con `-DRLC2_DISABLED`: API inerte, todo
+- Fantasma `../../../test/camera/ghost_cam2d.c` con `-DRLC2_DISABLED`: API inerte, todo
   en cero, sin crash. `make test` ejecuta los cuatro suites del módulo.
 
 ## 9. Qué NO entra (ficha S3 §3)

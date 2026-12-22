@@ -78,16 +78,16 @@ const char *GLT_GetError(void);
 - GLT_EvalAll sobre 8 luces ≤ 0.001 ms (objetivo: miles de vértices por
   frame caben en el presupuesto §5 de render; límite duro con holgura
   ASan documentada al medir, patrón texturas/gworld).
-- Los números medidos quedan en tests/ultima_corrida.log.
+- Los números medidos quedan en ../../../test/glight/ultima_corrida.log.
 
 ## Verificación (puerta 4)
 
-- Oráculo gtest (`tests/test_glight.c`): validación de los tres tipos,
+- Oráculo gtest (`../../../test/glight/test_glight.c`): validación de los tres tipos,
   atenuación exacta en puntos calibrados (d=r/2, r, >r), ventanado
   exacto en el radio, cono spot (dentro/entre/outside), límites sin
   malloc, errores como valores, contrato swap-with-last.
 - Golden byte a byte: contribuciones de una escena fija volcadas a
-  disco (`tests/golden/`).
+  disco (`../../../test/glight/golden/`).
 - Fuzz gtest (≥10k ops): add/remove/set con modelo de estado espejo
   (incluye reasignación swap-with-last) + invariantes por iteración
   (Eval puro ×2, contribuciones en [0, intensidad], ventanado).

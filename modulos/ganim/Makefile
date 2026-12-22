@@ -16,26 +16,26 @@ all: $(BUILD)/test_ganim $(BUILD)/test_ganim_glb $(BUILD)/test_ganim_f0 $(BUILD)
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/test_ganim: tests/test_ganim.c $(NUCLEO) src/ganim.h | $(BUILD)
+$(BUILD)/test_ganim: ../../test/ganim/test_ganim.c $(NUCLEO) src/ganim.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/ganim_core.c -o $@ $(LDLIBS)
 
 # Oráculo F0 (gtest de la casa): paleta/capas/IK/eventos + fuzz 20k +
 # goldens + presupuesto duro, un binario.
-$(BUILD)/test_ganim_f0: tests/test_ganim_f0.c src/ganim_core.c src/ganim.h \
+$(BUILD)/test_ganim_f0: ../../test/ganim/test_ganim_f0.c src/ganim_core.c src/ganim.h \
                         ../gtest/src/gtest_core.c ../gtest/src/gtest.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I../gtest/src $< src/ganim_core.c \
 		../gtest/src/gtest_core.c -o $@ $(LDLIBS)
 
-$(BUILD)/test_ganim_glb: tests/test_ganim_glb.c $(NUCLEO) src/ganim.h | $(BUILD)
+$(BUILD)/test_ganim_glb: ../../test/ganim/test_ganim_glb.c $(NUCLEO) src/ganim.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< $(NUCLEO) -o $@ $(LDLIBS)
 
-$(BUILD)/test_pose: tests/test_pose.c src/ganim_core.c src/ganim.h | $(BUILD)
+$(BUILD)/test_pose: ../../test/ganim/test_pose.c src/ganim_core.c src/ganim.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/ganim_core.c -o $@ $(LDLIBS)
 
-$(BUILD)/test_ganim_solidado: tests/test_ganim_solidado.c demo/soldado_fixture.h $(NUCLEO) src/ganim.h $(GASSETS_SRC) ../gassets/src/gassets.h ../gassets/src/gassets_host.h | $(BUILD)
+$(BUILD)/test_ganim_solidado: ../../test/ganim/test_ganim_solidado.c ../../examples/ganim/soldado_fixture.h $(NUCLEO) src/ganim.h $(GASSETS_SRC) ../gassets/src/gassets.h ../gassets/src/gassets_host.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I../gassets/src $< $(NUCLEO) $(GASSETS_SRC) -o $@ $(LDLIBS)
 
-$(BUILD)/demo_ganim: demo/demo_ganim.c $(NUCLEO) | $(BUILD)
+$(BUILD)/demo_ganim: ../../examples/ganim/demo_ganim.c $(NUCLEO) | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< $(NUCLEO) -o $@ $(LDLIBS)
 
 # Oráculo: nada entra a main sin esta suite en verde.
@@ -53,21 +53,21 @@ demo: $(BUILD)/demo_ganim
 f0demo: $(BUILD)/demo_ganim_f0
 	$(BUILD)/demo_ganim_f0
 
-$(BUILD)/demo_ganim_f0: demo/demo_ganim_f0.c $(NUCLEO) src/ganim.h | $(BUILD)
+$(BUILD)/demo_ganim_f0: ../../examples/ganim/demo_ganim_f0.c $(NUCLEO) src/ganim.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< $(NUCLEO) -o $@ $(LDLIBS)
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		tests/test_ganim.c src/ganim_core.c -o $(BUILD)/test_ganim_asan $(LDLIBS)
+		../../test/ganim/test_ganim.c src/ganim_core.c -o $(BUILD)/test_ganim_asan $(LDLIBS)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src \
-		tests/test_ganim_f0.c src/ganim_core.c ../gtest/src/gtest_core.c \
+		../../test/ganim/test_ganim_f0.c src/ganim_core.c ../gtest/src/gtest_core.c \
 		-o $(BUILD)/test_ganim_f0_asan $(LDLIBS)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		tests/test_pose.c src/ganim_core.c -o $(BUILD)/test_pose_asan $(LDLIBS)
+		../../test/ganim/test_pose.c src/ganim_core.c -o $(BUILD)/test_pose_asan $(LDLIBS)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		tests/test_ganim_glb.c $(NUCLEO) -o $(BUILD)/test_glb_asan $(LDLIBS)
+		../../test/ganim/test_ganim_glb.c $(NUCLEO) -o $(BUILD)/test_glb_asan $(LDLIBS)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gassets/src \
-		tests/test_ganim_solidado.c $(NUCLEO) $(GASSETS_SRC) \
+		../../test/ganim/test_ganim_solidado.c $(NUCLEO) $(GASSETS_SRC) \
 		-o $(BUILD)/test_solidado_asan $(LDLIBS)
 	$(BUILD)/test_ganim_asan
 	$(BUILD)/test_ganim_f0_asan
@@ -82,7 +82,7 @@ RL_LDFLAGS ?= -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
               -lxcb -lXau -lXdmcp
 rlcheck: | $(BUILD)
 	@test -n "$(RAYLIB_HOME)" || { echo "rlcheck: define RAYLIB_HOME (p. ej. /workspace/raylib-src-6)"; exit 1; }
-	$(CC) -O1 -g -std=c99 -Isrc -I$(RAYLIB_HOME)/src tests/test_raylib_real.c \
+	$(CC) -O1 -g -std=c99 -Isrc -I$(RAYLIB_HOME)/src ../../test/ganim/test_raylib_real.c \
 		$(NUCLEO) -o $(BUILD)/test_raylib_real $(LDLIBS) \
 		-L$(RAYLIB_HOME)/src -lraylib \
 		$(if $(X11ROOT),-L$(X11ROOT)/usr/lib/x86_64-linux-gnu,) $(RL_LDFLAGS) -lm
@@ -96,12 +96,12 @@ clean:
 #   make visor RAYLIB_HOME=/home/ansmoun/Descargas/raylib/src
 #   ./build/demo_ganim_solidado            (interactivo)
 #   ./build/demo_ganim_solidado --auto     (fases + captura + EXIT)
-$(BUILD)/demo_ganim_solidado: demo/demo_ganim_solidado.c demo/soldado_fixture.h \
+$(BUILD)/demo_ganim_solidado: ../../examples/ganim/demo_ganim_solidado.c ../../examples/ganim/soldado_fixture.h \
                               $(NUCLEO) src/ganim.h $(GASSETS_SRC) \
                               ../gassets/src/gassets.h ../gassets/src/gassets_host.h | $(BUILD)
 	@test -n "$(RAYLIB_HOME)" || { echo "visor: define RAYLIB_HOME (p. ej. /home/ansmoun/Descargas/raylib/src)"; exit 1; }
 	$(CC) $(CFLAGS) -Isrc -I../gassets/src -I$(RAYLIB_HOME)/src \
-		demo/demo_ganim_solidado.c $(NUCLEO) $(GASSETS_SRC) \
+		../../examples/ganim/demo_ganim_solidado.c $(NUCLEO) $(GASSETS_SRC) \
 		-o $@ $(LDLIBS) -L$(RAYLIB_HOME)/src -lraylib \
 		$(if $(X11ROOT),-L$(X11ROOT)/usr/lib/x86_64-linux-gnu,) $(RL_LDFLAGS) -lm
 

@@ -111,7 +111,7 @@ duro:
 | `GMAT_InstResolve` | ≤ 0.0005 ms/op | 100k resolves |
 | `GMAT_UniformDescs` | ≤ 0.0001 ms | tabla estática |
 
-## 6. Oráculo (tests/test_f0.c, estilo de la casa)
+## 6. Oráculo (../../../test/gmat/test_f0.c, estilo de la casa)
 
 1. Tablas de uniforms congeladas (3 modelos × {nombre, tipo, slot}).
 2. Defaults escritos en Register (bit a bit contra bloque esperado).
@@ -123,14 +123,14 @@ duro:
    overrides (memcmp) y con overrides (valores exactos), errores de rango.
 6. Presupuesto: los 3 límites con límite duro (CHECK).
 7. Golden: traza canónica (2 materiales + 2 instancias resueltas) a
-   `tests/golden/gmat_f0_trace.golden`, byte a byte.
+   `../../../test/gmat/golden/gmat_f0_trace.golden`, byte a byte.
 
 Suite v0.2 intacta (28+25+17). ASan/UBSan en todo.
 
 ## 7. Demo
 
-`demo/demo_gmat.c` (headless, FNV del frame) extendido: 2 materiales con
+`../../../examples/gmat/demo_gmat.c` (headless, FNV del frame) extendido: 2 materiales con
 distinto shading + 2 instancias con overrides; resuelve bloques y los
-vierte al frame hash. `demo/demo_gmat_visual.c`: tinte por instancia
+vierte al frame hash. `../../../examples/gmat/demo_gmat_visual.c`: tinte por instancia
 visible (4 rectángulos: base vs instancia por modelo) — el uniforme como
 dato sale a pantalla; pixel_oracle verifica los 4 cuadrantes.

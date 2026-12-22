@@ -121,7 +121,7 @@ sobreescritura con reasignación (corregido: ahora se actualiza en la rama
 de reasignación de `set_entry`). API pública: 41 símbolos (39 + 2).
 
 **U78 (2026-12-15 06:55 UTC) — fuzz determinista del núcleo**:
-`tests/test_fuzz.c` + targets `fuzz`/`fuzz-asan` (OPCIONALES, hormigonadora
+`../../test/gsave/test_fuzz.c` + targets `fuzz`/`fuzz-asan` (OPCIONALES, hormigonadora
 fuera del oráculo). LCG con semilla fija (sin rand), 20 000 ops mixtas
 sobre 64 claves (set de 5 tipos / delete / verificación), invariantes
 contra sombra en cada op, `GSv_Defrag` cada 2 500 ops con iteración
@@ -133,17 +133,17 @@ bombardeo — la madurez medida, no asumida.
 ## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 UTC) — protocolo de madurez autónoma
 
 **Paquete de evidencia (commiteado con esta declaración):**
-- `demo/demo_visual.c` — demo visual nueva contra raylib real: memory card
+- `../../examples/gsave/demo_visual.c` — demo visual nueva contra raylib real: memory card
   estilo PSX sobre el contenedor REAL (CRC32 + espejo .bak). Juego que
   avanza (xp/nivel/bloque), commit cada 45 ticks; byte 60 del archivo
   EN DISCO corrompido en el tick 150 (corte de luz) y recuperación por
   espejo en el 155: `recoveries=1`, banner RECUPERADO DEL ESPEJO.
-- `demo/captura_final.png` — captura real (240 frames, raylib 6.0 +
+- `../../examples/gsave/captura_final.png` — captura real (240 frames, raylib 6.0 +
   Xvfb/llvmpipe, EXIT 0; commits=7 cargas=1 recuperaciones=1). Comando
   exacto en README (target `make glshot`).
-- `tests/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; filas 4049 px,
+- `../../test/gsave/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; filas 4049 px,
   banner 2194 px, acentos verdes 388 px, azul CRC 166 px, iconos 55 px).
-- `tests/ultima_corrida.log` — corrida completa: oráculo 390/390, golden
+- `../../test/gsave/ultima_corrida.log` — corrida completa: oráculo 390/390, golden
   0x55EA3170, demo 7/7, fuzz 27748/27748 (nativo y ASan), ASan+UBSan
   limpio, costes a -O2 en contrato (commit 0.758 ms sin fsync < 1),
   demo visual EXIT 0, pixel oracle OK.
@@ -152,19 +152,19 @@ bombardeo — la madurez medida, no asumida.
 
 ## Unidad F0 (CHARLIE, 2026-12-18 01:50 UTC) — oráculo y fuzz bajo gtest
 
-- `tests/test_gsave.c`: oráculo clásico MIGRADO 1:1 a gtest (390 checks,
+- `../../test/gsave/test_gsave.c`: oráculo clásico MIGRADO 1:1 a gtest (390 checks,
   13 secciones intactas; golden CRC del formato 0x55EA3170 como check
   gtest; CLI --golden/--golden-update conservado). Cero cambios en `src/`.
-- `tests/fuzz_gsave.c` NUEVO (reemplaza test_fuzz.c): `GT_Fuzz` 100k
+- `../../test/gsave/fuzz_gsave.c` NUEVO (reemplaza test_fuzz.c): `GT_Fuzz` 100k
   iteraciones (techo F0 módulos críticos), semilla 0x65A17E; ops set(5
   tipos)/delete/verificar contra sombra clave a clave, defrag periódico
   con verificación total; al final commit→apagón→load con sombra EXACTA.
-  Golden byte a byte del archivo final `tests/golden/fuzz_archivo_v1.bin`
+  Golden byte a byte del archivo final `../../test/gsave/golden/fuzz_archivo_v1.bin`
   (magic GSV1; regen ×2 sha256 idéntico ff058e7f…).
 - Presupuesto duro `GT_Budget`: Commit fuzz 64 claves (MIRROR, sin fsync)
   ≤ 1.0 ms — mismo contrato "< 1 ms" de la madurez (0.758 ms). El commit
   CON fsync es I/O del anfitrión: reportado, sin contrato.
 - Makefile: test = oráculo + fuzz en un comando; asan = ambos
   instrumentados (ASan+UBSan limpio).
-- Evidencia: tests/ultima_corrida.log (2026-12-18); demo 7/7 +
+- Evidencia: ../../test/gsave/ultima_corrida.log (2026-12-18); demo 7/7 +
   pixel_oracle OK; formato SIN cambios (golden CRC intacto).

@@ -91,7 +91,7 @@ Capacidad nueva sobre los canales existentes, sin tocar su contrato:
   usuario ni al canal FAST de gameplay, y heredan CRC, latencia, pérdidas y
   cortes del loopback determinista. Cero malloc por tick tras Start.
 
-**Evidencia (oráculo tests/test_gnet_snap.c — 245/245)**:
+**Evidencia (oráculo ../../test/gnet/test_gnet_snap.c — 245/245)**:
 1. Contrato y presupuestos: un rol por peer, maxIds fuera de presupuesto
    rechazado, frontera exacta (14 ids caben con maxMsg 100; 15 no), lectura
    fuera de rango y antes del primer FULL = false.
@@ -120,16 +120,16 @@ siendo el único pendiente declarado del módulo.
 ## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 UTC) — protocolo de madurez autónoma
 
 **Paquete de evidencia (commiteado con esta declaración):**
-- `demo/demo_visual.c` — demo visual nueva contra raylib real: dos peers
+- `../../examples/gnet/demo_visual.c` — demo visual nueva contra raylib real: dos peers
   del núcleo enlazados con el cable defectuoso determinista (latencia 1,
   pérdida 1/7), HOST publica 4 ids en órbitas, CLIENTE replica con
   FULL/DELTA + resync; barras lado a lado, banner CONVERGIDO y stats del
   cable.
-- `demo/captura_final.png` — captura real (240 frames, raylib 6.0 +
+- `../../examples/gnet/captura_final.png` — captura real (240 frames, raylib 6.0 +
   Xvfb/llvmpipe, EXIT 0). Comando exacto en README (target `make glshot`).
-- `tests/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; barras host 710
+- `../../test/gnet/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; barras host 710
   px, cliente 643 px, banner 2183 px, HUD 241 px, pie 104 px).
-- `tests/ultima_corrida.log` — corrida completa: oráculo 219/219, snapshot
+- `../../test/gnet/ultima_corrida.log` — corrida completa: oráculo 219/219, snapshot
   A4 245/245, fragmenta 37/37, demo headless 8/8, ASan+UBSan limpio en
   las tres suites, coste 0.0002–0.0003 ms (contrato <= 0.05), demo visual
   EXIT 0, pixel oracle OK.
@@ -159,7 +159,7 @@ siendo el único pendiente declarado del módulo.
   + reenvío periódico pueden alinearse y bloquear una entrega para
   siempre (lazo cerrado determinista, no bug del núcleo; con defectos el
   modelo exige prefijo+primer mensaje, con cable limpio drenaje total).
-- **Golden** `tests/golden/fuzz_sesion_v1.bin`: regen ×2 sha256 idéntico
+- **Golden** `../../test/gnet/golden/fuzz_sesion_v1.bin`: regen ×2 sha256 idéntico
   (755017c5…).
 - **Presupuesto** `GT_Budget`: Tick 2 peers con 64 fiables = 0.0002 ms
   <= 0.05 (ASan 0.0006 SOLO reporte con GT_ASAN=1, método casa).
@@ -168,7 +168,7 @@ siendo el único pendiente declarado del módulo.
 - `make glshot` NO re-corrido (raylib 6 ausente en este sandbox,
   precedente gsprite): pixel_oracle re-verificado sobre la captura
   commiteada → PIXEL_ORACLE_OK.
-- Evidencia: `tests/ultima_corrida.log` (2026-12-18T02:20Z).
+- Evidencia: `../../test/gnet/ultima_corrida.log` (2026-12-18T02:20Z).
 
 **Estado en REGISTRO: F0 EN CURSO 7/8 — pendiente puerta 8 (auditoría
 de par). NO se re-declara MADURO desde esta unidad.**

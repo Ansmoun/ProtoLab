@@ -37,7 +37,7 @@ reportes idénticos). El oráculo es auto-hospedado: `verify` incluye a
 gci en su propio catálogo y el test usa `GCI_NO_SELF=1` para no
 recursionar. Fuzz: no aplica por diseño (gci no parsea datos; su
 superficie es la máquina de estados 2-columna, cubierta exacta —
-justificación en `tests/test_gci.sh`).
+justificación en `../../test/gci/test_gci.sh`).
 
 ## Presupuesto de rendimiento (medido 2026-12-17, sandbox)
 

@@ -89,7 +89,7 @@ presupuesto exacto de tamaño (GPKB_TotalSize), y herramienta pack_tool
   - `pack_tool manifest <p.gpk> <salida.txt>` (nuevo modo): cabecera
     "GPK<ver> <n> entradas <total> bytes de datos" + por entrada
     índice/tamaño/FNV-1a hex/nombre plano. Determinista.
-  - Test de carga `tests/test_export.c` (end-to-end con system() sobre
+  - Test de carga `../../test/gpack/test_export.c` (end-to-end con system() sobre
     pack_tool + gexport.sh reales): fixture determinista de juego
     (FNV-seeded, sin rand), export ×2 -> paquete y manifiesto idénticos
     byte a byte; montaje GPK_Mount + GPK_Verify==0 + version==2;
@@ -103,7 +103,7 @@ presupuesto exacto de tamaño (GPKB_TotalSize), y herramienta pack_tool
 
 ## Sonda S1 (ALFA, j4, M2-5 BACKLOG): pak + lectura por id + corrupción detectable
 
-`tests/s1_sonda.c` (make s1): criterio S1 del MANIFIESTO-PARIDAD — build
+`../../test/gpack/s1_sonda.c` (make s1): criterio S1 del MANIFIESTO-PARIDAD — build
 empaqueta 3 assets (GPK2), runtime lee POR ID (GPK_Find binaria,
 inexistente = -1), y un paquete corrupto es DETECTABLE: 1 byte volteado
 en el blob → GPK_Verify señala la entrada corrupta (1) mientras la
@@ -111,7 +111,7 @@ entrada sana sigue leyéndose byte a byte. Determinista ×2 (diff vacío),
 ASan+UBSan limpio, oráculo 83/83 + 62/62 intacto.
 
 - v0.4.0 — BETA (j5): MADURO — paquete de evidencia visual completo.
-  - `demo/demo_visual.c` (make visual → build/demo_visual): UN .gpk GPK2
+  - `../../examples/gpack/demo_visual.c` (make visual → build/demo_visual): UN .gpk GPK2
     construido en memoria (fmemopen; 8 entradas: 6 texturas RGBA 96×96
     procedurales + 2 etiquetas), GPK_Mount + GPK_Verify integro, galería
     pintada POR ID del paquete (GPK_Find + GPK_Data zero-copy) como
@@ -121,14 +121,14 @@ ASan+UBSan limpio, oráculo 83/83 + 62/62 intacto.
   - Makefile: target `glshot` (RAYLIB_HOME + libs X11 según X11ROOT,
     mismo patrón que gworld/texturas) — compila, corre 240 frames y pasa
     el oráculo de píxeles.
-  - `tests/pixel_oracle.py` (solo stdlib: zlib+struct): decodifica el PNG
+  - `../../test/gpack/pixel_oracle.py` (solo stdlib: zlib+struct): decodifica el PNG
     y exige no-pantalla-negra, fondo dominante (ambas orientaciones del
     quirk BGR de RLSW), las 6 zonas de mosaico ≥15 colores c/u (116
     colores totales en la captura) y HUD de stats. Captura negra
     sintética: 7 fallos (anti-negra validado).
   - Corrida: 240 frames headless (xvfb + RLSW GL 1.6 software), EXIT 0,
     49.5 fps medios, verify=0, 229648 bytes presupuestados; captura
-    `demo/captura_final.png` (960×540); log `tests/ultima_corrida.log`.
+    `../../examples/gpack/captura_final.png` (960×540); log `../../test/gpack/ultima_corrida.log`.
   - Núcleo intacto: oráculo 83/83 + test_export 62/62, ASan+UBSan limpio,
     sonda S1 OK, demo headless 6/6.
 
@@ -140,9 +140,9 @@ ASan+UBSan limpio, oráculo 83/83 + 62/62 intacto.
     múltiples, dedup content-addressed — con porqué) y docs/DISENO.md
     (formato GPK1/GPK2, API contrato completa, límites, errores como
     valores, determinismo, presupuesto, qué NO hace).
-  - tests/test_gpack.c migrado a gtest: 89 checks (los ~82 clásicos +
+  - ../../test/gpack/test_gpack.c migrado a gtest: 89 checks (los ~82 clásicos +
     golden del paquete en disco + NULLs). Fallos contabilizados, jamás
-    exit(); GT_ExitCode decide. tests/fuzz_gpack.c NUEVO: fuzz gtest
+    exit(); GT_ExitCode decide. ../../test/gpack/fuzz_gpack.c NUEVO: fuzz gtest
     12k ops LCG (adds válidos/inválidos/duplicados, nombres f000..f079),
     verificación íntegra rebuild+mount+verify cada 8 ops con invariantes
     (tabla estrictamente creciente, Find por NOMBRE exacto, checksum
@@ -154,7 +154,7 @@ ASan+UBSan limpio, oráculo 83/83 + 62/62 intacto.
     calloc más en el mount, cero malloc por consulta); consultas O(1).
     1.14 → 0.027 ms (42x). Formato sin cambios: goldens y export ×2
     byte a byte idénticos.
-  - Evidencia (tests/ultima_corrida.log, 2026-12-18): oráculo gtest
+  - Evidencia (../../test/gpack/ultima_corrida.log, 2026-12-18): oráculo gtest
     89/89, carga gexport 62/62, fuzz 12k 4/4, ASan+UBSan limpio, demo
     6/6, s1 OK, pixel_oracle PIXEL_ORACLE_OK sobre captura commiteada,
     presupuestos: caliente 0.0015-0.0017 ms ≤ 0.05 · carga 0.0255-0.030

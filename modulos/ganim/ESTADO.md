@@ -19,7 +19,7 @@ Estado tras la unidad de OMEGA (2026-12-18):
   BUG de puerta 4: `GAN_ClipBegin` hacía memset y borraba
   events/evCap preasignados → `GAN_EventAdd` devolvía ERR_FULL; fix
   conservando los buffers (regresión en el oráculo F0).
-- **Puerta 4 (verificación)**: oráculo F0 `tests/test_ganim_f0.c` 80/0
+- **Puerta 4 (verificación)**: oráculo F0 `../../test/ganim/test_ganim_f0.c` 80/0
   sobre gtest (paleta analítica exacta; capa con máscara: hueso libre
   INTACTO bit a bit; IK triángulo L1=L2=1 con efector en el target y
   codo (0.3,0.4,±0.866) según pole; eventos orden (t,id) + wrap + cola
@@ -33,9 +33,9 @@ Estado tras la unidad de OMEGA (2026-12-18):
 - **Puerta 6 (docs)**: README con sección F0 (ejemplo que compila,
   presupuestos con fecha, contratos), goldens y Makefile (test/asan
   cubren el oráculo F0; `make f0demo`).
-- **Puerta 7 (demo + evidencia)**: `demo/demo_ganim_f0.c` headless 6/6
+- **Puerta 7 (demo + evidencia)**: `../../examples/ganim/demo_ganim_f0.c` headless 6/6
   fases DEMO_OK (paleta, capas, IK en arco, eventos con wrap,
-  determinismo H2 ×2, coste); `tests/ultima_corrida.log` con test +
+  determinismo H2 ×2, coste); `../../test/ganim/ultima_corrida.log` con test +
   demo + asan (4 binarios ASan+UBSan limpios). Nota: demo headless por
   el sandbox sin GLX (precedente ginput/ganchos); el visor visual v0.2
   con captura + pixel_oracle ya está commiteado de la unidad anterior.
@@ -86,14 +86,14 @@ genéricos, IK, física secundaria.
 - Coste medido: Tick de 30 huesos × 2 samplers × 30 pistas de 120 keys
   = **0.004 ms** (contrato ≤ 0.05 ms, margen >10x).
 
-**U3 — demo + docs.** `demo/demo_ganim.c`: **7/7 fases** (esqueleto
+**U3 — demo + docs.** `../../examples/ganim/demo_ganim.c`: **7/7 fases** (esqueleto
 humanoid declarado con tabla, saludo muestreado exacto, loop idéntico
 en t y t+dur, cross-fade sin salto que converge, LOD congelando dedos y
 accesorios, composición pecho→mano con distancia conservada, coste).
 Makefile, README con API y contratos, ESTADO.
 
 **U4 — lector .VRM/.VRMA (v0.1.1).** `src/ganim_glb.c` + `src/ganim_glb.h`
-+ `tests/test_ganim_glb.c` + fase 8 de la demo.
++ `../../test/ganim/test_ganim_glb.c` + fase 8 de la demo.
 - El contenedor: GLB de glTF 2.0 (magic + chunk JSON + chunk BIN); un
   .VRMA es lo mismo con una animación dentro.
 - Nodes con nombre → huesos (24 roles humanoid de VRM mapeados);
@@ -162,8 +162,8 @@ Verificacion 1: oraculo 158/158 + lector .VRM/.VRMA 26/26. | Verificacion 2: dem
 ## v0.2.0 — VISOR DEL SOLDADO ALIGERADO (OMEGA, 2026-12-17; ganim+gassets)
 
 **Qué**: la demo visual de madurez del par ganim+gassets (requisito del
-registry). `demo/demo_ganim_solidado.c` + `demo/soldado_fixture.h`
-(generador del .vrm compartido) + `tests/test_ganim_solidado.c` (oráculo
+registry). `../../examples/ganim/demo_ganim_solidado.c` + `../../examples/ganim/soldado_fixture.h`
+(generador del .vrm compartido) + `../../test/ganim/test_ganim_solidado.c` (oráculo
 headless del camino completo). El soldado (21 huesos VRM, 3 clips) vive
 en `build/soldado.vrm`; gassets lo vigila y publica; el visor recarga en
 vivo (Shutdown/Init/LoadGLB) y renderiza el esqueleto como cápsulas
@@ -205,4 +205,4 @@ vivo (Shutdown/Init/LoadGLB) y renderiza el esqueleto como cápsulas
 
 - `GAN_PoseCapture`/`GAN_PoseRestore`: captura local/mundo en buffers
   del caller y recomposición padres→hijos, sin alterar rest/IK/capas.
-- Verificado: `tests/test_pose.c` 28 checks + suite completa y ASan.
+- Verificado: `../../test/ganim/test_pose.c` 28 checks + suite completa y ASan.

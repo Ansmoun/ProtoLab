@@ -57,7 +57,7 @@ desde archivo por parte del host/hotloader.
     (values fuera, ids intactos) — un test que recarga con un set parcial
     pierde las claves anteriores (fallback se come la diferencia).
 - S6 (M2-4, BRAVO, jornada 3): gloc × gmotor — cambio de idioma EN VIVO.
-  - `demo/demo_gloc_gmotor.c`: composición SOLO por APIs públicas; bucle
+  - `../../examples/gloc/demo_gloc_gmotor.c`: composición SOLO por APIs públicas; bucle
     gmotor determinista (dt 1/60 del host, 120 frames), HUD por frame con
     GLC_FormatById; frame 60 SetLanguage dentro del update (el f060 ya
     renderiza inglés), frame 90 recarga de la tabla "en" (el f090 ya
@@ -72,16 +72,16 @@ desde archivo por parte del host/hotloader.
 ## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 UTC) — protocolo de madurez autónoma
 
 **Paquete de evidencia (commiteado con esta declaración):**
-- `demo/demo_visual.c` — demo visual nueva contra raylib real: menú con
+- `../../examples/gloc/demo_visual.c` — demo visual nueva contra raylib real: menú con
   3 idiomas del mundo real (es/en/ja), texto consultado cada frame por ids
   internados estables, marcador por GLC_FormatById con {0}, y RECARGA EN
   CALIENTE de 'es' en el tick 120 (la UI cambia al instante).
-- `demo/captura_final.png` — captura real (240 frames, raylib 6.0 +
+- `../../examples/gloc/captura_final.png` — captura real (240 frames, raylib 6.0 +
   Xvfb/llvmpipe, EXIT 0; reloads>0). Comando exacto en README (target
   `make glshot`).
-- `tests/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; filas 3394 px,
+- `../../test/gloc/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; filas 3394 px,
   banner 2312 px, verdes 402 px, azul formato 97 px, textos 83 px).
-- `tests/ultima_corrida.log` — corrida completa: oráculo 113/113, demo
+- `../../test/gloc/ultima_corrida.log` — corrida completa: oráculo 113/113, demo
   ×gmotor 18/18, ASan+UBSan limpio, demo visual EXIT 0, pixel oracle OK.
 
 **MADURO** según los 4 requisitos del registry.
@@ -96,12 +96,12 @@ Verificado en sandbox, TODA la evidencia REPRODUCE:
   (wildcard libGLdispatch.so + xvfb-run + LIBGL_ALWAYS_SOFTWARE).
 - Post-fix: `make glshot` ×2 → PIXEL_ORACLE_OK (menú localizado con
   recarga en caliente) y capturas byte a byte idénticas ENTRE SÍ y a la
-  `demo/captura_final.png` commiteada (`cmp`).
+  `../../examples/gloc/captura_final.png` commiteada (`cmp`).
 - Veredicto: MADURO se SOSTIENE (bloqueador solo de enlazado, corregido).
 
 ## Unidad F0 (CHARLIE, 2026-12-18 02:35 UTC) — oráculo y fuzz bajo gtest
 
-- `tests/test_gloc.c`: oráculo clásico MIGRADO 1:1 a gtest (113 checks,
+- `../../test/gloc/test_gloc.c`: oráculo clásico MIGRADO 1:1 a gtest (113 checks,
   7 secciones intactas) + presupuesto duro `GT_Budget` (GLC_Text lookup
   ≤ 0.02 ms) + fuzz `GT_Fuzz` 20k iteraciones (semilla 0x6C0CA7) con
   modelo EXACTO: LoadLanguage de buffers generados (retorno = pares
@@ -111,8 +111,8 @@ Verificado en sandbox, TODA la evidencia REPRODUCE:
   cuando nadie tiene la clave), stats (languages/keys/entries) contra
   el modelo con interning contado (Text/TextOf/Intern/Load internan).
 - Golden byte a byte del digest final (textos de k0..k7 en 4 idiomas +
-  ids): `tests/golden/fuzz_digest_v1.bin` (regen ×2 idéntico).
+  ids): `../../test/gloc/golden/fuzz_digest_v1.bin` (regen ×2 idéntico).
 - Makefile: test_gloc enlaza gtest_core; asan instrumenta oráculo+fuzz
   (ASan+UBSan limpio); cero cambios en `src/`.
-- Evidencia: tests/ultima_corrida.log (2026-12-18); demo ×gmotor 18/18,
+- Evidencia: ../../test/gloc/ultima_corrida.log (2026-12-18); demo ×gmotor 18/18,
   pixel_oracle OK.

@@ -19,7 +19,7 @@ int main(void) {
 
     GT_Fuzz(t, "fifo", 0xC0FFEEu, 50000u, mi_propiedad, &ctx); /* >=10k */
     GT_Budget(t, "100 checks", medido_ms, 1.0);   /* superarlo = fallo */
-    GT_Golden(t, "tests/golden/estado_v1.bin", foto, sizeof(foto));
+    GT_Golden(t, "../../test/gtest/golden/estado_v1.bin", foto, sizeof(foto));
 
     GT_Summary(t);                 /* "mi-modulo oráculo: N checks, M fallos" */
     GT_Free(t);

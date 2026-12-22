@@ -17,10 +17,10 @@ usa `src/gevent.h`.
 ```
 src/gevent.h            API pública (suscripción, emisión, tick, stats)
 src/gevent_core.c       núcleo: cola fija, despacho por prioridad, cooldown
-demo/demo_eventos.c     demo "si saltas, el mundo reacciona" (8 fases, con
+../../examples/gevent/demo_eventos.c     demo "si saltas, el mundo reacciona" (8 fases, con
                         integración ginput por API pública)
-tests/test_gevent.c     ORÁCULO: 75 checks
-tests/test_gestos.c     integración de gestos con ginput (opcional, make gesto)
+../../test/gevent/test_gevent.c     ORÁCULO: 75 checks
+../../test/gevent/test_gestos.c     integración de gestos con ginput (opcional, make gesto)
 docs/MOTOR.md           qué ES un evento aquí: fusión de los dos mundos
 docs/API.md             referencia completa + receta + errores comunes
 ESTADO.md               log por versión (qué / por qué / evidencia)
@@ -77,10 +77,10 @@ make glshot    # demo visual autónoma: el bus renderizado (cola visible,
                # + oráculo de píxeles
 ```
 
-La captura de evidencia es `demo/captura_final.png` (producida por
-`make glshot`, verificada por `tests/pixel_oracle.py` — stdlib pura:
+La captura de evidencia es `../../examples/gevent/captura_final.png` (producida por
+`make glshot`, verificada por `../../test/gevent/pixel_oracle.py` — stdlib pura:
 0% negro, cola + despachados + cooldown + jugador); resumen en
-`tests/ultima_corrida.log`.
+`../../test/gevent/ultima_corrida.log`.
 
 ## Garantías (verificadas por el oráculo)
 

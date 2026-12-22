@@ -12,8 +12,8 @@ y usa `src/gphys.h`.
 src/gphys.h            API pública (mundo, cuerpos, step, raycast, config)
 src/gphys_core.c       núcleo: integración, broadphase SAP, solver de impulsos,
                        raycast, presupuestos fijos
-demo/demo_gphys.c      demo de 9 fases (sin ventana: la física es simulación)
-tests/test_gphys.c     ORÁCULO: 51 checks (determinismo memcmp exacto incluido)
+../../examples/gphys/demo_gphys.c      demo de 9 fases (sin ventana: la física es simulación)
+../../test/gphys/test_gphys.c     ORÁCULO: 51 checks (determinismo memcmp exacto incluido)
 docs/MOTOR.md          fusión de los dos mundos + hallazgos de implementación
 ESTADO.md              log por versión (qué / por qué / evidencia)
 ```

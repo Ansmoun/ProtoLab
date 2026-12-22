@@ -214,4 +214,4 @@ jugador.vx += GI_Value("mover_x") * VELOCIDAD;
 - **`GI_Bind` devuelve GIN_ERR_FULL** — presupuesto de bindings agotado:
   sube `maxBindings` o `GI_UnbindAll` de acciones muertas.
 - **Cambié los controles y no persisten** — los bindings viven en RAM;
-  serialízalos y guárdalos con gsave (demo/demo_input.c, fase 7).
+  serialízalos y guárdalos con gsave (../../../examples/ginput/demo_input.c, fase 7).

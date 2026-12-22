@@ -31,7 +31,7 @@ no como código.
 - Errores honestos de la era: widget duplicado, padre-no-declarado y
   presupuesto agotado se RECHAZAN (nunca se crece silenciosamente).
 - Oráculo headless: la entrada se simula con `GUI_Pointer(x, y, pressed)`;
-  demo visual raylib con captura commiteada + `tests/pixel_oracle.py`.
+  demo visual raylib con captura commiteada + `../../../test/gui/pixel_oracle.py`.
 
 ## Qué se descarta y por qué
 

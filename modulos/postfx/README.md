@@ -15,11 +15,11 @@ src/rlp.h          API publica del nucleo (la cadena como dato)
 src/rlp_core.c     nucleo: orden canonico, presupuesto con degradacion, presets
 src/rlp_raylib.h   capa fina: RT ping-pong + 5 shaders GLSL con uniforme de intensidad
 src/rlpf.h + rlpf_core.c  capa FRAME: cuando y con que recursos corre el post (v0.4)
-demo/demo.c        escena de muestra conmutando efectos en vivo (U2)
-tests/test_core.c  31 checks deterministas (orden, presupuesto, toggle en vivo, coste)
-tests/test_frame.c 26 checks de la capa frame (golden de frames incluido)
-tests/ghost.c      modo fantasma (-DRLP_DISABLED)
-tests/test_f0.c    oraculo F0 v0.5: 47 checks (ACES, orden-en-datos, RLPX,
+../../examples/postfx/demo.c        escena de muestra conmutando efectos en vivo (U2)
+../../test/postfx/test_core.c  31 checks deterministas (orden, presupuesto, toggle en vivo, coste)
+../../test/postfx/test_frame.c 26 checks de la capa frame (golden de frames incluido)
+../../test/postfx/ghost.c      modo fantasma (-DRLP_DISABLED)
+../../test/postfx/test_f0.c    oraculo F0 v0.5: 47 checks (ACES, orden-en-datos, RLPX,
                    presupuesto) + golden + fuzz 20k con twin
 ```
 

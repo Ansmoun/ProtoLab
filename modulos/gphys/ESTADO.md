@@ -122,7 +122,7 @@ determinista y su contrato con gnet quedan INTACTOS). Vendor Box2D 3.1.0
 expone crudo. Handles propios, plano estático con superficie exacta en y,
 substeps fijos (4) y lecturas transform/velocidad.
 
-**Demo de aceptación F1** (`demo/demo_gphys_box2d.c`, criterio literal del
+**Demo de aceptación F1** (`../../examples/gphys/demo_gphys_box2d.c`, criterio literal del
 MANIFIESTO "caja+plano vía componentes"): el mundo gworld es el dueño — dos
 entidades con componente `gpb_body` (plano estático, caja dinámica a y=5);
 el sistema materializa los cuerpos en el primer frame, da 120 pasos de 1/60
@@ -142,13 +142,13 @@ el núcleo propio del módulo sigue siendo C99 puro. La medición de mallocs
 por frame del vendor queda PENDIENTE (gancho --wrap sobre GPB_Step).
 
 ### Medición NOMALLOC del vendor (j4, cierra la nota pendiente de v0.2.0)
-- `tests/test_gpb_nomalloc.c` + `make nomalloc` (gancho `--wrap=malloc`):
+- `../../test/gphys/test_gpb_nomalloc.c` + `make nomalloc` (gancho `--wrap=malloc`):
   bootstrap 0 allocs; régimen de 300 frames de GPB_Step = **0 asignaciones
   por frame** (Box2D 3.1 aprovisiona sus arenas en la creación). El carril
   cumple la regla sin-malloc-por-frame completa, vendor incluido.
 
 ### v0.2.1 — F2: demo de aceptación "disparo acierta objetivo por celda" (j4, ALFA)
-- `demo/demo_gphys_f2.c` + `make f2`: muro de celdas estáticas (1 por
+- `../../examples/gphys/demo_gphys_f2.c` + `make f2`: muro de celdas estáticas (1 por
   celda) con hueco — el disparo por el hueco ACIERTA el objetivo detrás
   (id, punto de impacto en la cara, distancia 27 y normal hacia el
   tirador), los disparos por celda golpean SU celda (muro para el disparo
@@ -162,14 +162,14 @@ por frame del vendor queda PENDIENTE (gancho --wrap sobre GPB_Step).
 Bajo el protocolo de madurez autónoma (orden COORD 2026-12-16), el módulo
 añade su demo visual verificable en sandbox:
 
-- `demo/demo_gphys_visual.c`: ventana 480x270 con raylib 6 real; la física
+- `../../examples/gphys/demo_gphys_visual.c`: ventana 480x270 con raylib 6 real; la física
   corre por frame con `GP_Step` (1/60). Escena determinista: bola que cae y
   REPOSA en y = -30.00 exacto sobre el suelo (top -40 + radio 10) y bola2
   que cae sobre una rampa OBB a -45°, DESLIZA cuesta abajo y reposa al pie.
   Invariantes en el propio demo (salida != 0 si fallan): reposo exacto,
   `grounded=1` en ambas, deslizamiento +x.
 - `make glshot`: corre la demo con `--shot` bajo Xvfb + GL 3.3 (llvmpipe si
-  no hay GPU) y verifica la captura con `tests/pixel_oracle.py` (stdlib
+  no hay GPU) y verifica la captura con `../../test/gphys/pixel_oracle.py` (stdlib
   pura): 6/6 — fondo, suelo, cara de la rampa, y las DOS bolas pintadas
   EXACTAMENTE donde la física dice (posición leída del log del demo).
 - Resultado: oráculo de píxeles 6/6 PASS, invariantes OK, oráculo headless
@@ -184,7 +184,7 @@ Estado: CANDIDATO (a la espera del COORD) con demo autónoma verificable.
     sandbox sin llvmpipe): invariantes del demo OK (bola1 reposo exacto
     y=-30.00 grounded=1; bola2 al pie de la rampa, desliz +92.90) y
     oráculo de píxeles 6/6 PASS.
-  - Fix de auditoría en tests/pixel_oracle.py: autodetección de
+  - Fix de auditoría en ../../test/gphys/pixel_oracle.py: autodetección de
     orientación (upright bajo GL 3.3 / volteada bajo RLSW, decidida por
     voto de los 6 checks) + tolerancia al quirk R/B — mismo patrón que
     gui (rlcheck con orientación autodetectada). Sin cambios en el núcleo.

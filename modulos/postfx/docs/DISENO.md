@@ -92,7 +92,7 @@ ahora el pase existe.
 
 ## 6. Plan de verificación (puertas 4-5)
 
-- tests/test_f0.c (gtest): ACES exacto contra tabla congelada de 9
+- ../../../test/postfx/test_f0.c (gtest): ACES exacto contra tabla congelada de 9
   valores + monotonía; Reorder/GetAt exactos (orden canónico intacto por
   defecto, mover cambia y persiste, Get/GetAt coherentes); transiciones
   con alpha exacta por tick (FADE_OUT 76@3/10, hold negro, FADE_IN,
@@ -120,7 +120,7 @@ float RLPF_GridMask2(float x, float z, float lineWidth, float gridSize);
 - Sin reloj ni estado: misma entrada → misma salida; el backend puede
   usar la misma fórmula en GLSL cuando esté disponible.
 
-Verificación en `tests/test_f0.c`: ancho exacto, centro/línea/entre
+Verificación en `../../../test/postfx/test_f0.c`: ancho exacto, centro/línea/entre
 líneas, smoothstep en el borde, grid 2D en intersección, argumentos
 inválidos y determinismo.
 

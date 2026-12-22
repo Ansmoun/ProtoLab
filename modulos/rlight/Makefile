@@ -35,10 +35,10 @@ $(BUILD)/rlight2d.o: src/rlight2d.c src/rlight2d.h src/rlight_core.h | $(BUILD)
 $(BUILD)/rlight3d.o: src/rlight3d.c src/rlight3d.h src/rlight_core.h | $(BUILD)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
-$(BUILD)/demo2d.o: demo/demo2d.c src/rlight2d.h src/rlight_core.h | $(BUILD)
+$(BUILD)/demo2d.o: ../../examples/rlight/demo2d.c src/rlight2d.h src/rlight_core.h | $(BUILD)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
-$(BUILD)/demo3d.o: demo/demo3d.c src/rlight3d.h src/rlight_core.h | $(BUILD)
+$(BUILD)/demo3d.o: ../../examples/rlight/demo3d.c src/rlight3d.h src/rlight_core.h | $(BUILD)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
 $(BUILD)/demo2d: $(BUILD)/demo2d.o $(BUILD)/rlight2d.o $(CORE)
@@ -47,13 +47,13 @@ $(BUILD)/demo2d: $(BUILD)/demo2d.o $(BUILD)/rlight2d.o $(CORE)
 $(BUILD)/demo3d: $(BUILD)/demo3d.o $(BUILD)/rlight3d.o $(CORE)
 	$(CC) $^ -o $@ $(LIBDIRS) $(LDLIBS)
 
-$(BUILD)/test_core: tests/test_core.c src/rlight_core.c | $(BUILD)
+$(BUILD)/test_core: ../../test/rlight/test_core.c src/rlight_core.c | $(BUILD)
 	$(CC) $(CFLAGS) $(INCLUDES) $^ -o $@ -lm
 
-$(BUILD)/test3d: tests/test3d.c src/rlight3d.c src/rlight_core.c | $(BUILD)
+$(BUILD)/test3d: ../../test/rlight/test3d.c src/rlight3d.c src/rlight_core.c | $(BUILD)
 	$(CC) $(CFLAGS) $(INCLUDES) $^ -o $@ $(LIBDIRS) $(LDLIBS)
 
-$(BUILD)/golden_diff: tests/golden_diff.c
+$(BUILD)/golden_diff: ../../test/rlight/golden_diff.c
 	$(CC) $(CFLAGS) $(INCLUDES) $^ -o $@ $(LIBDIRS) $(LDLIBS)
 
 test: $(BUILD)/test_core $(BUILD)/test3d
@@ -63,10 +63,10 @@ test: $(BUILD)/test_core $(BUILD)/test3d
 # tests de oro con GPU (FASE 2): captura determinista + diff por pixel.
 # Puerta de toda fusion: si rompe, el cambio altero la salida visual.
 test-golden: $(BUILD)/demo3d $(BUILD)/golden_diff
-	sh tests/golden.sh
+	sh ../../test/rlight/golden.sh
 
 golden-update: $(BUILD)/demo3d $(BUILD)/golden_diff
-	sh tests/golden.sh update
+	sh ../../test/rlight/golden.sh update
 
 run2d: $(BUILD)/demo2d
 	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) $(BUILD)/demo2d

@@ -10,7 +10,7 @@
     ducking parametrizado (amount/attack/release), cuantización retro
     opcional (PSG 16 niveles), rotación de música determinista, compile-out
     `-DRLA_DISABLED`.
-  - `tests/test_core.c`: **30/30 checks ok** (números exactos; detectó 2
+  - `../../test/audio/test_core.c`: **30/30 checks ok** (números exactos; detectó 2
     decisiones mal sembradas antes del commit: el suelo minGain anulaba el
     silencio del modelo LINEAR, y el ataque del ducking no era "tiempo hasta
     el amount completo").
@@ -25,7 +25,7 @@
   - `src/rla_raylib.h`: RLAB_Bind/Play/Apply aplican los efectivos del
     núcleo (SetSoundVolume/Pan); música por RLAB_MusicSet/MusicTick con
     rotación vía RLA_NextTrack y hook del consumidor (nombre→archivo).
-  - `demo/demo.c`: oyente-jugador (WASD), NPC orbital con voz AMBIENT que
+  - `../../examples/audio/demo.c`: oyente-jugador (WASD), NPC orbital con voz AMBIENT que
     demuestra pan/falloff en vivo, ping SFX, ducking declarado
     (SFX→MUSIC), música OPCIONAL (sin assets corre en silencio, sin fallo
     — límite honesto). **Primera composición entre módulos del laboratorio:
@@ -76,7 +76,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
   procedural (distancia entre centros de sala, entrada a sala nueva,
   amenaza en la sala del jugador) mueven la espacialización, la playlist
   y el ducking del núcleo de audio. Oráculo nuevo
-  `tests/test_bridge_dungeon.c`, integrado en `make test`.
+  `../../test/audio/test_bridge_dungeon.c`, integrado en `make test`.
 - **Evidencia**: puente 9/9 PASS — falloff lineal EXACTO entre salas
   (0.731 == 1−d/40), sala lejana suena más bajo (0.631 vs 0.731), la
   entrada a cada sala avanza la pista (8 entradas → pista 2 de 3), el
@@ -86,7 +86,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
 
 ## Sonda A1 (ALFA, j4, M2-5 BACKLOG): 2 buses con mute independiente
 
-`demo/a1_sonda.c` (make a1): criterio A1 del MANIFIESTO-PARIDAD sobre el
+`../../examples/audio/a1_sonda.c` (make a1): criterio A1 del MANIFIESTO-PARIDAD sobre el
 núcleo headless — MUSIC (0.6) y SFX (0.8) con volúmenes por bus medidos
 por RLA_GetEffective tras Tick; mute de MUSIC no toca SFX y viceversa;
 unmute restaura el valor exacto del bus. Semántica documentada: el mute
@@ -101,12 +101,12 @@ limpio, oráculo 9/9 del puente intacto.
     eslabón silencia: volumen por grupo + mute independiente (criterio A1
     del manifiesto: "2 buses con mute independiente"). `SetBusRoute`
     rechaza ciclos, auto-rutas, fuera de rango y padres para MASTER.
-  - Oráculo nuevo `tests/test_bus_route.c`: **29/29 checks con números
+  - Oráculo nuevo `../../test/audio/test_bus_route.c`: **29/29 checks con números
     exactos** (cadena SFX 0.25 × MASTER 0.5 = 0.125 exacto; mute/unmute
     recupera EXACTO; sub-grupo AMBIENT→MUSIC; detach a cima; 5 rechazos;
     gemelos bit a bit). `make test` completo: ghost + 30/30 core + 9/9
     puente + 29/29 rutas.
-  - Demo-oráculo `demo/demo_bus_gmotor.c` (× gmotor, bucle determinista
+  - Demo-oráculo `../../examples/audio/demo_bus_gmotor.c` (× gmotor, bucle determinista
     120 frames): frame 30 MASTER 0.5 en vivo (baja ambas voces), frame 60
     mute SOLO SFX (MUSIC sigue a 0.5 — mute independiente), frame 90
     desmute con recuperación EXACTA. **15/15 checks** + gemelos memcmp.
@@ -121,7 +121,7 @@ limpio, oráculo 9/9 del puente intacto.
 Protocolo de madurez autónoma aplicado a audio:
 
 - `make glshot`: "el laberinto sonoro" con raylib 6 real (GL 3.3 core,
-  llvmpipe/Xvfb) y captura verificada por `tests/pixel_oracle.py` (stdlib
+  llvmpipe/Xvfb) y captura verificada por `../../test/audio/pixel_oracle.py` (stdlib
   pura): fondo (18,20,28) dominante, muros (40,44,58), NPC orbital verde
   en su posición determinista del frame 240 y overlay de Telemetría —
   0.0000 negro. Sin device de audio el módulo degrada a silencio por
@@ -155,7 +155,7 @@ Stream único será el de gassets (L22), no se duplica.
 v0.3 intacta (34+9+29+15 + ghost), ASan/UBSan limpio, presupuesto duro
 (Tick 32v+4capas 0.00020 ms ≤ 0.0005), glshot PIXEL_ORACLE_OK con capas
 (tensión sigue al NPC) y filtro activos. Detalle en docs/DISENO.md y
-tests/ultima_corrida.log.
+../../test/audio/ultima_corrida.log.
 
 ## Extensión síntesis code-first
 

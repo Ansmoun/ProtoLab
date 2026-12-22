@@ -49,12 +49,12 @@ oráculo F0): **0.00001 ms/tick** con follow 3D activo (contrato general
   mismo frame con viewport Q8, inserción estable por `orden` (empates
   conservan orden de push), tope 8, rechaza id inexistente y rect vacío.
 
-El oraculo de pixeles (`tests/pixel_oracle.py`, stdlib pura: decodificador
+El oraculo de pixeles (`../../test/camera/pixel_oracle.py`, stdlib pura: decodificador
 PNG con zlib+struct) exige escena visible: fondo del cielo, actor dorado,
 cartel de Telemetria y suelo de losetas presentes y 0% de pixeles negros
 (pantalla negra = captura rota). La captura de evidencia commiteada es
-`demo/captura_final.png` (producida por `make glshot`, verificada contra
-ella misma con el oraculo); resumen en `tests/ultima_corrida.log`.
+`../../examples/camera/captura_final.png` (producida por `make glshot`, verificada contra
+ella misma con el oraculo); resumen en `../../test/camera/ultima_corrida.log`.
 
 ## Controles de la demo ("el plato")
 
@@ -81,8 +81,8 @@ camera/
   src/rlc.h          API publica (nucleo puro, con seccion ghost)
   src/rlc_core.c     decision: tomas, blends, trauma², handheld
   src/rlc_raylib.h   aplicacion: RLC_Apply2D / RLC_Apply3D
-  demo/demo.c        "el plato" (medida con Telemetria por API)
-  tests/             oraculo determinista + ghost + compare-ready
+  ../../examples/camera/demo.c        "el plato" (medida con Telemetria por API)
+  ../../test/camera/             oraculo determinista + ghost + compare-ready
   docs/              MOTOR (dos mundos), API, ROADMAP
   ESTADO.md          bitacora de unidades y madurez
   Makefile           test / ghost / demo / clean

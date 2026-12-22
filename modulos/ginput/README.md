@@ -17,12 +17,12 @@ headless. Reciclable = extraíble: copia la carpeta y usa
 src/ginput.h            API pública (fuentes, acciones, bindings, consultas)
 src/ginput_core.c       núcleo headless: snapshot, dead zone escalada, curvas
 src/ginput_raylib.h     capa fina raylib (header-only: raylib.h ANTES)
-demo/demo_input.c       demo "el mando que se remapea solo" (7 fases, con
+../../examples/ginput/demo_input.c       demo "el mando que se remapea solo" (7 fases, con
                         integración gsave por API pública)
-tests/test_ginput.c     ORÁCULO del núcleo: 80 checks (stub de fuentes)
-tests/test_raylib_layer.c  validación de la capa raylib contra stub: 10 checks
-tests/test_persistencia.c  integración de perfiles con gsave (opcional, make persist)
-tests/stub_raylib.h     doble mínimo de raylib (sin ventana, sin GPU)
+../../test/ginput/test_ginput.c     ORÁCULO del núcleo: 80 checks (stub de fuentes)
+../../test/ginput/test_raylib_layer.c  validación de la capa raylib contra stub: 10 checks
+../../test/ginput/test_persistencia.c  integración de perfiles con gsave (opcional, make persist)
+../../test/ginput/stub_raylib.h     doble mínimo de raylib (sin ventana, sin GPU)
 docs/MOTOR.md           qué ES el input aquí: fusión de los dos mundos
 docs/API.md             referencia completa + receta + errores comunes
 ESTADO.md               log por versión (qué / por qué / evidencia)
@@ -113,7 +113,7 @@ docs/MOTOR.md §6.
 
 ## Demo visual (protocolo de madurez autónoma, v0.2 — OMEGA)
 
-`demo/demo_ginput_visual.c` (raylib 6): el input EN PANTALLA — barras de
+`../../examples/ginput/demo_ginput_visual.c` (raylib 6): el input EN PANTALLA — barras de
 acciones con el valor PROCESADO (dead zone + EXPO visibles), pad virtual
 con botones que se encienden y sticks con su zona muerta dibujada, traza
 de los últimos 240 frames de `mover_x` y bordes Pressed/Released del
@@ -131,9 +131,9 @@ interactivo entra por la capa fina `ginput_raylib.h`.
   escalado → 0.1865 procesado), remap EN VIVO (tecla vieja muerta, nueva
   dispara), fps (millones en software 2D), captura en frame vivo +
   oráculo de píxeles en C.
-- **Paquete de evidencia committeado**: `demo/captura_final.png` +
-  `tests/pixel_oracle.py` (stdlib, PIXEL_ORACLE_OK) +
-  `tests/ultima_corrida.log`.
+- **Paquete de evidencia committeado**: `../../examples/ginput/captura_final.png` +
+  `../../test/ginput/pixel_oracle.py` (stdlib, PIXEL_ORACLE_OK) +
+  `../../test/ginput/ultima_corrida.log`.
 - **Presupuesto de rendimiento (medido en sandbox, RLSW software
   1280x720)**: `GI_Update` = **0.000114 ms** con 16 acciones + 32
   bindings (restricción declarada ≤ 0.01 ms: ~90× de margen); la demo
@@ -154,7 +154,7 @@ oráculo F0 incluyen regresión de la API previa).
   reinicio por paso equivocado, ventana inclusive desde el primer paso,
   re-arma solo), rumble (FIFO global fija, drenaje selectivo por fuente,
   GIN_ERR_FULL), regresión init 16 ciclos, golden de determinismo
-  (`tests/golden/f0_determinismo_v1.txt`, regenerable con
+  (`../../test/ginput/golden/f0_determinismo_v1.txt`, regenerable con
   GT_UPDATE_GOLDEN=1), fuzz 20k iteraciones modelo 1:1, presupuesto.
 - **Presupuesto (medido 2026-12-18, método GT_Budget en el oráculo F0,
   gcc -O2)**: `GI_Update` con **64 acciones + 128 bindings + 16 combos** =
@@ -167,7 +167,7 @@ oráculo F0 incluyen regresión de la API previa).
   capacidades garbage, fallo no determinista a -O2 que ASan escondía.
   Fix: memset del default antes de rellenar. Cobrado por el oráculo
   (regresión init 16 ciclos).
-- **Demo visual extendida** (`demo/demo_ginput_visual.c`, fases 9-12):
+- **Demo visual extendida** (`../../examples/ginput/demo_ginput_visual.c`, fases 9-12):
   panel F0 en pantalla (puntos de combo + flash ¡COMBO!, contador repeat,
   vibración drenada por el "adaptador", UI que roba "saltar" con la barra
   marcada [ROBADA POR UI]) + guion determinista extendido. Corrida visual

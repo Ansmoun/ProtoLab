@@ -222,7 +222,7 @@ cumplirse las 5h.
 **La cola nunca está vacía.** Al cerrar una unidad, la siguiente se
 toma en este orden, sin esperar a nadie:
 1. La unidad en curso (cerrada solo con puertas firmadas).
-2. La siguiente de la cola de maduración del REGISTRO-MODULOS.md.
+2. La siguiente de la cola de maduración de `docs/REGISTRO-MODULOS.md`.
 3. La siguiente ficha del catálogo (§6.10).
 4. Una auditoría de puerta 8 abierta de otro módulo.
 5. La profundización que este roadmap marca para la fase en curso.

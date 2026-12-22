@@ -3,7 +3,7 @@
 ## Fase 1 — Nucleo de decision (CERRADA, UNIDADES 1-2)
 - [x] `rlc.h` API publica completa (tomas 2D/3D, corte/blend, trauma, handheld).
 - [x] `rlc_core.c`: smoothstep, ruido de 3 senos, blend prev->activo, trauma².
-- [x] Oraculo: `tests/test_core.c` **38/38 checks** con numeros exactos
+- [x] Oraculo: `../../../test/camera/test_core.c` **38/38 checks** con numeros exactos
       (corte, blend 0.5 exacto, trauma² = 1/4 a medio trauma, decaimiento a
       cero sin residuo, handheld on/off, determinismo bit a bit, limites).
 - [x] Presupuesto de coste verificado: **0.00007 ms/tick** con 16 tomas
@@ -12,7 +12,7 @@
 
 ## Fase 2 — Capa raylib + demo (CERRADA, UNIDAD 3)
 - [x] `rlc_raylib.h`: RLC_Apply2D / RLC_Apply3D (copiar transformada).
-- [x] `demo/demo.c` "el plato": 3 tomas, corte 1/2/3, blend B (1 s),
+- [x] `../../../examples/camera/demo.c` "el plato": 3 tomas, corte 1/2/3, blend B (1 s),
       trauma ESPACIO, handheld H, WASD mueve la toma activa; medido con
       Telemetria (14) por su API publica (scopes + overlay F1).
 - [x] Validada contra stub de raylib: compila sin warnings, enlaza, corre

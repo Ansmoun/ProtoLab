@@ -45,15 +45,15 @@ El paquete de evidencia del registry se reproduce exacto con:
 make demo                  # RAYLIB_HOME=/workspace/raylib-src-6/src
 DISPLAY=:99 make glshot
 # (equivalente: LD_LIBRARY_PATH=/workspace/x11root/usr/lib/x86_64-linux-gnu \
-#  ./build/demo --shot demo/captura_final.png --frames 300)
-python3 tests/pixel_oracle.py demo/captura_final.png   # PIXEL_ORACLE_OK
+#  ./build/demo --shot ../../examples/particles/captura_final.png --frames 300)
+python3 ../../test/particles/pixel_oracle.py ../../examples/particles/captura_final.png   # PIXEL_ORACLE_OK
 ```
 
-La captura commiteada es `demo/captura_final.png` (960x540, 300 frames de
-"la forja"): el oráculo de píxeles (`tests/pixel_oracle.py`, solo stdlib)
+La captura commiteada es `../../examples/particles/captura_final.png` (960x540, 300 frames de
+"la forja"): el oráculo de píxeles (`../../test/particles/pixel_oracle.py`, solo stdlib)
 falla si la imagen es negra, sin contenido, o si no ve la escena (fondo,
 suelo, yunque) ni partículas brillantes vivas. La corrida completa queda
-registrada en `tests/ultima_corrida.log`.
+registrada en `../../test/particles/ultima_corrida.log`.
 
 ## Controles de la demo ("la forja")
 
@@ -109,15 +109,15 @@ make f0        # oraculo gtest: 50 exactos + golden byte a byte + fuzz 20k
 make f0-asan   # ASan + UBSan limpio
 make test      # suite completa (v0.3 intacta: 92+7+15 + F0)
 make glshot    # demo raylib 6 real + captura + oraculo de pixeles
-python3 tests/pixel_oracle.py demo/captura_final.png
+python3 ../../test/particles/pixel_oracle.py ../../examples/particles/captura_final.png
 ```
 
-La captura commiteada (`demo/captura_final.png`, 960x540, 270 frames de
+La captura commiteada (`../../examples/particles/captura_final.png`, 960x540, 270 frames de
 "la forja" con martillazos scripted) muestra el vórtice de las chispas y
 el rebote de la lluvia en el plano-suelo; el oráculo de píxeles verifica
 fondo/suelo/yunque, partículas vivas, **anillo del vórtice** y **banda de
 rebote**. Tres corridas consecutivas byte a byte idénticas. Corrida
-completa en `tests/ultima_corrida.log` (2026-12-18).
+completa en `../../test/particles/ultima_corrida.log` (2026-12-18).
 
 ## Dependencias declaradas (solo la DEMO, por API publica)
 
@@ -132,9 +132,9 @@ particles/
   src/rlpt.h          API publica (nucleo puro, seccion ghost)
   src/rlpt_core.c     decision: spawn/integracion/curvas/atractores/presupuestos
   src/rlpt_raylib.h   aplicacion: RLPT_Draw2D (2D) + lectura 3D
-  demo/demo.c         "la forja" (humo en movimiento + vortice + lluvia que rebota)
-  demo/demo_10k.c     escala R6: 10k vivas sin pico (make r6)
-  tests/              oraculo (core + atractores + puente + F0 gtest) + ghost + golden
+  ../../examples/particles/demo.c         "la forja" (humo en movimiento + vortice + lluvia que rebota)
+  ../../examples/particles/demo_10k.c     escala R6: 10k vivas sin pico (make r6)
+  ../../test/particles/              oraculo (core + atractores + puente + F0 gtest) + ghost + golden
   docs/               MOTOR (dos mundos), API, ROADMAP
   ESTADO.md           bitacora de unidades y madurez
   Makefile            test / f0 / f0-asan / ghost / bridge / r6 / demo / glshot / clean

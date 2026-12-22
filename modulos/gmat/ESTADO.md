@@ -10,7 +10,7 @@
 - `GMAT_Walk` dibuja base + cadena COMPLETA de cada submit: la cadena NO
   ocupa hueco de cola y HEREDA el sort key del eslabón base.
 - Almacén `next` es del HOST (int* en GMAT_Init): cero malloc tras Init.
-- Oráculo nuevo `tests/test_gmat_nextpass.c`: 25 checks, 0 fallos
+- Oráculo nuevo `../../test/gmat/test_gmat_nextpass.c`: 25 checks, 0 fallos
   (ASan/UBSan verde); v1 28/0 y demo intactos.
 
 ### Hallazgos medidos (v0.2)
@@ -51,14 +51,14 @@ next_pass (v0.2), interacciones luz-material (rlight/T5), hot-reload
 - Cola con sort key 64 (clase+offset | profundidad invertida | seq) y
   radix LSD estable de 4 pasadas sin alloc.
 - Cache de estado por hash + Walk que cuenta transiciones reales.
-- Oráculo: `tests/test_gmat.c` — 28 pass, 0 fail (ASan/UBSan verde).
+- Oráculo: `../../test/gmat/test_gmat.c` — 28 pass, 0 fail (ASan/UBSan verde).
 - Verificación doble: golden re-leído contra el contrato (perforado en
   opaco, back-to-front, offsets que cruzan clases) antes de pushear.
 
-**U3 — golden espejo.** `tests/golden/gmat_trace.golden`: orden de
+**U3 — golden espejo.** `../../test/gmat/golden/gmat_trace.golden`: orden de
 dibujo + cambios de estado de 3 materiales + decal, congelados.
 
-**U4 — demo 3 materiales.** `demo/demo_gmat.c`: pared/valla/cristal +
+**U4 — demo 3 materiales.** `../../examples/gmat/demo_gmat.c`: pared/valla/cristal +
 decal con offset cruzado; orden observado conforme al contrato S1.
 
 ### Fricción medida
@@ -83,7 +83,7 @@ decal con offset cruzado; orden observado conforme al contrato S1.
 
 ## Sonda R2 (ALFA, j4, M2-5/M3 BACKLOG): 3 materiales en 1 frame
 
-`demo/r2_sonda.c` (make r2): criterio R2 del MANIFIESTO-PARIDAD headless
+`../../examples/gmat/r2_sonda.c` (make r2): criterio R2 del MANIFIESTO-PARIDAD headless
 — opaco (CL_OPAQUE, no blend), alfa (CL_ALPHA, blend) y aditivo (CL_FX,
 blend) sometidos DESORDENADOS en un frame; el sort key de 64 bits los
 emite: opacos front-to-back (depth directa ascendente), luego clase
@@ -95,7 +95,7 @@ idéntica índice a índice). Determinista ×2 (diff vacío), ASan+UBSan
 limpio, oráculo 28/28 intacto.
 ### Unidad v0.2.1 — demo de aceptación R2 (jornada 4, ALFA)
 
-- `demo/demo_gmat_r2.c`: criterio literal del MANIFIESTO (R2): 3 materiales
+- `../../examples/gmat/demo_gmat_r2.c`: criterio literal del MANIFIESTO (R2): 3 materiales
   (muro opaco / cristal alfa / fuego aditivo) en 1 frame SIN sorting manual:
   el host envía 6 ítems en orden revuelto y el radix los deja opacos
   cerca→lejos (SEQ) y transparentes lejos→cerca (DEPTH), con la pasada
@@ -112,9 +112,9 @@ limpio, oráculo 28/28 intacto.
 
 Protocolo de madurez autónoma aplicado a gmat:
 
-- `demo/demo_gmat_visual.c` + `make glshot`: la escena se pinta recorriendo
+- `../../examples/gmat/demo_gmat_visual.c` + `make glshot`: la escena se pinta recorriendo
   la COLA ordenada (el orden de las llamadas de dibujo ES el orden que
-  gmat emitió). La captura se verifica con `tests/pixel_oracle.py`: 4/4 —
+  gmat emitió). La captura se verifica con `../../test/gmat/pixel_oracle.py`: 4/4 —
   (1) opacos front-to-back (muro d=0.1, caja d=0.5: la caja pinta encima),
   (2) translúcidos lejos→cerca con trampa anti-inverso (el centro de los
   tres solapados sale azul-encima; con el orden invertido saldría rojizo y
@@ -125,7 +125,7 @@ Protocolo de madurez autónoma aplicado a gmat:
   front-to-back por PROFUNDIDAD (depth directa ascendente, seq como
   desempate), no por secuencia de envío — coherente con la sonda R2; el
   README no lo decía así.
-- `make bench` (`tests/bench_sort.c`): radix 4096 ítems ×200 → mediana
+- `make bench` (`../../test/gmat/bench_sort.c`): radix 4096 ítems ×200 → mediana
   ~115 µs, cero malloc (bajo ASan ~800 µs, sobrecoste esperado del
   sanitizador). Documentado en README.
 - Suite intacta: 28/0 + 25/0 + r2 17/0, ASan/UBSan limpio.
@@ -153,4 +153,4 @@ intacta (28+25+17), ASan/UBSan limpio, presupuesto con límite duro
 (SetUniform 0.00001, InstResolve 0.00000, UniformDescs 0.000001),
 glshot PIXEL_ORACLE_OK 8/8 (fila v0.3: el override de instancia SE VE
 en pantalla) y 3 corridas byte a byte idénticas. Detalle en
-docs/DISENO.md (§5 presupuestos, §6 oráculo) y tests/ultima_corrida.log.
+docs/DISENO.md (§5 presupuestos, §6 oráculo) y ../../test/gmat/ultima_corrida.log.

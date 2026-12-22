@@ -64,7 +64,7 @@ identidad. Los padres se declaran ANTES que los hijos (si no,
   rígido exacto, smooth con convergencia y dt=0 congelado, compensación
   de escala, lápidas, presupuestos FULL, salida 2D, cadena de 128 niveles
   y golden byte a byte del estado final de una escena determinista
-  (`tests/golden/determinismo_v1.bin`, componentes binarias, dt 1/64 y
+  (`../../test/ganchos/golden/determinismo_v1.bin`, componentes binarias, dt 1/64 y
   1/128). Fuzz: 50k operaciones LCG con golden propia. Un fallo jamás
   aborta; `GT_ExitCode` decide. ASAN+UBSAN limpio.
 - Demo: `make demo` — 7/7 fases (coche declarado en datos, jerarquía viva,
@@ -156,15 +156,15 @@ make asan                   # ambos bajo ASan+UBSan
 make fisica                 # composición × gphys: 26 checks (solo APIs públicas)
 make glshot                 # RAYLIB_HOME=/workspace/raylib-src-6
 # (equivalente: LD_LIBRARY_PATH=/workspace/x11root/usr/lib/x86_64-linux-gnu \
-#  DISPLAY=:99 ./build/demo_visual --shot demo/captura_final.png --frames 240)
-python3 tests/pixel_oracle.py demo/captura_final.png   # PIXEL_ORACLE_OK
+#  DISPLAY=:99 ./build/demo_visual --shot ../../examples/ganchos/captura_final.png --frames 240)
+python3 ../../test/ganchos/pixel_oracle.py ../../examples/ganchos/captura_final.png   # PIXEL_ORACLE_OK
 make rlcheck                # quats verificados a píxel (quirks autodetectados)
 ```
 
-La captura commiteada es `demo/captura_final.png` (800x480, 240 frames):
+La captura commiteada es `../../examples/ganchos/captura_final.png` (800x480, 240 frames):
 coche hospedador en una senoidal, dos ruedas RÍGIDAS en sus anclas,
 cañón con offset ROTADO por el quaternion del hospedador y banderín
 SMOOTH colgando con damp (lag visible). El oráculo
-(`tests/pixel_oracle.py`, solo stdlib) falla si la imagen es negra, sin
+(`../../test/ganchos/pixel_oracle.py`, solo stdlib) falla si la imagen es negra, sin
 contenido, o si no ve chasis, cañón, banderín, ancla ni HUD. Corrida
-completa en `tests/ultima_corrida.log`.
+completa en `../../test/ganchos/ultima_corrida.log`.

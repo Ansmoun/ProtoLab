@@ -11,9 +11,9 @@ procedural/
   Makefile            test | ghost | demo | shot | clean
   src/rlpg.h          API pública (compile-out -DRLPG_DISABLED)
   src/rlpg_core.c     xorshift64* + streams + ruido + mazos (todo entero)
-  demo/demo.c         "el taller de mundos": mazo + terreno con una semilla
-  tests/test_core.c   oráculo determinista (29 checks con números)
-  tests/ghost.c       compile-out
+  ../../examples/procedural/demo.c         "el taller de mundos": mazo + terreno con una semilla
+  ../../test/procedural/test_core.c   oráculo determinista (29 checks con números)
+  ../../test/procedural/ghost.c       compile-out
   docs/MOTOR.md       método de los dos mundos (ANTES de programar)
   docs/API.md         referencia de la API
   docs/ROADMAP.md     qué falta (WFC, biomas, etc.)
@@ -73,15 +73,15 @@ El paquete de evidencia del registry se reproduce exacto con:
 make test                   # oráculo headless: 89/89 + puente 23/23
 make glshot                 # RAYLIB_HOME=/workspace/raylib-src-6
 # (equivalente: LD_LIBRARY_PATH=/workspace/x11root/usr/lib/x86_64-linux-gnu \
-#  DISPLAY=:99 ./build/demo --shot demo/captura_final.png --frames 240)
-python3 tests/pixel_oracle.py demo/captura_final.png   # PIXEL_ORACLE_OK
+#  DISPLAY=:99 ./build/demo --shot ../../examples/procedural/captura_final.png --frames 240)
+python3 ../../test/procedural/pixel_oracle.py ../../examples/procedural/captura_final.png   # PIXEL_ORACLE_OK
 ```
 
-La captura commiteada es `demo/captura_final.png` (960x540, 240 frames,
-vista torreón): el oráculo (`tests/pixel_oracle.py`, solo stdlib) falla
+La captura commiteada es `../../examples/procedural/captura_final.png` (960x540, 240 frames,
+vista torreón): el oráculo (`../../test/procedural/pixel_oracle.py`, solo stdlib) falla
 si la imagen es negra, sin contenido, o si no ve el fondo 3D, las celdas
 del torreón, el terreno ni el HUD. Corrida completa en
-`tests/ultima_corrida.log`.
+`../../test/procedural/ultima_corrida.log`.
 
 ## Par layout/paint
 

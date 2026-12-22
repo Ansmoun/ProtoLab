@@ -18,7 +18,7 @@ documental original (dos mundos, fusión y descartes) vive en
 ## Base vendored
 
 - **enkiTS** (zlib, `vendor/enkits/`): base de referencia con demo C++
-  (`demo/demo_enkits.cpp`, oráculo enkiTS 5/5 en la evidencia previa).
+  (`../../../examples/gjob/demo_enkits.cpp`, oráculo enkiTS 5/5 en la evidencia previa).
   Se usa como CONTRASTE de comportamiento (task graph con dependencias),
   no como dependencia del núcleo: el núcleo gjob es C99 puro sin hilos.
   Atribución en CREDITS.md del repo y licencia zlib en `vendor/License.txt`.
@@ -27,7 +27,7 @@ documental original (dos mundos, fusión y descartes) vive en
 
 - Cero malloc tras Init, presupuestos fijos, errores como valores
   (`GJ_ERR_*`), sin reloj del sistema — mismo contrato que ganchos/gmem.
-- Golden de captura headless byte a byte (`tests/golden/captura_v1.txt`)
+- Golden de captura headless byte a byte (`../../../test/gjob/golden/captura_v1.txt`)
   y gemelos memcmp (dos mundos, misma secuencia = mismo log).
 - Presupuesto medido: 0.0007 ms/frame con 256 trabajos (contrato ≤ 0.05).
 

@@ -71,13 +71,13 @@ make asan          # ASan/UBSan del oráculo
 make asan-visual   # ASan/UBSan del demo visual y su oráculo
 ```
 
-`make shot` produce `demo/captura_final.png` con el comando exacto
-`./build/garena_demo --shot demo/captura_final.png` y comprueba dimensiones,
-colores, geometría del mapa, maniquí y arma mediante `tests/pixel_oracle.py`.
+`make shot` produce `../../examples/garena/captura_final.png` con el comando exacto
+`./build/garena_demo --shot ../../examples/garena/captura_final.png` y comprueba dimensiones,
+colores, geometría del mapa, maniquí y arma mediante `../../test/garena/pixel_oracle.py`.
 
 Presupuesto medido con GCC -O2: 1000 ticks con 8 humanoides ≈ 1.5 ms
 (límite de la prueba: 100 ms). Las cifras de la última ejecución están en
-`tests/ultima_corrida.log` y `ESTADO.md`.
+`../../test/garena/ultima_corrida.log` y `ESTADO.md`.
 
 ## Documentación
 

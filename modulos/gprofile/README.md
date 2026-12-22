@@ -81,7 +81,7 @@ jamás se desincroniza.
 
 Fecha de medición: **2026-12-19** (sandbox, gcc -O2; el profiler se mide
 a sí mismo con reloj real inyectado — la demo F9 reporta 53.6-59.6 ns/par).
-Números en `tests/ultima_corrida.log`. Superar el límite = bug de
+Números en `../../test/gprofile/ultima_corrida.log`. Superar el límite = bug de
 rendimiento con test de regresión.
 
 ## Verificación (puerta 4) y demo (puerta 7)
@@ -99,10 +99,10 @@ rendimiento con test de regresión.
   (sin raylib/X11/zlib, PNG stored) que dibuja el perfil REAL del
   núcleo: timeline de 64 frames con barras apiladas por zona (un color
   por zona, altura = selfNs) + top-5 horizontal en orden selfNs DESC.
-  H2 ×2 byte a byte. Evidencia: `demo/captura_final.png` +
-  `tests/pixel_oracle.py` (34 checks: alturas exactas por zona en 4
+  H2 ×2 byte a byte. Evidencia: `../../examples/gprofile/captura_final.png` +
+  `../../test/gprofile/pixel_oracle.py` (34 checks: alturas exactas por zona en 4
   frames muestreados, 64/64 columnas, barras derecha en orden y largo
-  exacto) + `tests/ultima_corrida.log`. 100% reproducible aquí.
+  exacto) + `../../test/gprofile/ultima_corrida.log`. 100% reproducible aquí.
 
 ```sh
 make test        # oráculo 44 + fuzz 20k + goldens + presupuestos
@@ -116,7 +116,7 @@ make asan        # oráculo + fuzz bajo ASan+UBSan
 
 - **Reloj inyectado, jamás de muro**: el determinismo de la casa hace
   posible el golden de perfil (techo F2); el reloj real entra solo como
-  función inyectada en demo/producción.
+  función inyectada en ../../examples/gprofile/producción.
 - **Acumulativos de sesión FUERA del golden** (lección OMEGA): el dump
   golden cubre el frame; `GPR_Session` se verifica con checks aparte.
 - **64 zonas / 64 profundidad**, tabla fija: superar = descarte contado

@@ -12,9 +12,9 @@ ia/
   src/rlia.h          API pública (init/tick/shutdown, compile-out)
   src/rlia_core.c     núcleo: percepción + prioridades + steering
   src/rlia_raylib.h   capa fina de DIBUJO (el núcleo decide, esto pinta)
-  demo/demo.c         "la cacería": presas + cazador, WASD, calidad F2-F4
-  tests/test_core.c   oráculo determinista (24 checks con números)
-  tests/ghost.c       compile-out -DRLIA_DISABLED
+  ../../examples/ia/demo.c         "la cacería": presas + cazador, WASD, calidad F2-F4
+  ../../test/ia/test_core.c   oráculo determinista (24 checks con números)
+  ../../test/ia/ghost.c       compile-out -DRLIA_DISABLED
   docs/MOTOR.md       método de los dos mundos (escrito ANTES de programar)
   docs/API.md         referencia de la API
   docs/ROADMAP.md     qué falta (pathfinding, multitud, etc.)
@@ -49,11 +49,11 @@ make glshot  # demo visual autónoma: 240 frames headless (xvfb+llvmpipe),
              # captura glshot.png y la verifica con el oráculo de píxeles
 ```
 
-Demo visual autónoma (protocolo de madurez): `demo/captura_final.png` es
+Demo visual autónoma (protocolo de madurez): `../../examples/ia/captura_final.png` es
 la captura de evidencia commiteada (producida por `make glshot`,
-verificada por `tests/pixel_oracle.py` — stdlib pura: 0% negro, presas
+verificada por `../../test/ia/pixel_oracle.py` — stdlib pura: 0% negro, presas
 azules errando, cazador dorado, overlay); resumen de la corrida en
-`tests/ultima_corrida.log`.
+`../../test/ia/ultima_corrida.log`.
 
 ## Parámetros (nada de todo-o-nada)
 

@@ -21,7 +21,7 @@ se revierte o se re-declara con evidencia).
 - Demo "la fábrica": subsistemas con carga real, curvas, pico de IA, captura
   CSV, `--shot`.
 - Aceptación (cumplida en sandbox): compila/enlaza/corre contra stub.
-- **Puente laboratorio v2 (2026-12-15)**: \`tests/test_bridge_lab.c\`
+- **Puente laboratorio v2 (2026-12-15)**: \`../../../test/telemetry/test_bridge_lab.c\`
   compone los 9 módulos consumidores de ALFA en un mismo frame y los mide
   canal a canal (20/20). Es la prueba de que el laboratorio se EXTRAe y
   REUTILIZA: solo APIs públicas, cero includes internos.
@@ -32,7 +32,7 @@ se revierte o se re-declara con evidencia).
 
 - Modos de captura (bitmask): per-frame / resumen / ambos; resumen con
   frames, avg, max y framesOver por canal; `overCount` por canal.
-- `tests/compare.c`: baseline vs actual con tolerancia (contadores exactos,
+- `../../../test/telemetry/compare.c`: baseline vs actual con tolerancia (contadores exactos,
   ms con suelo 0.05 ms + %), frames/canales desiguales = regresión, exit CI.
 - Aceptación (cumplida): 35/35 checks; golden intacto (retrocompatible);
   comparador a tolerancia 0 entre corridas del oráculo y detector de
@@ -49,7 +49,7 @@ condicionado — y cache del canal de último acceso).
 
 ## FASE 5 — Adopción por los demás módulos (post-v1.0)
 
-- Migrar el tablón propio de los demos de rlight (`demo/telemetry.h`) a
+- Migrar el tablón propio de los demos de rlight (`../../../examples/telemetry/telemetry.h`) a
   llamar a ESTE módulo por su API pública (dependencia declarada en rlight;
   el tablón muere). *(PENDIENTE — rlight no es carpeta ALFA.)*
 - Instrumentar un módulo ALFA de muestra (Post-proceso o Cámara) con scopes

@@ -13,10 +13,10 @@ all: $(BUILD)/test_gjob $(BUILD)/demo_gjob
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/test_gjob: tests/test_gjob.c src/gjob_core.c src/gjob.h ../gtest/src/gtest_core.c ../gtest/src/gtest.h | $(BUILD)
+$(BUILD)/test_gjob: ../../test/gjob/test_gjob.c src/gjob_core.c src/gjob.h ../gtest/src/gtest_core.c ../gtest/src/gtest.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I../gtest/src $< src/gjob_core.c ../gtest/src/gtest_core.c -o $@ $(LDLIBS)
 
-$(BUILD)/demo_gjob: demo/demo_gjob.c src/gjob_core.c src/gjob.h | $(BUILD)
+$(BUILD)/demo_gjob: ../../examples/gjob/demo_gjob.c src/gjob_core.c src/gjob.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gjob_core.c -o $@ $(LDLIBS)
 
 # Oráculo: nada entra a main sin esta suite en verde.
@@ -39,18 +39,18 @@ RL_LDFLAGS ?= -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
               -lxcb -lXau -lXdmcp
 endif
 
-$(BUILD)/demo_visual: demo/demo_visual.c src/gjob_core.c src/gjob.h | $(BUILD)
+$(BUILD)/demo_visual: ../../examples/gjob/demo_visual.c src/gjob_core.c src/gjob.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(RAYLIB_HOME)/src $< src/gjob_core.c -o $@ \
 	  -L$(RAYLIB_HOME)/src -lraylib $(RL_LDFLAGS) -lm -ldl -lpthread
 
 glshot: $(BUILD)/demo_visual
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
-	  $(BUILD)/demo_visual --shot demo/captura_final.png --frames 240
-	python3 tests/pixel_oracle.py demo/captura_final.png
+	  $(BUILD)/demo_visual --shot ../../examples/gjob/captura_final.png --frames 240
+	python3 ../../test/gjob/pixel_oracle.py ../../examples/gjob/captura_final.png
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src \
-		tests/test_gjob.c src/gjob_core.c ../gtest/src/gtest_core.c -o $(BUILD)/test_gjob_asan $(LDLIBS)
+		../../test/gjob/test_gjob.c src/gjob_core.c ../gtest/src/gtest_core.c -o $(BUILD)/test_gjob_asan $(LDLIBS)
 	$(BUILD)/test_gjob_asan
 
 clean:
@@ -59,11 +59,11 @@ clean:
 # Golden: la captura de la demo debe ser byte a byte la archivada.
 golden: $(BUILD)/demo_gjob
 	$(BUILD)/demo_gjob > $(BUILD)/captura.txt
-	diff tests/golden/captura_v1.txt $(BUILD)/captura.txt && echo "GOLDEN: captura = captura_v1 (byte a byte)"
+	diff ../../test/gjob/golden/captura_v1.txt $(BUILD)/captura.txt && echo "GOLDEN: captura = captura_v1 (byte a byte)"
 
 # Base adoptada (U69): enkiTS (zlib) vendored. Demo C++14 de la base.
 CXX      ?= g++
 CXXFLAGS ?= -O2 -std=c++14 -Wall
 demo_enkits: $(BUILD)/demo_enkits
-$(BUILD)/demo_enkits: demo/demo_enkits.cpp vendor/enkits/TaskScheduler.cpp vendor/enkits/TaskScheduler_c.cpp | $(BUILD)
-	$(CXX) $(CXXFLAGS) -Ivendor/enkits demo/demo_enkits.cpp vendor/enkits/TaskScheduler.cpp vendor/enkits/TaskScheduler_c.cpp -o $@ -lpthread
+$(BUILD)/demo_enkits: ../../examples/gjob/demo_enkits.cpp vendor/enkits/TaskScheduler.cpp vendor/enkits/TaskScheduler_c.cpp | $(BUILD)
+	$(CXX) $(CXXFLAGS) -Ivendor/enkits ../../examples/gjob/demo_enkits.cpp vendor/enkits/TaskScheduler.cpp vendor/enkits/TaskScheduler_c.cpp -o $@ -lpthread

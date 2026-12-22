@@ -41,6 +41,6 @@ obsoleto en el propio DOOM-3);Alignment > 64 (la era apunta a cacheline).
 
 ## Golden espejo
 
-`tests/golden/gmem_trace.golden` congela la traza (offsets devueltos,
+`../../../test/gmem/golden/gmem_trace.golden` congela la traza (offsets devueltos,
 resultado de frees ajenas, OOMs y stats) de un script determinista de
 arena y pool.

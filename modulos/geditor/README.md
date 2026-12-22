@@ -11,6 +11,6 @@ determinista); la capa Nuklear llega en la unidad 2.
 - Demo visual autónoma: `make glshot` — la sesión de edición EN VIVO
   renderizada (patrulla/perseguir según lo que el inspector manda,
   undo/redo visibles en la trayectoria), 180 frames headless
-  (xvfb+llvmpipe), verificada por `tests/pixel_oracle.py` (stdlib pura:
-  0% negro). Captura de evidencia: `demo/captura_final.png`; resumen en
-  `tests/ultima_corrida.log`.
+  (xvfb+llvmpipe), verificada por `../../test/geditor/pixel_oracle.py` (stdlib pura:
+  0% negro). Captura de evidencia: `../../examples/geditor/captura_final.png`; resumen en
+  `../../test/geditor/ultima_corrida.log`.

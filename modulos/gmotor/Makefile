@@ -14,29 +14,29 @@ all: $(BUILD)/test_gmotor $(BUILD)/test_gmotor_time $(BUILD)/test_gmotor_f0 $(BU
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/test_gmotor: tests/test_gmotor.c src/gmotor_core.c src/gmotor.h | $(BUILD)
+$(BUILD)/test_gmotor: ../../test/gmotor/test_gmotor.c src/gmotor_core.c src/gmotor.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gmotor_core.c -o $@
 
 # Capa fina gmotor × gtime: header-only + oráculo (depende de gtime).
 GTI = -Isrc -I../gtime/src
 GTS = src/gmotor_core.c ../gtime/src/gtime_core.c
 
-$(BUILD)/test_gmotor_time: tests/test_gmotor_time.c src/gmotor_time.h src/gmotor.h ../gtime/src/gtime.h | $(BUILD)
+$(BUILD)/test_gmotor_time: ../../test/gmotor/test_gmotor_time.c src/gmotor_time.h src/gmotor.h ../gtime/src/gtime.h | $(BUILD)
 	$(CC) $(CFLAGS) $(GTI) $< $(GTS) -lm -o $@
 
-$(BUILD)/demo_gmotor: demo/demo_gmotor.c src/gmotor_core.c src/gmotor.h | $(BUILD)
+$(BUILD)/demo_gmotor: ../../examples/gmotor/demo_gmotor.c src/gmotor_core.c src/gmotor.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gmotor_core.c -o $@ -Wl,--wrap=fopen
 
 # Capa fina R10 (orden de frame declarativo): header-only + oráculo.
-$(BUILD)/test_gmotor_frame: tests/test_gmotor_frame.c src/gmotor_frame.h src/gmotor.h | $(BUILD)
+$(BUILD)/test_gmotor_frame: ../../test/gmotor/test_gmotor_frame.c src/gmotor_frame.h src/gmotor.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gmotor_core.c -o $@
 
 # Oráculo F0 (servicios + snapshot/restore): depende de gtest.
 GTI += -I../gtest/src
 GTS += ../gtest/src/gtest_core.c
 
-$(BUILD)/test_gmotor_f0: tests/test_gmotor_f0.c src/gmotor.h ../gtest/src/gtest.h | $(BUILD)
-	$(CC) $(CFLAGS) $(GTI) tests/test_gmotor_f0.c $(GTS) -lm -o $@
+$(BUILD)/test_gmotor_f0: ../../test/gmotor/test_gmotor_f0.c src/gmotor.h ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) $(GTI) ../../test/gmotor/test_gmotor_f0.c $(GTS) -lm -o $@
 
 # Oráculo: nada entra a main sin esta suite en verde.
 test: $(BUILD)/test_gmotor $(BUILD)/test_gmotor_time $(BUILD)/test_gmotor_f0 $(BUILD)/test_gmotor_frame $(BUILD)/demo_gmotor
@@ -45,7 +45,7 @@ test: $(BUILD)/test_gmotor $(BUILD)/test_gmotor_time $(BUILD)/test_gmotor_f0 $(B
 	$(BUILD)/test_gmotor_f0
 	$(BUILD)/test_gmotor_frame
 	@$(BUILD)/demo_gmotor --nogame | tail -1 > $(BUILD)/nogame_line.txt
-	@cmp $(BUILD)/nogame_line.txt tests/golden/gmotor_nogame.golden \
+	@cmp $(BUILD)/nogame_line.txt ../../test/gmotor/golden/gmotor_nogame.golden \
 	  && echo "nogame golden OK (M1-4/G3)"
 
 demo: $(BUILD)/demo_gmotor
@@ -56,21 +56,21 @@ demo: $(BUILD)/demo_gmotor
 golden: $(BUILD)/test_gmotor $(BUILD)/demo_gmotor
 	@echo "traza actual:"
 	@$(BUILD)/test_gmotor || true
-	@$(BUILD)/demo_gmotor --nogame | tail -1 > tests/golden/gmotor_nogame.golden
+	@$(BUILD)/demo_gmotor --nogame | tail -1 > ../../test/gmotor/golden/gmotor_nogame.golden
 	@echo "golden nogame regenerado"
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		tests/test_gmotor.c src/gmotor_core.c -o $(BUILD)/test_gmotor_asan
+		../../test/gmotor/test_gmotor.c src/gmotor_core.c -o $(BUILD)/test_gmotor_asan
 	$(BUILD)/test_gmotor_asan
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined $(GTI) \
-		tests/test_gmotor_time.c $(GTS) -lm -o $(BUILD)/test_gmotor_time_asan
+		../../test/gmotor/test_gmotor_time.c $(GTS) -lm -o $(BUILD)/test_gmotor_time_asan
 	$(BUILD)/test_gmotor_time_asan
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		tests/test_gmotor_frame.c src/gmotor_core.c -o $(BUILD)/test_gmotor_frame_asan
+		../../test/gmotor/test_gmotor_frame.c src/gmotor_core.c -o $(BUILD)/test_gmotor_frame_asan
 	$(BUILD)/test_gmotor_frame_asan
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined $(GTI) \
-		tests/test_gmotor_f0.c $(GTS) -lm -o $(BUILD)/test_gmotor_f0_asan
+		../../test/gmotor/test_gmotor_f0.c $(GTS) -lm -o $(BUILD)/test_gmotor_f0_asan
 	$(BUILD)/test_gmotor_f0_asan
 
 clean:
@@ -86,13 +86,13 @@ else
 RL_LIBS ?= -L$(X11ROOT)/usr/lib/x86_64-linux-gnu -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp -lm -ldl -lpthread
 endif
 
-$(BUILD)/demo_gmotor_visual: demo/demo_gmotor_visual.c src/gmotor_core.c src/gmotor.h src/gmotor_frame.h | $(BUILD)
+$(BUILD)/demo_gmotor_visual: ../../examples/gmotor/demo_gmotor_visual.c src/gmotor_core.c src/gmotor.h src/gmotor_frame.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(RAYLIB_HOME)/src $< src/gmotor_core.c -o $@ \
 		-L$(RAYLIB_HOME)/src -lraylib $(RL_LIBS)
 
 glshot: $(BUILD)/demo_gmotor_visual
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
 		$(BUILD)/demo_gmotor_visual --shot glshot.png --frames 240
-	python3 tests/pixel_oracle.py glshot.png
+	python3 ../../test/gmotor/pixel_oracle.py glshot.png
 
 .PHONY: all test demo golden asan glshot clean

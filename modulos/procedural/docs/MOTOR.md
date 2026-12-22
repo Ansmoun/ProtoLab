@@ -101,5 +101,5 @@ uint32_t RLPG_PaintNext(RLPG_Pair *p);
   `layout` para posición/colisión y `paint` para color/decoración.
 - Consumir uno no afecta al otro; misma semilla → mismas secuencias.
   Esto reproduce el contrato de `fast-fps` sin copiar su RNG Rust.
-- Verificación en `tests/test_core.c`: independencia, reproducibilidad,
+- Verificación en `../../../test/procedural/test_core.c`: independencia, reproducibilidad,
   semilla distinta y NULL seguro.

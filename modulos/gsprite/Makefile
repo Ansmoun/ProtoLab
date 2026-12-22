@@ -31,18 +31,18 @@ test: build build/test_gsb
 GTS = ../gtest/src/gtest_core.c
 GTI = -I../gtest/src
 
-build/test_gsb: src/gsb_core.c src/gsb.h tests/test_gsb.c $(GTS) ../gtest/src/gtest.h | build
-	$(CC) $(CFLAGS) tests/test_gsb.c src/gsb_core.c $(GTS) -Isrc $(GTI) -lm -o $@
+build/test_gsb: src/gsb_core.c src/gsb.h ../../test/gsprite/test_gsb.c $(GTS) ../gtest/src/gtest.h | build
+	$(CC) $(CFLAGS) ../../test/gsprite/test_gsb.c src/gsb_core.c $(GTS) -Isrc $(GTI) -lm -o $@
 
 # módulo compila fuera (stubs): -DGSB_DISABLED
 ghost: build build/ghost
 	@./build/ghost && echo "ghost OK: modulo compila fuera con -DGSB_DISABLED"
 
-build/ghost: tests/ghost.c | build
-	$(CC) $(CFLAGS) -DGSB_DISABLED tests/ghost.c -Isrc -o $@
+build/ghost: ../../test/gsprite/ghost.c | build
+	$(CC) $(CFLAGS) -DGSB_DISABLED ../../test/gsprite/ghost.c -Isrc -o $@
 
 asan: build
-	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined tests/test_gsb.c \
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined ../../test/gsprite/test_gsb.c \
 	  src/gsb_core.c $(GTS) -Isrc $(GTI) -lm -o build/test_gsb_asan
 	@GT_ASAN=1 ./build/test_gsb_asan
 
@@ -56,11 +56,11 @@ DISPLAY ?= :99
 
 glshot: build/demo
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
-	  ./build/demo --shot demo/captura_final.png --frames 120
-	python3 tests/pixel_oracle.py demo/captura_final.png
+	  ./build/demo --shot ../../examples/gsprite/captura_final.png --frames 120
+	python3 ../../test/gsprite/pixel_oracle.py ../../examples/gsprite/captura_final.png
 
-build/demo: src/gsb_core.c src/gsb.h src/gsb_raylib.h demo/demo.c | build
-	$(CC) $(CFLAGS) demo/demo.c src/gsb_core.c $(RAYLIB_LIBS) \
+build/demo: src/gsb_core.c src/gsb.h src/gsb_raylib.h ../../examples/gsprite/demo.c | build
+	$(CC) $(CFLAGS) ../../examples/gsprite/demo.c src/gsb_core.c $(RAYLIB_LIBS) \
 	  -Isrc -I$(RLDIR) -o $@
 
 r1: demo

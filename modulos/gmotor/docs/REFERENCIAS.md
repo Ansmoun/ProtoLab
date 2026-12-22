@@ -59,4 +59,4 @@ cuartel leídas en `Ansmoun/Central-/ordenes/ProtoLab/rescate/fichas/`.
 | handmade-hero H2 | restauración selectiva (solo lo propio) | Restore exige Init previo |
 | godot G13 | enganches declarados por fase | GM_SetServices (orden=declaración) |
 | love L8/L1 | orden observable clásico intacto | servicios extra post-update |
-| gtest | oráculo unificado | tests/test_gmotor_f0.c |
+| gtest | oráculo unificado | ../../../test/gmotor/test_gmotor_f0.c |

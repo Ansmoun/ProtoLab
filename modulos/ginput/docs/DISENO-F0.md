@@ -169,7 +169,7 @@ false (contrato v0.1 de los `*Id`).
 
 ## 8. Verificación (puerta 4, contratada aquí)
 
-- Oráculo nuevo `tests/test_ginput_f0.c` sobre **gtest** (framework de
+- Oráculo nuevo `../../../test/ginput/test_ginput_f0.c` sobre **gtest** (framework de
   la casa): checks con números exactos de cada semántica de la §3,
   fuzz determinista `GT_Fuzz` ≥ 20k iteraciones (secuencias aleatorias
   de SetButton/SetAxis/Consume contra un MODELO de referencia en el

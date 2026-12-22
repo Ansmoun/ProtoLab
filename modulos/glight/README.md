@@ -94,14 +94,14 @@ señalado por ASan) — null-check antes de copiar, con checks de regresión.
 Fecha de medición: **2026-12-19** (sandbox, gcc -O2; bajo ASan 0.00008 ms,
 ×56 de margen, patrón texturas/gworld documentado). Cada llamada
 `GLT_Eval` es O(1) con solo `+`, `*`, `/` y una `sqrtf` IEEE — sin
-trascendentes, determinista bit a bit. Números en `tests/ultima_corrida.log`.
+trascendentes, determinista bit a bit. Números en `../../test/glight/ultima_corrida.log`.
 
 ## Verificación (puerta 4) y demo (puerta 7)
 
 - **Oráculo gtest 62 checks** (atenuación calibrada, ventanado exacto,
   cono con falloff y escalón, validación sin corromper, swap-with-last,
   EvalAll con cap, determinismo) + **fuzz 12k** con modelo de estado
-  espejo + 3 goldens byte a byte (`tests/golden/`).
+  espejo + 3 goldens byte a byte (`../../test/glight/golden/`).
 - **Demo headless** (`make demo`): 9 fases, sale 0 solo si todas pasan;
   corre en cualquier sandbox sin ventana. H2 ×2 incluido.
 - **Demo visual autónoma** (`make shot`): rasterizador software PROPIO
@@ -110,9 +110,9 @@ trascendentes, determinista bit a bit. Números en `tests/ultima_corrida.log`.
   círculo de ventanado, spot con bordes de cono, direccional constante —
   más HUD con las 3 barras de contribución en el punto sonda. H2 ×2:
   dos rasterizados comparados byte a byte antes de escribir.
-  Evidencia: `demo/captura_final.png` + `tests/pixel_oracle.py`
+  Evidencia: `../../examples/glight/captura_final.png` + `../../test/glight/pixel_oracle.py`
   (14 checks: perfil de caída monótono, corte exacto en r, cono visible,
-  plano constante, barras ordenadas) + `tests/ultima_corrida.log`.
+  plano constante, barras ordenadas) + `../../test/glight/ultima_corrida.log`.
   100 % reproducible en este sandbox: `make shot`.
 
 ```sh

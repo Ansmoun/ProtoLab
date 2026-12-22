@@ -17,18 +17,18 @@ src/rlight2d.h/.c      componente 2D: velo con sombras + emisores + brillo aditi
 src/rlight3d.h/.c      componente 3D: recepcion de luz por VERTICE para cualquier
                        mesh (PS2/GCN, agnostica a planos) + charcos en suelo y
                        paredes con sombras + billboards + velo (Diablo 1, 2.5D)
-demo/demo2d.c          "la sala oscura": SOLO el puntero del mouse es luz; moverse
+../../examples/rlight/demo2d.c          "la sala oscura": SOLO el puntero del mouse es luz; moverse
                        rapido deja estela; columnas proyectan sombras suaves
-demo/demo3d.c          "la galeria": sala COMPLETAMENTE oscura donde TODA la
+../../examples/rlight/demo3d.c          "la galeria": sala COMPLETAMENTE oscura donde TODA la
                        geometria (muros, pilares, pedestal, farolas, esfera)
                        RECIBE las luces por vertice; farola roja + azul con
                        sombras de colores, emisor central ciclando efectos
                        (fade-in, pulso, fluorescente, vela, strobe, apagon),
                        antorcha estatica HORNEADA que sobrevive al apagon,
                        esfera con luz anclada; F1 telemetria nombra la fase
-demo/telemetry.h       tablon de telemetria de los demos (F1/F2/F3)
-tests/test_core.c      prueba sin ventana: styles, fade, sombras LOS, spots, cuantizado
-tests/test3d.c         prueba sin ventana de rlight3d: vertex light (falloff,
+../../examples/rlight/telemetry.h       tablon de telemetria de los demos (F1/F2/F3)
+../../test/rlight/test_core.c      prueba sin ventana: styles, fade, sombras LOS, spots, cuantizado
+../../test/rlight/test3d.c         prueba sin ventana de rlight3d: vertex light (falloff,
                        mezcla aditiva, anclaje), 10 checks
 docs/MOTOR.md          que ES la luz en este motor y como funciona
 docs/ANALISIS-RETRO.md fundamentos: tecnicas retro + mapeo de motor moderno a retro

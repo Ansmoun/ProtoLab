@@ -38,7 +38,7 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 
 - `src/rltx_raylib.h`: lienzo RGBA → textura GPU (UpdateTexture) + marco
   de selección del decal agarrado.
-- `demo/demo.c`: pegar (N), agarrar/arrastrar con picking (CLIC), escalar
+- `../../examples/texturas/demo.c`: pegar (N), agarrar/arrastrar con picking (CLIC), escalar
   (rueda), rotar (Z/X), blending (ESPACIO ciclo), borrar (SUPR), guardar/
   cargar bandeja (K/L), importar PNG real (--png, entra como bytes RGBA),
   calidad F2-F4; medido con Telemetría (14) (scope `rltx_compose`, gauge
@@ -73,7 +73,7 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 - **Qué**: composabilidad SOLO API pública: `RLPG_Fbm2Field` (procedural)
   se convierte en textura RGBA del almacén; el pico del campo coloca un
   decal y `RLTX_Pick` lo encuentra. Oráculo nuevo
-  `tests/test_bridge_noise.c`, target `make bridge`, integrado en
+  `../../test/texturas/test_bridge_noise.c`, target `make bridge`, integrado en
   `make test`.
 - **Evidencia**: puente 9/9 PASS (brillo = altura verificada píxel a
   píxel: R=244=esperado; determinismo bit a bit; Pick correcto en pico y
@@ -169,7 +169,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
 
 ## UNIDAD — decals proyectados en 3D, puente (2026-12-15 ~04:37 UTC)
 
-- **Qué**: `tests/test_bridge_terrain.c` — el hook de MOTOR.md §5 ya es
+- **Qué**: `../../test/texturas/test_bridge_terrain.c` — el hook de MOTOR.md §5 ya es
   demostrable porque Representación 3D existe: campo fBm (procedural) →
   malla (RLR3_TerrainFromHeight) → altura consultada SOLO por la malla
   pública (bilineal sobre MeshGrid+MeshVerts) → decal proyectado al XZ
@@ -200,7 +200,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
   por página — la técnica dirty-rect ya probada en rlight v0.8.5). Sin
   malloc, sin reloj del sistema (frame inyectado), determinista.
   Época: gestor de texturas de Quake/Quake2 (cache LRU en poca VRAM).
-- Oráculo `tests/test_stream.c`: **1064/1064** con números exactos:
+- Oráculo `../../test/texturas/test_stream.c`: **1064/1064** con números exactos:
   init (grid 16, página 256, 4096 total), primera página 0 región (0,0),
   llenado secuencial fila-mayor, región exacta (17→(256,256), 255→(3840,
   3840), fuera de rango -1), hit por dueno, LRU exacta (página 1 sobre
@@ -214,7 +214,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
 - **Presupuesto medido**: 300 frames × 8 ops de streaming = **0.00094
   ms/frame** (contrato ≤ 0.05 ms, margen ~53×); evicciones topeadas a
   maxEvict=2/frame por diseño → sin hueco de frame.
-- Demo `demo/demo_r8.c` + `make r8`: el atlas 16x16 en vivo (working set
+- Demo `../../examples/texturas/demo_r8.c` + `make r8`: el atlas 16x16 en vivo (working set
   400 sobre 256 páginas, evicción visible, stats en HUD), paso fijo
   60 Hz; corrida ×2 con `--shot`: **capturas byte a byte idénticas
   (cmp)**, 255 colores únicos verificados por histograma. ASan de la
@@ -264,15 +264,15 @@ corro del admin en HD 2000 para cerrar el requisito 2 con su número.
 
 ### Paquete de evidencia (protocolo de madurez, BETA 2026-12-16 23:58 UTC)
 
-- `demo/captura_final.png` + `demo/captura_r8.png` — capturas --shot de
+- `../../examples/texturas/captura_final.png` + `../../examples/texturas/captura_r8.png` — capturas --shot de
   raylib 6 REAL (rlsw: GL por software + Xvfb del cuartel, setup
   Central-/tools/setup/open-aurum). Comando: `make glshot
   RAYLIB_HOME=/workspace/raylib-src-6/src`.
-- `tests/pixel_oracle.py` — PIXEL_ORACLE_OK: pared + 3 pegatinas visibles
+- `../../test/texturas/pixel_oracle.py` — PIXEL_ORACLE_OK: pared + 3 pegatinas visibles
   por color (estrella 6862, anillo 4426, cara 7920 px) + grid r8 vivo
   (≥100 colores); captura negra sintética = FALLO (5 razones). Robusto al
   quirk BGR de RLSW.
-- `tests/ultima_corrida.log` — oráculo 67+9+9+1064 en verde, ghost OK,
+- `../../test/texturas/ultima_corrida.log` — oráculo 67+9+9+1064 en verde, ghost OK,
   ASan limpio, fps/coste por frame de ambas demos.
 - Corrección del Makefile al migrarlo: las libs X11 ahora dependen de
   X11ROOT (sandbox: xcb+GLdispatch; admin: sistema) — detectadas por
@@ -282,10 +282,10 @@ corro del admin en HD 2000 para cerrar el requisito 2 con su número.
 
 - Puertas 1-2 (docs/REFERENCIAS.md + docs/DISENO.md) commiteadas antes
   de la unidad de verificación.
-- Oráculo migrado a gtest (`tests/test_core.c`, 68 checks, 0 fallos) con
+- Oráculo migrado a gtest (`../../test/texturas/test_core.c`, 68 checks, 0 fallos) con
   el patrón GTS/GTI de la casa; `make test` = oráculo + puentes +
   streaming + fuzz.
-- **Fuzz gtest NUEVO** (`tests/fuzz_rltx.c`): 12k ops LCG sobre la
+- **Fuzz gtest NUEVO** (`../../test/texturas/fuzz_rltx.c`): 12k ops LCG sobre la
   bandeja real (add/remove/set de decals con todos los campos, canales
   de animación, tick, picks, Save/Load) con invariantes POR ITERACIÓN:
   Compose función pura ×2, picking consistente con el estado declarado,

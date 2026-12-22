@@ -7,7 +7,7 @@ open-source madura de un módulo, se adopta y se adapta a la API*. Base adoptada
 buffer de memoria: sin X11, sin GL, sin GPU — el sandbox y el Celeron 847
 mandan).
 
-## Qué demuestra el demo (`demo/demo_nuklear.c`, oráculo numérico + BMP)
+## Qué demuestra el demo (`../../../examples/gui/demo_nuklear.c`, oráculo numérico + BMP)
 
 | # | Característica | Oráculo |
 |---|----------------|---------|

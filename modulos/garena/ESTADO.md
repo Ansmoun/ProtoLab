@@ -10,7 +10,7 @@
 - Correcciones de robustez incluidas: eje de rampa negativo rechazado,
   rampa descendente cubierta por tests y overflow de tiempo de animación
   evitado con acumulación en doble antes de loop/clamp.
-- Verificación del 2026-12-22T03:07:47Z (`tests/ultima_corrida.log`):
+- Verificación del 2026-12-22T03:07:47Z (`../../test/garena/ultima_corrida.log`):
   - `make test`: 141 checks, 0 fallos; fuzz determinista 10 000 casos,
     golden byte a byte y presupuesto nativo 1.491294 ms para 1000 ticks con
     8 humanoides (límite 100 ms).

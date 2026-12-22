@@ -22,7 +22,7 @@
     radio negativo/t NULL = -1, techo GOT_MAX_POINTS+1 = -1, gemelos
     memcmp de nodes y pts reordenados con 4096 puntos LCG, 50 queries
     muestreadas vs bruta, golden del digest del array de nodos
-    (tests/golden/got_digest_v1.txt), Clear vuelve a vacío, fuzz 20k
+    (../../test/goctree/golden/got_digest_v1.txt), Clear vuelve a vacío, fuzz 20k
     con modelo espejo por iteración (reconstruir/query esfera/query
     aabb/cap).
   - Ghost test: compile-out -DGOT_DISABLED, 9 checks (stubs = -1, sin

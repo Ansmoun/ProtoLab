@@ -13,8 +13,8 @@ malloc por tick.
 src/gstream.h          API pública (config, cámara-dato, secciones, tick, listas)
 src/gstream_core.c     núcleo: frustum p-vertex, LOD por umbrales, cola
                        presupuestada, histéresis load/unload
-demo/demo_gstream.c    demo de 8 fases (sin ventana: el director decide)
-tests/test_gstream.c   ORÁCULO: 912 checks (determinismo de 60 frames incluido)
+../../examples/gstream/demo_gstream.c    demo de 8 fases (sin ventana: el director decide)
+../../test/gstream/test_gstream.c   ORÁCULO: 912 checks (determinismo de 60 frames incluido)
 docs/MOTOR.md          fusión de los dos mundos + hallazgos de implementación
 ESTADO.md              log por versión (qué / por qué / evidencia)
 ```
@@ -55,7 +55,7 @@ make glshot    # demo VISUAL --shot + oráculo de píxeles (raylib real)
 ### Demo visual: "el director en pantalla"
 
 ```sh
-make glshot    # o: ./build/demo_visual --shot demo/captura_final.png --frames 240
+make glshot    # o: ./build/demo_visual --shot ../../examples/gstream/captura_final.png --frames 240
 ```
 
 Las 32 secciones (8×4 en XZ) vistas desde arriba, cada una pintada con su
@@ -64,7 +64,7 @@ visible (pizarra), contorno tenue si descargada, flash magenta al cargar y
 rojo al descargar, cámara-dato con su cuña de frustum en cian y HUD con los
 contadores. Trayectoria de cámara determinista (el frame manda): dos
 corridas con la misma `--frames` dejan capturas byte a byte idénticas
-(verificado con `cmp`). El oráculo de píxeles (`tests/pixel_oracle.py`,
+(verificado con `cmp`). El oráculo de píxeles (`../../test/gstream/pixel_oracle.py`,
 solo stdlib, robusto al quirk BGR del backend software) falla si la captura
 es negra o falta alguno de los estados.
 
@@ -128,7 +128,7 @@ declarado). Fuentes: `docs/REFERENCIAS.md` + `docs/DISENO.md`.
 - **Oráculo F0** (`make f0`): 33 checks — cercana-primero, clase real >
   precarga, desempate por índice, racionado exacto con `GST_IoLeft`,
   anti-hambre, ioBudget 0 = sin techo, sesgo con números exactos,
-  histéresis de banda, golden `tests/golden/f0_stream_v1.txt` (60 ticks,
+  histéresis de banda, golden `../../test/gstream/golden/f0_stream_v1.txt` (60 ticks,
   regen estable ×2), fuzz 12k con modelo espejo (carga/descarga/orden de
   cola/ioLeft), presupuesto GT_Budget duro.
 - **Presupuesto (medido 2026-12-18, GT_Budget, gcc -O2)**: `GST_Tick`

@@ -77,7 +77,7 @@ todo lo de abajo es ADITIVO salvo el cambio de SEMÁNTICA de la cola
 
 ## 5. Plan de verificación (puertas 4-7)
 
-- **Oráculo gtest** (`tests/test_gstream_f0.c`): checks exactos de
+- **Oráculo gtest** (`../../../test/gstream/test_gstream_f0.c`): checks exactos de
   (a) prioridad: cercana carga antes que lejana con presupuesto 1; clase
   real antes que precarga con ambas en cola; desempate por índice;
   (b) IO: coste 3 con ioBudget 5 carga 1+1 y deja la tercera para el tick
@@ -87,7 +87,7 @@ todo lo de abajo es ADITIVO salvo el cambio de SEMÁNTICA de la cola
   carga primero (números exactos del key); (d) regresión: suite v0.2
   (919 checks) intacta; (e) golden de listas 60 ticks con reordenado
   activo; (f) fuzz con modelo espejo; (g) presupuesto GT_Budget.
-- **Demo headless** (`demo/demo_gstream_f0.c`): guion de ticks con la
+- **Demo headless** (`../../../examples/gstream/demo_gstream_f0.c`): guion de ticks con la
   cámara avanzando — se ve la cola reordenarse, el presupuesto de IO
   racionar y la precarga adelantar lo que está en la dirección de marcha.
 - **Demo visual**: fases nuevas en `demo_visual.c` (cola visible en HUD).

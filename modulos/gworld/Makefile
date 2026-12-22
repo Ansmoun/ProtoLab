@@ -16,13 +16,13 @@ all: $(BUILD)/test_gworld $(BUILD)/demo_gworld
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/test_gworld: tests/test_gworld.c src/gworld_core.c src/gworld.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+$(BUILD)/test_gworld: ../../test/gworld/test_gworld.c src/gworld_core.c src/gworld.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gworld_core.c $(GTS) -o $@ $(LDLIBS)
 
-$(BUILD)/fuzz_gworld: tests/fuzz_gworld.c src/gworld_core.c src/gworld.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+$(BUILD)/fuzz_gworld: ../../test/gworld/fuzz_gworld.c src/gworld_core.c src/gworld.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gworld_core.c $(GTS) -o $@ $(LDLIBS)
 
-$(BUILD)/demo_gworld: demo/demo_gworld.c src/gworld_core.c src/gworld.h | $(BUILD)
+$(BUILD)/demo_gworld: ../../examples/gworld/demo_gworld.c src/gworld_core.c src/gworld.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gworld_core.c -o $@ $(LDLIBS)
 
 # Oráculo: nada entra a main sin esta suite en verde.
@@ -36,16 +36,16 @@ demo: $(BUILD)/demo_gworld
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
-		tests/test_gworld.c src/gworld_core.c $(GTS) -o $(BUILD)/test_gworld_asan $(LDLIBS)
+		../../test/gworld/test_gworld.c src/gworld_core.c $(GTS) -o $(BUILD)/test_gworld_asan $(LDLIBS)
 	$(BUILD)/test_gworld_asan
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
-		tests/fuzz_gworld.c src/gworld_core.c $(GTS) -o $(BUILD)/fuzz_gworld_asan $(LDLIBS)
+		../../test/gworld/fuzz_gworld.c src/gworld_core.c $(GTS) -o $(BUILD)/fuzz_gworld_asan $(LDLIBS)
 	$(BUILD)/fuzz_gworld_asan
 
 # Golden: la captura de la demo debe ser byte a byte la archivada.
 golden: $(BUILD)/demo_gworld
 	$(BUILD)/demo_gworld > $(BUILD)/captura.txt
-	diff tests/golden/captura_v1.txt $(BUILD)/captura.txt && echo "GOLDEN: captura = captura_v1 (byte a byte)"
+	diff ../../test/gworld/golden/captura_v1.txt $(BUILD)/captura.txt && echo "GOLDEN: captura = captura_v1 (byte a byte)"
 
 # demo visual autonoma con oraculo de pixeles (protocolo de madurez)
 RAYLIB_HOME ?= /workspace/raylib-src-6
@@ -57,14 +57,14 @@ else
 RL_LIBS ?= -L$(X11ROOT)/usr/lib/x86_64-linux-gnu -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp -lm -ldl -lpthread
 endif
 
-$(BUILD)/demo_gworld_visual: demo/demo_gworld_visual.c src/gworld_core.c src/gworld.h | $(BUILD)
+$(BUILD)/demo_gworld_visual: ../../examples/gworld/demo_gworld_visual.c src/gworld_core.c src/gworld.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(RAYLIB_HOME)/src $< src/gworld_core.c -o $@ \
 		-L$(RAYLIB_HOME)/src -lraylib $(RL_LIBS) $(LDLIBS)
 
 glshot: $(BUILD)/demo_gworld_visual
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
 		$(BUILD)/demo_gworld_visual --shot glshot.png --frames 240
-	python3 tests/pixel_oracle.py glshot.png
+	python3 ../../test/gworld/pixel_oracle.py glshot.png
 
 clean:
 	rm -rf $(BUILD)
@@ -76,7 +76,7 @@ GTILES_SRC = ../gtiles/src
 GPACK_SRC = ../gpack/src
 GJOB_SRC = ../gjob/src
 GASSETS_SRC = ../gassets/src
-$(BUILD)/test_bridge_bravo: tests/test_bridge_bravo.c src/gworld_core.c src/gworld.h \
+$(BUILD)/test_bridge_bravo: ../../test/gworld/test_bridge_bravo.c src/gworld_core.c src/gworld.h \
 		$(GTIME_SRC)/gtime_core.c $(GTIME_SRC)/gtime.h \
 		$(GLOC_SRC)/gloc_core.c $(GLOC_SRC)/gloc.h \
 		$(GTILES_SRC)/gtiles_core.c $(GTILES_SRC)/gtiles.h \
@@ -93,7 +93,7 @@ $(BUILD)/test_bridge_bravo: tests/test_bridge_bravo.c src/gworld_core.c src/gwor
 asan_bridge:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtime/src -I../gloc/src \
 		-I../gtiles/src -I../gpack/src -I../gjob/src -I../gassets/src \
-		tests/test_bridge_bravo.c src/gworld_core.c ../gtime/src/gtime_core.c \
+		../../test/gworld/test_bridge_bravo.c src/gworld_core.c ../gtime/src/gtime_core.c \
 		../gloc/src/gloc_core.c ../gtiles/src/gtiles_core.c ../gpack/src/gpack_core.c \
 		../gjob/src/gjob_core.c ../gassets/src/gassets_core.c ../gassets/src/gassets_gpk.c \
 		-o $(BUILD)/tbb_asan -lm
@@ -101,17 +101,17 @@ asan_bridge:
 
 golden_bridge: $(BUILD)/test_bridge_bravo
 	$(BUILD)/test_bridge_bravo --volcar > $(BUILD)/captura_bridge.txt
-	diff tests/golden/captura_bridge_v1.txt $(BUILD)/captura_bridge.txt && echo "GOLDEN: captura = captura_bridge_v1 (byte a byte)"
+	diff ../../test/gworld/golden/captura_bridge_v1.txt $(BUILD)/captura_bridge.txt && echo "GOLDEN: captura = captura_bridge_v1 (byte a byte)"
 
 # Base adoptada (U69, regla de adopcion del admin): flecs v3.2.11 vendored.
 # La implementacion propia (src/) sigue siendo el modulo vivo; vendor/ y esta
 # demo son la evidencia y el banco de prueba de la adopcion.
 demo_flecs: $(BUILD)/demo_flecs
-$(BUILD)/demo_flecs: demo/demo_flecs.c vendor/flecs.c vendor/flecs.h | $(BUILD)
-	$(CC) $(CFLAGS) -D_GNU_SOURCE -Ivendor demo/demo_flecs.c vendor/flecs.c -o $@ $(LDLIBS)
+$(BUILD)/demo_flecs: ../../examples/gworld/demo_flecs.c vendor/flecs.c vendor/flecs.h | $(BUILD)
+	$(CC) $(CFLAGS) -D_GNU_SOURCE -Ivendor ../../examples/gworld/demo_flecs.c vendor/flecs.c -o $@ $(LDLIBS)
 
 # sonda G1 (MANIFIESTO-PARIDAD): 10k entidades + query estable x2
-$(BUILD)/g1_sonda: demo/g1_sonda.c src/gworld_core.c src/gworld.h | $(BUILD)
+$(BUILD)/g1_sonda: ../../examples/gworld/g1_sonda.c src/gworld_core.c src/gworld.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gworld_core.c -o $@ $(LDLIBS)
 
 g1: $(BUILD)/g1_sonda
@@ -119,5 +119,5 @@ g1: $(BUILD)/g1_sonda
 
 g1-asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		demo/g1_sonda.c src/gworld_core.c -o $(BUILD)/g1_sonda_asan $(LDLIBS)
+		../../examples/gworld/g1_sonda.c src/gworld_core.c -o $(BUILD)/g1_sonda_asan $(LDLIBS)
 	$(BUILD)/g1_sonda_asan

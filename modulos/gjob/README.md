@@ -54,10 +54,10 @@ const GJStats *st = GJ_Stats();     /* ran/deferred/costUsed consultables */
   reduce solo ejecutados en orden, deferredTotal delta exacto y GLOBAL =
   suma por-trabajo, define prohibido dentro del frame = ARG, re-Init sin
   estado rancio) + golden byte a byte del estado final
-  (`tests/golden/fuzz_estado_v1.bin`) + presupuesto con límite duro.
+  (`../../test/gjob/golden/fuzz_estado_v1.bin`) + presupuesto con límite duro.
   ASAN+UBSAN limpio.
 - Golden: `make golden` — la captura de la demo es byte a byte
-  `tests/golden/captura_v1.txt`.
+  `../../test/gjob/golden/captura_v1.txt`.
 - Demo: `make demo` — 4 fases headless (presupuesto que aplaza,
   presupuesto justo, prereq aplazado con el padre, mundos gemelos).
 - Coste medido (2026-12-18, GT_Budget límite duro ≤ 0.05 ms): RunAll de
@@ -100,8 +100,8 @@ orden fijo con la reducción en orden de declaración (mismo resultado que
 single-hilo).
 
 ```sh
-make glshot   # corre 240 frames, deja demo/captura_final.png y pasa
-              # tests/pixel_oracle.py (oráculo de píxeles, stdlib)
+make glshot   # corre 240 frames, deja ../../examples/gjob/captura_final.png y pasa
+              # ../../test/gjob/pixel_oracle.py (oráculo de píxeles, stdlib)
 ```
 
 ## Presupuesto de rendimiento
@@ -114,9 +114,9 @@ gconf/gphys).
 
 ## Madurez autónoma
 
-Paquete de evidencia: `demo/captura_final.png` (corrida real raylib 6 con
-`make glshot`), `tests/pixel_oracle.py` (falla si pantalla negra o faltan
+Paquete de evidencia: `../../examples/gjob/captura_final.png` (corrida real raylib 6 con
+`make glshot`), `../../test/gjob/pixel_oracle.py` (falla si pantalla negra o faltan
 la tabla / estados EJECUTADO-APLAZADO / barra de presupuesto), 
-`tests/ultima_corrida.log` (oráculo gtest 298/298 = 37 clásicos 1:1 +
+`../../test/gjob/ultima_corrida.log` (oráculo gtest 298/298 = 37 clásicos 1:1 +
 fuzz 20k + golden + presupuesto + banco, golden byte a byte + demo
 gemelos IDÉNTICOS + ASan limpio, con fecha).

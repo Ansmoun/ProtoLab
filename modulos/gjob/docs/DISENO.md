@@ -96,6 +96,6 @@ consultas). El último error se consulta con `GJ_GetError()`.
   prereqs, reduce en orden de declaración con solo los ejecutados,
   deferredTotal monótono.
 - Golden byte a byte NUEVA del estado final de una escena determinista
-  (`tests/golden/fuzz_estado_v1.bin`, protocolo GT_UPDATE_GOLDEN=1).
+  (`../../../test/gjob/golden/fuzz_estado_v1.bin`, protocolo GT_UPDATE_GOLDEN=1).
 - ASan+UBSan sobre oráculo y fuzz; `make test` = oráculo + fuzz en un
   comando.

@@ -45,6 +45,6 @@ determinista y el golden lo exige).
 
 ## Golden espejo
 
-`tests/golden/gmat_trace.golden` congela el orden de dibujo de un
+`../../../test/gmat/golden/gmat_trace.golden` congela el orden de dibujo de un
 script con 3 materiales (opaco, perforado, translúcido) + decal +
 fuera de rango: mismo orden observable, mismos cambios de estado.

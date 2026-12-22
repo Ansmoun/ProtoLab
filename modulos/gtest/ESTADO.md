@@ -25,11 +25,11 @@
 - Puerta 5 (RENDIMIENTO): 100 checks = 0.0001 ms (medido 2026-12-17,
   200 muestras; límite duro 1.0 ms en F5).
 - Puerta 6 (DOCUMENTACIÓN): README con ejemplo que compila + CREDITS.md.
-- Puerta 7 (DEMO+EVIDENCIA): demo/demo_visual.c — tablero en vivo donde
+- Puerta 7 (DEMO+EVIDENCIA): ../../examples/gtest/demo_visual.c — tablero en vivo donde
   cada fila EJECUTA su batería real (5 PASS, 2 FALLO inyectados a
   propósito); captura determinista byte a byte (dos corridas), oráculo
   de píxeles PIXEL_ORACLE_OK (anti-negra validada: 9 fallos), log en
-  tests/ultima_corrida.log.
+  ../../test/gtest/ultima_corrida.log.
 - Puerta 8 (AUDITORÍA ENTRE PARES): PENDIENTE — módulo abierto a
   auditoría; el par reproduce test+asan+glshot y verifica puertas 1-3.
 

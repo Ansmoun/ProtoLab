@@ -9,18 +9,18 @@ Unidad F0 (cola roadmap §3.1) sobre el módulo 15, MADURO (commit
 Tres oráculos clásicos migran 1:1 a gtest (cada check contabilizado,
 jamás exit()):
 
-1. `tests/test_gnet.c` — ciclo de vida, presupuesto de pendientes,
+1. `../../../test/gnet/test_gnet.c` — ciclo de vida, presupuesto de pendientes,
    fiable con ACK/retransmisión, rápido último-gana, integridad CRC,
    corte/reconexión, eventos, lockstep determinista, transporte
    custom, coste. 219 checks actuales.
-2. `tests/test_gnet_snap.c` — snapshot A4: convergencia
+2. `../../../test/gnet/test_gnet_snap.c` — snapshot A4: convergencia
    cliente==host, cadencia FULL/DELTA con bytes, hueco→resync→
    recuperación con estado viejo intacto, gemelos byte a byte.
    245 checks actuales.
-3. `tests/test_fragmenta.c` — fragmentación como receta de capa de
+3. `../../../test/gnet/test_fragmenta.c` — fragmentación como receta de capa de
    proyecto. 37 checks.
 
-## Fuzz con modelo (tests/fuzz_gnet.c, NUEVO)
+## Fuzz con modelo (../../../test/gnet/fuzz_gnet.c, NUEVO)
 
 gnet es módulo CRÍTICO (gsave/gscript/gnet): fuzz al techo **100000
 iteraciones**, semilla fija, LCG de gtest. Cada iteración elige modo
@@ -52,7 +52,7 @@ con `caso % 3` y monta un mundo fresco de 2 peers:
 
 Digest FNV-1a 64 acumulado por iteración (modo, resultado, entregas,
 último recibido, seq lockstep) → golden
-`tests/golden/fuzz_sesion_v1.bin`, regen ×2 con sha256 idéntico.
+`../../../test/gnet/golden/fuzz_sesion_v1.bin`, regen ×2 con sha256 idéntico.
 
 ## Presupuesto (GT_Budget)
 
@@ -82,7 +82,7 @@ converge y corrige por resync; gemelos byte a byte; coste acotado.
 - `make fragmenta` — receta migrada a gtest (37 checks).
 - `make demo` / `make demo-snap` — intactos.
 - `make asan` — oráculo + snap + fuzz + demo bajo ASan/UBSan.
-- `tests/ultima_corrida.log` con fecha UTC y números reales.
+- `../../../test/gnet/ultima_corrida.log` con fecha UTC y números reales.
 
 Estado en REGISTRO: `F0 EN CURSO 7/8` (pendiente puerta 8 = auditoría
 de par). NUNCA se declara MADURO desde esta unidad.

@@ -38,9 +38,9 @@ regiones sucias de 32×32 (bitmask por capa).
 orientaciones isométrica/hex (estrategias de Phaser), loader de Tiled JSON.
 
 - B28 (BRAVO, jornada 1): golden GTLD1.
-  - tests/gen_golden_gtld.c (mundo fijo con los 3 tipos de tile: sólido,
+  - ../../test/gtiles/gen_golden_gtld.c (mundo fijo con los 3 tipos de tile: sólido,
     one-way, animado con 2 frames) genera el blob de referencia
-    tests/golden/gtld1_v1.bin (2520 bytes, determinista: dos corridas
+    ../../test/gtiles/golden/gtld1_v1.bin (2520 bytes, determinista: dos corridas
     distintas = idénticas). Target `golden` en el Makefile: regenera y
     cmp byte a byte — si falla, el formato cambió y debe documentarse.
 
@@ -90,7 +90,7 @@ orientaciones isométrica/hex (estrategias de Phaser), loader de Tiled JSON.
     alfabéticamente ("layers" ANTES que "width") → las capas se difieren
     con sus gids y se validan al final; las properties llegan antes de que
     existan los tiles → se difieren y se aplican tras el volcado.
-  - Fixture real de Tiled: tests/fixtures/tiled_plataformas.json (20x10,
+  - Fixture real de Tiled: ../../test/gtiles/fixtures/tiled_plataformas.json (20x10,
     2 capas: suelo sólido en fila 9, bloque con FLIP H en (6..8,4),
     sólidos sueltos en (2,7)/(12,7), one-way en (4..6,3)).
   - Oráculo +47: test_gtiles_tiled (47/47) — carga, atlas coords, props,
@@ -104,7 +104,7 @@ orientaciones isométrica/hex (estrategias de Phaser), loader de Tiled JSON.
 - Protocolo de madurez (commit 410eb70): demo visual que corre sola +
   captura verificada por oráculo de píxeles + presupuesto en README +
   oráculo/ASan verdes + log de corrida. Hecho para gtiles.
-- `demo/demo_gtiles_visual.c` (nueva) + `make glshot`: el mapa de la
+- `../../examples/gtiles/demo_gtiles_visual.c` (nueva) + `make glshot`: el mapa de la
   demo headless de 10 fases RENDERIZADO — suelo de tierra con coronación
   de hierba por autotile (GTL_Autotile), plataforma flotante, foso con
   agua animada (frames resueltos por tiempo inyectado en GTL_Cull) y
@@ -113,7 +113,7 @@ orientaciones isométrica/hex (estrategias de Phaser), loader de Tiled JSON.
   lineal determinista, paso fijo 60 Hz, `--shot` tras EndDrawing.
 - Makefile: fallback de libs X11/GL cuando X11ROOT no existe; target
   glshot con RAYLIB_HOME (raylib 6 real, GL 3.3 software / llvmpipe).
-- `tests/pixel_oracle.py` (stdlib pura): 960x540, negro 0.0000, fondo
+- `../../test/gtiles/pixel_oracle.py` (stdlib pura): 960x540, negro 0.0000, fondo
   51965 px, tierra 2880 px, hierba 2109 px, agua 320 px, jugador 16 px,
   overlay 96 px. Dos corridas: conteos idénticos.
 - Hallazgo del oráculo: el primer intento FALLÓ — el jugador quedaba

@@ -33,26 +33,26 @@ test: $(BUILD)/test_core $(BUILD)/ghost $(BUILD)/test_bridge $(BUILD)/test_bus_r
 	$(BUILD)/test_f0
 	$(BUILD)/test_synth
 
-$(BUILD)/test_synth: tests/test_synth.c src/rla_synth.c src/rla_synth.h | $(BUILD)
-	$(CC) $(CFLAGS) -Isrc tests/test_synth.c src/rla_synth.c -o $@ -lm
+$(BUILD)/test_synth: ../../test/audio/test_synth.c src/rla_synth.c src/rla_synth.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc ../../test/audio/test_synth.c src/rla_synth.c -o $@ -lm
 
-$(BUILD)/test_f0: tests/test_f0.c src/rla_core.c src/rla.h | $(BUILD)
-	$(CC) $(CFLAGS) -Isrc tests/test_f0.c src/rla_core.c -o $@ -lm
+$(BUILD)/test_f0: ../../test/audio/test_f0.c src/rla_core.c src/rla.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc ../../test/audio/test_f0.c src/rla_core.c -o $@ -lm
 
 f0: $(BUILD)/test_f0
 	$(BUILD)/test_f0
 
 f0-asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		tests/test_f0.c src/rla_core.c -o $(BUILD)/test_f0_asan -lm
+		../../test/audio/test_f0.c src/rla_core.c -o $(BUILD)/test_f0_asan -lm
 	$(BUILD)/test_f0_asan
 
 # sonda A1 (MANIFIESTO-PARIDAD): 2 buses con mute independiente
 a1: $(BUILD)/rla_core.o $(BUILD)/a1_sonda
 	$(BUILD)/a1_sonda
 
-$(BUILD)/a1_sonda: demo/a1_sonda.c src/rla.h $(BUILD)/rla_core.o
-	$(CC) $(CFLAGS) -Isrc demo/a1_sonda.c $(BUILD)/rla_core.o -lm -o $@
+$(BUILD)/a1_sonda: ../../examples/audio/a1_sonda.c src/rla.h $(BUILD)/rla_core.o
+	$(CC) $(CFLAGS) -Isrc ../../examples/audio/a1_sonda.c $(BUILD)/rla_core.o -lm -o $@
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -60,30 +60,30 @@ $(BUILD):
 $(BUILD)/rla_core.o: src/rla_core.c src/rla.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/test_core: tests/test_core.c $(BUILD)/rla_core.o
+$(BUILD)/test_core: ../../test/audio/test_core.c $(BUILD)/rla_core.o
 	$(CC) $(CFLAGS) -Isrc $< $(BUILD)/rla_core.o -o $@ -lm
 
 # oráculo A1: rutas de bus (grafo de grupos)
-$(BUILD)/test_bus_route: tests/test_bus_route.c $(BUILD)/rla_core.o
+$(BUILD)/test_bus_route: ../../test/audio/test_bus_route.c $(BUILD)/rla_core.o
 	$(CC) $(CFLAGS) -Isrc $< $(BUILD)/rla_core.o -o $@ -lm
 
 # demo-oráculo A1 × gmotor: buses con volumen por grupo y mute en vivo
 GM_SRC = ../gmotor/src
-$(BUILD)/demo_bus_gmotor: demo/demo_bus_gmotor.c $(BUILD)/rla_core.o \
+$(BUILD)/demo_bus_gmotor: ../../examples/audio/demo_bus_gmotor.c $(BUILD)/rla_core.o \
                           $(GM_SRC)/gmotor_core.c $(GM_SRC)/gmotor.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(GM_SRC) $< $(BUILD)/rla_core.o \
 	  $(GM_SRC)/gmotor_core.c -o $@ -lm
 
 # puente procedural -> audio, solo API publica (dependencia declarada)
-$(BUILD)/test_bridge: tests/test_bridge_dungeon.c $(BUILD)/rla_core.o \
+$(BUILD)/test_bridge: ../../test/audio/test_bridge_dungeon.c $(BUILD)/rla_core.o \
                       ../procedural/src/rlpg_core.c ../procedural/src/rlpg.h
 	$(CC) $(CFLAGS) -Isrc -I../procedural/src $< $(BUILD)/rla_core.o \
 	  ../procedural/src/rlpg_core.c -o $@ -lm
 
-$(BUILD)/ghost: tests/ghost.c
+$(BUILD)/ghost: ../../test/audio/ghost.c
 	$(CC) $(CFLAGS) -Isrc $< -o $@
 
-$(BUILD)/demo.o: demo/demo.c src/rla.h src/rla_raylib.h | $(BUILD)
+$(BUILD)/demo.o: ../../examples/audio/demo.c src/rla.h src/rla_raylib.h | $(BUILD)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
 # dependencia declarada: el demo consume Telemetria (14) por su API publica
@@ -102,7 +102,7 @@ demo: $(BUILD)/demo
 glshot: $(BUILD)/demo
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
 		$(BUILD)/demo --shot glshot.png --frames 240
-	python3 tests/pixel_oracle.py glshot.png
+	python3 ../../test/audio/pixel_oracle.py glshot.png
 
 demo_bus: $(BUILD)/demo_bus_gmotor $(BUILD)/test_bus_route
 	$(BUILD)/demo_bus_gmotor
@@ -112,18 +112,18 @@ asan: $(BUILD)/test_bus_route_asan $(BUILD)/demo_bus_gmotor_asan $(BUILD)/test_s
 	$(BUILD)/demo_bus_gmotor_asan
 	$(BUILD)/test_synth_asan
 
-$(BUILD)/test_synth_asan: tests/test_synth.c src/rla_synth.c src/rla_synth.h | $(BUILD)
+$(BUILD)/test_synth_asan: ../../test/audio/test_synth.c src/rla_synth.c src/rla_synth.h | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-	  tests/test_synth.c src/rla_synth.c -o $@ -lm
+	  ../../test/audio/test_synth.c src/rla_synth.c -o $@ -lm
 
-$(BUILD)/test_bus_route_asan: tests/test_bus_route.c src/rla_core.c src/rla.h | $(BUILD)
+$(BUILD)/test_bus_route_asan: ../../test/audio/test_bus_route.c src/rla_core.c src/rla.h | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-	  tests/test_bus_route.c src/rla_core.c -o $@ -lm
+	  ../../test/audio/test_bus_route.c src/rla_core.c -o $@ -lm
 
-$(BUILD)/demo_bus_gmotor_asan: demo/demo_bus_gmotor.c src/rla_core.c src/rla.h \
+$(BUILD)/demo_bus_gmotor_asan: ../../examples/audio/demo_bus_gmotor.c src/rla_core.c src/rla.h \
                                $(GM_SRC)/gmotor_core.c | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I$(GM_SRC) \
-	  demo/demo_bus_gmotor.c src/rla_core.c $(GM_SRC)/gmotor_core.c -o $@ -lm
+	  ../../examples/audio/demo_bus_gmotor.c src/rla_core.c $(GM_SRC)/gmotor_core.c -o $@ -lm
 
 clean:
 	rm -rf $(BUILD)

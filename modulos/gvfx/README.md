@@ -39,7 +39,7 @@ GV_View(&fx, &v);   /* streams de solo lectura para el backend */
 Tick casa llena (1024 decals + 64 trails × 32 pts + 64 flashes) =
 0.0016 ms ≤ 0.05; View casa llena = 0.0051 ms ≤ 0.10; Decal ×1024 =
 0.0037 ms ≤ 0.10. ×4 bajo sanitizers documentado. Fecha y número exacto
-en ESTADO.md y tests/ultima_corrida.log.
+en ESTADO.md y ../../test/gvfx/ultima_corrida.log.
 
 ## Pooling observable
 

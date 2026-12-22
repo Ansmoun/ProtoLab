@@ -35,7 +35,7 @@ opacos front-to-back (la caja naranja pinta sobre el muro), translúcidos
 lejos→cerca (el centro donde se solapan rojo/verde/azul SOLO sale azul-
 encima si el sort es correcto; el oráculo de píxeles tiene la trampa del
 orden invertido) y el next_pass (marco blanco) inmediatamente tras su
-base. Captura verificada con `tests/pixel_oracle.py` (4/4, stdlib pura).
+base. Captura verificada con `../../test/gmat/pixel_oracle.py` (4/4, stdlib pura).
 
 ## Presupuesto de rendimiento (medido, reproducible)
 
@@ -46,7 +46,7 @@ sort completo cabe ~140× en el presupuesto de frame de 60 fps (16.6 ms).
 ## Estado
 
 - Oráculo 28/0 en verde (también bajo ASan/UBSan) + golden espejo del
-  orden de dibujo (`tests/golden/gmat_trace.golden`).
+  orden de dibujo (`../../test/gmat/golden/gmat_trace.golden`).
 - Demo visual autónoma: `make glshot` (oráculo de píxeles 4/4).
 - Pendiente: hot-reload vía gevent (P-03), tabla de pares
   (entidad,luz) de T5 en rlight.
@@ -57,5 +57,5 @@ sort completo cabe ~140× en el presupuesto de frame de 60 fps (16.6 ms).
 lit → composite, G2). La cadena NO ocupa hueco de cola y hereda el sort del
 eslabón base; es por MATERIAL (todos los submits de un material encadenan).
 Almacén `next` del host: cero malloc tras Init. Oráculo:
-`tests/test_gmat_nextpass.c` (25 checks, `make test` lo corre; `make asan`
+`../../test/gmat/test_gmat_nextpass.c` (25 checks, `make test` lo corre; `make asan`
 lo corre con ASan/UBSan).

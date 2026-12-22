@@ -74,14 +74,14 @@ Destroy. Regresión nueva en el oráculo (bloque 13): 193/193 + puente 169/0
 - Protocolo de madurez (commit 410eb70): demo visual que corre sola +
   captura verificada por oráculo de píxeles + presupuesto en README +
   oráculo/ASan verdes + log de corrida. Hecho para gworld.
-- `demo/demo_gworld_visual.c` (nueva) + `make glshot`: la colonia de la
+- `../../examples/gworld/demo_gworld_visual.c` (nueva) + `make glshot`: la colonia de la
   demo headless jugada en VIVO — 48 entidades con wander 3-senos
   determinista, plagas cada 45 frames (GW_Destroy = lápida, GW_Spawn =
   reuso LIFO de ranura con gen+1); veteranos pintados en azul, los
   nacidos de ranura reusada en DORADO (la generación se VE). Overlay
   con stats del mundo (vivos / nacidos / lápidas / genMax). Paso fijo
   60 Hz; --shot tras EndDrawing. Makefile con fallback de libs X11/GL.
-- `tests/pixel_oracle.py` (stdlib pura): 960x540, negro 0.0000, fondo
+- `../../test/gworld/pixel_oracle.py` (stdlib pura): 960x540, negro 0.0000, fondo
   56511 px, veteranos 551 px, recién nacidos 68 px, overlay 207 px.
   Dos corridas glshot: conteos idénticos (determinista). Al capturar,
   genMax=11: la lápida generacional quedó demostrada EN IMAGEN.
@@ -95,7 +95,7 @@ Destroy. Regresión nueva en el oráculo (bloque 13): 193/193 + puente 169/0
 La evidencia CANDIDATO de BRAVO (commit 8c97f42, dejado al ceder el
 módulo por la regla 1 del registry) se reprodujo íntegra en el sandbox:
 make test 193/193 + puente 169/169, golden byte a byte, ASan limpio, y
-tests/pixel_oracle.py sobre demo/captura_final.png commiteada = conteos
+../../test/gworld/pixel_oracle.py sobre ../../examples/gworld/captura_final.png commiteada = conteos
 IDÉNTICOS a ultima_corrida.log (fondo 56511, veteranos 551, recién 68,
 overlay 207, negro 0.0000). La demo visual corre también bajo rlsw del
 cuartel (58 fps software; los buckets del oráculo de píxeles son del
@@ -107,18 +107,18 @@ es sobre la captura commiteada).
 - Puertas 1-2 (docs/REFERENCIAS.md con fichas X1/G18/D11/G30/ia/H2 +
   docs/DISENO.md con el CONTRATO DE HANDLES generacionales)
   commiteadas antes de la unidad de verificación.
-- Oráculo migrado a gtest (`tests/test_gworld.c`, 198 checks, 0
+- Oráculo migrado a gtest (`../../test/gworld/test_gworld.c`, 198 checks, 0
   fallos) con el patrón GTS/GTI de la casa; `make test` = oráculo +
   puente BRAVO + fuzz; `make asan` cubre oráculo + fuzz.
 - NUEVOS goldens en disco: gwld1_escena_v1.bin + gwld2_jerarquia_v1.bin
   (oráculo) y fuzz_gwld_v1.bin + fuzz_estado_v1.bin (fuzz). Cuatro
   corridas byte a byte idénticas.
-- **Fuzz gtest NUEVO** (`tests/fuzz_gworld.c`): 12k ops LCG
+- **Fuzz gtest NUEVO** (`../../test/gworld/fuzz_gworld.c`): 12k ops LCG
   (spawn/destroy CON CASCADA/attach/detach/setparent/roundtrip GWLD)
   con modelo de estado espejo e invariantes por iteración: ningún
   handle muerto visible, queries en índice ascendente, stats cuadrando
   con el modelo, roundtrip bit-exacto con handles estables.
-- HALLAZGOS (tests/ultima_corrida.log): (1) bug del modelo propio
+- HALLAZGOS (../../test/gworld/ultima_corrida.log): (1) bug del modelo propio
   (swap sin migrar arrays paralelos — compactación corregida);
   (2) CONTRATO CONFIRMADO del motor: los slots se indexan por índice
   de entidad (FULL por índice >= maxSlots, no por conteo) —

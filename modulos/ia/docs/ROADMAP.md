@@ -30,7 +30,7 @@
    (CanSee propio) huyen de SU amenaza durante seconds, bypassando su
    panicRange. O(n), sin malloc; origin+31 hearers = 0.00016 ms.
 4. **Hook de pathfinding** — CUBIERTO POR EL PUENTE (2026-12-15): el
-   oráculo-puente `tests/test_bridge_route.c` ya demuestra el patrón:
+   oráculo-puente `../../../test/ia/test_bridge_route.c` ya demuestra el patrón:
    la ruta la genera Procedural (rejilla → RLR3, API pública) y IA la
    consume como waypoints (steering local intacto). A* no se reimplementa
    aquí; cuando exista un módulo de mundo/rejilla dedicado, la consulta

@@ -15,13 +15,13 @@ all: $(BUILD)/test_gnav $(BUILD)/test_fuzz $(BUILD)/demo_gnav
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/test_gnav: tests/test_gnav.c src/gnav_core.c src/gnav.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+$(BUILD)/test_gnav: ../../test/gnav/test_gnav.c src/gnav_core.c src/gnav.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gnav_core.c $(GTS) -o $@
 
-$(BUILD)/test_fuzz: tests/fuzz_gnav.c src/gnav_core.c src/gnav.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+$(BUILD)/test_fuzz: ../../test/gnav/fuzz_gnav.c src/gnav_core.c src/gnav.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gnav_core.c $(GTS) -o $@
 
-$(BUILD)/demo_gnav: demo/demo_gnav.c src/gnav_core.c src/gnav.h | $(BUILD)
+$(BUILD)/demo_gnav: ../../examples/gnav/demo_gnav.c src/gnav_core.c src/gnav.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gnav_core.c -o $@
 
 test: $(BUILD)/test_gnav $(BUILD)/test_fuzz
@@ -43,24 +43,24 @@ RL_LDFLAGS ?= -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
               -lxcb -lXau -lXdmcp
 endif
 
-$(BUILD)/demo_visual: demo/demo_visual.c src/gnav_core.c src/gnav.h | $(BUILD)
+$(BUILD)/demo_visual: ../../examples/gnav/demo_visual.c src/gnav_core.c src/gnav.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(RAYLIB_HOME)/src $< src/gnav_core.c -o $@ \
 	  -L$(RAYLIB_HOME)/src -lraylib $(RL_LDFLAGS) -lm -ldl -lpthread
 
 glshot: $(BUILD)/demo_visual
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
-	  $(BUILD)/demo_visual --shot demo/captura_final.png --frames 240
-	python3 tests/pixel_oracle.py demo/captura_final.png
+	  $(BUILD)/demo_visual --shot ../../examples/gnav/captura_final.png --frames 240
+	python3 ../../test/gnav/pixel_oracle.py ../../examples/gnav/captura_final.png
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
-		tests/test_gnav.c src/gnav_core.c $(GTS) -o $(BUILD)/test_gnav_asan
+		../../test/gnav/test_gnav.c src/gnav_core.c $(GTS) -o $(BUILD)/test_gnav_asan
 	GT_ASAN=1 $(BUILD)/test_gnav_asan
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
-		tests/fuzz_gnav.c src/gnav_core.c $(GTS) -o $(BUILD)/test_fuzz_asan
+		../../test/gnav/fuzz_gnav.c src/gnav_core.c $(GTS) -o $(BUILD)/test_fuzz_asan
 	$(BUILD)/test_fuzz_asan
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		demo/demo_gnav.c src/gnav_core.c -o $(BUILD)/demo_gnav_asan
+		../../examples/gnav/demo_gnav.c src/gnav_core.c -o $(BUILD)/demo_gnav_asan
 	$(BUILD)/demo_gnav_asan
 
 clean:

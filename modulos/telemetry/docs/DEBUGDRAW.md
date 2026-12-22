@@ -40,14 +40,14 @@ observables para telemetry (este mismo módulo: `RLT_Count`).
 
 ## 6. Verificación
 
-- Oráculo `tests/test_rld.c` (**1065 checks**, incluye el barrido del
+- Oráculo `../../../test/telemetry/test_rld.c` (**1065 checks**, incluye el barrido del
   presupuesto): paleta, rechazos defensivos (color/persist/radio/nulos),
   orden de emisión estable, campos exactos, purga de efímeras, alpha Q8
   con números exactos (3→255/170/85), eviction contable sin reordenar,
-  y ESPEJO GOLDEN de 5 frames (`tests/golden/telemetry_debugdraw_trace.golden`,
+  y ESPEJO GOLDEN de 5 frames (`../../../test/telemetry/golden/telemetry_debugdraw_trace.golden`,
   verificado a mano; regenerar con `-DRLD_GEN_GOLDEN` solo ante cambio
   de contrato).
-- Fantasma `tests/ghost_rld.c` con `-DRLD_DISABLED`. `make test` ejecuta
+- Fantasma `../../../test/telemetry/ghost_rld.c` con `-DRLD_DISABLED`. `make test` ejecuta
   los suites previos del módulo + los dos nuevos.
 - ASan limpio.
 
@@ -58,7 +58,7 @@ Header-only, mismo patrón que ginput_raylib.h: incluye "raylib.h" ANTES
 emisión y las traduce — `RLD_Draw2D` (LINE2→DrawLineEx, CIRCLE2→
 DrawCircleLines, BOX2→4 aristas) y `RLD_Draw3D` (LINE3→DrawLine3D,
 BOX3→12 aristas exactas del AABB). Color = paleta por índice + alpha_q8
-del frame. Validación: `tests/test_rld_layer.c` contra stub grabador
+del frame. Validación: `../../../test/telemetry/test_rld_layer.c` contra stub grabador
 (23 checks: número de llamadas, coords y colores exactos, alpha aplicado,
 2D/3D se ignoran mutuamente). La corrida con raylib REAL (rlcheck, como
 ginput) queda para el setup del cuartel.
@@ -71,5 +71,5 @@ raycast + línea temporizada persist 3), persistencia (purga de efímeras,
 decaimiento 255 → 170 → 85, re-emisión por frame), presupuesto (llenado
 de 1024 con 16 desbordes contables y orden de emisión estable) y resumen
 (paleta 16 colores + checksum). La salida se archiva como captura dorada
-`tests/golden/rld_demo_v1.txt` y debe reproducirse byte a byte
+`../../../test/telemetry/golden/rld_demo_v1.txt` y debe reproducirse byte a byte
 (`make golden-rld` la regenera solo ante cambio de contrato).

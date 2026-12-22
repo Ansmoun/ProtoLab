@@ -15,7 +15,7 @@ atribución a `GMemTagStats {allocs, bytes, peak}` — allocs acumulados,
 bytes SERVIDOS desde el último Reset (semántica SERVIDO documentada:
 Rollback y PoolFree no descuentan; el global bytes_used/peak sí es
 vivo), peak = máximo por frame que sobrevive al Reset (presupuesto por
-sistema). Oráculo `tests/test_gmem_f0.c` (gtest): **39/0** — ids en
+sistema). Oráculo `../../test/gmem/test_gmem_f0.c` (gtest): **39/0** — ids en
 orden, interning, llenado secuencial + rechazo, nombre largo/NULL,
 global Y etiqueta, rollback-servido con caso explícito, reset
 (conserva peak/allocs), pool con frees, presupuesto `GT_Budget`
@@ -25,7 +25,7 @@ del reloj, 2026-12-17). Suite completa en verde: 32/0 + 0-mallocs
 previo SIN cambios.
 
 **U5 — M1-2 (G5): oráculo de presupuesto, CERO mallocs por frame
-(v0.1.1, contrato intacto).** `tests/test_gmem_nomalloc.c` + target
+(v0.1.1, contrato intacto).** `../../test/gmem/test_gmem_nomalloc.c` + target
 `make test`. El gancho de malloc vive en el ENLACE
 (`-Wl,--wrap=malloc/calloc/realloc/free`): toda llamada del proceso
 pasa por el gancho — UNA llamada durante la fase de frames = FAIL.
@@ -51,15 +51,15 @@ propio DOOM-3), alineación > 64.
 - Pool de bloques: freelist en sitio (enlaces dentro del bloque),
   LIFO, rechazo honesto de punteros ajenos/mal alineados.
 - GMemStats compartido: allocs/frees/ooms/bytes_used/peak.
-- Oráculo: `tests/test_gmem.c` — 19 pass, 0 fail (verde también bajo
+- Oráculo: `../../test/gmem/test_gmem.c` — 19 pass, 0 fail (verde también bajo
   -fsanitize=address,undefined). Verificación doble: golden re-leído
   contra los offsets esperados del escenario antes de pushear.
 
-**U3 — golden espejo.** `tests/golden/gmem_trace.golden`: offsets,
+**U3 — golden espejo.** `../../test/gmem/golden/gmem_trace.golden`: offsets,
 OOMs, frees ajenas y stats congelados de un script determinista de
 arena y pool. Regeneración con `make golden`.
 
-**U4 — bench determinista.** `demo/demo_gmem.c`: 3 frames simulados
+**U4 — bench determinista.** `../../examples/gmem/demo_gmem.c`: 3 frames simulados
 (partículas en arena + proyectiles en pool) y bench de trabajo fijo
 (100k ops): arena ~1.6 ns/op, pool ~2.1 ns/op en sandbox (O2). El
 reloj solo mide, nunca decide.
@@ -67,7 +67,7 @@ reloj solo mide, nunca decide.
 ### Fricción medida
 
 - Unidad completa en ~22 min reales de contador (docs 5, código 8,
-  oráculo+golden 6, demo/bench/Makefile 3).
+  oráculo+golden 6, ../../examples/gmem/bench/Makefile 3).
 - Fricción: el feature-test macro (_POSIX_C_SOURCE) tenía que ir antes
   de los includes del demo — dos builds corregidos.
 
@@ -90,12 +90,12 @@ v0.2.0 con registro en contracts/README.md (adición retro-compatible).
 
 ## Actualización madurez (BRAVO) — CANDIDATO
 
-- **Demo visual** `demo/demo_gmem_visual.c` (raylib 6, xvfb+llvmpipe):
+- **Demo visual** `../../examples/gmem/demo_gmem_visual.c` (raylib 6, xvfb+llvmpipe):
   renderiza el estado real del núcleo por API pública — tira de arena
   con bloques por hue, bump pointer, highwater rojo, cuadrícula del
   pool, overlay de stats, OOM contado en frame 120. Captura final:
-  `demo/captura_final.png`.
-- **Oráculo de píxeles** `tests/pixel_oracle.py` (stdlib pura): exige
+  `../../examples/gmem/captura_final.png`.
+- **Oráculo de píxeles** `../../test/gmem/pixel_oracle.py` (stdlib pura): exige
   0% negro + fondo + tira + ≥3 hues + highwater + overlay. Verde en
   todas las corridas.
 - **`make glshot` ×2**: capturas idénticas byte a byte (determinismo
@@ -104,6 +104,6 @@ v0.2.0 con registro en contracts/README.md (adición retro-compatible).
   asan`**: limpio (address+undefined).
 - **Presupuesto de rendimiento** en README: arena ~1.6 ns/op, pool
   ~2.1 ns/op, 0 mallocs por frame.
-- Evidencia: `tests/ultima_corrida.log`.
+- Evidencia: `../../test/gmem/ultima_corrida.log`.
 
 Estado: CANDIDATO a MADURO (pendiente de validación del COORD).

@@ -34,7 +34,7 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 
 ### UNIDAD 2 — Demo "el taller de mundos" + docs (VERDE)
 
-- `demo/demo.c`: DOS mundos con UNA semilla — mazo de Rogue (salas azules
+- `../../examples/procedural/demo.c`: DOS mundos con UNA semilla — mazo de Rogue (salas azules
   + pasillos marrones, contornos) y terreno fBm (heightmap en escala,
   listo para Representación 3D (7)); ESPACIO nueva semilla (stream maestro
   derivado), R = MISMA semilla (mundos idénticos: el determinismo a la
@@ -66,7 +66,7 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 
 - **Qué**: composabilidad real entre módulos, SOLO API pública:
   `RLPG_Fbm2Field` (procedural) alimenta `RLR3_TerrainFromHeight`
-  (representa3d). Oráculo nuevo `tests/test_bridge_r3.c`, target
+  (representa3d). Oráculo nuevo `../../test/procedural/test_bridge_r3.c`, target
   `make bridge`, integrado en `make test`.
 - **Evidencia**: 14/14 PASS. Correspondencia exacta verificada
   (`vert.y == altura_fBm * heightScale` en muestra central), pipeline
@@ -230,12 +230,12 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada hec
 ## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 00:15 UTC) — protocolo de madurez autónoma
 
 **Paquete de evidencia (commiteado con esta declaración):**
-- `demo/captura_final.png` — captura real (240 frames, vista torreón,
+- `../../examples/procedural/captura_final.png` — captura real (240 frames, vista torreón,
   raylib 6.0 + Xvfb/llvmpipe, EXIT 0). Comando exacto en README
   (target `make glshot`).
-- `tests/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; celdas del
+- `../../test/procedural/pixel_oracle.py` — PIXEL_ORACLE_OK (negro 0.00; celdas del
   torreón 8959 px, terreno 7028 px, HUD 322 px).
-- `tests/ultima_corrida.log` — corrida completa: oráculo 89/89 + puente
+- `../../test/procedural/ultima_corrida.log` — corrida completa: oráculo 89/89 + puente
   ×representa3d 23/23, ghost OK, costes a -O2 dentro de contrato, ASan
   limpio salvo el check de presupuesto bajo sanitizador (contrato a -O2
   nativo, precedente gconf/gphys — documentado en el log), demo visual

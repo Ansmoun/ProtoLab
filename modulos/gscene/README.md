@@ -51,7 +51,7 @@ Desde `modulos/gscene`:
 make test       # 284 checks + fuzz determinista de 10.000 casos + 2 goldens
 make golden     # regenera los goldens intencionadamente
 make demo       # demo headless autocontenida
-make shot       # demo visual + demo/captura_final.png + pixel oracle 13/13
+make shot       # demo visual + ../../examples/gscene/captura_final.png + pixel oracle 13/13
 make asan       # suite + demo visual + ASan/UBSan + pixel oracle
 ```
 
@@ -100,8 +100,8 @@ GSCUiQuadProject(&scene, &menu, &camera, 640, 360, projected, &count);
 `make shot` genera la captura real y comprueba píxeles de las dos escenas:
 
 ```sh
-./build/visual_demo --auto --shot demo/captura_final.png
-python3 tests/pixel_oracle.py demo/captura_final.png
+./build/visual_demo --auto --shot ../../examples/gscene/captura_final.png
+python3 ../../test/gscene/pixel_oracle.py ../../examples/gscene/captura_final.png
 ```
 
 El demo imprime, entre otros datos, `nodes=2`, los dos relojes, el tiempo local
@@ -115,5 +115,5 @@ En la corrida nativa del 2026-12-22, `GT_Budget` midió **0.36–0.40 ms para
 512 entradas de caché, 256 redraws, 8 transiciones, 16 strokes y 128 assets
 de predicción. Los detalles de formato y semántica están en `docs/DISENO.md`.
 
-Evidencia de la última corrida: `tests/ultima_corrida.log`.
+Evidencia de la última corrida: `../../test/gscene/ultima_corrida.log`.
 Referencias de motores y gaps para un motor maduro: `docs/MOTOR-GRAFICO.md`.

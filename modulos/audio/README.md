@@ -13,11 +13,11 @@ Fusión de los dos mundos y decisiones: [docs/MOTOR.md](docs/MOTOR.md)
 src/rla.h          API publica del nucleo (decide, no genera)
 src/rla_core.c     nucleo: buses, voces/prioridades, espacial, ducking, playlist
 src/rla_raylib.h   capa fina: bind de Sound/Music y aplicacion de efectivos
-demo/demo.c        "el laberinto sonoro": oyente-jugador, NPC orbital, ping,
+../../examples/audio/demo.c        "el laberinto sonoro": oyente-jugador, NPC orbital, ping,
                    musica opcional; SE MIDE con Telemetria (14) por API
-tests/test_core.c  34 checks deterministas (numeros exactos, sin device)
-tests/test_f0.c    oraculo F0 v0.4: 24 checks (capas + low-pass Q8) + golden
-tests/ghost.c      modo fantasma (-DRLA_DISABLED)
+../../test/audio/test_core.c  34 checks deterministas (numeros exactos, sin device)
+../../test/audio/test_f0.c    oraculo F0 v0.4: 24 checks (capas + low-pass Q8) + golden
+../../test/audio/ghost.c      modo fantasma (-DRLA_DISABLED)
 ```
 
 ## v0.4.0 (pase F0, 2026-12-18) — ficha del catálogo cerrada
@@ -80,7 +80,7 @@ propio oráculo (`make test`, línea "coste medido").
 
 **Demo visual autónoma**: `make glshot` corre "el laberinto sonoro" con
 raylib 6 real bajo GL 3.3 (llvmpipe/Xvfb) y verifica la captura con
-`tests/pixel_oracle.py`: fondo y muros del laberinto, NPC orbital verde en
+`../../test/audio/pixel_oracle.py`: fondo y muros del laberinto, NPC orbital verde en
 su posición determinista y overlay de Telemetría (0% negro). Sin device de
 audio el módulo degrada a silencio por diseño.
 

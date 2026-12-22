@@ -38,9 +38,9 @@ Presupuesto parametrizable: `maxEntries` (0 = 64 ajustes).
 - Demo visual autónoma: `make glshot` — el menú de ajustes jugado en vivo
   (SETs que validan, CLAMP en rojo, hot-reload contado, overrides
   persistidos y recargados en cian), 240 frames headless (xvfb+llvmpipe),
-  verificada por `tests/pixel_oracle.py` (stdlib pura: 0% negro). Captura
-  de evidencia: `demo/captura_final.png`; resumen en
-  `tests/ultima_corrida.log`.
+  verificada por `../../test/gconf/pixel_oracle.py` (stdlib pura: 0% negro). Captura
+  de evidencia: `../../examples/gconf/captura_final.png`; resumen en
+  `../../test/gconf/ultima_corrida.log`.
 - Coste medido (oráculo y demo, `-O2`): dump+reload INI de 64 ajustes =
   0.010–0.028 ms; vía binaria = 0.017–0.024 ms. Contrato: ≤ 0.05 ms.
 

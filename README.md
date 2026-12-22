@@ -7,18 +7,25 @@ consume SOLO por su API pública.
 ## Estructura
 
 ```
-modulos/      una carpeta por módulo (src/ tests/ demo/ docs/)
+modulos/      un directorio por módulo; sin demos ni tests dentro
+examples/     demos y ejemplos, organizados por examples/<módulo>/
+test/         pruebas y smoke tests, organizadas por test/<módulo>/
 prototipos/   demos de integración que consumen varios módulos a la vez
+docs/         documentación global, incluido REGISTRO-MODULOS.md
 ```
 
-## Módulos (21)
+## Módulos (48)
 
-ginput · gphys · gevent · gui · particles · camera · postfx · audio ·
-gconf · gsave · telemetry · texturas · ganchos · ia · procedural ·
-representa3d · rlight · ganim · gnet · gstream · deform
+audio · camera · deform · ganchos · ganim · garena · gassets · gbatch ·
+gci · gconf · gconsole · gdraw · geditor · gevent · ginput · gjob ·
+glight · gloc · gmat · gmath · gmem · gmesh · gmotor · gnav · gnet ·
+goctree · gpack · gphys · gprofile · gsave · gscene · gscript · gsprite ·
+gstream · gtest · gtiles · gtime · gui · gvfx · gworld · ia · particles ·
+postfx · procedural · representa3d · rlight · telemetry · texturas
 
 El roadmap y las reglas universales viven en **Central-**
 (`ordenes/ProtoLab/`): `MODULOS-PENDIENTES.md`, canal del día y órdenes.
+El registro de módulos está en [docs/REGISTRO-MODULOS.md](docs/REGISTRO-MODULOS.md).
 Aquí solo vive código.
 
 ## Prototipos

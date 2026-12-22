@@ -7,7 +7,7 @@
 - [x] `rlpt_core.c`: spawn por acumulador a paso fijo (1/120 s), cono con
       distribucion uniforme en el disco, swap-remove sin malloc, determinismo
       xorshift32. docs/MOTOR.md (dos mundos) ANTES de programar.
-- [x] Oraculo: `tests/test_core.c` **92/92 checks** con numeros exactos
+- [x] Oraculo: `../../../test/particles/test_core.c` **92/92 checks** con numeros exactos
       (spawn/posicion exactos, muerte al paso 12, gravedad semi-implicita,
       friccion exponencial, curvas lerp en t=0.5, presupuesto global y por
       emisor con descartes, caja de emision, determinismo misma semilla /
@@ -20,7 +20,7 @@
 - [x] `rlpt_raylib.h`: `RLPT_Draw2D(additive)` (circulos con curva de
       tamano/color; blending aditivo para chispas) + `RLPT_Pos3` para
       billboards 3D del consumidor.
-- [x] `demo/demo.c` "la forja": humo (alpha), chispas de martillazo
+- [x] `../../../examples/particles/demo.c` "la forja": humo (alpha), chispas de martillazo
       (aditivas + gravedad + friccion + trauma a Camara (3) por API) y
       lluvia de la nave (caja de emision de medio ancho). Medida con
       Telemetria (14) por su API publica (scope `particles_tick`).

@@ -129,11 +129,11 @@ el recorrido). Jamás exit() ni abort.
 
 ## Verificación (puerta 4)
 
-- Oráculo gtest (`tests/test_core.c` migrado): checks exactos de
+- Oráculo gtest (`../../../test/texturas/test_core.c` migrado): checks exactos de
   texturas, decals, picking con rotación, blending, persistencia con
   corrupción, límites sin malloc, wrap toroidal bit a bit, animación,
   atlas + golden byte a byte de un Compose en disco.
-- Fuzz gtest (`tests/fuzz_rltx.c`): ≥10k ops LCG sobre la bandeja
+- Fuzz gtest (`../../../test/texturas/fuzz_rltx.c`): ≥10k ops LCG sobre la bandeja
   (add/remove/set/anim/pick), invariantes por iteración (Compose
   determinista ×2, picking consistente con el estado, Save/Load
   roundtrip exacto, límites) + golden de estado + presupuesto.

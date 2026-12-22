@@ -107,15 +107,15 @@ memoria) / -3 (duplicado). Montaje → NULL + sin efectos. `GPK_Verify`
 
 ## Verificación (puerta 4)
 
-- Oráculo gtest (`tests/test_gpack.c`): checks exactos de formato,
+- Oráculo gtest (`../../../test/gpack/test_gpack.c`): checks exactos de formato,
   orden, alineación, integridad, prefijos y defensiva + golden byte a
   byte del paquete de muestra en disco.
-- Fuzz gtest (`tests/fuzz_gpack.c`): ≥10k operaciones LCG (add con
+- Fuzz gtest (`../../../test/gpack/fuzz_gpack.c`): ≥10k operaciones LCG (add con
   nombres/contenidos derivados del LCG, duplicados, inválidos, rebuild
   + mount + verificación íntegra por entrada, búsqueda por nombre y
   prefijo, invariante de orden estricto de la tabla) + golden del
   estado final de contadores + presupuesto con `GT_Budget`.
-- End-to-end (`tests/test_export.c`): export real ×2 byte a byte,
+- End-to-end (`../../../test/gpack/test_export.c`): export real ×2 byte a byte,
   carga, verificación por entrada contra el árbol original, arranque.
 - ASan+UBSan limpio en todo (`make asan`).
 

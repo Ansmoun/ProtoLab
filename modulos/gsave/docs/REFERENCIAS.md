@@ -11,7 +11,7 @@ documental original (dos mundos, fusión y descartes) vive en
 |---|---|---|
 | `gsave/bravo-S3-sintesis-gsave.md` (síntesis de G44 FileAccess / G45 comprimido / G46 cifrado / G47 códecs / D34 escritura atómica / L20 estado serializable) | el contrato completo del guardado según la pila de Godot/Defold/LÖVE | SÍ las capas que el módulo ya materializa: valores con prefijo de longitud (parse sin lookahead), escritura ATÓMICA (temp + rename, el apagón a mitad de escritura nunca corrompe), espejo `.bak` con recuperación automática y contador (`recoveries`), integridad por CRC32 en el header que se verifica ANTES de servir datos (nunca media carga presentada como buena), compresión RLE transparente que se abstiene cuando no gana. NO de la ficha: cifrado con AEAD/KDF (v1 sin criptografía — decisión declarada en MOTOR.md; capa futura), descompresión perezosa por bloques con tabla (el save de la era cabe entero en RAM), Variant serializable. |
 | `defold/bravo-D16-configfile.md` (INI como recurso inmutable: hash64→índice a buffer de strings, valores como ventanas del buffer, documento congelado en arrays exactos al terminar el parse) | cómo se estructura el almacenamiento clave→valor | SÍ la lección de almacenamiento: tabla de entradas + ARENA de bytes donde el valor es una ventana (los getters devuelven punteros dentro, cero copias fuera); documento congelado con presupuestos fijos (`maxBlocks`, `maxBytes` declarados en Init, `GSV_ERR_FULL` honesto). Defrag = compactar la arena a lo vivo EXACTO con coste O(bytes) contado (`reclamados`). NO: hash64 de claves (las claves de gsave son strings ≤ 63 comparables e iterables en orden de inserción — `GSv_KeyAt`, contrato del defrag), overrides de CLI, plugins. |
-| `handmade-hero/bravo-H2-replay-determinismo.md` | replay bit-exacto | El archivo gsave ES la pieza de replay de la casa: mismo dataset + mismo código → mismos bytes (golden CRC32 del archivo completo como CONSTANTE en `tests/golden.h`; golden byte a byte del archivo del fuzz bajo `tests/golden/`). Cero reloj del sistema en el FORMATO (el autosave usa el dt que pasa `GSv_Tick`). Las migraciones versionadas aplican en cadena determinista v1→v2→v3 al cargar. |
+| `handmade-hero/bravo-H2-replay-determinismo.md` | replay bit-exacto | El archivo gsave ES la pieza de replay de la casa: mismo dataset + mismo código → mismos bytes (golden CRC32 del archivo completo como CONSTANTE en `../../../test/gsave/golden.h`; golden byte a byte del archivo del fuzz bajo `../../../test/gsave/golden/`). Cero reloj del sistema en el FORMATO (el autosave usa el dt que pasa `GSv_Tick`). Las migraciones versionadas aplican en cadena determinista v1→v2→v3 al cargar. |
 | `verificacion/*` (práctica de la casa) | verificación entre pares | Oráculo migrado a gtest (framework de la casa): checks contabilizados, goldens con regen explícita, fuzz determinista por semilla bajo `GT_Fuzz` con invariantes por iteración contra sombra, presupuesto con límite duro (`GT_Budget`). |
 
 ## Base vendored
@@ -27,7 +27,7 @@ I/O estándar (stdio + unistd para el truncate del apagón simulado).
   basura): la carga rechaza limpia y el contenedor queda vacío.
 - Formato legacy: un archivo GSV1 v1 construido A MANO se sigue leyendo
   (migración de formato: nunca se descarta un save viejo).
-- Demo visual memory card + captura + `tests/pixel_oracle.py`.
+- Demo visual memory card + captura + `../../../test/gsave/pixel_oracle.py`.
 
 ## Qué se descarta y por qué
 

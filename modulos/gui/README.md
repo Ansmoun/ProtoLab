@@ -63,12 +63,12 @@ const char* s = GUI_Loc("menu.jugar");
 - Fuzz gtest 20k iteraciones (semilla 0x6A4C47, modelo exacto: widget/
   visibilidad/tween/done-valor/LocAdd-LocSet-lectura/rects finitos,
   saturación ERR_FULL como estado) + golden byte a byte del estado final
-  (`tests/golden/fuzz_estado_v1.bin`, magic "GUG1"; regen estable ×2,
+  (`../../test/gui/golden/fuzz_estado_v1.bin`, magic "GUG1"; regen estable ×2,
   sha256 8c2d212f…).
 - ASAN+UBSAN limpio: `make asan` (oráculo + fuzz instrumentados).
 - Demo: `make demo` — 7/7 fases (menú, dedo simulado, 9-slice, fuentes de
   la era, elastic, planos PS2, ES/EN + cubo) + pixel_oracle sobre
-  `demo/captura_final.png` (PIXEL_ORACLE_OK).
+  `../../examples/gui/captura_final.png` (PIXEL_ORACLE_OK).
 - Presupuesto duro (GT_Budget, 2026-12-17): `GUI_Resolve` 256 widgets =
   0.0004 ms (contrato ≤ 0.05); `GUI_WrapText` 512 chars = 0.0004 ms
   (contrato ≤ 0.02). Margen ~100x.
@@ -166,18 +166,18 @@ El paquete de evidencia del registry se reproduce exacto con:
 make test                   # oráculo headless: 374 checks
 make glshot                 # RAYLIB_HOME=/workspace/raylib-src-6
 # (equivalente: LD_LIBRARY_PATH=/workspace/x11root/usr/lib/x86_64-linux-gnu \
-#  DISPLAY=:99 ./build/demo_visual --shot demo/captura_final.png --frames 240)
-python3 tests/pixel_oracle.py demo/captura_final.png   # PIXEL_ORACLE_OK
+#  DISPLAY=:99 ./build/demo_visual --shot ../../examples/gui/captura_final.png --frames 240)
+python3 ../../test/gui/pixel_oracle.py ../../examples/gui/captura_final.png   # PIXEL_ORACLE_OK
 make rlcheck                # píxeles del frame real (orientación autodetectada)
 ```
 
-La captura commiteada es `demo/captura_final.png` (800x480, 240 frames):
+La captura commiteada es `../../examples/gui/captura_final.png` (800x480, 240 frames):
 menú anclado con puntero simulado en hover sobre "Jugar", panel 9-slice
 con texto partido por `GUI_WrapText`, banner con tween elástico y lista
-recortada por clip. El oráculo de píxeles (`tests/pixel_oracle.py`, solo
+recortada por clip. El oráculo de píxeles (`../../test/gui/pixel_oracle.py`, solo
 stdlib) falla si la imagen es negra, sin contenido, o si no ve el HUD
 anclado, el hover real, el 9-slice, el banner del tween ni el texto. La
-corrida completa queda en `tests/ultima_corrida.log`.
+corrida completa queda en `../../test/gui/ultima_corrida.log`.
 
 ## Iconos SDF neon (`gui_sdf.h`)
 

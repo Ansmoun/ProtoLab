@@ -12,9 +12,9 @@ DEMO = build/demo_nuklear
 
 all: $(DEMO)
 
-$(DEMO): demo/demo_nuklear.c nuklear.h nuklear_rawfb.h
+$(DEMO): ../../../examples/gui/demo_nuklear.c nuklear.h nuklear_rawfb.h
 	@mkdir -p build
-	$(CC) $(CFLAGS) -I. demo/demo_nuklear.c -o $@ $(LDLIBS)
+	$(CC) $(CFLAGS) -I. ../../../examples/gui/demo_nuklear.c -o $@ $(LDLIBS)
 
 run: $(DEMO)
 	./$(DEMO)

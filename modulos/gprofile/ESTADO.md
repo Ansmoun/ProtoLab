@@ -36,9 +36,9 @@
   (rasterizador software propio C99, PNG stored): timeline de 64 frames
   con barras apiladas por zona (altura = selfNs leído de GPR_Stats) +
   top-5 en orden GPR_Top; H2 ×2 byte a byte; captura +
-  tests/pixel_oracle.py 34 checks PIXEL_ORACLE_OK (alturas exactas en 4
+  ../../test/gprofile/pixel_oracle.py 34 checks PIXEL_ORACLE_OK (alturas exactas en 4
   frames muestreados, 64/64 columnas, barras derecha orden DESC y largo
-  exacto) + tests/ultima_corrida.log completo. 100% reproducible en
+  exacto) + ../../test/gprofile/ultima_corrida.log completo. 100% reproducible en
   este sandbox: make shot.
 - Faltante: puerta 8 (auditoría entre pares).
 

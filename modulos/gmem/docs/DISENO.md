@@ -47,7 +47,7 @@ nivel del allocator, sin headers por bloque ni coste por alloc.
 
 ## Oráculo (puerta 4)
 
-`tests/test_gmem_f0.c` (gtest): registro (id estable, duplicado =
+`../../../test/gmem/test_gmem_f0.c` (gtest): registro (id estable, duplicado =
 mismo id, lleno = error, nombre largo/NULL = error), alloc con tag
 actualiza global Y etiqueta, Reset zero bytes y conserva peak/allocs,
 Rollback no descuenta (caso documentado), tag stats NULL en inválido,

@@ -44,15 +44,15 @@ Verificacion 1: oraculo 912/912; GST_Tick de 512 secciones 0.0021 ms <= 0.05. | 
 ## v0.2.0 — Paquete de evidencia de madurez (2026-12-17, OMEGA)
 
 **Qué**: demo visual raylib 6 real "el director en pantalla"
-(`demo/demo_visual.c` + `make glshot`) — las 32 secciones vistas desde
+(`../../examples/gstream/demo_visual.c` + `make glshot`) — las 32 secciones vistas desde
 arriba con su estado real del tick (visible por LOD, cargada, en cola,
 recién cargada/descargada), cámara-dato con cuña de frustum y HUD de
 contadores. Trayectoria determinista: dos corridas misma `--frames` =
 capturas byte a byte idénticas (cmp).
 
 **Evidencia** (commit de este paquete):
-- Oráculo 919/919 nativo y bajo ASan+UBSan limpio (`tests/ultima_corrida.log`).
-- `demo/captura_final.png` verificado por `tests/pixel_oracle.py`
+- Oráculo 919/919 nativo y bajo ASan+UBSan limpio (`../../test/gstream/ultima_corrida.log`).
+- `../../examples/gstream/captura_final.png` verificado por `../../test/gstream/pixel_oracle.py`
   (PIXEL_ORACLE_OK: 3 LODs presentes, cargadas, cámara, HUD; anti-negra).
 - Presupuesto en README: GST_Tick 512 secciones = 0.0021 ms (<= 0.05).
 - Referencias (docs/MOTOR.md §2): celdas presupuestadas World Partition,
@@ -91,13 +91,13 @@ de IO, precarga predictiva. API v0.2 intacta (aditiva).
      GST_IoLeft/QueueCount/QueueAt) + núcleo: reordenado por tick en 2
      clases con desempate por índice, drenado con coste y anti-hambre,
      banda de precarga con histéresis extendida.
-4.   `tests/test_gstream_f0.c`: **33 checks, 0 fallos** + golden
+4.   `../../test/gstream/test_gstream_f0.c`: **33 checks, 0 fallos** + golden
      `f0_stream_v1.txt` (regen ×2, sha estable) + fuzz 12k modelo espejo +
      presupuesto GT_Budget. Suite 919/919 intacta.
-5-6. `demo/demo_gstream_f0.c` headless (**13/13 fases EXIT 0**, `make
+5-6. `../../examples/gstream/demo_gstream_f0.c` headless (**13/13 fases EXIT 0**, `make
      f0demo`). Visual: evidencia v0.2 vigente (pixel_oracle re-verificado
      hoy); el HUD de recién cargadas refleja el nuevo orden.
-7.   `tests/ultima_corrida.log` regenerado (2026-12-18).
+7.   `../../test/gstream/ultima_corrida.log` regenerado (2026-12-18).
 
 **Presupuesto (GT_Budget, gcc -O2)**: GST_Tick 512 secciones + cola llena
 = **0.00265 ms** ≤ 0.05 ms (franja §5 gstream+gassets: 0.20 ms).

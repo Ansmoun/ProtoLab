@@ -12,10 +12,10 @@ texturas/
   src/rltx.h          API pública (compile-out -DRLTX_DISABLED)
   src/rltx_core.c     núcleo: entidades + picking + persistencia + compositor
   src/rltx_raylib.h   capa fina: lienzo→textura GPU + marco de selección
-  demo/demo.c         "la pared de pegatinas" (drag, rueda, rotar, K/L)
-  tests/test_core.c   oráculo gtest (68 checks con números)
-  tests/fuzz_rltx.c   fuzz 12k ops con modelo de estado + goldens
-  tests/ghost.c       compile-out
+  ../../examples/texturas/demo.c         "la pared de pegatinas" (drag, rueda, rotar, K/L)
+  ../../test/texturas/test_core.c   oráculo gtest (68 checks con números)
+  ../../test/texturas/fuzz_rltx.c   fuzz 12k ops con modelo de estado + goldens
+  ../../test/texturas/ghost.c       compile-out
   docs/MOTOR.md       método de los dos mundos (ANTES de programar)
   docs/API.md         referencia de la API
   docs/ROADMAP.md     qué falta (proyección 3D, atlas dinámico, etc.)
@@ -52,9 +52,9 @@ make demo RAYLIB_HOME=/home/ansmoun/Descargas/raylib/src   # pared de pegatinas
 make r8   RAYLIB_HOME=/home/ansmoun/Descargas/raylib/src   # streaming atlas 4096
 # Sandbox (rlsw + Xvfb del cuartel, ver Central-/tools/setup):
 make glshot RAYLIB_HOME=/workspace/raylib-src-6/src
-#   -> demo/captura_final.png + demo/captura_r8.png
-#   -> python3 tests/pixel_oracle.py ... PIXEL_ORACLE_OK
-#   -> corrida completa en tests/ultima_corrida.log
+#   -> ../../examples/texturas/captura_final.png + ../../examples/texturas/captura_r8.png
+#   -> python3 ../../test/texturas/pixel_oracle.py ... PIXEL_ORACLE_OK
+#   -> corrida completa en ../../test/texturas/ultima_corrida.log
 ```
 
 - Ambas demos muestran **fps en el HUD** (GetFPS) y al salir imprimen el
@@ -63,7 +63,7 @@ make glshot RAYLIB_HOME=/workspace/raylib-src-6/src
   (GL por CPU del sandbox — cuello de botella del rasterizador, no del
   módulo: el lado GPU es 1 quad + overlay de texto, trivial para
   HD 2000 / GL 3.3). Capturas verificadas por
-  `tests/pixel_oracle.py` (pared + 3 pegatinas por color, anti-pantalla-
+  `../../test/texturas/pixel_oracle.py` (pared + 3 pegatinas por color, anti-pantalla-
   negra, robusto al quirk BGR de RLSW; captura negra sintética = FALLO).
 
 ## Parámetros (nada de todo-o-nada)

@@ -11,13 +11,13 @@ $(BUILD):
 
 # Oráculo F0 (gtest de la casa): despachador único + flags + log ring +
 # gemelos + fuzz 20k + golden + presupuesto, un binario.
-$(BUILD)/test_gconsole_f0: tests/test_gconsole_f0.c src/gconsole_core.c src/gconsole.h \
+$(BUILD)/test_gconsole_f0: ../../test/gconsole/test_gconsole_f0.c src/gconsole_core.c src/gconsole.h \
                            ../gtest/src/gtest_core.c ../gtest/src/gtest.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I../gtest/src $< src/gconsole_core.c \
 		../gtest/src/gtest_core.c -o $@ $(LDLIBS)
 
 # Compile-out: el módulo entero se apaga con -DGCN_DISABLED (stubs).
-$(BUILD)/test_gconsole_ghost: tests/test_gconsole_ghost.c src/gconsole_core.c src/gconsole.h | $(BUILD)
+$(BUILD)/test_gconsole_ghost: ../../test/gconsole/test_gconsole_ghost.c src/gconsole_core.c src/gconsole.h | $(BUILD)
 	$(CC) $(CFLAGS) -DGCN_DISABLED -Isrc -I../gtest/src $< src/gconsole_core.c \
 		../gtest/src/gtest_core.c -o $@ $(LDLIBS)
 
@@ -32,18 +32,18 @@ demo: $(BUILD)/demo_gconsole_f0
 f0demo: $(BUILD)/demo_gconsole_f0
 	$(BUILD)/demo_gconsole_f0
 
-$(BUILD)/demo_gconsole_f0: demo/demo_gconsole_f0.c src/gconsole_core.c src/gconsole.h | $(BUILD)
+$(BUILD)/demo_gconsole_f0: ../../examples/gconsole/demo_gconsole_f0.c src/gconsole_core.c src/gconsole.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gconsole_core.c -o $@ $(LDLIBS)
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I../gtest/src \
-		tests/test_gconsole_f0.c src/gconsole_core.c ../gtest/src/gtest_core.c \
+		../../test/gconsole/test_gconsole_f0.c src/gconsole_core.c ../gtest/src/gtest_core.c \
 		-o $(BUILD)/test_gconsole_f0_asan $(LDLIBS)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -DGCN_DISABLED \
-		-Isrc -I../gtest/src tests/test_gconsole_ghost.c src/gconsole_core.c \
+		-Isrc -I../gtest/src ../../test/gconsole/test_gconsole_ghost.c src/gconsole_core.c \
 		../gtest/src/gtest_core.c -o $(BUILD)/test_gconsole_ghost_asan $(LDLIBS)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		demo/demo_gconsole_f0.c src/gconsole_core.c \
+		../../examples/gconsole/demo_gconsole_f0.c src/gconsole_core.c \
 		-o $(BUILD)/demo_gconsole_f0_asan $(LDLIBS)
 	$(BUILD)/test_gconsole_f0_asan
 	$(BUILD)/test_gconsole_ghost_asan

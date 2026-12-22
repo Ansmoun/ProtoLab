@@ -87,7 +87,7 @@ headless intacto: 80/80 + stub 10/10. Dependencia declarada en README.
 
 **U77 (2026-12-15 06:10 UTC) — receta multijugador + fix de LoadBindings**:
 la afirmación del README ("perfiles de bindings ya existen para montar N
-jugadores") pasa a evidencia: `tests/test_multijugador.c` + targets
+jugadores") pasa a evidencia: `../../test/ginput/test_multijugador.c` + targets
 `multi`/`multi-asan` (OPCIONALES, fuera del oráculo headless). Dos
 jugadores = dos espacios de acción (P1_/P2_) sobre fuentes distintas,
 incluida una fuente COMPARTIDA (botones distintos, sin veto); ejes
@@ -101,7 +101,7 @@ previos (mezclaba), contradiciendo su doc "limpia y aplica" — U71 no lo
 vio porque cargaba sobre init fresco. FIX: reemplaza tras leer count.
 **U-A2 (2026-12-16, M2-5/A2 del BACKLOG, BRAVO): demo de aceptación del
 MANIFIESTO-PARIDAD "remap en vivo persiste"** —
-`demo/demo_ginput_remap.c` (composición SOLO por APIs públicas de ginput
+`../../examples/ginput/demo_ginput_remap.c` (composición SOLO por APIs públicas de ginput
 + gsave): sesión 1 juega con tecla 3, REMAPEA a tecla 7 dentro del bucle
 (frame 20, UnbindAll+Bind sin reiniciar), la 7 salta, la 3 queda muerta y
 el perfil remapeado se serializa a gsave (SetBytes + Commit); sesión 2 en
@@ -115,7 +115,7 @@ targets `remap` / `remap-asan`. Oráculo 80/80 y capa raylib 10/10 intactos.
 ## v0.2.0 — DEMO VISUAL + paquete de madurez autónoma (OMEGA, 2026-12-17)
 
 **Qué**: el input en pantalla (requisito del registry: demo visible).
-`demo/demo_ginput_visual.c` — barras de acciones con el valor procesado,
+`../../examples/ginput/demo_ginput_visual.c` — barras de acciones con el valor procesado,
 pad virtual (botones + sticks con dead zone dibujada), traza de 240
 frames de mover_x, bordes del frame. Entrada INYECTADA (determinista) en
 `--auto`; teclado/pad reales por GI2 en interactivo. Núcleo intacto (ni
@@ -126,9 +126,9 @@ una línea): la demo solo consume la API pública.
   software): `--auto` = **8/8 fases, EXIT 0** (borde Pressed exacto,
   dz+EXPO con el número exacto 0.5→0.4318→0.1865, remap en vivo, fps,
   captura + oráculo de píxeles en C).
-- **Paquete committeado**: `demo/captura_final.png` (frame vivo:
+- **Paquete committeado**: `../../examples/ginput/captura_final.png` (frame vivo:
   disparar encendido, mover_x a 0.19, apuntar_y invertido a 0.77),
-  `tests/pixel_oracle.py` → PIXEL_ORACLE_OK, `tests/ultima_corrida.log`
+  `../../test/ginput/pixel_oracle.py` → PIXEL_ORACLE_OK, `../../test/ginput/ultima_corrida.log`
   (oráculo 80/80 + stub 10/10 + ASan limpio + corrida visual completa).
 - **Presupuesto en README**: GI_Update 0.000114 ms (≤0.01 declarado);
   demo 2D plana sin shaders.
@@ -155,14 +155,14 @@ combos con ventana, vibración en cola FIFO. API v0.2 intacta.
      (Id), GI_SetRepeatId/Repeated(Id), GI_ComboAdd/ComboFired(Id),
      GI_Rumble/RumblePop, GIConfig.maxCombos=16/maxRumble=32,
      GIStats.combos/rumbles.
-4.   `tests/test_ginput_f0.c`: **255 checks, 0 fallos** — fases de las 4
+4.   `../../test/ginput/test_ginput_f0.c`: **255 checks, 0 fallos** — fases de las 4
      features + regresión init 16 ciclos + golden
-     (`tests/golden/f0_determinismo_v1.txt`, GT_UPDATE_GOLDEN=1) + fuzz
+     (`../../test/ginput/golden/f0_determinismo_v1.txt`, GT_UPDATE_GOLDEN=1) + fuzz
      20k modelo 1:1 + presupuesto GT_Budget duro.
-5-6. `demo/demo_ginput_f0.c` headless (**8/8 fases EXIT 0**, `make
+5-6. `../../examples/ginput/demo_ginput_f0.c` headless (**8/8 fases EXIT 0**, `make
      f0demo`) + demo visual extendida en fuente (fases 9-12 del guion,
      panel F0 en pantalla; corrida pendiente de entorno con GLX).
-7.   `tests/ultima_corrida.log` regenerado (2026-12-18): test 80+10,
+7.   `../../test/ginput/ultima_corrida.log` regenerado (2026-12-18): test 80+10,
      f0 255/0, asan limpio, multi 30, persist 26, remap DEMO_OK,
      f0demo 8/8, pixel_oracle OK sobre captura v0.2 re-verificada.
 

@@ -79,7 +79,7 @@ GA_DrainReloads(fn, user);              /* el juego consume los recargados */
 ```
 
 - El reloj y la lectura son INYECTABLES (`GA_HOST_SetStatFn`,
-  `GA_HOST_SetReadFn`): determinismo total en tests/oráculo (disco en
+  `GA_HOST_SetReadFn`): determinismo total en ../../test/gassets/oráculo (disco en
   memoria) y demos (reloj por "frame" del editor); por defecto
   stat()/fread() POSIX.
 - Carga inicial: el primer tick que ve el fichero publica v1; la primera

@@ -61,7 +61,7 @@ propio declarado y verificado con límite duro en el oráculo:
 | `RLA_Tick` completo | ≤ 0.0005 ms/tick | 32 voces, 4 capas, filtro on |
 | `RLA_SetLayerWeight` | ≤ 0.0001 ms/op | 100k ops |
 
-## 4. Oráculo (tests/test_f0.c, estilo de la casa)
+## 4. Oráculo (../../../test/audio/test_f0.c, estilo de la casa)
 
 1. Capas: fade exacto (objetivo 1.0 desde 0.0: 4 ticks de 0.25 s llegan
    exactos; medio tick no pasa del objetivo), clamp de objetivos fuera
@@ -118,7 +118,7 @@ evento, fuzz de parámetros con invariantes y ASan/UBSan.
 
 ## 5. Demo
 
-`demo/demo.c` ("el laberinto sonoro") extendido: música de 2 capas
+`../../../examples/audio/demo.c` ("el laberinto sonoro") extendido: música de 2 capas
 (calma/tensión) cuyo peso sigue al NPC (cerca → tensión sube), filtro
 por distancia activado. La captura y el pixel_oracle existentes no
 cambian (el estado visual es el mismo; lo audible no sale en el PNG).

@@ -15,7 +15,7 @@ calidad profesional de la industria.
 1. `roadmap/ROADMAP-MOTOR.md` — el testamento: estado real del motor,
    las 8 puertas de calidad, fases y catálogo de módulos. Es tu manual
    operativo y la fuente única de verdad.
-2. `modulos/REGISTRO-MODULOS.md` — cola, reclamos, auditorías.
+2. `docs/REGISTRO-MODULOS.md` — cola, reclamos, auditorías.
 3. `AGENTS.md` y `README.md` — filosofía y estilo del repo.
 
 ## Verdad incómoda

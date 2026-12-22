@@ -12,9 +12,9 @@ deform/
   src/rldf.h          API pública (compile-out -DRLDF_DISABLED)
   src/rldf_core.c     núcleo: material + impacto + elástico/plástico
   src/rldf_raylib.h   capa fina de DIBUJO (wireframe de la malla viva)
-  demo/demo.c         "la chapa": clic = abolladura, 1/2/3 material
-  tests/test_core.c   oráculo determinista (18 checks con números)
-  tests/ghost.c       compile-out
+  ../../examples/deform/demo.c         "la chapa": clic = abolladura, 1/2/3 material
+  ../../test/deform/test_core.c   oráculo determinista (18 checks con números)
+  ../../test/deform/ghost.c       compile-out
   docs/MOTOR.md       método de los dos mundos (ANTES de programar)
   docs/API.md         referencia de la API
   docs/ROADMAP.md     qué falta (PBD, viento/tejidos, morphs)
@@ -77,14 +77,14 @@ El paquete de evidencia del registry se reproduce exacto con:
 make test                   # oráculo headless: 63/63 + puente 6/6
 make glshot                 # dos capturas (antes frame 40 / después 240)
 # (equivalente: LD_LIBRARY_PATH=/workspace/x11root/usr/lib/x86_64-linux-gnu \
-#  DISPLAY=:99 ./build/demo --shot demo/captura_final.png --frames 240)
-python3 tests/pixel_oracle.py demo/captura_antes.png demo/captura_final.png
+#  DISPLAY=:99 ./build/demo --shot ../../examples/deform/captura_final.png --frames 240)
+python3 ../../test/deform/pixel_oracle.py ../../examples/deform/captura_antes.png ../../examples/deform/captura_final.png
 ```
 
 La demo dispara un impacto en el frame 60 al punto (480,280) sobre la
-chapa METAL. El oráculo (`tests/pixel_oracle.py`, solo stdlib) verifica
+chapa METAL. El oráculo (`../../test/deform/pixel_oracle.py`, solo stdlib) verifica
 que la imagen no es negra, que el fondo 3D + chapa wireframe + HUD son
 visibles, y que las DOS capturas difieren ≥ 0.3% de píxeles muestreados:
 la abolladura llega al render (mismo criterio de la doble pasada
 original, que midió diff 1.45% a resolución completa). Corrida completa
-en `tests/ultima_corrida.log`.
+en `../../test/deform/ultima_corrida.log`.

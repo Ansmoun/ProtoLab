@@ -12,7 +12,7 @@
     (ruido = 3 senos encadenados, la tabla barata de la época; easing =
     smoothstep t²(3−2t)). docs/MOTOR.md (dos mundos) escrito ANTES de
     programar, como exige la orden.
-  - `tests/test_core.c`: **38/38 checks en verde** con números exactos.
+  - `../../test/camera/test_core.c`: **38/38 checks en verde** con números exactos.
     Detectó 2 fallos ANTES del commit (ambos del oráculo, no del núcleo):
     el test esperaba el final del blend invertido (iba HACIA wide, no hacia
     close) y el primer `Go` tras `Init` es corte por diseño (no hay toma
@@ -23,7 +23,7 @@
   - `src/rlc_raylib.h`: `RLC_Apply2D`/`RLC_Apply3D` vuelcan la transformada
     final del núcleo a `Camera2D`/`Camera3D` (target/zoom/rotation y
     position/target/fovy). La capa no decide nada.
-  - `demo/demo.c`: 3 tomas (wide/close-handheld/dutch 12°), corte con 1/2/3,
+  - `../../examples/camera/demo.c`: 3 tomas (wide/close-handheld/dutch 12°), corte con 1/2/3,
     fundido de 1 s con B, trauma con ESPACIO, handheld con H, WASD mueve la
     toma activa. **Se mide con Telemetría (14) por su API pública**
     (scope `camera_tick` + overlay F1; dependencia declarada en README y
@@ -74,7 +74,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
   procedural + campo fBm dan waypoints, `RLR3_AddRoute` los convierte en
   ruta Catmull-Rom de 256 puntos, y esa ruta conduce la toma 3D de la
   cámara (`RLC_AddShot3D`/`MoveShot`/`Tick`/`Get3D`). Oráculo nuevo
-  `tests/test_bridge_route.c`, target `make bridge`, integrado en
+  `../../test/camera/test_bridge_route.c`, target `make bridge`, integrado en
   `make test`.
 - **Evidencia**: 7/7 PASS (oráculo base 38/38 sigue en verde). La cámara
   sigue la ruta punto a punto (< 1e-4), arranca en el primer waypoint y
@@ -92,7 +92,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
     zoom por eje (inválido se ignora) y teleport con reset del suavizado.
   - Oráculo `test_cam2d.c`: **26/0** con números exactos (k=ln2 → factor
     1/2) + ESPEJO GOLDEN de 6 frames verificado a mano
-    (`tests/golden/camera_cam2d_trace.golden`) + fantasma `ghost_cam2d.c`
+    (`../../test/camera/golden/camera_cam2d_trace.golden`) + fantasma `ghost_cam2d.c`
     ok. `make test` íntegro: 38/38 + puente 7/0 + rlc2 26/0. ASan limpio.
   - **Coste medido: 14.7 ns/update** (márgenes + límites + exponencial
     activos; contrato ≤ 0.01 ms, ~680× de margen). Cero malloc, cero relojes.
@@ -137,7 +137,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
     objeto ya mezclado con la niebla por distancia). `RLC_Apply3D` ahora
     fija up=(0,1,0) si quedó a cero (up nulo = matriz degenerada: la demo
     renderizaba solo el cielo — cazado comparando píxeles con un mini 3D).
-  - Oráculo `tests/test_env.c`: **41/41** con números exactos: defaults
+  - Oráculo `../../test/camera/test_env.c`: **41/41** con números exactos: defaults
     (near=10/far=100, tonemap 0, exposure 1), fog factor exacto en
     0/10/30/50/1000 + niebla apagada con near>=far, lerp de fogColor exacto
     (f=0.5 → 0.3 sobre negro con niebla 0.6), cielo cenit/horizonte/medio,
@@ -154,7 +154,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
     (ver arriba); (4) `TakeScreenshot` después de `EndDrawing` vuelca un
     buffer vacío bajo RLSW — movido antes (y la captura se verifica por
     histograma de píxeles, no a ojo).
-  - Demo `demo/demo_r4.c` + `make r4` (y `r4-asan`): escena 3D de la época
+  - Demo `../../examples/camera/demo_r4.c` + `make r4` (y `r4-asan`): escena 3D de la época
     — terreno de losetas con niebla por objeto, pilares que se desvanecen
     con la distancia, cubo actor central, cielo gradiente, cámara orbital
     girando 20°/s; teclas +/- radio, flechas elevación, T tonemap, F niebla.
@@ -173,7 +173,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
 - `make glshot`: compila `build/demo` y lo corre headless
   (`LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24"`,
   240 frames) con `--shot glshot.png`; luego
-  `tests/pixel_oracle.py glshot.png` (stdlib pura: PNG decoder con
+  `../../test/camera/pixel_oracle.py glshot.png` (stdlib pura: PNG decoder con
   zlib+struct). Resultado: **PIXEL_ORACLE_OK — 960x540, negro 0.0000**,
   fondo cielo 28517 px, actor dorado 228 px, cartel de Telemetría 40 px,
   suelo de losetas 1680 px.
@@ -201,7 +201,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
 - **Stacking** (`RLC_Stack*`): vistas ordenadas Q8 con inserción estable
   por `orden`, tope RLC_MAX_STACK 8, validación de shot y rect.
 - Stubs -DRLC_DISABLED actualizados (ghost verde).
-- Oráculo `tests/test_f0.c`: **85 checks / 0 fallos** con golden de traza
+- Oráculo `../../test/camera/test_f0.c`: **85 checks / 0 fallos** con golden de traza
   byte a byte (FNV-1a 2797657721, 3 corridas idénticas) y presupuestos
   duros (Tick+follow 0.00001 ≤ 0.0005, Sphere 0.00004 ≤ 0.0002, Push
   0.00000 ≤ 0.0001; holgura ASan ×10 documentada como audio/gworld).

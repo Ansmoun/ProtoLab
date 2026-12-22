@@ -10,8 +10,8 @@ relee, los consumidores no).
 src/gloc.h           API pública (carga/recarga, idiomas, fallback, ids, stats)
 src/gloc_core.c      núcleo: internado de claves (FNV-1a + abierto), parser
                      key=value, recarga in situ, arena única
-demo/demo_gloc.c     demo de 7 fases (sin ventana)
-tests/test_gloc.c    ORÁCULO: 73 checks (determinismo y límites incluidos)
+../../examples/gloc/demo_gloc.c     demo de 7 fases (sin ventana)
+../../test/gloc/test_gloc.c    ORÁCULO: 73 checks (determinismo y límites incluidos)
 docs/MOTOR.md        modelos de referencia + hallazgos
 ESTADO.md            log por versión
 ```
@@ -46,7 +46,7 @@ make asan      # oráculo bajo ASAN+UBSAN
 
 ## gloc × gmotor (S6) — cambio de idioma en vivo
 
-`demo/demo_gloc_gmotor.c`: un bucle gmotor determinista (dt del host,
+`../../examples/gloc/demo_gloc_gmotor.c`: un bucle gmotor determinista (dt del host,
 120 frames) cuyo HUD se compone CADA frame con `GLC_FormatById` (ids
 internados antes del vuelo). A mitad de partida:
 
@@ -73,8 +73,8 @@ caliente (buffer v2 con textos cambiados): la UI cambia al instante sin
 invalidar a nadie, y el contador de recargas sube en el HUD.
 
 ```sh
-make glshot   # corre 240 frames, deja demo/captura_final.png y pasa
-              # tests/pixel_oracle.py (oráculo de píxeles, stdlib)
+make glshot   # corre 240 frames, deja ../../examples/gloc/captura_final.png y pasa
+              # ../../test/gloc/pixel_oracle.py (oráculo de píxeles, stdlib)
 ```
 
 ## Presupuesto de rendimiento
@@ -87,9 +87,9 @@ certifican a -O2 nativo (precedente gconf/gphys).
 
 ## Madurez autónoma
 
-Paquete de evidencia: `demo/captura_final.png` (corrida real raylib 6 con
-`make glshot`), `tests/pixel_oracle.py` (falla si pantalla negra o falta
-el menú localizado / banner de recarga), `tests/ultima_corrida.log`
+Paquete de evidencia: `../../examples/gloc/captura_final.png` (corrida real raylib 6 con
+`make glshot`), `../../test/gloc/pixel_oracle.py` (falla si pantalla negra o falta
+el menú localizado / banner de recarga), `../../test/gloc/ultima_corrida.log`
 (oráculo gtest 117/117 + fuzz 20k modelo exacto + golden digest +
 presupuesto GLC_Text <= 0.02 + demo ×gmotor 18/18 + ASan limpio, con
 fecha; unidad F0 2026-12-18).

@@ -19,24 +19,24 @@ all: $(BUILD)/test_gnet $(BUILD)/demo_gnet
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/test_gnet: tests/test_gnet.c src/gnet_core.c src/gnet.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+$(BUILD)/test_gnet: ../../test/gnet/test_gnet.c src/gnet_core.c src/gnet.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gnet_core.c $(GTS) -o $@ $(LDLIBS)
 
-$(BUILD)/test_gnet_snap: tests/test_gnet_snap.c src/gnet_core.c src/gnet.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+$(BUILD)/test_gnet_snap: ../../test/gnet/test_gnet_snap.c src/gnet_core.c src/gnet.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gnet_core.c $(GTS) -o $@ $(LDLIBS)
 
-$(BUILD)/test_fuzz: tests/fuzz_gnet.c src/gnet_core.c src/gnet.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+$(BUILD)/test_fuzz: ../../test/gnet/fuzz_gnet.c src/gnet_core.c src/gnet.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gnet_core.c $(GTS) -o $@ $(LDLIBS)
 
-$(BUILD)/demo_gnet_snap: demo/demo_gnet_snap.c src/gnet_core.c src/gnet.h | $(BUILD)
+$(BUILD)/demo_gnet_snap: ../../examples/gnet/demo_gnet_snap.c src/gnet_core.c src/gnet.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gnet_core.c -o $@ $(LDLIBS)
 
 # Fragmentación de payloads grandes (receta de capa de proyecto sobre el
 # canal fiable). OPCIONAL, fuera del oráculo headless.
-$(BUILD)/test_fragmenta: tests/test_fragmenta.c src/gnet_core.c src/gnet.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+$(BUILD)/test_fragmenta: ../../test/gnet/test_fragmenta.c src/gnet_core.c src/gnet.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gnet_core.c $(GTS) -o $@ $(LDLIBS)
 
-$(BUILD)/demo_gnet: demo/demo_gnet.c src/gnet_core.c src/gnet.h \
+$(BUILD)/demo_gnet: ../../examples/gnet/demo_gnet.c src/gnet_core.c src/gnet.h \
 		$(GSAVE)/gsave_core.c $(GSAVE)/gsave.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(GSAVE) $< src/gnet_core.c \
 		$(GSAVE)/gsave_core.c -o $@ $(LDLIBS)
@@ -48,15 +48,15 @@ DISPLAY ?= :99
 RL_LDFLAGS ?= -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
               -lxcb -lXau -lXdmcp
 
-$(BUILD)/demo_visual: demo/demo_visual.c src/gnet_core.c src/gnet.h | $(BUILD)
+$(BUILD)/demo_visual: ../../examples/gnet/demo_visual.c src/gnet_core.c src/gnet.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(RAYLIB_HOME)/src $< src/gnet_core.c -o $@ \
 	  -L$(RAYLIB_HOME)/src -lraylib -L$(X11ROOT)/usr/lib/x86_64-linux-gnu \
 	  $(RL_LDFLAGS) -lm -ldl -lpthread
 
 glshot: $(BUILD)/demo_visual
 	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) \
-	  $(BUILD)/demo_visual --shot demo/captura_final.png --frames 240
-	python3 tests/pixel_oracle.py demo/captura_final.png
+	  $(BUILD)/demo_visual --shot ../../examples/gnet/captura_final.png --frames 240
+	python3 ../../test/gnet/pixel_oracle.py ../../examples/gnet/captura_final.png
 
 # Oráculo: nada entra a main sin esta suite en verde (oráculo + A4 + fuzz).
 test: $(BUILD)/test_gnet $(BUILD)/test_gnet_snap $(BUILD)/test_fuzz
@@ -72,7 +72,7 @@ fragmenta: $(BUILD)/test_fragmenta
 
 fragmenta-asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		tests/test_fragmenta.c src/gnet_core.c \
+		../../test/gnet/test_fragmenta.c src/gnet_core.c \
 		-o $(BUILD)/test_fragmenta_asan $(LDLIBS)
 	$(BUILD)/test_fragmenta_asan
 
@@ -81,15 +81,15 @@ demo: $(BUILD)/demo_gnet
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
-		tests/test_gnet.c src/gnet_core.c $(GTS) \
+		../../test/gnet/test_gnet.c src/gnet_core.c $(GTS) \
 		-o $(BUILD)/test_gnet_asan $(LDLIBS)
 	GT_ASAN=1 $(BUILD)/test_gnet_asan
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
-		tests/test_gnet_snap.c src/gnet_core.c $(GTS) \
+		../../test/gnet/test_gnet_snap.c src/gnet_core.c $(GTS) \
 		-o $(BUILD)/test_gnet_snap_asan $(LDLIBS)
 	$(BUILD)/test_gnet_snap_asan
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
-		tests/fuzz_gnet.c src/gnet_core.c $(GTS) \
+		../../test/gnet/fuzz_gnet.c src/gnet_core.c $(GTS) \
 		-o $(BUILD)/test_fuzz_asan $(LDLIBS)
 	$(BUILD)/test_fuzz_asan
 

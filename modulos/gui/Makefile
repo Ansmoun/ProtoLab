@@ -21,13 +21,13 @@ all: $(BUILD)/test_gui $(BUILD)/test_sdf $(BUILD)/demo_gui
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/test_gui: tests/test_gui.c src/gui_core.c src/gui.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
+$(BUILD)/test_gui: ../../test/gui/test_gui.c src/gui_core.c src/gui.h $(GTS) ../gtest/src/gtest.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $(GTI) $< src/gui_core.c $(GTS) -o $@ $(LDLIBS)
 
-$(BUILD)/test_sdf: tests/test_sdf.c src/gui_sdf.c src/gui_sdf.h | $(BUILD)
+$(BUILD)/test_sdf: ../../test/gui/test_sdf.c src/gui_sdf.c src/gui_sdf.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gui_sdf.c -o $@ $(LDLIBS)
 
-$(BUILD)/demo_gui: demo/demo_gui.c src/gui_core.c | $(BUILD)
+$(BUILD)/demo_gui: ../../examples/gui/demo_gui.c src/gui_core.c | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gui_core.c -o $@ $(LDLIBS)
 
 # Oráculo: nada entra a main sin esta suite en verde.
@@ -40,21 +40,21 @@ demo: $(BUILD)/demo_gui
 
 # demo visual raylib real + captura commiteada + oráculo de pixeles
 # (protocolo de madurez autónoma)
-$(BUILD)/demo_visual: demo/demo_visual.c src/gui_core.c src/gui.h | $(BUILD)
+$(BUILD)/demo_visual: ../../examples/gui/demo_visual.c src/gui_core.c src/gui.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(RAYLIB_HOME)/src $< src/gui_core.c -o $@ \
 	  -L$(RAYLIB_HOME)/src -lraylib -L$(X11ROOT)/usr/lib/x86_64-linux-gnu \
 	  $(RL_LDFLAGS) -lm -ldl -lpthread
 
 glshot: $(BUILD)/demo_visual
 	LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu DISPLAY=$(DISPLAY) \
-	  $(BUILD)/demo_visual --shot demo/captura_final.png --frames 240
-	python3 tests/pixel_oracle.py demo/captura_final.png
+	  $(BUILD)/demo_visual --shot ../../examples/gui/captura_final.png --frames 240
+	python3 ../../test/gui/pixel_oracle.py ../../examples/gui/captura_final.png
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(GTI) \
-		tests/test_gui.c src/gui_core.c $(GTS) -o $(BUILD)/test_gui_asan $(LDLIBS)
+		../../test/gui/test_gui.c src/gui_core.c $(GTS) -o $(BUILD)/test_gui_asan $(LDLIBS)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		tests/test_sdf.c src/gui_sdf.c -o $(BUILD)/test_sdf_asan $(LDLIBS)
+		../../test/gui/test_sdf.c src/gui_sdf.c -o $(BUILD)/test_sdf_asan $(LDLIBS)
 	$(BUILD)/test_gui_asan
 	$(BUILD)/test_sdf_asan
 
@@ -65,7 +65,7 @@ RL_LDFLAGS ?= -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
               -lxcb -lXau -lXdmcp
 rlcheck: | $(BUILD)
 	@test -n "$(RAYLIB_HOME)" || { echo "rlcheck: define RAYLIB_HOME (p. ej. /workspace/raylib-src-6)"; exit 1; }
-	$(CC) -O1 -g -std=c99 -Isrc -I$(RAYLIB_HOME)/src tests/test_raylib_real.c \
+	$(CC) -O1 -g -std=c99 -Isrc -I$(RAYLIB_HOME)/src ../../test/gui/test_raylib_real.c \
 		src/gui_core.c -o $(BUILD)/test_raylib_real $(LDLIBS) \
 		-L$(RAYLIB_HOME)/src -lraylib \
 		$(if $(X11ROOT),-L$(X11ROOT)/usr/lib/x86_64-linux-gnu,) $(RL_LDFLAGS) -lm

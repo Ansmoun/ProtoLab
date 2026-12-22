@@ -329,7 +329,7 @@ CPU de paredes), `glow` (billboards), `vertex` (vertex light acumulado).
    es un accidente, es la regla.
 4. **Los tests de oro con GPU (`make test-golden`) son la puerta de toda
    fusión**: captura determinista (`RL3D_SetFixedTime` + `--quiet`) + diff
-   por píxel contra `tests/golden/*.png`. Ninguna optimización entra si
+   por píxel contra `../../../test/rlight/golden/*.png`. Ninguna optimización entra si
    cambia la salida visual.
 
 ## 5k. Luces de área — la forma sin el coste de la forma (FASE 3)

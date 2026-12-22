@@ -12,7 +12,7 @@
     `-DRLP_DISABLED`.
   - Peso por defecto por tipo (DECLARADO, verificación en GPU = Fase 3):
     paleta 0.02, cuantizar 0.02, dither 0.03, scanline 0.01, viñeta 0.01.
-  - `tests/test_core.c`: **18/18 checks** (detectó en diseño: el enum tenía
+  - `../../test/postfx/test_core.c`: **18/18 checks** (detectó en diseño: el enum tenía
     que existir también en modo fantasma — lección ya aprendida en rlt).
   - **Coste medido: 0.000022 ms/Tick** (restricción ≤ 0.01 ms; ~450× de
     margen). Cero malloc. docs/MOTOR.md (dos mundos) ANTES de programar.
@@ -26,7 +26,7 @@
     4-bit VGA, scanlines con grosor paramétrico, viñeta radial. RT ping-pong
     (N efectos = N pases, como Godot/Bevy); la cadena activa la dicta el
     núcleo y la capa solo la aplica.
-  - `demo/demo.c` "la cantina": escena en movimiento tras la cadena, F1-F5
+  - `../../examples/postfx/demo.c` "la cantina": escena en movimiento tras la cadena, F1-F5
     toggles por efecto, F6 escalón de calidad, F7 ciclo de presupuesto (la
     degradación automática se VE al recortar el presupuesto); el demo se
     mide con Telemetría (14) por su API pública (dependencia declarada).
@@ -105,7 +105,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
 
 ## j4 (ALFA) — A4 completada: toggle EN VIVO de la vineta
 
-- `tests/test_core.c`: +3 checks — SetActive(vignette,0/1) en vivo con
+- `../../test/postfx/test_core.c`: +3 checks — SetActive(vignette,0/1) en vivo con
   Tick (solo bloom → solo bloom+vineta), intensidad intacta (0.4), sin
   re-declarar. Suite 28/28 → 31/31; rlpf oracle 26/0 intacto; ASan+UBSan
   limpio (compilación directa; el módulo no tiene target asan en Makefile).
@@ -188,7 +188,7 @@ de captura (157) — fuera del alcance de la viñeta, que apagaba el halo.
 
 **Evidencia**: PIXEL_ORACLE_OK (barras 154, halo 327 px, luma 29.4/16.6),
 3 corridas byte a byte idénticas, suite 31+26+47 verde, ASan/UBSan limpio.
-Detalle en tests/ultima_corrida.log y README (v0.5.0).
+Detalle en ../../test/postfx/ultima_corrida.log y README (v0.5.0).
 
 ## Extensión grid anti-aliased
 

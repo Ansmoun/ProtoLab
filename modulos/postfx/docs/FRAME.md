@@ -91,14 +91,14 @@ Tick del núcleo, no el render.
 
 ## 8. Oráculo y verificación
 
-- `tests/test_frame.c` (26 checks): defaults de asignación (FINAL),
+- `../../../test/postfx/test_frame.c` (26 checks): defaults de asignación (FINAL),
   ignoración de tipos/hooks inválidos, recursos on-demand por frame,
   orden fijo de los 5 hooks, blits contables, limpieza de contadores en
   BeginFrame, curvas de tonemap con números exactos, y ESPEJO GOLDEN de
   3 frames con cadena y presupuesto cambiantes
-  (`tests/golden/postfx_frame_trace.golden`; regenerar con
+  (`../../../test/postfx/golden/postfx_frame_trace.golden`; regenerar con
   `-DRLPF_GEN_GOLDEN` solo ante cambio de contrato, nunca ante fallo).
-- `tests/ghost_frame.c` con `-DRLP_DISABLED`: la capa frame sigue
+- `../../../test/postfx/ghost_frame.c` con `-DRLP_DISABLED`: la capa frame sigue
   operativa sin núcleo (hooks cuentan, blits 0, tonemap determinista).
 - `make test` ejecuta los cuatro (núcleo, fantasma, frame, fantasma
   frame) y debe salir en verde.

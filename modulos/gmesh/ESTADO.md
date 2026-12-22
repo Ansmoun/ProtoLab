@@ -26,7 +26,7 @@
 - Puerta 6: README con ejemplo compilable + contratos + presupuesto.
 - Puerta 7: demo headless `demo_gmesh.c --auto` 8/8 fases (el sandbox
   no tiene raylib/X11: precedente ginput/gstream) con H2 ×2 byte a
-  byte. Log completo: `tests/ultima_corrida.log`.
+  byte. Log completo: `../../test/gmesh/ultima_corrida.log`.
 - Puerta 8: ABIERTA (auditoría entre pares pendiente).
 
 ## Estado final de la unidad

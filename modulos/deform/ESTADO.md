@@ -34,7 +34,7 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 ### UNIDAD 2 — Demo "la chapa" + docs (VERDE)
 
 - `src/rldf_raylib.h`: wireframe vivo de la rejilla deformada + anillo de
-  impacto. `demo/demo.c`: clic = abolladura (rayo→plano, GetMouseRay no
+  impacto. `../../examples/deform/demo.c`: clic = abolladura (rayo→plano, GetMouseRay no
   expuesto en esta build: réplica de su matemática con raymath),
   materiales 1/2/3 en caliente, ESPACIO aplasta, R restaura, F2-F4 calidad;
   trauma de Cámara (3) por API en cada golpe; medido con Telemetría (14)
@@ -69,7 +69,7 @@ Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
 - **Qué**: composabilidad SOLO API pública: `RLPG_Fbm2Field` (procedural)
   genera la chapa de terreno y elige dónde caen los impactos; la chapa
   de metal se abolla con cráter local. Oráculo nuevo
-  `tests/test_bridge_noise.c`, target `make bridge`, integrado en
+  `../../test/deform/test_bridge_noise.c`, target `make bridge`, integrado en
   `make test`.
 - **Evidencia**: puente 6/6 PASS (abolladura máx 0.2409; cráter local:
   cerca 0.0268 vs lejos 0.0029 por vértice; determinismo bit a bit;
@@ -172,13 +172,13 @@ ACUSE [R01] (ALFA) - 2026-12-15 04:12 UTC - visto [P01]/[P02] - doble pasada: Ve
 ## CIERRE DE MADUREZ (CHARLIE, 2026-12-17 00:10 UTC) — protocolo de madurez autónoma
 
 **Paquete de evidencia (commiteado con esta declaración):**
-- `demo/captura_antes.png` (frame 40, pre-impacto) y
-  `demo/captura_final.png` (frame 240, abolladura presente) — raylib 6.0
+- `../../examples/deform/captura_antes.png` (frame 40, pre-impacto) y
+  `../../examples/deform/captura_final.png` (frame 240, abolladura presente) — raylib 6.0
   + Xvfb/llvmpipe, EXIT 0. Comando exacto en README (target `make glshot`).
-- `tests/pixel_oracle.py` — dos modos: estructura (fondo 3D + wireframe +
+- `../../test/deform/pixel_oracle.py` — dos modos: estructura (fondo 3D + wireframe +
   HUD) y par de capturas con exigencia de diff ≥ 0.3% muestreado (medido:
   0.62% = 357/57600 px, la abolladura llega al render). PIXEL_ORACLE_OK.
-- `tests/ultima_corrida.log` — corrida completa: oráculo 63/63 + puente
+- `../../test/deform/ultima_corrida.log` — corrida completa: oráculo 63/63 + puente
   6/6, ghost OK, sonda R9 OK, costes a -O2 dentro de contrato, ASan
   limpio salvo los checks de presupuesto bajo sanitizador (contrato a
   -O2 nativo, precedente gconf/gphys — documentado en el log), demo

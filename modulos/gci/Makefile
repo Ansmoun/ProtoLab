@@ -3,7 +3,7 @@
 # GCI_NO_SELF=1 (sin recursion).
 
 test:
-	sh tests/test_gci.sh
+	sh ../../test/gci/test_gci.sh
 
 clean:
 	rm -rf build

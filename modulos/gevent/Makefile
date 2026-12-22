@@ -15,20 +15,20 @@ all: $(BUILD)/test_gevent $(BUILD)/demo_eventos
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/test_gevent: tests/test_gevent.c src/gevent_core.c src/gevent.h | $(BUILD)
+$(BUILD)/test_gevent: ../../test/gevent/test_gevent.c src/gevent_core.c src/gevent.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gevent_core.c -o $@
 
-$(BUILD)/demo_eventos: demo/demo_eventos.c src/gevent_core.c $(GINPUT_DIR)/ginput_core.c | $(BUILD)
+$(BUILD)/demo_eventos: ../../examples/gevent/demo_eventos.c src/gevent_core.c $(GINPUT_DIR)/ginput_core.c | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(GINPUT_DIR) $< src/gevent_core.c $(GINPUT_DIR)/ginput_core.c -o $@
 
 # Integración de gestos (receta de docs/API.md): consume ginput por API
 # pública. OPCIONAL, fuera del oráculo headless (que es puro por diseño).
-$(BUILD)/test_gestos: tests/test_gestos.c src/gevent_core.c $(GINPUT_DIR)/ginput_core.c | $(BUILD)
+$(BUILD)/test_gestos: ../../test/gevent/test_gestos.c src/gevent_core.c $(GINPUT_DIR)/ginput_core.c | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(GINPUT_DIR) $< src/gevent_core.c $(GINPUT_DIR)/ginput_core.c -o $@
 
 # Fuzz determinista de la cola (semilla fija, sin rand()). OPCIONAL,
 # fuera del oráculo: hormigonera, no puerta.
-$(BUILD)/test_fuzz: tests/test_fuzz.c src/gevent_core.c src/gevent.h | $(BUILD)
+$(BUILD)/test_fuzz: ../../test/gevent/test_fuzz.c src/gevent_core.c src/gevent.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc $< src/gevent_core.c -o $@ $(LDLIBS)
 
 fuzz: $(BUILD)/test_fuzz
@@ -36,15 +36,15 @@ fuzz: $(BUILD)/test_fuzz
 
 fuzz-asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		tests/test_fuzz.c src/gevent_core.c -o $(BUILD)/test_fuzz_asan $(LDLIBS)
+		../../test/gevent/test_fuzz.c src/gevent_core.c -o $(BUILD)/test_fuzz_asan $(LDLIBS)
 	$(BUILD)/test_fuzz_asan
 
 # F0: filtro por tag + tráfico del bus — oráculo con gtest.
 GTI = -Isrc -I../gtest/src
 GTS = src/gevent_core.c ../gtest/src/gtest_core.c
 
-$(BUILD)/test_gevent_f0: tests/test_gevent_f0.c src/gevent.h ../gtest/src/gtest.h | $(BUILD)
-	$(CC) $(CFLAGS) $(GTI) tests/test_gevent_f0.c $(GTS) -o $@
+$(BUILD)/test_gevent_f0: ../../test/gevent/test_gevent_f0.c src/gevent.h ../gtest/src/gtest.h | $(BUILD)
+	$(CC) $(CFLAGS) $(GTI) ../../test/gevent/test_gevent_f0.c $(GTS) -o $@
 
 # Oráculo: nada entra a main sin esta suite en verde.
 test: $(BUILD)/test_gevent $(BUILD)/test_gevent_f0
@@ -56,7 +56,7 @@ gesto: $(BUILD)/test_gestos
 
 gesto-asan:
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc -I$(GINPUT_DIR) \
-		tests/test_gestos.c src/gevent_core.c $(GINPUT_DIR)/ginput_core.c \
+		../../test/gevent/test_gestos.c src/gevent_core.c $(GINPUT_DIR)/ginput_core.c \
 		-o $(BUILD)/test_gestos_asan
 	$(BUILD)/test_gestos_asan
 
@@ -65,10 +65,10 @@ demo: $(BUILD)/demo_eventos
 
 asan: | $(BUILD)
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc \
-		tests/test_gevent.c src/gevent_core.c -o $(BUILD)/test_gevent_asan
+		../../test/gevent/test_gevent.c src/gevent_core.c -o $(BUILD)/test_gevent_asan
 	$(BUILD)/test_gevent_asan
 	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined $(GTI) \
-		tests/test_gevent_f0.c $(GTS) -o $(BUILD)/test_gevent_f0_asan
+		../../test/gevent/test_gevent_f0.c $(GTS) -o $(BUILD)/test_gevent_f0_asan
 	$(BUILD)/test_gevent_f0_asan
 
 # demo visual autonoma con oraculo de pixeles (protocolo de madurez)
@@ -81,14 +81,14 @@ else
 RL_LIBS ?= -L$(X11ROOT)/usr/lib/x86_64-linux-gnu -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp -lm -ldl -lpthread
 endif
 
-$(BUILD)/demo_gevent_visual: demo/demo_gevent_visual.c src/gevent_core.c src/gevent.h | $(BUILD)
+$(BUILD)/demo_gevent_visual: ../../examples/gevent/demo_gevent_visual.c src/gevent_core.c src/gevent.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -I$(RAYLIB_HOME)/src $< src/gevent_core.c -o $@ \
 		-L$(RAYLIB_HOME)/src -lraylib $(RL_LIBS)
 
 glshot: $(BUILD)/demo_gevent_visual
 	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
 		$(BUILD)/demo_gevent_visual --shot glshot.png --frames 240
-	python3 tests/pixel_oracle.py glshot.png
+	python3 ../../test/gevent/pixel_oracle.py glshot.png
 
 clean:
 	rm -rf $(BUILD)
