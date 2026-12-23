@@ -115,6 +115,34 @@ classificarla como código del motor o entorno X11/WM/driver:
 |---|---|---|---|
 | PENDIENTE | PENDIENTE | PENDIENTE | PENDIENTE |
 
+## DEF-012: grender3d solicita GL 3.3 pero sokol_gfx usa 4.3+ (HD 4000 falla)
+
+- Módulo: grender3d
+- Severidad: bloqueante en hardware GL < 4.3 según el diagnóstico reportado
+- Hardware: Celeron 847, Intel HD Graphics 4000 (Ivy Bridge), Mesa 25.0.7
+- GL max: 4.2 Core Profile
+- Repro: `DISPLAY=:1 ./examples/demo_fps_probe/build/demo_fps_probe --frames 100` en Void Linux con X11 real
+- Esperado: el probe arranca y renderiza
+- Real: SIGABRT silencioso sin override; aserción `_sg_gl_init_limits` con
+  `MESA_GL_VERSION_OVERRIDE=4.3` (diagnóstico reportado, no solución)
+- Evidencia:
+  * Antes del cambio, `modules/grender3d/grender3d.c:229` solicitaba EGL 3.3;
+    el backend windowed usaba `glXCreateContext` legacy, sin versión/profile
+    explícitos.
+  * El diagnóstico de hardware atribuye el aborto a funciones 4.3+ de
+    `sokol_gfx` con `SOKOL_GLCORE`; el código vendorizado no se modificó.
+  * Después del cambio, GLX solicita 4.2 Core en
+    `modules/grender3d/grender3d.c:179-185` y EGL headless en
+    `modules/grender3d/grender3d.c:262-268`.
+- Fix aplicado: 3.3 → 4.2 Core en ambos backends, sin fallback a 3.3 y sin
+  `MESA_GL_VERSION_OVERRIDE`.
+- Verificación post-fix: llvmpipe local pasó `test_grender3d` (exit 0), probe
+  `--once` (exit 0, pixel `RGBA(126,141,210,255)`) y probe windowed 100 frames
+  (exit 0). La verificación en HD 4000 sigue pendiente; si 4.2 y 4.1 fallan,
+  mantener el bloqueo y documentar las opciones de downgrade de sokol,
+  reemplazo del renderer o exclusión de HD 4000, sin implementarlas aquí.
+- Decisión: pendiente
+
 ## Recomendación
 
 **Todavía no validado en hardware.** La validación requiere que las pruebas

@@ -144,16 +144,49 @@ static int gr_x11_init(grender3d_context_t* ctx, int width, int height, const ch
     }
 
     int screen = DefaultScreen(ctx->display);
-    int attrs[] = { GLX_RGBA, GLX_DEPTH_SIZE, 24, GLX_DOUBLEBUFFER, None };
-    XVisualInfo* vi = glXChooseVisual(ctx->display, screen, attrs);
+    int fb_attrs[] = {
+        GLX_X_RENDERABLE, True,
+        GLX_DRAWABLE_TYPE, GLX_WINDOW_BIT,
+        GLX_RENDER_TYPE, GLX_RGBA_BIT,
+        GLX_DEPTH_SIZE, 24,
+        GLX_DOUBLEBUFFER, True,
+        None
+    };
+    int fb_count = 0;
+    GLXFBConfig* fb_configs = glXChooseFBConfig(ctx->display, screen, fb_attrs, &fb_count);
+    if (!fb_configs || fb_count == 0) {
+        if (fb_configs) XFree(fb_configs);
+        fprintf(stderr, "grender3d: glXChooseFBConfig falló\n");
+        return 0;
+    }
+    GLXFBConfig fb_config = fb_configs[0];
+    XVisualInfo* vi = glXGetVisualFromFBConfig(ctx->display, fb_config);
     if (!vi) {
-        fprintf(stderr, "grender3d: glXChooseVisual falló\n");
+        XFree(fb_configs);
+        fprintf(stderr, "grender3d: glXGetVisualFromFBConfig falló\n");
         return 0;
     }
 
-    ctx->glx_ctx = glXCreateContext(ctx->display, vi, NULL, True);
+    PFNGLXCREATECONTEXTATTRIBSARBPROC create_context_attribs =
+        (PFNGLXCREATECONTEXTATTRIBSARBPROC)glXGetProcAddressARB(
+            (const GLubyte*)"glXCreateContextAttribsARB");
+    if (!create_context_attribs) {
+        XFree(fb_configs);
+        XFree(vi);
+        fprintf(stderr, "grender3d: glXCreateContextAttribsARB no disponible\n");
+        return 0;
+    }
+    int context_attrs[] = {
+        GLX_CONTEXT_MAJOR_VERSION_ARB, 4,
+        GLX_CONTEXT_MINOR_VERSION_ARB, 2,
+        GLX_CONTEXT_PROFILE_MASK_ARB, GLX_CONTEXT_CORE_PROFILE_BIT_ARB,
+        None
+    };
+    ctx->glx_ctx = create_context_attribs(ctx->display, fb_config, NULL, True, context_attrs);
+    XFree(fb_configs);
     if (!ctx->glx_ctx) {
-        fprintf(stderr, "grender3d: glXCreateContext falló\n");
+        XFree(vi);
+        fprintf(stderr, "grender3d: glXCreateContextAttribsARB falló\n");
         return 0;
     }
 
@@ -226,7 +259,12 @@ static int gr_headless_init(grender3d_context_t* ctx, int width, int height)
         fprintf(stderr, "grender3d: eglChooseConfig falló\n");
         return 0;
     }
-    EGLint ctxAttrs[] = { EGL_CONTEXT_MAJOR_VERSION, 3, EGL_CONTEXT_MINOR_VERSION, 3, EGL_NONE };
+    EGLint ctxAttrs[] = {
+        EGL_CONTEXT_MAJOR_VERSION, 4,
+        EGL_CONTEXT_MINOR_VERSION, 2,
+        EGL_CONTEXT_OPENGL_PROFILE_MASK, EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT,
+        EGL_NONE
+    };
     ctx->egl_ctx = eglCreateContext(ctx->egl_display, config, EGL_NO_CONTEXT, ctxAttrs);
     if (ctx->egl_ctx == EGL_NO_CONTEXT) {
         fprintf(stderr, "grender3d: eglCreateContext falló\n");
