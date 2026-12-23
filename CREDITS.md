@@ -16,8 +16,7 @@ lado, y se adapta con una capa fina a la API del módulo. Este archivo es el
 | Box2D | v3.1.0 | MIT | gphys (P-09, carril F1) | `modules/gphys/vendor/box2d/` |
 | Jolt Physics (vía joltc) | 5.7.0 | MIT | gphys 3D (P-09) | `modules/gphys/vendor/joltc/` |
 | ufbx | latest | MIT | gmesh (FBX loader) | `modules/gmesh/vendor/ufbx/` |
-| tinyobjloader-c | master | MIT | gmesh (OBJ loader) | `modules/gmesh/vendor/tinyobjloader-c/` |
-| AssetKit | 0.7.4 | Apache-2.0 | gassets (multi-format) | `modules/gassets/vendor/assetkit/` |
+| AssetKit | 0.7.4 | Apache-2.0 | gassets (multi-format: OBJ, DAE, STL, PLY, 3MF) | `modules/gassets/vendor/assetkit/` |
 | ozz-animation | master | MIT | ganim (skeletal anim C++) | `modules/ganim/vendor/ozz/` |
 | Cal3D | 0.13.0 | LGPL-2.1 | ganim (skeletal anim C++) | `modules/ganim/vendor/cal3d/` |
 

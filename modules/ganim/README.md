@@ -5,6 +5,25 @@ Esqueleto humanoid (tabla de 25 roles VRM como schema), clips de canales
 con cross-fade. Un `GAN_Tick(dt)` por frame: muestrea, mezcla con pesos y
 compone padres→hijos en UNA pasada. C99 puro, cero malloc tras `GAN_Init`.
 
+## C API façade para backends C++ (ozz / Cal3D)
+
+Los backends externos (ozz-animation, Cal3D) son C++ y viven DETRÁS de
+fachadas C puras:
+
+|Fachada C|Backend C++|Librería|
+|---|---|---|
+|`ganim_ozz.h`|`ganim_ozz.cpp`|`vendor/ozz/` (C++17)|
+|`ganim_cal3d.h`|`ganim_cal3d.cpp`|`vendor/cal3d/` (C++11)|
+
+El resto del motor solo incluye los headers `.h` (C puro). Para portar a
+un sampler propio sobre glTF/VRM, solo reescribe el backend `.cpp` —
+no tocas el resto del motor.
+
+Demo: `src/demo_ganim_capi.c` (C puro, enlaza con `g++` porque los
+backends son C++).
+
+## API pública (v0.1.1)
+
 **Alcance v0.1.1:** núcleo de animación + lector .VRM/.VRMA (contenedor
 GLB de glTF 2.0: huesos humanoid por nombre, rest desde el TRS del nodo,
 animaciones → clips). Fuera de alcance honesto: skinning de vértices,
