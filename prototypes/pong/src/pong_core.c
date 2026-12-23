@@ -105,6 +105,10 @@ static void fx_burst(const PongFx* f, int n)
 {
     if (emisorChispas < 0) return;
     float pos[3] = { f->x, f->y, 0.0f };
+    /* doble SetEmitterPos: el primero guarda PP=old, el segundo hace
+     * PP=new=current. Sin esto, rlpt_spawn (t=0 para bursts) spawnea en
+     * PP = posicion del evento ANTERIOR (p.ej. la otra raqueta). */
+    RLPT_SetEmitterPos(emisorChispas, pos);
     RLPT_SetEmitterPos(emisorChispas, pos);
     (void)n;
     RLPT_Burst(emisorChispas);
