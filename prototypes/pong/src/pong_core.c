@@ -58,6 +58,7 @@ static GPBody* ballBody;
 static GPBody* left_paddle_body;
 static GPBody* right_paddle_body;
 static float prevVx, prevVy, coolWall, coolPaddle;
+static float curveForce = 0.0f;   /* curva activa: aceleracion vertical por golpe de pala */
 static float sacaDir = 1.0f;
 static int impactsPaddleDesdePower;
 
@@ -191,7 +192,7 @@ static void in_power_tomado(const GEVEvent* ev, void* ud)
     const PongFx* f = (const PongFx*)ev->payload;
     (void)ud;
     fx_burst(f, 0);
-    RLC_Trauma(0.25f);
+    RLC_Trauma(0.12f);
     if (soundHook) {
         int voice = RLA_PlayAt(RLA_BUS_SFX, 3, 0, 0.95f, f->x, f->y, 0.0f);
         soundHook(voice, 3, f->x, f->y);
@@ -572,7 +573,10 @@ static void add_portal(float ax, float ay, float bx, float by)
  * centro de saque (±90 px) para no encerrar la bola. */
 static void stadium_build(void)
 {
-    for (int i = 0; i < wallsN; i++)
+    /* limpiar TODOS los cuerpos de pared, no solo hasta wallsN:
+     * si wallsN quedo inconsistente, los cuerpos altos seguirian vivos
+     * como paredes invisibles */
+    for (int i = 0; i < PONG_MAX_WALLS; i++)
         if (wallBody[i]) { GP_RemoveBody(physics, wallBody[i]); wallBody[i] = NULL; }
     wallsN = 0;
     portalsN = 0;
@@ -788,6 +792,7 @@ void PONG_FreshMatch(void)
                                       * vieja y la pala salta tras el reset */
     }
     P.curveT = P.fastT = 0.0f;
+    curveForce = 0.0f;
     P.power.alive = false;
     remove_all_obstacles();
     P.obsNext = 9.0f;
@@ -1017,13 +1022,24 @@ static void grow_apply(PongPaddle* p, GPBody* b)
 {
     if (p->h > PADDLE_H * 1.5f) return;   /* ya creció */
     float nh = PADDLE_H * 1.6f;
-    /* feedback 3: nunca crecer POR ENCIMA de la bola — el nuevo borde la
-     * dejaría dentro de la pala y el solver la expulsaría con la normal
-     * invertida (teleport). Se difiere al tick hasta que la bola esté fuera. */
-    if (fabsf(ballBody->x - p->x) < p->w * 0.5f + ballBody->hx + 3.0f &&
-        fabsf(ballBody->y - p->y) < nh * 0.5f + ballBody->hx + 3.0f) return;
     p->h = nh;
     b->hy = nh * 0.5f;
+    /* Si la bola quedo dentro del area nueva (los extremos agrandados),
+     * la empujamos suavemente hacia el borde mas cercano. La version
+     * anterior diferia el crecimiento, lo que permitia que la bola
+     * atravesara la pala agrandada a alta velocidad. */
+    float dx = fabsf(ballBody->x - p->x);
+    float dy = fabsf(ballBody->y - p->y);
+    if (dx < p->w * 0.5f + ballBody->hx && dy < nh * 0.5f + ballBody->hx) {
+        float dist_top = ballBody->y - (p->y - nh * 0.5f);
+        float dist_bottom = (p->y + nh * 0.5f) - ballBody->y;
+        if (dist_top < dist_bottom)
+            ballBody->y = p->y - nh * 0.5f - ballBody->hx - 1.0f;
+        else
+            ballBody->y = p->y + nh * 0.5f + ballBody->hx + 1.0f;
+        if (ballBody->y < ballBody->hx) ballBody->y = ballBody->hx;
+        if (ballBody->y > FIELD_H - ballBody->hx) ballBody->y = FIELD_H - ballBody->hx;
+    }
 }
 
 static void powerup_spawn(void)
@@ -1096,6 +1112,10 @@ static void detect_events(float dt)
             if (off < -1.15f) off = -1.15f;
             ballBody->vy = off * P.ball.speed * 0.72f;
             normalizar_ball();
+            /* bola curva: el golpe define la curva segun el punto de
+             * impacto (arriba = curva hacia arriba, abajo = hacia abajo) */
+            if (P.curveT > 0.0f)
+                curveForce = off * 260.0f;
         }
         impactsPaddleDesdePower++;
         if (impactsPaddleDesdePower >= 4 && !P.power.alive) powerup_spawn();
@@ -1226,7 +1246,9 @@ static void logica_jugando(float dt)
 
     if (P.curveT > 0.0f) {
         P.curveT -= dt;
-        ballBody->vy += 230.0f * dt;
+        ballBody->vy += curveForce * dt;
+    } else {
+        curveForce = 0.0f;
     }
     if (P.fastT > 0.0f) P.fastT -= dt;
 
