@@ -515,3 +515,15 @@ void grender3d_draw_mesh(grender3d_context_t* ctx, grender3d_mesh_t* mesh,
 
     sg_draw(0, mesh->icount, 1);
 }
+
+Display* grender3d_get_display(const grender3d_context_t* ctx)
+{
+    if (!ctx || ctx->backend != 0) return NULL; /* headless: sin X11 */
+    return ctx->display;
+}
+
+Window grender3d_get_window(const grender3d_context_t* ctx)
+{
+    if (!ctx || ctx->backend != 0) return 0; /* headless: sin X11 */
+    return ctx->window;
+}

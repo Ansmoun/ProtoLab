@@ -35,11 +35,15 @@ vertex format fijo.
 
 ## grender3d → ginput_x11
 
-**Estado: FUNCIONAL** (Display* compartido, adapter implementado).
+**Estado: FUNCIONAL** (Display* compartido vía getters — DEF-005 resuelto).
 
 - Adapter: `modules/ginput/src/ginput_x11.c` + `.h`
 - API: `ginput_x11_create/poll/key_down/mouse_button_down/mouse_delta/should_quit/destroy`
-- Comparte `Display*` con grender3d: el caller pasa el mismo Display* a ambos
+- **Integración (2026-12-23)**: `grender3d_get_display()` y
+  `grender3d_get_window()` exponen el Display* y Window internos para que
+  ginput_x11 se adjunte a la MISMA ventana de render. En backend headless
+  ambos retornan NULL/0. Verificado end-to-end: MotionNotify sintético en
+  la ventana de render → mouse_delta detecta deltas Correctamente.
 - Test: `make -C modules/ginput test_x11` — includes inyección end-to-end
   de eventos KeyPress/KeyRelease sintéticos vía XSendEvent (detectados OK)
 - ASan: sin leaks

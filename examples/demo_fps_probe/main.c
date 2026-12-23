@@ -144,22 +144,21 @@ int main(int argc, char** argv)
     if (!ctx) { printf("FALLO BLOQUEANTE: grender3d_init\n"); return 1; }
     printf("1. grender3d init OK (%s)\n", args.headless ? "headless" : "windowed");
 
-    /* 2. Input: ventana separada (grender3d no expone Display ni Window
-     *    — ver DEF-005 en DEFECTS.md). Solo en modo windowed. */
+    /* 2. Input: usa el Display* y Window de grender3d (getters añadidos
+     *    para resolver DEF-005). ginput_x11 se adjunta a la MISMA ventana
+     *    de render — mouse-look funciona donde se ve el FPS. */
     Display*      g_dpy   = NULL;
     ginput_x11_t* g_input = NULL;
     if (!args.headless) {
-        g_dpy = XOpenDisplay(NULL);
-        if (!g_dpy) { printf("FALLO: XOpenDisplay para input\n"); return 1; }
-        int screen = DefaultScreen(g_dpy);
-        Window input_win = XCreateSimpleWindow(g_dpy, RootWindow(g_dpy, screen),
-                                                0, 0, 320, 240, 0, 0, 0x303030);
-        XStoreName(g_dpy, input_win, "FPS Probe (input — WASD + mouse)");
-        XMapWindow(g_dpy, input_win);
-        XFlush(g_dpy);
-        g_input = ginput_x11_create(g_dpy, input_win);
+        g_dpy = grender3d_get_display(ctx);
+        Window render_win = grender3d_get_window(ctx);
+        if (!g_dpy || !render_win) {
+            printf("FALLO: grender3d_get_display/get_window returned NULL\n");
+            return 1;
+        }
+        g_input = ginput_x11_create(g_dpy, render_win);
         if (!g_input) { printf("FALLO: ginput_x11_create\n"); return 1; }
-        printf("2. input OK (ventana separada 320x240 — ver DEF-005)\n");
+        printf("2. input OK (adherido a la ventana de render — DEF-005 resuelto)\n");
     } else {
         printf("2. input: SKIP (headless)\n");
     }
@@ -319,11 +318,11 @@ int main(int argc, char** argv)
         printf("11. pixel final centro: RGBA(%d,%d,%d,%d)\n", px[0], px[1], px[2], px[3]);
     }
 
-    /* Cleanup */
+    /* Cleanup: grender3d_shutdown cierra Display+Window internally.
+     * ginput_x11_destroy solo libera el adapter (no toca el Display). */
     grender3d_mesh_destroy(ctx, mesh);
-    grender3d_shutdown(ctx);
     if (g_input) ginput_x11_destroy(g_input);
-    if (g_dpy) { XCloseDisplay(g_dpy); }
+    grender3d_shutdown(ctx);
     GME_Shutdown();
     free(verts);
     free(indices);

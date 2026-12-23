@@ -84,26 +84,34 @@ pendiente — la cierra el evaluador.
   de la ventana de input. No hay mouse-look infinito.
 - Decisión: pendiente
 
-## DEF-005: grender3d no expone Display*/Window → no compartible con ginput_x11
+## DEF-005: grender3d no exponía Display*/Window → no compartible con ginput_x11
 
 - Módulo: integración (grender3d + ginput_x11)
-- Severidad: degradante
-- Repro mínimo: intentar obtener el `Display*` o `Window` de un contexto
-  grender3d para pasarlo a `ginput_x11_create()`.
-  ```c
-  grender3d_context_t* ctx = grender3d_init(800, 600, "test");
-  // no existe grender3d_get_display(ctx) ni grender3d_get_window(ctx)
+- Severidad: ~~degradante~~ → **RESUELTO en motor** (2026-12-23)
+- Repro mínimo (antes del fix):
+  ```bash
+  grep -n "get_display\|get_window\|Display\|Window" modules/grender3d/grender3d.h
+  # → sin resultados (contexto opaco, sin accessors X11)
+  # Compilar con grender3d_get_display() → "implicit declaration"
   ```
 - Esperado: que grender3d exponga el Display* y la Window para que los
   módulos de input puedan adjuntarse a la misma ventana.
-- Real: el contexto grender3d es opaco. No hay accessors para Display* o
-  Window. El FPS probe usó una **ventana de input separada** (320x240) como
-  workaround — funciona, pero no es la integración prevista.
-- Evidencia: `grender3d.h` — el struct `grender3d_context_s` es opaco, sin
-  getters. El probe imprime "input OK (ventana separada 320x240 — ver DEF-005)".
-- Impacto en el FPS: requiere ventana de input separada. Funciona, pero no
-  es la composición limpia de módulos que el diseño sugiere.
-- Decisión: pendiente
+- Real (antes): el contexto grender3d era opaco. No había accessors.
+  El FPS probe usaba una **ventana de input separada** (320x240) como
+  workaround — el mouse-look solo funcionaba sobre esa ventana pequeña,
+  no sobre la ventana de render donde se veía el FPS. **Bloqueante para UX.**
+- Evidencia (antes): grep vacúo en grender3d.h; error de compilación
+  "implicit declaration of function 'grender3d_get_display'".
+- Impacto en el FPS (antes): mouse-look restringido a una ventana
+  separada de 320x240; la ventana de render (800x600) no recibía
+  eventos de input para el adapter.
+- **Resolución (esta ronda)**: se añadieron `grender3d_get_display()` y
+  `grender3d_get_window()` a grender3d.h/.c (solo añadir, API existente
+  intacta). El probe ahora adjunta ginput_x11 a la MISMA ventana de
+  render. Verificación end-to-end: MotionNotify sintético en la ventana
+  de render → `mouse_delta` detecta dx=30 dy=20 correctamente.
+  Getters retornan NULL/0 en backend headless (sin X11).
+- Decisión: **arreglado en motor** (getters añadidos, verificado)
 
 ---
 
@@ -131,4 +139,4 @@ las resuelve correctamente:
 | 6 | VB estático → sin dinámicos | No golpeada (model matrix basta) |
 | 7 | Mouse-look sin pointer grab | **CONFIRMADA** (DEF-004) |
 | 8 | Sin frame pacing/vsync | No golpeada como fallo |
-| — | Display* no compartible | **APARICIÓN NO PREDICHA** (DEF-005) |
+| — | Display* no compartible | **CONFIRMADA y RESUELTA** (DEF-005 — getters añadidos en motor) |

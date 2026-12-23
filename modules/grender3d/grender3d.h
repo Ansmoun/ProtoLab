@@ -12,6 +12,8 @@
 #ifndef GRENDER3D_H
 #define GRENDER3D_H
 
+#include <X11/Xlib.h> /* Display, Window — para getters de integración */
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -58,6 +60,12 @@ void grender3d_mesh_destroy(grender3d_context_t* ctx, grender3d_mesh_t* mesh);
 void grender3d_draw_mesh(grender3d_context_t* ctx, grender3d_mesh_t* mesh,
                          const float* view_matrix, const float* proj_matrix,
                          const float* model_matrix);
+
+/* Accessors X11 para integración con módulos de input (p.ej. ginput_x11).
+ * En backend windowed retornan el Display* y Window internos.
+ * En backend headless retornan NULL / 0 (no hay X11). */
+Display* grender3d_get_display(const grender3d_context_t* ctx);
+Window   grender3d_get_window (const grender3d_context_t* ctx);
 
 #ifdef __cplusplus
 }
