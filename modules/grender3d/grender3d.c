@@ -319,21 +319,18 @@ static void gr_headless_shutdown(grender3d_context_t* ctx)
     }
 }
 
-/* Procesa eventos X11 pendientes; marca should_quit en WM_DELETE_WINDOW. */
+/* Consume solo eventos de cierre; preserva input para ginput_x11. */
 static void gr_x11_pump(grender3d_context_t* ctx)
 {
     if (!ctx->display) return;
-    while (XPending(ctx->display)) {
-        XEvent ev;
-        XNextEvent(ctx->display, &ev);
-        if (ev.type == ClientMessage) {
-            Atom wm_delete = XInternAtom(ctx->display, "WM_DELETE_WINDOW", False);
-            if ((Atom)ev.xclient.data.l[0] == wm_delete)
-                ctx->should_quit = 1;
-        } else if (ev.type == DestroyNotify) {
+    XEvent ev;
+    while (XCheckTypedWindowEvent(ctx->display, ctx->window, ClientMessage, &ev)) {
+        Atom wm_delete = XInternAtom(ctx->display, "WM_DELETE_WINDOW", False);
+        if ((Atom)ev.xclient.data.l[0] == wm_delete)
             ctx->should_quit = 1;
-        }
     }
+    while (XCheckTypedWindowEvent(ctx->display, ctx->window, DestroyNotify, &ev))
+        ctx->should_quit = 1;
 }
 
 /* ========================================================================

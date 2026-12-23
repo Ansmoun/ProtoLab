@@ -26,6 +26,7 @@ struct ginput_x11_s {
     int last_x;
     int last_y;
     int has_last_pos;
+    int warp_mode;
 
     /* Flag de cierre (WM_DELETE_WINDOW) */
     int should_quit;
@@ -109,6 +110,7 @@ void ginput_x11_poll(ginput_x11_t* ctx)
             break;
         }
         case MotionNotify: {
+            if (ctx->warp_mode) break;
             int x = ev.xmotion.x;
             int y = ev.xmotion.y;
             if (ctx->has_last_pos) {
@@ -178,8 +180,12 @@ void ginput_x11_grab_pointer(ginput_x11_t* ctx)
                           PointerMotionMask | ButtonPressMask | ButtonReleaseMask,
                           GrabModeAsync, GrabModeAsync,
                           None, None, CurrentTime);
-    if (rc == GrabSuccess)
+    if (rc == GrabSuccess) {
         ctx->grabbed = 1;
+        ctx->has_last_pos = 0;
+        ctx->mouse_dx = 0;
+        ctx->mouse_dy = 0;
+    }
     XFlush(ctx->dpy);
 }
 
@@ -189,23 +195,38 @@ void ginput_x11_ungrab_pointer(ginput_x11_t* ctx)
     XUngrabPointer(ctx->dpy, CurrentTime);
     XFlush(ctx->dpy);
     ctx->grabbed = 0;
+    ctx->has_last_pos = 0;
 }
 
 void ginput_x11_poll_warp(ginput_x11_t* ctx)
 {
     if (!ctx) return;
-    ginput_x11_poll(ctx);
-
-    if (ctx->grabbed) {
-        int cx = ctx->win_width / 2;
-        int cy = ctx->win_height / 2;
-        XWarpPointer(ctx->dpy, None, ctx->win, 0, 0, 0, 0, cx, cy);
-        XFlush(ctx->dpy);
-        /* El MotionNotify sintetizado por el warp se procesará en el
-         * siguiente poll: has_last_pos=0 hace que solo fije la posición
-         * base sin acumular delta. */
-        ctx->has_last_pos = 0;
+    if (!ctx->grabbed) {
+        ginput_x11_poll(ctx);
+        return;
     }
+
+    ctx->warp_mode = 1;
+    ginput_x11_poll(ctx);
+    ctx->warp_mode = 0;
+
+    int cx = ctx->win_width / 2;
+    int cy = ctx->win_height / 2;
+    int x = cx, y = cy;
+    int root_x = 0, root_y = 0;
+    unsigned int mask = 0;
+    Window root = None, child = None;
+    if (XQueryPointer(ctx->dpy, ctx->win, &root, &child,
+                      &root_x, &root_y, &x, &y, &mask) && ctx->has_last_pos) {
+        ctx->mouse_dx += x - ctx->last_x;
+        ctx->mouse_dy += y - ctx->last_y;
+    }
+
+    XWarpPointer(ctx->dpy, None, ctx->win, 0, 0, 0, 0, cx, cy);
+    ctx->last_x = cx;
+    ctx->last_y = cy;
+    ctx->has_last_pos = 1;
+    XFlush(ctx->dpy);
 }
 
 void ginput_x11_destroy(ginput_x11_t* ctx)
