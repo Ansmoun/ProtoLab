@@ -13,9 +13,13 @@
  * declaren los prototypes de funciones de extensión (requerido por sokol). */
 #define GL_GLEXT_PROTOTYPES
 
-/* --- X11 / GLX (ventana + contexto) --- */
+/* --- X11 / GLX (ventana + contexto, backend windowed) --- */
 #include <X11/Xlib.h>
 #include <GL/glx.h>
+
+/* --- EGL (contexto headless, backend headless) --- */
+#include <EGL/egl.h>
+#include <EGL/eglext.h>
 
 /* --- sokol_gfx: implementación header-only, backend desktop GL --- */
 #define SOKOL_GFX_IMPL
@@ -52,13 +56,23 @@ static const char* GR_FS_SOURCE =
  * ====================================================================== */
 
 struct grender3d_context_s {
-    Display* display;
-    Window   window;
-    GLXContext glx_ctx;
+    int        backend;      /* 0=windowed (GLX), 1=headless (EGL+FBO) */
     int        width;
     int        height;
     int        should_quit;
     int        initialized;
+
+    /* Backend windowed (X11/GLX) */
+    Display* display;
+    Window   window;
+    GLXContext glx_ctx;
+
+    /* Backend headless (EGL surfaceless + FBO) */
+    EGLDisplay egl_display;
+    EGLContext egl_ctx;
+    GLuint     fbo;
+    GLuint     fbo_color;
+    GLuint     fbo_depth;
 
     sg_pipeline pipeline;
     sg_shader   shader;
@@ -142,6 +156,83 @@ static void gr_x11_shutdown(grender3d_context_t* ctx)
     }
 }
 
+/* Backend headless: EGL surfaceless + FBO offscreen (sin X11). */
+static int gr_headless_init(grender3d_context_t* ctx, int width, int height)
+{
+    PFNEGLGETPLATFORMDISPLAYEXTPROC gpd =
+        (PFNEGLGETPLATFORMDISPLAYEXTPROC)eglGetProcAddress("eglGetPlatformDisplayEXT");
+    if (!gpd) { fprintf(stderr, "grender3d: no eglGetPlatformDisplayEXT\n"); return 0; }
+
+    ctx->egl_display = gpd(EGL_PLATFORM_SURFACELESS_MESA, EGL_DEFAULT_DISPLAY, NULL);
+    if (ctx->egl_display == EGL_NO_DISPLAY) {
+        fprintf(stderr, "grender3d: EGL surfaceless display falló\n");
+        return 0;
+    }
+    EGLint maj, min;
+    if (!eglInitialize(ctx->egl_display, &maj, &min)) {
+        fprintf(stderr, "grender3d: eglInitialize falló\n");
+        return 0;
+    }
+    eglBindAPI(EGL_OPENGL_API);
+
+    EGLint cfgAttrs[] = { EGL_SURFACE_TYPE, EGL_PBUFFER_BIT,
+                          EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT, EGL_NONE };
+    EGLConfig config; EGLint ncfg = 0;
+    if (!eglChooseConfig(ctx->egl_display, cfgAttrs, &config, 1, &ncfg) || ncfg == 0) {
+        fprintf(stderr, "grender3d: eglChooseConfig falló\n");
+        return 0;
+    }
+    EGLint ctxAttrs[] = { EGL_CONTEXT_MAJOR_VERSION, 3, EGL_CONTEXT_MINOR_VERSION, 3, EGL_NONE };
+    ctx->egl_ctx = eglCreateContext(ctx->egl_display, config, EGL_NO_CONTEXT, ctxAttrs);
+    if (ctx->egl_ctx == EGL_NO_CONTEXT) {
+        fprintf(stderr, "grender3d: eglCreateContext falló\n");
+        return 0;
+    }
+    if (!eglMakeCurrent(ctx->egl_display, EGL_NO_SURFACE, EGL_NO_SURFACE, ctx->egl_ctx)) {
+        fprintf(stderr, "grender3d: eglMakeCurrent falló\n");
+        return 0;
+    }
+
+    /* FBO offscreen: texture color + renderbuffer depth */
+    glGenTextures(1, &ctx->fbo_color);
+    glBindTexture(GL_TEXTURE_2D, ctx->fbo_color);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+    glGenRenderbuffers(1, &ctx->fbo_depth);
+    glBindRenderbuffer(GL_RENDERBUFFER, ctx->fbo_depth);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, width, height);
+
+    glGenFramebuffers(1, &ctx->fbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, ctx->fbo);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, ctx->fbo_color, 0);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, ctx->fbo_depth);
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+        fprintf(stderr, "grender3d: FBO incomplete\n");
+        return 0;
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+    ctx->width  = width;
+    ctx->height = height;
+    ctx->backend = 1;
+    return 1;
+}
+
+static void gr_headless_shutdown(grender3d_context_t* ctx)
+{
+    if (ctx->egl_display != EGL_NO_DISPLAY) {
+        eglMakeCurrent(ctx->egl_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+        if (ctx->fbo)      glDeleteFramebuffers(1, &ctx->fbo);
+        if (ctx->fbo_color) glDeleteTextures(1, &ctx->fbo_color);
+        if (ctx->fbo_depth) glDeleteRenderbuffers(1, &ctx->fbo_depth);
+        if (ctx->egl_ctx)  eglDestroyContext(ctx->egl_display, ctx->egl_ctx);
+        eglTerminate(ctx->egl_display);
+        ctx->egl_display = EGL_NO_DISPLAY;
+    }
+}
+
 /* Procesa eventos X11 pendientes; marca should_quit en WM_DELETE_WINDOW. */
 static void gr_x11_pump(grender3d_context_t* ctx)
 {
@@ -209,18 +300,10 @@ static int gr_make_shader_pipeline(grender3d_context_t* ctx)
  * API pública
  * ====================================================================== */
 
-grender3d_context_t* grender3d_init(int width, int height, const char* title)
+/* Setup sokol_gfx + shader/pipeline (compartido por ambos backends).
+ * Debe llamarse con el contexto GL ya current. */
+static int gr_sokol_setup(grender3d_context_t* ctx)
 {
-    grender3d_context_t* ctx = (grender3d_context_t*)calloc(1, sizeof(*ctx));
-    if (!ctx) return NULL;
-
-    if (!gr_x11_init(ctx, width, height, title)) {
-        gr_x11_shutdown(ctx);
-        free(ctx);
-        return NULL;
-    }
-
-    /* Inicializar sokol_gfx */
     sg_desc desc = {0};
     desc.environment.defaults.color_format = SG_PIXELFORMAT_RGBA8;
     desc.environment.defaults.depth_format = SG_PIXELFORMAT_DEPTH;
@@ -228,19 +311,53 @@ grender3d_context_t* grender3d_init(int width, int height, const char* title)
     sg_setup(&desc);
     if (!sg_isvalid()) {
         fprintf(stderr, "grender3d: sg_setup falló\n");
-        gr_x11_shutdown(ctx);
-        free(ctx);
-        return NULL;
+        return 0;
     }
-
     if (!gr_make_shader_pipeline(ctx)) {
         sg_shutdown();
+        return 0;
+    }
+    ctx->initialized = 1;
+    return 1;
+}
+
+grender3d_context_t* grender3d_init(int width, int height, const char* title)
+{
+    grender3d_context_t* ctx = (grender3d_context_t*)calloc(1, sizeof(*ctx));
+    if (!ctx) return NULL;
+    ctx->backend = 0; /* windowed */
+    ctx->egl_display = EGL_NO_DISPLAY;
+
+    if (!gr_x11_init(ctx, width, height, title)) {
         gr_x11_shutdown(ctx);
         free(ctx);
         return NULL;
     }
+    if (!gr_sokol_setup(ctx)) {
+        gr_x11_shutdown(ctx);
+        free(ctx);
+        return NULL;
+    }
+    return ctx;
+}
 
-    ctx->initialized = 1;
+grender3d_context_t* grender3d_init_headless(int width, int height)
+{
+    grender3d_context_t* ctx = (grender3d_context_t*)calloc(1, sizeof(*ctx));
+    if (!ctx) return NULL;
+    ctx->backend = 1; /* headless */
+    ctx->egl_display = EGL_NO_DISPLAY;
+
+    if (!gr_headless_init(ctx, width, height)) {
+        gr_headless_shutdown(ctx);
+        free(ctx);
+        return NULL;
+    }
+    if (!gr_sokol_setup(ctx)) {
+        gr_headless_shutdown(ctx);
+        free(ctx);
+        return NULL;
+    }
     return ctx;
 }
 
@@ -252,8 +369,18 @@ void grender3d_shutdown(grender3d_context_t* ctx)
         if (ctx->shader.id   != SG_INVALID_ID) sg_destroy_shader(ctx->shader);
         sg_shutdown();
     }
-    gr_x11_shutdown(ctx);
+    if (ctx->backend == 1) gr_headless_shutdown(ctx);
+    else                   gr_x11_shutdown(ctx);
     free(ctx);
+}
+
+int grender3d_read_pixel(grender3d_context_t* ctx, int x, int y, unsigned char* rgba)
+{
+    if (!ctx || ctx->backend != 1 || !rgba) return -1;
+    glBindFramebuffer(GL_FRAMEBUFFER, ctx->fbo);
+    glReadPixels(x, y, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    return 0;
 }
 
 int grender3d_should_quit(const grender3d_context_t* ctx)
@@ -271,7 +398,8 @@ void grender3d_begin_frame(grender3d_context_t* ctx)
     sw.sample_count  = 1;
     sw.color_format  = SG_PIXELFORMAT_RGBA8;
     sw.depth_format  = SG_PIXELFORMAT_DEPTH;
-    sw.gl.framebuffer = 0; /* default framebuffer */
+    /* Windowed: framebuffer 0 (default). Headless: FBO offscreen propio. */
+    sw.gl.framebuffer = (ctx->backend == 1) ? ctx->fbo : 0;
 
     sg_pass_action action = {0};
     action.colors[0].load_action = SG_LOADACTION_CLEAR;
@@ -290,10 +418,11 @@ void grender3d_end_frame(grender3d_context_t* ctx)
     if (!ctx || !ctx->initialized) return;
     sg_end_pass();
     sg_commit();
-    if (ctx->display) {
+    if (ctx->backend == 0 && ctx->display) {
         glXSwapBuffers(ctx->display, ctx->window);
         gr_x11_pump(ctx);
     }
+    /* Headless: no swap, no X11 pump — el FBO retains el resultado. */
 }
 
 grender3d_mesh_t* grender3d_mesh_create(grender3d_context_t* ctx,

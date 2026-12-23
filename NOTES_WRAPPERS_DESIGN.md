@@ -21,9 +21,13 @@ y workaround aplicado. Demo en `examples/demo_gphys3d/`.
 grender3d: wrapper C99 sobre sokol_gfx (header-only, backend SOKOL_GLCORE).
 Ventana+contexto vía X11/GLX raw (sokol_app no se usa: modelo callback
 incompatible con API poll-based del diseño). Shader manual GLSL #version 410
-(Opción B — sokol-shdc repo privado). Verificado: demo cubo rotando 600
-frames exit 0, test unitario 5/5 PASS, binario 362 KB. Entorno GL software
-resuelto en sandbox (ver /workspace/eglroot/ENV.md).
+(Opción B — sokol-shdc repo privado). **Dual backend**:
+- Windowed: X11/GLX + ventana (DISPLAY=:99 en sandbox)
+- Headless: EGL surfaceless + FBO offscreen (sin X11, para tests automáticos)
+  con `grender3d_init_headless()` y `grender3d_read_pixel()`.
+Verificado: demo cubo rotando 600 frames exit 0 en AMBOS modos,
+test unitario 5/5 PASS, binario 362 KB. Entorno GL software resuelto en
+sandbox (ver /workspace/eglroot/ENV.md).
 
 ### grender3d — notas de implementación (2026-12-23)
 

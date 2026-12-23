@@ -96,7 +96,11 @@ grender3d_shutdown(ctx);
 - **Vertex format fijo**: pos(3×f32) + color(3×f32) = 24 bytes stride
 - **Uniform**: mat4 mvp (64 bytes, colonne-major)
 - **Shader**: GLSL #version 410 manual (sin sokol-shdc)
+- **Dual backend**: windowed (X11/GLX) y headless (EGL surfaceless + FBO,
+  `grender3d_init_headless()` + `grender3d_read_pixel()`, sin X11)
 - **Demo**: `examples/demo_grender3d/` (cubo rotando, sin raylib)
+  - `make -C examples/demo_grender3d run` → windowed
+  - `make -C examples/demo_grender3d run_headless` → headless (sin Xvfb)
 - **Test**: `make -C modules/grender3d run_test`
 
 > **Requisitos runtime**: X11 + libGL. En el sandbox se usa llvmpipe
@@ -141,6 +145,31 @@ arranca Xvfb :99. Variables para usar:
 export LD_LIBRARY_PATH=/workspace/x11root/usr/lib/x86_64-linux-gnu
 export DISPLAY=:99
 ```
+
+## Sandbox con GL (OpenGL software)
+
+El sandbox puede crear contexto OpenGL **4.5 + GLSL 4.50** vía llvmpipe
+(Mesa 25.0.7), tanto por **GLX sobre Xvfb :99** (ventana) como por **EGL
+surfaceless** (headless, sin X11). Para configurar el entorno (idempotente):
+
+```bash
+bash scripts/setup_gl_sandbox.sh
+```
+
+Descarga 13 .debs de Debian trixie a `/workspace/eglroot/` (deps de
+`libEGL_mesa.so.0`: libxshmfence1, libz3, libdrm_*, libedit, libpciaccess,
+wayland, xcb-randr, libsensors, GLVND), arranca Xvfb :99 con GLX y ejecuta
+smoke tests GLX + EGL. Variables para usar:
+
+```bash
+export LD_LIBRARY_PATH=/workspace/eglroot/usr/lib/x86_64-linux-gnu:/workspace/x11root/usr/lib/x86_64-linux-gnu
+export LIBGL_DRIVERS_PATH=/workspace/x11root/usr/lib/x86_64-linux-gnu/dri
+export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
+export __EGL_VENDOR_LIBRARY_FILENAMES=/workspace/eglroot/usr/share/glvnd/egl_vendor.d/50_mesa.json
+export DISPLAY=:99
+```
+
+Detalles en `/workspace/eglroot/ENV.md`.
 
 ## Cómo ejecutar demos
 

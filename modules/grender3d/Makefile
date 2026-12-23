@@ -13,10 +13,10 @@ EGLROOT ?= /workspace/eglroot
 ifneq ($(wildcard $(X11ROOT)/usr/include/X11),)
 X11_INC  = -I$(X11ROOT)/usr/include
 X11_LIBS = -L$(EGLROOT)/usr/lib/x86_64-linux-gnu -L$(X11ROOT)/usr/lib/x86_64-linux-gnu \
-           -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch \
+           -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lEGL \
            -lxcb -lXau -lXdmcp -lm -ldl -lpthread
 else
-X11_LIBS = -lX11 -lGL -lm
+X11_LIBS = -lX11 -lGL -lEGL -lm
 endif
 
 BUILD = build

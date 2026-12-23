@@ -91,16 +91,20 @@ static void mat4_translation(float* m, float x, float y, float z)
 
 /* --- Main --- */
 
-int main(void)
+int main(int argc, char** argv)
 {
-    printf("=== demo_grender3d: cubo rotando (sokol_gfx) ===\n");
+    int headless = (argc > 1 && strcmp(argv[1], "--headless") == 0);
+    printf("=== demo_grender3d: cubo rotando (sokol_gfx) [%s] ===\n",
+           headless ? "headless/EGL" : "windowed/GLX");
 
-    grender3d_context_t* ctx = grender3d_init(800, 600, "grender3d demo");
+    grender3d_context_t* ctx = headless
+        ? grender3d_init_headless(800, 600)
+        : grender3d_init(800, 600, "grender3d demo");
     if (!ctx) {
-        printf("FALLO: grender3d_init returned NULL\n");
+        printf("FALLO: init returned NULL\n");
         return 1;
     }
-    printf("init OK (800x600)\n");
+    printf("init OK (800x600, %s)\n", headless ? "headless" : "windowed");
 
     grender3d_mesh_t* cube = grender3d_mesh_create(ctx,
         CUBE_VERTS, CUBE_VCOUNT, CUBE_INDICES, CUBE_ICOUNT);
@@ -134,6 +138,14 @@ int main(void)
     }
 
     printf("render OK, %d frames\n", frame);
+
+    if (headless) {
+        unsigned char px[4] = {0};
+        if (grender3d_read_pixel(ctx, 400, 300, px) == 0) {
+            printf("pixel(400,300) = RGBA(%d,%d,%d,%d) — clear color esperado ~(38,43,51,255)\n",
+                   px[0], px[1], px[2], px[3]);
+        }
+    }
 
     grender3d_mesh_destroy(ctx, cube);
     grender3d_shutdown(ctx);

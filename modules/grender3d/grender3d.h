@@ -23,6 +23,15 @@ typedef struct grender3d_mesh_s    grender3d_mesh_t;
  * Retorna NULL si falla (p.ej. no hay DISPLAY o GL no disponible). */
 grender3d_context_t* grender3d_init(int width, int height, const char* title);
 
+/* Modo headless: contexto EGL surfaceless + FBO offscreen, sin X11.
+ * Renderiza a un FBO interno (texture color + renderbuffer depth).
+ * Útil para tests automáticos sin Xvfb. Retorna NULL si falla. */
+grender3d_context_t* grender3d_init_headless(int width, int height);
+
+/* Lee un pixel del FBO (solo headless). rgba = 4 bytes (R,G,B,A).
+ * Retorna 0 si OK, -1 si no headless o error. */
+int grender3d_read_pixel(grender3d_context_t* ctx, int x, int y, unsigned char* rgba);
+
 void grender3d_shutdown(grender3d_context_t* ctx);
 
 /* 1 si el usuario cerró la ventana (WM_DELETE_WINDOW) u ocurrió error X. */
