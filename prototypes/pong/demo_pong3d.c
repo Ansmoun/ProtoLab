@@ -230,7 +230,7 @@ static int ultimosPoints = 0;
 
 static void stadium_init(void)
 {
-    RL3D_Init(-30.0f, -30.0f, 30.0f, 30.0f, 96, (Color){ 26, 28, 44, 255 });
+    RL3D_Init(-30.0f, -30.0f, 30.0f, 30.0f, 48, (Color){ 26, 28, 44, 255 });
     RL3D_SetVeil(0.30f);
     RL3D_SetQuality(0);
     /* cuatro torres: dos cian (lado izq) y dos magenta (lado der) */
@@ -464,7 +464,9 @@ static void scene3D(Camera3D* cam, float t)
     }
 
     /* iluminacion retro del estadio (rlight3d): sombras planares -> charco
-     * de luz -> glows de presencia */
+     * de luz -> glows de presencia. ApplyFloor computa grid de iluminacion
+     * (48x48 celdas x luces) — throttled a 30Hz, las sombras van a 60Hz. */
+    static int rl_frame = 0;
     RL3D_ClearShadows();
     RL3D_AddShadowSphere(a3(P.ball.x, P.ball.y, 0.42f), 0.17f);
     RL3D_AddShadowBox((Vector3){ a3(P.left.x, P.left.y, 0.42f).x, 0.25f,
@@ -482,8 +484,10 @@ static void scene3D(Camera3D* cam, float t)
                           (Vector3){ ow * ESCALA * 0.5f, 0.45f, oh * ESCALA * 0.5f });
     }
     RL3D_ApplyShadows(*(Camera*)cam);
-    RL3D_ApplyFloor();
-    RL3D_ApplyGlows(*(Camera*)cam);
+    if (++rl_frame % 2 == 0) {
+        RL3D_ApplyFloor();
+        RL3D_ApplyGlows(*(Camera*)cam);
+    }
 
     EndMode3D();
     RL3D_ApplyVeil();

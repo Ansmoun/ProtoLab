@@ -53,13 +53,14 @@ static void apply_sound(int voice, int idx, float x, float y)
 
 /* --- estrellas de fondo (procedural, semilla de la partida) ------------- */
 typedef struct { float x, y, r, a, phase; } Estrella;
-static Estrella estrellas[130];
+#define NUM_ESTRELLAS 60
+static Estrella estrellas[NUM_ESTRELLAS];
 
 static void generar_estrellas(void)
 {
     RLPG_Rng rng;
     RLPG_Stream(&rng, P.seed, 5);
-    for (int i = 0; i < 130; i++) {
+    for (int i = 0; i < NUM_ESTRELLAS; i++) {
         estrellas[i].x = RLPG_NextFloat(&rng) * WIDTH;
         estrellas[i].y = RLPG_NextFloat(&rng) * HEIGHT;
         estrellas[i].r = 0.6f + RLPG_NextFloat(&rng) * 1.8f;
@@ -157,9 +158,9 @@ static void scene(Camera2D* cam, float t)
 
     /* campo de estrellas sobre la superficie (procedural) */
     if (!(skip & 2))
-        for (int i = 0; i < 130; i++) {
+        for (int i = 0; i < NUM_ESTRELLAS; i++) {
             float tw = 0.65f + 0.35f * sinf(t * 1.7f + estrellas[i].phase);
-            DrawCircle((int)estrellas[i].x, (int)estrellas[i].y, estrellas[i].r,
+            DrawPixel((int)estrellas[i].x, (int)estrellas[i].y,
                        neon(0.7f, 0.85f, 1.0f, estrellas[i].a * tw));
         }
 
