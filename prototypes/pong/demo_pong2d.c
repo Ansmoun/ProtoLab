@@ -69,6 +69,33 @@ static void generar_estrellas(void)
     }
 }
 
+/* --- fondo pre-renderizado (dirty rectangle: solo pixeles que cambian) -- */
+static RenderTexture2D bgTex;
+static bool bgTexReady = false;
+
+/* renderiza el fondo estatico (color + bordes) una sola vez a textura.
+ * Cada frame se dibuja esta textura en vez de ClearBackground + bordes:
+ * reduce ~1M pixels de clear + 2 rects a 1 textured quad. */
+static void bg_init(void)
+{
+    bgTex = LoadRenderTexture(PONG_FIELD_W, PONG_FIELD_H);
+    if (!IsRenderTextureReady(bgTex)) { bgTexReady = false; return; }
+    BeginTextureMode(bgTex);
+    ClearBackground((Color){ 8, 10, 18, 255 });
+    DrawRectangleLinesEx((Rectangle){ 2, 2, PONG_FIELD_W - 4, PONG_FIELD_H - 4 },
+                         3.0f, (Color){ 64, 230, 255, 230 });
+    DrawRectangleLinesEx((Rectangle){ 8, 8, PONG_FIELD_W - 16, PONG_FIELD_H - 16 },
+                         1.0f, (Color){ 102, 153, 255, 90 });
+    EndTextureMode();
+    bgTexReady = true;
+}
+
+static void bg_shutdown(void)
+{
+    if (bgTexReady) UnloadRenderTexture(bgTex);
+    bgTexReady = false;
+}
+
 /* --- cancha por decals (textures) ---------------------------------------- */
 static RL_TEX_Canvas cancha;
 
@@ -149,9 +176,18 @@ static void scene(Camera2D* cam, float t)
 {
     const char* skipEnv = getenv("PONG_SKIP");
     int skip = skipEnv ? atoi(skipEnv) : 0;
-    ClearBackground((Color){ 8, 10, 18, 255 });
 
     BeginMode2D(*cam);
+
+    /* fondo pre-renderizado: 1 textured quad en vez de ClearBackground
+     * (1M pixels) + 2 DrawRectangleLinesEx. Solo los pixeles que cambian
+     * (objetos moviles) se redibujan encima. */
+    if (bgTexReady)
+        DrawTextureRec(bgTex.texture,
+                       (Rectangle){ 0, 0, PONG_FIELD_W, -PONG_FIELD_H },
+                       (Vector2){ 0, 0 }, WHITE);
+    else
+        ClearBackground((Color){ 8, 10, 18, 255 });
 
     /* cancha compuesta por decals del módulo textures */
     if (!(skip & 1)) RL_TEX_CanvasDraw(&cancha, (Rectangle){ 0, 0, PONG_FIELD_W, PONG_FIELD_H });
@@ -164,13 +200,7 @@ static void scene(Camera2D* cam, float t)
                        neon(0.7f, 0.85f, 1.0f, estrellas[i].a * tw));
         }
 
-    /* bordes de neón */
-    if (!(skip & 4)) {
-        DrawRectangleLinesEx((Rectangle){ 2, 2, PONG_FIELD_W - 4, PONG_FIELD_H - 4 },
-                             3.0f, neon(0.25f, 0.9f, 1.0f, 0.9f));
-        DrawRectangleLinesEx((Rectangle){ 8, 8, PONG_FIELD_W - 16, PONG_FIELD_H - 16 },
-                             1.0f, neon(0.4f, 0.6f, 1.0f, 0.35f));
-    }
+    /* bordes de neón: ya estan en el fondo pre-renderizado (bgTex) */
 
     /* estadio variable: paredes interiores del set (la oscilante vibra) */
     for (int i = 0; i < PONG_WallsN(); i++) {
@@ -506,6 +536,7 @@ int main(int argc, char** argv)
     if (fx) PONG_SetFx(true);
     generar_estrellas();
     cancha_init();
+    bg_init();                   /* fondo pre-renderizado: color + bordes */
     if (getenv("PONG_AUTO")) PONG_FreshMatch();
 
     audioReady = false;
@@ -547,6 +578,7 @@ int main(int argc, char** argv)
     }
     if (audioReady) CloseAudioDevice();
     RL_TEX_CanvasShutdown(&cancha);
+    bg_shutdown();
     PONG_Shutdown();
     CloseWindow();
     if (shot) printf("captura: %s\n", shotPath);
