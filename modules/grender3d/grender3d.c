@@ -28,12 +28,12 @@
 
 /* ========================================================================
  * Shaders manual (Opción B — sin sokol-shdc).
- * GLSL #version 410 (desktop GL core, compatible con llvmpipe 4.5).
+ * GLSL #version 330 core (desktop GL core, compatible con llvmpipe 4.5).
  * Attribute names deben coincidir con sg_shader_desc.attrs[].name.
  * ====================================================================== */
 
 static const char* GR_VS_SOURCE =
-    "#version 410\n"
+    "#version 330 core\n"
     "in vec3 pos;\n"
     "in vec3 color;\n"
     "uniform mat4 mvp;\n"
@@ -44,7 +44,7 @@ static const char* GR_VS_SOURCE =
     "}\n";
 
 static const char* GR_FS_SOURCE =
-    "#version 410\n"
+    "#version 330 core\n"
     "in vec3 v_color;\n"
     "layout(location=0) out vec4 frag_color;\n"
     "void main() {\n"
@@ -52,7 +52,7 @@ static const char* GR_FS_SOURCE =
     "}\n";
 
 static const char* GR_INSTANCE_VS_SOURCE =
-    "#version 410\n"
+    "#version 330 core\n"
     "in vec3 pos;\n"
     "in vec3 color;\n"
     "in vec4 instance_model_0;\n"
@@ -69,7 +69,7 @@ static const char* GR_INSTANCE_VS_SOURCE =
     "}\n";
 
 static const char* GR_INSTANCE_FS_SOURCE =
-    "#version 410\n"
+    "#version 330 core\n"
     "in vec4 v_color;\n"
     "layout(location=0) out vec4 frag_color;\n"
     "void main() {\n"
@@ -181,8 +181,8 @@ static int gr_x11_init(grender3d_context_t* ctx, int width, int height, const ch
         return 0;
     }
     int context_attrs[] = {
-        GLX_CONTEXT_MAJOR_VERSION_ARB, 4,
-        GLX_CONTEXT_MINOR_VERSION_ARB, 1,
+        GLX_CONTEXT_MAJOR_VERSION_ARB, 3,
+        GLX_CONTEXT_MINOR_VERSION_ARB, 3,
         GLX_CONTEXT_PROFILE_MASK_ARB, GLX_CONTEXT_CORE_PROFILE_BIT_ARB,
         None
     };
@@ -264,8 +264,8 @@ static int gr_headless_init(grender3d_context_t* ctx, int width, int height)
         return 0;
     }
     EGLint ctxAttrs[] = {
-        EGL_CONTEXT_MAJOR_VERSION, 4,
-        EGL_CONTEXT_MINOR_VERSION, 1,
+        EGL_CONTEXT_MAJOR_VERSION, 3,
+        EGL_CONTEXT_MINOR_VERSION, 3,
         EGL_CONTEXT_OPENGL_PROFILE_MASK, EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT,
         EGL_NONE
     };

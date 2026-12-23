@@ -40,9 +40,9 @@ explícita y no como validación de hardware windowed.
 | Compilador | PENDIENTE |
 | DISPLAY | PENDIENTE |
 
-El renderer exige shaders `#version 410`: se requiere OpenGL/GLSL **4.1 o
-superior**. El modelo de GPU no está especificado en la documentación; no se
-debe dar por sentada la compatibilidad por el nombre del CPU.
+El renderer actual solicita GL 3.3 Core y shaders `#version 330 core`: se
+requiere OpenGL/GLSL **3.3 o superior**. El modelo de GPU no debe darse por
+compatible solo por el nombre del CPU.
 
 ## Resultados automáticos
 
@@ -115,47 +115,55 @@ classificarla como código del motor o entorno X11/WM/driver:
 |---|---|---|---|
 | PENDIENTE | PENDIENTE | PENDIENTE | PENDIENTE |
 
-## DEF-012: grender3d solicita GL 3.3 pero sokol_gfx usa 4.3+ (HD 4000 falla)
+## DEF-012: grender3d requiere GL/GLSL superior al disponible en HD Graphics 2000
 
 - Módulo: grender3d
-- Severidad: bloqueante en hardware GL < 4.3 según el diagnóstico reportado
-- Hardware: Celeron 847, Intel HD Graphics 4000 (Ivy Bridge), Mesa 25.0.7
-- GL max: 4.2 Core Profile
+- Severidad: bloqueante hasta validar el probe en hardware GL 3.3
+- Hardware: Celeron 847, Intel HD Graphics 2000 (Sandy Bridge, SNB GT1), Mesa 26.2.8
+- GL max: 3.3 Core Profile / GLSL 3.30
+- Evidencia glxinfo:
+  * `OpenGL renderer string: Mesa Intel(R) HD Graphics 2000 (SNB GT1)`
+  * `OpenGL core profile version string: 3.3 (Core Profile) Mesa 26.2.8`
+  * `OpenGL version string: 3.3 (Compatibility Profile) Mesa 26.2.8`
 - Repro: `DISPLAY=:1 ./examples/demo_fps_probe/build/demo_fps_probe --frames 100` en Void Linux con X11 real
 - Esperado: el probe arranca y renderiza
 - Real:
-  * Diagnóstico original: SIGABRT silencioso sin override; aserción
-    `_sg_gl_init_limits` con `MESA_GL_VERSION_OVERRIDE=4.3` (no solución).
-  * Con el commit `3335f84` (GL 4.2 Core): `X Error of failed request:
-    GLXBadFBConfig`, major opcode 152 (GLX), Serial number 24, antes de crear
-    la ventana.
-- Evidencia:
-  * Antes del primer cambio, `modules/grender3d/grender3d.c:229` solicitaba
-    EGL 3.3 y el backend windowed usaba `glXCreateContext` legacy.
+  * Las solicitudes GL 4.2/4.1 no son compatibles con este techo de hardware.
+  * Con el commit `3335f84` se obtuvo `GLXBadFBConfig`, major opcode 152
+    (GLX), Serial number 24, antes de crear la ventana.
+- Evidencia de código:
   * El commit `3335f84` ya utilizaba `glXChooseFBConfig` en la línea 156; no
-    usaba `glXChooseVisual`. Por tanto, la hipótesis de un Visual legacy no
-    explica este `GLXBadFBConfig`.
-  * El FBConfig inicial no incluía `GLX_X_VISUAL_TYPE` ni tamaños RGB. La
-    causa probable es incompatibilidad entre ese FBConfig y el contexto 4.2
-    Core; no se confirma como causa definitiva sin una prueba en HD 4000.
-  * El diagnóstico original atribuía el aborto a `sokol_gfx`; el código
-    vendorizado no se modificó.
-- Fix aplicado:
-  * FBConfig con `GLX_X_VISUAL_TYPE=GLX_TRUE_COLOR` y RGB 8/8/8 en
-    `modules/grender3d/grender3d.c:147-160`.
-  * GL 4.1 Core en GLX (`modules/grender3d/grender3d.c:183-189`) y EGL
-    headless (`modules/grender3d/grender3d.c:266-272`), compatible con los
-    shaders `#version 410`. Sin fallback a 3.3 ni `MESA_GL_VERSION_OVERRIDE`.
-- Verificación post-fix: llvmpipe local pasó `test_grender3d` (exit 0), probe
-  `--once` (exit 0, pixel `RGBA(126,141,210,255)`) y probe windowed 100 frames
-  (exit 0). La verificación en HD 4000 sigue pendiente; no se declara resuelto.
+    usaba `glXChooseVisual`. La hipótesis de un Visual legacy no explica el
+    error.
+  * Los shaders eran `#version 410` en `grender3d.c:36`, `:47`, `:55` y `:72`;
+    requerían GLSL 4.1 y no eran compatibles con GLSL 3.30.
+  * sokol_gfx documenta fuentes GL `410/430` en `sokol_gfx.h:951-953` y su
+    camino de texturas usa `glTexStorage*` de GL 4.2 cuando los headers lo
+    habilitan (`:12388-12424`). El wrapper actual no crea imágenes sokol: su
+    FBO headless usa `glTexImage2D`; la validación en HD 2000 sigue siendo
+    necesaria.
+- Cambio aplicado (pendiente de validación en HD 2000):
+  * Contextos GL 3.3 Core en GLX (`grender3d.c:183-189`) y EGL headless
+    (`grender3d.c:266-272`).
+  * Shaders `#version 330 core` en `grender3d.c:36`, `:47`, `:55` y `:72`,
+    sin cambiar su funcionalidad.
+  * FBConfig core completo se mantiene en `grender3d.c:147-160`.
+  * Sin `MESA_GL_VERSION_OVERRIDE` ni fallback a versiones superiores.
+- Verificación post-fix:
+  * llvmpipe local: `test_grender3d` exit 0; probe `--once` exit 0 con pixel
+    `RGBA(126,141,210,255)`; probe windowed 100 frames exit 0; `ginput`,
+    `test_x11`, `demo_gmesh_render` exit 0 y `demo_ginput_x11` timeout 124
+    esperado.
+  * HD Graphics 2000: **PENDIENTE** de exit code y log real. Si 3.3/GLSL 330
+    falla por sokol_gfx, mantener el bloqueo y evaluar downgrade de sokol o
+    reemplazo del renderer; no implementar workarrounds en esta ronda.
 - Decisión: pendiente
 
 ## Recomendación
 
 **Todavía no validado en hardware.** La validación requiere que las pruebas
-automáticas terminen en exit 0, que OpenGL/GLSL sea 4.1+ con un renderer de GPU
-(real, no llvmpipe/swrast) y que la prueba manual de mouse grab no tenga fallos. Si el hardware reporta una versión GL anterior,
-documéntalo como limitación de hardware/driver: el renderer actual no puede
-cargar sus shaders `#version 410` sin un trabajo específico, que no forma parte
-de este kit.
+automáticas terminen en exit 0, que OpenGL/GLSL sea 3.3+ con un renderer de GPU
+(real, no llvmpipe/swrast) y que la prueba manual de mouse grab no tenga fallos.
+Si el hardware reporta una versión inferior, documéntalo como limitación de
+hardware/driver. Si sokol_gfx rechaza GL 3.3/GLSL 330, DEF-012 permanece como
+bloqueante y requiere una decisión de downgrade o reemplazo del renderer.
