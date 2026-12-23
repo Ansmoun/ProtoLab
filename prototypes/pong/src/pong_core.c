@@ -474,7 +474,7 @@ static int obsMax(void) { return P.mode == PONG_MODE_CHAOS ? 2 : 1; }
 static void remove_all_obstacles(void)
 {
     for (int i = 0; i < PONG_MAX_OBS; i++) {
-        if (obs[i].body) { GP_RemoveBody(physics, obs[i].body); obs[i].body = NULL; }
+        if (obs[i].body) obs[i].body->mask = 0;   /* deshabilitar, no remover */
         obs[i].state = PONG_OBS_NONE;
     }
 }
@@ -516,12 +516,11 @@ static void obstacle_tick(float dt)
             o->notice -= dt;
             o->phase = 1.0f - o->notice / 1.2f;
             if (o->notice <= 0.0f) {
-                GPBodyDesc bd = { 0 };
-                bd.shape = GP_SHAPE_BOX; bd.type = GP_STATIC;
-                bd.x = o->x; bd.y = o->y;
-                bd.hx = o->w * 0.5f; bd.hy = o->h * 0.5f;
-                bd.restitution = 1.0f; bd.layer = 1; bd.mask = 1;
-                o->body = GP_AddBody(physics, &bd);
+                if (o->body) {
+                    o->body->x = o->x; o->body->y = o->y;
+                    o->body->hx = o->w * 0.5f; o->body->hy = o->h * 0.5f;
+                    o->body->mask = 1;   /* habilitar colision */
+                }
                 o->state = PONG_OBS_ALIVE;
                 o->phase = 0.0f;
                 GEV_Emit("obstaculo.nace", fx_reservar(o->x, o->y, -1, 0), 0);
@@ -532,12 +531,11 @@ static void obstacle_tick(float dt)
         o->phase += dt * 3.0f;
         if (o->state == PONG_OBS_ALIVE && o->t <= 1.0f) {
             o->state = PONG_OBS_DYING;
-            /* feedback admin r3: el parpadeo final NO colisiona; antes el
-             * cuerpo seguia vivo y era una pared invisible */
-            if (o->body) { GP_RemoveBody(physics, o->body); o->body = NULL; }
+            /* feedback admin r3: el parpadeo final NO colisiona */
+            if (o->body) o->body->mask = 0;   /* deshabilitar, no remover */
         }
         if (o->t <= 0.0f) {
-            if (o->body) { GP_RemoveBody(physics, o->body); o->body = NULL; }
+            if (o->body) o->body->mask = 0;
             o->state = PONG_OBS_NONE;
         }
     }
@@ -551,12 +549,12 @@ static void add_wall(float x, float y, float w, float h,
     PongWallI* m = &walls[wallsN];
     m->x = x; m->baseY = y; m->y = y; m->w = w; m->h = h;
     m->oscAmp = oscAmp; m->oscFreq = oscFreq;
-    GPBodyDesc bd = { 0 };
-    bd.shape = GP_SHAPE_BOX; bd.type = GP_STATIC;
-    bd.x = m->x; bd.y = m->y;
-    bd.hx = w * 0.5f; bd.hy = h * 0.5f;
-    bd.restitution = 1.0f; bd.layer = 1; bd.mask = 1;
-    wallBody[wallsN] = GP_AddBody(physics, &bd);
+    GPBody* b = wallBody[wallsN];
+    if (b) {
+        b->x = x; b->y = y;
+        b->hx = w * 0.5f; b->hy = h * 0.5f;
+        b->mask = 1;   /* habilitar colision */
+    }
     wallsN++;
 }
 
@@ -573,11 +571,11 @@ static void add_portal(float ax, float ay, float bx, float by)
  * centro de saque (±90 px) para no encerrar la bola. */
 static void stadium_build(void)
 {
-    /* limpiar TODOS los cuerpos de pared, no solo hasta wallsN:
-     * si wallsN quedo inconsistente, los cuerpos altos seguirian vivos
-     * como paredes invisibles */
+    /* deshabilitar TODOS los cuerpos de pared via mask=0 (no colisionan)
+     * en vez de RemoveBody: swap-remove invalida punteros de otros
+     * cuerpos, causando colisiones fantasma de walls invisibles */
     for (int i = 0; i < PONG_MAX_WALLS; i++)
-        if (wallBody[i]) { GP_RemoveBody(physics, wallBody[i]); wallBody[i] = NULL; }
+        if (wallBody[i]) wallBody[i]->mask = 0;
     wallsN = 0;
     portalsN = 0;
     if (P.mode != PONG_MODE_CHAOS) return;
@@ -950,6 +948,16 @@ void PONG_Init(uint64_t seed, const char* savePath, bool demo3d)
     GP_AddBody(physics, &bd);
     bd.y = FIELD_H + 40.0f;
     GP_AddBody(physics, &bd);
+
+    /* pool fijo de cuerpos de pared: se habilitan/deshabilitan via mask
+     * en vez de AddBody/RemoveBody (swap-remove invalida punteros) */
+    bd.shape = GP_SHAPE_BOX; bd.type = GP_STATIC;
+    bd.x = -10000.0f; bd.y = -10000.0f; bd.hx = 1.0f; bd.hy = 1.0f;
+    bd.restitution = 1.0f; bd.layer = 1; bd.mask = 0;   /* 0 = no colisiona */
+    for (int i = 0; i < PONG_MAX_WALLS; i++)
+        wallBody[i] = GP_AddBody(physics, &bd);
+    for (int i = 0; i < PONG_MAX_OBS; i++)
+        obs[i].body = GP_AddBody(physics, &bd);
 
     RLR3_Init((uint32_t)seed + 3);
 

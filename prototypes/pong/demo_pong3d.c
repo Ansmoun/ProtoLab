@@ -271,8 +271,22 @@ static void stadium_frame(void)
     }
 }
 
+static int lastWallsN = -1, lastObsStates[PONG_MAX_OBS];
+static int occluderFrameCount = 0;
+
 static void stadium_occlusor(void)
 {
+    /* throttle: actualizar cada 6 frames (10Hz) o cuando cambian walls/
+     * obstaculos. Re-carving 60Hz es la causa del poor performance. */
+    int wn = PONG_WallsN();
+    int obsChanged = 0;
+    for (int i = 0; i < PONG_ObstaclesN(); i++) {
+        int st = PONG_ObstacleState(i);
+        if (st != lastObsStates[i]) { obsChanged = 1; lastObsStates[i] = st; }
+    }
+    if (++occluderFrameCount % 6 != 0 && wn == lastWallsN && !obsChanged) return;
+    lastWallsN = wn;
+
     RL3D_ClearOccluders();
     RL3D_CarveColumn(-10.5f, -6.5f, 0.5f, 0.5f);
     RL3D_CarveColumn(-10.5f,  6.5f, 0.5f, 0.5f);
