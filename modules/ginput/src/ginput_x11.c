@@ -32,6 +32,11 @@ struct ginput_x11_s {
 
     /* Atom WM_DELETE_WINDOW cacheado */
     Atom wm_delete;
+
+    /* Pointer grab (mouse-look infinito) */
+    int grabbed;
+    int win_width;
+    int win_height;
 };
 
 ginput_x11_t* ginput_x11_create(Display* dpy, Window win)
@@ -160,9 +165,53 @@ int ginput_x11_should_quit(const ginput_x11_t* ctx)
     return ctx ? ctx->should_quit : 1;
 }
 
+void ginput_x11_grab_pointer(ginput_x11_t* ctx)
+{
+    if (!ctx || !ctx->dpy || ctx->grabbed) return;
+
+    XWindowAttributes attr;
+    if (XGetWindowAttributes(ctx->dpy, ctx->win, &attr) == 0) return;
+    ctx->win_width  = attr.width;
+    ctx->win_height = attr.height;
+
+    int rc = XGrabPointer(ctx->dpy, ctx->win, True,
+                          PointerMotionMask | ButtonPressMask | ButtonReleaseMask,
+                          GrabModeAsync, GrabModeAsync,
+                          None, None, CurrentTime);
+    if (rc == GrabSuccess)
+        ctx->grabbed = 1;
+    XFlush(ctx->dpy);
+}
+
+void ginput_x11_ungrab_pointer(ginput_x11_t* ctx)
+{
+    if (!ctx || !ctx->dpy || !ctx->grabbed) return;
+    XUngrabPointer(ctx->dpy, CurrentTime);
+    XFlush(ctx->dpy);
+    ctx->grabbed = 0;
+}
+
+void ginput_x11_poll_warp(ginput_x11_t* ctx)
+{
+    if (!ctx) return;
+    ginput_x11_poll(ctx);
+
+    if (ctx->grabbed) {
+        int cx = ctx->win_width / 2;
+        int cy = ctx->win_height / 2;
+        XWarpPointer(ctx->dpy, None, ctx->win, 0, 0, 0, 0, cx, cy);
+        XFlush(ctx->dpy);
+        /* El MotionNotify sintetizado por el warp se procesará en el
+         * siguiente poll: has_last_pos=0 hace que solo fije la posición
+         * base sin acumular delta. */
+        ctx->has_last_pos = 0;
+    }
+}
+
 void ginput_x11_destroy(ginput_x11_t* ctx)
 {
     if (!ctx) return;
+    if (ctx->grabbed) ginput_x11_ungrab_pointer(ctx);
     free(ctx->pressed);
     free(ctx);
 }

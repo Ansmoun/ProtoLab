@@ -7,7 +7,8 @@
  *   - Carga GLB con gmesh + adaptación de layout → grender3d (pierde UVs)
  *   - N instancias del mismo mesh (sin instancing → N draw calls)
  *   - Cámara FPS: view+proj compuestas por el caller (no hay abstracción)
- *   - Input WASD + mouse-look vía ginput_x11 (sin pointer grab → borde)
+ *   - Input WASD + mouse-look vía ginput_x11 (con pointer grab+warp — DEF-004
+ *     resuelto: mouse-look infinito sin llegar al borde de la ventana)
  *   - Objetos solapados para exponer depth test
  *   - Proyectil dinámico (movido por model matrix, VB es estático)
  *   - Loop de render con --frames N / --once para CI
@@ -159,6 +160,12 @@ int main(int argc, char** argv)
         g_input = ginput_x11_create(g_dpy, render_win);
         if (!g_input) { printf("FALLO: ginput_x11_create\n"); return 1; }
         printf("2. input OK (adherido a la ventana de render — DEF-005 resuelto)\n");
+        /* DEF-004: pointer grab para mouse-look infinito.
+         * La ventana ya está mapeada por grender3d_init; sincronizo para
+         * asegurar que el servidor la tiene antes de grabar. */
+        XSync(g_dpy, False);
+        ginput_x11_grab_pointer(g_input);
+        printf("   pointer grab solicitado (DEF-004; si falló, poll_warp degrada a poll)\n");
     } else {
         printf("2. input: SKIP (headless)\n");
     }
@@ -253,7 +260,7 @@ int main(int argc, char** argv)
     for (frame = 0; frame < args.frames; frame++) {
         /* --- Input --- */
         if (g_input) {
-            ginput_x11_poll(g_input);
+            ginput_x11_poll_warp(g_input); /* poll + warp al centro (DEF-004) */
             float mv = 0, ms = 0;
             if (ginput_x11_key_down(g_input, XK_w)) mv += 1.0f;
             if (ginput_x11_key_down(g_input, XK_s)) mv -= 1.0f;
@@ -321,7 +328,10 @@ int main(int argc, char** argv)
     /* Cleanup: grender3d_shutdown cierra Display+Window internally.
      * ginput_x11_destroy solo libera el adapter (no toca el Display). */
     grender3d_mesh_destroy(ctx, mesh);
-    if (g_input) ginput_x11_destroy(g_input);
+    if (g_input) {
+        ginput_x11_ungrab_pointer(g_input); /* DEF-004 cleanup */
+        ginput_x11_destroy(g_input);
+    }
     grender3d_shutdown(ctx);
     GME_Shutdown();
     free(verts);

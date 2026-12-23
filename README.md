@@ -117,16 +117,22 @@ delta acumulado), leyendo eventos X11 de forma no bloqueante.
 #include "ginput_x11.h"
 
 ginput_x11_t* input = ginput_x11_create(display, window); /* mismo Display* que grender3d */
+ginput_x11_grab_pointer(input);  /* mouse-look infinito (requiere ventana mapeada y con foco) */
 while (!ginput_x11_should_quit(input)) {
-    ginput_x11_poll(input);  /* 1 call/frame */
+    ginput_x11_poll_warp(input);  /* poll + warp al centro (1 call/frame) */
     if (ginput_x11_key_down(input, XK_w)) { /* mover */ }
     int dx, dy;
     ginput_x11_mouse_delta(input, &dx, &dy); /* look */
 }
+ginput_x11_ungrab_pointer(input);
 ginput_x11_destroy(input);
 ```
 
-- Comparte `Display*` con grender3d (el caller pasa el mismo a ambos)
+- Para input simple sin mouse-look infinito, `ginput_x11_poll()` basta.
+- `ginput_x11_poll_warp()` re-centra el cursor cada frame para que el
+  mouse-look no se detenga en el borde de la ventana (DEF-004).
+- Comparte `Display*` con grender3d (el caller pasa el mismo a ambos,
+  vía `grender3d_get_display()` / `grender3d_get_window()`)
 - Para integrar con el sistema de acciones de ginput (GI_*), el caller
   traduce teclas → `GI_SetButton()` por frame (patrón similar a
   `ginput_raylib.h`)
@@ -138,7 +144,9 @@ ginput_x11_destroy(input);
 `examples/demo_fps_probe/` — FPS mínimo como **sonda de defectos** del
 motor. No es un juego: ejercita las costuras (carga GLB, N instancias,
 input, depth, objetos dinámicos) y documenta defectos en `DEFECTS.md`.
-No modifica `modules/` ni arregla defectos.
+El código del probe solo consume módulos; cuando un defecto es arreglable
+en motor (p.ej. DEF-004 pointer grab, DEF-005 getters X11), la fix se
+aplica al módulo y se documenta en `DEFECTS.md` con evidencia before/after.
 
 ```bash
 # Windowed con Xvfb (requiere DISPLAY + entorno GL)

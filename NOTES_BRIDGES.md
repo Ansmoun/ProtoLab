@@ -39,6 +39,13 @@ vertex format fijo.
 
 - Adapter: `modules/ginput/src/ginput_x11.c` + `.h`
 - API: `ginput_x11_create/poll/key_down/mouse_button_down/mouse_delta/should_quit/destroy`
+- **Pointer grab+warp (2026-12-23, DEF-004 resuelto)**:
+  `ginput_x11_grab_pointer/ungrab_pointer/poll_warp` — mouse-look
+  infinito. `poll_warp` = poll + XWarpPointer al centro cada frame
+  (el delta del warp se ignora). Verificado con XTEST en Xvfb :99:
+  deltas consistentemente no-cero al inyectar motion contra el borde
+  (390px/iter), vs (0,0) sin warp. Readback de pixel confirma rotación
+  visual de la cámara.
 - **Integración (2026-12-23)**: `grender3d_get_display()` y
   `grender3d_get_window()` exponen el Display* y Window internos para que
   ginput_x11 se adjunte a la MISMA ventana de render. En backend headless

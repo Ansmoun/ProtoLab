@@ -68,21 +68,44 @@ pendiente — la cierra el evaluador.
 ## DEF-004: Mouse-look sin pointer grab+warp → se detiene en el borde
 
 - Módulo: ginput_x11
-- Severidad: degradante
-- Repro mínimo: modo windowed, mover el mouse más allá del borde de la
-  ventana de input. Los deltas se detienen.
-  ```bash
-  make -C examples/demo_fps_probe run   # ventana de input 320x240
-  # mover mouse fuera de la ventana → mouse_delta deja de reportar
-  ```
+- Severidad: ~~degradante~~ → **RESUELTO en motor** (2026-12-23)
+- Repro mínimo (antes del fix): modo windowed, inyectar MotionNotify
+  repetidamente hacia el borde de la ventana con XTEST. Los deltas
+  decaían a 0 porque el cursor se.atascaba en el borde.
 - Esperado: pointer grab + warp para mouse-look infinito (estándar FPS).
-- Real: `ginput_x11.c` no contiene `XGrabPointer` ni `XWarpPointer`. Los
-  deltas solo se generan por `MotionNotify` dentro de la ventana.
-- Evidencia: `grep -n "XGrabPointer\|XWarpPointer" modules/ginput/src/ginput_x11.c`
-  → sin resultados. Código del adapter no tiene grab.
-- Impacto en el FPS: mouse-look se detiene cuando el cursor llega al borde
-  de la ventana de input. No hay mouse-look infinito.
-- Decisión: pendiente
+- Real (antes): `ginput_x11.c` no contenía `XGrabPointer` ni
+  `XWarpPointer`. Los deltas solo se generaban por `MotionNotify` dentro
+  de la ventana; al llegar el cursor al borde, no había más movimiento
+  relativo detectable.
+- Evidencia (antes): test con XTestFakeMotionEvent hacia el borde (x=790
+  en ventana de 800px), 5 iteraciones, **sin warp**: deltas =
+  (0,0),(0,0),(0,0),(0,0),(0,0) — cursor atascado. Pixel sin cambio.
+- Impacto en el FPS (antes): mouse-look se detenía en el borde de la
+  ventana. No había mouse-look infinito.
+- **Resolución (esta ronda)**: se añadieron a ginput_x11 (solo adiciones,
+  API existente intacta):
+  - `ginput_x11_grab_pointer()` — XGrabPointer (PointerMotionMask|
+    ButtonPress/ReleaseMask, owner_events=True). Requiere ventana mapeada
+    y con foco (llamar tras XMapWindow+XFlush+XSync).
+  - `ginput_x11_ungrab_pointer()` — XUngrabPointer.
+  - `ginput_x11_poll_warp()` — poll + XWarpPointer al centro de la
+    ventana cada frame. El MotionNotify sintetizado por el warp se ignora
+    (has_last_pos=0 → solo fija posición base, no acumula delta).
+  El demo_fps_probe ahora hace grab al inicio, poll_warp en cada frame,
+  ungrab al salir.
+- Evidencia (después): test con XTEST hacia el borde (x=790), 5
+  iteraciones, **con warp**: deltas = (0,0) warmup, luego **(390,0)
+  consistentemente** en iter 1-4 — el warp re-centra el cursor y cada
+  inyección genera delta completo. Readback de pixel (GL raw antes del
+  swap): BEFORE yaw=0 → RGBA(255,0,0,255) (cubo rojo visible);
+  AFTER yaw=-4.68 → RGBA(38,43,51,255) (clear color — el cubo rotó fuera
+  del centro). **Cámara rotó visualmente.** Exit 0.
+- Verificación Xvfb :99: XGrabPointer→GrabSuccess(0), XWarpPointer
+  mueve cursor (confirmado con XQueryPointer), XTEST
+  (XTestFakeMotionEvent) funciona. libXtst6+libXext6 añadidos a
+  /workspace/eglroot para el cliente XTEST.
+- Decisión: **arreglado en motor** (grab+warp implementados y verificados
+  end-to-end con XTEST en Xvfb)
 
 ## DEF-005: grender3d no exponía Display*/Window → no compartible con ginput_x11
 
@@ -137,6 +160,6 @@ las resuelve correctamente:
 | 4 | Sin depth test | **NO confirmada** — depth test funciona |
 | 5 | Sin instancing/batching | **CONFIRMADA** (DEF-003) |
 | 6 | VB estático → sin dinámicos | No golpeada (model matrix basta) |
-| 7 | Mouse-look sin pointer grab | **CONFIRMADA** (DEF-004) |
+| 7 | Mouse-look sin pointer grab | **CONFIRMADA y RESUELTA** (DEF-004 — grab+warp añadidos a ginput_x11, verificado con XTEST) |
 | 8 | Sin frame pacing/vsync | No golpeada como fallo |
 | — | Display* no compartible | **CONFIRMADA y RESUELTA** (DEF-005 — getters añadidos en motor) |

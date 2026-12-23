@@ -20,6 +20,9 @@
  *   int           ginput_x11_mouse_button_down(const ginput_x11_t* ctx, int button);
  *   void          ginput_x11_mouse_delta(ginput_x11_t* ctx, int* dx, int* dy);
  *   int           ginput_x11_should_quit(const ginput_x11_t* ctx);
+ *   void          ginput_x11_grab_pointer(ginput_x11_t* ctx);
+ *   void          ginput_x11_ungrab_pointer(ginput_x11_t* ctx);
+ *   void          ginput_x11_poll_warp(ginput_x11_t* ctx);
  *   void          ginput_x11_destroy(ginput_x11_t* ctx);
  */
 #ifndef GINPUT_X11_H
@@ -54,6 +57,21 @@ void ginput_x11_mouse_delta(ginput_x11_t* ctx, int* dx, int* dy);
 
 /* 1 si se recibió WM_DELETE_WINDOW (el usuario cerró la ventana). */
 int ginput_x11_should_quit(const ginput_x11_t* ctx);
+
+/* Captura el puntero (XGrabPointer) para mouse-look infinito.
+ * Requiere la ventana mapeada y con foco: llamar DESPUÉS de
+ * XMapWindow + XFlush + XSync. Si el grab falla, no hace nada
+ * (el adapter sigue funcionando sin captura). */
+void ginput_x11_grab_pointer(ginput_x11_t* ctx);
+
+/* Libera la captura del puntero (XUngrabPointer). */
+void ginput_x11_ungrab_pointer(ginput_x11_t* ctx);
+
+/* Equivalente a poll(), pero si el puntero está capturado,
+ * re-centra el cursor en cada frame (XWarpPointer al centro)
+ * para permitir movimiento infinito sin llegar al borde.
+ * El delta del warp en sí se ignora (no contamina el accum). */
+void ginput_x11_poll_warp(ginput_x11_t* ctx);
 
 void ginput_x11_destroy(ginput_x11_t* ctx);
 
