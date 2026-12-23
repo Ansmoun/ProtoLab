@@ -82,8 +82,12 @@ static void cancha_init(void)
     }
 }
 
+static int cancha_frame_count = 0;
 static void cancha_frame(void)
 {
+    /* throttle: el logo rota en 26s; 20 Hz es mas que suficiente y evita
+     * recomponer + uploading 256x160 px cada frame (causa de caidas a 30fps) */
+    if (++cancha_frame_count % 3 != 0) return;
     /* re-base del panel: Compose con decal aditivo acumula si no se limpia */
     for (int i = 0; i < cancha.w * cancha.h; i++) {
         cancha.px[i * 4 + 0] = 10;
@@ -212,10 +216,15 @@ static void scene(Camera2D* cam, float t)
     }
 
     /* palas neón (rect plano + borde: rlsw no fiable con rounded) */
+    /* palas neón: cambian de color si el bonus GROW está activo */
+    Color leftCol = P.left.growT > 0.0f ? neon(0.35f, 1.0f, 0.55f, 0.95f)
+                                        : neon(0.25f, 0.95f, 1.0f, 0.95f);
+    Color rightCol = P.right.growT > 0.0f ? neon(0.35f, 1.0f, 0.55f, 0.95f)
+                                          : neon(1.0f, 0.45f, 0.75f, 0.95f);
     DrawRectangleRec((Rectangle){ P.left.x - P.left.w * 0.5f, P.left.y - P.left.h * 0.5f,
-                                   P.left.w, P.left.h }, neon(0.25f, 0.95f, 1.0f, 0.95f));
+                                   P.left.w, P.left.h }, leftCol);
     DrawRectangleRec((Rectangle){ P.right.x - P.right.w * 0.5f, P.right.y - P.right.h * 0.5f,
-                                  P.right.w, P.right.h }, neon(1.0f, 0.45f, 0.75f, 0.95f));
+                                  P.right.w, P.right.h }, rightCol);
 
     /* obstaculos dinamicos: aviso en el suelo -> pilar -> parpadeo final */
     for (int i = 0; i < PONG_ObstaclesN(); i++) {
@@ -249,8 +258,17 @@ static void scene(Camera2D* cam, float t)
     }
 
     /* bola con halo */
-    DrawCircle((int)P.ball.x, (int)P.ball.y, P.ball.r + 7.0f, neon(0.3f, 0.8f, 1.0f, 0.25f));
-    DrawCircle((int)P.ball.x, (int)P.ball.y, P.ball.r, WHITE);
+    /* bola con halo: cambia de color segun bonus activo (FAST/CURVE) */
+    Color ballCol = WHITE, haloCol = neon(0.3f, 0.8f, 1.0f, 0.25f);
+    if (P.fastT > 0.0f) {
+        ballCol = neon(1.0f, 0.75f, 0.25f, 1.0f);
+        haloCol = neon(1.0f, 0.55f, 0.15f, 0.35f);
+    } else if (P.curveT > 0.0f) {
+        ballCol = neon(0.85f, 0.4f, 1.0f, 1.0f);
+        haloCol = neon(0.65f, 0.25f, 0.95f, 0.35f);
+    }
+    DrawCircle((int)P.ball.x, (int)P.ball.y, P.ball.r + 7.0f, haloCol);
+    DrawCircle((int)P.ball.x, (int)P.ball.y, P.ball.r, ballCol);
 
     EndMode2D();
 }
@@ -306,8 +324,8 @@ static void hud(void)
                  neon(0.5f, 0.7f, 0.9f, 0.8f));
     }
 
-    /* menú de pausa (widgets del módulo gui) */
-    if (P.state == PONG_PAUSE || P.state == PONG_FIN) {
+    /* menú principal / pausa (widgets del módulo gui) */
+    if (P.state == PONG_MENU || P.state == PONG_PAUSE || P.state == PONG_FIN) {
         Rectangle panel = r2(GUI_Rect(GUI_Id("menu.panel")));
         DrawRectangleRec(panel, (Color){ 10, 14, 26, 230 });
         DrawRectangleLinesEx(panel, 2.0f, neon(0.3f, 0.9f, 1.0f, 0.9f));

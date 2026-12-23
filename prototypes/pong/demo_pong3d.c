@@ -406,21 +406,33 @@ static void scene3D(Camera3D* cam, float t)
     }
 
     Vector3 bp = a3(P.ball.x, P.ball.y, 0.42f);
+    Color leftPaddleCol = P.left.growT > 0.0f ? neon(0.35f, 1.0f, 0.55f, 1.0f)
+                                              : neon(0.25f, 0.95f, 1.0f, 1.0f);
+    Color rightPaddleCol = P.right.growT > 0.0f ? neon(0.35f, 1.0f, 0.55f, 1.0f)
+                                                : neon(1.0f, 0.45f, 0.75f, 1.0f);
+    Color ballCol = WHITE, ballWireCol = neon(0.3f, 0.85f, 1.0f, 1.0f);
+    if (P.fastT > 0.0f) {
+        ballCol = neon(1.0f, 0.75f, 0.25f, 1.0f);
+        ballWireCol = neon(1.0f, 0.55f, 0.15f, 1.0f);
+    } else if (P.curveT > 0.0f) {
+        ballCol = neon(0.85f, 0.4f, 1.0f, 1.0f);
+        ballWireCol = neon(0.65f, 0.25f, 0.95f, 1.0f);
+    }
     if (pong_procedural_ready) {
         pong_procedural_sync();
         pong_procedural_draw();
         DrawCubeWires(a3(P.left.x, P.left.y, 0.42f), P.left.w * ESCALA, 0.5f,
-                      P.left.h * ESCALA, neon(0.25f, 0.95f, 1.0f, 1.0f));
+                      P.left.h * ESCALA, leftPaddleCol);
         DrawCubeWires(a3(P.right.x, P.right.y, 0.42f), P.right.w * ESCALA, 0.5f,
-                      P.right.h * ESCALA, neon(1.0f, 0.45f, 0.75f, 1.0f));
-        DrawSphereWires(bp, 0.26f, 6, 6, neon(0.3f, 0.85f, 1.0f, 1.0f));
+                      P.right.h * ESCALA, rightPaddleCol);
+        DrawSphereWires(bp, 0.26f, 6, 6, ballWireCol);
     } else {
         DrawCube(a3(P.left.x, P.left.y, 0.42f), P.left.w * ESCALA, 0.5f,
-                 P.left.h * ESCALA, neon(0.25f, 0.95f, 1.0f, 1.0f));
+                 P.left.h * ESCALA, leftPaddleCol);
         DrawCube(a3(P.right.x, P.right.y, 0.42f), P.right.w * ESCALA, 0.5f,
-                 P.right.h * ESCALA, neon(1.0f, 0.45f, 0.75f, 1.0f));
-        DrawSphere(bp, 0.17f, WHITE);
-        DrawSphereWires(bp, 0.26f, 6, 6, neon(0.3f, 0.85f, 1.0f, 1.0f));
+                 P.right.h * ESCALA, rightPaddleCol);
+        DrawSphere(bp, 0.17f, ballCol);
+        DrawSphereWires(bp, 0.26f, 6, 6, ballWireCol);
     }
 
     /* banner proyectado con el canvas 3D de gui (punto -> pantalla) */
@@ -511,7 +523,7 @@ static void hud(void)
                  neon(0.5f, 0.7f, 0.9f, 0.8f));
     }
 
-    if (P.state == PONG_PAUSE || P.state == PONG_FIN) {
+    if (P.state == PONG_MENU || P.state == PONG_PAUSE || P.state == PONG_FIN) {
         Rectangle panel = r2(GUI_Rect(GUI_Id("menu.panel")));
         DrawRectangleRec(panel, (Color){ 10, 14, 26, 230 });
         DrawRectangleLinesEx(panel, 2.0f, neon(0.3f, 0.9f, 1.0f, 0.9f));
