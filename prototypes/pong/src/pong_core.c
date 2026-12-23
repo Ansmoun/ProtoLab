@@ -474,8 +474,7 @@ static int obsMax(void) { return P.mode == PONG_MODE_CHAOS ? 2 : 1; }
 static void remove_all_obstacles(void)
 {
     for (int i = 0; i < PONG_MAX_OBS; i++) {
-        if (obs[i].body) obs[i].body->mask = 0;   /* deshabilitar, no remover */
-        obs[i].state = PONG_OBS_NONE;
+        obs[i].state = PONG_OBS_NONE;   /* sin cuerpo fisico */
     }
 }
 
@@ -516,12 +515,7 @@ static void obstacle_tick(float dt)
             o->notice -= dt;
             o->phase = 1.0f - o->notice / 1.2f;
             if (o->notice <= 0.0f) {
-                if (o->body) {
-                    o->body->x = o->x; o->body->y = o->y;
-                    o->body->hx = o->w * 0.5f; o->body->hy = o->h * 0.5f;
-                    o->body->mask = 1;   /* habilitar colision */
-                }
-                o->state = PONG_OBS_ALIVE;
+                o->state = PONG_OBS_ALIVE;   /* sin cuerpo fisico */
                 o->phase = 0.0f;
                 GEV_Emit("obstaculo.nace", fx_reservar(o->x, o->y, -1, 0), 0);
             }
@@ -530,12 +524,9 @@ static void obstacle_tick(float dt)
         o->t -= dt;
         o->phase += dt * 3.0f;
         if (o->state == PONG_OBS_ALIVE && o->t <= 1.0f) {
-            o->state = PONG_OBS_DYING;
-            /* feedback admin r3: el parpadeo final NO colisiona */
-            if (o->body) o->body->mask = 0;   /* deshabilitar, no remover */
+            o->state = PONG_OBS_DYING;   /* sin cuerpo fisico */
         }
         if (o->t <= 0.0f) {
-            if (o->body) o->body->mask = 0;
             o->state = PONG_OBS_NONE;
         }
     }
@@ -549,12 +540,6 @@ static void add_wall(float x, float y, float w, float h,
     PongWallI* m = &walls[wallsN];
     m->x = x; m->baseY = y; m->y = y; m->w = w; m->h = h;
     m->oscAmp = oscAmp; m->oscFreq = oscFreq;
-    GPBody* b = wallBody[wallsN];
-    if (b) {
-        b->x = x; b->y = y;
-        b->hx = w * 0.5f; b->hy = h * 0.5f;
-        b->mask = 1;   /* habilitar colision */
-    }
     wallsN++;
 }
 
@@ -571,11 +556,7 @@ static void add_portal(float ax, float ay, float bx, float by)
  * centro de saque (±90 px) para no encerrar la bola. */
 static void stadium_build(void)
 {
-    /* deshabilitar TODOS los cuerpos de pared via mask=0 (no colisionan)
-     * en vez de RemoveBody: swap-remove invalida punteros de otros
-     * cuerpos, causando colisiones fantasma de walls invisibles */
-    for (int i = 0; i < PONG_MAX_WALLS; i++)
-        if (wallBody[i]) wallBody[i]->mask = 0;
+    /* walls no tienen cuerpos fisicos (colision manual). Solo reset. */
     wallsN = 0;
     portalsN = 0;
     if (P.mode != PONG_MODE_CHAOS) return;
@@ -669,7 +650,6 @@ static void walls_tick(void)
             if (dx < 0.0f && dy < 0.0f) continue;
         }
         m->y = ny;
-        if (wallBody[i]) wallBody[i]->y = m->y;
     }
 }
 
@@ -949,15 +929,11 @@ void PONG_Init(uint64_t seed, const char* savePath, bool demo3d)
     bd.y = FIELD_H + 40.0f;
     GP_AddBody(physics, &bd);
 
-    /* pool fijo de cuerpos de pared: se habilitan/deshabilitan via mask
-     * en vez de AddBody/RemoveBody (swap-remove invalida punteros) */
-    bd.shape = GP_SHAPE_BOX; bd.type = GP_STATIC;
-    bd.x = -10000.0f; bd.y = -10000.0f; bd.hx = 1.0f; bd.hy = 1.0f;
-    bd.restitution = 1.0f; bd.layer = 1; bd.mask = 0;   /* 0 = no colisiona */
-    for (int i = 0; i < PONG_MAX_WALLS; i++)
-        wallBody[i] = GP_AddBody(physics, &bd);
-    for (int i = 0; i < PONG_MAX_OBS; i++)
-        obs[i].body = GP_AddBody(physics, &bd);
+    /* walls y obstaculos NO tienen cuerpos fisicos: colisiones manuales
+     * en logica_jugando(). GP_RemoveBody hace swap-remove que invalida
+     * punteros, y exW/eyW (AABB broadphase) se calculan una vez en AddBody. */
+    for (int i = 0; i < PONG_MAX_WALLS; i++) wallBody[i] = NULL;
+    for (int i = 0; i < PONG_MAX_OBS; i++) obs[i].body = NULL;
 
     RLR3_Init((uint32_t)seed + 3);
 
@@ -1159,6 +1135,54 @@ void PONG_Arrastrar(float worldY, bool active)
     P.dragActive = active;
 }
 
+/* colision manual circulo vs AABB: walls y obstaculos no tienen cuerpos
+ * fisicos (GP_RemoveBody swap-remove invalida punteros, exW/eyW se cachean
+ * en AddBody). Resuelve circulo-AABB: punto mas cercano, push-out, reflect. */
+static void collide_ball_aabb(float cx, float cy, float hw, float hh)
+{
+    float px = ballBody->x, py = ballBody->y, r = ballBody->hx;
+    float closestX = px < cx - hw ? cx - hw : (px > cx + hw ? cx + hw : px);
+    float closestY = py < cy - hh ? cy - hh : (py > cy + hh ? cy + hh : py);
+    float dx = px - closestX, dy = py - closestY;
+    float dist2 = dx * dx + dy * dy;
+    if (dist2 >= r * r) return;   /* sin colision */
+    float dist = sqrtf(dist2);
+    float nx, ny;
+    if (dist < 1e-6f) {
+        /* centro dentro del AABB: empujar por el eje mas cercano */
+        float dl = px - (cx - hw), dr = (cx + hw) - px;
+        float dt_ = py - (cy - hh), db = (cy + hh) - py;
+        float m = fminf(fminf(dl, dr), fminf(dt_, db));
+        if (m == dl) { nx = -1; ny = 0; }
+        else if (m == dr) { nx = 1; ny = 0; }
+        else if (m == dt_) { nx = 0; ny = -1; }
+        else { nx = 0; ny = 1; }
+        ballBody->x = closestX + nx * (r + 0.5f);
+        ballBody->y = closestY + ny * (r + 0.5f);
+    } else {
+        nx = dx / dist; ny = dy / dist;
+        ballBody->x = closestX + nx * r;
+        ballBody->y = closestY + ny * r;
+    }
+    /* reflect velocity si va hacia la superficie */
+    float vn = ballBody->vx * nx + ballBody->vy * ny;
+    if (vn < 0.0f) {
+        ballBody->vx -= 2.0f * vn * nx;
+        ballBody->vy -= 2.0f * vn * ny;
+    }
+}
+
+static void collide_ball_world(void)
+{
+    for (int i = 0; i < wallsN; i++) {
+        collide_ball_aabb(walls[i].x, walls[i].y, walls[i].w * 0.5f, walls[i].h * 0.5f);
+    }
+    for (int i = 0; i < PONG_MAX_OBS; i++) {
+        if (obs[i].state != PONG_OBS_ALIVE) continue;
+        collide_ball_aabb(obs[i].x, obs[i].y, obs[i].w * 0.5f, obs[i].h * 0.5f);
+    }
+}
+
 static void logica_jugando(float dt)
 {
     /* palas: jugador (izq) e IA (der) */
@@ -1244,6 +1268,7 @@ static void logica_jugando(float dt)
         GP_Step(physics, dt);
         RLT_ENDZ(zf);
     }
+    collide_ball_world();   /* walls/obstaculos: colision manual */
     P.ball.x = ballBody->x; P.ball.y = ballBody->y;
     P.ball.vx = ballBody->vx; P.ball.vy = ballBody->vy;
     normalizar_ball();     /* anti-rebote degenerado ~90°, también tras muros */
