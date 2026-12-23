@@ -1267,6 +1267,10 @@ static void logica_jugando(float dt)
     }
 
     /* física: paso fijo determinista */
+    /* guardar posiciones previas para interpolacion de render */
+    P.ball.px = P.ball.x; P.ball.py = P.ball.y;
+    P.left.px = P.left.x; P.left.py = P.left.y;
+    P.right.px = P.right.x; P.right.py = P.right.y;
     {
         RLT_SCOPE(zf, "tick.fisica");
         GP_Step(physics, dt);

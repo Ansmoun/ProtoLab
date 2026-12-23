@@ -415,9 +415,24 @@ static void cb_update(GMotor* m, double dt, void* ud)
 
 static void cb_render(GMotor* m, double alpha, void* ud)
 {
-    (void)m; (void)alpha; (void)ud;
+    (void)m; (void)ud;
     RLC_Apply2D(g_cam);
     if (!(g_skip & 128)) cancha_frame();
+
+    /* interpolacion de render: alpha ∈ [0,1] entre tick N-1 y tick N.
+     * render_pos = prev + (curr - prev) * alpha. Evita jitter visual. */
+    float alpha_f = (float)alpha;
+    if (alpha_f < 0.0f) alpha_f = 0.0f;
+    if (alpha_f > 1.0f) alpha_f = 1.0f;
+    float save_bx = P.ball.x, save_by = P.ball.y;
+    float save_lx = P.left.x, save_ly = P.left.y;
+    float save_rx = P.right.x, save_ry = P.right.y;
+    P.ball.x = P.ball.px + (P.ball.x - P.ball.px) * alpha_f;
+    P.ball.y = P.ball.py + (P.ball.y - P.ball.py) * alpha_f;
+    P.left.x = P.left.px + (P.left.x - P.left.px) * alpha_f;
+    P.left.y = P.left.py + (P.left.y - P.left.py) * alpha_f;
+    P.right.x = P.right.px + (P.right.x - P.right.px) * alpha_f;
+    P.right.y = P.right.py + (P.right.y - P.right.py) * alpha_f;
 
     /* ventana redimensionable: viewport + letra y cámara escalada */
     int ww = GetScreenWidth(), wh = GetScreenHeight();
@@ -450,6 +465,11 @@ static void cb_render(GMotor* m, double alpha, void* ud)
 
     if (fx) RLPP_EndScene();
     else EndDrawing();
+
+    /* restaurar posiciones originales */
+    P.ball.x = save_bx; P.ball.y = save_by;
+    P.left.x = save_lx; P.left.y = save_ly;
+    P.right.x = save_rx; P.right.y = save_ry;
 
     if (g_shot && g_frame == g_frames - 1) {
         float cx, cy2, cz, cr;
