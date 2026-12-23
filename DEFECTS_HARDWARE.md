@@ -154,10 +154,51 @@ classificarla como código del motor o entorno X11/WM/driver:
     `RGBA(126,141,210,255)`; probe windowed 100 frames exit 0; `ginput`,
     `test_x11`, `demo_gmesh_render` exit 0 y `demo_ginput_x11` timeout 124
     esperado.
-  * HD Graphics 2000: **PENDIENTE** de exit code y log real. Si 3.3/GLSL 330
-    falla por sokol_gfx, mantener el bloqueo y evaluar downgrade de sokol o
-    reemplazo del renderer; no implementar workarrounds en esta ronda.
+  * HD Graphics 2000: `--frames 100` reportó exit 0; la validación visual y
+    `--frames 1000000` siguen pendientes (ver sección siguiente). Si 3.3/GLSL
+    330 falla por sokol_gfx, mantener el bloqueo y evaluar downgrade de sokol
+    o reemplazo del renderer; no implementar workarrounds en esta ronda.
 - Decisión: pendiente
+
+## Probe v1 en hardware real (HD 2000, GL 3.3 Core)
+
+- Commit verificado por el reporte de hardware: `9729357`.
+- Entorno: Void Linux, Intel HD Graphics 2000 (SNB GT1), Mesa 26.2.8,
+  `DISPLAY=:1`.
+- Salida glxinfo reportada:
+  * `OpenGL renderer string: Mesa Intel(R) HD Graphics 2000 (SNB GT1)`
+  * `OpenGL core profile version string: 3.3 (Core Profile) Mesa 26.2.8`
+  * `OpenGL version string: 3.3 (Compatibility Profile) Mesa 26.2.8`
+- Resultados:
+
+| Prueba | Estado |
+|---|---|
+| `--once` headless | PENDIENTE de ejecutar en hardware en esta ronda |
+| `--frames 100` windowed | exit **0** reportado; asserts pasaron, GLB cargado, mesh en GPU y 100 frames renderizados |
+| `--frames 1000000` windowed | PENDIENTE de exit code/stderr; el reporte visual inicial indica que no se ve ventana ni contenido |
+
+- Descripción visual:
+  * Reporte inicial: no se ve ventana ni contenido. No hay screenshot ni
+    stderr suficiente para confirmar una causa; cámara, depth test y culling
+    quedan sin diagnosticar hasta obtener evidencia.
+  * No se confirma visualmente la presencia de barriles/cajas, proyectil,
+    cubo del jugador ni contraste con el clear color.
+- Confirmación de GL 3.3 Core:
+  * El exit 0 de 100 frames confirma que esa ejecución no abortó, pero no
+    confirma que el render sea visible. No se reportó un fallo de sokol_gfx
+    en esa ejecución; DEF-012 queda pendiente de validación visual, no
+    resuelto.
+- Comando manual para observación:
+
+  ```bash
+  DISPLAY=:1 ./examples/demo_fps_probe/build/demo_fps_probe --frames 1000000
+  ```
+
+  Si no abre la ventana, capturar stderr completo. Si abre en blanco/negro,
+  adjuntar evidencia visual antes de revisar cámara, depth test o culling.
+- Nota: el probe v1 es una **sonda de defectos, no un juego**. No tiene
+  WASD/mouse-look aplicado, arma ni HUD. El FPS integrador con esas funciones
+  es la siguiente fase.
 
 ## Recomendación
 

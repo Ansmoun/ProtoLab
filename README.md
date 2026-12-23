@@ -153,6 +153,12 @@ El código del probe solo consume módulos; cuando un defecto es arreglable
 en motor (p.ej. DEF-004 pointer grab, DEF-005 getters X11), la fix se
 aplica al módulo y se documenta en `DEFECTS.md` con evidencia before/after.
 
+El probe v1 no implementa WASD/mouse-look aplicado, arma ni HUD. Para
+observarlo visualmente, usar `--frames 1000000` y cerrar con ESC; sin ese
+flag el default es 100 frames y la ventana se cierra rápidamente. El FPS
+integrador con WASD, mouse-look, arma y HUD es la siguiente fase, no el
+probe v1.
+
 ```bash
 # Windowed con Xvfb (requiere DISPLAY + entorno GL)
 make -C examples/demo_fps_probe run
