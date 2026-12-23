@@ -96,7 +96,7 @@ limitación se registra como DEF-018.
 
 ### Verificación
 
-- `make -C examples/demo_fps demo`: exit 0; binario de 447.088 bytes.
+- `make -C examples/demo_fps demo`: exit 0; binario de 447.184 bytes.
 - `--once`: exit 0; `--headless --frames 180`: exit 0; `--frames 100` con X11:
   exit 0.
 - `--once --debug`, `FPS_DEBUG=1 --once` y windowed `--debug --frames 5`:
@@ -116,8 +116,8 @@ jugador, yaw, pitch y kills. Al iniciar la ventana también se imprime el foco X
 obtenido con `XGetInputFocus`.
 
 El caller ejecuta `XMapRaised`, `XSetInputFocus` y `XSync` antes de
-`ginput_x11_grab_pointer` (`main.c:299-309`). Esto corrige el setup de foco, pero
-no resuelve por sí solo el consumo de eventos de `grender3d` (DEF-021).
+`ginput_x11_grab_pointer` (`main.c:299-309`). El setup de foco se mantiene;
+DEF-021 también corrigió el consumo de eventos del renderer y el delta del warp.
 
 Protocolo en el Void Linux del usuario:
 
@@ -133,10 +133,11 @@ cat /tmp/fps_debug.log
   entrega de eventos X11.
 - Si llegan eventos pero no cambian yaw/pitch o `player_pos`, hay que revisar la
   aplicación del input y la física.
-- Si el log muestra deltas siempre en `(0,0)` con grab activo, revisar también
-  el reset de `has_last_pos` de `ginput_x11_poll_warp` (DEF-021).
+- Si el log muestra deltas siempre en `(0,0)` con grab activo, revisar la entrega
+  de eventos y el muestreo de warp de `ginput_x11_poll_warp` (DEF-021).
 
-La causa principal confirmada por auditoría es que `grender3d_end_frame` llama a
-`gr_x11_pump`, que consume los eventos en el mismo `Display` antes del siguiente
-`ginput_x11_poll_warp`. El fix de ese pump requiere una ronda sobre `grender3d`;
-no se aplicó un workaround en este cambio.
+La causa principal fue identificada en `grender3d_end_frame` → `gr_x11_pump`: el
+renderer consumía los eventos en el mismo `Display`. Ahora el pump consume solo
+eventos de cierre y `ginput_x11_poll_warp` usa `XQueryPointer` para medir el
+movimiento real. La prueba XTEST en Xvfb registró teclas, botones y deltas
+nonzero; la validación con WM real sigue pendiente.

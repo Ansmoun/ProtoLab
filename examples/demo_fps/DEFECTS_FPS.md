@@ -98,7 +98,7 @@ No modifica el registro general del motor.
 
 - Módulo: grender3d / ginput_x11 / integración del FPS
 - Severidad: bloqueante para la jugabilidad
-- Estado: **CAUSA RAÍZ EN grender3d; FIX PARCIAL EN main.c**
+- Estado: **RESUELTO EN MOTOR; VALIDACIÓN EN XORG REAL PENDIENTE**
 - Repro mínimo: ejecutar el FPS en Xorg real con WM y probar mouse, click y
   WASD. El síntoma observado fue ausencia de rotación, disparo y movimiento.
 - Auditoría del caller:
@@ -132,14 +132,24 @@ No modifica el registro general del motor.
   * `ginput_x11.c:194-207`: `ginput_x11_poll_warp` pone `has_last_pos=0` después
     de cada warp. El primer `MotionNotify` posterior se descarta en
     `ginput_x11.c:114-120`, por lo que también puede perder deltas reales.
-- Resolución aplicada: solo setup de foco/mapeo y logging en `main.c`; no se
-  modificó `modules/` ni se aplicó un workaround del pump.
-- Pendiente: una ronda sobre `grender3d` para no consumir los eventos de input
-  (o para compartir una cola de eventos), y después revisar el reset del warp en
-  `ginput_x11`. El log de hardware con `--debug` queda como validación pendiente.
-- Evidencia sandbox: `--once --debug` y windowed `--debug --frames 5` exit 0;
-  el log inicial muestra `focus == window` en Xvfb. No se afirma validación de
-  input en el Xorg real del usuario.
+- Resolución aplicada:
+  * `modules/grender3d/grender3d.c:323-334`: `gr_x11_pump` usa
+    `XCheckTypedWindowEvent` para consumir solo `ClientMessage` y
+    `DestroyNotify`; los eventos de teclado, botones y movimiento quedan en la
+    cola para `ginput_x11`.
+  * `modules/ginput/src/ginput_x11.c:200-229`: con grab, `poll_warp` ignora los
+    `MotionNotify` durante el poll y muestrea la posición con `XQueryPointer`.
+    El warp recentra el puntero sin contaminar el delta; grab/ungrab reinician
+    la base de posición.
+  * Se mantiene el setup de foco y `--debug` de `main.c`.
+- Evidencia posterior en Xvfb/llvmpipe:
+  * XTEST del FPS: `W=1`, `L=1`, deltas `(50,30)` y `(100,60)`, con yaw/pitch
+    cambiantes; el movimiento del jugador también cambió.
+  * Harness temporal del puente: input preservado y `WM_DELETE` manejado: PASS.
+  * Batería completa de FPS, gmesh, gphys3d, grender3d, demos, probes v1/v2 y
+    ginput: exit 0; `demo_ginput_x11`: timeout 124 esperado.
+- Pendiente: repetir `--debug --frames 300` en el Xorg real del usuario para
+  confirmar el resultado con WM; no se afirma validación hardware desde el sandbox.
 
 ## DEF-022: la ventana maximizada no redimensiona el contenido
 
@@ -165,5 +175,5 @@ No modifica el registro general del motor.
 | DEF-018 | LIMITACIÓN CONOCIDA: transforms de GLB no aplicados |
 | DEF-019 | APROXIMACIÓN: caja dinámica en lugar de cápsula |
 | DEF-020 | LIMITACIÓN CONOCIDA: salto escalado y sin grounded |
-| DEF-021 | BLOQUEANTE: pump de grender3d consume input; foco corregido en caller |
+| DEF-021 | RESUELTO en motor: pump selectivo + delta por XQueryPointer; HW pendiente |
 | DEF-022 | PENDIENTE / fuera de alcance: resize de ventana |
