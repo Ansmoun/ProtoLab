@@ -110,7 +110,7 @@ ACUSE [R01] (ALFA) - 2026-12-15 ~03:50 UTC - visto [P01]/[P02] - doble pasada he
   re-declarar. Suite 28/28 → 31/31; rlpf oracle 26/0 intacto; ASan+UBSan
   limpio (compilación directa; el módulo no tiene target asan en Makefile).
 - Criterio A4 (M3-4, R3) literal CUMPLIDO: bloom+vignette toggle en vivo
-  (bloom desde j3 0a3e5fa; vineta esta jornada). Cadena declarativa ya
+  (bloom desde j3 0a3e5fa; vineta posterior). Cadena declarativa ya
   oráculo (orden canónico + presupuesto + determinismo ×2).
 
 ## FIX pantalla negra HD 2000 / GL 3.3 (BRAVO, 2026-12-16)

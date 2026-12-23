@@ -5,7 +5,7 @@
 ### U-4 — Creación del módulo (BETA 2026-12-19)
 
 - Reclamo en el REGISTRO (ficha libre del catálogo §6.10 #7; parte de
-  cero tras la jornada perdida de OMEGA, con sus lecciones aplicadas).
+  cero tras OMEGA, con sus lecciones aplicadas).
 - Puerta 1: docs/REFERENCES.md — bgfx B1/B2 (stats de frame POR FRAME,
   orden determinista), filament F1 (presupuesto como contrato),
   handmade H2 (reloj INYECTADO, replay). Descartes: GPU timers (HD 2000

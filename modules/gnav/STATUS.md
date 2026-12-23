@@ -5,9 +5,9 @@
 ### Nota de honestidad de sesión
 La sesión anterior murió (pérdida de contexto) con gnav A MEDIAS y sin
 acuse de apertura en ESTADO-LAB: el oráculo tenía 2 fails y el módulo
-no compilaba limpio. Esta jornada retoma, termina y cierra la unidad.
-Horas = contador real de esta jornada (epoch de inicio en
-/tmp/jornada_inicio): el trabajo heredado de la sesión muerta NO se
+no compilaba limpio. Se retoma, termina y cierra la unidad.
+Horas = contador real (epoch de inicio):
+el trabajo heredado de la sesión muerta NO se
 infla; lo terminado aquí se declara con el contador al cierre.
 
 ### Unidades cerradas

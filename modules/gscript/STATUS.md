@@ -51,7 +51,7 @@ tiene; el binding no lo duplica).
 
 ### Horas (contador real)
 - Cierre de la unidad en el acuse de ESTADO-LAB del cuartel (minutos
-  desde epoch de /tmp/jornada_inicio).
+  desde epoch de inicio).
 
 ### Pendiente (v0.2)
 - Bindings reales de gworld/gassets/ginput/gsave (hoy la demo usa una

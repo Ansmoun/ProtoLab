@@ -43,7 +43,7 @@ en docs/ENGINE.md. Sin GPL: cero código externo.
 **Pendiente**: integración con ganim (tween de canales de animación) y con
 el loop del pong (reemplazar su contador de frames).
 
-- v0.2.0 — B23 (BRAVO, jornada 1): pausa por capa.
+- v0.2.0 — B23 (BRAVO): pausa por capa.
   - `GTM_SetLayerPaused/GTM_LayerPaused`: capa pausada no avanza su tiempo
     continuo ni sus timers/alarms/tweens; el reloj maestro y las demás
     capas siguen. La capa 0 (maestra) NO se pausa (es el paso fijo).

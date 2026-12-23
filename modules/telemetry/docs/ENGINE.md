@@ -2,7 +2,7 @@
 
 > Escrito ANTES de programar (método de los dos mundos, orden admin).
 > Módulo ALFA nº 1 de la lista: la más pequeña y la que sirve a todos.
-> Hora de inicio de la sesión: **2026-12-15 02:51 UTC** (jornada 5 h).
+> Inicia: **2026-12-15 02:51 UTC**.
 
 ## 1. Qué ES la telemetría aquí (modelo central)
 

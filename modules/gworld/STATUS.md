@@ -1,6 +1,6 @@
 # ESTADO — ProtoLab/gworld (módulo 27)
 
-- v0.1.0 — UNIDAD 1 verde (BRAVO, B13/P-01, jornada 1).
+- v0.1.0 — UNIDAD 1 verde (BRAVO, B13/P-01).
   - Contrato ANTES que código: docs/ENGINE.md (edict de Quake/GoldSrc
     documentado por Xash3D × Godot/Unity/DOTS; fusión: tabla plana +
     ids generacionales + componentes por tipo + queries de orden fijo;
@@ -18,7 +18,7 @@
     Shutdown hereda el setup anterior y produce divergencias FALSAS de
     memcmp — el mundo A corrió con el setup de la fase previa. Regla
     para las demos de la casa: Shutdown + check del retorno de Init.
-- v0.2.0 — UNIDAD 2 verde (BRAVO, B15, jornada 1): serialización GWLD1.
+- v0.2.0 — UNIDAD 2 verde (BRAVO, B15): serialización GWLD1.
   - `GW_Save/GW_Load`: formato little-endian sin padding (magic GWLD1,
     maxEntities, nTypes, nextFree, celdas gen|flags, used+slots por
     tipo). Exige mundo recién iniciado con mismos parámetros y tipos en
@@ -30,13 +30,13 @@
   - Bug de la demo: tipo con maxSlots por defecto (4096) → 53 KB de
     escena para 3 entidades; con maxSlots declarado, 868 bytes. Regla:
     en save/load el techo de slots es parte del tamaño — declararlo.
-- v0.3.0 — UNIDAD 3 verde (BRAVO, B16, jornada 1): query multi-tipo.
+- v0.3.0 — UNIDAD 3 verde (BRAVO, B16): query multi-tipo.
   - `GW_Query2First/Next2(a, b)`: intersección de dos tipos con el
     mismo orden determinista de índice; typeIdB<0 = query simple.
     Oráculo 68/68 (+6), ASAN limpio.
 - Pendiente (v0.4): puente con gevent, iteradores con máscara de N tipos.
 
-- v0.5.0 — B31 (BRAVO, jornada 1): iterador por máscara de N tipos.
+- v0.5.0 — B31 (BRAVO): iterador por máscara de N tipos.
   - `GW_QueryMaskFirst/Next(typeMask)`: generaliza Query2 a N tipos —
     entidades vivas con TODOS los tipos del bitset (typeId 0..31), índice
     ascendente determinista. Máscara 0 o con bit fuera de rango = sin
@@ -45,7 +45,7 @@
   - Oráculo 113/113 (antes 101), puente 169/169, ASAN limpio, goldens
     (captura_v1 y capture_bridge_v1) byte a byte, demo OK.
 
-- v0.4.0 — B19 (BRAVO, jornada 1): jerarquía padre/hijo determinista.
+- v0.4.0 — B19 (BRAVO): jerarquía padre/hijo determinista.
   - `GW_SetParent/Parent/ChildFirst/ChildNext`: un padre por entidad,
     hijos en orden de índice ascendente (cero memoria extra, cero malloc);
     ciclos rechazados (subida de ancestros), padre 0 desparenta, padre

@@ -1,7 +1,6 @@
 # ESTADO — Representación 3D (7)
 
-Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
-~03:46 UTC 2026-12-15.
+Iniciado: ~03:46 UTC 2026-12-15.
 
 ## Unidades cerradas
 

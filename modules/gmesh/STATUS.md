@@ -3,7 +3,7 @@
 ## 2026-12-18 — sesión de creación
 
 - Reclamo U-2 en registry (2026-12-18T11:54Z); glight es de BETA (U-1),
-  gbatch quedó de CHARLIE (U-3, apareció en remoto durante la jornada).
+  gbatch quedó de CHARLIE (U-3, apareció en remoto).
 - Puertas 1-2: `docs/REFERENCES.md` (Filament F1, bgfx B1, idtech T3,
   Godot G2, Irrlicht I1 contragolpe, H2 — adopta/descarta) +
   `docs/DESIGN.md` ANTES del código (ampliado con builder único,
@@ -42,7 +42,7 @@ no se considera terminado hasta la firma.
   sin conflictos.
 - AGENTS.md no existe en el repo (se leyó README.md como filosofía).
 
-## Checkpoint de jornada BRAVO (2026-12-18, t+~2h30m)
+## Checkpoint BRAVO (2026-12-18, t+~2h30m)
 
 Bloqueado el push (403 GitHub integration not authenticated, reintentos cada ~30 min sin éxito).
 Commits SOLO LOCALES en main pendientes de subir en el primer push exitoso:
@@ -52,7 +52,7 @@ Commits SOLO LOCALES en main pendientes de subir en el primer push exitoso:
 5100337 gsave puerta 8 · 34978e2 gnav puerta 8 · 6bb6df7 gscript puerta 8 ·
 c45184d gpack puerta 8.
 
-Trabajo de jornada: gmesh U-2 creado (7/8, falta solo auditoría de par — NO puede firmarla BRAVO)
+Trabajo realizado: gmesh U-2 creado (7/8, falta solo auditoría de par — NO puede firmarla BRAVO)
 y 11 auditorías de puerta 8 firmadas por BRAVO, todas veredicto APTO con clone fresco
 (oráculos nativos + ASan/UBSan limpios, goldens regeneradas ×2 idénticas, pixel_oracle OK).
 Siguiente: re-check de cola del REGISTRO y reintentos de push.

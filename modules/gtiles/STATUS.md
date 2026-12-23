@@ -37,14 +37,14 @@ regiones sucias de 32×32 (bitmask por capa).
 **Pendiente**: poligonales de física por tile (cuando gphys las pida),
 orientaciones isométrica/hex (estrategias de Phaser), loader de Tiled JSON.
 
-- B28 (BRAVO, jornada 1): golden GTLD1.
+- B28 (BRAVO): golden GTLD1.
   - ../../test/gtiles/gen_golden_gtld.c (mundo fijo con los 3 tipos de tile: sólido,
     one-way, animado con 2 frames) genera el blob de referencia
     ../../test/gtiles/golden/gtld1_v1.bin (2520 bytes, determinista: dos corridas
     distintas = idénticas). Target `golden` en el Makefile: regenera y
     cmp byte a byte — si falla, el formato cambió y debe documentarse.
 
-- v0.3.0 — B25 (BRAVO, jornada 1): serialización GTLD1 (guardar/cargar
+- v0.3.0 — B25 (BRAVO): serialización GTLD1 (guardar/cargar
   mundo completo).
   - `GTL_Save(w, buf, cap, sizeOut)` / `GTL_Load(w, buf, size)`: formato
     GTLD1 little-endian sin padding — cabecera de 27 bytes (magic "TLD1",
@@ -66,7 +66,7 @@ orientaciones isométrica/hex (estrategias de Phaser), loader de Tiled JSON.
     -3, buffer pequeño -2 con sizeOut, truncado -3, size < 27 -1, magic
     inválido -3, defensiva NULL. ASAN+UBSAN limpio. Demo 10/10 (fase 10:
     mapa salvado, vandalizado y recargado, 2489 bytes).
-- v0.2.0 — B21 (BRAVO, jornada 1): movimiento de caja por ejes.
+- v0.2.0 — B21 (BRAVO): movimiento de caja por ejes.
   - `GTL_MoveBox(w, layer, rect, dx, dy, outX, outY)`: resolución POR EJES
     determinista (primero X, luego Y), ejes bloqueados en el retorno
     (GTL_BLOCK_X/Y), posición final sin penetrar; no recorta al mapa;
@@ -77,7 +77,7 @@ orientaciones isométrica/hex (estrategias de Phaser), loader de Tiled JSON.
   - Nota de diseño descubierta: GTL_SetSolid exige solid=true para oneWay
     (una plataforma one-way siempre es sólida); MoveBox bloquea contra
     ella y el host filtra por dirección.
-- v0.4.0 — M2-2 (BRAVO, jornada 2): cargador JSON Tiled real.
+- v0.4.0 — M2-2 (BRAVO): cargador JSON Tiled real.
   - `src/gtiles_tiled.c` + `GTL_FromTiledJson(texto, len, err, errcap)`:
     parseador JSON mínimo C99 (sin dependencias) para el subconjunto que
     emite Tiled al exportar (map/tilelayer/tileset + properties). Gids con

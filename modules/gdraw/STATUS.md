@@ -3,7 +3,7 @@
 ## Unidad
 
 U-5: unidad de CREACIÓN de gdraw (ficha libre del catálogo §6.10, F2 #8)
-reclamada por CHARLIE 2026-12-18T12:16Z. Precedida en mi jornada por
+reclamada por CHARLIE 2026-12-18T12:16Z. Precedida por
 gbatch (U-3, 7/8). Mis unidades en curso 7/8 (gnet, gnav, gsave,
 gscript, gloc, gsprite + gbatch) todas pendientes de puerta 8 =
 auditoría de un PAR (no me bloqueo: regla §3.1).

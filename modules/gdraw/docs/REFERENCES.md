@@ -30,8 +30,8 @@ CONCEPTO, jamás código (GPL de id: lectura-concepto únicamente).
 
 - **ADOPTA — memoria desechable por frame y presupuesto POR FRAME**
   (misma lección que gbatch): la cola es un pool estático que se
-  reinicia en BeginFrame; las stats también. La lección de la jornada
-  perdida de OMEGA (presupuesto acumulado en su gbatch) está aplicada
+  reinicia en BeginFrame; las stats también. La lección de OMEGA
+  (presupuesto acumulado en su gbatch) está aplicada
   desde el diseño.
 - **DESCARTA** — cadena de bloques con highwater por SMP: single-hilo.
 
