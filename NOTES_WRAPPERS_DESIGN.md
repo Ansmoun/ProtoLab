@@ -5,6 +5,21 @@ Objetivo: Investigacion y diseno. NO se escribe codigo de modulos nuevos.
 
 ---
 
+## ESTADO DE IMPLEMENTACIÓN
+
+| Wrapper | Estado | Ubicación |
+|---------|--------|-----------|
+| **gphys3d** (Jolt vía joltc) | **COMPLETADO** (2026-12-23, commit 3800f52) | `modules/gphys3d/` |
+| grender3d | Pendiente — diseño en TAREA 4 abajo | — |
+| gmesh_bridge → grender3d | Pendiente | — |
+| ganim_bridge → grender3d | Pendiente | — |
+
+gphys3d: API completa implementada y verificada (test + demo exit 0).
+Linkeo dinámico contra libjoltc.so. Bug de raycast de joltc documentado
+y workaround aplicado. Demo en `examples/demo_gphys3d/`.
+
+---
+
 ## TAREA 1 — Auditoria de vendor/
 
 ### Librerias vendorizadas

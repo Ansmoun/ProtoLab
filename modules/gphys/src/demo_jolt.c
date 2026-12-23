@@ -1,7 +1,13 @@
 /* demo_jolt.c — Demo de Jolt Physics 3D usando joltc directamente.
  *
- * Muestra: init, world, cuerpos (box/sphere/capsule), step, transform,
+ * MUESTRA: init, world, cuerpos (box/sphere/capsule), step, transform,
  * raycast, remove, cleanup.
+ *
+ * BUG CONOCIDO: El raycast en la sección 8 usa CastRay incorrectamente.
+ * Jolt requiere inDirection = dir * max_dist y fraction en [0,1].
+ * Aquí se pasa dir normalizado con fraction=2.0, por eso siempre
+ * imprime "sin hit". Ver modules/gphys3d/gphys3d.c (gphys3d_raycast)
+ * para el uso correcto.
  *
  * Compilar (desde modules/gphys/):
  *   gcc -std=c99 -I vendor/joltc src/demo_jolt.c \

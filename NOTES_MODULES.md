@@ -1,9 +1,9 @@
 # NOTES — Estado de Módulos ProtoLab (v3 Final Corregido)
 
-Fecha: 2026-12-23.
+Fecha: 2026-12-23 (actualizado con gphys3d).
 Basado en evidencia real: tests + demos compiladas y ejecutadas desde
 sus directorios de módulo.
-Total: 48 módulos.
+Total: 49 módulos.
 
 ## Definición de CATEGORÍAS
 
@@ -92,16 +92,17 @@ export DISPLAY=:99
 | 46 | rlight | 0(FIXED) | OK | TIMEOUT(loop) | 2 | FUNCIONAL |
 | 47 | telemetry | 0 | OK(FIXED) | TIMEOUT(loop) | 1(FP) | FUNCIONAL |
 | 48 | textures | 0 | OK(FIXED) | TIMEOUT(loop) | 1(FP) | FUNCIONAL |
+| 49 | gphys3d | 0 | OK | 0 | 0 | FUNCIONAL |
 
-## Conteo Final (suma 48)
+## Conteo Final (suma 49)
 
 | Categoría | Count | Módulos |
 |-----------|-------|---------|
-| **FUNCIONAL** | 46 | Todos excepto gprofile y gci |
+| **FUNCIONAL** | 47 | Todos excepto gprofile, gci |
 | **SOLO_HEADLESS** | 1 | gprofile (nunca tuvo demo en examples/) |
 | **VACIO** | 1 | gci (sin código .c/.h) |
 | **PARCIAL** | 0 | — |
-| **TOTAL** | **48** | |
+| **TOTAL** | **49** | |
 
 ## Fixes de Makefile Aplicados
 
@@ -128,3 +129,9 @@ export DISPLAY=:99
 4. **goctree**: El fallo anterior era por captura incorrecta del exit code
    (capturaba `tail` en vez del demo). Con captura correcta: 6/6 fases,
    exit 0. FUNCIONAL.
+
+5. **gphys3d** (nuevo, 2026-12-23): Wrapper C99 sobre Jolt Physics 3D vía
+   joltc, linkeo dinámico contra `libjoltc.so` (2.6MB, no estático).
+   Demo en `examples/demo_gphys3d/` (consola, sin raylib). Bug de raycast
+   corregido: Jolt `CastRay` requiere `inDirection = dir * max_dist` y
+   `fraction` en [0,1]. Ver `modules/gphys3d/gphys3d.c`.

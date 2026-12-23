@@ -15,12 +15,12 @@ headers/      contratos públicos congelados de cabeceras
 docs/         documentación del motor (ROADMAP, API, COMPARISON)
 ```
 
-## Módulos (48)
+## Módulos (49)
 
 audio · camera · deform · hooks · ganim · garena · gassets · gbatch ·
 gci · gconf · gconsole · gdraw · geditor · gevent · ginput · gjob ·
 glight · gloc · gmat · gmath · gmem · gmesh · gmotor · gnav · gnet ·
-goctree · gpack · gphys · gprofile · gsave · gscene · gscript · gsprite ·
+goctree · gpack · gphys · gphys3d · gprofile · gsave · gscene · gscript · gsprite ·
 gstream · gtest · gtiles · gtime · gui · gvfx · gworld · ai · particles ·
 postfx · procedural · repr3d · rlight · telemetry · textures
 
@@ -33,7 +33,7 @@ postfx · procedural · repr3d · rlight · telemetry · textures
 | AssetKit | C | gassets | Carga multi-formato (OBJ, DAE, STL, PLY, 3MF) |
 | ozz-animation | C++17 | ganim | Animación esquelética (vía fachada C) |
 | Cal3D | C++11 | ganim | Animación esquelética (vía fachada C) |
-| Jolt Physics (vía joltc) | C++ | gphys | Física 3D |
+| Jolt Physics (vía joltc) | C++ | gphys3d | Física 3D (linkeo dinámico .so) |
 | Box2D | C++ | gphys | Física 2D |
 | flecs | C++ | gworld | ECS |
 | LuaJIT | C | gscript | Scripting |
@@ -43,6 +43,33 @@ postfx · procedural · repr3d · rlight · telemetry · textures
 **Nota**: ozz-animation y Cal3D son C++ pero están encapsulados tras
 fachadas C puras (`ganim_ozz.h`, `ganim_cal3d.h`). El resto del motor
 no toca C++ directamente.
+
+### gphys3d: física 3D sobre Jolt (.so dinámico)
+
+`gphys3d` es un wrapper C99 sobre Jolt Physics 3D usando el binding C
+`joltc` (vendorizado en `modules/gphys/vendor/joltc/`). Se linkea
+**dinámicamente** contra `libjoltc.so` (2.6 MB) — no se compila Jolt
+estáticamente en el binario.
+
+```c
+#include "gphys3d.h"
+
+gphys3d_world_t* w = gphys3d_world_create();
+gphys3d_add_static_box(w,  10, 0.5, 10,  0, -1, 0);   // suelo
+gphys3d_add_dynamic_box(w, 0.5, 0.5, 0.5,  0, 5, 0, 1); // caja que cae
+gphys3d_add_character(w,   0.3, 1.8,  3, 2, 0);         // personaje
+gphys3d_world_step(w, 1.0f/60.0f);
+gphys3d_raycast_t hit = gphys3d_raycast(w, from, dir, max_dist);
+gphys3d_world_destroy(w);
+```
+
+Demo de consola con asserts: `examples/demo_gphys3d/`
+(`make -C examples/demo_gphys3d run`). Test: `modules/gphys3d/test_gphys3d.c`.
+
+> **Bug conocido de joltc**: `JPH_NarrowPhaseQuery_CastRay` requiere que
+> `inDirection` esté escalado por la distancia máxima y que `fraction`
+> esté en [0,1] (fracción del vector, no distancia). Ver
+> `modules/gphys3d/gphys3d.c` para el uso correcto.
 
 El roadmap, las reglas y la documentación operativa viven en **Central**
 (`Ansmoun/Central`):
