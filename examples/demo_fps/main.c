@@ -7,6 +7,7 @@
  * Pruebas acotadas:
  *   ./examples/demo_fps/build/demo_fps --headless --frames 100
  *   ./examples/demo_fps/build/demo_fps --once
+ *   ./examples/demo_fps/build/demo_fps --debug --frames 300
  */
 #include <math.h>
 #include <stdio.h>
@@ -57,6 +58,9 @@ typedef struct {
     int frames;
     int max_frames;
     int headless;
+    int debug;
+    int debug_dx;
+    int debug_dy;
 
     target_t targets[TARGET_COUNT];
     grender3d_mesh_t* floor_mesh;
@@ -254,8 +258,13 @@ static int fps_parse_args(fps_state* s, int argc, char** argv)
 {
     s->max_frames = 0;
     s->headless = 0;
+    s->debug = 0;
+    const char* debug_env = getenv("FPS_DEBUG");
+    if (debug_env && !strcmp(debug_env, "1")) s->debug = 1;
     for (int i = 1; i < argc; i++) {
-        if (!strcmp(argv[i], "--headless")) {
+        if (!strcmp(argv[i], "--debug")) {
+            s->debug = 1;
+        } else if (!strcmp(argv[i], "--headless")) {
             s->headless = 1;
         } else if (!strcmp(argv[i], "--once")) {
             s->headless = 1;
@@ -287,7 +296,16 @@ static int fps_init(fps_state* s)
         if (!s->dpy || !s->win) { fprintf(stderr, "getters X11 fallaron\n"); return 0; }
         s->input = ginput_x11_create(s->dpy, s->win);
         if (!s->input) { fprintf(stderr, "ginput_x11_create falló\n"); return 0; }
+        XMapRaised(s->dpy, s->win);
+        XSetInputFocus(s->dpy, s->win, RevertToParent, CurrentTime);
         XSync(s->dpy, False);
+        if (s->debug) {
+            Window focused = None;
+            int revert_to = RevertToParent;
+            XGetInputFocus(s->dpy, &focused, &revert_to);
+            fprintf(stderr, "debug: focus=%lu window=%lu\n",
+                    (unsigned long)focused, (unsigned long)s->win);
+        }
         ginput_x11_grab_pointer(s->input);
     }
 
@@ -307,6 +325,8 @@ static int fps_init(fps_state* s)
 /* INPUT: leer eventos y convertirlos en intenciones del siguiente paso. */
 static void fps_input(fps_state* s)
 {
+    s->debug_dx = 0;
+    s->debug_dy = 0;
     if (s->input) {
         ginput_x11_poll_warp(s->input);
         if (ginput_x11_key_down(s->input, XK_Escape) ||
@@ -316,6 +336,8 @@ static void fps_input(fps_state* s)
         }
         int dx = 0, dy = 0;
         ginput_x11_mouse_delta(s->input, &dx, &dy);
+        s->debug_dx = dx;
+        s->debug_dy = dy;
         s->yaw -= (float)dx * 0.003f;
         s->pitch -= (float)dy * 0.003f;
         s->pitch = fps_clamp(s->pitch, -1.553343f, 1.553343f);
@@ -341,6 +363,38 @@ static void fps_input(fps_state* s)
         s->jump = 0; s->shoot = 0;
         if (grender3d_should_quit(s->render)) s->running = 0;
     }
+}
+
+/* DEBUG: estado de entrada y cámara por frame. */
+static void fps_debug_log(const fps_state* s)
+{
+    if (!s->debug) return;
+    int key_w = 0, key_a = 0, key_s = 0, key_d = 0;
+    int key_space = 0, key_ctrl = 0, key_shift = 0, key_esc = 0;
+    int button_left = 0, button_right = 0;
+    if (s->input) {
+        key_w = ginput_x11_key_down(s->input, XK_w);
+        key_a = ginput_x11_key_down(s->input, XK_a);
+        key_s = ginput_x11_key_down(s->input, XK_s);
+        key_d = ginput_x11_key_down(s->input, XK_d);
+        key_space = ginput_x11_key_down(s->input, XK_space);
+        key_ctrl = ginput_x11_key_down(s->input, XK_Control_L) ||
+                   ginput_x11_key_down(s->input, XK_Control_R);
+        key_shift = ginput_x11_key_down(s->input, XK_Shift_L) ||
+                    ginput_x11_key_down(s->input, XK_Shift_R);
+        key_esc = ginput_x11_key_down(s->input, XK_Escape);
+        button_left = ginput_x11_mouse_button_down(s->input, 1);
+        button_right = ginput_x11_mouse_button_down(s->input, 3);
+    }
+    fprintf(stderr,
+            "frame=%d keys=[W=%d,A=%d,S=%d,D=%d,Space=%d,Ctrl=%d,Shift=%d,ESC=%d] "
+            "mouse_delta=(%d,%d) buttons=[L=%d,R=%d] "
+            "player_pos=(%.3f,%.3f,%.3f) yaw=%.4f pitch=%.4f kills=%d\n",
+            s->frames, key_w, key_a, key_s, key_d, key_space, key_ctrl,
+            key_shift, key_esc, s->debug_dx, s->debug_dy, button_left,
+            button_right, s->player_pos[0], s->player_pos[1], s->player_pos[2],
+            s->yaw, s->pitch, s->kills);
+    fflush(stderr);
 }
 
 /* FÍSICA: conservar Y, aplicar movimiento horizontal, salto y step de Jolt. */
@@ -535,7 +589,7 @@ int main(int argc, char** argv)
     fps_state state;
     memset(&state, 0, sizeof(state));
     if (!fps_parse_args(&state, argc, argv)) {
-        fprintf(stderr, "uso: %s [--headless] [--once] [--frames N]\n", argv[0]);
+        fprintf(stderr, "uso: %s [--headless] [--once] [--debug] [--frames N]\n", argv[0]);
         return 2;
     }
 
@@ -547,6 +601,7 @@ int main(int argc, char** argv)
             fps_physics(&state);
             fps_sync(&state);
             fps_shoot(&state);
+            fps_debug_log(&state);
             fps_render(&state);
             fps_hud(&state);
             state.frames++;

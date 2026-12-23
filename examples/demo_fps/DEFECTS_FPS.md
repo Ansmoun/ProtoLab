@@ -94,6 +94,65 @@ No modifica el registro general del motor.
 - Esperado: salto condicionado a contacto con el suelo y masa conocida.
 - Decisión: aproximado para el MVP; requiere API de contacto/masa en gphys3d.
 
+## DEF-021: input no llega al FPS en Xorg real con WM
+
+- Módulo: grender3d / ginput_x11 / integración del FPS
+- Severidad: bloqueante para la jugabilidad
+- Estado: **CAUSA RAÍZ EN grender3d; FIX PARCIAL EN main.c**
+- Repro mínimo: ejecutar el FPS en Xorg real con WM y probar mouse, click y
+  WASD. El síntoma observado fue ausencia de rotación, disparo y movimiento.
+- Auditoría del caller:
+  * Antes del cambio no había `XSetInputFocus` ni `XMapRaised` en `main.c`;
+    `grender3d` ya ejecutaba `XMapWindow` en `modules/grender3d/grender3d.c:217`.
+  * Se aplicó en `examples/demo_fps/main.c:299-309`: `XMapRaised`,
+    `XSetInputFocus` y `XSync` antes del grab, con log de foco en `--debug`.
+  * `ginput_x11_poll_warp` se llama en `main.c:331`; WASD se lee en
+    `main.c:348-351`; mouse delta en `main.c:338-343`; click izquierdo se lee
+    con botón X11 `1` en `main.c:358`, correctamente según
+    `ginput_x11.h:52`.
+  * yaw/pitch sí se aplican a `fps_forward` y a `GM_Mat4LookAt`; no hay un bug
+    de view matrix en el caller.
+- Causa raíz confirmada por auditoría:
+  * `modules/grender3d/grender3d.c:323-337`: `gr_x11_pump` ejecuta
+    `while (XPending) XNextEvent` y descarta todos los eventos que no son
+    `ClientMessage`/`DestroyNotify`.
+  * `modules/grender3d/grender3d.c:566-574`: `grender3d_end_frame` llama a
+    `gr_x11_pump` después de `glXSwapBuffers`.
+  * El loop del FPS polling en `main.c:599` y renderiza en `main.c:605`; por
+    tanto, los eventos de entrada quedan consumidos por el renderer antes del
+    siguiente poll de `ginput_x11`. Esto explica la pérdida de teclas, botones
+    y movimiento, incluso con foco correcto.
+- Defecto adicional en el adapter:
+  * `ginput_x11.c:96-140` sí hace el loop `XPending`/`XNextEvent` y procesa
+    KeyPress, KeyRelease, MotionNotify, ButtonPress y ButtonRelease.
+  * `ginput_x11.c:54-58` suscribe los masks de teclado, botones y movimiento.
+  * `ginput_x11.c:177-180`: el `XGrabPointer` solo solicita
+    `PointerMotionMask | ButtonPressMask | ButtonReleaseMask`; las teclas
+    dependen de `XSelectInput` y del foco.
+  * `ginput_x11.c:194-207`: `ginput_x11_poll_warp` pone `has_last_pos=0` después
+    de cada warp. El primer `MotionNotify` posterior se descarta en
+    `ginput_x11.c:114-120`, por lo que también puede perder deltas reales.
+- Resolución aplicada: solo setup de foco/mapeo y logging en `main.c`; no se
+  modificó `modules/` ni se aplicó un workaround del pump.
+- Pendiente: una ronda sobre `grender3d` para no consumir los eventos de input
+  (o para compartir una cola de eventos), y después revisar el reset del warp en
+  `ginput_x11`. El log de hardware con `--debug` queda como validación pendiente.
+- Evidencia sandbox: `--once --debug` y windowed `--debug --frames 5` exit 0;
+  el log inicial muestra `focus == window` en Xvfb. No se afirma validación de
+  input en el Xorg real del usuario.
+
+## DEF-022: la ventana maximizada no redimensiona el contenido
+
+- Módulo: grender3d / ginput_x11 / integración del FPS
+- Severidad: degradante; no bloqueante para el MVP
+- Estado: **PENDIENTE / fuera de alcance de esta ronda**
+- Real: `ginput_x11.c:133-137` ignora `ConfigureNotify`; `grender3d` conserva el
+  ancho/alto inicial y el FPS usa `WIN_W`/`WIN_H` para la projection. No hay
+  manejo de resize en el caller.
+- Esperado: actualizar swapchain, FBO si aplica y projection al recibir
+  `ConfigureNotify`.
+- Decisión: documentado; no se intentó arreglo en esta ronda.
+
 ## Resumen
 
 | Defecto | Estado |
@@ -106,3 +165,5 @@ No modifica el registro general del motor.
 | DEF-018 | LIMITACIÓN CONOCIDA: transforms de GLB no aplicados |
 | DEF-019 | APROXIMACIÓN: caja dinámica en lugar de cápsula |
 | DEF-020 | LIMITACIÓN CONOCIDA: salto escalado y sin grounded |
+| DEF-021 | BLOQUEANTE: pump de grender3d consume input; foco corregido en caller |
+| DEF-022 | PENDIENTE / fuera de alcance: resize de ventana |
