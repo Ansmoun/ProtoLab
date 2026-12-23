@@ -1,303 +1,565 @@
-/* main.c — demo_fps FASE 1: FPS jugable con primitivas procedurales.
+/* main.c — FPS integrador MVP sobre los módulos ProtoLab.
  *
- * Uses raylib directly for FASE 1 simplicity. Modules (ginput, gmath, etc.)
- * will be integrated in later phases.
- *
- * Compilar (desde examples/demo_fps/):
- *   make demo RAYLIB_HOME=/workspace/raylib-src-6 X11ROOT=/workspace/x11root
- *
- * Ejecutar:
- *   make -C examples/demo_fps run
+ * Compilar desde la raíz del repo:
+ *   make -C examples/demo_fps demo
+ * Ejecutar desde la raíz del repo:
+ *   ./examples/demo_fps/build/demo_fps
+ * Pruebas acotadas:
+ *   ./examples/demo_fps/build/demo_fps --headless --frames 100
+ *   ./examples/demo_fps/build/demo_fps --once
  */
-#include <raylib.h>
 #include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
-#define SCREEN_WIDTH 1280
-#define SCREEN_HEIGHT 720
+#include <X11/Xlib.h>
+#include <X11/keysym.h>
 
-#ifndef Clamp
-#define Clamp(v, min, max) ((v) < (min) ? (min) : ((v) > (max) ? (max) : (v)))
-#endif
+#include "grender3d.h"
+#include "gmesh.h"
+#include "gphys3d.h"
+#include "ginput_x11.h"
+#include "gmath.h"
 
-/* Player state */
+#define FPS_PI 3.14159265358979323846f
+#define WIN_W 800
+#define WIN_H 600
+#define TARGET_COUNT 8
+#define TARGET_HALF_HEIGHT 0.55f
+#define PLAYER_EYE_OFFSET 1.1f
+#define MOVE_SPEED 4.0f
+#define JUMP_IMPULSE 3200.0f
+#define MAX_RAY_DIST 100.0f
+
 typedef struct {
-    Vector3 position;
+    gphys3d_body_t* body;
+    grender3d_mesh_t* mesh;
+    int alive;
+    int id;
+    float pos[3];
+    float rot[4];
+    float color[4];
+} target_t;
+
+typedef struct {
+    grender3d_context_t* render;
+    gphys3d_world_t* phys;
+    gphys3d_body_t* player_body;
+    ginput_x11_t* input;
+    Display* dpy;
+    Window win;
+
     float yaw;
     float pitch;
-    float velocityY;
-    bool onGround;
-    bool crouching;
-    bool sprinting;
-    float height;       /* camera height (crouch reduces 40%) */
-    float speed;        /* current speed multiplier */
-    int hp;
-} Player;
+    int running;
+    int kills;
+    int frames;
+    int max_frames;
+    int headless;
 
-/* Weapon state */
-typedef struct {
-    int ammo;
-    int maxAmmo;
-    float fireCooldown;
-    float reloadTimer;
-    float recoilPitch;
-    float recoilTimer;
-} Weapon;
+    target_t targets[TARGET_COUNT];
+    grender3d_mesh_t* floor_mesh;
+    grender3d_mesh_t* target_mesh;
+    grender3d_instanced_mesh_t* target_instances;
+    grender3d_mesh_t* weapon_mesh;
 
-/* Target */
-typedef struct {
-    Vector3 position;
-    bool alive;
-    float respawnTimer;
-} Target;
+    float player_pos[3];
+    float player_rot[4];
+    float move_x;
+    float move_z;
+    int jump;
+    int shoot;
+    int prev_space;
+    int prev_shoot;
 
-static Player player;
-static Weapon weapon;
-static Target targets[5];
-static int kills = 0;
+    GM_Vec3 props_center;
+    GM_Vec3 props_min;
+    GM_Vec3 weapon_center;
+    GM_Vec3 weapon_min;
+    int gmesh_ready;
+} fps_state;
 
-static void InitPlayer(void) {
-    player.position = (Vector3){0, 1.7f, 5};
-    player.yaw = 0;
-    player.pitch = 0;
-    player.velocityY = 0;
-    player.onGround = true;
-    player.crouching = false;
-    player.sprinting = false;
-    player.height = 1.7f;
-    player.speed = 1.0f;
-    player.hp = 100;
+static float fps_clamp(float value, float low, float high)
+{
+    if (value < low) return low;
+    if (value > high) return high;
+    return value;
 }
 
-static void InitWeapon(void) {
-    weapon.ammo = 30;
-    weapon.maxAmmo = 30;
-    weapon.fireCooldown = 0;
-    weapon.reloadTimer = 0;
-    weapon.recoilPitch = 0;
-    weapon.recoilTimer = 0;
+static void* fps_read_file(const char* path, size_t* out_size)
+{
+    FILE* f = fopen(path, "rb");
+    if (!f) return NULL;
+    if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return NULL; }
+    long size = ftell(f);
+    if (size <= 0 || fseek(f, 0, SEEK_SET) != 0) { fclose(f); return NULL; }
+    void* data = malloc((size_t)size);
+    if (!data) { fclose(f); return NULL; }
+    if (fread(data, 1, (size_t)size, f) != (size_t)size) {
+        free(data);
+        fclose(f);
+        return NULL;
+    }
+    fclose(f);
+    *out_size = (size_t)size;
+    return data;
 }
 
-static void InitTargets(void) {
-    targets[0].position = (Vector3){0, 0.5f, -5};
-    targets[1].position = (Vector3){3, 0.5f, -8};
-    targets[2].position = (Vector3){-3, 0.5f, -10};
-    targets[3].position = (Vector3){5, 0.5f, -12};
-    targets[4].position = (Vector3){-5, 0.5f, -15};
-    for (int i = 0; i < 5; i++) {
-        targets[i].alive = true;
-        targets[i].respawnTimer = 0;
-    }
-}
+/* INIT: adaptar el pool declarativo de gmesh al layout pos+color de grender3d. */
+static int fps_mesh_from_gmesh(fps_state* s, int id, int white,
+                               grender3d_mesh_t** out_mesh,
+                               GM_Vec3* out_center, GM_Vec3* out_min)
+{
+    const GMELodInfo* info = GME_GetLODInfo(id, 0);
+    if (!info || !(info->fmt & GME_VF_POS) || info->stride < 12 ||
+        !info->vertCount || !info->indexCount) return 0;
+    const uint8_t* src = (const uint8_t*)GME_VertexPtr(id, 0);
+    const uint16_t* src_indices = GME_IndexPtr(id, 0);
+    if (!src || !src_indices) return 0;
 
-static void UpdatePlayer(float dt) {
-    /* Crouch */
-    player.crouching = IsKeyDown(KEY_LEFT_CONTROL);
-    player.height = player.crouching ? 1.7f * 0.6f : 1.7f;
-
-    /* Sprint */
-    player.sprinting = IsKeyDown(KEY_LEFT_SHIFT) && !player.crouching;
-    player.speed = player.crouching ? 0.5f : (player.sprinting ? 1.5f : 1.0f);
-
-    /* Movement */
-    float moveSpeed = 5.0f * player.speed;
-    Vector3 forward = {sinf(player.yaw), 0, cosf(player.yaw)};
-    Vector3 right = {cosf(player.yaw), 0, -sinf(player.yaw)};
-    Vector3 move = {0, 0, 0};
-
-    if (IsKeyDown(KEY_W)) { move.x += forward.x; move.z += forward.z; }
-    if (IsKeyDown(KEY_S)) { move.x -= forward.x; move.z -= forward.z; }
-    if (IsKeyDown(KEY_A)) { move.x -= right.x; move.z -= right.z; }
-    if (IsKeyDown(KEY_D)) { move.x += right.x; move.z += right.z; }
-
-    float len = sqrtf(move.x*move.x + move.z*move.z);
-    if (len > 0) {
-        move.x = (move.x / len) * moveSpeed * dt;
-        move.z = (move.z / len) * moveSpeed * dt;
-        player.position.x += move.x;
-        player.position.z += move.z;
+    float* vertices = (float*)malloc((size_t)info->vertCount * 6 * sizeof(float));
+    int* indices = (int*)malloc((size_t)info->indexCount * sizeof(int));
+    if (!vertices || !indices) {
+        free(vertices);
+        free(indices);
+        return 0;
     }
 
-    /* Clamp to level bounds (20x20) */
-    player.position.x = Clamp(player.position.x, -10, 10);
-    player.position.z = Clamp(player.position.z, -10, 10);
-
-    /* Jump */
-    if (IsKeyPressed(KEY_SPACE) && player.onGround) {
-        player.velocityY = 5.0f;
-        player.onGround = false;
-    }
-
-    /* Gravity */
-    if (!player.onGround) {
-        player.velocityY -= 9.8f * dt;
-        player.position.y += player.velocityY * dt;
-        if (player.position.y <= player.height) {
-            player.position.y = player.height;
-            player.velocityY = 0;
-            player.onGround = true;
+    float mn[3] = { 1e30f, 1e30f, 1e30f };
+    float mx[3] = { -1e30f, -1e30f, -1e30f };
+    for (uint32_t i = 0; i < info->vertCount; i++) {
+        const float* p = (const float*)(src + (size_t)i * info->stride);
+        float n[3] = { 0.0f, 1.0f, 0.0f };
+        if (info->fmt & GME_VF_NORMAL) {
+            const float* normal = (const float*)(src + (size_t)i * info->stride + 12);
+            n[0] = normal[0]; n[1] = normal[1]; n[2] = normal[2];
         }
-    } else {
-        player.position.y = player.height;
-    }
-
-    /* Mouse look */
-    float mouseDeltaX = GetMouseDelta().x;
-    float mouseDeltaY = GetMouseDelta().y;
-    player.yaw -= mouseDeltaX * 0.003f;
-    player.pitch -= mouseDeltaY * 0.003f;
-    player.pitch = Clamp(player.pitch, -1.553f, 1.553f); /* ±89° */
-}
-
-static void UpdateWeapon(float dt) {
-    /* Fire cooldown */
-    if (weapon.fireCooldown > 0) weapon.fireCooldown -= dt;
-
-    /* Reload */
-    if (weapon.reloadTimer > 0) {
-        weapon.reloadTimer -= dt;
-        if (weapon.reloadTimer <= 0) {
-            weapon.ammo = weapon.maxAmmo;
-        }
-    }
-    if (IsKeyPressed(KEY_R) && weapon.ammo < weapon.maxAmmo && weapon.reloadTimer <= 0) {
-        weapon.reloadTimer = 2.0f;
-    }
-
-    /* Recoil decay */
-    if (weapon.recoilTimer > 0) {
-        weapon.recoilTimer -= dt;
-        if (weapon.recoilTimer <= 0) weapon.recoilPitch = 0;
-    }
-
-    /* Fire */
-    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) &&
-        weapon.fireCooldown <= 0 && weapon.reloadTimer <= 0 && weapon.ammo > 0) {
-        weapon.ammo--;
-        weapon.fireCooldown = 0.1f; /* 600 RPM */
-        weapon.recoilPitch += 0.0087f; /* 0.5° */
-        weapon.recoilTimer = 0.3f;
-
-        /* Hitscan: check targets */
-        Vector3 camPos = {player.position.x, player.position.y, player.position.z};
-        Vector3 dir = {
-            sinf(player.yaw) * cosf(player.pitch),
-            sinf(player.pitch),
-            cosf(player.yaw) * cosf(player.pitch)
-        };
-        for (int i = 0; i < 5; i++) {
-            if (!targets[i].alive) continue;
-            Vector3 toTarget = {
-                targets[i].position.x - camPos.x,
-                targets[i].position.y - camPos.y,
-                targets[i].position.z - camPos.z
-            };
-            float dist = sqrtf(toTarget.x*toTarget.x + toTarget.y*toTarget.y + toTarget.z*toTarget.z);
-            Vector3 norm = {toTarget.x/dist, toTarget.y/dist, toTarget.z/dist};
-            float dot = norm.x*dir.x + norm.y*dir.y + norm.z*dir.z;
-            if (dot > 0.95f) { /* within ~18° cone */
-                targets[i].alive = false;
-                targets[i].respawnTimer = 3.0f;
-                kills++;
-                break;
-            }
-        }
-    }
-
-    /* Target respawn */
-    for (int i = 0; i < 5; i++) {
-        if (!targets[i].alive) {
-            targets[i].respawnTimer -= dt;
-            if (targets[i].respawnTimer <= 0) {
-                targets[i].alive = true;
-            }
-        }
-    }
-}
-
-static void Render(void) {
-    /* Camera */
-    Camera3D camera = {0};
-    camera.position = (Vector3){player.position.x, player.position.y, player.position.z};
-    camera.target = (Vector3){
-        camera.position.x + sinf(player.yaw) * cosf(player.pitch),
-        camera.position.y + sinf(player.pitch),
-        camera.position.z + cosf(player.yaw) * cosf(player.pitch)
-    };
-    camera.up = (Vector3){0, 1, 0};
-    camera.fovy = 60.0f;
-    camera.projection = CAMERA_PERSPECTIVE;
-
-    BeginDrawing();
-    ClearBackground((Color){30, 30, 40, 255});
-
-    BeginMode3D(camera);
-
-    /* Ground (20x20) */
-    DrawPlane((Vector3){0, 0, 0}, (Vector2){20, 20}, (Color){60, 60, 70, 255});
-
-    /* Perimeter walls */
-    DrawCube((Vector3){0, 1, -10}, 20, 2, 0.5f, (Color){80, 80, 90, 255});
-    DrawCube((Vector3){0, 1, 10}, 20, 2, 0.5f, (Color){80, 80, 90, 255});
-    DrawCube((Vector3){-10, 1, 0}, 0.5f, 2, 20, (Color){80, 80, 90, 255});
-    DrawCube((Vector3){10, 1, 0}, 0.5f, 2, 20, (Color){80, 80, 90, 255});
-
-    /* Cover boxes */
-    DrawCube((Vector3){-3, 0.5f, -3}, 2, 1, 2, (Color){100, 80, 60, 255});
-    DrawCube((Vector3){3, 0.5f, -5}, 2, 1, 2, (Color){100, 80, 60, 255});
-    DrawCube((Vector3){-5, 0.5f, 2}, 2, 1, 2, (Color){100, 80, 60, 255});
-    DrawCube((Vector3){5, 0.5f, 0}, 2, 1, 2, (Color){100, 80, 60, 255});
-    DrawCube((Vector3){0, 0.5f, -7}, 2, 1, 2, (Color){100, 80, 60, 255});
-    DrawCube((Vector3){-2, 0.5f, 5}, 2, 1, 2, (Color){100, 80, 60, 255});
-
-    /* Targets */
-    for (int i = 0; i < 5; i++) {
-        if (targets[i].alive) {
-            DrawCube(targets[i].position, 0.5f, 1, 0.5f, (Color){200, 50, 50, 255});
+        float* dst = vertices + (size_t)i * 6;
+        dst[0] = p[0]; dst[1] = p[1]; dst[2] = p[2];
+        if (white) {
+            dst[3] = 1.0f; dst[4] = 1.0f; dst[5] = 1.0f;
         } else {
-            DrawCube(targets[i].position, 0.5f, 1, 0.5f, (Color){100, 100, 100, 255});
+            dst[3] = fps_clamp(n[0] * 0.5f + 0.5f, 0.0f, 1.0f);
+            dst[4] = fps_clamp(n[1] * 0.5f + 0.5f, 0.0f, 1.0f);
+            dst[5] = fps_clamp(n[2] * 0.5f + 0.5f, 0.0f, 1.0f);
+        }
+        for (int axis = 0; axis < 3; axis++) {
+            if (p[axis] < mn[axis]) mn[axis] = p[axis];
+            if (p[axis] > mx[axis]) mx[axis] = p[axis];
         }
     }
+    for (uint32_t i = 0; i < info->indexCount; i++) indices[i] = (int)src_indices[i];
 
-    EndMode3D();
-
-    /* HUD */
-    /* Crosshair */
-    DrawLine(SCREEN_WIDTH/2 - 10, SCREEN_HEIGHT/2, SCREEN_WIDTH/2 + 10, SCREEN_HEIGHT/2, WHITE);
-    DrawLine(SCREEN_WIDTH/2, SCREEN_HEIGHT/2 - 10, SCREEN_WIDTH/2, SCREEN_HEIGHT/2 + 10, WHITE);
-
-    /* HP (bottom left) */
-    DrawText(TextFormat("HP: %d", player.hp), 10, SCREEN_HEIGHT - 30, 20, GREEN);
-
-    /* Ammo (bottom right) */
-    if (weapon.reloadTimer > 0) {
-        DrawText("RELOADING...", SCREEN_WIDTH - 150, SCREEN_HEIGHT - 30, 20, YELLOW);
-    } else {
-        DrawText(TextFormat("%d/%d", weapon.ammo, weapon.maxAmmo),
-                 SCREEN_WIDTH - 100, SCREEN_HEIGHT - 30, 20, WHITE);
-    }
-
-    /* Kills (top right) */
-    DrawText(TextFormat("Kills: %d", kills), SCREEN_WIDTH - 100, 10, 20, WHITE);
-
-    EndDrawing();
+    *out_mesh = grender3d_mesh_create(s->render, vertices, (int)info->vertCount,
+                                      indices, (int)info->indexCount);
+    free(vertices);
+    free(indices);
+    if (!*out_mesh) return 0;
+    out_center->x = (mn[0] + mx[0]) * 0.5f;
+    out_center->y = (mn[1] + mx[1]) * 0.5f;
+    out_center->z = (mn[2] + mx[2]) * 0.5f;
+    out_min->x = mn[0]; out_min->y = mn[1]; out_min->z = mn[2];
+    printf("asset mesh %d: %u verts, %u indices, fmt=0x%x\n",
+           id, info->vertCount, info->indexCount, info->fmt);
+    return 1;
 }
 
-int main(void) {
-    InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "demo_fps FASE 1");
-    SetTargetFPS(60);
-    DisableCursor();
+static int fps_create_floor(fps_state* s)
+{
+    const float y = -0.5f;
+    const float vertices[] = {
+        -50.0f, y, -50.0f, 0.25f, 0.27f, 0.30f,
+        -50.0f, y,  50.0f, 0.25f, 0.27f, 0.30f,
+         50.0f, y,  50.0f, 0.25f, 0.27f, 0.30f,
+         50.0f, y, -50.0f, 0.25f, 0.27f, 0.30f
+    };
+    const int indices[] = { 0, 1, 2, 0, 2, 3 };
+    s->floor_mesh = grender3d_mesh_create(s->render, vertices, 4, indices, 6);
+    return s->floor_mesh != NULL;
+}
 
-    InitPlayer();
-    InitWeapon();
-    InitTargets();
+/* INIT: cargar los dos GLB reales y crear los meshes GPU compartidos. */
+static int fps_load_assets(fps_state* s)
+{
+    const char* target_path = "prototypes/fps/assets/props_barriles_cajas.glb";
+    const char* weapon_path = "prototypes/fps/assets/weapon_ak47.glb";
+    if (GME_Init() != GME_OK) return 0;
+    s->gmesh_ready = 1;
 
-    while (!WindowShouldClose()) {
-        float dt = GetFrameTime();
-        UpdatePlayer(dt);
-        UpdateWeapon(dt);
-        Render();
+    int target_id = GME_MeshCreate("fps-targets");
+    if (target_id < 0) return 0;
+    size_t size = 0;
+    void* data = fps_read_file(target_path, &size);
+    if (!data) { fprintf(stderr, "no se pudo leer %s\n", target_path); return 0; }
+    int rc = GME_LoadGLB(target_id, 0, data, size);
+    free(data);
+    if (rc != GME_OK) {
+        fprintf(stderr, "GME_LoadGLB(%s): %s\n", target_path, GME_GetError());
+        return 0;
+    }
+    if (!fps_mesh_from_gmesh(s, target_id, 1, &s->target_mesh,
+                             &s->props_center, &s->props_min)) return 0;
+
+    int weapon_id = GME_MeshCreate("fps-weapon");
+    if (weapon_id < 0) return 0;
+    data = fps_read_file(weapon_path, &size);
+    if (!data) { fprintf(stderr, "no se pudo leer %s\n", weapon_path); return 0; }
+    rc = GME_LoadGLB(weapon_id, 0, data, size);
+    free(data);
+    if (rc != GME_OK) {
+        fprintf(stderr, "GME_LoadGLB(%s): %s\n", weapon_path, GME_GetError());
+        return 0;
+    }
+    if (!fps_mesh_from_gmesh(s, weapon_id, 0, &s->weapon_mesh,
+                             &s->weapon_center, &s->weapon_min)) return 0;
+
+    s->target_instances = grender3d_instanced_create(s->render, s->target_mesh,
+                                                      TARGET_COUNT);
+    return s->target_instances != NULL;
+}
+
+/* INIT: mundo físico, jugador y ocho targets estáticos. */
+static int fps_init_physics(fps_state* s)
+{
+    s->phys = gphys3d_world_create();
+    if (!s->phys) return 0;
+    if (!gphys3d_add_static_box(s->phys, 50.0f, 0.5f, 50.0f, 0.0f, -1.0f, 0.0f))
+        return 0;
+    s->player_body = gphys3d_add_dynamic_box(s->phys, 0.3f, 0.9f, 0.3f,
+                                              0.0f, 2.0f, 8.0f, 1.0f);
+    if (!s->player_body) return 0;
+
+    for (int i = 0; i < TARGET_COUNT; i++) {
+        float x = (float)(i % 4) * 4.0f - 6.0f;
+        float z = i < 4 ? -4.0f : -8.0f;
+        float y = -0.5f + TARGET_HALF_HEIGHT;
+        target_t* target = &s->targets[i];
+        target->body = gphys3d_add_static_box(s->phys, 0.45f, TARGET_HALF_HEIGHT,
+                                               0.45f, x, y, z);
+        if (!target->body) return 0;
+        target->mesh = s->target_mesh;
+        target->alive = 1;
+        target->id = i;
+        target->pos[0] = x; target->pos[1] = y; target->pos[2] = z;
+        target->rot[0] = 0.0f; target->rot[1] = 0.0f;
+        target->rot[2] = 0.0f; target->rot[3] = 1.0f;
+        target->color[0] = 0.80f; target->color[1] = 0.08f;
+        target->color[2] = 0.08f; target->color[3] = 1.0f;
+    }
+    return 1;
+}
+
+static int fps_parse_args(fps_state* s, int argc, char** argv)
+{
+    s->max_frames = 0;
+    s->headless = 0;
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--headless")) {
+            s->headless = 1;
+        } else if (!strcmp(argv[i], "--once")) {
+            s->headless = 1;
+            s->max_frames = 1;
+        } else if (!strcmp(argv[i], "--frames") && i + 1 < argc) {
+            char* end = NULL;
+            long value = strtol(argv[++i], &end, 10);
+            if (!end || *end || value < 0 || value > 1000000000L) return 0;
+            s->max_frames = (int)value;
+        } else {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static int fps_init(fps_state* s)
+{
+    if (s->headless) {
+        s->render = grender3d_init_headless(WIN_W, WIN_H);
+    } else {
+        s->render = grender3d_init(WIN_W, WIN_H, "ProtoLab FPS MVP");
+    }
+    if (!s->render) { fprintf(stderr, "grender3d init falló\n"); return 0; }
+
+    if (!s->headless) {
+        s->dpy = grender3d_get_display(s->render);
+        s->win = grender3d_get_window(s->render);
+        if (!s->dpy || !s->win) { fprintf(stderr, "getters X11 fallaron\n"); return 0; }
+        s->input = ginput_x11_create(s->dpy, s->win);
+        if (!s->input) { fprintf(stderr, "ginput_x11_create falló\n"); return 0; }
+        XSync(s->dpy, False);
+        ginput_x11_grab_pointer(s->input);
     }
 
-    CloseWindow();
-    return 0;
+    if (!fps_create_floor(s) || !fps_load_assets(s) || !fps_init_physics(s)) {
+        fprintf(stderr, "inicialización del FPS incompleta\n");
+        return 0;
+    }
+    s->yaw = 0.0f;
+    s->pitch = -0.08f;
+    s->running = 1;
+    printf("modo: %s | frames: %d | targets: %d\n",
+           s->headless ? "headless" : "windowed", s->max_frames, TARGET_COUNT);
+    printf("crosshair: SKIP (DEF-016; grender3d no expone debug draw)\n");
+    return 1;
+}
+
+/* INPUT: leer eventos y convertirlos en intenciones del siguiente paso. */
+static void fps_input(fps_state* s)
+{
+    if (s->input) {
+        ginput_x11_poll_warp(s->input);
+        if (ginput_x11_key_down(s->input, XK_Escape) ||
+            ginput_x11_should_quit(s->input) || grender3d_should_quit(s->render)) {
+            s->running = 0;
+            return;
+        }
+        int dx = 0, dy = 0;
+        ginput_x11_mouse_delta(s->input, &dx, &dy);
+        s->yaw -= (float)dx * 0.003f;
+        s->pitch -= (float)dy * 0.003f;
+        s->pitch = fps_clamp(s->pitch, -1.553343f, 1.553343f);
+
+        float forward_x = -sinf(s->yaw), forward_z = -cosf(s->yaw);
+        float right_x = cosf(s->yaw), right_z = -sinf(s->yaw);
+        s->move_x = 0.0f; s->move_z = 0.0f;
+        if (ginput_x11_key_down(s->input, XK_w)) { s->move_x += forward_x; s->move_z += forward_z; }
+        if (ginput_x11_key_down(s->input, XK_s)) { s->move_x -= forward_x; s->move_z -= forward_z; }
+        if (ginput_x11_key_down(s->input, XK_d)) { s->move_x += right_x; s->move_z += right_z; }
+        if (ginput_x11_key_down(s->input, XK_a)) { s->move_x -= right_x; s->move_z -= right_z; }
+        float len = sqrtf(s->move_x * s->move_x + s->move_z * s->move_z);
+        if (len > 1.0f) { s->move_x /= len; s->move_z /= len; }
+
+        int space = ginput_x11_key_down(s->input, XK_space);
+        s->jump = space && !s->prev_space;
+        s->prev_space = space;
+        int shoot = ginput_x11_mouse_button_down(s->input, 1);
+        s->shoot = shoot && !s->prev_shoot;
+        s->prev_shoot = shoot;
+    } else {
+        s->move_x = 0.0f; s->move_z = 0.0f;
+        s->jump = 0; s->shoot = 0;
+        if (grender3d_should_quit(s->render)) s->running = 0;
+    }
+}
+
+/* FÍSICA: conservar Y, aplicar movimiento horizontal, salto y step de Jolt. */
+static void fps_physics(fps_state* s)
+{
+    if (!s->phys || !s->player_body) return;
+    float velocity[3] = { 0.0f, 0.0f, 0.0f };
+    gphys3d_body_get_linear_velocity(s->player_body, velocity);
+    velocity[0] = s->move_x * MOVE_SPEED;
+    velocity[2] = s->move_z * MOVE_SPEED;
+    gphys3d_body_set_linear_velocity(s->player_body, velocity);
+    if (s->jump) {
+        const float impulse[3] = { 0.0f, JUMP_IMPULSE, 0.0f };
+        gphys3d_body_apply_impulse(s->player_body, impulse);
+    }
+    s->jump = 0;
+    gphys3d_world_step(s->phys, 1.0f / 60.0f);
+}
+
+/* SYNC: leer los transforms actuales desde el mundo físico. */
+static void fps_sync(fps_state* s)
+{
+    if (s->player_body)
+        gphys3d_body_get_transform(s->player_body, s->player_pos, s->player_rot);
+    for (int i = 0; i < TARGET_COUNT; i++) {
+        target_t* target = &s->targets[i];
+        if (target->body)
+            gphys3d_body_get_transform(target->body, target->pos, target->rot);
+    }
+}
+
+static GM_Vec3 fps_eye(const fps_state* s)
+{
+    return (GM_Vec3){ s->player_pos[0], s->player_pos[1] + PLAYER_EYE_OFFSET,
+                      s->player_pos[2] };
+}
+
+static GM_Vec3 fps_forward(const fps_state* s)
+{
+    float cp = cosf(s->pitch);
+    return (GM_Vec3){ -sinf(s->yaw) * cp, sinf(s->pitch), -cosf(s->yaw) * cp };
+}
+
+/* SHOOT: descartar el player si el ray.origin queda dentro de su body. */
+static gphys3d_raycast_t fps_raycast_no_player(fps_state* s, float from[3], float dir[3])
+{
+    float origin[3] = { from[0], from[1], from[2] };
+    float remaining = MAX_RAY_DIST;
+    gphys3d_raycast_t hit;
+    memset(&hit, 0, sizeof(hit));
+    for (int attempt = 0; attempt < 256 && remaining > 0.0f; attempt++) {
+        hit = gphys3d_raycast(s->phys, origin, dir, remaining);
+        if (!hit.hit || !hit.body || hit.body != s->player_body) return hit;
+        float skip = hit.t + 0.01f;
+        origin[0] += dir[0] * skip;
+        origin[1] += dir[1] * skip;
+        origin[2] += dir[2] * skip;
+        remaining -= skip;
+    }
+    return hit;
+}
+
+/* SHOOT: hitscan desde el ojo; el body devuelto identifica el target. */
+static void fps_shoot(fps_state* s)
+{
+    if (!s->shoot) return;
+    s->shoot = 0;
+    if (!s->phys) return;
+    GM_Vec3 eye = fps_eye(s);
+    GM_Vec3 direction = fps_forward(s);
+    float from[3] = { eye.x, eye.y, eye.z };
+    float dir[3] = { direction.x, direction.y, direction.z };
+    gphys3d_raycast_t hit = fps_raycast_no_player(s, from, dir);
+    if (!hit.hit || !hit.body || hit.body == s->player_body) return;
+    for (int i = 0; i < TARGET_COUNT; i++) {
+        target_t* target = &s->targets[i];
+        if (target->alive && target->body == hit.body) {
+            target->alive = 0;
+            target->color[0] = 0.35f; target->color[1] = 0.35f;
+            target->color[2] = 0.35f; target->color[3] = 1.0f;
+            s->kills++;
+            printf("kills=%d\n", s->kills);
+            fflush(stdout);
+            break;
+        }
+    }
+}
+
+/* RENDER: suelo, targets instanciados y viewmodel relativo a la cámara. */
+static void fps_render(fps_state* s)
+{
+    GM_Vec3 eye = fps_eye(s);
+    GM_Vec3 forward = fps_forward(s);
+    GM_Vec3 at = GM_Vec3Add(eye, forward);
+    GM_Mat4 view = GM_Mat4LookAt(eye, at, (GM_Vec3){ 0.0f, 1.0f, 0.0f });
+    GM_Mat4 proj = GM_Mat4Persp(60.0f * FPS_PI / 180.0f,
+                                (float)WIN_W / (float)WIN_H, 0.1f, 100.0f);
+    GM_Mat4 identity = GM_Mat4Identity();
+
+    grender3d_begin_frame(s->render);
+    grender3d_draw_mesh(s->render, s->floor_mesh, view.m, proj.m, identity.m);
+
+    float instances[TARGET_COUNT * GRENDER3D_INSTANCE_FLOATS];
+    for (int i = 0; i < TARGET_COUNT; i++) {
+        target_t* target = &s->targets[i];
+        GM_Vec3 base = { target->pos[0], target->pos[1] - TARGET_HALF_HEIGHT,
+                         target->pos[2] };
+        GM_Mat4 model = GM_Mat4Translate(base);
+        GM_Mat4 fixed_rotation = GM_Mat4RotX(-FPS_PI * 0.5f);
+        model = GM_Mat4Mul(&model, &fixed_rotation);
+        GM_Quat q = { target->rot[0], target->rot[1], target->rot[2], target->rot[3] };
+        GM_Mat4 body_rotation = GM_Mat4RotQuat(&q);
+        model = GM_Mat4Mul(&model, &body_rotation);
+        GM_Mat4 center = GM_Mat4Translate((GM_Vec3){
+            -s->props_center.x, -s->props_center.y, -s->props_min.z });
+        model = GM_Mat4Mul(&model, &center);
+        float* slot = instances + i * GRENDER3D_INSTANCE_FLOATS;
+        memcpy(slot, model.m, 16 * sizeof(float));
+        memcpy(slot + 16, target->color, 4 * sizeof(float));
+    }
+    grender3d_draw_mesh_instanced(s->render, s->target_instances,
+                                  view.m, proj.m, instances, TARGET_COUNT);
+
+    GM_Mat4 inverse_view;
+    if (!GM_Mat4InvertRigid(&view, &inverse_view)) inverse_view = GM_Mat4Identity();
+    GM_Mat4 weapon_model = inverse_view;
+    GM_Mat4 offset = GM_Mat4Translate((GM_Vec3){ 0.2f, -0.2f, -0.5f });
+    weapon_model = GM_Mat4Mul(&weapon_model, &offset);
+    GM_Mat4 scale = GM_Mat4Scale((GM_Vec3){ 0.1f, 0.1f, 0.1f });
+    weapon_model = GM_Mat4Mul(&weapon_model, &scale);
+    GM_Mat4 weapon_rotation = GM_Mat4RotY(FPS_PI * 0.5f);
+    weapon_model = GM_Mat4Mul(&weapon_model, &weapon_rotation);
+    GM_Mat4 weapon_center = GM_Mat4Translate((GM_Vec3){
+        -s->weapon_center.x, -s->weapon_center.y, -s->weapon_center.z });
+    weapon_model = GM_Mat4Mul(&weapon_model, &weapon_center);
+    grender3d_draw_mesh(s->render, s->weapon_mesh, view.m, proj.m, weapon_model.m);
+    grender3d_end_frame(s->render);
+}
+
+/* HUD: no hay texto renderizado; kills va a stdout. */
+static void fps_hud(fps_state* s)
+{
+    if (s->frames % 60 == 0) {
+        printf("kills=%d\n", s->kills);
+        fflush(stdout);
+    }
+}
+
+/* SHUTDOWN: liberar en orden input, meshes GPU, render, física y gmesh. */
+static void fps_shutdown(fps_state* s)
+{
+    if (s->input) {
+        ginput_x11_ungrab_pointer(s->input);
+        ginput_x11_destroy(s->input);
+        s->input = NULL;
+    }
+    if (s->render) {
+        if (s->target_instances) {
+            grender3d_instanced_destroy(s->render, s->target_instances);
+            s->target_instances = NULL;
+        }
+        if (s->target_mesh) {
+            grender3d_mesh_destroy(s->render, s->target_mesh);
+            s->target_mesh = NULL;
+        }
+        if (s->weapon_mesh) {
+            grender3d_mesh_destroy(s->render, s->weapon_mesh);
+            s->weapon_mesh = NULL;
+        }
+        if (s->floor_mesh) {
+            grender3d_mesh_destroy(s->render, s->floor_mesh);
+            s->floor_mesh = NULL;
+        }
+        grender3d_shutdown(s->render);
+        s->render = NULL;
+    }
+    if (s->phys) {
+        gphys3d_world_destroy(s->phys);
+        s->phys = NULL;
+    }
+    if (s->gmesh_ready) {
+        GME_Shutdown();
+        s->gmesh_ready = 0;
+    }
+    s->player_body = NULL;
+    s->dpy = NULL;
+    s->win = 0;
+}
+
+int main(int argc, char** argv)
+{
+    fps_state state;
+    memset(&state, 0, sizeof(state));
+    if (!fps_parse_args(&state, argc, argv)) {
+        fprintf(stderr, "uso: %s [--headless] [--once] [--frames N]\n", argv[0]);
+        return 2;
+    }
+
+    int ok = fps_init(&state);
+    if (ok) {
+        while (state.running && (state.max_frames == 0 || state.frames < state.max_frames)) {
+            fps_input(&state);
+            if (!state.running) break;
+            fps_physics(&state);
+            fps_sync(&state);
+            fps_shoot(&state);
+            fps_render(&state);
+            fps_hud(&state);
+            state.frames++;
+        }
+        if (state.headless) {
+            unsigned char pixel[4] = { 0, 0, 0, 0 };
+            if (grender3d_read_pixel(state.render, WIN_W / 2, WIN_H / 2, pixel) == 0)
+                printf("pixel central: RGBA(%u,%u,%u,%u)\n",
+                       pixel[0], pixel[1], pixel[2], pixel[3]);
+            printf("player pos: %.3f, %.3f, %.3f\n",
+                   state.player_pos[0], state.player_pos[1], state.player_pos[2]);
+        }
+    }
+    fps_shutdown(&state);
+    return ok ? 0 : 1;
 }
