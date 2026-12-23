@@ -81,6 +81,15 @@ typedef struct {
     grender3d_mesh_t* target_mesh;
     grender3d_instanced_mesh_t* target_instances;
     grender3d_mesh_t* weapon_mesh;
+    int texturing_enabled;
+    int target_gmesh_id;
+    int weapon_gmesh_id;
+    int target_uv;
+    int weapon_uv;
+    grender3d_texture_t** target_textures;
+    int target_texture_count;
+    grender3d_texture_t** weapon_textures;
+    int weapon_texture_count;
 
     float player_pos[3];
     float player_rot[4];
@@ -124,10 +133,10 @@ static void* fps_read_file(const char* path, size_t* out_size)
     return data;
 }
 
-/* INIT: adaptar el pool declarativo de gmesh al layout pos+color de grender3d. */
+/* INIT: adaptar el pool declarativo de gmesh al layout de grender3d. */
 static int fps_mesh_from_gmesh(fps_state* s, int id, int white,
                                grender3d_mesh_t** out_mesh,
-                               GM_Vec3* out_center, GM_Vec3* out_min)
+                               GM_Vec3* out_center, GM_Vec3* out_min, int* out_uv)
 {
     const GMELodInfo* info = GME_GetLODInfo(id, 0);
     if (!info || !(info->fmt & GME_VF_POS) || info->stride < 12 ||
@@ -136,7 +145,15 @@ static int fps_mesh_from_gmesh(fps_state* s, int id, int white,
     const uint16_t* src_indices = GME_IndexPtr(id, 0);
     if (!src || !src_indices) return 0;
 
-    float* vertices = (float*)malloc((size_t)info->vertCount * 6 * sizeof(float));
+    uint32_t uv_offset = 12;
+    if (info->fmt & GME_VF_NORMAL) uv_offset += 12;
+    int has_uv = (info->fmt & GME_VF_UV) && info->stride >= uv_offset + 8;
+    int use_uv = s->texturing_enabled && has_uv;
+    int texture_count = GME_GetTextureCount(id, 0);
+    if (use_uv && texture_count > 0) white = 1;
+    size_t floats_per_vertex = use_uv ? 9 : 6;
+
+    float* vertices = (float*)malloc((size_t)info->vertCount * floats_per_vertex * sizeof(float));
     int* indices = (int*)malloc((size_t)info->indexCount * sizeof(int));
     if (!vertices || !indices) {
         free(vertices);
@@ -153,14 +170,20 @@ static int fps_mesh_from_gmesh(fps_state* s, int id, int white,
             const float* normal = (const float*)(src + (size_t)i * info->stride + 12);
             n[0] = normal[0]; n[1] = normal[1]; n[2] = normal[2];
         }
-        float* dst = vertices + (size_t)i * 6;
+        float cr = 1.0f, cg = 1.0f, cb = 1.0f;
+        if (!white) {
+            cr = fps_clamp(n[0] * 0.5f + 0.5f, 0.0f, 1.0f);
+            cg = fps_clamp(n[1] * 0.5f + 0.5f, 0.0f, 1.0f);
+            cb = fps_clamp(n[2] * 0.5f + 0.5f, 0.0f, 1.0f);
+        }
+        float* dst = vertices + (size_t)i * floats_per_vertex;
         dst[0] = p[0]; dst[1] = p[1]; dst[2] = p[2];
-        if (white) {
-            dst[3] = 1.0f; dst[4] = 1.0f; dst[5] = 1.0f;
+        if (use_uv) {
+            dst[3] = cr; dst[4] = cg; dst[5] = cb; dst[6] = 1.0f;
+            const float* uv = (const float*)(src + (size_t)i * info->stride + uv_offset);
+            dst[7] = uv[0]; dst[8] = uv[1];
         } else {
-            dst[3] = fps_clamp(n[0] * 0.5f + 0.5f, 0.0f, 1.0f);
-            dst[4] = fps_clamp(n[1] * 0.5f + 0.5f, 0.0f, 1.0f);
-            dst[5] = fps_clamp(n[2] * 0.5f + 0.5f, 0.0f, 1.0f);
+            dst[3] = cr; dst[4] = cg; dst[5] = cb;
         }
         for (int axis = 0; axis < 3; axis++) {
             if (p[axis] < mn[axis]) mn[axis] = p[axis];
@@ -169,17 +192,61 @@ static int fps_mesh_from_gmesh(fps_state* s, int id, int white,
     }
     for (uint32_t i = 0; i < info->indexCount; i++) indices[i] = (int)src_indices[i];
 
-    *out_mesh = grender3d_mesh_create(s->render, vertices, (int)info->vertCount,
-                                      indices, (int)info->indexCount);
+    if (use_uv) {
+        *out_mesh = grender3d_mesh_create_uv(s->render, vertices, (int)info->vertCount,
+                                             indices, (int)info->indexCount);
+    } else {
+        *out_mesh = grender3d_mesh_create(s->render, vertices, (int)info->vertCount,
+                                          indices, (int)info->indexCount);
+    }
     free(vertices);
     free(indices);
     if (!*out_mesh) return 0;
+    *out_uv = use_uv;
     out_center->x = (mn[0] + mx[0]) * 0.5f;
     out_center->y = (mn[1] + mx[1]) * 0.5f;
     out_center->z = (mn[2] + mx[2]) * 0.5f;
     out_min->x = mn[0]; out_min->y = mn[1]; out_min->z = mn[2];
-    printf("asset mesh %d: %u verts, %u indices, fmt=0x%x\n",
-           id, info->vertCount, info->indexCount, info->fmt);
+    printf("asset mesh %d: %u verts, %u indices, fmt=0x%x uv=%d textures=%d materials=%d ranges=%d\n",
+           id, info->vertCount, info->indexCount, info->fmt, use_uv, texture_count,
+           GME_GetMaterialCount(id, 0), GME_GetMaterialRangeCount(id, 0));
+    return 1;
+}
+
+static void fps_destroy_texture_array(fps_state* s, grender3d_texture_t** textures, int count)
+{
+    if (!textures) return;
+    if (s->render) {
+        for (int i = 0; i < count; i++) {
+            if (textures[i]) grender3d_texture_destroy(s->render, textures[i]);
+        }
+    }
+    free(textures);
+}
+
+static int fps_create_texture_array(fps_state* s, int id,
+                                    grender3d_texture_t*** out, int* out_count)
+{
+    *out = NULL;
+    *out_count = 0;
+    if (!s->texturing_enabled) return 1;
+    int count = GME_GetTextureCount(id, 0);
+    if (count <= 0) return 1;
+    grender3d_texture_t** textures = (grender3d_texture_t**)calloc((size_t)count, sizeof(*textures));
+    if (!textures) return 0;
+    *out = textures;
+    *out_count = count;
+    for (int i = 0; i < count; i++) {
+        const GME_Texture* source = GME_GetTexture(id, 0, i);
+        if (!source || !source->rgba8 || source->width <= 0 || source->height <= 0 ||
+            !(textures[i] = grender3d_texture_create(s->render, source->rgba8,
+                                                     source->width, source->height))) {
+            fps_destroy_texture_array(s, textures, count);
+            *out = NULL;
+            *out_count = 0;
+            return 0;
+        }
+    }
     return 1;
 }
 
@@ -202,11 +269,14 @@ static int fps_load_assets(fps_state* s)
 {
     const char* target_path = "prototypes/fps/assets/props_barriles_cajas.glb";
     const char* weapon_path = "prototypes/fps/assets/weapon_ak47.glb";
+    s->target_gmesh_id = -1;
+    s->weapon_gmesh_id = -1;
     if (GME_Init() != GME_OK) return 0;
     s->gmesh_ready = 1;
 
     int target_id = GME_MeshCreate("fps-targets");
     if (target_id < 0) return 0;
+    s->target_gmesh_id = target_id;
     size_t size = 0;
     void* data = fps_read_file(target_path, &size);
     if (!data) { fprintf(stderr, "no se pudo leer %s\n", target_path); return 0; }
@@ -217,10 +287,14 @@ static int fps_load_assets(fps_state* s)
         return 0;
     }
     if (!fps_mesh_from_gmesh(s, target_id, 1, &s->target_mesh,
-                             &s->props_center, &s->props_min)) return 0;
+                             &s->props_center, &s->props_min, &s->target_uv)) return 0;
+    if (s->target_uv &&
+        !fps_create_texture_array(s, target_id, &s->target_textures,
+                                  &s->target_texture_count)) return 0;
 
     int weapon_id = GME_MeshCreate("fps-weapon");
     if (weapon_id < 0) return 0;
+    s->weapon_gmesh_id = weapon_id;
     data = fps_read_file(weapon_path, &size);
     if (!data) { fprintf(stderr, "no se pudo leer %s\n", weapon_path); return 0; }
     rc = GME_LoadGLB(weapon_id, 0, data, size);
@@ -230,11 +304,17 @@ static int fps_load_assets(fps_state* s)
         return 0;
     }
     if (!fps_mesh_from_gmesh(s, weapon_id, 0, &s->weapon_mesh,
-                             &s->weapon_center, &s->weapon_min)) return 0;
+                             &s->weapon_center, &s->weapon_min, &s->weapon_uv)) return 0;
+    if (s->weapon_uv &&
+        !fps_create_texture_array(s, weapon_id, &s->weapon_textures,
+                                  &s->weapon_texture_count)) return 0;
 
-    s->target_instances = grender3d_instanced_create(s->render, s->target_mesh,
-                                                      TARGET_COUNT);
-    return s->target_instances != NULL;
+    if (!s->target_uv) {
+        s->target_instances = grender3d_instanced_create(s->render, s->target_mesh,
+                                                          TARGET_COUNT);
+        if (!s->target_instances) return 0;
+    }
+    return 1;
 }
 
 /* INIT: mundo físico, jugador y ocho targets estáticos. */
@@ -322,6 +402,9 @@ static int fps_init(fps_state* s)
         s->render = grender3d_init(WIN_W, WIN_H, "ProtoLab FPS MVP");
     }
     if (!s->render) { fprintf(stderr, "grender3d init falló\n"); return 0; }
+    s->texturing_enabled = grender3d_enable_texturing(s->render);
+    if (!s->texturing_enabled)
+        fprintf(stderr, "texturing no disponible; se usará el pipeline de color\n");
 
     if (!s->headless) {
         s->dpy = grender3d_get_display(s->render);
@@ -541,6 +624,39 @@ static void fps_shoot(fps_state* s)
     }
 }
 
+/* RENDER: dibuja los rangos de material de un asset gmesh. */
+static void fps_draw_asset(fps_state* s, int gmesh_id, int use_uv,
+                           grender3d_mesh_t* mesh,
+                           grender3d_texture_t** textures, int texture_count,
+                           const float* view, const float* proj, const float* model,
+                           const float tint[4])
+{
+    const GMELodInfo* info = GME_GetLODInfo(gmesh_id, 0);
+    if (!mesh || !info) return;
+    if (!use_uv) {
+        grender3d_draw_mesh(s->render, mesh, view, proj, model);
+        return;
+    }
+
+    int range_count = GME_GetMaterialRangeCount(gmesh_id, 0);
+    const GME_MaterialRange* ranges = GME_GetMaterialRanges(gmesh_id, 0);
+    if (range_count <= 0 || !ranges) {
+        grender3d_draw_mesh_textured_tinted(s->render, mesh, NULL, view, proj, model,
+                                            tint, 0, (int)info->indexCount);
+        return;
+    }
+    for (int i = 0; i < range_count; i++) {
+        const GME_MaterialRange* range = &ranges[i];
+        int texture_id = range->material_id >= 0
+            ? GME_GetMaterialTexture(gmesh_id, 0, range->material_id) : -1;
+        grender3d_texture_t* texture = NULL;
+        if (textures && texture_id >= 0 && texture_id < texture_count)
+            texture = textures[texture_id];
+        grender3d_draw_mesh_textured_tinted(s->render, mesh, texture, view, proj, model,
+                                            tint, range->index_start, range->index_count);
+    }
+}
+
 /* RENDER: suelo, targets instanciados y viewmodel relativo a la cámara. */
 static void fps_render(fps_state* s)
 {
@@ -548,8 +664,10 @@ static void fps_render(fps_state* s)
     GM_Vec3 forward = fps_forward(s);
     GM_Vec3 at = GM_Vec3Add(eye, forward);
     GM_Mat4 view = GM_Mat4LookAt(eye, at, (GM_Vec3){ 0.0f, 1.0f, 0.0f });
+    int width = WIN_W, height = WIN_H;
+    grender3d_get_size(s->render, &width, &height);
     GM_Mat4 proj = GM_Mat4Persp(60.0f * FPS_PI / 180.0f,
-                                (float)WIN_W / (float)WIN_H, 0.1f, 100.0f);
+                                (float)width / (float)height, 0.1f, 100.0f);
     GM_Mat4 identity = GM_Mat4Identity();
 
     grender3d_begin_frame(s->render);
@@ -569,12 +687,19 @@ static void fps_render(fps_state* s)
         GM_Mat4 center = GM_Mat4Translate((GM_Vec3){
             -s->props_center.x, -s->props_center.y, -s->props_min.z });
         model = GM_Mat4Mul(&model, &center);
-        float* slot = instances + i * GRENDER3D_INSTANCE_FLOATS;
-        memcpy(slot, model.m, 16 * sizeof(float));
-        memcpy(slot + 16, target->color, 4 * sizeof(float));
+        if (s->target_uv) {
+            fps_draw_asset(s, s->target_gmesh_id, s->target_uv, s->target_mesh,
+                           s->target_textures, s->target_texture_count,
+                           view.m, proj.m, model.m, target->color);
+        } else {
+            float* slot = instances + i * GRENDER3D_INSTANCE_FLOATS;
+            memcpy(slot, model.m, 16 * sizeof(float));
+            memcpy(slot + 16, target->color, 4 * sizeof(float));
+        }
     }
-    grender3d_draw_mesh_instanced(s->render, s->target_instances,
-                                  view.m, proj.m, instances, TARGET_COUNT);
+    if (!s->target_uv)
+        grender3d_draw_mesh_instanced(s->render, s->target_instances,
+                                      view.m, proj.m, instances, TARGET_COUNT);
 
     GM_Mat4 inverse_view;
     if (!GM_Mat4InvertRigid(&view, &inverse_view)) inverse_view = GM_Mat4Identity();
@@ -588,7 +713,10 @@ static void fps_render(fps_state* s)
     GM_Mat4 weapon_center = GM_Mat4Translate((GM_Vec3){
         -s->weapon_center.x, -s->weapon_center.y, -s->weapon_center.z });
     weapon_model = GM_Mat4Mul(&weapon_model, &weapon_center);
-    grender3d_draw_mesh(s->render, s->weapon_mesh, view.m, proj.m, weapon_model.m);
+    const float weapon_tint[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+    fps_draw_asset(s, s->weapon_gmesh_id, s->weapon_uv, s->weapon_mesh,
+                   s->weapon_textures, s->weapon_texture_count,
+                   view.m, proj.m, weapon_model.m, weapon_tint);
     grender3d_end_frame(s->render);
 }
 
@@ -610,6 +738,12 @@ static void fps_shutdown(fps_state* s)
         s->input = NULL;
     }
     if (s->render) {
+        fps_destroy_texture_array(s, s->target_textures, s->target_texture_count);
+        s->target_textures = NULL;
+        s->target_texture_count = 0;
+        fps_destroy_texture_array(s, s->weapon_textures, s->weapon_texture_count);
+        s->weapon_textures = NULL;
+        s->weapon_texture_count = 0;
         if (s->target_instances) {
             grender3d_instanced_destroy(s->render, s->target_instances);
             s->target_instances = NULL;

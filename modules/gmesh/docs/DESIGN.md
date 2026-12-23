@@ -2,7 +2,8 @@
 
 Sistema de mallas: formatos de vértice declarativos, index buffers y 3
 LODs por malla, con carga `.glb` (glTF 2.0 binario) para el pipeline de
-ganim. C99 puro, cero malloc tras `GME_Init`, determinista. Fuente de
+ganim. C99 puro; la geometría usa pools estáticos y los metadatos de
+materiales/texturas tienen ownership explícito de gmesh. Fuente de
 verdad de la puerta 4: todo lo de aquí se prueba con números exactos o
 se marca NO-objetivo. Referencias: `docs/REFERENCES.md`.
 
@@ -74,6 +75,21 @@ se marca NO-objetivo. Referencias: `docs/REFERENCES.md`.
   escritos en ese LOD (`GME_ERR_RANGE`); `GME_Vertex` exige LOD
   abierto y fmt declarado; cero escrituras fuera de slice posible.
 
+## Materiales y texturas (extensión Fase 2)
+
+- Los pools de vértices/índices siguen siendo estáticos. Los rangos de
+  primitivas, los materiales deduplicados y las imágenes RGBA decodificadas
+  se reservan durante `GME_LoadGLB` y se liberan en `GME_MeshDestroy`,
+  recarga del LOD o `GME_Shutdown`.
+- `GME_MaterialRange.index_start` es relativo a `GME_IndexPtr(mesh, lod)`;
+  `GME_GetMaterialTexture` resuelve el `material_id` a un índice de textura.
+- stb_image v2.34 se incluye una sola vez en `gmesh_core.c` con
+  `STBI_NO_STDIO` y `STBI_FAILURE_USERMSG`; solo se decodifican imágenes
+  embebidas referenciadas por `baseColorTexture`. URI externas o errores de
+  decodificación dejan `texture_id = -1` y fallback de color.
+- La API usa los IDs enteros y LOD explícitos de gmesh; no expone la estructura
+  interna `GME_Mesh`.
+
 ## API pública (contrato — src/gmesh.h)
 
 ```c
@@ -106,6 +122,13 @@ int  GME_LoadGLB(int mesh, int lod, const void* data, size_t n);
             chunk JSON con longitud CON padding; valida TODO antes
             de escribir */
 
+int GME_GetMaterialRangeCount(int mesh, int lod);
+const GME_MaterialRange* GME_GetMaterialRanges(int mesh, int lod);
+int GME_GetMaterialCount(int mesh, int lod);
+int GME_GetMaterialTexture(int mesh, int lod, int material_id);
+int GME_GetTextureCount(int mesh, int lod);
+const GME_Texture* GME_GetTexture(int mesh, int lod, int idx);
+
 const GMEStats* GME_GetStats(void);
 const char* GME_GetError(void);
 ```
@@ -128,7 +151,7 @@ Códigos: `GME_OK 0, GME_ERR_ARG -1, GME_ERR_FULL -2, GME_ERR_LOCKED -3,
 GME_ERR_RANGE -4, GME_ERR_FMT -5, GME_ERR_SIZE -6`. `GME_GetError`
 devuelve la cadena del último error (estado del contexto, jamás exit()).
 
-## Estructuras y límites (sin malloc tras Init)
+## Estructuras y límites (geometría sin malloc tras Init)
 
 | Límite | Valor | Justificación |
 |---|---|---|
@@ -139,7 +162,9 @@ devuelve la cadena del último error (estado del contexto, jamás exit()).
 | `GME_MAX_NAME` | 32 | nombre corto con copia fija |
 
 Memoria total: tabla ~32×3×(info+builder) + 65536×~44 bytes + 131072×2
-bytes ≈ 3.5 MB en estáticos — presupuesto declarado, cero malloc.
+bytes ≈ 3.5 MB en estáticos para geometría — presupuesto declarado. Los
+metadatos de materiales y las texturas RGBA son la excepción dinámica
+documentada en la sección anterior.
 
 ## Determinismo (contrato de la casa)
 

@@ -76,6 +76,31 @@ static const char* GR_INSTANCE_FS_SOURCE =
     "    frag_color = v_color;\n"
     "}\n";
 
+static const char* GR_TEXTURE_VS_SOURCE =
+    "#version 330 core\n"
+    "in vec3 pos;\n"
+    "in vec4 color;\n"
+    "in vec2 uv;\n"
+    "uniform mat4 mvp;\n"
+    "uniform vec4 tint;\n"
+    "out vec4 v_color;\n"
+    "out vec2 v_uv;\n"
+    "void main() {\n"
+    "    gl_Position = mvp * vec4(pos, 1.0);\n"
+    "    v_color = color * tint;\n"
+    "    v_uv = uv;\n"
+    "}\n";
+
+static const char* GR_TEXTURE_FS_SOURCE =
+    "#version 330 core\n"
+    "in vec4 v_color;\n"
+    "in vec2 v_uv;\n"
+    "uniform sampler2D tex;\n"
+    "layout(location=0) out vec4 frag_color;\n"
+    "void main() {\n"
+    "    frag_color = texture(tex, v_uv) * v_color;\n"
+    "}\n";
+
 /* ========================================================================
  * Estructuras internas
  * ====================================================================== */
@@ -103,12 +128,23 @@ struct grender3d_context_s {
     sg_shader   shader;
     sg_pipeline instanced_pipeline;
     sg_shader   instanced_shader;
+    sg_pipeline textured_pipeline;
+    sg_shader   textured_shader;
+    int         texturing_enabled;
+    grender3d_texture_t* fallback_texture;
 };
 
 struct grender3d_mesh_s {
     sg_buffer vbuf;
     sg_buffer ibuf;
     int       icount;
+    int       has_uv;
+};
+
+struct grender3d_texture_s {
+    sg_image  image;
+    sg_sampler sampler;
+    sg_view   view;
 };
 
 struct grender3d_instanced_mesh_s {
@@ -119,6 +155,7 @@ struct grender3d_instanced_mesh_s {
 
 /* Vertex stride: pos(3f) + color(3f) = 6 floats = 24 bytes */
 #define GR_VERTEX_STRIDE 24
+#define GR_UV_VERTEX_STRIDE 36
 
 static void gr_mat4_mul(float* out, const float* a, const float* b)
 {
@@ -319,6 +356,30 @@ static void gr_headless_shutdown(grender3d_context_t* ctx)
     }
 }
 
+static void gr_query_size(const grender3d_context_t* ctx, int* width, int* height)
+{
+    *width = ctx->width;
+    *height = ctx->height;
+    if (ctx->backend == 0 && ctx->display && ctx->window) {
+        XWindowAttributes attr;
+        if (XGetWindowAttributes(ctx->display, ctx->window, &attr) &&
+            attr.width > 0 && attr.height > 0) {
+            *width = attr.width;
+            *height = attr.height;
+        }
+    }
+}
+
+static void gr_update_size(grender3d_context_t* ctx)
+{
+    int width, height;
+    gr_query_size(ctx, &width, &height);
+    if (width > 0 && height > 0) {
+        ctx->width = width;
+        ctx->height = height;
+    }
+}
+
 /* Consume solo eventos de cierre; preserva input para ginput_x11. */
 static void gr_x11_pump(grender3d_context_t* ctx)
 {
@@ -510,6 +571,12 @@ void grender3d_shutdown(grender3d_context_t* ctx)
 {
     if (!ctx) return;
     if (ctx->initialized) {
+        if (ctx->textured_pipeline.id != SG_INVALID_ID) sg_destroy_pipeline(ctx->textured_pipeline);
+        if (ctx->textured_shader.id != SG_INVALID_ID) sg_destroy_shader(ctx->textured_shader);
+        if (ctx->fallback_texture) {
+            grender3d_texture_destroy(ctx, ctx->fallback_texture);
+            ctx->fallback_texture = NULL;
+        }
         if (ctx->instanced_pipeline.id != SG_INVALID_ID) sg_destroy_pipeline(ctx->instanced_pipeline);
         if (ctx->instanced_shader.id   != SG_INVALID_ID) sg_destroy_shader(ctx->instanced_shader);
         if (ctx->pipeline.id != SG_INVALID_ID) sg_destroy_pipeline(ctx->pipeline);
@@ -539,6 +606,7 @@ void grender3d_begin_frame(grender3d_context_t* ctx)
 {
     if (!ctx || !ctx->initialized) return;
 
+    gr_update_size(ctx);
     sg_swapchain sw = {0};
     sw.width         = ctx->width;
     sw.height        = ctx->height;
@@ -572,26 +640,26 @@ void grender3d_end_frame(grender3d_context_t* ctx)
     /* Headless: no swap, no X11 pump — el FBO retains el resultado. */
 }
 
-grender3d_mesh_t* grender3d_mesh_create(grender3d_context_t* ctx,
+static grender3d_mesh_t* gr_mesh_create(grender3d_context_t* ctx,
                                         const float* vertices, int vcount,
-                                        const int* indices, int icount)
+                                        const int* indices, int icount, int has_uv)
 {
     if (!ctx || !ctx->initialized || !vertices || !indices || vcount <= 0 || icount <= 0)
         return NULL;
 
     grender3d_mesh_t* mesh = (grender3d_mesh_t*)calloc(1, sizeof(*mesh));
     if (!mesh) return NULL;
+    mesh->has_uv = has_uv;
+    size_t stride = has_uv ? GR_UV_VERTEX_STRIDE : GR_VERTEX_STRIDE;
 
-    /* Vertex buffer */
     sg_buffer_desc vb = {0};
-    vb.size = (size_t)vcount * GR_VERTEX_STRIDE;
+    vb.size = (size_t)vcount * stride;
     vb.data.ptr = vertices;
     vb.data.size = vb.size;
     vb.usage.vertex_buffer = true;
     mesh->vbuf = sg_make_buffer(&vb);
     if (mesh->vbuf.id == SG_INVALID_ID) { free(mesh); return NULL; }
 
-    /* Index buffer: siempre u32 (pipeline compartido usa SG_INDEXTYPE_UINT32) */
     unsigned int* idx32 = (unsigned int*)malloc((size_t)icount * sizeof(unsigned int));
     if (!idx32) { sg_destroy_buffer(mesh->vbuf); free(mesh); return NULL; }
     for (int i = 0; i < icount; i++) {
@@ -615,6 +683,20 @@ grender3d_mesh_t* grender3d_mesh_create(grender3d_context_t* ctx,
     return mesh;
 }
 
+grender3d_mesh_t* grender3d_mesh_create(grender3d_context_t* ctx,
+                                        const float* vertices, int vcount,
+                                        const int* indices, int icount)
+{
+    return gr_mesh_create(ctx, vertices, vcount, indices, icount, 0);
+}
+
+grender3d_mesh_t* grender3d_mesh_create_uv(grender3d_context_t* ctx,
+                                           const float* vertices, int vcount,
+                                           const int* indices, int icount)
+{
+    return gr_mesh_create(ctx, vertices, vcount, indices, icount, 1);
+}
+
 void grender3d_mesh_destroy(grender3d_context_t* ctx, grender3d_mesh_t* mesh)
 {
     (void)ctx;
@@ -624,11 +706,203 @@ void grender3d_mesh_destroy(grender3d_context_t* ctx, grender3d_mesh_t* mesh)
     free(mesh);
 }
 
+grender3d_texture_t* grender3d_texture_create(grender3d_context_t* ctx,
+                                              const uint8_t* rgba8,
+                                              int width, int height)
+{
+    if (!ctx || !ctx->initialized || !rgba8 || width <= 0 || height <= 0) return NULL;
+    if ((size_t)width > ((size_t)-1) / (size_t)height ||
+        (size_t)width * (size_t)height > ((size_t)-1) / 4) return NULL;
+
+    grender3d_texture_t* texture = (grender3d_texture_t*)calloc(1, sizeof(*texture));
+    if (!texture) return NULL;
+    size_t size = (size_t)width * (size_t)height * 4;
+    sg_image_desc image_desc = {0};
+    image_desc.type = SG_IMAGETYPE_2D;
+    image_desc.width = width;
+    image_desc.height = height;
+    image_desc.num_slices = 1;
+    image_desc.num_mipmaps = 1;
+    image_desc.pixel_format = SG_PIXELFORMAT_RGBA8;
+    image_desc.sample_count = 1;
+    image_desc.data.ptr = rgba8;
+    image_desc.data.size = size;
+    texture->image = sg_make_image(&image_desc);
+    if (texture->image.id == SG_INVALID_ID) {
+        free(texture);
+        return NULL;
+    }
+
+    sg_sampler_desc sampler_desc = {0};
+    sampler_desc.min_filter = SG_FILTER_LINEAR;
+    sampler_desc.mag_filter = SG_FILTER_LINEAR;
+    sampler_desc.mipmap_filter = SG_FILTER_LINEAR;
+    sampler_desc.wrap_u = SG_WRAP_REPEAT;
+    sampler_desc.wrap_v = SG_WRAP_REPEAT;
+    texture->sampler = sg_make_sampler(&sampler_desc);
+    if (texture->sampler.id == SG_INVALID_ID) {
+        sg_destroy_image(texture->image);
+        free(texture);
+        return NULL;
+    }
+
+    sg_view_desc view_desc = {0};
+    view_desc.texture.image = texture->image;
+    texture->view = sg_make_view(&view_desc);
+    if (texture->view.id == SG_INVALID_ID) {
+        sg_destroy_sampler(texture->sampler);
+        sg_destroy_image(texture->image);
+        free(texture);
+        return NULL;
+    }
+    return texture;
+}
+
+void grender3d_texture_destroy(grender3d_context_t* ctx, grender3d_texture_t* texture)
+{
+    (void)ctx;
+    if (!texture) return;
+    if (texture->view.id != SG_INVALID_ID) sg_destroy_view(texture->view);
+    if (texture->sampler.id != SG_INVALID_ID) sg_destroy_sampler(texture->sampler);
+    if (texture->image.id != SG_INVALID_ID) sg_destroy_image(texture->image);
+    free(texture);
+}
+
+static int gr_ensure_textured_pipeline(grender3d_context_t* ctx)
+{
+    if (ctx->textured_pipeline.id != SG_INVALID_ID) return 1;
+
+    sg_shader_desc sd = {0};
+    sd.vertex_func.source = GR_TEXTURE_VS_SOURCE;
+    sd.fragment_func.source = GR_TEXTURE_FS_SOURCE;
+    sd.uniform_blocks[0].stage = SG_SHADERSTAGE_VERTEX;
+    sd.uniform_blocks[0].size = 80;
+    sd.uniform_blocks[0].glsl_uniforms[0].type = SG_UNIFORMTYPE_MAT4;
+    sd.uniform_blocks[0].glsl_uniforms[0].glsl_name = "mvp";
+    sd.uniform_blocks[0].glsl_uniforms[1].type = SG_UNIFORMTYPE_FLOAT4;
+    sd.uniform_blocks[0].glsl_uniforms[1].glsl_name = "tint";
+    sd.attrs[0].glsl_name = "pos";
+    sd.attrs[1].glsl_name = "color";
+    sd.attrs[2].glsl_name = "uv";
+    sd.views[0].texture.stage = SG_SHADERSTAGE_FRAGMENT;
+    sd.views[0].texture.image_type = SG_IMAGETYPE_2D;
+    sd.views[0].texture.sample_type = SG_IMAGESAMPLETYPE_FLOAT;
+    sd.samplers[0].stage = SG_SHADERSTAGE_FRAGMENT;
+    sd.samplers[0].sampler_type = SG_SAMPLERTYPE_FILTERING;
+    sd.texture_sampler_pairs[0].stage = SG_SHADERSTAGE_FRAGMENT;
+    sd.texture_sampler_pairs[0].view_slot = 0;
+    sd.texture_sampler_pairs[0].sampler_slot = 0;
+    sd.texture_sampler_pairs[0].glsl_name = "tex";
+
+    ctx->textured_shader = sg_make_shader(&sd);
+    if (ctx->textured_shader.id == SG_INVALID_ID) {
+        fprintf(stderr, "grender3d: sg_make_shader texturizado falló\n");
+        return 0;
+    }
+
+    sg_pipeline_desc pd = {0};
+    pd.shader = ctx->textured_shader;
+    pd.layout.buffers[0].stride = GR_UV_VERTEX_STRIDE;
+    pd.layout.attrs[0].offset = 0;
+    pd.layout.attrs[0].format = SG_VERTEXFORMAT_FLOAT3;
+    pd.layout.attrs[1].offset = 12;
+    pd.layout.attrs[1].format = SG_VERTEXFORMAT_FLOAT4;
+    pd.layout.attrs[2].offset = 28;
+    pd.layout.attrs[2].format = SG_VERTEXFORMAT_FLOAT2;
+    pd.depth.pixel_format = SG_PIXELFORMAT_DEPTH;
+    pd.depth.compare = SG_COMPAREFUNC_LESS_EQUAL;
+    pd.depth.write_enabled = true;
+    pd.cull_mode = SG_CULLMODE_BACK;
+    pd.face_winding = SG_FACEWINDING_CCW;
+    pd.index_type = SG_INDEXTYPE_UINT32;
+    pd.colors[0].pixel_format = SG_PIXELFORMAT_RGBA8;
+    ctx->textured_pipeline = sg_make_pipeline(&pd);
+    if (ctx->textured_pipeline.id == SG_INVALID_ID) {
+        fprintf(stderr, "grender3d: sg_make_pipeline texturizado falló\n");
+        sg_destroy_shader(ctx->textured_shader);
+        ctx->textured_shader.id = SG_INVALID_ID;
+        return 0;
+    }
+    return 1;
+}
+
+int grender3d_enable_texturing(grender3d_context_t* ctx)
+{
+    if (!ctx || !ctx->initialized) return 0;
+    if (ctx->texturing_enabled) return 1;
+    if (!gr_ensure_textured_pipeline(ctx)) return 0;
+
+    const uint8_t white[4] = { 255, 255, 255, 255 };
+    ctx->fallback_texture = grender3d_texture_create(ctx, white, 1, 1);
+    if (!ctx->fallback_texture) {
+        sg_destroy_pipeline(ctx->textured_pipeline);
+        sg_destroy_shader(ctx->textured_shader);
+        ctx->textured_pipeline.id = SG_INVALID_ID;
+        ctx->textured_shader.id = SG_INVALID_ID;
+        return 0;
+    }
+    ctx->texturing_enabled = 1;
+    return 1;
+}
+
+void grender3d_draw_mesh_textured_tinted(grender3d_context_t* ctx,
+                                         grender3d_mesh_t* mesh,
+                                         grender3d_texture_t* texture,
+                                         const float* view_matrix,
+                                         const float* proj_matrix,
+                                         const float* model_matrix,
+                                         const float tint[4],
+                                         int index_start, int index_count)
+{
+    if (!ctx || !ctx->initialized || !mesh || !mesh->has_uv ||
+        !view_matrix || !proj_matrix || !model_matrix ||
+        index_start < 0 || index_count <= 0 || index_start > mesh->icount ||
+        index_count > mesh->icount - index_start) return;
+    if (!ctx->texturing_enabled && !grender3d_enable_texturing(ctx)) return;
+    if (!texture) texture = ctx->fallback_texture;
+    if (!texture) return;
+
+    float view_model[16], mvp[16];
+    gr_mat4_mul(view_model, view_matrix, model_matrix);
+    gr_mat4_mul(mvp, proj_matrix, view_model);
+    struct {
+        float mvp[16];
+        float tint[4];
+    } uniforms;
+    memcpy(uniforms.mvp, mvp, sizeof(mvp));
+    const float white[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+    memcpy(uniforms.tint, tint ? tint : white, sizeof(uniforms.tint));
+
+    sg_apply_pipeline(ctx->textured_pipeline);
+    sg_bindings bind = {0};
+    bind.vertex_buffers[0] = mesh->vbuf;
+    bind.index_buffer = mesh->ibuf;
+    bind.views[0] = texture->view;
+    bind.samplers[0] = texture->sampler;
+    sg_apply_bindings(&bind);
+    sg_range uniform_range = { &uniforms, sizeof(uniforms) };
+    sg_apply_uniforms(0, &uniform_range);
+    sg_draw(index_start, index_count, 1);
+}
+
+void grender3d_draw_mesh_textured(grender3d_context_t* ctx,
+                                  grender3d_mesh_t* mesh,
+                                  grender3d_texture_t* texture,
+                                  const float* view_matrix,
+                                  const float* proj_matrix,
+                                  const float* model_matrix,
+                                  int index_start, int index_count)
+{
+    const float white[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+    grender3d_draw_mesh_textured_tinted(ctx, mesh, texture, view_matrix, proj_matrix,
+                                        model_matrix, white, index_start, index_count);
+}
+
 void grender3d_draw_mesh(grender3d_context_t* ctx, grender3d_mesh_t* mesh,
                          const float* view_matrix, const float* proj_matrix,
                          const float* model_matrix)
 {
-    if (!ctx || !ctx->initialized || !mesh) return;
+    if (!ctx || !ctx->initialized || !mesh || mesh->has_uv) return;
 
     /* MVP = proj * view * model (colonne-major, multiplicación OpenGL) */
     float mvp[16];
@@ -666,7 +940,7 @@ void grender3d_draw_mesh(grender3d_context_t* ctx, grender3d_mesh_t* mesh,
 grender3d_instanced_mesh_t* grender3d_instanced_create(
     grender3d_context_t* ctx, grender3d_mesh_t* base_mesh, int max_instances)
 {
-    if (!ctx || !ctx->initialized || !base_mesh || max_instances <= 0)
+    if (!ctx || !ctx->initialized || !base_mesh || base_mesh->has_uv || max_instances <= 0)
         return NULL;
     if (!gr_ensure_instanced_pipeline(ctx)) return NULL;
 
@@ -705,7 +979,7 @@ void grender3d_draw_mesh_instanced(grender3d_context_t* ctx,
                                    const float* instance_data,
                                    int count)
 {
-    if (!ctx || !ctx->initialized || !im || !im->base_mesh ||
+    if (!ctx || !ctx->initialized || !im || !im->base_mesh || im->base_mesh->has_uv ||
         !view_matrix || !proj_matrix || !instance_data || count <= 0)
         return;
     if (count > im->max_instances) count = im->max_instances;
@@ -731,6 +1005,15 @@ void grender3d_draw_mesh_instanced(grender3d_context_t* ctx,
     sg_apply_uniforms(0, &uniforms);
 
     sg_draw(0, im->base_mesh->icount, count);
+}
+
+void grender3d_get_size(const grender3d_context_t* ctx, int* width_out, int* height_out)
+{
+    if (!ctx) return;
+    int width, height;
+    gr_query_size(ctx, &width, &height);
+    if (width_out) *width_out = width;
+    if (height_out) *height_out = height;
 }
 
 Display* grender3d_get_display(const grender3d_context_t* ctx)

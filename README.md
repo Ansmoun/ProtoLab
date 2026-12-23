@@ -93,14 +93,18 @@ grender3d_mesh_destroy(ctx, mesh);
 grender3d_shutdown(ctx);
 ```
 
-- **Vertex format fijo**: pos(3×f32) + color(3×f32) = 24 bytes stride
-- **Uniform**: mat4 mvp (64 bytes, colonne-major)
+- **Vertex formats**: pos(3×f32) + color(3×f32) = 24 bytes; la versión UV
+  usa pos(3×f32) + color(4×f32) + uv(2×f32) = 36 bytes
+- **Uniform**: mat4 mvp (64 bytes, colonne-major); el pipeline texturizado
+  añade tint RGBA y sampler2D
+- **Texturas**: `grender3d_texture_create()` sube RGBA8 y
+  `grender3d_draw_mesh_textured()` dibuja sub-rangos con UV
 - **Instancing**: `grender3d_instanced_create()` +
   `grender3d_draw_mesh_instanced()` dibujan N instancias con un solo
   `sg_draw`. Cada instancia son 20 floats (80 bytes): mat4 model
   colonne-major como cuatro vec4 + color RGBA; `count` se limita a
   `max_instances`. El mesh base debe vivir mientras use el instanced mesh.
-- **Shader**: GLSL #version 410 manual (sin sokol-shdc)
+- **Shader**: GLSL #version 330 core manual (sin sokol-shdc)
 - **Dual backend**: windowed (X11/GLX) y headless (EGL surfaceless + FBO,
   `grender3d_init_headless()` + `grender3d_read_pixel()`, sin X11)
 - **Demo**: `examples/demo_grender3d/` (cubo rotando, sin raylib)

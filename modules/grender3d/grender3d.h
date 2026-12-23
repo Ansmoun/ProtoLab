@@ -4,8 +4,9 @@
  * el loop principal del motor. Ventana + contexto GL vía X11/GLX raw
  * (sokol_app no se usa: su modelo callback es incompatible con este API).
  *
- * Formato de vértice fijo: pos(3×f32) + color(3×f32) = 24 bytes stride.
- * Uniforme: mat4 mvp (64 bytes, colonne-major OpenGL).
+ * Formatos de vértice: pos(3×f32)+color(3×f32) = 24 bytes y
+ * pos(3×f32)+color(4×f32)+uv(2×f32) = 36 bytes.
+ * Uniformes: mat4 mvp; el pipeline texturizado añade tint RGBA.
  *
  * Depende de: sokol_gfx.h (vendorizado), X11 + GL (sistema).
  */
@@ -13,6 +14,7 @@
 #define GRENDER3D_H
 
 #include <X11/Xlib.h> /* Display, Window — para getters de integración */
+#include <stdint.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -21,6 +23,7 @@ extern "C" {
 typedef struct grender3d_context_s        grender3d_context_t;
 typedef struct grender3d_mesh_s           grender3d_mesh_t;
 typedef struct grender3d_instanced_mesh_s grender3d_instanced_mesh_t;
+typedef struct grender3d_texture_s        grender3d_texture_t;
 
 /* Layout por instancia: mat4 model colonne-major (16 floats) + color RGBA
  * (4 floats). El mat4 se transmite como cuatro vec4 para el layout GL. */
@@ -59,6 +62,19 @@ grender3d_mesh_t* grender3d_mesh_create(grender3d_context_t* ctx,
                                         const float* vertices, int vcount,
                                         const int* indices, int icount);
 
+/* Mesh UV: 9 floats por vértice (pos3, color4, uv2), stride 36 bytes. */
+grender3d_mesh_t* grender3d_mesh_create_uv(grender3d_context_t* ctx,
+                                           const float* vertices, int vcount,
+                                           const int* indices, int icount);
+
+/* Textura RGBA8; el caller la destruye antes de grender3d_shutdown. */
+grender3d_texture_t* grender3d_texture_create(grender3d_context_t* ctx,
+                                              const uint8_t* rgba8,
+                                              int width, int height);
+void grender3d_texture_destroy(grender3d_context_t* ctx,
+                               grender3d_texture_t* texture);
+int grender3d_enable_texturing(grender3d_context_t* ctx);
+
 void grender3d_mesh_destroy(grender3d_context_t* ctx, grender3d_mesh_t* mesh);
 
 /* Dibuja mesh con matrices view/proj/model (16 floats c/u, colonne-major).
@@ -66,6 +82,24 @@ void grender3d_mesh_destroy(grender3d_context_t* ctx, grender3d_mesh_t* mesh);
 void grender3d_draw_mesh(grender3d_context_t* ctx, grender3d_mesh_t* mesh,
                          const float* view_matrix, const float* proj_matrix,
                          const float* model_matrix);
+
+/* Dibuja un sub-rango de un mesh UV. texture=NULL usa una textura blanca
+ * interna y conserva el color del vertex; tinted permite tint por draw. */
+void grender3d_draw_mesh_textured(grender3d_context_t* ctx,
+                                  grender3d_mesh_t* mesh,
+                                  grender3d_texture_t* texture,
+                                  const float* view_matrix,
+                                  const float* proj_matrix,
+                                  const float* model_matrix,
+                                  int index_start, int index_count);
+void grender3d_draw_mesh_textured_tinted(grender3d_context_t* ctx,
+                                         grender3d_mesh_t* mesh,
+                                         grender3d_texture_t* texture,
+                                         const float* view_matrix,
+                                         const float* proj_matrix,
+                                         const float* model_matrix,
+                                         const float tint[4],
+                                         int index_start, int index_count);
 
 /* Crea un mesh instanciado sobre un mesh base existente.
  * max_instances define la capacidad del buffer de instancias.
@@ -85,6 +119,10 @@ void grender3d_draw_mesh_instanced(grender3d_context_t* ctx,
                                    const float* proj_matrix,
                                    const float* instance_data,
                                    int count);
+
+/* dimensiones actuales de la ventana o del FBO headless */
+void grender3d_get_size(const grender3d_context_t* ctx,
+                        int* width_out, int* height_out);
 
 /* Accessors X11 para integración con módulos de input (p.ej. ginput_x11).
  * En backend windowed retornan el Display* y Window internos.

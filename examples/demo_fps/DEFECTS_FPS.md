@@ -152,17 +152,25 @@ No modifica el registro general del motor.
 - Pendiente: repetir `--debug --frames 300` en el Xorg real del usuario para
   confirmar el resultado con WM; no se afirma validación hardware desde el sandbox.
 
-## DEF-022: la ventana maximizada no redimensiona el contenido
+## DEF-022: la ventana maximizada no redimensionaba el contenido
 
-- Módulo: grender3d / ginput_x11 / integración del FPS
+- Módulo: grender3d / integración del FPS
 - Severidad: degradante; no bloqueante para el MVP
-- Estado: **PENDIENTE / fuera de alcance de esta ronda**
-- Real: `ginput_x11.c:133-137` ignora `ConfigureNotify`; `grender3d` conserva el
-  ancho/alto inicial y el FPS usa `WIN_W`/`WIN_H` para la projection. No hay
-  manejo de resize en el caller.
-- Esperado: actualizar swapchain, FBO si aplica y projection al recibir
-  `ConfigureNotify`.
-- Decisión: documentado; no se intentó arreglo en esta ronda.
+- Estado: **RESUELTO EN CÓDIGO; VALIDACIÓN VISUAL EN XORG REAL PENDIENTE**
+- Resolución Fase 1: `grender3d` consulta el tamaño actual de la ventana al
+  iniciar `begin_frame` y pasa las dimensiones nuevas al swapchain; el FPS
+  recalcula la projection con el aspect ratio actual mediante
+  `grender3d_get_size`. Se añadió `grender3d_get_size` de forma aditiva.
+- Evidencia sandbox (llvmpipe/Xvfb, no hardware real):
+  * `make -C modules/grender3d -j1 X11ROOT=/workspace/x11root EGLROOT=/workspace/eglroot`: exit 0.
+  * `make -C examples/demo_fps demo`: exit 0.
+  * Harness temporal de resize: 320x240, 640x480 y 400x300; `resize: PASS`.
+  * FPS `--once`: exit 0, pixel `RGBA(64,69,76,255)`.
+  * Probe v1 `--once`: exit 0, pixel `RGBA(127,127,253,255)`.
+  * Regresión completa: gmesh 210 checks, gphys3d, demos, probes y ginput
+    exit 0; `demo_ginput_x11`: timeout 124 esperado.
+- Pendiente: maximizar la ventana en el Xorg real del usuario y confirmar
+  visualmente que el contenido se escala sin deformarse.
 
 ## DEF-023: XSetInputFocus prematuro causaba BadMatch al reabrir
 
@@ -180,6 +188,39 @@ No modifica el registro general del motor.
   kills periódicos.
 - Pendiente: confirmar el segundo arranque en el Xorg real del usuario.
 
+## DEF-024: texturas GLB y mapping material→primitiva
+
+- Módulo: gmesh / grender3d / integración del FPS
+- Severidad: bloqueante para la Fase 2 (UV/texturas)
+- Estado: **RESUELTO EN CÓDIGO; VALIDACIÓN VISUAL EN HARDWARE REAL PENDIENTE**
+- Resolución: se vendorizó stb_image v2.34 en `modules/gmesh/vendor/stb/`
+  (revisión `21866938dc8288aec83f31bb02e655a0d3847cd7`, licencia dual
+  MIT/dominio público). gmesh conserva rangos por primitiva, deduplica
+  materiales e imágenes, y decodifica RGBA8 desde el GLB. grender3d añade
+  mesh UV de 36 bytes, texturas RGBA8 y pipeline GLSL 330 con sampler/tint.
+- Evidencia: `weapon_ak47.glb` → 16 rangos, 2 materiales, 2 texturas;
+  `props_barriles_cajas.glb` → 4 rangos, 4 materiales, 4 texturas. El test
+  nuevo y los 210 checks de gmesh pasan; ASan/UBSan limpio.
+- `grender3d run_test`: el quad texturizado produce `RGBA(255,0,0,255)`.
+  FPS `--once` y `--frames 100` windowed: exit 0; la captura Xvfb muestra
+  texturas en el AK y patrones en los targets. XTEST confirmó WASD, click,
+  mouse-look y ESC con exit 0. Probes v1/v2 conservan
+  `RGBA(127,127,253,255)` y exit 0.
+- Limitaciones: imágenes URI externas o no decodificables usan fallback de
+  color; los transforms de nodo siguen en DEF-018. No se afirma validación
+  visual en el Void/HD 2000 real desde este sandbox.
+- Decisión: Fase 2 desbloqueada en código; Fases 3 y 4 quedan para otra ronda.
+
+## Roadmap Fases 3-5
+
+- **Fase 3 — iluminación:** pendiente; requiere normals en el layout y luz
+  direccional/ambient aditiva en grender3d.
+- **Fase 4 — HUD 2D:** pendiente; crosshair, barras y texto siguen limitados
+  por DEF-015/DEF-016; `gui` no se integra en esta ronda.
+- **Fase 5 — skinning:** no ejecutado. Requiere bone weights/indices,
+  matrix-palette shader y bridge `ganim → grender3d`; se hará solo con
+  solicitud explícita en una ronda posterior.
+
 ## Resumen
 
 | Defecto | Estado |
@@ -193,5 +234,6 @@ No modifica el registro general del motor.
 | DEF-019 | APROXIMACIÓN: caja dinámica en lugar de cápsula |
 | DEF-020 | LIMITACIÓN CONOCIDA: salto escalado y sin grounded |
 | DEF-021 | RESUELTO en motor: pump selectivo + delta por XQueryPointer; HW pendiente |
-| DEF-022 | PENDIENTE / fuera de alcance: resize de ventana |
+| DEF-022 | RESUELTO EN CÓDIGO: resize de swapchain/projection; validación visual HW pendiente |
 | DEF-023 | RESUELTO en caller: foco diferido hasta IsViewable; HW pendiente |
+| DEF-024 | RESUELTO EN CÓDIGO: rangos/materiales + stb_image + pipeline UV; HW pendiente |

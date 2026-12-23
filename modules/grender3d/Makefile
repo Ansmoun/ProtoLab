@@ -42,13 +42,17 @@ $(BUILD)/grender3d.o: grender3d.c grender3d.h $(SOKOL_DIR)/sokol_gfx.h | $(BUILD
 $(LIB): $(BUILD)/grender3d.o
 	ar rcs $@ $^
 
-test: $(BUILD)/test_grender3d
+test: $(BUILD)/test_grender3d $(BUILD)/test_grender3d_textures
 
 $(BUILD)/test_grender3d: test_grender3d.c $(LIB) | $(BUILD)
 	$(CC) $(CFLAGS) test_grender3d.c $(LIB) -I. $(SOKOL_INC) $(X11_INC) $(X11_LIBS) -o $@
 
-run_test: $(BUILD)/test_grender3d
+$(BUILD)/test_grender3d_textures: test_grender3d_textures.c $(LIB) | $(BUILD)
+	$(CC) $(CFLAGS) test_grender3d_textures.c $(LIB) -I. $(SOKOL_INC) $(X11_INC) $(X11_LIBS) -o $@
+
+run_test: $(BUILD)/test_grender3d $(BUILD)/test_grender3d_textures
 	$(GL_ENV) ./$(BUILD)/test_grender3d
+	$(GL_ENV) ./$(BUILD)/test_grender3d_textures
 
 clean:
 	rm -rf $(BUILD)

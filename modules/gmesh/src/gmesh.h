@@ -1,9 +1,9 @@
 /* gmesh.h — ProtoLab módulo nuevo F1 #4 (catálogo §6.10): sistema de mallas.
  *
  * Formatos de vértice declarativos, index buffers u16 y 3 LODs por
- * malla, con carga .glb (glTF 2.0 binario). C99 puro, cero malloc tras
- * Init, determinista: el parseo ocurre en la CARGA, en frame solo hay
- * lectura de slices. Diseño: docs/DESIGN.md.
+ * malla, con carga .glb (glTF 2.0 binario). C99 puro; la geometría usa
+ * pools estáticos y gmesh administra los metadatos y las texturas RGBA.
+ * Diseño: docs/DESIGN.md.
  */
 #ifndef GMESH_H
 #define GMESH_H
@@ -62,6 +62,22 @@ typedef struct GMELodInfo {
     int      sealed;     /* 1 = inmutable */
 } GMELodInfo;
 
+/* Rangos de índices conservados desde las primitivas de un GLB.
+ * index_start es relativo al puntero devuelto por GME_IndexPtr(mesh, lod). */
+typedef struct GME_MaterialRange {
+    int index_start;
+    int index_count;
+    int material_id;
+} GME_MaterialRange;
+
+/* Imagen RGBA8 decodificada. La memoria pertenece a gmesh y es válida
+ * hasta Destroy del mesh, recarga del LOD o GME_Shutdown. */
+typedef struct GME_Texture {
+    const uint8_t* rgba8;
+    int width;
+    int height;
+} GME_Texture;
+
 typedef struct GMEStats {
     uint32_t meshesLive;
     uint64_t meshesTotal;
@@ -97,6 +113,15 @@ uint32_t GME_Stride(uint32_t fmt);   /* 0 si fmt malo */
 const GMELodInfo* GME_GetLODInfo(int mesh, int lod);
 const void*     GME_VertexPtr(int mesh, int lod);
 const uint16_t* GME_IndexPtr(int mesh, int lod);
+
+/* Metadatos de materiales/texturas de un GLB cargado en este LOD.
+ * Devuelven 0/NULL si no hay metadatos o el identificador es inválido. */
+int GME_GetMaterialRangeCount(int mesh, int lod);
+const GME_MaterialRange* GME_GetMaterialRanges(int mesh, int lod);
+int GME_GetMaterialCount(int mesh, int lod);
+int GME_GetMaterialTexture(int mesh, int lod, int material_id);
+int GME_GetTextureCount(int mesh, int lod);
+const GME_Texture* GME_GetTexture(int mesh, int lod, int idx);
 
 /* Selección determinista de LOD: el de mayor detalle con
  * errPx >= screenErrorPx; si ninguno, el más burdo. -1 si id malo. */
