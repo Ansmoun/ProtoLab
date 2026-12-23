@@ -9,8 +9,8 @@ posterior cuando este MVP funcione.
 
 | Módulo | Uso |
 |---|---|
-| `grender3d` | Ventana/contexto GL 3.3, meshes, instancing y matrices de dibujo |
-| `gmesh` | Carga `weapon_ak47.glb` y `props_barriles_cajas.glb` |
+| `grender3d` | Ventana/contexto GL 3.3, meshes pos+color/UV, texturas, instancing y matrices de dibujo |
+| `gmesh` | Carga GLB completo, UV, rangos de materiales y texturas RGBA embebidas |
 | `gphys3d` | Mundo Jolt, cuerpo dinámico del jugador, suelo, targets estáticos, velocity, impulse y raycast |
 | `ginput_x11` | WASD, Space, click, ESC y mouse-look con grab+warp |
 | `gmath` | Vectores, view/projection, matrices model y inverse(view) |
@@ -27,8 +27,9 @@ posterior cuando este MVP funcione.
    no consulta `grounded` porque esa API tampoco existe (DEF-020).
 3. **SYNC**: leer la posición/rotación del jugador y de los targets con
    `gphys3d_body_get_transform`.
-4. **RENDER**: componer view/proj con gmath, dibujar suelo, targets instanciados
-   y viewmodel; después escribir kills en stdout cuando corresponda.
+4. **RENDER**: componer view/proj con gmath, dibujar suelo, targets y viewmodel;
+   los assets UV se dibujan por rangos de material con texturas y tint; después
+   escribir kills en stdout cuando corresponda.
 
 ## 3. Nivel y targets
 
@@ -44,10 +45,11 @@ posterior cuando este MVP funcione.
   y filas z = `-4,-8`. Cada body es una caja estática de medios
   `(0.45,0.55,0.45)`; el ID del host y la comparación de puntero con
   `raycast.body` distinguen targets del suelo.
-- Estado `VIVO`/`MUERTO`: al recibir un hit, el target pasa a MUERTO y su color
-  de instancia cambia de rojo a gris. No hay respawn en este MVP.
-- Se usa un único mesh base de props y `grender3d_draw_mesh_instanced` para los
-  ocho targets; el color por instancia evita recrear meshes al morir.
+- Estado `VIVO`/`MUERTO`: al recibir un hit, el target pasa a MUERTO y su tint
+  cambia de rojo a gris. No hay respawn en este MVP.
+- Se usa un único mesh base de props. Con UV se dibujan sus rangos de material
+  individualmente con tint por target; sin UV se conserva el path instanciado
+  y el color por instancia.
 
 ## 4. Limitación de assets y orientación
 
@@ -58,6 +60,11 @@ es el mesh completo de props en coordenadas locales, no necesariamente ocho
 barriles aislados ni la disposición original de la escena. El caller aplica solo
 una normalización fija de centro/orientación para hacer visible el asset; esta
 limitación se registra como DEF-018.
+
+La Fase 2 añade UV y texturas embebidas con stb_image. gmesh conserva los
+rangos material→primitiva y el FPS crea una textura GPU por imagen; los
+materiales sin textura usan el fallback de color. No se aplican transforms de
+nodo ni se inventan texturas procedural.
 
 ## 5. Cámara y arma
 
@@ -97,7 +104,9 @@ limitación se registra como DEF-018.
 
 ### Verificación
 
-- `make -C examples/demo_fps demo`: exit 0; binario de 447.312 bytes.
+- `make -C examples/demo_fps demo`: exit 0; binario de 545.520 bytes (<1 MB).
+- `make -C modules/gmesh test`: 210 checks + test de texturas; `make -C
+  modules/grender3d run_test`: pipeline original y quad texturizado, exit 0.
 - `--once`: exit 0; `--headless --frames 180`: exit 0; `--frames 100` con X11:
   exit 0.
 - `--once --debug`, `FPS_DEBUG=1 --once` y windowed `--debug --frames 5`:

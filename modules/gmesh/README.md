@@ -2,9 +2,10 @@
 
 Mallas con **formatos de vértice declarativos**, **index buffers u16**
 y **3 LODs por malla**, con carga **`.glb`** (glTF 2.0 binario) para el
-pipeline de ganim. C99 puro, cero malloc tras `GME_Init`, determinista:
-el parseo ocurre en la CARGA; en frame solo hay lectura de slices
-(punteros vivos a pools estáticos). Diseño completo: `docs/DESIGN.md`
+pipeline de ganim. C99 puro; la geometría usa pools estáticos y gmesh
+administra los metadatos de materiales y las texturas RGBA decodificadas.
+El parseo ocurre en la carga; en frame solo hay lectura de slices y recursos.
+Diseño completo: `docs/DESIGN.md`
 (puerta 2, ANTES del código). Referencias: `docs/REFERENCES.md`
 (puerta 1).
 
@@ -71,12 +72,29 @@ muestras respectivamente). Log completo: `../../test/gmesh/last_run.log`.
 - **Errores como valores**: `GME_OK/GME_ERR_ARG/FULL/LOCKED/RANGE/FMT/
   SIZE` + `GME_GetError()`; jamás exit() ni asserts.
 
+## Materiales y texturas GLB
+
+- `GME_LoadGLB` conserva los rangos de índices por primitiva y deduplica
+  materiales por índice glTF e imágenes por `bufferView`.
+- Consultas aditivas: `GME_GetMaterialRangeCount`, `GME_GetMaterialRanges`,
+  `GME_GetMaterialCount`, `GME_GetMaterialTexture`, `GME_GetTextureCount` y
+  `GME_GetTexture`; todas reciben `(mesh, lod)` como las consultas de LOD.
+- `GME_Texture.rgba8` pertenece a gmesh y es válida hasta `GME_MeshDestroy`,
+  recarga del LOD o `GME_Shutdown`; no debe liberarse por el caller.
+- stb_image v2.34 está vendorizada en `vendor/stb/stb_image.h` desde la
+  revisión `21866938dc8288aec83f31bb02e655a0d3847cd7`, con licencia dual
+  MIT/dominio público en `vendor/stb/LICENSE`. Se decodifica desde memoria
+  con `STBI_NO_STDIO` y `STBI_FAILURE_USERMSG`.
+- Las imágenes URI externas o no decodificables conservan el fallback de
+  color; no se inventan texturas procedural.
+
 ## Verificación
 
-- Oráculo gtest **186 checks, 0 fallos** + fuzz 12k con modelo espejo
-  (predice cada resultado incluida la contabilidad de pools) + golden
-  byte a byte `../../test/gmesh/golden/mesh_v1.bin` + ASan/UBSan limpio.
-- `make test` (oráculo+fuzz), `make asan`, `make demo`.
+- Oráculo gtest **210 checks, 0 fallos** + fuzz con modelo espejo + golden
+  byte a byte `../../test/gmesh/golden/mesh_v1.bin`.
+- `test_gmesh_textures`: AK 16 rangos/2 materiales/2 texturas y props
+  4 rangos/4 materiales/4 texturas; ASan/UBSan limpio.
+- `make test` (oráculo+fuzz+texturas), `make asan`, `make demo`.
 
 ## Qué NO hace
 

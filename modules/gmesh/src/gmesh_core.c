@@ -1,8 +1,15 @@
-/* gmesh_core.c — núcleo de gmesh (sin malloc, determinista). */
+/* gmesh_core.c — núcleo de gmesh: geometría en pools y texturas administradas. */
 #include "gmesh.h"
 
+#include <limits.h>
+#include <stdlib.h>
 #include <string.h>
 #include <math.h>
+
+#define STBI_NO_STDIO
+#define STBI_FAILURE_USERMSG
+#define STB_IMAGE_IMPLEMENTATION
+#include "../vendor/stb/stb_image.h"
 
 /* ------------------------------------------------------------ estado */
 
@@ -26,6 +33,28 @@ typedef struct GME_Mesh {
     GMELODState lods[GME_MAX_LODS];
 } GME_Mesh;
 
+typedef struct GME_MaterialBuild {
+    int source_material;
+    int texture_id;
+} GME_MaterialBuild;
+
+typedef struct GME_TextureBuild {
+    int source_image;
+    GME_Texture texture;
+} GME_TextureBuild;
+
+typedef struct GMEMaterialState {
+    GME_MaterialRange* ranges;
+    uint32_t range_count;
+    size_t range_cap;
+    GME_MaterialBuild* materials;
+    uint32_t material_count;
+    size_t material_cap;
+    GME_TextureBuild* textures;
+    uint32_t texture_count;
+    size_t texture_cap;
+} GMEMaterialState;
+
 #define GME_STRIDE_MAX 52u
 #define GME_VPOOL_BYTES ((uint64_t)GME_MAX_VERTICES * GME_STRIDE_MAX)
 
@@ -39,6 +68,25 @@ static int       g_openMesh = -1;
 static int       g_openLod  = -1;
 static GMEStats g_stats;
 static char      g_error[64];
+static GMEMaterialState g_materials[GME_MAX_MESHES][GME_MAX_LODS];
+
+static void gme_material_state_clear(GMEMaterialState* state)
+{
+    if (!state) return;
+    for (uint32_t i = 0; i < state->texture_count; i++) {
+        stbi_image_free((void*)state->textures[i].texture.rgba8);
+    }
+    free(state->ranges);
+    free(state->materials);
+    free(state->textures);
+    memset(state, 0, sizeof(*state));
+}
+
+static void gme_material_state_free(int mesh, int lod)
+{
+    if (mesh < 0 || mesh >= GME_MAX_MESHES || lod < 0 || lod >= GME_MAX_LODS) return;
+    gme_material_state_clear(&g_materials[mesh][lod]);
+}
 
 static void gme_set_error(const char* m) {
     uint32_t i = 0;
@@ -57,6 +105,11 @@ static int gme_builder_busy(void) { return g_openMesh >= 0; }
 /* ------------------------------------------------------- ciclo de vida */
 
 int GME_Init(void) {
+    for (int mesh = 0; mesh < GME_MAX_MESHES; mesh++) {
+        for (int lod = 0; lod < GME_MAX_LODS; lod++) {
+            gme_material_state_clear(&g_materials[mesh][lod]);
+        }
+    }
     memset(g_meshes, 0, sizeof(g_meshes));
     memset(g_vpool, 0, sizeof(g_vpool));
     memset(g_ipool, 0, sizeof(g_ipool));
@@ -97,6 +150,9 @@ int GME_MeshCreate(const char* name) {
 int GME_MeshDestroy(int mesh) {
     if (!gme_mesh_ok(mesh)) { gme_set_error("id malo"); return GME_ERR_ARG; }
     if (g_openMesh == mesh) { g_openMesh = -1; g_openLod = -1; }
+    for (int lod = 0; lod < GME_MAX_LODS; lod++) {
+        gme_material_state_free(mesh, lod);
+    }
     g_meshes[mesh].live = 0;
     g_stats.meshesLive--;
     g_stats.destroyedTotal++;
@@ -146,6 +202,7 @@ int GME_LODBegin(int mesh, int lod, uint32_t fmt,
         gme_set_error("techo invalido"); return GME_ERR_ARG;
     }
     if (L->state != 0) { gme_set_error("lod ocupado o sellado"); return GME_ERR_LOCKED; }
+    gme_material_state_free(mesh, lod);
     if ((uint64_t)g_vpoolVerts + maxVerts > GME_MAX_VERTICES ||
         (uint64_t)g_vpoolBytes + (uint64_t)maxVerts * stride > GME_VPOOL_BYTES ||
         (uint64_t)g_ipoolUsed + maxIndices > GME_MAX_INDICES) {
@@ -266,6 +323,52 @@ const uint16_t* GME_IndexPtr(int mesh, int lod) {
     const GMELodInfo* I = GME_GetLODInfo(mesh, lod);
     if (!I) return 0;
     return g_ipool + I->indexFirst;
+}
+
+static const GMEMaterialState* gme_material_state_get(int mesh, int lod)
+{
+    const GMELodInfo* info = GME_GetLODInfo(mesh, lod);
+    if (!info || !info->sealed) return 0;
+    return &g_materials[mesh][lod];
+}
+
+int GME_GetMaterialRangeCount(int mesh, int lod)
+{
+    const GMEMaterialState* state = gme_material_state_get(mesh, lod);
+    return state ? (int)state->range_count : 0;
+}
+
+const GME_MaterialRange* GME_GetMaterialRanges(int mesh, int lod)
+{
+    const GMEMaterialState* state = gme_material_state_get(mesh, lod);
+    return state && state->range_count ? state->ranges : 0;
+}
+
+int GME_GetMaterialCount(int mesh, int lod)
+{
+    const GMEMaterialState* state = gme_material_state_get(mesh, lod);
+    return state ? (int)state->material_count : 0;
+}
+
+int GME_GetMaterialTexture(int mesh, int lod, int material_id)
+{
+    const GMEMaterialState* state = gme_material_state_get(mesh, lod);
+    if (!state || material_id < 0 || (uint32_t)material_id >= state->material_count)
+        return -1;
+    return state->materials[material_id].texture_id;
+}
+
+int GME_GetTextureCount(int mesh, int lod)
+{
+    const GMEMaterialState* state = gme_material_state_get(mesh, lod);
+    return state ? (int)state->texture_count : 0;
+}
+
+const GME_Texture* GME_GetTexture(int mesh, int lod, int idx)
+{
+    const GMEMaterialState* state = gme_material_state_get(mesh, lod);
+    if (!state || idx < 0 || (uint32_t)idx >= state->texture_count) return 0;
+    return &state->textures[idx].texture;
 }
 
 int GME_SelectLOD(int mesh, float screenErrorPx) {
@@ -503,6 +606,158 @@ static int gme_read_idx(const uint8_t* base, const AccSpec* a,
     return 1;
 }
 
+static int gme_grow_array(void** data, size_t* cap, size_t needed, size_t item_size)
+{
+    if (needed < *cap) return 1;
+    size_t new_cap = *cap ? *cap : 8;
+    while (new_cap <= needed) {
+        if (new_cap > ((size_t)-1) / 2) return 0;
+        new_cap *= 2;
+    }
+    if (new_cap > ((size_t)-1) / item_size) return 0;
+    void* p = realloc(*data, new_cap * item_size);
+    if (!p) return 0;
+    *data = p;
+    *cap = new_cap;
+    return 1;
+}
+
+static int gme_material_add_range(GMEMaterialState* state, uint32_t start,
+                                  uint32_t count, int material_id)
+{
+    if (!count) return 1;
+    if ((uint64_t)start + count > (uint64_t)INT_MAX) return 0;
+    if (!gme_grow_array((void**)&state->ranges, &state->range_cap,
+                        state->range_count, sizeof(*state->ranges))) return 0;
+    GME_MaterialRange* range = &state->ranges[state->range_count++];
+    range->index_start = (int)start;
+    range->index_count = (int)count;
+    range->material_id = material_id;
+    return 1;
+}
+
+static int gme_find_material(const GMEMaterialState* state, int source)
+{
+    for (uint32_t i = 0; i < state->material_count; i++) {
+        if (state->materials[i].source_material == source) return (int)i;
+    }
+    return -1;
+}
+
+static int gme_find_texture(const GMEMaterialState* state, int source)
+{
+    for (uint32_t i = 0; i < state->texture_count; i++) {
+        if (state->textures[i].source_image == source) return (int)i;
+    }
+    return -1;
+}
+
+static int gme_material_add(GMEMaterialState* state, int source, int texture_id)
+{
+    if (!gme_grow_array((void**)&state->materials, &state->material_cap,
+                        state->material_count, sizeof(*state->materials))) return 0;
+    GME_MaterialBuild* material = &state->materials[state->material_count++];
+    material->source_material = source;
+    material->texture_id = texture_id;
+    return 1;
+}
+
+static int gme_texture_add(GMEMaterialState* state, int source,
+                           stbi_uc* pixels, int width, int height)
+{
+    if (!gme_grow_array((void**)&state->textures, &state->texture_cap,
+                        state->texture_count, sizeof(*state->textures))) {
+        stbi_image_free(pixels);
+        return 0;
+    }
+    GME_TextureBuild* texture = &state->textures[state->texture_count++];
+    texture->source_image = source;
+    texture->texture.rgba8 = pixels;
+    texture->texture.width = width;
+    texture->texture.height = height;
+    return 1;
+}
+
+static int gme_load_texture(GMEMaterialState* state, JVal* images, JVal* views,
+                            const uint8_t* bin, uint32_t bin_len,
+                            int image_index, int* texture_id)
+{
+    *texture_id = -1;
+    int existing = gme_find_texture(state, image_index);
+    if (existing >= 0) {
+        *texture_id = existing;
+        return 1;
+    }
+    if (image_index < 0) return 1;
+
+    JVal image, view_value;
+    long long view_index;
+    if (!js_elem(images, image_index, &image) ||
+        !js_member(image.s, image.e, "bufferView", &view_value) ||
+        !js_int(&view_value, &view_index) || view_index < 0 ||
+        view_index > INT_MAX || !js_elem(views, view_index, &view_value)) return 1;
+
+    ViewSpec view;
+    if (!gme_parse_view(view_value, &view) || !bin ||
+        view.offset > bin_len || view.length > bin_len - view.offset ||
+        view.length == 0 || view.length > (uint32_t)INT_MAX) return 1;
+
+    int width = 0, height = 0, channels = 0;
+    stbi_uc* pixels = stbi_load_from_memory(bin + view.offset, (int)view.length,
+                                             &width, &height, &channels, 4);
+    if (!pixels) return 1;
+    if (width <= 0 || height <= 0) {
+        stbi_image_free(pixels);
+        return 1;
+    }
+    if (!gme_texture_add(state, image_index, pixels, width, height)) return 0;
+    *texture_id = (int)state->texture_count - 1;
+    return 1;
+}
+
+static int gme_material_for_primitive(GMEMaterialState* state,
+                                      JVal* materials, JVal* textures, JVal* images,
+                                      JVal* views, const uint8_t* bin, uint32_t bin_len,
+                                      JVal primitive, int* material_id)
+{
+    *material_id = -1;
+    JVal material_ref;
+    long long source;
+    if (!js_member(primitive.s, primitive.e, "material", &material_ref) ||
+        !js_int(&material_ref, &source) || source < 0 || source > INT_MAX) return 1;
+
+    int existing = gme_find_material(state, (int)source);
+    if (existing >= 0) {
+        *material_id = existing;
+        return 1;
+    }
+
+    JVal material;
+    if (!js_elem(materials, source, &material)) return 1;
+    int texture_id = -1;
+    JVal pbr, base_color, texture_ref;
+    if (js_member(material.s, material.e, "pbrMetallicRoughness", &pbr) &&
+        js_member(pbr.s, pbr.e, "baseColorTexture", &base_color) &&
+        js_member(base_color.s, base_color.e, "index", &texture_ref)) {
+        long long texture_index;
+        if (js_int(&texture_ref, &texture_index) && texture_index >= 0 &&
+            texture_index <= INT_MAX) {
+            JVal texture, image_ref;
+            long long image_index;
+            if (js_elem(textures, texture_index, &texture) &&
+                js_member(texture.s, texture.e, "source", &image_ref) &&
+                js_int(&image_ref, &image_index) && image_index >= 0 &&
+                image_index <= INT_MAX) {
+                if (!gme_load_texture(state, images, views, bin, bin_len,
+                                      (int)image_index, &texture_id)) return 0;
+            }
+        }
+    }
+    if (!gme_material_add(state, (int)source, texture_id)) return 0;
+    *material_id = (int)state->material_count - 1;
+    return 1;
+}
+
 int GME_LoadGLB(int mesh, int lod, const void* data, size_t n) {
     if (!gme_mesh_ok(mesh) || !gme_lod_ok(lod)) {
         gme_set_error("id/lod malo"); return GME_ERR_ARG;
@@ -537,11 +792,14 @@ int GME_LoadGLB(int mesh, int lod, const void* data, size_t n) {
     const char* je = js + jsonLen;
 
     JVal meshes, accessors, views;
+    JVal materials = { js, js }, textures = { js, js }, images = { js, js };
     if (!js_member(js, je, "meshes", &meshes)) { gme_set_error("sin meshes"); return GME_ERR_FMT; }
     if (!js_member(js, je, "accessors", &accessors)) { gme_set_error("sin accessors"); return GME_ERR_FMT; }
     if (!js_member(js, je, "bufferViews", &views)) { gme_set_error("sin bufferViews"); return GME_ERR_FMT; }
+    js_member(js, je, "materials", &materials);
+    js_member(js, je, "textures", &textures);
+    js_member(js, je, "images", &images);
     if (!bin) { gme_set_error("BIN chunk ausente"); return GME_ERR_FMT; }
-    (void)binLen;
 
     /* pasada 1: validar TODO antes de escribir (Godot G2) */
     uint32_t totVerts = 0, totIdx = 0;
@@ -603,8 +861,13 @@ int GME_LoadGLB(int mesh, int lod, const void* data, size_t n) {
         gme_set_error("indices GLB fuera de rango"); return GME_ERR_SIZE;
     }
 
+    GMEMaterialState material_state;
+    memset(&material_state, 0, sizeof(material_state));
     int rc = GME_LODBegin(mesh, lod, fmt, totVerts, totIdx);
-    if (rc != GME_OK) return rc;
+    if (rc != GME_OK) {
+        gme_material_state_clear(&material_state);
+        return rc;
+    }
 
     /* pasada 2: materializar con re-basado por primitive (lección OMEGA) */
     uint32_t vbase = 0;
@@ -628,6 +891,13 @@ int GME_LoadGLB(int mesh, int lod, const void* data, size_t n) {
             ViewSpec vPos;
             if (!gme_parse_view(vwv, &vPos)) { rc = GME_ERR_FMT; goto fail; }
             uint32_t pv = sPos.count;
+            int material_id = -1;
+            if (!gme_material_for_primitive(&material_state, &materials, &textures,
+                                            &images, &views, bin, binLen,
+                                            prim, &material_id)) {
+                rc = GME_ERR_FULL;
+                goto fail;
+            }
 
             AccSpec sNrm, sUv, sTan, sCol;
             ViewSpec vNrm, vUv, vTan, vCol;
@@ -725,6 +995,11 @@ int GME_LoadGLB(int mesh, int lod, const void* data, size_t n) {
                 if (!js_elem(&views, sI.view, &vIv)) { rc = GME_ERR_FMT; goto fail; }
                 ViewSpec vI;
                 if (!gme_parse_view(vIv, &vI)) { rc = GME_ERR_FMT; goto fail; }
+                if (!gme_material_add_range(&material_state,
+                        g_meshes[mesh].lods[lod].indexCount, sI.count, material_id)) {
+                    rc = GME_ERR_FULL;
+                    goto fail;
+                }
                 for (uint32_t i = 0; i < sI.count; i++) {
                     uint32_t raw;
                     if (!gme_read_idx(bin, &sI, &vI, i, &raw)) {
@@ -744,12 +1019,16 @@ int GME_LoadGLB(int mesh, int lod, const void* data, size_t n) {
 
     rc = GME_LODEnd(mesh, lod, 0.0f);
     if (rc != GME_OK) goto fail;
+    gme_material_state_free(mesh, lod);
+    g_materials[mesh][lod] = material_state;
+    memset(&material_state, 0, sizeof(material_state));
     g_stats.glbLoadsTotal++;
     gme_set_error("ok");
     return GME_OK;
 
 fail:
     gme_builder_abort();
+    gme_material_state_clear(&material_state);
     return rc;
 }
 

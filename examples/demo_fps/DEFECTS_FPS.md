@@ -188,33 +188,38 @@ No modifica el registro general del motor.
   kills periódicos.
 - Pendiente: confirmar el segundo arranque en el Xorg real del usuario.
 
-## DEF-024: texturas GLB bloqueadas por decoder y mapping de materiales
+## DEF-024: texturas GLB y mapping material→primitiva
 
 - Módulo: gmesh / grender3d / integración del FPS
 - Severidad: bloqueante para la Fase 2 (UV/texturas)
-- Estado: **BLOQUEANTE; NO SE APLICÓ CAMBIO DE CÓDIGO**
-- Evidencia: `weapon_ak47.glb` contiene 2 imágenes PNG y 2 materiales;
-  `props_barriles_cajas.glb` contiene 4 imágenes (PNG/JPEG) y 4 materiales.
-  `GME_LoadGLB` concatena vertices e índices, pero `GMELodInfo` no conserva
-  rangos por primitiva ni la asociación material→textura. Además, los módulos
-  permitidos no exponen un decodificador PNG/JPEG listo para usar:
-  `modules/textures` recibe bytes RGBA del host y `miniz` solo aporta
-  descompresión, no decodificación de esas imágenes. El `LoadImage` de raylib
-  no está permitido para este demo.
-- Esperado: renderizar el AK y los props con sus texturas embebidas y con la
-  asociación material→primitiva correcta.
-- Real: se detuvo la Fase 2 antes de escribir código; no se usó una textura
-  procedural como sustituto ni se vendorizó una dependencia nueva.
-- Decisión: pendiente. Se requiere autorizar una dependencia/decodificador o
-  proporcionar una vía de assets ya decodificada y definir cómo se preservan
-  los materiales; mientras tanto no se ejecutan las Fases 3 y 4.
+- Estado: **RESUELTO EN CÓDIGO; VALIDACIÓN VISUAL EN HARDWARE REAL PENDIENTE**
+- Resolución: se vendorizó stb_image v2.34 en `modules/gmesh/vendor/stb/`
+  (revisión `21866938dc8288aec83f31bb02e655a0d3847cd7`, licencia dual
+  MIT/dominio público). gmesh conserva rangos por primitiva, deduplica
+  materiales e imágenes, y decodifica RGBA8 desde el GLB. grender3d añade
+  mesh UV de 36 bytes, texturas RGBA8 y pipeline GLSL 330 con sampler/tint.
+- Evidencia: `weapon_ak47.glb` → 16 rangos, 2 materiales, 2 texturas;
+  `props_barriles_cajas.glb` → 4 rangos, 4 materiales, 4 texturas. El test
+  nuevo y los 210 checks de gmesh pasan; ASan/UBSan limpio.
+- `grender3d run_test`: el quad texturizado produce `RGBA(255,0,0,255)`.
+  FPS `--once` y `--frames 100` windowed: exit 0; la captura Xvfb muestra
+  texturas en el AK y patrones en los targets. XTEST confirmó WASD, click,
+  mouse-look y ESC con exit 0. Probes v1/v2 conservan
+  `RGBA(127,127,253,255)` y exit 0.
+- Limitaciones: imágenes URI externas o no decodificables usan fallback de
+  color; los transforms de nodo siguen en DEF-018. No se afirma validación
+  visual en el Void/HD 2000 real desde este sandbox.
+- Decisión: Fase 2 desbloqueada en código; Fases 3 y 4 quedan para otra ronda.
 
-## Roadmap Fase 5 — skinning (no ejecutado)
+## Roadmap Fases 3-5
 
-- Requiere bone weights e bone indices en el vertex buffer.
-- Requiere un shader con matrix palette y un bridge `ganim → grender3d`.
-- Debe ejecutarse en una ronda posterior, solo cuando el usuario lo solicite
-  explícitamente; no forma parte de este entrega.
+- **Fase 3 — iluminación:** pendiente; requiere normals en el layout y luz
+  direccional/ambient aditiva en grender3d.
+- **Fase 4 — HUD 2D:** pendiente; crosshair, barras y texto siguen limitados
+  por DEF-015/DEF-016; `gui` no se integra en esta ronda.
+- **Fase 5 — skinning:** no ejecutado. Requiere bone weights/indices,
+  matrix-palette shader y bridge `ganim → grender3d`; se hará solo con
+  solicitud explícita en una ronda posterior.
 
 ## Resumen
 
@@ -231,4 +236,4 @@ No modifica el registro general del motor.
 | DEF-021 | RESUELTO en motor: pump selectivo + delta por XQueryPointer; HW pendiente |
 | DEF-022 | RESUELTO EN CÓDIGO: resize de swapchain/projection; validación visual HW pendiente |
 | DEF-023 | RESUELTO en caller: foco diferido hasta IsViewable; HW pendiente |
-| DEF-024 | BLOQUEANTE Fase 2: decoder de imágenes y mapping material→primitiva |
+| DEF-024 | RESUELTO EN CÓDIGO: rangos/materiales + stb_image + pipeline UV; HW pendiente |
