@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include <stdint.h>
 
 /* Layers */
 #define LAYER_NON_MOVING 0
@@ -27,11 +28,28 @@ struct gphys3d_world_s {
     int broadphase_optimized;
 };
 
-/* Estructura del body — solo guardamos el BodyID */
+/* Estructura del body */
 struct gphys3d_body_s {
     JPH_BodyID id;
     gphys3d_world_t* world;
 };
+
+static gphys3d_body_t* body_wrap(gphys3d_world_t* w, JPH_BodyID id) {
+    gphys3d_body_t* body = (gphys3d_body_t*)malloc(sizeof(gphys3d_body_t));
+    if (!body) return NULL;
+    body->id = id;
+    body->world = w;
+    JPH_BodyInterface_SetUserData(w->bi, id, (uint64_t)(uintptr_t)body);
+    return body;
+}
+
+static int body_moveable(const gphys3d_body_t* b) {
+    if (!b || !b->world || !b->world->initialized) return 0;
+    JPH_MotionType type = JPH_BodyInterface_GetMotionType(b->world->bi, b->id);
+    if (type == JPH_MotionType_Static) return 0;
+    JPH_BodyInterface_ActivateBody(b->world->bi, b->id);
+    return 1;
+}
 
 /* Init global (una sola vez) */
 static int g_initialized = 0;
@@ -137,10 +155,11 @@ static gphys3d_body_t* create_box(gphys3d_world_t* w,
 
     if (id == 0xFFFFFFFF) return NULL;
 
-    gphys3d_body_t* body = (gphys3d_body_t*)malloc(sizeof(gphys3d_body_t));
-    if (!body) return NULL;
-    body->id = id;
-    body->world = w;
+    gphys3d_body_t* body = body_wrap(w, id);
+    if (!body) {
+        JPH_BodyInterface_RemoveAndDestroyBody(w->bi, id);
+        return NULL;
+    }
     return body;
 }
 
@@ -174,10 +193,11 @@ gphys3d_body_t* gphys3d_add_character(gphys3d_world_t* w,
 
     if (id == 0xFFFFFFFF) return NULL;
 
-    gphys3d_body_t* body = (gphys3d_body_t*)malloc(sizeof(gphys3d_body_t));
-    if (!body) return NULL;
-    body->id = id;
-    body->world = w;
+    gphys3d_body_t* body = body_wrap(w, id);
+    if (!body) {
+        JPH_BodyInterface_RemoveAndDestroyBody(w->bi, id);
+        return NULL;
+    }
     return body;
 }
 
@@ -197,6 +217,31 @@ void gphys3d_body_get_transform(const gphys3d_body_t* b, float* pos3, float* qua
         quat4[2] = rot.z;
         quat4[3] = rot.w;
     }
+}
+
+void gphys3d_body_set_linear_velocity(gphys3d_body_t* b, const float v[3]) {
+    if (!v || !body_moveable(b)) return;
+    JPH_Vec3 velocity = { v[0], v[1], v[2] };
+    JPH_BodyInterface_SetLinearVelocity(b->world->bi, b->id, &velocity);
+}
+
+void gphys3d_body_get_linear_velocity(const gphys3d_body_t* b, float v_out[3]) {
+    if (!v_out) return;
+    v_out[0] = 0.0f;
+    v_out[1] = 0.0f;
+    v_out[2] = 0.0f;
+    if (!b || !b->world || !b->world->initialized) return;
+    JPH_Vec3 velocity;
+    JPH_BodyInterface_GetLinearVelocity(b->world->bi, b->id, &velocity);
+    v_out[0] = velocity.x;
+    v_out[1] = velocity.y;
+    v_out[2] = velocity.z;
+}
+
+void gphys3d_body_apply_impulse(gphys3d_body_t* b, const float impulse[3]) {
+    if (!impulse || !body_moveable(b)) return;
+    JPH_Vec3 value = { impulse[0], impulse[1], impulse[2] };
+    JPH_BodyInterface_AddImpulse(b->world->bi, b->id, &value);
 }
 
 gphys3d_raycast_t gphys3d_raycast(gphys3d_world_t* w,
@@ -241,9 +286,13 @@ gphys3d_raycast_t gphys3d_raycast(gphys3d_world_t* w,
         result.normal[0] = 0.0f;
         result.normal[1] = 1.0f;
         result.normal[2] = 0.0f;
-        /* Nota: joltc no provee lookup directo por BodyID a gphys3d_body_t.
-         * El caller puede trackear por bodyID si lo necesita. */
-        result.body = NULL;
+        uint64_t userData = JPH_BodyInterface_GetUserData(w->bi, rayResult.bodyID);
+        if (userData != 0) {
+            gphys3d_body_t* body = (gphys3d_body_t*)(uintptr_t)userData;
+            if (body && body->world == w && body->id == rayResult.bodyID) {
+                result.body = body;
+            }
+        }
     }
     return result;
 }

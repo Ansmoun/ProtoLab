@@ -151,8 +151,9 @@ classificarla como código del motor o entorno X11/WM/driver:
   * FBConfig core completo se mantiene en `grender3d.c:147-160`.
   * Sin `MESA_GL_VERSION_OVERRIDE` ni fallback a versiones superiores.
 - Verificación post-fix:
-  * llvmpipe local: `test_grender3d` exit 0; probe `--once` exit 0 con pixel
-    `RGBA(126,141,210,255)`; probe windowed 100 frames exit 0; `ginput`,
+  * llvmpipe local (histórico antes de DEF-013): `test_grender3d` exit 0;
+    probe `--once` exit 0 con pixel `RGBA(126,141,210,255)`; probe windowed
+    100 frames exit 0; `ginput`,
     `test_x11`, `demo_gmesh_render` exit 0 y `demo_ginput_x11` timeout 124
     esperado.
   * HD Graphics 2000: VERIFICADO visualmente con `--frames 1000000`: ventana
@@ -177,6 +178,14 @@ classificarla como código del motor o entorno X11/WM/driver:
 | `--once` headless | PENDIENTE de ejecutar en hardware en esta ronda |
 | `--frames 100` windowed | exit **0** reportado; asserts pasaron, GLB cargado, mesh en GPU y 100 frames renderizados |
 | `--frames 1000000` windowed | VERIFICADO visualmente: ventana abierta y visible; exit code/stderr no reportados |
+
+- Pixel del probe v1 en sandbox llvmpipe (diagnóstico, no medición en HD 2000):
+  * Histórico antes de DEF-013: `RGBA(126,141,210,255)`.
+  * Actual después de DEF-013: `RGBA(127,127,253,255)`.
+  * Causa: gmesh ahora carga los 4 meshes del GLB completo (513 vértices) en
+    lugar de solo `meshes[0]` (251 vértices para `props_barriles_cajas.glb`;
+    el AK pasó de 60 a 668). El cambio es esperado y correcto; el probe no
+    tiene aserción hardcoded y sigue con exit 0.
 
 - Descripción visual verificada:
   * Ventana abierta y visible.

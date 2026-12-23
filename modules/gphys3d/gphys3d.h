@@ -36,6 +36,10 @@ gphys3d_body_t* gphys3d_add_character(gphys3d_world_t* w,
 /* Transform */
 void gphys3d_body_get_transform(const gphys3d_body_t* b, float* pos3, float* quat4);
 
+void gphys3d_body_set_linear_velocity(gphys3d_body_t* b, const float v[3]);
+void gphys3d_body_get_linear_velocity(const gphys3d_body_t* b, float v_out[3]);
+void gphys3d_body_apply_impulse(gphys3d_body_t* b, const float impulse[3]);
+
 /* Raycast */
 typedef struct {
     int   hit;

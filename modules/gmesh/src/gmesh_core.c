@@ -536,12 +536,8 @@ int GME_LoadGLB(int mesh, int lod, const void* data, size_t n) {
     const char* js = (const char*)json;
     const char* je = js + jsonLen;
 
-    JVal meshes, meshObj, prims, accessors, views;
+    JVal meshes, accessors, views;
     if (!js_member(js, je, "meshes", &meshes)) { gme_set_error("sin meshes"); return GME_ERR_FMT; }
-    if (!js_elem(&meshes, 0, &meshObj)) { gme_set_error("mesh 0 ausente"); return GME_ERR_FMT; }
-    if (!js_member(meshObj.s, meshObj.e, "primitives", &prims)) {
-        gme_set_error("sin primitives"); return GME_ERR_FMT;
-    }
     if (!js_member(js, je, "accessors", &accessors)) { gme_set_error("sin accessors"); return GME_ERR_FMT; }
     if (!js_member(js, je, "bufferViews", &views)) { gme_set_error("sin bufferViews"); return GME_ERR_FMT; }
     if (!bin) { gme_set_error("BIN chunk ausente"); return GME_ERR_FMT; }
@@ -550,40 +546,56 @@ int GME_LoadGLB(int mesh, int lod, const void* data, size_t n) {
     /* pasada 1: validar TODO antes de escribir (Godot G2) */
     uint32_t totVerts = 0, totIdx = 0;
     uint32_t fmt = GME_VF_POS;
-    for (long pi = 0;; pi++) {
-        JVal prim, attrs, aPos, acc;
-        if (!js_elem(&prims, pi, &prim)) break;
-        if (!js_member(prim.s, prim.e, "attributes", &attrs)) {
-            gme_set_error("primitive sin attributes"); return GME_ERR_FMT;
+    int meshCount = 0;
+    for (long mi = 0;; mi++) {
+        JVal meshObj, prims;
+        if (!js_elem(&meshes, mi, &meshObj)) break;
+        meshCount++;
+        if (!js_member(meshObj.s, meshObj.e, "primitives", &prims)) {
+            gme_set_error("sin primitives"); return GME_ERR_FMT;
         }
-        if (!js_member(attrs.s, attrs.e, "POSITION", &aPos)) {
-            gme_set_error("POSITION requerido"); return GME_ERR_FMT;
-        }
-        if (js_member(attrs.s, attrs.e, "NORMAL", &acc)) fmt |= GME_VF_NORMAL;
-        if (js_member(attrs.s, attrs.e, "TEXCOORD_0", &acc)) fmt |= GME_VF_UV;
-        if (js_member(attrs.s, attrs.e, "TANGENT", &acc)) fmt |= GME_VF_TANGENT;
-        if (js_member(attrs.s, attrs.e, "COLOR_0", &acc)) fmt |= GME_VF_COLOR;
-        AccSpec spec;
-        long long ai;
-        if (!js_int(&aPos, &ai)) { gme_set_error("POSITION malo"); return GME_ERR_FMT; }
-        if (!js_elem(&accessors, ai, &acc)) { gme_set_error("accessor POSITION"); return GME_ERR_FMT; }
-        if (!gme_parse_acc(acc, &spec)) { gme_set_error("accessor POSITION malo"); return GME_ERR_FMT; }
-        if (spec.elems != 3 || spec.compType != 5126u) {
-            gme_set_error("POSITION no VEC3 f32"); return GME_ERR_FMT;
-        }
-        totVerts += spec.count;
-        JVal aIdx;
-        if (js_member(prim.s, prim.e, "indices", &aIdx)) {
-            if (!js_int(&aIdx, &ai)) { gme_set_error("indices malo"); return GME_ERR_FMT; }
-            if (!js_elem(&accessors, ai, &acc)) { gme_set_error("accessor indices"); return GME_ERR_FMT; }
-            if (!gme_parse_acc(acc, &spec)) { gme_set_error("accessor indices malo"); return GME_ERR_FMT; }
-            if (spec.elems != 1) { gme_set_error("indices no SCALAR"); return GME_ERR_FMT; }
-            if (spec.compType != 5121u && spec.compType != 5123u && spec.compType != 5125u) {
-                gme_set_error("componentType de indices"); return GME_ERR_FMT;
+        for (long pi = 0;; pi++) {
+            JVal prim, attrs, aPos, acc;
+            if (!js_elem(&prims, pi, &prim)) break;
+            if (!js_member(prim.s, prim.e, "attributes", &attrs)) {
+                gme_set_error("primitive sin attributes"); return GME_ERR_FMT;
             }
-            totIdx += spec.count;
+            if (!js_member(attrs.s, attrs.e, "POSITION", &aPos)) {
+                gme_set_error("POSITION requerido"); return GME_ERR_FMT;
+            }
+            if (js_member(attrs.s, attrs.e, "NORMAL", &acc)) fmt |= GME_VF_NORMAL;
+            if (js_member(attrs.s, attrs.e, "TEXCOORD_0", &acc)) fmt |= GME_VF_UV;
+            if (js_member(attrs.s, attrs.e, "TANGENT", &acc)) fmt |= GME_VF_TANGENT;
+            if (js_member(attrs.s, attrs.e, "COLOR_0", &acc)) fmt |= GME_VF_COLOR;
+            AccSpec spec;
+            long long ai;
+            if (!js_int(&aPos, &ai)) { gme_set_error("POSITION malo"); return GME_ERR_FMT; }
+            if (!js_elem(&accessors, ai, &acc)) { gme_set_error("accessor POSITION"); return GME_ERR_FMT; }
+            if (!gme_parse_acc(acc, &spec)) { gme_set_error("accessor POSITION malo"); return GME_ERR_FMT; }
+            if (spec.elems != 3 || spec.compType != 5126u) {
+                gme_set_error("POSITION no VEC3 f32"); return GME_ERR_FMT;
+            }
+            if (spec.count > GME_MAX_VERTICES - totVerts) {
+                gme_set_error("verts GLB fuera de rango"); return GME_ERR_SIZE;
+            }
+            totVerts += spec.count;
+            JVal aIdx;
+            if (js_member(prim.s, prim.e, "indices", &aIdx)) {
+                if (!js_int(&aIdx, &ai)) { gme_set_error("indices malo"); return GME_ERR_FMT; }
+                if (!js_elem(&accessors, ai, &acc)) { gme_set_error("accessor indices"); return GME_ERR_FMT; }
+                if (!gme_parse_acc(acc, &spec)) { gme_set_error("accessor indices malo"); return GME_ERR_FMT; }
+                if (spec.elems != 1) { gme_set_error("indices no SCALAR"); return GME_ERR_FMT; }
+                if (spec.compType != 5121u && spec.compType != 5123u && spec.compType != 5125u) {
+                    gme_set_error("componentType de indices"); return GME_ERR_FMT;
+                }
+                if (spec.count > GME_MAX_INDICES - totIdx) {
+                    gme_set_error("indices GLB fuera de rango"); return GME_ERR_SIZE;
+                }
+                totIdx += spec.count;
+            }
         }
     }
+    if (meshCount == 0) { gme_set_error("sin meshes"); return GME_ERR_FMT; }
     if (totVerts == 0u || totVerts > GME_MAX_VERTICES) {
         gme_set_error("verts GLB fuera de rango"); return GME_ERR_SIZE;
     }
@@ -596,129 +608,137 @@ int GME_LoadGLB(int mesh, int lod, const void* data, size_t n) {
 
     /* pasada 2: materializar con re-basado por primitive (lección OMEGA) */
     uint32_t vbase = 0;
-    for (long pi = 0;; pi++) {
-        JVal prim, attrs, aTmp, acc, vwv;
-        if (!js_elem(&prims, pi, &prim)) break;
-        if (!js_member(prim.s, prim.e, "attributes", &attrs)) { rc = GME_ERR_FMT; goto fail; }
-        if (!js_member(attrs.s, attrs.e, "POSITION", &aTmp)) { rc = GME_ERR_FMT; goto fail; }
-        long long ai;
-        if (!js_int(&aTmp, &ai)) { rc = GME_ERR_FMT; goto fail; }
-        if (!js_elem(&accessors, ai, &acc)) { rc = GME_ERR_FMT; goto fail; }
-        AccSpec sPos;
-        if (!gme_parse_acc(acc, &sPos)) { rc = GME_ERR_FMT; goto fail; }
-        if (!js_elem(&views, sPos.view, &vwv)) { rc = GME_ERR_FMT; goto fail; }
-        ViewSpec vPos;
-        if (!gme_parse_view(vwv, &vPos)) { rc = GME_ERR_FMT; goto fail; }
-        uint32_t pv = sPos.count;
+    for (long mi = 0;; mi++) {
+        JVal meshObj, prims;
+        if (!js_elem(&meshes, mi, &meshObj)) break;
+        if (!js_member(meshObj.s, meshObj.e, "primitives", &prims)) {
+            rc = GME_ERR_FMT; goto fail;
+        }
+        for (long pi = 0;; pi++) {
+            JVal prim, attrs, aTmp, acc, vwv;
+            if (!js_elem(&prims, pi, &prim)) break;
+            if (!js_member(prim.s, prim.e, "attributes", &attrs)) { rc = GME_ERR_FMT; goto fail; }
+            if (!js_member(attrs.s, attrs.e, "POSITION", &aTmp)) { rc = GME_ERR_FMT; goto fail; }
+            long long ai;
+            if (!js_int(&aTmp, &ai)) { rc = GME_ERR_FMT; goto fail; }
+            if (!js_elem(&accessors, ai, &acc)) { rc = GME_ERR_FMT; goto fail; }
+            AccSpec sPos;
+            if (!gme_parse_acc(acc, &sPos)) { rc = GME_ERR_FMT; goto fail; }
+            if (!js_elem(&views, sPos.view, &vwv)) { rc = GME_ERR_FMT; goto fail; }
+            ViewSpec vPos;
+            if (!gme_parse_view(vwv, &vPos)) { rc = GME_ERR_FMT; goto fail; }
+            uint32_t pv = sPos.count;
 
-        AccSpec sNrm, sUv, sTan, sCol;
-        ViewSpec vNrm, vUv, vTan, vCol;
-        int hasNrm = 0, hasUv = 0, hasTan = 0, hasCol = 0;
-        JVal aA;
-        hasNrm = js_member(attrs.s, attrs.e, "NORMAL", &aA) &&
-                 js_int(&aA, &ai) && js_elem(&accessors, ai, &acc) &&
-                 gme_parse_acc(acc, &sNrm) && js_elem(&views, sNrm.view, &vwv) &&
-                 gme_parse_view(vwv, &vNrm);
-        if (js_member(attrs.s, attrs.e, "NORMAL", &aA) && !hasNrm) {
-            rc = GME_ERR_FMT; goto fail;
-        }
-        hasUv = js_member(attrs.s, attrs.e, "TEXCOORD_0", &aA) &&
-                js_int(&aA, &ai) && js_elem(&accessors, ai, &acc) &&
-                gme_parse_acc(acc, &sUv) && js_elem(&views, sUv.view, &vwv) &&
-                gme_parse_view(vwv, &vUv);
-        if (js_member(attrs.s, attrs.e, "TEXCOORD_0", &aA) && !hasUv) {
-            rc = GME_ERR_FMT; goto fail;
-        }
-        hasTan = js_member(attrs.s, attrs.e, "TANGENT", &aA) &&
-                 js_int(&aA, &ai) && js_elem(&accessors, ai, &acc) &&
-                 gme_parse_acc(acc, &sTan) && js_elem(&views, sTan.view, &vwv) &&
-                 gme_parse_view(vwv, &vTan);
-        if (js_member(attrs.s, attrs.e, "TANGENT", &aA) && !hasTan) {
-            rc = GME_ERR_FMT; goto fail;
-        }
-        hasCol = js_member(attrs.s, attrs.e, "COLOR_0", &aA) &&
-                 js_int(&aA, &ai) && js_elem(&accessors, ai, &acc) &&
-                 gme_parse_acc(acc, &sCol) && js_elem(&views, sCol.view, &vwv) &&
-                 gme_parse_view(vwv, &vCol);
-        if (js_member(attrs.s, attrs.e, "COLOR_0", &aA)) {
-            if (!hasCol || (sCol.compType != 5121u && sCol.compType != 5126u)) {
-                gme_set_error("COLOR componentType"); rc = GME_ERR_FMT; goto fail;
+            AccSpec sNrm, sUv, sTan, sCol;
+            ViewSpec vNrm, vUv, vTan, vCol;
+            int hasNrm = 0, hasUv = 0, hasTan = 0, hasCol = 0;
+            JVal aA;
+            hasNrm = js_member(attrs.s, attrs.e, "NORMAL", &aA) &&
+                     js_int(&aA, &ai) && js_elem(&accessors, ai, &acc) &&
+                     gme_parse_acc(acc, &sNrm) && js_elem(&views, sNrm.view, &vwv) &&
+                     gme_parse_view(vwv, &vNrm);
+            if (js_member(attrs.s, attrs.e, "NORMAL", &aA) && !hasNrm) {
+                rc = GME_ERR_FMT; goto fail;
             }
-        }
+            hasUv = js_member(attrs.s, attrs.e, "TEXCOORD_0", &aA) &&
+                    js_int(&aA, &ai) && js_elem(&accessors, ai, &acc) &&
+                    gme_parse_acc(acc, &sUv) && js_elem(&views, sUv.view, &vwv) &&
+                    gme_parse_view(vwv, &vUv);
+            if (js_member(attrs.s, attrs.e, "TEXCOORD_0", &aA) && !hasUv) {
+                rc = GME_ERR_FMT; goto fail;
+            }
+            hasTan = js_member(attrs.s, attrs.e, "TANGENT", &aA) &&
+                     js_int(&aA, &ai) && js_elem(&accessors, ai, &acc) &&
+                     gme_parse_acc(acc, &sTan) && js_elem(&views, sTan.view, &vwv) &&
+                     gme_parse_view(vwv, &vTan);
+            if (js_member(attrs.s, attrs.e, "TANGENT", &aA) && !hasTan) {
+                rc = GME_ERR_FMT; goto fail;
+            }
+            hasCol = js_member(attrs.s, attrs.e, "COLOR_0", &aA) &&
+                     js_int(&aA, &ai) && js_elem(&accessors, ai, &acc) &&
+                     gme_parse_acc(acc, &sCol) && js_elem(&views, sCol.view, &vwv) &&
+                     gme_parse_view(vwv, &vCol);
+            if (js_member(attrs.s, attrs.e, "COLOR_0", &aA)) {
+                if (!hasCol || (sCol.compType != 5121u && sCol.compType != 5126u)) {
+                    gme_set_error("COLOR componentType"); rc = GME_ERR_FMT; goto fail;
+                }
+            }
 
-        GME_VertexData vd;
-        memset(&vd, 0, sizeof(vd));
-        for (uint32_t i = 0; i < pv; i++) {
-            if (!gme_read_f32(bin, &sPos, &vPos, i, 0, &vd.pos[0]) ||
-                !gme_read_f32(bin, &sPos, &vPos, i, 1, &vd.pos[1]) ||
-                !gme_read_f32(bin, &sPos, &vPos, i, 2, &vd.pos[2])) {
-                gme_set_error("POSITION fuera del buffer"); rc = GME_ERR_FMT; goto fail;
-            }
-            if (hasNrm &&
-                (!gme_read_f32(bin, &sNrm, &vNrm, i, 0, &vd.nrm[0]) ||
-                 !gme_read_f32(bin, &sNrm, &vNrm, i, 1, &vd.nrm[1]) ||
-                 !gme_read_f32(bin, &sNrm, &vNrm, i, 2, &vd.nrm[2]))) {
-                gme_set_error("NORMAL fuera del buffer"); rc = GME_ERR_FMT; goto fail;
-            }
-            if (hasUv &&
-                (!gme_read_f32(bin, &sUv, &vUv, i, 0, &vd.uv[0]) ||
-                 !gme_read_f32(bin, &sUv, &vUv, i, 1, &vd.uv[1]))) {
-                gme_set_error("UV fuera del buffer"); rc = GME_ERR_FMT; goto fail;
-            }
-            if (hasTan &&
-                (!gme_read_f32(bin, &sTan, &vTan, i, 0, &vd.tan[0]) ||
-                 !gme_read_f32(bin, &sTan, &vTan, i, 1, &vd.tan[1]) ||
-                 !gme_read_f32(bin, &sTan, &vTan, i, 2, &vd.tan[2]) ||
-                 !gme_read_f32(bin, &sTan, &vTan, i, 3, &vd.tan[3]))) {
-                gme_set_error("TANGENT fuera del buffer"); rc = GME_ERR_FMT; goto fail;
-            }
-            if (hasCol) {
-                uint32_t esz = gme_comp_size(sCol.compType) * sCol.elems;
-                for (int k = 0; k < 4; k++) {
-                    if (sCol.compType == 5121u) {
-                        uint32_t st = vCol.stride ? vCol.stride : esz;
-                        uint64_t o = (uint64_t)vCol.offset + sCol.offset +
-                                     (uint64_t)i * st + (uint32_t)k;
-                        if (o + 1u > (uint64_t)vCol.offset + vCol.length) {
-                            gme_set_error("COLOR fuera del buffer"); rc = GME_ERR_FMT; goto fail;
+            GME_VertexData vd;
+            memset(&vd, 0, sizeof(vd));
+            for (uint32_t i = 0; i < pv; i++) {
+                if (!gme_read_f32(bin, &sPos, &vPos, i, 0, &vd.pos[0]) ||
+                    !gme_read_f32(bin, &sPos, &vPos, i, 1, &vd.pos[1]) ||
+                    !gme_read_f32(bin, &sPos, &vPos, i, 2, &vd.pos[2])) {
+                    gme_set_error("POSITION fuera del buffer"); rc = GME_ERR_FMT; goto fail;
+                }
+                if (hasNrm &&
+                    (!gme_read_f32(bin, &sNrm, &vNrm, i, 0, &vd.nrm[0]) ||
+                     !gme_read_f32(bin, &sNrm, &vNrm, i, 1, &vd.nrm[1]) ||
+                     !gme_read_f32(bin, &sNrm, &vNrm, i, 2, &vd.nrm[2]))) {
+                    gme_set_error("NORMAL fuera del buffer"); rc = GME_ERR_FMT; goto fail;
+                }
+                if (hasUv &&
+                    (!gme_read_f32(bin, &sUv, &vUv, i, 0, &vd.uv[0]) ||
+                     !gme_read_f32(bin, &sUv, &vUv, i, 1, &vd.uv[1]))) {
+                    gme_set_error("UV fuera del buffer"); rc = GME_ERR_FMT; goto fail;
+                }
+                if (hasTan &&
+                    (!gme_read_f32(bin, &sTan, &vTan, i, 0, &vd.tan[0]) ||
+                     !gme_read_f32(bin, &sTan, &vTan, i, 1, &vd.tan[1]) ||
+                     !gme_read_f32(bin, &sTan, &vTan, i, 2, &vd.tan[2]) ||
+                     !gme_read_f32(bin, &sTan, &vTan, i, 3, &vd.tan[3]))) {
+                    gme_set_error("TANGENT fuera del buffer"); rc = GME_ERR_FMT; goto fail;
+                }
+                if (hasCol) {
+                    uint32_t esz = gme_comp_size(sCol.compType) * sCol.elems;
+                    for (int k = 0; k < 4; k++) {
+                        if (sCol.compType == 5121u) {
+                            uint32_t st = vCol.stride ? vCol.stride : esz;
+                            uint64_t o = (uint64_t)vCol.offset + sCol.offset +
+                                         (uint64_t)i * st + (uint32_t)k;
+                            if (o + 1u > (uint64_t)vCol.offset + vCol.length) {
+                                gme_set_error("COLOR fuera del buffer"); rc = GME_ERR_FMT; goto fail;
+                            }
+                            vd.color[k] = bin[o];
+                        } else {
+                            float f;
+                            if (!gme_read_f32(bin, &sCol, &vCol, i, (uint32_t)k, &f)) {
+                                gme_set_error("COLOR fuera del buffer"); rc = GME_ERR_FMT; goto fail;
+                            }
+                            long c = (long)(f * 255.0f + 0.5f);
+                            if (c < 0) c = 0;
+                            if (c > 255) c = 255;
+                            vd.color[k] = (uint8_t)c;
                         }
-                        vd.color[k] = bin[o];
-                    } else {
-                        float f;
-                        if (!gme_read_f32(bin, &sCol, &vCol, i, (uint32_t)k, &f)) {
-                            gme_set_error("COLOR fuera del buffer"); rc = GME_ERR_FMT; goto fail;
-                        }
-                        long c = (long)(f * 255.0f + 0.5f);
-                        if (c < 0) c = 0;
-                        if (c > 255) c = 255;
-                        vd.color[k] = (uint8_t)c;
                     }
                 }
+                if (GME_Vertex(mesh, lod, &vd) != GME_OK) { rc = GME_ERR_FMT; goto fail; }
             }
-            if (GME_Vertex(mesh, lod, &vd) != GME_OK) { rc = GME_ERR_FMT; goto fail; }
-        }
 
-        if (js_member(prim.s, prim.e, "indices", &aTmp)) {
-            long long ii;
-            if (!js_int(&aTmp, &ii) || !js_elem(&accessors, ii, &acc)) { rc = GME_ERR_FMT; goto fail; }
-            AccSpec sI;
-            if (!gme_parse_acc(acc, &sI)) { rc = GME_ERR_FMT; goto fail; }
-            JVal vIv;
-            if (!js_elem(&views, sI.view, &vIv)) { rc = GME_ERR_FMT; goto fail; }
-            ViewSpec vI;
-            if (!gme_parse_view(vIv, &vI)) { rc = GME_ERR_FMT; goto fail; }
-            for (uint32_t i = 0; i < sI.count; i++) {
-                uint32_t raw;
-                if (!gme_read_idx(bin, &sI, &vI, i, &raw)) {
-                    gme_set_error("indices fuera del buffer"); rc = GME_ERR_FMT; goto fail;
+            if (js_member(prim.s, prim.e, "indices", &aTmp)) {
+                long long ii;
+                if (!js_int(&aTmp, &ii) || !js_elem(&accessors, ii, &acc)) { rc = GME_ERR_FMT; goto fail; }
+                AccSpec sI;
+                if (!gme_parse_acc(acc, &sI)) { rc = GME_ERR_FMT; goto fail; }
+                JVal vIv;
+                if (!js_elem(&views, sI.view, &vIv)) { rc = GME_ERR_FMT; goto fail; }
+                ViewSpec vI;
+                if (!gme_parse_view(vIv, &vI)) { rc = GME_ERR_FMT; goto fail; }
+                for (uint32_t i = 0; i < sI.count; i++) {
+                    uint32_t raw;
+                    if (!gme_read_idx(bin, &sI, &vI, i, &raw)) {
+                        gme_set_error("indices fuera del buffer"); rc = GME_ERR_FMT; goto fail;
+                    }
+                    if (raw > 65535u) { gme_set_error("indice u16 overflow"); rc = GME_ERR_RANGE; goto fail; }
+                    uint32_t reb = raw + vbase;
+                    if (reb > 65535u) { gme_set_error("indice u16 overflow"); rc = GME_ERR_RANGE; goto fail; }
+                    if (reb >= vbase + pv) { gme_set_error("indice fuera del primitive"); rc = GME_ERR_RANGE; goto fail; }
+                    if (GME_Index(mesh, lod, (uint16_t)reb) != GME_OK) { rc = GME_ERR_FMT; goto fail; }
                 }
-                if (raw > 65535u) { gme_set_error("indice u16 overflow"); rc = GME_ERR_RANGE; goto fail; }
-                uint32_t reb = raw + vbase;
-                if (reb >= vbase + pv) { gme_set_error("indice fuera del primitive"); rc = GME_ERR_RANGE; goto fail; }
-                if (GME_Index(mesh, lod, (uint16_t)reb) != GME_OK) { rc = GME_ERR_FMT; goto fail; }
             }
+            vbase += pv;
         }
-        vbase += pv;
     }
     if (vbase != totVerts) { gme_set_error("verts GLB inconsistentes"); rc = GME_ERR_FMT; goto fail; }
 
