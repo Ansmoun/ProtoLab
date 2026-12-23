@@ -9,14 +9,36 @@ Objetivo: Investigacion y diseno. NO se escribe codigo de modulos nuevos.
 
 | Wrapper | Estado | Ubicación |
 |---------|--------|-----------|
-| **gphys3d** (Jolt vía joltc) | **COMPLETADO** (2026-12-23, commit 3800f52) | `modules/gphys3d/` |
-| grender3d | Pendiente — diseño en TAREA 4 abajo | — |
-| gmesh_bridge → grender3d | Pendiente | — |
+| **gphys3d** (Jolt vía joltc) | **COMPLETADO** (2026-12-23, commits 3800f52 + f0a944e) | `modules/gphys3d/` |
+| grender3d (sokol_gfx) | **BLOQUEADO EN SANDBOX** — headers vendorizados, sin código. Ver nota abajo. | `modules/grender3d/vendor/sokol/` |
+| gmesh_bridge → grender3d | Pendiente. **Nota**: gmesh YA expone buffers vía `GME_VertexPtr`/`GME_IndexPtr`/`GME_GetLODInfo` — no requiere extensão. | — |
 | ganim_bridge → grender3d | Pendiente | — |
 
 gphys3d: API completa implementada y verificada (test + demo exit 0).
 Linkeo dinámico contra libjoltc.so. Bug de raycast de joltc documentado
 y workaround aplicado. Demo en `examples/demo_gphys3d/`.
+
+### grender3d — bloqueo de sandbox (2026-12-23)
+
+Headers sokol vendorizados en `modules/grender3d/vendor/sokol/` (commit
+f04fb5f3236fe872972def3dd802ffb809486a01: sokol_gfx.h, sokol_app.h,
+sokol_glue.h, sokol_log.h, LICENSE zlib).
+
+**Bloqueo**: no se puede crear contexto OpenGL en el sandbox.
+- Xvfb :99 no registra extensión GLX aunque el binario la soporta
+  (`+extension GLX +iglx` probado, `XQueryExtension("GLX")` → NO).
+- libEGL.so.1 runtime faltante en x11root (symlink roto).
+- Parcialmente mitigado: libegl1 + libegl-mesa0 descargados a
+  `/workspace/eglroot/` (572K), pero faltan deps del vendor Mesa
+  (libwayland-client0, libwayland-server0, libxcb-randr0, libsensors5).
+- sin OSMesa, sin /dev/dri.
+
+**Decisión shaders**: Opción B (manual). sokol-shdc repo es privado;
+el sucesor `shdgen.ts` es internal-only (requiere deno + GitHub Actions).
+Shaders GLSL escritos a mano en `sg_shader_desc`, solo backend GL.
+
+**Próximo paso**: completar deps EGL (4 debs) para context headless,
+o ejecutar en máquina con GL real (Void Linux del usuario).
 
 ---
 

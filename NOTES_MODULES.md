@@ -135,3 +135,9 @@ export DISPLAY=:99
    Demo en `examples/demo_gphys3d/` (consola, sin raylib). Bug de raycast
    corregido: Jolt `CastRay` requiere `inDirection = dir * max_dist` y
    `fraction` en [0,1]. Ver `modules/gphys3d/gphys3d.c`.
+
+6. **grender3d** (en progreso, 2026-12-23): Headers sokol vendorizados en
+   `modules/grender3d/vendor/sokol/` pero módulo NO implementado — sandbox
+   sin contexto OpenGL (Xvfb sin GLX, ver NOTES_WRAPPERS_DESIGN.md).
+   gmesh ya expone buffers para el bridge renderer vía API existente
+   (`GME_VertexPtr`/`GME_IndexPtr`/`GME_GetLODInfo`), tests 210/0 fallos.
