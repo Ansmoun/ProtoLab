@@ -159,6 +159,10 @@ flag el default es 100 frames y la ventana se cierra rápidamente. El FPS
 integrador con WASD, mouse-look, arma y HUD es la siguiente fase, no el
 probe v1.
 
+Verificado en hardware real: Intel HD Graphics 2000, GL 3.3 Core, Mesa 26.2.8.
+El probe muestra 64 instancias del GLB en fila + 1 proyectil orbitando + mouse
+capturado.
+
 ```bash
 # Windowed con Xvfb (requiere DISPLAY + entorno GL)
 make -C examples/demo_fps_probe run

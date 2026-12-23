@@ -1,8 +1,8 @@
 # Validación en hardware real — ProtoLab
 
-> **Estado: PENDIENTE DE EJECUCIÓN EN VOID LINUX / XORG REAL.**
-> Este archivo no contiene resultados de hardware todavía. No declares el motor
-> validado hasta completar las pruebas y sustituir los campos `PENDIENTE`.
+> **Estado: probe v1 verificado visualmente en HD Graphics 2000; el resto de
+> las validaciones conserva sus campos `PENDIENTE`.** No se inventan métricas
+> ni resultados de hardware no reportados.
 
 ## Cómo ejecutar
 
@@ -56,7 +56,7 @@ Completar con la salida de `scripts/verify_hardware.sh` y los logs de
 | 3 | `ginput` test X11 con DISPLAY real | PENDIENTE | PENDIENTE |
 | 4 | Build de `demo_fps_probe` y `demo_fps_probe_v2` | PENDIENTE | PENDIENTE |
 | 5 | `demo_fps_probe --once` (headless por diseño) | PENDIENTE | PENDIENTE |
-| 6 | `demo_fps_probe --frames 100` windowed | PENDIENTE | PENDIENTE |
+| 6 | `demo_fps_probe --frames 100` windowed | exit 0 reportado | Sección “Probe v1 en hardware real” |
 | 7 | `demo_fps_probe_v2 --frames 100` windowed | PENDIENTE | PENDIENTE |
 | 8 | Comparación instancing OFF/ON | PENDIENTE | PENDIENTE |
 
@@ -118,7 +118,8 @@ classificarla como código del motor o entorno X11/WM/driver:
 ## DEF-012: grender3d requiere GL/GLSL superior al disponible en HD Graphics 2000
 
 - Módulo: grender3d
-- Severidad: bloqueante hasta validar el probe en hardware GL 3.3
+- Severidad original: bloqueante hasta validar el probe en hardware GL 3.3
+- Estado: RESUELTO en hardware real para el probe v1 windowed
 - Hardware: Celeron 847, Intel HD Graphics 2000 (Sandy Bridge, SNB GT1), Mesa 26.2.8
 - GL max: 3.3 Core Profile / GLSL 3.30
 - Evidencia glxinfo:
@@ -140,9 +141,9 @@ classificarla como código del motor o entorno X11/WM/driver:
   * sokol_gfx documenta fuentes GL `410/430` en `sokol_gfx.h:951-953` y su
     camino de texturas usa `glTexStorage*` de GL 4.2 cuando los headers lo
     habilitan (`:12388-12424`). El wrapper actual no crea imágenes sokol: su
-    FBO headless usa `glTexImage2D`; la validación en HD 2000 sigue siendo
-    necesaria.
-- Cambio aplicado (pendiente de validación en HD 2000):
+    FBO headless usa `glTexImage2D`; la verificación visual del probe v1 ya
+    está realizada, sin extenderla a otros defectos.
+- Cambio aplicado y verificado en HD 2000:
   * Contextos GL 3.3 Core en GLX (`grender3d.c:183-189`) y EGL headless
     (`grender3d.c:266-272`).
   * Shaders `#version 330 core` en `grender3d.c:36`, `:47`, `:55` y `:72`,
@@ -154,11 +155,11 @@ classificarla como código del motor o entorno X11/WM/driver:
     `RGBA(126,141,210,255)`; probe windowed 100 frames exit 0; `ginput`,
     `test_x11`, `demo_gmesh_render` exit 0 y `demo_ginput_x11` timeout 124
     esperado.
-  * HD Graphics 2000: `--frames 100` reportó exit 0; la validación visual y
-    `--frames 1000000` siguen pendientes (ver sección siguiente). Si 3.3/GLSL
-    330 falla por sokol_gfx, mantener el bloqueo y evaluar downgrade de sokol
-    o reemplazo del renderer; no implementar workarrounds en esta ronda.
-- Decisión: pendiente
+  * HD Graphics 2000: VERIFICADO visualmente con `--frames 1000000`: ventana
+    visible, 64 barriles en fila, proyectil orbitando y mouse capturado.
+    `--frames 100` también reportó exit 0. El resultado de `--once` en
+    hardware no fue reportado en esta ronda.
+- Decisión: RESUELTO en hardware real para el probe v1 windowed
 
 ## Probe v1 en hardware real (HD 2000, GL 3.3 Core)
 
@@ -175,19 +176,22 @@ classificarla como código del motor o entorno X11/WM/driver:
 |---|---|
 | `--once` headless | PENDIENTE de ejecutar en hardware en esta ronda |
 | `--frames 100` windowed | exit **0** reportado; asserts pasaron, GLB cargado, mesh en GPU y 100 frames renderizados |
-| `--frames 1000000` windowed | PENDIENTE de exit code/stderr; el reporte visual inicial indica que no se ve ventana ni contenido |
+| `--frames 1000000` windowed | VERIFICADO visualmente: ventana abierta y visible; exit code/stderr no reportados |
 
-- Descripción visual:
-  * Reporte inicial: no se ve ventana ni contenido. No hay screenshot ni
-    stderr suficiente para confirmar una causa; cámara, depth test y culling
-    quedan sin diagnosticar hasta obtener evidencia.
-  * No se confirma visualmente la presencia de barriles/cajas, proyectil,
-    cubo del jugador ni contraste con el clear color.
+- Descripción visual verificada:
+  * Ventana abierta y visible.
+  * 64 cilindros horizontales (barriles del GLB) en fila: instancing OK.
+  * Un objeto orbitando por encima (proyectil): model matrix dinámica OK.
+  * Mouse capturado: pointer grab funcionando, DEF-004 OK.
+  * El color raro de los barriles es esperado: DEF-002 sin iluminación; el
+    color deriva de la normal. DEF-002 sigue siendo un defecto conocido.
+  * No se reportaron métricas de FPS; no se inventan.
 - Confirmación de GL 3.3 Core:
-  * El exit 0 de 100 frames confirma que esa ejecución no abortó, pero no
-    confirma que el render sea visible. No se reportó un fallo de sokol_gfx
-    en esa ejecución; DEF-012 queda pendiente de validación visual, no
-    resuelto.
+  * VERIFICADO en hardware real para el probe v1 windowed: el render es
+    visible y funciona end-to-end. El código configura GL 3.3 Core en GLX y
+    EGL, con shaders GLSL 330 core.
+  * `--once` en hardware no fue reportado en esta ronda; no se marca como
+    verificado. DEF-001, DEF-002, DEF-006, DEF-007 y DEF-008 siguen abiertos.
 - Comando manual para observación:
 
   ```bash
@@ -202,9 +206,7 @@ classificarla como código del motor o entorno X11/WM/driver:
 
 ## Recomendación
 
-**Todavía no validado en hardware.** La validación requiere que las pruebas
-automáticas terminen en exit 0, que OpenGL/GLSL sea 3.3+ con un renderer de GPU
-(real, no llvmpipe/swrast) y que la prueba manual de mouse grab no tenga fallos.
-Si el hardware reporta una versión inferior, documéntalo como limitación de
-hardware/driver. Si sokol_gfx rechaza GL 3.3/GLSL 330, DEF-012 permanece como
-bloqueante y requiere una decisión de downgrade o reemplazo del renderer.
+**Probe v1 verificado visualmente en HD Graphics 2000 con GL 3.3 Core.**
+DEF-012 queda resuelto para esa ejecución windowed. Esto no valida por completo
+el motor ni el FPS integrador: `--once` en hardware no fue reportado, no hay
+métricas de FPS y DEF-001, DEF-002, DEF-006, DEF-007 y DEF-008 siguen abiertos.
