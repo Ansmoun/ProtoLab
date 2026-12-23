@@ -1,9 +1,9 @@
 # NOTES — Estado de Módulos ProtoLab (v3 Final Corregido)
 
-Fecha: 2026-12-23 (actualizado con gphys3d).
+Fecha: 2026-12-23 (actualizado con gphys3d + grender3d).
 Basado en evidencia real: tests + demos compiladas y ejecutadas desde
 sus directorios de módulo.
-Total: 49 módulos.
+Total: 50 módulos.
 
 ## Definición de CATEGORÍAS
 
@@ -93,16 +93,17 @@ export DISPLAY=:99
 | 47 | telemetry | 0 | OK(FIXED) | TIMEOUT(loop) | 1(FP) | FUNCIONAL |
 | 48 | textures | 0 | OK(FIXED) | TIMEOUT(loop) | 1(FP) | FUNCIONAL |
 | 49 | gphys3d | 0 | OK | 0 | 0 | FUNCIONAL |
+| 50 | grender3d | 0 | OK | 0 | 0 | FUNCIONAL |
 
-## Conteo Final (suma 49)
+## Conteo Final (suma 50)
 
 | Categoría | Count | Módulos |
 |-----------|-------|---------|
-| **FUNCIONAL** | 47 | Todos excepto gprofile, gci |
+| **FUNCIONAL** | 48 | Todos excepto gprofile, gci |
 | **SOLO_HEADLESS** | 1 | gprofile (nunca tuvo demo en examples/) |
 | **VACIO** | 1 | gci (sin código .c/.h) |
 | **PARCIAL** | 0 | — |
-| **TOTAL** | **49** | |
+| **TOTAL** | **50** | |
 
 ## Fixes de Makefile Aplicados
 
@@ -136,8 +137,10 @@ export DISPLAY=:99
    corregido: Jolt `CastRay` requiere `inDirection = dir * max_dist` y
    `fraction` en [0,1]. Ver `modules/gphys3d/gphys3d.c`.
 
-6. **grender3d** (en progreso, 2026-12-23): Headers sokol vendorizados en
-   `modules/grender3d/vendor/sokol/` pero módulo NO implementado — sandbox
-   sin contexto OpenGL (Xvfb sin GLX, ver NOTES_WRAPPERS_DESIGN.md).
-   gmesh ya expone buffers para el bridge renderer vía API existente
-   (`GME_VertexPtr`/`GME_IndexPtr`/`GME_GetLODInfo`), tests 210/0 fallos.
+6. **grender3d** (nuevo, 2026-12-23): Wrapper C99 sobre sokol_gfx
+   (header-only, backend SOKOL_GLCORE). Ventana+contexto vía X11/GLX raw
+   (sokol_app no se usa: modelo callback incompatible con API poll-based).
+   Shader manual GLSL #version 410. Demo en `examples/demo_grender3d/`
+   (cubo rotando, 600 frames exit 0). Test unitario 5/5 PASS. Binario 362 KB.
+   Entorno GL software del sandbox resuelto: ver `/workspace/eglroot/ENV.md`
+   (causa raíz: cadena de deps de libEGL_mesa.so.0 incompleta en x11root).

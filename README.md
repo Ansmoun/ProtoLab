@@ -15,12 +15,12 @@ headers/      contratos públicos congelados de cabeceras
 docs/         documentación del motor (ROADMAP, API, COMPARISON)
 ```
 
-## Módulos (49)
+## Módulos (50)
 
 audio · camera · deform · hooks · ganim · garena · gassets · gbatch ·
 gci · gconf · gconsole · gdraw · geditor · gevent · ginput · gjob ·
 glight · gloc · gmat · gmath · gmem · gmesh · gmotor · gnav · gnet ·
-goctree · gpack · gphys · gphys3d · gprofile · gsave · gscene · gscript · gsprite ·
+goctree · gpack · gphys · gphys3d · grender3d · gprofile · gsave · gscene · gscript · gsprite ·
 gstream · gtest · gtiles · gtime · gui · gvfx · gworld · ai · particles ·
 postfx · procedural · repr3d · rlight · telemetry · textures
 
@@ -34,6 +34,7 @@ postfx · procedural · repr3d · rlight · telemetry · textures
 | ozz-animation | C++17 | ganim | Animación esquelética (vía fachada C) |
 | Cal3D | C++11 | ganim | Animación esquelética (vía fachada C) |
 | Jolt Physics (vía joltc) | C++ | gphys3d | Física 3D (linkeo dinámico .so) |
+| sokol_gfx | C (header-only) | grender3d | Render 3D (backend GL core) |
 | Box2D | C++ | gphys | Física 2D |
 | flecs | C++ | gworld | ECS |
 | LuaJIT | C | gscript | Scripting |
@@ -70,6 +71,37 @@ Demo de consola con asserts: `examples/demo_gphys3d/`
 > `inDirection` esté escalado por la distancia máxima y que `fraction`
 > esté en [0,1] (fracción del vector, no distancia). Ver
 > `modules/gphys3d/gphys3d.c` para el uso correcto.
+
+### grender3d: render 3D sobre sokol_gfx
+
+`grender3d` es un wrapper C99 sobre **sokol_gfx** (header-only, backend
+`SOKOL_GLCORE` — desktop OpenGL). La ventana y el contexto GL se crean
+vía **X11/GLX raw** (sokol_app no se usa: su modelo callback es
+incompatible con la API poll-based del módulo).
+
+```c
+#include "grender3d.h"
+
+grender3d_context_t* ctx = grender3d_init(800, 600, "mi app");
+grender3d_mesh_t* mesh = grender3d_mesh_create(ctx, verts, vcount, indices, icount);
+while (!grender3d_should_quit(ctx)) {
+    grender3d_begin_frame(ctx);
+    grender3d_draw_mesh(ctx, mesh, view, proj, model);
+    grender3d_end_frame(ctx);
+}
+grender3d_mesh_destroy(ctx, mesh);
+grender3d_shutdown(ctx);
+```
+
+- **Vertex format fijo**: pos(3×f32) + color(3×f32) = 24 bytes stride
+- **Uniform**: mat4 mvp (64 bytes, colonne-major)
+- **Shader**: GLSL #version 410 manual (sin sokol-shdc)
+- **Demo**: `examples/demo_grender3d/` (cubo rotando, sin raylib)
+- **Test**: `make -C modules/grender3d run_test`
+
+> **Requisitos runtime**: X11 + libGL. En el sandbox se usa llvmpipe
+> (software) con variables de entorno especiales — ver
+> `/workspace/eglroot/ENV.md` y el target `run` de los Makefiles.
 
 El roadmap, las reglas y la documentación operativa viven en **Central**
 (`Ansmoun/Central`):

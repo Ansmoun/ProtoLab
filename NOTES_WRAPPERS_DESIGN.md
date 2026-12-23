@@ -9,36 +9,37 @@ Objetivo: Investigacion y diseno. NO se escribe codigo de modulos nuevos.
 
 | Wrapper | Estado | Ubicación |
 |---------|--------|-----------|
-| **gphys3d** (Jolt vía joltc) | **COMPLETADO** (2026-12-23, commits 3800f52 + f0a944e) | `modules/gphys3d/` |
-| grender3d (sokol_gfx) | **BLOQUEADO EN SANDBOX** — headers vendorizados, sin código. Ver nota abajo. | `modules/grender3d/vendor/sokol/` |
-| gmesh_bridge → grender3d | Pendiente. **Nota**: gmesh YA expone buffers vía `GME_VertexPtr`/`GME_IndexPtr`/`GME_GetLODInfo` — no requiere extensão. | — |
+| **gphys3d** (Jolt vía joltc) | **COMPLETADO** (commits 3800f52 + f0a944e) | `modules/gphys3d/` |
+| **grender3d** (sokol_gfx) | **COMPLETADO** (2026-12-23, commit pendiente) | `modules/grender3d/` |
+| gmesh_bridge → grender3d | Pendiente. gmesh YA expone buffers vía `GME_VertexPtr`/`GME_IndexPtr`/`GME_GetLODInfo`. | — |
 | ganim_bridge → grender3d | Pendiente | — |
 
 gphys3d: API completa implementada y verificada (test + demo exit 0).
 Linkeo dinámico contra libjoltc.so. Bug de raycast de joltc documentado
 y workaround aplicado. Demo en `examples/demo_gphys3d/`.
 
-### grender3d — bloqueo de sandbox (2026-12-23)
+grender3d: wrapper C99 sobre sokol_gfx (header-only, backend SOKOL_GLCORE).
+Ventana+contexto vía X11/GLX raw (sokol_app no se usa: modelo callback
+incompatible con API poll-based del diseño). Shader manual GLSL #version 410
+(Opción B — sokol-shdc repo privado). Verificado: demo cubo rotando 600
+frames exit 0, test unitario 5/5 PASS, binario 362 KB. Entorno GL software
+resuelto en sandbox (ver /workspace/eglroot/ENV.md).
 
-Headers sokol vendorizados en `modules/grender3d/vendor/sokol/` (commit
-f04fb5f3236fe872972def3dd802ffb809486a01: sokol_gfx.h, sokol_app.h,
-sokol_glue.h, sokol_log.h, LICENSE zlib).
+### grender3d — notas de implementación (2026-12-23)
 
-**Bloqueo**: no se puede crear contexto OpenGL en el sandbox.
-- Xvfb :99 no registra extensión GLX aunque el binario la soporta
-  (`+extension GLX +iglx` probado, `XQueryExtension("GLX")` → NO).
-- libEGL.so.1 runtime faltante en x11root (symlink roto).
-- Parcialmente mitigado: libegl1 + libegl-mesa0 descargados a
-  `/workspace/eglroot/` (572K), pero faltan deps del vendor Mesa
-  (libwayland-client0, libwayland-server0, libxcb-randr0, libsensors5).
-- sin OSMesa, sin /dev/dri.
-
-**Decisión shaders**: Opción B (manual). sokol-shdc repo es privado;
-el sucesor `shdgen.ts` es internal-only (requiere deno + GitHub Actions).
-Shaders GLSL escritos a mano en `sg_shader_desc`, solo backend GL.
-
-**Próximo paso**: completar deps EGL (4 debs) para context headless,
-o ejecutar en máquina con GL real (Void Linux del usuario).
+- **Backend**: SOKOL_GLCORE sobre llvmpipe (OpenGL 4.5, GLSL 4.50, Mesa 25.0.7)
+- **Desviación del diseño original**: sokol_app no se usa (callback model
+  incompatible con API poll-based). Se usa X11/GLX raw para ventana+contexto.
+  El task permitía contexto manual como fallback.
+- **API sokol reciente**: esta versión de sokol_gfx (dic-2026) tiene estructuras
+  rediseñadas: `sg_shader_desc.vertex_func/fragment_func` (no `vs`/`fs`),
+  `sg_apply_uniforms(ub_slot, data)` (sin stage param), `sg_end_pass()` requerido
+  antes de `sg_commit()`, `sg_pass_action` con `load_action`/`clear_value`.
+- **Include order crítico**: `GL_GLEXT_PROTOTYPES` debe definirse ANTES de
+  incluir `<GL/glx.h>` (que incluye `<GL/gl.h>`) para que sokol_gfx vea los
+  prototypes de funciones GL de extensión.
+- **Pipeline compartido**: un pipeline por contexto con `SG_INDEXTYPE_UINT32`
+  fijo; todos los meshes se convierten a u32.
 
 ---
 

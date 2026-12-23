@@ -1,0 +1,57 @@
+/* grender3d.h — ProtoLab módulo: render 3D sobre sokol_gfx (wrapper C99).
+ *
+ * API poll-based (begin_frame/end_frame/should_quit) para integración con
+ * el loop principal del motor. Ventana + contexto GL vía X11/GLX raw
+ * (sokol_app no se usa: su modelo callback es incompatible con este API).
+ *
+ * Formato de vértice fijo: pos(3×f32) + color(3×f32) = 24 bytes stride.
+ * Uniforme: mat4 mvp (64 bytes, colonne-major OpenGL).
+ *
+ * Depende de: sokol_gfx.h (vendorizado), X11 + GL (sistema).
+ */
+#ifndef GRENDER3D_H
+#define GRENDER3D_H
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct grender3d_context_s grender3d_context_t;
+typedef struct grender3d_mesh_s    grender3d_mesh_t;
+
+/* Crea ventana X11 + contexto GLX + inicializa sokol_gfx.
+ * Retorna NULL si falla (p.ej. no hay DISPLAY o GL no disponible). */
+grender3d_context_t* grender3d_init(int width, int height, const char* title);
+
+void grender3d_shutdown(grender3d_context_t* ctx);
+
+/* 1 si el usuario cerró la ventana (WM_DELETE_WINDOW) u ocurrió error X. */
+int grender3d_should_quit(const grender3d_context_t* ctx);
+
+/* Inicia frame: begin_pass con clear color gris oscuro + depth clear. */
+void grender3d_begin_frame(grender3d_context_t* ctx);
+
+/* Termina frame: swap buffers + sg_commit + pump eventos X11. */
+void grender3d_end_frame(grender3d_context_t* ctx);
+
+/* Crea mesh GPU a partir de datos CPU.
+ * vertices: array de vcount vértices (6 floats c/u: pos+color).
+ * indices:  array de icount índices (se convierten a u16/u32 según necesidad).
+ * Retorna NULL si falla. */
+grender3d_mesh_t* grender3d_mesh_create(grender3d_context_t* ctx,
+                                        const float* vertices, int vcount,
+                                        const int* indices, int icount);
+
+void grender3d_mesh_destroy(grender3d_context_t* ctx, grender3d_mesh_t* mesh);
+
+/* Dibuja mesh con matrices view/proj/model (16 floats c/u, colonne-major).
+ * Debe llamarse entre begin_frame y end_frame. */
+void grender3d_draw_mesh(grender3d_context_t* ctx, grender3d_mesh_t* mesh,
+                         const float* view_matrix, const float* proj_matrix,
+                         const float* model_matrix);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* GRENDER3D_H */

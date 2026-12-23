@@ -1,0 +1,388 @@
+/* grender3d.c — Implementación: wrapper sobre sokol_gfx con window/contexto GLX raw.
+ *
+ * Compilación: Requires X11 + GL headers y libs del sistema.
+ * Backend sokol: SOKOL_GLCORE (desktop OpenGL, llvmpipe 4.5 en sandbox).
+ */
+#include "grender3d.h"
+
+#include <stdlib.h>
+#include <string.h>
+#include <stdio.h>
+
+/* Debe definirse ANTES de cualquier include GL para que gl.h/glext.h
+ * declaren los prototypes de funciones de extensión (requerido por sokol). */
+#define GL_GLEXT_PROTOTYPES
+
+/* --- X11 / GLX (ventana + contexto) --- */
+#include <X11/Xlib.h>
+#include <GL/glx.h>
+
+/* --- sokol_gfx: implementación header-only, backend desktop GL --- */
+#define SOKOL_GFX_IMPL
+#define SOKOL_GLCORE
+#include "sokol_gfx.h"
+
+/* ========================================================================
+ * Shaders manual (Opción B — sin sokol-shdc).
+ * GLSL #version 410 (desktop GL core, compatible con llvmpipe 4.5).
+ * Attribute names deben coincidir con sg_shader_desc.attrs[].name.
+ * ====================================================================== */
+
+static const char* GR_VS_SOURCE =
+    "#version 410\n"
+    "in vec3 pos;\n"
+    "in vec3 color;\n"
+    "uniform mat4 mvp;\n"
+    "out vec3 v_color;\n"
+    "void main() {\n"
+    "    gl_Position = mvp * vec4(pos, 1.0);\n"
+    "    v_color = color;\n"
+    "}\n";
+
+static const char* GR_FS_SOURCE =
+    "#version 410\n"
+    "in vec3 v_color;\n"
+    "layout(location=0) out vec4 frag_color;\n"
+    "void main() {\n"
+    "    frag_color = vec4(v_color, 1.0);\n"
+    "}\n";
+
+/* ========================================================================
+ * Estructuras internas
+ * ====================================================================== */
+
+struct grender3d_context_s {
+    Display* display;
+    Window   window;
+    GLXContext glx_ctx;
+    int        width;
+    int        height;
+    int        should_quit;
+    int        initialized;
+
+    sg_pipeline pipeline;
+    sg_shader   shader;
+};
+
+struct grender3d_mesh_s {
+    sg_buffer vbuf;
+    sg_buffer ibuf;
+    int       icount;
+};
+
+/* Vertex stride: pos(3f) + color(3f) = 6 floats = 24 bytes */
+#define GR_VERTEX_STRIDE 24
+
+/* ========================================================================
+ * X11 / GLX helpers
+ * ====================================================================== */
+
+static int gr_x11_init(grender3d_context_t* ctx, int width, int height, const char* title)
+{
+    ctx->display = XOpenDisplay(NULL);
+    if (!ctx->display) {
+        fprintf(stderr, "grender3d: no se pudo abrir DISPLAY\n");
+        return 0;
+    }
+
+    int screen = DefaultScreen(ctx->display);
+    int attrs[] = { GLX_RGBA, GLX_DEPTH_SIZE, 24, GLX_DOUBLEBUFFER, None };
+    XVisualInfo* vi = glXChooseVisual(ctx->display, screen, attrs);
+    if (!vi) {
+        fprintf(stderr, "grender3d: glXChooseVisual falló\n");
+        return 0;
+    }
+
+    ctx->glx_ctx = glXCreateContext(ctx->display, vi, NULL, True);
+    if (!ctx->glx_ctx) {
+        fprintf(stderr, "grender3d: glXCreateContext falló\n");
+        return 0;
+    }
+
+    Window root = RootWindow(ctx->display, vi->screen);
+    XSetWindowAttributes swa;
+    memset(&swa, 0, sizeof(swa));
+    swa.colormap = XCreateColormap(ctx->display, root, vi->visual, AllocNone);
+    swa.event_mask = StructureNotifyMask | ExposureMask | KeyPressMask;
+
+    ctx->window = XCreateWindow(ctx->display, root, 0, 0, width, height, 0,
+                                vi->depth, InputOutput, vi->visual,
+                                CWColormap | CWEventMask, &swa);
+    if (!ctx->window) {
+        fprintf(stderr, "grender3d: XCreateWindow falló\n");
+        return 0;
+    }
+
+    XStoreName(ctx->display, ctx->window, title ? title : "grender3d");
+
+    /* WM_DELETE_WINDOW para cierre limpio */
+    Atom wm_delete = XInternAtom(ctx->display, "WM_DELETE_WINDOW", False);
+    XSetWMProtocols(ctx->display, ctx->window, &wm_delete, 1);
+
+    XMapWindow(ctx->display, ctx->window);
+
+    if (!glXMakeCurrent(ctx->display, ctx->window, ctx->glx_ctx)) {
+        fprintf(stderr, "grender3d: glXMakeCurrent falló\n");
+        return 0;
+    }
+
+    ctx->width  = width;
+    ctx->height = height;
+    return 1;
+}
+
+static void gr_x11_shutdown(grender3d_context_t* ctx)
+{
+    if (ctx->display) {
+        glXMakeCurrent(ctx->display, None, NULL);
+        if (ctx->glx_ctx) glXDestroyContext(ctx->display, ctx->glx_ctx);
+        if (ctx->window)  XDestroyWindow(ctx->display, ctx->window);
+        XCloseDisplay(ctx->display);
+        ctx->display = NULL;
+    }
+}
+
+/* Procesa eventos X11 pendientes; marca should_quit en WM_DELETE_WINDOW. */
+static void gr_x11_pump(grender3d_context_t* ctx)
+{
+    if (!ctx->display) return;
+    while (XPending(ctx->display)) {
+        XEvent ev;
+        XNextEvent(ctx->display, &ev);
+        if (ev.type == ClientMessage) {
+            Atom wm_delete = XInternAtom(ctx->display, "WM_DELETE_WINDOW", False);
+            if ((Atom)ev.xclient.data.l[0] == wm_delete)
+                ctx->should_quit = 1;
+        } else if (ev.type == DestroyNotify) {
+            ctx->should_quit = 1;
+        }
+    }
+}
+
+/* ========================================================================
+ * sokol_gfx: shader + pipeline (compartidos por el contexto)
+ * ====================================================================== */
+
+static int gr_make_shader_pipeline(grender3d_context_t* ctx)
+{
+    /* Shader con uniform mat4 mvp y attrs pos/color (API sokol reciente) */
+    sg_shader_desc sd = {0};
+    sd.vertex_func.source   = GR_VS_SOURCE;
+    sd.fragment_func.source = GR_FS_SOURCE;
+    sd.uniform_blocks[0].stage = SG_SHADERSTAGE_VERTEX;
+    sd.uniform_blocks[0].size  = 64; /* sizeof(mat4) */
+    sd.uniform_blocks[0].glsl_uniforms[0].type     = SG_UNIFORMTYPE_MAT4;
+    sd.uniform_blocks[0].glsl_uniforms[0].glsl_name = "mvp";
+    sd.attrs[0].glsl_name = "pos";
+    sd.attrs[1].glsl_name = "color";
+
+    ctx->shader = sg_make_shader(&sd);
+    if (ctx->shader.id == SG_INVALID_ID) {
+        fprintf(stderr, "grender3d: sg_make_shader falló\n");
+        return 0;
+    }
+
+    sg_pipeline_desc pd = {0};
+    pd.shader = ctx->shader;
+    pd.layout.buffers[0].stride = GR_VERTEX_STRIDE;
+    pd.layout.attrs[0].offset = 0;  /* pos: 3 floats */
+    pd.layout.attrs[0].format = SG_VERTEXFORMAT_FLOAT3;
+    pd.layout.attrs[1].offset = 12; /* color: 3 floats */
+    pd.layout.attrs[1].format = SG_VERTEXFORMAT_FLOAT3;
+    pd.depth.pixel_format = SG_PIXELFORMAT_DEPTH;
+    pd.depth.compare = SG_COMPAREFUNC_LESS_EQUAL;
+    pd.depth.write_enabled = true;
+    pd.cull_mode = SG_CULLMODE_BACK;
+    pd.face_winding = SG_FACEWINDING_CCW;
+    pd.index_type = SG_INDEXTYPE_UINT32; /* pipeline compartido: siempre u32 */
+    pd.colors[0].pixel_format = SG_PIXELFORMAT_RGBA8;
+
+    ctx->pipeline = sg_make_pipeline(&pd);
+    if (ctx->pipeline.id == SG_INVALID_ID) {
+        fprintf(stderr, "grender3d: sg_make_pipeline falló\n");
+        return 0;
+    }
+    return 1;
+}
+
+/* ========================================================================
+ * API pública
+ * ====================================================================== */
+
+grender3d_context_t* grender3d_init(int width, int height, const char* title)
+{
+    grender3d_context_t* ctx = (grender3d_context_t*)calloc(1, sizeof(*ctx));
+    if (!ctx) return NULL;
+
+    if (!gr_x11_init(ctx, width, height, title)) {
+        gr_x11_shutdown(ctx);
+        free(ctx);
+        return NULL;
+    }
+
+    /* Inicializar sokol_gfx */
+    sg_desc desc = {0};
+    desc.environment.defaults.color_format = SG_PIXELFORMAT_RGBA8;
+    desc.environment.defaults.depth_format = SG_PIXELFORMAT_DEPTH;
+    desc.environment.defaults.sample_count = 1;
+    sg_setup(&desc);
+    if (!sg_isvalid()) {
+        fprintf(stderr, "grender3d: sg_setup falló\n");
+        gr_x11_shutdown(ctx);
+        free(ctx);
+        return NULL;
+    }
+
+    if (!gr_make_shader_pipeline(ctx)) {
+        sg_shutdown();
+        gr_x11_shutdown(ctx);
+        free(ctx);
+        return NULL;
+    }
+
+    ctx->initialized = 1;
+    return ctx;
+}
+
+void grender3d_shutdown(grender3d_context_t* ctx)
+{
+    if (!ctx) return;
+    if (ctx->initialized) {
+        if (ctx->pipeline.id != SG_INVALID_ID) sg_destroy_pipeline(ctx->pipeline);
+        if (ctx->shader.id   != SG_INVALID_ID) sg_destroy_shader(ctx->shader);
+        sg_shutdown();
+    }
+    gr_x11_shutdown(ctx);
+    free(ctx);
+}
+
+int grender3d_should_quit(const grender3d_context_t* ctx)
+{
+    return ctx ? ctx->should_quit : 1;
+}
+
+void grender3d_begin_frame(grender3d_context_t* ctx)
+{
+    if (!ctx || !ctx->initialized) return;
+
+    sg_swapchain sw = {0};
+    sw.width         = ctx->width;
+    sw.height        = ctx->height;
+    sw.sample_count  = 1;
+    sw.color_format  = SG_PIXELFORMAT_RGBA8;
+    sw.depth_format  = SG_PIXELFORMAT_DEPTH;
+    sw.gl.framebuffer = 0; /* default framebuffer */
+
+    sg_pass_action action = {0};
+    action.colors[0].load_action = SG_LOADACTION_CLEAR;
+    action.colors[0].clear_value = (sg_color){ 0.15f, 0.17f, 0.20f, 1.0f };
+    action.depth.load_action = SG_LOADACTION_CLEAR;
+    action.depth.clear_value = 1.0f;
+
+    sg_pass pass = {0};
+    pass.action    = action;
+    pass.swapchain = sw;
+    sg_begin_pass(&pass);
+}
+
+void grender3d_end_frame(grender3d_context_t* ctx)
+{
+    if (!ctx || !ctx->initialized) return;
+    sg_end_pass();
+    sg_commit();
+    if (ctx->display) {
+        glXSwapBuffers(ctx->display, ctx->window);
+        gr_x11_pump(ctx);
+    }
+}
+
+grender3d_mesh_t* grender3d_mesh_create(grender3d_context_t* ctx,
+                                        const float* vertices, int vcount,
+                                        const int* indices, int icount)
+{
+    if (!ctx || !ctx->initialized || !vertices || !indices || vcount <= 0 || icount <= 0)
+        return NULL;
+
+    grender3d_mesh_t* mesh = (grender3d_mesh_t*)calloc(1, sizeof(*mesh));
+    if (!mesh) return NULL;
+
+    /* Vertex buffer */
+    sg_buffer_desc vb = {0};
+    vb.size = (size_t)vcount * GR_VERTEX_STRIDE;
+    vb.data.ptr = vertices;
+    vb.data.size = vb.size;
+    vb.usage.vertex_buffer = true;
+    mesh->vbuf = sg_make_buffer(&vb);
+    if (mesh->vbuf.id == SG_INVALID_ID) { free(mesh); return NULL; }
+
+    /* Index buffer: siempre u32 (pipeline compartido usa SG_INDEXTYPE_UINT32) */
+    unsigned int* idx32 = (unsigned int*)malloc((size_t)icount * sizeof(unsigned int));
+    if (!idx32) { sg_destroy_buffer(mesh->vbuf); free(mesh); return NULL; }
+    for (int i = 0; i < icount; i++) {
+        if (indices[i] < 0) { free(idx32); sg_destroy_buffer(mesh->vbuf); free(mesh); return NULL; }
+        idx32[i] = (unsigned int)indices[i];
+    }
+    sg_buffer_desc ib = {0};
+    ib.size = (size_t)icount * sizeof(unsigned int);
+    ib.data.ptr = idx32;
+    ib.data.size = ib.size;
+    ib.usage.index_buffer = true;
+    mesh->ibuf = sg_make_buffer(&ib);
+    free(idx32);
+    if (mesh->ibuf.id == SG_INVALID_ID) {
+        sg_destroy_buffer(mesh->vbuf);
+        free(mesh);
+        return NULL;
+    }
+
+    mesh->icount = icount;
+    return mesh;
+}
+
+void grender3d_mesh_destroy(grender3d_context_t* ctx, grender3d_mesh_t* mesh)
+{
+    (void)ctx;
+    if (!mesh) return;
+    if (mesh->vbuf.id != SG_INVALID_ID) sg_destroy_buffer(mesh->vbuf);
+    if (mesh->ibuf.id != SG_INVALID_ID) sg_destroy_buffer(mesh->ibuf);
+    free(mesh);
+}
+
+void grender3d_draw_mesh(grender3d_context_t* ctx, grender3d_mesh_t* mesh,
+                         const float* view_matrix, const float* proj_matrix,
+                         const float* model_matrix)
+{
+    if (!ctx || !ctx->initialized || !mesh) return;
+
+    /* MVP = proj * view * model (colonne-major, multiplicación OpenGL) */
+    float mvp[16];
+    /* tmp = view * model */
+    float tmp[16];
+    for (int c = 0; c < 4; c++) {
+        for (int r = 0; r < 4; r++) {
+            tmp[c*4+r] = 0.0f;
+            for (int k = 0; k < 4; k++)
+                tmp[c*4+r] += view_matrix[k*4+r] * model_matrix[c*4+k];
+        }
+    }
+    /* mvp = proj * tmp */
+    for (int c = 0; c < 4; c++) {
+        for (int r = 0; r < 4; r++) {
+            mvp[c*4+r] = 0.0f;
+            for (int k = 0; k < 4; k++)
+                mvp[c*4+r] += proj_matrix[k*4+r] * tmp[c*4+k];
+        }
+    }
+
+    sg_apply_pipeline(ctx->pipeline);
+
+    sg_bindings bind = {0};
+    bind.vertex_buffers[0] = mesh->vbuf;
+    bind.index_buffer = mesh->ibuf;
+    sg_apply_bindings(&bind);
+
+    sg_range uniforms = { mvp, sizeof(mvp) };
+    sg_apply_uniforms(0, &uniforms);
+
+    sg_draw(0, mesh->icount, 1);
+}
