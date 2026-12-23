@@ -138,9 +138,20 @@ export DISPLAY=:99
    `fraction` en [0,1]. Ver `modules/gphys3d/gphys3d.c`.
 
 6. **grender3d** (nuevo, 2026-12-23): Wrapper C99 sobre sokol_gfx
-   (header-only, backend SOKOL_GLCORE). Ventana+contexto vía X11/GLX raw
-   (sokol_app no se usa: modelo callback incompatible con API poll-based).
-   Shader manual GLSL #version 410. Demo en `examples/demo_grender3d/`
-   (cubo rotando, 600 frames exit 0). Test unitario 5/5 PASS. Binario 362 KB.
-   Entorno GL software del sandbox resuelto: ver `/workspace/eglroot/ENV.md`
-   (causa raíz: cadena de deps de libEGL_mesa.so.0 incompleta en x11root).
+   (header-only, backend SOKOL_GLCORE). Dual backend: windowed (X11/GLX) y
+   headless (EGL surfaceless + FBO, `grender3d_init_headless()` +
+   `grender3d_read_pixel()`). Shader manual GLSL #version 410. Demo en
+   `examples/demo_grender3d/` (cubo rotando, 600 frames exit 0 en ambos
+   modos). Test unitario 5/5 PASS. Binario 367 KB.
+
+7. **ginput** (extendido, 2026-12-23): Adapter X11 raw nuevo
+   (`src/ginput_x11.c` + `.h`) — estado crudo de teclas/ratón leyendo
+   eventos X11 no bloqueantes. Comparte Display* con grender3d.
+   Test con inyección end-to-end de eventos sintéticos (XSendEvent):
+   KeyPress/KeyRelease detectados OK. ASan sin leaks. Demo en
+   `examples/demo_ginput_x11/`. El núcleo ginput (GI_*) no se modificó.
+
+8. **Bridge gmesh → grender3d** (nuevo, 2026-12-23): Demo en
+   `examples/demo_gmesh_render/` carga GLB con gmesh, adapta layout
+   (32B pos+normal+uv → 24B pos+color), dibuja headless. Pixel central
+   verifica geometría visible. Ver NOTES_BRIDGES.md.

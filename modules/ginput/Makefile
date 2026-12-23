@@ -133,3 +133,25 @@ $(BUILD)/demo_ginput_visual: ../../examples/ginput/demo_ginput_visual.c src/ginp
 
 visual: $(BUILD)/demo_ginput_visual
 	@if [ -n "$(X11ROOT)" ]; then LD_LIBRARY_PATH="$(X11ROOT)/usr/lib/x86_64-linux-gnu:$${LD_LIBRARY_PATH}" DISPLAY=$(if $(DISPLAY),$(DISPLAY),:99) $(BUILD)/demo_ginput_visual --auto; else DISPLAY=$(if $(DISPLAY),$(DISPLAY),:99) $(BUILD)/demo_ginput_visual --auto; fi
+
+# ---- Adapter X11 raw (ginput_x11) ---------------------------------------
+# Requiere X11 (libX11-dev) y DISPLAY válido (Xvfb :99 en sandbox).
+X11ROOT ?= /workspace/x11root
+X11_INC  := $(if $(wildcard $(X11ROOT)/usr/include/X11),-I$(X11ROOT)/usr/include,)
+X11_LIBS := $(if $(wildcard $(X11ROOT)/usr/lib/x86_64-linux-gnu),-L$(X11ROOT)/usr/lib/x86_64-linux-gnu,) -lX11 -lxcb -lXau -lXdmcp
+
+$(BUILD)/test_ginput_x11: test_ginput_x11.c src/ginput_x11.c src/ginput_x11.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc $(X11_INC) test_ginput_x11.c src/ginput_x11.c \
+		-o $@ $(X11_LIBS)
+
+test_x11: $(BUILD)/test_ginput_x11
+	LD_LIBRARY_PATH="$(X11ROOT)/usr/lib/x86_64-linux-gnu:$${LD_LIBRARY_PATH}" \
+	DISPLAY=:99 $(BUILD)/test_ginput_x11
+
+test_x11_asan: | $(BUILD)
+	$(CC) -O1 -g -std=c99 -fsanitize=address,undefined -Isrc $(X11_INC) \
+		test_ginput_x11.c src/ginput_x11.c -o $(BUILD)/test_ginput_x11_asan $(X11_LIBS)
+	LD_LIBRARY_PATH="$(X11ROOT)/usr/lib/x86_64-linux-gnu:$${LD_LIBRARY_PATH}" \
+	DISPLAY=:99 $(BUILD)/test_ginput_x11_asan
+
+.PHONY: test_x11 test_x11_asan

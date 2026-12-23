@@ -107,6 +107,32 @@ grender3d_shutdown(ctx);
 > (software) con variables de entorno especiales — ver
 > `/workspace/eglroot/ENV.md` y el target `run` de los Makefiles.
 
+### Input X11 raw en ginput
+
+`ginput` tiene un adapter de bajo nivel sobre X11 (`src/ginput_x11.c`):
+mantiene estado crudo de teclas (keysyms presionados) y ratón (botones +
+delta acumulado), leyendo eventos X11 de forma no bloqueante.
+
+```c
+#include "ginput_x11.h"
+
+ginput_x11_t* input = ginput_x11_create(display, window); /* mismo Display* que grender3d */
+while (!ginput_x11_should_quit(input)) {
+    ginput_x11_poll(input);  /* 1 call/frame */
+    if (ginput_x11_key_down(input, XK_w)) { /* mover */ }
+    int dx, dy;
+    ginput_x11_mouse_delta(input, &dx, &dy); /* look */
+}
+ginput_x11_destroy(input);
+```
+
+- Comparte `Display*` con grender3d (el caller pasa el mismo a ambos)
+- Para integrar con el sistema de acciones de ginput (GI_*), el caller
+  traduce teclas → `GI_SetButton()` por frame (patrón similar a
+  `ginput_raylib.h`)
+- Demo: `examples/demo_ginput_x11/` · Test: `make -C modules/ginput test_x11`
+  (incluye inyección end-to-end de eventos sintéticos)
+
 El roadmap, las reglas y la documentación operativa viven en **Central**
 (`Ansmoun/Central`):
 
