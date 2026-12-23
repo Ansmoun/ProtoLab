@@ -123,24 +123,32 @@ classificarla como código del motor o entorno X11/WM/driver:
 - GL max: 4.2 Core Profile
 - Repro: `DISPLAY=:1 ./examples/demo_fps_probe/build/demo_fps_probe --frames 100` en Void Linux con X11 real
 - Esperado: el probe arranca y renderiza
-- Real: SIGABRT silencioso sin override; aserción `_sg_gl_init_limits` con
-  `MESA_GL_VERSION_OVERRIDE=4.3` (diagnóstico reportado, no solución)
+- Real:
+  * Diagnóstico original: SIGABRT silencioso sin override; aserción
+    `_sg_gl_init_limits` con `MESA_GL_VERSION_OVERRIDE=4.3` (no solución).
+  * Con el commit `3335f84` (GL 4.2 Core): `X Error of failed request:
+    GLXBadFBConfig`, major opcode 152 (GLX), Serial number 24, antes de crear
+    la ventana.
 - Evidencia:
-  * Antes del cambio, `modules/grender3d/grender3d.c:229` solicitaba EGL 3.3;
-    el backend windowed usaba `glXCreateContext` legacy, sin versión/profile
-    explícitos.
-  * El diagnóstico de hardware atribuye el aborto a funciones 4.3+ de
-    `sokol_gfx` con `SOKOL_GLCORE`; el código vendorizado no se modificó.
-  * Después del cambio, GLX solicita 4.2 Core en
-    `modules/grender3d/grender3d.c:179-185` y EGL headless en
-    `modules/grender3d/grender3d.c:262-268`.
-- Fix aplicado: 3.3 → 4.2 Core en ambos backends, sin fallback a 3.3 y sin
-  `MESA_GL_VERSION_OVERRIDE`.
+  * Antes del primer cambio, `modules/grender3d/grender3d.c:229` solicitaba
+    EGL 3.3 y el backend windowed usaba `glXCreateContext` legacy.
+  * El commit `3335f84` ya utilizaba `glXChooseFBConfig` en la línea 156; no
+    usaba `glXChooseVisual`. Por tanto, la hipótesis de un Visual legacy no
+    explica este `GLXBadFBConfig`.
+  * El FBConfig inicial no incluía `GLX_X_VISUAL_TYPE` ni tamaños RGB. La
+    causa probable es incompatibilidad entre ese FBConfig y el contexto 4.2
+    Core; no se confirma como causa definitiva sin una prueba en HD 4000.
+  * El diagnóstico original atribuía el aborto a `sokol_gfx`; el código
+    vendorizado no se modificó.
+- Fix aplicado:
+  * FBConfig con `GLX_X_VISUAL_TYPE=GLX_TRUE_COLOR` y RGB 8/8/8 en
+    `modules/grender3d/grender3d.c:147-160`.
+  * GL 4.1 Core en GLX (`modules/grender3d/grender3d.c:183-189`) y EGL
+    headless (`modules/grender3d/grender3d.c:266-272`), compatible con los
+    shaders `#version 410`. Sin fallback a 3.3 ni `MESA_GL_VERSION_OVERRIDE`.
 - Verificación post-fix: llvmpipe local pasó `test_grender3d` (exit 0), probe
   `--once` (exit 0, pixel `RGBA(126,141,210,255)`) y probe windowed 100 frames
-  (exit 0). La verificación en HD 4000 sigue pendiente; si 4.2 y 4.1 fallan,
-  mantener el bloqueo y documentar las opciones de downgrade de sokol,
-  reemplazo del renderer o exclusión de HD 4000, sin implementarlas aquí.
+  (exit 0). La verificación en HD 4000 sigue pendiente; no se declara resuelto.
 - Decisión: pendiente
 
 ## Recomendación

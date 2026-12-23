@@ -148,6 +148,10 @@ static int gr_x11_init(grender3d_context_t* ctx, int width, int height, const ch
         GLX_X_RENDERABLE, True,
         GLX_DRAWABLE_TYPE, GLX_WINDOW_BIT,
         GLX_RENDER_TYPE, GLX_RGBA_BIT,
+        GLX_X_VISUAL_TYPE, GLX_TRUE_COLOR,
+        GLX_RED_SIZE, 8,
+        GLX_GREEN_SIZE, 8,
+        GLX_BLUE_SIZE, 8,
         GLX_DEPTH_SIZE, 24,
         GLX_DOUBLEBUFFER, True,
         None
@@ -178,7 +182,7 @@ static int gr_x11_init(grender3d_context_t* ctx, int width, int height, const ch
     }
     int context_attrs[] = {
         GLX_CONTEXT_MAJOR_VERSION_ARB, 4,
-        GLX_CONTEXT_MINOR_VERSION_ARB, 2,
+        GLX_CONTEXT_MINOR_VERSION_ARB, 1,
         GLX_CONTEXT_PROFILE_MASK_ARB, GLX_CONTEXT_CORE_PROFILE_BIT_ARB,
         None
     };
@@ -261,7 +265,7 @@ static int gr_headless_init(grender3d_context_t* ctx, int width, int height)
     }
     EGLint ctxAttrs[] = {
         EGL_CONTEXT_MAJOR_VERSION, 4,
-        EGL_CONTEXT_MINOR_VERSION, 2,
+        EGL_CONTEXT_MINOR_VERSION, 1,
         EGL_CONTEXT_OPENGL_PROFILE_MASK, EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT,
         EGL_NONE
     };
