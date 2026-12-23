@@ -33,7 +33,7 @@ presupuesto exacto de tamaño (GPKB_TotalSize), y herramienta pack_tool
 **Pendiente**: cifrado por archivo (sobre G46), compresión por archivo
 (sobre G47), remap de directorios virtuales, one-file (pegar al binario).
 
-- v0.3.0 — B29 (BRAVO, jornada 1): búsqueda por prefijo.
+- v0.3.0 — B29 (BRAVO): búsqueda por prefijo.
   - `GPK_FindPrefix(p, prefix, len)`: lower bound binario sobre la tabla
     ordenada — índice de la PRIMERA entrada cuyo nombre empieza por el
     prefijo, -1 si no hay. El rango completo se enumera desde ese índice
@@ -43,19 +43,19 @@ presupuesto exacto de tamaño (GPKB_TotalSize), y herramienta pack_tool
   - Oráculo 83/83 (antes 71): rango de prefijo (3 y 4 entradas), vacío,
     sin match, exacto, defensiva NULL. ASAN+UBSAN limpio, demo 6/6.
 
-- B30 (BRAVO, jornada 1): pack_tool up2 (migración).
+- B30 (BRAVO): pack_tool up2 (migración).
   - `pack_tool up2 <p.gpk> <salida.gpk>`: lee un GPK1 (sin checksums) y lo
     reescribe como GPK2 recalculando FNV-1a por entrada. Rechaza paquetes
     ya GPK2+. Probado de punta a punta: GPK1 fabricado con el formato
     exacto (entradas de 10 bytes, alineación 16) -> up2 -> verify íntegro
     -> extract -> cmp byte a byte de las 3 entradas.
 
-- B27 (BRAVO, jornada 1): pack_tool list.
+- B27 (BRAVO): pack_tool list.
   - `pack_tool list <p.gpk>`: cabecera (versión, nº entradas) + una línea
     por entrada (índice, tamaño, nombre) + total de bytes. rc 1 si el
     paquete no se puede leer/montar.
 
-- B26 (BRAVO, jornada 1): pack_tool extract.
+- B26 (BRAVO): pack_tool extract.
   - `pack_tool extract <paquete.gpk> <dir>`: verifica integridad primero
     (GPK2 corrupto NO se extrae, rc 1) y vuelca cada entrada a
     `<dir>/<nombre>` (nombres planos, como el builder los aplasta).
@@ -66,7 +66,7 @@ presupuesto exacto de tamaño (GPKB_TotalSize), y herramienta pack_tool
     liberar) — corregido guardando el total antes.
   - Oráculo del módulo intacto: 71/71, ASAN+UBSAN limpio.
 
-- v0.2.0 — B22 (BRAVO, jornada 1): integridad por entrada (GPK2).
+- v0.2.0 — B22 (BRAVO): integridad por entrada (GPK2).
   - El constructor escribe AHORA GPK2 (misma familia "GPK1", version 2):
     cada entrada añade su FNV-1a de 32 bits (offset 2166136261, primo
     16777619) tras el offset.

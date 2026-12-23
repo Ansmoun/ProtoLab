@@ -1,6 +1,6 @@
 # ESTADO — ProtoLab/gjob (módulo 26)
 
-- v0.1.0 — UNIDAD 1 verde (BRAVO, B12/P-05, jornada 1).
+- v0.1.0 — UNIDAD 1 verde (BRAVO, B12/P-05).
   - Contrato ANTES que código: docs/ENGINE.md (dos mundos: fases de la era
     clásica × job systems de Unity/Unreal/enkiTS; fusión: orden fijo de
     ejecución y de reducción, presupuesto declarado por trabajo, aplazos

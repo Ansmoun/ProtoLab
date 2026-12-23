@@ -39,7 +39,7 @@ Se adopta CONCEPTO, jamás código (GPL de id: lectura-concepto únicamente).
   de id Tech 4 se recicla de golpe en cada BeginFrame
   (R_ToggleSmpFrame, tr_local.h:1566). En gbatch toda la estadística y
   las colas se reinician en `GBA_BeginFrame`; nada se arrastra entre
-  frames. (Lección de la jornada perdida de OMEGA: su gbatch cayó en
+  frames. (Lección de OMEGA: su gbatch cayó en
   presupuesto acumulado — contrato aquí desde el diseño.)
 - **DESCARTA** — bump allocator propio: los buffers son estáticos con
   máximos fijos (estilo Quake, ficha T3), no hay asignación en frame.
@@ -71,8 +71,7 @@ Se adopta CONCEPTO, jamás código (GPL de id: lectura-concepto únicamente).
   memoria, sin reloj, sin punteros en el estado observable. El oráculo
   exige gemelas byte a byte y golden.
 - **ADOPTA — contadores acumulativos de depuración FUERA de la
-  comparación byte a byte** (lección de los oráculos de la jornada
-  perdida): las stats de depuración no entran en los goldens.
+  comparación byte a byte** (lección de los oráculos de OMEGA): las stats de depuración no entran en los goldens.
 
 ## Descartes transversales
 

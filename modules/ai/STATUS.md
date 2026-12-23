@@ -1,7 +1,6 @@
 # ESTADO — IA (11)
 
-Inicio de jornada ALFA: **02:51 UTC 2026-12-15** (anotado en primer commit
-de Telemetría). Módulo iniciado: ~03:15 UTC 2026-12-15.
+Iniciado: ~03:15 UTC 2026-12-15.
 
 ## Unidades cerradas
 

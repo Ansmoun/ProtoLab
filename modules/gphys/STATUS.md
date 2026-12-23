@@ -65,7 +65,7 @@ Presupuesto: un link por cuerpo (linkCap = maxBodies), cero malloc.
   colgada y sin estirarse).
 - ASAN+UBSAN limpio con fugas incluidas.
 
-**Siguiente (si la jornada da más)**: módulo 10 de la lista BRAVO — Carga y
+**Siguiente**: módulo 10 de la lista BRAVO — Carga y
 Descarga de 3D (6); para gphys quedan declarados para v2: formas orientadas
 (OBB) y articulaciones motorizadas, ambos con sitio en el diseño.
 

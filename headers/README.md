@@ -21,7 +21,7 @@ el original en el momento del congelado:
 3. La composición opcional (`gmotor_time.h`, capa fina P17×P19) NO vive aquí:
    sigue en `modules/gmotor/src/` como header-only del módulo, con su
    dependencia declarada a `gtime.h`.
-4. Verificación del congelado (revisada: ALFA, jornada 3):
+4. Verificación del congelado (revisada: ALFA):
    - gmotor: oráculo propio verde (ver ESTADO del módulo), sin dependencias
      fuera de C99 estándar; `GM_Tick` no lee relojes (host dueño del dt).
    - gtime: oráculo 329/329 (v0.2, pausa por capa) + determinismo memcmp;
@@ -32,7 +32,7 @@ el original en el momento del congelado:
 
 ## Log de contratos
 
-- (congelado inicial) gmotor v0.1.0, gtime v0.2, gmem v0.1.0 — ALFA, jornada 3.
+- (congelado inicial) gmotor v0.1.0, gtime v0.2, gmem v0.1.0 — ALFA.
 - (re-congelado) gmem v0.1.0 → v0.2.0 — ALFA: ADICIÓN (sin cambios
   retro-incompatibles) de `GMemMark` + `GMEM_ArenaMark`/`GMEM_ArenaRollback`
   (sub-frames; el highwater NO se toca). Motivo: unidad v0.2 pendiente del

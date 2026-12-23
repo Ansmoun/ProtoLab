@@ -134,7 +134,7 @@ previas.
 
 **MADURO** según los 4 requisitos del registry.
 
-## PASE F0 — v0.4.0 (BRAVO, jornada 2026-12-18, reclamo 01:01:11Z)
+## PASE F0 — v0.4.0 (BRAVO, 2026-12-18, reclamo 01:01:11Z)
 
 Unidad del testamento (roadmap §3, F0 "resto de los 32 en orden del
 registro"): particles era el sello más viejo del registro (CHARLIE

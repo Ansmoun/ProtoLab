@@ -35,7 +35,7 @@ casa que ya resolvieron piezas contiguas.
   muro en la lógica; los tests usan reloj falso LCG y el perfil es
   reproducible byte a byte (la demo genera golden de perfil). Es la
   técnica que la casa ya validó en telemetry (reloj falso) y
-  gaudio3d/perfil de la jornada perdida.
+  gaudio3d/perfil de OMEGA.
 - **ADOPTA (lección OMEGA)**: los contadores ACUMULATIVOS (totales de
   sesión) quedan FUERA de la comparación byte a byte del dump: el
   golden cubre el frame; los totales se verifican con checks

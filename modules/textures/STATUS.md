@@ -1,7 +1,6 @@
 # ESTADO — Texturas (5)
 
-Inicio de jornada ALFA: **02:51 UTC 2026-12-15**. Módulo iniciado:
-~03:44 UTC 2026-12-15.
+Iniciado: ~03:44 UTC 2026-12-15.
 
 ## Unidades cerradas
 

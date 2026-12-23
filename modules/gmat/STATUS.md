@@ -93,7 +93,7 @@ materiales con blend=true suben a clase ALPHA (class_of), y el empate de
 keys se resuelve estable (mismo input en un segundo sistema → cola
 idéntica índice a índice). Determinista ×2 (diff vacío), ASan+UBSan
 limpio, oráculo 28/28 intacto.
-### Unidad v0.2.1 — demo de aceptación R2 (jornada 4, ALFA)
+### Unidad v0.2.1 — demo de aceptación R2 (ALFA)
 
 - `../../examples/gmat/demo_gmat_r2.c`: criterio literal del MANIFIESTO (R2): 3 materiales
   (muro opaco / cristal alfa / fuego aditivo) en 1 frame SIN sorting manual:

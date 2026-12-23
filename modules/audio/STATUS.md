@@ -93,7 +93,7 @@ unmute restaura el valor exacto del bus. Semántica documentada: el mute
 de MASTER no es jerárquico (no propaga a buses hijos, solo afecta voces
 EN el bus MASTER). Salida determinista ×2 (diff vacío), ASan+UBSan
 limpio, oráculo 9/9 del puente intacto.
-- v0.4.0 — UNIDAD B1 verde (BRAVO, jornada 4, 2026-12-16): rutas de bus
+- v0.4.0 — UNIDAD B1 verde (BRAVO, 2026-12-16): rutas de bus
   (grafo de grupos) + demo del manifiesto A1 sobre gmotor.
   - `src/rla.h` + `rla_core.c`: `RLA_SetBusRoute/RLA_GetBusRoute` — cada
     bus enruta por un bus padre (defecto: todo → MASTER; MASTER cima).

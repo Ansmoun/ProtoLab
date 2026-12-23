@@ -171,6 +171,6 @@ oráculo F0 incluyen regresión de la API previa).
   panel F0 en pantalla (puntos de combo + flash ¡COMBO!, contador repeat,
   vibración drenada por el "adaptador", UI que roba "saltar" con la barra
   marcada [ROBADA POR UI]) + guion determinista extendido. Corrida visual
-  pendiente de entorno con GLX (el sandbox de esta jornada no genera
+  pendiente de entorno con GLX (el sandbox no genera
   FBConfigs sin root); evidencia v0.2 (captura + pixel_oracle) vigente,
   re-verificada 2026-12-18: PIXEL_ORACLE_OK.

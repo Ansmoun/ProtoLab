@@ -1,6 +1,6 @@
 # ESTADO — ProtoLab/gassets (módulo 28)
 
-- v0.1.0 — UNIDAD 1 verde (BRAVO, B14/P-02, jornada 1).
+- v0.1.0 — UNIDAD 1 verde (BRAVO, B14/P-02).
   - Contrato ANTES que código: docs/ENGINE.md (WAD/PK3/GRP por nombre
     ficha X20 × UIDs/manifiestos/hot-reload de Godot-Unity-Unreal ficha
     G2; fusión: ids estables + versiones + dependencias explícitas con
@@ -19,7 +19,7 @@
     repetido en la demo): regla de la casa — el size que se pasa a
     publish debe medirse, no estimarse; (3) expectativa del callback:
     el dependiente sucio reporta SU versión (0), no la de la causa.
-- v0.2.0 — UNIDAD 2 verde (BRAVO, B17, jornada 1): HOST GPK (puente fino
+- v0.2.0 — UNIDAD 2 verde (BRAVO, B17): HOST GPK (puente fino
   con gpack 25, composición SOLO por APIs públicas).
   - `src/gassets_gpk.{h,c}`: fuentes GPK1 montadas (último montado gana,
     semántica de parche estilo rodir de Xash3D), importación explícita
@@ -32,7 +32,7 @@
     reset — el mundo B heredaba fuentes del A → GA_GPK_ResetSources;
     (2) el bucle gemelo heredaba la sesión de la sección anterior (el
     patrón Shutdown-antes-de-gemelos volvió a morder, tercera vez).
-- v0.3.0 — UNIDAD 3 verde (BRAVO, M2-1/S2, jornada 3): HOST de ficheros
+- v0.3.0 — UNIDAD 3 verde (BRAVO, M2-1/S2): HOST de ficheros
   por mtime — hot-reload EN VIVO (la textura editada se recarga en vivo).
   - `src/gassets_host.{h,c}`: vigilados por path (nombre de asset = path,
     id estable), Tick por frame: stat → si el mtime cambió, leer →

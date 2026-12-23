@@ -1,6 +1,6 @@
 # ESTADO — ProtoLab/telemetry (módulo 14)
 
-- **Sesión iniciada 2026-12-15 02:51 UTC** (jornada 5 h; cierre 06:51 UTC).
+- Iniciado 2026-12-15 02:51 UTC.
 - v0.1.0 — UNIDAD 1 verde: núcleo + oráculo + modo fantasma.
   - `src/rlt.h` API pública (contrato antes que implementación): scopes
     anidables (pila fija 16), contadores, gauges, presupuestos global y por

@@ -204,7 +204,7 @@ FPS_SHOT=/tmp/fps_b5.png:40: el AK visible abajo-derecha (paleta metal
 70,70,75 / madera 92,64,42 / pieza oscura 55,58,62; RLSW no decodifica las
 textures embebidas del GLB).
 
-**Fricción RLSW documentada (costó la jornada):**
+**Fricción RLSW documentada:**
 1. RLSW ignora la matriz por-draw de `DrawMesh`: el arma se hornea por
    fotograma en espacio-mundo sobre mallas de trabajo propias y se dibuja con
    matriz identidad (`DrawModel` con transform también es sabloso).

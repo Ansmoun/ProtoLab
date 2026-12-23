@@ -85,7 +85,7 @@
 - ACUSE [R13] (ALFA) - 2026-12-16 ~07:05 UTC - B11 orden 5b (brush por planos, S5 última) CERRADA: ged-brush v0.1.0 (semi-espacios estilo .map, AABB por triples Cramer, save/load atómico), oráculo 80/0, suite íntegra verde (161+148+340+80+3 fantasmas), ASan/UBSan limpio. FICHA S5 COMPLETA — a puerta COORD. Fricción: 1 cofactor de Cramer mal escrito (corregido con expansión por menores) + 2 expectativas mías (winding del cross, signos de umbrales del prisma).
 - ACUSE [R14] (ALFA) - 2026-12-16 ~07:35 UTC - demo headless de geditor CERRADA (completa el criterio de B11 "demo de inspector + golden"): 5 fases deterministas, golden ../../test/geditor/golden/geditor_demo_v1.txt byte a byte, ASan/UBSan limpio, targets demo-ged/golden-ged. Fricción: Makefile de geditor sin variable BUILD (2 iteraciones).
 
-## UNIDAD B5 — geditor × gmotor: inspector EN VIVO (BRAVO, jornada 4, 2026-12-16)
+## UNIDAD B5 — geditor × gmotor: inspector EN VIVO (BRAVO, 2026-12-16)
 
 - **Qué**: demo-oráculo S4 del manifiesto — el inspector edita una entidad
   de juego DENTRO del bucle gmotor determinista (180 ticks, dt = 1.0) y el
