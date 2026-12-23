@@ -717,6 +717,7 @@ int main(int argc, char** argv)
     PONG_SetNoteHook(note);
     PONG_Init(20261215u, "/tmp/pong3d.save", true);
     GI2_ConnectKeyboard();       /* DESPUÉS de PONG_Init: GI_Init resetea fuentes */
+    GI2_ConnectGamepad(0, "gamepad0");  /* gamepad principal (si existe) */
     PONG_SetViewport((float)GetScreenWidth(), (float)GetScreenHeight());
     terrain_init();
     stadium_init();
