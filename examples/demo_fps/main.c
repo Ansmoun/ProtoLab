@@ -33,6 +33,17 @@
 #define JUMP_IMPULSE 3200.0f
 #define MAX_RAY_DIST 100.0f
 
+#define FPS_DEBUG_W       (1u << 0)
+#define FPS_DEBUG_A       (1u << 1)
+#define FPS_DEBUG_S       (1u << 2)
+#define FPS_DEBUG_D       (1u << 3)
+#define FPS_DEBUG_SPACE   (1u << 4)
+#define FPS_DEBUG_CTRL    (1u << 5)
+#define FPS_DEBUG_SHIFT   (1u << 6)
+#define FPS_DEBUG_ESC     (1u << 7)
+#define FPS_DEBUG_BUTTON_L (1u << 8)
+#define FPS_DEBUG_BUTTON_R (1u << 9)
+
 typedef struct {
     gphys3d_body_t* body;
     grender3d_mesh_t* mesh;
@@ -61,6 +72,9 @@ typedef struct {
     int debug;
     int debug_dx;
     int debug_dy;
+    int focus_pending;
+    unsigned int debug_keys;
+    unsigned int debug_buttons;
 
     target_t targets[TARGET_COUNT];
     grender3d_mesh_t* floor_mesh;
@@ -281,6 +295,25 @@ static int fps_parse_args(fps_state* s, int argc, char** argv)
     return 1;
 }
 
+static void fps_focus_window(fps_state* s)
+{
+    XWindowAttributes attr;
+    if (!XGetWindowAttributes(s->dpy, s->win, &attr) ||
+        attr.map_state != IsViewable) return;
+
+    XSetInputFocus(s->dpy, s->win, RevertToParent, CurrentTime);
+    XSync(s->dpy, False);
+    if (s->debug) {
+        Window focused = None;
+        int revert_to = RevertToParent;
+        XGetInputFocus(s->dpy, &focused, &revert_to);
+        fprintf(stderr, "debug: focus=%lu window=%lu\n",
+                (unsigned long)focused, (unsigned long)s->win);
+    }
+    ginput_x11_grab_pointer(s->input);
+    s->focus_pending = 0;
+}
+
 static int fps_init(fps_state* s)
 {
     if (s->headless) {
@@ -297,16 +330,9 @@ static int fps_init(fps_state* s)
         s->input = ginput_x11_create(s->dpy, s->win);
         if (!s->input) { fprintf(stderr, "ginput_x11_create falló\n"); return 0; }
         XMapRaised(s->dpy, s->win);
-        XSetInputFocus(s->dpy, s->win, RevertToParent, CurrentTime);
         XSync(s->dpy, False);
-        if (s->debug) {
-            Window focused = None;
-            int revert_to = RevertToParent;
-            XGetInputFocus(s->dpy, &focused, &revert_to);
-            fprintf(stderr, "debug: focus=%lu window=%lu\n",
-                    (unsigned long)focused, (unsigned long)s->win);
-        }
-        ginput_x11_grab_pointer(s->input);
+        s->focus_pending = 1;
+        fps_focus_window(s);
     }
 
     if (!fps_create_floor(s) || !fps_load_assets(s) || !fps_init_physics(s)) {
@@ -328,6 +354,7 @@ static void fps_input(fps_state* s)
     s->debug_dx = 0;
     s->debug_dy = 0;
     if (s->input) {
+        if (s->focus_pending) fps_focus_window(s);
         ginput_x11_poll_warp(s->input);
         if (ginput_x11_key_down(s->input, XK_Escape) ||
             ginput_x11_should_quit(s->input) || grender3d_should_quit(s->render)) {
@@ -365,35 +392,66 @@ static void fps_input(fps_state* s)
     }
 }
 
-/* DEBUG: estado de entrada y cámara por frame. */
-static void fps_debug_log(const fps_state* s)
+/* DEBUG: emite solo cambios de teclas, botones o movimiento del mouse. */
+static unsigned int fps_debug_key_mask(const fps_state* s)
 {
-    if (!s->debug) return;
-    int key_w = 0, key_a = 0, key_s = 0, key_d = 0;
-    int key_space = 0, key_ctrl = 0, key_shift = 0, key_esc = 0;
-    int button_left = 0, button_right = 0;
-    if (s->input) {
-        key_w = ginput_x11_key_down(s->input, XK_w);
-        key_a = ginput_x11_key_down(s->input, XK_a);
-        key_s = ginput_x11_key_down(s->input, XK_s);
-        key_d = ginput_x11_key_down(s->input, XK_d);
-        key_space = ginput_x11_key_down(s->input, XK_space);
-        key_ctrl = ginput_x11_key_down(s->input, XK_Control_L) ||
-                   ginput_x11_key_down(s->input, XK_Control_R);
-        key_shift = ginput_x11_key_down(s->input, XK_Shift_L) ||
-                    ginput_x11_key_down(s->input, XK_Shift_R);
-        key_esc = ginput_x11_key_down(s->input, XK_Escape);
-        button_left = ginput_x11_mouse_button_down(s->input, 1);
-        button_right = ginput_x11_mouse_button_down(s->input, 3);
-    }
+    if (!s->input) return 0;
+    unsigned int mask = 0;
+    if (ginput_x11_key_down(s->input, XK_w)) mask |= FPS_DEBUG_W;
+    if (ginput_x11_key_down(s->input, XK_a)) mask |= FPS_DEBUG_A;
+    if (ginput_x11_key_down(s->input, XK_s)) mask |= FPS_DEBUG_S;
+    if (ginput_x11_key_down(s->input, XK_d)) mask |= FPS_DEBUG_D;
+    if (ginput_x11_key_down(s->input, XK_space)) mask |= FPS_DEBUG_SPACE;
+    if (ginput_x11_key_down(s->input, XK_Control_L) ||
+        ginput_x11_key_down(s->input, XK_Control_R)) mask |= FPS_DEBUG_CTRL;
+    if (ginput_x11_key_down(s->input, XK_Shift_L) ||
+        ginput_x11_key_down(s->input, XK_Shift_R)) mask |= FPS_DEBUG_SHIFT;
+    if (ginput_x11_key_down(s->input, XK_Escape)) mask |= FPS_DEBUG_ESC;
+    return mask;
+}
+
+static unsigned int fps_debug_button_mask(const fps_state* s)
+{
+    if (!s->input) return 0;
+    unsigned int mask = 0;
+    if (ginput_x11_mouse_button_down(s->input, 1)) mask |= FPS_DEBUG_BUTTON_L;
+    if (ginput_x11_mouse_button_down(s->input, 3)) mask |= FPS_DEBUG_BUTTON_R;
+    return mask;
+}
+
+static void fps_debug_write(fps_state* s, const char* action,
+                            unsigned int keys, unsigned int buttons)
+{
     fprintf(stderr,
-            "frame=%d keys=[W=%d,A=%d,S=%d,D=%d,Space=%d,Ctrl=%d,Shift=%d,ESC=%d] "
+            "event=%s frame=%d keys=[W=%d,A=%d,S=%d,D=%d,Space=%d,Ctrl=%d,Shift=%d,ESC=%d] "
             "mouse_delta=(%d,%d) buttons=[L=%d,R=%d] "
             "player_pos=(%.3f,%.3f,%.3f) yaw=%.4f pitch=%.4f kills=%d\n",
-            s->frames, key_w, key_a, key_s, key_d, key_space, key_ctrl,
-            key_shift, key_esc, s->debug_dx, s->debug_dy, button_left,
-            button_right, s->player_pos[0], s->player_pos[1], s->player_pos[2],
+            action, s->frames,
+            !!(keys & FPS_DEBUG_W), !!(keys & FPS_DEBUG_A),
+            !!(keys & FPS_DEBUG_S), !!(keys & FPS_DEBUG_D),
+            !!(keys & FPS_DEBUG_SPACE), !!(keys & FPS_DEBUG_CTRL),
+            !!(keys & FPS_DEBUG_SHIFT), !!(keys & FPS_DEBUG_ESC),
+            s->debug_dx, s->debug_dy,
+            !!(buttons & FPS_DEBUG_BUTTON_L), !!(buttons & FPS_DEBUG_BUTTON_R),
+            s->player_pos[0], s->player_pos[1], s->player_pos[2],
             s->yaw, s->pitch, s->kills);
+}
+
+static void fps_debug_log(fps_state* s)
+{
+    if (!s->debug) return;
+    unsigned int keys = fps_debug_key_mask(s);
+    unsigned int buttons = fps_debug_button_mask(s);
+    int key_changed = keys != s->debug_keys;
+    int button_changed = buttons != s->debug_buttons;
+    int mouse_moved = s->debug_dx != 0 || s->debug_dy != 0;
+    if (!key_changed && !button_changed && !mouse_moved) return;
+
+    if (key_changed) fps_debug_write(s, "key", keys, buttons);
+    if (button_changed) fps_debug_write(s, "button", keys, buttons);
+    if (mouse_moved) fps_debug_write(s, "mouse", keys, buttons);
+    s->debug_keys = keys;
+    s->debug_buttons = buttons;
     fflush(stderr);
 }
 
@@ -537,7 +595,7 @@ static void fps_render(fps_state* s)
 /* HUD: no hay texto renderizado; kills va a stdout. */
 static void fps_hud(fps_state* s)
 {
-    if (s->frames % 60 == 0) {
+    if (!s->debug && s->frames % 60 == 0) {
         printf("kills=%d\n", s->kills);
         fflush(stdout);
     }
@@ -597,7 +655,10 @@ int main(int argc, char** argv)
     if (ok) {
         while (state.running && (state.max_frames == 0 || state.frames < state.max_frames)) {
             fps_input(&state);
-            if (!state.running) break;
+            if (!state.running) {
+                fps_debug_log(&state);
+                break;
+            }
             fps_physics(&state);
             fps_sync(&state);
             fps_shoot(&state);

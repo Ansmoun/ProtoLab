@@ -31,7 +31,8 @@ No modifica el registro general del motor.
 - Severidad: degradante
 - Estado: **PENDIENTE / diferible**
 - Real: grender3d no expone rasterización de texto ni pipeline 2D. El MVP
-  imprime `kills=N` por stdout cada 60 frames y al registrar una muerte.
+  imprime `kills=N` por stdout cada 60 frames en modo normal y al registrar una
+  muerte; con `--debug` se suprimen los kills periódicos para no llenar el log.
 - Decisión: pendiente; no se implementó HUD textual en esta ronda.
 
 ## DEF-016: crosshair no dibujable con grender3d
@@ -104,8 +105,8 @@ No modifica el registro general del motor.
 - Auditoría del caller:
   * Antes del cambio no había `XSetInputFocus` ni `XMapRaised` en `main.c`;
     `grender3d` ya ejecutaba `XMapWindow` en `modules/grender3d/grender3d.c:217`.
-  * Se aplicó en `examples/demo_fps/main.c:299-309`: `XMapRaised`,
-    `XSetInputFocus` y `XSync` antes del grab, con log de foco en `--debug`.
+  * El setup inicial se complementó con `fps_focus_window` para diferir el foco
+    hasta `IsViewable`; véase DEF-023.
   * `ginput_x11_poll_warp` se llama en `main.c:331`; WASD se lee en
     `main.c:348-351`; mouse delta en `main.c:338-343`; click izquierdo se lee
     con botón X11 `1` en `main.c:358`, correctamente según
@@ -163,6 +164,22 @@ No modifica el registro general del motor.
   `ConfigureNotify`.
 - Decisión: documentado; no se intentó arreglo en esta ronda.
 
+## DEF-023: XSetInputFocus prematuro causaba BadMatch al reabrir
+
+- Módulo: integración del FPS
+- Severidad: bloqueante al arrancar; **RESUELTO en el caller**
+- Repro mínimo: cerrar y volver a abrir el FPS con WM; el log mostraba
+  `X Error ... BadMatch`, opcode `42 (X_SetInputFocus)`.
+- Causa: `XMapRaised` + `XSync` no garantizan que el WM haya hecho visible la
+  ventana antes de solicitar el foco.
+- Resolución: `fps_focus_window` comprueba `attr.map_state == IsViewable` antes
+  de `XSetInputFocus`; si no está visible, `focus_pending` reintenta en
+  `fps_input` y el grab se realiza después.
+- Evidencia: tres arranques consecutivos en Xvfb terminaron con exit 0 y sin
+  `BadMatch`; el log idle de `--debug` no contiene líneas `frame=`, `event=` ni
+  kills periódicos.
+- Pendiente: confirmar el segundo arranque en el Xorg real del usuario.
+
 ## Resumen
 
 | Defecto | Estado |
@@ -177,3 +194,4 @@ No modifica el registro general del motor.
 | DEF-020 | LIMITACIÓN CONOCIDA: salto escalado y sin grounded |
 | DEF-021 | RESUELTO en motor: pump selectivo + delta por XQueryPointer; HW pendiente |
 | DEF-022 | PENDIENTE / fuera de alcance: resize de ventana |
+| DEF-023 | RESUELTO en caller: foco diferido hasta IsViewable; HW pendiente |

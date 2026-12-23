@@ -80,7 +80,8 @@ limitación se registra como DEF-018.
   al propio jugador.
 - `grender3d` no expone debug lines ni pipeline 2D: crosshair **SKIP** y DEF-016.
 - HUD textual está bloqueado por DEF-015; kills se imprime como `kills=N` por
-  stdout cada 60 frames y al registrar una muerte.
+  stdout cada 60 frames en modo normal y al registrar una muerte. Con `--debug`,
+  los kills periódicos se suprimen para no llenar el log de eventos.
 
 ## 7. Criterios de éxito
 
@@ -96,7 +97,7 @@ limitación se registra como DEF-018.
 
 ### Verificación
 
-- `make -C examples/demo_fps demo`: exit 0; binario de 447.184 bytes.
+- `make -C examples/demo_fps demo`: exit 0; binario de 447.312 bytes.
 - `--once`: exit 0; `--headless --frames 180`: exit 0; `--frames 100` con X11:
   exit 0.
 - `--once --debug`, `FPS_DEBUG=1 --once` y windowed `--debug --frames 5`:
@@ -110,13 +111,15 @@ limitación se registra como DEF-018.
 
 ## 8. Diagnóstico de input en Xorg real
 
-`--debug` (o `FPS_DEBUG=1`) escribe en stderr, una vez por frame, el estado de
-W/A/S/D, Space, Ctrl, Shift y ESC; `mouse_delta`, botones L/R, posición del
-jugador, yaw, pitch y kills. Al iniciar la ventana también se imprime el foco X11
-obtenido con `XGetInputFocus`.
+`--debug` (o `FPS_DEBUG=1`) escribe en stderr solo cuando cambia el estado de
+teclas o botones, o cuando hay movimiento del mouse. Cada línea comienza con
+`event=key`, `event=button` o `event=mouse` e incluye deltas, posición, yaw,
+pitch y kills. No hay líneas por frame ni kills periódicos en modo debug.
 
-El caller ejecuta `XMapRaised`, `XSetInputFocus` y `XSync` antes de
-`ginput_x11_grab_pointer` (`main.c:299-309`). El setup de foco se mantiene;
+El caller usa `fps_focus_window`: comprueba `IsViewable` antes de ejecutar
+`XSetInputFocus`, `XSync` y el grab, y reintenta en los frames siguientes si el
+WM todavía no ha mapeado la ventana. Esto evita el `BadMatch` del segundo
+arranque. Si el foco se aplica, el log inicial incluye `debug: focus=...`.
 DEF-021 también corrigió el consumo de eventos del renderer y el delta del warp.
 
 Protocolo en el Void Linux del usuario:
@@ -140,4 +143,5 @@ La causa principal fue identificada en `grender3d_end_frame` → `gr_x11_pump`: 
 renderer consumía los eventos en el mismo `Display`. Ahora el pump consume solo
 eventos de cierre y `ginput_x11_poll_warp` usa `XQueryPointer` para medir el
 movimiento real. La prueba XTEST en Xvfb registró teclas, botones y deltas
-nonzero; la validación con WM real sigue pendiente.
+nonzero, y el log posterior contiene únicamente eventos de acción; la validación
+con WM real sigue pendiente.
