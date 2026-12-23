@@ -20,6 +20,7 @@
  *   --once: == --headless --frames 1 (para CI)
  *   --frames N: número de frames a renderizar (default 100)
  *   --instances N: número de instancias del prop (default 64)
+ *   V2 (target make v2): --case-gscene | --case-gworld [--headless]
  *
  * El código del probe solo consume los módulos. Si algo bloquea el arranque,
  * se documenta en DEFECTS.md; no se ocultan defectos con workarounds.
@@ -38,6 +39,12 @@
 #include "gmesh.h"
 #include "grender3d.h"
 #include "ginput_x11.h"
+
+#ifdef PROBE_V2
+#include "gscene.h"
+#include "gworld.h"
+#include "gphys3d.h"
+#endif
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -89,6 +96,185 @@ static void instance_set(float* data, int index, float x, float y, float z) {
     inst[19] = 1.0f;
 }
 
+#ifdef PROBE_V2
+typedef struct {
+    float pos[3];
+    float quat[4];
+    gphys3d_body_t* body;
+} ProbeEntityBody;
+
+static int probe_clear_pixel(const unsigned char p[4]) {
+    return p[0] == 38 && p[1] == 43 && p[2] == 51 && p[3] == 255;
+}
+
+static void probe_draw_read(grender3d_context_t* ctx, grender3d_mesh_t* mesh,
+                            const float* view, const float* proj, const float* model,
+                            int headless, unsigned char pixel[4]) {
+    grender3d_begin_frame(ctx);
+    grender3d_draw_mesh(ctx, mesh, view, proj, model);
+    grender3d_end_frame(ctx);
+    if (headless) grender3d_read_pixel(ctx, WIN_W/2, WIN_H/2, pixel);
+}
+
+static int run_gscene_case(grender3d_context_t* ctx, grender3d_mesh_t* mesh,
+                           const float* view, const float* proj, int headless) {
+    GSCWorld world;
+    if (GSC_Init(&world, NULL) != GSC_OK) {
+        printf("V2 gscene: GSC_Init FALLO\n");
+        return 1;
+    }
+    GSCNodeDef def = {0};
+    def.parent = GSC_INVALID_NODE;
+    def.local = GSC_IdentityTransform();
+    def.local.pos.z = -5.0f;
+    def.flags = GSC_NODE_VISIBLE;
+    GSCNodeId node = GSC_AddNode(&world, &def);
+    if (node == GSC_INVALID_NODE) {
+        printf("V2 gscene: GSC_AddNode FALLO\n");
+        GSC_Shutdown(&world);
+        return 1;
+    }
+
+    GM_Mat4 model;
+    if (GSC_GetWorldMatrix(&world, node, &model) != GSC_OK) {
+        printf("V2 gscene: GSC_GetWorldMatrix FALLO\n");
+        GSC_Shutdown(&world);
+        return 1;
+    }
+    float initial_x = model.m[12];
+    unsigned char before[4] = {0}, after[4] = {0};
+    probe_draw_read(ctx, mesh, view, proj, model.m, headless, before);
+    if (headless) {
+        printf("V2 gscene before: x=%.2f pixel=RGBA(%d,%d,%d,%d)\n",
+               model.m[12], before[0], before[1], before[2], before[3]);
+    } else {
+        printf("V2 gscene before: x=%.2f (pixel no verificable)\n", model.m[12]);
+    }
+
+    GSCTransform moved = GSC_IdentityTransform();
+    moved.pos.x = 3.0f;
+    moved.pos.z = -5.0f;
+    if (GSC_SetLocal(&world, node, &moved) != GSC_OK ||
+        GSC_GetWorldMatrix(&world, node, &model) != GSC_OK) {
+        printf("V2 gscene: movimiento FALLO\n");
+        GSC_Shutdown(&world);
+        return 1;
+    }
+    probe_draw_read(ctx, mesh, view, proj, model.m, headless, after);
+    if (headless) {
+        printf("V2 gscene after: x=%.2f pixel=RGBA(%d,%d,%d,%d)\n",
+               model.m[12], after[0], after[1], after[2], after[3]);
+    } else {
+        printf("V2 gscene after: x=%.2f (pixel no verificable)\n", model.m[12]);
+    }
+
+    int ok = fabsf(model.m[12] - initial_x) > 0.5f;
+    if (headless) ok = ok && !probe_clear_pixel(before) && probe_clear_pixel(after);
+    printf("V2 gscene: %s%s\n", ok ? "PASS" : "FAIL",
+           headless ? "" : " (pixel no verificable sin --headless)");
+    GSC_Shutdown(&world);
+    return ok ? 0 : 1;
+}
+
+static int run_gworld_case(grender3d_context_t* ctx, grender3d_mesh_t* mesh,
+                           const float* view, const float* proj, int headless) {
+    GWConfig config = {0};
+    config.maxEntities = 16;
+    config.maxTypes = 4;
+    if (GW_Init(&config) != GW_OK) {
+        printf("V2 gworld: GW_Init FALLO\n");
+        return 1;
+    }
+    int body_type = GW_RegisterType(&(GWCompType){
+        .slotSize = sizeof(ProbeEntityBody), .maxSlots = 16, .name = "body"
+    });
+    if (body_type < 0) {
+        printf("V2 gworld: GW_RegisterType FALLO\n");
+        GW_Shutdown();
+        return 1;
+    }
+    GWEntity entity = GW_Spawn();
+    if (!entity) {
+        printf("V2 gworld: GW_Spawn FALLO\n");
+        GW_Shutdown();
+        return 1;
+    }
+
+    gphys3d_world_t* physics = gphys3d_world_create();
+    if (!physics) {
+        printf("V2 gworld: gphys3d_world_create FALLO\n");
+        GW_Shutdown();
+        return 1;
+    }
+    if (!gphys3d_add_static_box(physics, 10.0f, 0.5f, 10.0f,
+                                0.0f, -1.0f, -5.0f)) {
+        printf("V2 gworld: suelo FALLO\n");
+        gphys3d_world_destroy(physics);
+        GW_Shutdown();
+        return 1;
+    }
+    gphys3d_body_t* body = gphys3d_add_dynamic_box(physics,
+        0.5f, 0.5f, 0.5f, 0.0f, 4.0f, -5.0f, 1.0f);
+    if (!body) {
+        printf("V2 gworld: cuerpo dinamico FALLO\n");
+        gphys3d_world_destroy(physics);
+        GW_Shutdown();
+        return 1;
+    }
+
+    ProbeEntityBody initial = {0};
+    initial.pos[1] = 4.0f;
+    initial.pos[2] = -5.0f;
+    initial.quat[3] = 1.0f;
+    initial.body = body;
+    if (GW_Attach(entity, body_type, &initial) != GW_OK) {
+        printf("V2 gworld: GW_Attach FALLO\n");
+        gphys3d_world_destroy(physics);
+        GW_Shutdown();
+        return 1;
+    }
+    ProbeEntityBody* component = (ProbeEntityBody*)GW_Get(entity, body_type);
+    if (!component) {
+        printf("V2 gworld: GW_Get FALLO\n");
+        gphys3d_world_destroy(physics);
+        GW_Shutdown();
+        return 1;
+    }
+
+    unsigned char before[4] = {0}, after[4] = {0};
+    float model[16];
+    mat4_translation(model, component->pos[0], component->pos[1], component->pos[2]);
+    probe_draw_read(ctx, mesh, view, proj, model, headless, before);
+    if (headless) {
+        printf("V2 gworld before: y=%.3f pixel=RGBA(%d,%d,%d,%d)\n",
+               component->pos[1], before[0], before[1], before[2], before[3]);
+    } else {
+        printf("V2 gworld before: y=%.3f (pixel no verificable)\n", component->pos[1]);
+    }
+
+    for (int i = 0; i < 180; i++) {
+        gphys3d_world_step(physics, 1.0f / 60.0f);
+        gphys3d_body_get_transform(component->body, component->pos, component->quat);
+    }
+    mat4_translation(model, component->pos[0], component->pos[1], component->pos[2]);
+    probe_draw_read(ctx, mesh, view, proj, model, headless, after);
+    if (headless) {
+        printf("V2 gworld after: y=%.3f pixel=RGBA(%d,%d,%d,%d)\n",
+               component->pos[1], after[0], after[1], after[2], after[3]);
+    } else {
+        printf("V2 gworld after: y=%.3f (pixel no verificable)\n", component->pos[1]);
+    }
+
+    int ok = component->pos[1] < 1.0f;
+    if (headless) ok = ok && probe_clear_pixel(before) && !probe_clear_pixel(after);
+    printf("V2 gworld: %s (sync explicito del host; DEF-010)%s\n",
+           ok ? "PASS" : "FAIL", headless ? "" : " (pixel no verificable sin --headless)");
+    gphys3d_world_destroy(physics);
+    GW_Shutdown();
+    return ok ? 0 : 1;
+}
+#endif /* PROBE_V2 */
+
 /* --- Estado del jugador --- */
 typedef struct {
     float pos[3];
@@ -103,12 +289,16 @@ typedef struct {
     int frames;
     int headless;
     int instances;
+    int case_gscene;
+    int case_gworld;
 } ProbeArgs;
 
 static void parse_args(int argc, char** argv, ProbeArgs* args) {
-    args->frames    = 100;
-    args->headless  = 0;
-    args->instances = 64;
+    args->frames      = 100;
+    args->headless    = 0;
+    args->instances   = 64;
+    args->case_gscene = 0;
+    args->case_gworld = 0;
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--frames") == 0 && i + 1 < argc)
             args->frames = atoi(argv[++i]);
@@ -118,6 +308,10 @@ static void parse_args(int argc, char** argv, ProbeArgs* args) {
             args->headless = 1;
             args->frames = 1;
         }
+        else if (strcmp(argv[i], "--case-gscene") == 0)
+            args->case_gscene = 1;
+        else if (strcmp(argv[i], "--case-gworld") == 0)
+            args->case_gworld = 1;
         else if (strcmp(argv[i], "--instances") == 0 && i + 1 < argc)
             args->instances = atoi(argv[++i]);
     }
@@ -143,6 +337,13 @@ int main(int argc, char** argv)
     setbuf(stdout, NULL);
     ProbeArgs args;
     parse_args(argc, argv, &args);
+    int exit_code = 0;
+#ifndef PROBE_V2
+    if (args.case_gscene || args.case_gworld) {
+        printf("Los casos V2 requieren el target make v2\n");
+        return 2;
+    }
+#endif
 
     printf("=== demo_fps_probe (sonda de defectos ProtoLab) ===\n");
     printf("modo: %s | frames: %d | instancias: %d\n",
@@ -273,6 +474,23 @@ int main(int argc, char** argv)
                      (float)WIN_W / (float)WIN_H, 0.1f, 100.0f);
     float view[16];
 
+#ifdef PROBE_V2
+    if (args.case_gscene || args.case_gworld) {
+        mat4_identity(view);
+        mat4_perspective(proj, 60.0f * (float)M_PI / 180.0f,
+                         (float)WIN_W / (float)WIN_H, 0.1f, 100.0f);
+        if (args.case_gscene && args.case_gworld) {
+            printf("V2: elige un solo caso\n");
+            exit_code = 2;
+        } else if (args.case_gscene) {
+            exit_code = run_gscene_case(ctx, mesh, view, proj, args.headless);
+        } else {
+            exit_code = run_gworld_case(ctx, mesh, view, proj, args.headless);
+        }
+        goto cleanup;
+    }
+#endif
+
     /* 9. Loop de render */
     printf("9. Loop: %d frames...\n", args.frames);
     int frame = 0;
@@ -333,6 +551,9 @@ int main(int argc, char** argv)
         printf("11. pixel final centro: RGBA(%d,%d,%d,%d)\n", px[0], px[1], px[2], px[3]);
     }
 
+#ifdef PROBE_V2
+cleanup:
+#endif
     /* Cleanup: grender3d_shutdown cierra Display+Window internally.
      * ginput_x11_destroy solo libera el adapter (no toca el Display). */
     grender3d_instanced_destroy(ctx, instanced);
@@ -347,6 +568,6 @@ int main(int argc, char** argv)
     free(indices);
     free(inst_pos);
     free(instance_data);
-    printf("FPS probe: OK\n");
-    return 0;
+    if (exit_code == 0) printf("FPS probe: OK\n");
+    return exit_code;
 }

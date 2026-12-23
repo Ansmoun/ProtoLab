@@ -170,10 +170,26 @@ make -C examples/demo_fps_probe once
 #   --instances N  número de instancias del prop (default 64)
 ```
 
+#### Casos V2 opt-in
+
+```bash
+# Construye un binario separado; make demo no enlaza gscene/gworld/Jolt
+make -C examples/demo_fps_probe v2
+
+# Casos con readback de pixel headless
+./examples/demo_fps_probe/build/demo_fps_probe_v2 --case-gscene --headless
+./examples/demo_fps_probe/build/demo_fps_probe_v2 --case-gworld --headless
+```
+
+`gscene` y `gworld+gphys3d` son integrables con APIs públicas; este último
+requiere sincronización explícita del host. `ganim`, `glight` y `gui`
+encontraron bloqueos de bridge y no se implementaron workarounds. Evidencia
+y severidades: `DEFECTS_V2.md`.
+
 Requisitos runtime: mismo entorno GL que grender3d —
 `LD_LIBRARY_PATH` con eglroot + x11root, `LIBGL_DRIVERS_PATH`,
 `__EGL_VENDOR_LIBRARY_FILENAMES`, `DISPLAY=:99` (windowed).
-Defectos descubiertos: ver `DEFECTS.md` en la raíz del repo.
+Defectos descubiertos: ver `DEFECTS.md` y `DEFECTS_V2.md` en la raíz del repo.
 
 El roadmap, las reglas y la documentación operativa viven en **Central**
 (`Ansmoun/Central`):
