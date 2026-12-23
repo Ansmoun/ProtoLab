@@ -188,6 +188,34 @@ No modifica el registro general del motor.
   kills periódicos.
 - Pendiente: confirmar el segundo arranque en el Xorg real del usuario.
 
+## DEF-024: texturas GLB bloqueadas por decoder y mapping de materiales
+
+- Módulo: gmesh / grender3d / integración del FPS
+- Severidad: bloqueante para la Fase 2 (UV/texturas)
+- Estado: **BLOQUEANTE; NO SE APLICÓ CAMBIO DE CÓDIGO**
+- Evidencia: `weapon_ak47.glb` contiene 2 imágenes PNG y 2 materiales;
+  `props_barriles_cajas.glb` contiene 4 imágenes (PNG/JPEG) y 4 materiales.
+  `GME_LoadGLB` concatena vertices e índices, pero `GMELodInfo` no conserva
+  rangos por primitiva ni la asociación material→textura. Además, los módulos
+  permitidos no exponen un decodificador PNG/JPEG listo para usar:
+  `modules/textures` recibe bytes RGBA del host y `miniz` solo aporta
+  descompresión, no decodificación de esas imágenes. El `LoadImage` de raylib
+  no está permitido para este demo.
+- Esperado: renderizar el AK y los props con sus texturas embebidas y con la
+  asociación material→primitiva correcta.
+- Real: se detuvo la Fase 2 antes de escribir código; no se usó una textura
+  procedural como sustituto ni se vendorizó una dependencia nueva.
+- Decisión: pendiente. Se requiere autorizar una dependencia/decodificador o
+  proporcionar una vía de assets ya decodificada y definir cómo se preservan
+  los materiales; mientras tanto no se ejecutan las Fases 3 y 4.
+
+## Roadmap Fase 5 — skinning (no ejecutado)
+
+- Requiere bone weights e bone indices en el vertex buffer.
+- Requiere un shader con matrix palette y un bridge `ganim → grender3d`.
+- Debe ejecutarse en una ronda posterior, solo cuando el usuario lo solicite
+  explícitamente; no forma parte de este entrega.
+
 ## Resumen
 
 | Defecto | Estado |
@@ -203,3 +231,4 @@ No modifica el registro general del motor.
 | DEF-021 | RESUELTO en motor: pump selectivo + delta por XQueryPointer; HW pendiente |
 | DEF-022 | RESUELTO EN CÓDIGO: resize de swapchain/projection; validación visual HW pendiente |
 | DEF-023 | RESUELTO en caller: foco diferido hasta IsViewable; HW pendiente |
+| DEF-024 | BLOQUEANTE Fase 2: decoder de imágenes y mapping material→primitiva |
