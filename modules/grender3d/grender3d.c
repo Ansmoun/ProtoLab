@@ -319,6 +319,30 @@ static void gr_headless_shutdown(grender3d_context_t* ctx)
     }
 }
 
+static void gr_query_size(const grender3d_context_t* ctx, int* width, int* height)
+{
+    *width = ctx->width;
+    *height = ctx->height;
+    if (ctx->backend == 0 && ctx->display && ctx->window) {
+        XWindowAttributes attr;
+        if (XGetWindowAttributes(ctx->display, ctx->window, &attr) &&
+            attr.width > 0 && attr.height > 0) {
+            *width = attr.width;
+            *height = attr.height;
+        }
+    }
+}
+
+static void gr_update_size(grender3d_context_t* ctx)
+{
+    int width, height;
+    gr_query_size(ctx, &width, &height);
+    if (width > 0 && height > 0) {
+        ctx->width = width;
+        ctx->height = height;
+    }
+}
+
 /* Consume solo eventos de cierre; preserva input para ginput_x11. */
 static void gr_x11_pump(grender3d_context_t* ctx)
 {
@@ -539,6 +563,7 @@ void grender3d_begin_frame(grender3d_context_t* ctx)
 {
     if (!ctx || !ctx->initialized) return;
 
+    gr_update_size(ctx);
     sg_swapchain sw = {0};
     sw.width         = ctx->width;
     sw.height        = ctx->height;
@@ -731,6 +756,15 @@ void grender3d_draw_mesh_instanced(grender3d_context_t* ctx,
     sg_apply_uniforms(0, &uniforms);
 
     sg_draw(0, im->base_mesh->icount, count);
+}
+
+void grender3d_get_size(const grender3d_context_t* ctx, int* width_out, int* height_out)
+{
+    if (!ctx) return;
+    int width, height;
+    gr_query_size(ctx, &width, &height);
+    if (width_out) *width_out = width;
+    if (height_out) *height_out = height;
 }
 
 Display* grender3d_get_display(const grender3d_context_t* ctx)

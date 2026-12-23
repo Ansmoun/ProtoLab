@@ -548,8 +548,10 @@ static void fps_render(fps_state* s)
     GM_Vec3 forward = fps_forward(s);
     GM_Vec3 at = GM_Vec3Add(eye, forward);
     GM_Mat4 view = GM_Mat4LookAt(eye, at, (GM_Vec3){ 0.0f, 1.0f, 0.0f });
+    int width = WIN_W, height = WIN_H;
+    grender3d_get_size(s->render, &width, &height);
     GM_Mat4 proj = GM_Mat4Persp(60.0f * FPS_PI / 180.0f,
-                                (float)WIN_W / (float)WIN_H, 0.1f, 100.0f);
+                                (float)width / (float)height, 0.1f, 100.0f);
     GM_Mat4 identity = GM_Mat4Identity();
 
     grender3d_begin_frame(s->render);

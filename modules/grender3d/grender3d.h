@@ -86,6 +86,10 @@ void grender3d_draw_mesh_instanced(grender3d_context_t* ctx,
                                    const float* instance_data,
                                    int count);
 
+/* dimensiones actuales de la ventana o del FBO headless */
+void grender3d_get_size(const grender3d_context_t* ctx,
+                        int* width_out, int* height_out);
+
 /* Accessors X11 para integración con módulos de input (p.ej. ginput_x11).
  * En backend windowed retornan el Display* y Window internos.
  * En backend headless retornan NULL / 0 (no hay X11). */

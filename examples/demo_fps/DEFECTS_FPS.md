@@ -152,17 +152,25 @@ No modifica el registro general del motor.
 - Pendiente: repetir `--debug --frames 300` en el Xorg real del usuario para
   confirmar el resultado con WM; no se afirma validación hardware desde el sandbox.
 
-## DEF-022: la ventana maximizada no redimensiona el contenido
+## DEF-022: la ventana maximizada no redimensionaba el contenido
 
-- Módulo: grender3d / ginput_x11 / integración del FPS
+- Módulo: grender3d / integración del FPS
 - Severidad: degradante; no bloqueante para el MVP
-- Estado: **PENDIENTE / fuera de alcance de esta ronda**
-- Real: `ginput_x11.c:133-137` ignora `ConfigureNotify`; `grender3d` conserva el
-  ancho/alto inicial y el FPS usa `WIN_W`/`WIN_H` para la projection. No hay
-  manejo de resize en el caller.
-- Esperado: actualizar swapchain, FBO si aplica y projection al recibir
-  `ConfigureNotify`.
-- Decisión: documentado; no se intentó arreglo en esta ronda.
+- Estado: **RESUELTO EN CÓDIGO; VALIDACIÓN VISUAL EN XORG REAL PENDIENTE**
+- Resolución Fase 1: `grender3d` consulta el tamaño actual de la ventana al
+  iniciar `begin_frame` y pasa las dimensiones nuevas al swapchain; el FPS
+  recalcula la projection con el aspect ratio actual mediante
+  `grender3d_get_size`. Se añadió `grender3d_get_size` de forma aditiva.
+- Evidencia sandbox (llvmpipe/Xvfb, no hardware real):
+  * `make -C modules/grender3d -j1 X11ROOT=/workspace/x11root EGLROOT=/workspace/eglroot`: exit 0.
+  * `make -C examples/demo_fps demo`: exit 0.
+  * Harness temporal de resize: 320x240, 640x480 y 400x300; `resize: PASS`.
+  * FPS `--once`: exit 0, pixel `RGBA(64,69,76,255)`.
+  * Probe v1 `--once`: exit 0, pixel `RGBA(127,127,253,255)`.
+  * Regresión completa: gmesh 210 checks, gphys3d, demos, probes y ginput
+    exit 0; `demo_ginput_x11`: timeout 124 esperado.
+- Pendiente: maximizar la ventana en el Xorg real del usuario y confirmar
+  visualmente que el contenido se escala sin deformarse.
 
 ## DEF-023: XSetInputFocus prematuro causaba BadMatch al reabrir
 
@@ -193,5 +201,5 @@ No modifica el registro general del motor.
 | DEF-019 | APROXIMACIÓN: caja dinámica en lugar de cápsula |
 | DEF-020 | LIMITACIÓN CONOCIDA: salto escalado y sin grounded |
 | DEF-021 | RESUELTO en motor: pump selectivo + delta por XQueryPointer; HW pendiente |
-| DEF-022 | PENDIENTE / fuera de alcance: resize de ventana |
+| DEF-022 | RESUELTO EN CÓDIGO: resize de swapchain/projection; validación visual HW pendiente |
 | DEF-023 | RESUELTO en caller: foco diferido hasta IsViewable; HW pendiente |
