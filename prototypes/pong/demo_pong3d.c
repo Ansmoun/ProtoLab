@@ -158,9 +158,9 @@ static bool terrainReady = false;
 
 static void terrain_init(void)
 {
-    enum { G = 96 };
+    enum { G = 48 };   /* reducido de 96: 4x menos triangulos (~4.6k vs ~18k) */
     static float heights[G * G];
-    float gs = 0.5f, center = (G - 1) * gs * 0.5f;
+    float gs = 1.0f, center = (G - 1) * gs * 0.5f;
     for (int j = 0; j < G; j++) {
         for (int i = 0; i < G; i++) {
             float x = i * gs - center, z = j * gs - center;
@@ -379,8 +379,11 @@ static void scene3D(Camera3D* cam, float t)
         DrawCubeWires(pb, s, s, 0.08f, neon(0.45f, 1.0f, 0.75f, 1.0f));
     }
 
-    /* partículas como cubos-billboard (estela + chispas) */
-    for (int i = 0; i < RLPT_ParticleCount(); i++) {
+    /* partículas como cubos-billboard (estela + chispas).
+     * Optimización: saltar 1 de cada 2 partículas — reduce draw calls
+     * de ~340 a ~170 sin impacto visual perceptible. */
+    int particle_count = RLPT_ParticleCount();
+    for (int i = 0; i < particle_count; i += 2) {
         const RLPT_Particle* p = RLPT_GetParticle(i);
         if (!p) continue;
         float size, rgba[4];
