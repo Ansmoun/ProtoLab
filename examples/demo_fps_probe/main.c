@@ -1,27 +1,28 @@
 /* demo_fps_probe.c — FPS mínimo como SONDA de defectos del motor ProtoLab.
  *
  * PROPÓSITO: ejercitar las costuras del motor y documentar defectos con
- * evidencia reproducible. NO es un juego. NO arregla nada del motor.
+ * evidencia reproducible. NO es un juego. Las fixes de motor se aplican
+ * aparte y se documentan en DEFECTS.md.
  *
  * Qué ejercita:
  *   - Carga GLB con gmesh + adaptación de layout → grender3d (pierde UVs)
- *   - N instancias del mismo mesh (sin instancing → N draw calls)
+ *   - N instancias del mismo mesh con hardware instancing (1 draw call; DEF-003)
  *   - Cámara FPS: view+proj compuestas por el caller (no hay abstracción)
  *   - Input WASD + mouse-look vía ginput_x11 (con pointer grab+warp — DEF-004
  *     resuelto: mouse-look infinito sin llegar al borde de la ventana)
  *   - Objetos solapados para exponer depth test
- *   - Proyectil dinámico (movido por model matrix, VB es estático)
+ *   - Proyectil dinámico (movido por instance matrix, VB base es estático)
  *   - Loop de render con --frames N / --once para CI
  *
  * Modos:
- *   default (windowed): grender3d_init + ventana de input separada
+ *   default (windowed): grender3d_init + input en la misma ventana (DEF-005)
  *   --headless: grender3d_init_headless (EGL+FBO, sin X11)
  *   --once: == --headless --frames 1 (para CI)
  *   --frames N: número de frames a renderizar (default 100)
  *   --instances N: número de instancias del prop (default 64)
  *
- * RESTRICCIONES: no modifica modules/, no arregla defectos. Todo el código
- * nuevo vive aquí. Si algo bloquea el arranque, se documenta en DEFECTS.md.
+ * El código del probe solo consume los módulos. Si algo bloquea el arranque,
+ * se documenta en DEFECTS.md; no se ocultan defectos con workarounds.
  */
 #define _POSIX_C_SOURCE 199309L
 
@@ -77,6 +78,15 @@ static void mat4_view_fps(float* m, float px, float py, float pz, float yaw, flo
 static void mat4_translation(float* m, float x, float y, float z) {
     mat4_identity(m);
     m[12] = x; m[13] = y; m[14] = z;
+}
+
+static void instance_set(float* data, int index, float x, float y, float z) {
+    float* inst = data + (size_t)index * GRENDER3D_INSTANCE_FLOATS;
+    mat4_translation(inst, x, y, z);
+    inst[16] = 1.0f;
+    inst[17] = 1.0f;
+    inst[18] = 1.0f;
+    inst[19] = 1.0f;
 }
 
 /* --- Estado del jugador --- */
@@ -228,22 +238,31 @@ int main(int argc, char** argv)
 
     /* 6. Posiciones de instancias (grid) + proyectil + par solapado */
     int N = args.instances;
+    int instance_count = N + 3;
     float (*inst_pos)[3] = malloc((size_t)N * sizeof(*inst_pos));
     if (!inst_pos) { printf("FALLO: malloc inst_pos\n"); return 1; }
+    grender3d_instanced_mesh_t* instanced =
+        grender3d_instanced_create(ctx, mesh, instance_count);
+    if (!instanced) { printf("FALLO: grender3d_instanced_create\n"); return 1; }
+    float* instance_data = (float*)malloc(
+        (size_t)instance_count * GRENDER3D_INSTANCE_FLOATS * sizeof(float));
+    if (!instance_data) { printf("FALLO: malloc instance_data\n"); return 1; }
     int cols = (int)ceilf(sqrtf((float)N));
     for (int i = 0; i < N; i++) {
         int gx = i % cols, gz = i / cols;
         inst_pos[i][0] = (gx - cols*0.5f) * 1.5f;
         inst_pos[i][1] = 0.0f;
         inst_pos[i][2] = (gz - cols*0.5f) * 1.5f - 5.0f;
+        instance_set(instance_data, i, inst_pos[i][0], inst_pos[i][1], inst_pos[i][2]);
     }
-    /* Proyectil dinámico (movido por model matrix — VB es estático, DEF-006
-     * no se golpea porque no se deforma el mesh, solo se transforma) */
+    /* Proyectil dinámico (movido por instance matrix — VB base es estático) */
     float proj_pos[3] = { 0.0f, 1.0f, -2.0f };
     /* Par solapado para depth test: dos props en la misma posición,
      * uno ligeramente adelante del otro */
     float overlap_a[3] = { 2.0f, 0.0f, -3.0f };
     float overlap_b[3] = { 2.0f, 0.0f, -3.2f }; /* 0.2 units detrás */
+    instance_set(instance_data, N + 1, overlap_a[0], overlap_a[1], overlap_a[2]);
+    instance_set(instance_data, N + 2, overlap_b[0], overlap_b[1], overlap_b[2]);
 
     /* 7. Estado del jugador (pitch inicial hacia abajo para ver los props) */
     Player player = { {0.0f, 1.6f, 5.0f}, 0.0f, -0.35f, 3.0f, 0.003f };
@@ -252,7 +271,7 @@ int main(int argc, char** argv)
     float proj[16];
     mat4_perspective(proj, 60.0f * (float)M_PI / 180.0f,
                      (float)WIN_W / (float)WIN_H, 0.1f, 100.0f);
-    float view[16], model[16];
+    float view[16];
 
     /* 9. Loop de render */
     printf("9. Loop: %d frames...\n", args.frames);
@@ -279,9 +298,10 @@ int main(int argc, char** argv)
             if (ginput_x11_should_quit(g_input)) break;
         }
 
-        /* --- Actualizar proyectil (dinámico via model matrix) --- */
+        /* --- Actualizar proyectil (dinámico via instance matrix) --- */
         proj_pos[0] = sinf((float)frame * 0.05f) * 2.0f;
         proj_pos[2] = -2.0f + cosf((float)frame * 0.05f) * 2.0f;
+        instance_set(instance_data, N, proj_pos[0], proj_pos[1], proj_pos[2]);
 
         /* --- Cámara --- */
         mat4_view_fps(view, player.pos[0], player.pos[1], player.pos[2],
@@ -290,21 +310,9 @@ int main(int argc, char** argv)
         /* --- Render --- */
         grender3d_begin_frame(ctx);
 
-        /* N instancias del prop (sin instancing → N draw calls, DEF-003) */
-        for (int i = 0; i < N; i++) {
-            mat4_translation(model, inst_pos[i][0], inst_pos[i][1], inst_pos[i][2]);
-            grender3d_draw_mesh(ctx, mesh, view, proj, model);
-        }
-
-        /* Proyectil dinámico (movido via model matrix) */
-        mat4_translation(model, proj_pos[0], proj_pos[1], proj_pos[2]);
-        grender3d_draw_mesh(ctx, mesh, view, proj, model);
-
-        /* Par solapado para depth test (pipeline tiene depth habilitado) */
-        mat4_translation(model, overlap_a[0], overlap_a[1], overlap_a[2]);
-        grender3d_draw_mesh(ctx, mesh, view, proj, model);
-        mat4_translation(model, overlap_b[0], overlap_b[1], overlap_b[2]);
-        grender3d_draw_mesh(ctx, mesh, view, proj, model);
+        /* Todos los props en un único draw instanciado (DEF-003 resuelto) */
+        grender3d_draw_mesh_instanced(ctx, instanced, view, proj,
+                                      instance_data, instance_count);
 
         grender3d_end_frame(ctx);
 
@@ -327,6 +335,7 @@ int main(int argc, char** argv)
 
     /* Cleanup: grender3d_shutdown cierra Display+Window internally.
      * ginput_x11_destroy solo libera el adapter (no toca el Display). */
+    grender3d_instanced_destroy(ctx, instanced);
     grender3d_mesh_destroy(ctx, mesh);
     if (g_input) {
         ginput_x11_ungrab_pointer(g_input); /* DEF-004 cleanup */
@@ -337,6 +346,7 @@ int main(int argc, char** argv)
     free(verts);
     free(indices);
     free(inst_pos);
+    free(instance_data);
     printf("FPS probe: OK\n");
     return 0;
 }

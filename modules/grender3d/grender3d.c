@@ -51,6 +51,31 @@ static const char* GR_FS_SOURCE =
     "    frag_color = vec4(v_color, 1.0);\n"
     "}\n";
 
+static const char* GR_INSTANCE_VS_SOURCE =
+    "#version 410\n"
+    "in vec3 pos;\n"
+    "in vec3 color;\n"
+    "in vec4 instance_model_0;\n"
+    "in vec4 instance_model_1;\n"
+    "in vec4 instance_model_2;\n"
+    "in vec4 instance_model_3;\n"
+    "in vec4 instance_color;\n"
+    "uniform mat4 view_proj;\n"
+    "out vec4 v_color;\n"
+    "void main() {\n"
+    "    mat4 model = mat4(instance_model_0, instance_model_1, instance_model_2, instance_model_3);\n"
+    "    gl_Position = view_proj * model * vec4(pos, 1.0);\n"
+    "    v_color = vec4(color * instance_color.rgb, instance_color.a);\n"
+    "}\n";
+
+static const char* GR_INSTANCE_FS_SOURCE =
+    "#version 410\n"
+    "in vec4 v_color;\n"
+    "layout(location=0) out vec4 frag_color;\n"
+    "void main() {\n"
+    "    frag_color = v_color;\n"
+    "}\n";
+
 /* ========================================================================
  * Estructuras internas
  * ====================================================================== */
@@ -76,6 +101,8 @@ struct grender3d_context_s {
 
     sg_pipeline pipeline;
     sg_shader   shader;
+    sg_pipeline instanced_pipeline;
+    sg_shader   instanced_shader;
 };
 
 struct grender3d_mesh_s {
@@ -84,8 +111,25 @@ struct grender3d_mesh_s {
     int       icount;
 };
 
+struct grender3d_instanced_mesh_s {
+    sg_buffer           instance_buffer;
+    grender3d_mesh_t*   base_mesh;
+    int                 max_instances;
+};
+
 /* Vertex stride: pos(3f) + color(3f) = 6 floats = 24 bytes */
 #define GR_VERTEX_STRIDE 24
+
+static void gr_mat4_mul(float* out, const float* a, const float* b)
+{
+    for (int c = 0; c < 4; c++) {
+        for (int r = 0; r < 4; r++) {
+            out[c*4+r] = 0.0f;
+            for (int k = 0; k < 4; k++)
+                out[c*4+r] += a[k*4+r] * b[c*4+k];
+        }
+    }
+}
 
 /* ========================================================================
  * X11 / GLX helpers
@@ -300,6 +344,68 @@ static int gr_make_shader_pipeline(grender3d_context_t* ctx)
  * API pública
  * ====================================================================== */
 
+static int gr_ensure_instanced_pipeline(grender3d_context_t* ctx)
+{
+    if (ctx->instanced_pipeline.id != SG_INVALID_ID) return 1;
+
+    sg_shader_desc sd = {0};
+    sd.vertex_func.source   = GR_INSTANCE_VS_SOURCE;
+    sd.fragment_func.source = GR_INSTANCE_FS_SOURCE;
+    sd.uniform_blocks[0].stage = SG_SHADERSTAGE_VERTEX;
+    sd.uniform_blocks[0].size  = 64;
+    sd.uniform_blocks[0].glsl_uniforms[0].type     = SG_UNIFORMTYPE_MAT4;
+    sd.uniform_blocks[0].glsl_uniforms[0].glsl_name = "view_proj";
+    sd.attrs[0].glsl_name = "pos";
+    sd.attrs[1].glsl_name = "color";
+    sd.attrs[2].glsl_name = "instance_model_0";
+    sd.attrs[3].glsl_name = "instance_model_1";
+    sd.attrs[4].glsl_name = "instance_model_2";
+    sd.attrs[5].glsl_name = "instance_model_3";
+    sd.attrs[6].glsl_name = "instance_color";
+
+    ctx->instanced_shader = sg_make_shader(&sd);
+    if (ctx->instanced_shader.id == SG_INVALID_ID) {
+        fprintf(stderr, "grender3d: sg_make_shader instanced falló\n");
+        return 0;
+    }
+
+    sg_pipeline_desc pd = {0};
+    pd.shader = ctx->instanced_shader;
+    pd.layout.buffers[0].stride = GR_VERTEX_STRIDE;
+    pd.layout.buffers[0].step_func = SG_VERTEXSTEP_PER_VERTEX;
+    pd.layout.buffers[1].stride = GRENDER3D_INSTANCE_STRIDE;
+    pd.layout.buffers[1].step_func = SG_VERTEXSTEP_PER_INSTANCE;
+    pd.layout.buffers[1].step_rate = 1;
+    pd.layout.attrs[0].offset = 0;
+    pd.layout.attrs[0].format = SG_VERTEXFORMAT_FLOAT3;
+    pd.layout.attrs[1].offset = 12;
+    pd.layout.attrs[1].format = SG_VERTEXFORMAT_FLOAT3;
+    for (int i = 0; i < 4; i++) {
+        pd.layout.attrs[2+i].buffer_index = 1;
+        pd.layout.attrs[2+i].offset = i * 16;
+        pd.layout.attrs[2+i].format = SG_VERTEXFORMAT_FLOAT4;
+    }
+    pd.layout.attrs[6].buffer_index = 1;
+    pd.layout.attrs[6].offset = 64;
+    pd.layout.attrs[6].format = SG_VERTEXFORMAT_FLOAT4;
+    pd.depth.pixel_format = SG_PIXELFORMAT_DEPTH;
+    pd.depth.compare = SG_COMPAREFUNC_LESS_EQUAL;
+    pd.depth.write_enabled = true;
+    pd.cull_mode = SG_CULLMODE_BACK;
+    pd.face_winding = SG_FACEWINDING_CCW;
+    pd.index_type = SG_INDEXTYPE_UINT32;
+    pd.colors[0].pixel_format = SG_PIXELFORMAT_RGBA8;
+
+    ctx->instanced_pipeline = sg_make_pipeline(&pd);
+    if (ctx->instanced_pipeline.id == SG_INVALID_ID) {
+        fprintf(stderr, "grender3d: sg_make_pipeline instanced falló\n");
+        sg_destroy_shader(ctx->instanced_shader);
+        ctx->instanced_shader.id = SG_INVALID_ID;
+        return 0;
+    }
+    return 1;
+}
+
 /* Setup sokol_gfx + shader/pipeline (compartido por ambos backends).
  * Debe llamarse con el contexto GL ya current. */
 static int gr_sokol_setup(grender3d_context_t* ctx)
@@ -365,6 +471,8 @@ void grender3d_shutdown(grender3d_context_t* ctx)
 {
     if (!ctx) return;
     if (ctx->initialized) {
+        if (ctx->instanced_pipeline.id != SG_INVALID_ID) sg_destroy_pipeline(ctx->instanced_pipeline);
+        if (ctx->instanced_shader.id   != SG_INVALID_ID) sg_destroy_shader(ctx->instanced_shader);
         if (ctx->pipeline.id != SG_INVALID_ID) sg_destroy_pipeline(ctx->pipeline);
         if (ctx->shader.id   != SG_INVALID_ID) sg_destroy_shader(ctx->shader);
         sg_shutdown();
@@ -514,6 +622,76 @@ void grender3d_draw_mesh(grender3d_context_t* ctx, grender3d_mesh_t* mesh,
     sg_apply_uniforms(0, &uniforms);
 
     sg_draw(0, mesh->icount, 1);
+}
+
+grender3d_instanced_mesh_t* grender3d_instanced_create(
+    grender3d_context_t* ctx, grender3d_mesh_t* base_mesh, int max_instances)
+{
+    if (!ctx || !ctx->initialized || !base_mesh || max_instances <= 0)
+        return NULL;
+    if (!gr_ensure_instanced_pipeline(ctx)) return NULL;
+
+    grender3d_instanced_mesh_t* im =
+        (grender3d_instanced_mesh_t*)calloc(1, sizeof(*im));
+    if (!im) return NULL;
+
+    sg_buffer_desc bd = {0};
+    bd.size = (size_t)max_instances * GRENDER3D_INSTANCE_STRIDE;
+    bd.usage.vertex_buffer = true;
+    bd.usage.write_transient = true;
+    im->instance_buffer = sg_make_buffer(&bd);
+    if (im->instance_buffer.id == SG_INVALID_ID) {
+        free(im);
+        return NULL;
+    }
+    im->base_mesh = base_mesh;
+    im->max_instances = max_instances;
+    return im;
+}
+
+void grender3d_instanced_destroy(grender3d_context_t* ctx,
+                                 grender3d_instanced_mesh_t* im)
+{
+    (void)ctx;
+    if (!im) return;
+    if (im->instance_buffer.id != SG_INVALID_ID)
+        sg_destroy_buffer(im->instance_buffer);
+    free(im);
+}
+
+void grender3d_draw_mesh_instanced(grender3d_context_t* ctx,
+                                   grender3d_instanced_mesh_t* im,
+                                   const float* view_matrix,
+                                   const float* proj_matrix,
+                                   const float* instance_data,
+                                   int count)
+{
+    if (!ctx || !ctx->initialized || !im || !im->base_mesh ||
+        !view_matrix || !proj_matrix || !instance_data || count <= 0)
+        return;
+    if (count > im->max_instances) count = im->max_instances;
+
+    sg_write_buffer_desc wd = {0};
+    wd.src.data.ptr = instance_data;
+    wd.src.data.size = (size_t)count * GRENDER3D_INSTANCE_STRIDE;
+    wd.dst.buffer = im->instance_buffer;
+    sg_write_buffer_transient(&wd);
+
+    float view_proj[16];
+    gr_mat4_mul(view_proj, proj_matrix, view_matrix);
+
+    sg_apply_pipeline(ctx->instanced_pipeline);
+
+    sg_bindings bind = {0};
+    bind.vertex_buffers[0] = im->base_mesh->vbuf;
+    bind.vertex_buffers[1] = im->instance_buffer;
+    bind.index_buffer = im->base_mesh->ibuf;
+    sg_apply_bindings(&bind);
+
+    sg_range uniforms = { view_proj, sizeof(view_proj) };
+    sg_apply_uniforms(0, &uniforms);
+
+    sg_draw(0, im->base_mesh->icount, count);
 }
 
 Display* grender3d_get_display(const grender3d_context_t* ctx)

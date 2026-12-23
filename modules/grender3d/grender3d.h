@@ -18,8 +18,14 @@
 extern "C" {
 #endif
 
-typedef struct grender3d_context_s grender3d_context_t;
-typedef struct grender3d_mesh_s    grender3d_mesh_t;
+typedef struct grender3d_context_s        grender3d_context_t;
+typedef struct grender3d_mesh_s           grender3d_mesh_t;
+typedef struct grender3d_instanced_mesh_s grender3d_instanced_mesh_t;
+
+/* Layout por instancia: mat4 model colonne-major (16 floats) + color RGBA
+ * (4 floats). El mat4 se transmite como cuatro vec4 para el layout GL. */
+#define GRENDER3D_INSTANCE_FLOATS 20
+#define GRENDER3D_INSTANCE_STRIDE (GRENDER3D_INSTANCE_FLOATS * 4)
 
 /* Crea ventana X11 + contexto GLX + inicializa sokol_gfx.
  * Retorna NULL si falla (p.ej. no hay DISPLAY o GL no disponible). */
@@ -60,6 +66,25 @@ void grender3d_mesh_destroy(grender3d_context_t* ctx, grender3d_mesh_t* mesh);
 void grender3d_draw_mesh(grender3d_context_t* ctx, grender3d_mesh_t* mesh,
                          const float* view_matrix, const float* proj_matrix,
                          const float* model_matrix);
+
+/* Crea un mesh instanciado sobre un mesh base existente.
+ * max_instances define la capacidad del buffer de instancias.
+ * El mesh base debe permanecer vivo mientras se use el mesh instanciado. */
+grender3d_instanced_mesh_t* grender3d_instanced_create(
+    grender3d_context_t* ctx, grender3d_mesh_t* base_mesh, int max_instances);
+
+void grender3d_instanced_destroy(grender3d_context_t* ctx,
+                                 grender3d_instanced_mesh_t* im);
+
+/* Dibuja count instancias con un único sg_draw.
+ * instance_data contiene count registros de GRENDER3D_INSTANCE_FLOATS floats.
+ * Si count supera max_instances, se limita a max_instances. */
+void grender3d_draw_mesh_instanced(grender3d_context_t* ctx,
+                                   grender3d_instanced_mesh_t* im,
+                                   const float* view_matrix,
+                                   const float* proj_matrix,
+                                   const float* instance_data,
+                                   int count);
 
 /* Accessors X11 para integración con módulos de input (p.ej. ginput_x11).
  * En backend windowed retornan el Display* y Window internos.

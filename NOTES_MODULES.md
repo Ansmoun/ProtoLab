@@ -143,6 +143,10 @@ export DISPLAY=:99
    `grender3d_read_pixel()`). Shader manual GLSL #version 410. Demo en
    `examples/demo_grender3d/` (cubo rotando, 600 frames exit 0 en ambos
    modos). Test unitario 5/5 PASS. Binario 367 KB.
+   Hardware instancing añadido (DEF-003): API `grender3d_instanced_*`,
+   layout de 80 bytes por instancia (mat4 como 4 vec4 + color RGBA) y un
+   `sg_draw` por lote. El probe reduce 67 draw calls/frame a 1; el
+   rendimiento en llvmpipe queda documentado en DEFECTS.md.
 
 7. **ginput** (extendido, 2026-12-23): Adapter X11 raw nuevo
    (`src/ginput_x11.c` + `.h`) — estado crudo de teclas/ratón leyendo

@@ -95,6 +95,11 @@ grender3d_shutdown(ctx);
 
 - **Vertex format fijo**: pos(3×f32) + color(3×f32) = 24 bytes stride
 - **Uniform**: mat4 mvp (64 bytes, colonne-major)
+- **Instancing**: `grender3d_instanced_create()` +
+  `grender3d_draw_mesh_instanced()` dibujan N instancias con un solo
+  `sg_draw`. Cada instancia son 20 floats (80 bytes): mat4 model
+  colonne-major como cuatro vec4 + color RGBA; `count` se limita a
+  `max_instances`. El mesh base debe vivir mientras use el instanced mesh.
 - **Shader**: GLSL #version 410 manual (sin sokol-shdc)
 - **Dual backend**: windowed (X11/GLX) y headless (EGL surfaceless + FBO,
   `grender3d_init_headless()` + `grender3d_read_pixel()`, sin X11)

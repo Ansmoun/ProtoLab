@@ -48,22 +48,46 @@ pendiente — la cierra el evaluador.
 ## DEF-003: Sin instancing/batching → N draw calls por frame
 
 - Módulo: grender3d
-- Severidad: degradante
-- Repro mínimo:
+- Severidad: ~~degradante~~ → **RESUELTO en motor** (2026-12-23)
+- Repro mínimo (antes del fix):
   ```bash
   ./build/demo_fps_probe --headless --frames 100 --instances 64
   # el loop dibuja 64+3 = 67 draw calls por frame
   ```
 - Esperado: una API de instancing o batching para dibujar N instancias con
   1 draw call.
-- Real: `grender3d_draw_mesh()` dibuja un mesh por llamada. No existe
-  `grender3d_draw_instanced` ni batching. N instancias = N llamadas.
-- Evidencia: `grender3d.h` — solo `grender3d_draw_mesh` (sin variante
-  instanced); el probe itera N veces llamando `grender3d_draw_mesh`.
-- Impacto en el FPS: overhead CPU O(N) por frame. Con 64 instancias + 3
-  objetos extra = 67 draw calls/frame. Con llvmpipe es manejable, pero en
-  hardware real con cientos de instancias se degradaría.
-- Decisión: pendiente
+- Real (antes): `grender3d_draw_mesh()` dibujaba un mesh por llamada. No
+  existía una variante instanciada ni batching. N instancias = N llamadas.
+- Evidencia (antes): interposer temporal de `glDrawElements` sobre 100
+  frames headless: `elements_noninstanced_calls=6700`,
+  `elements_instanced_calls=0` (67 llamadas/frame). Exit 0 y pixel central
+  RGBA(126,141,210,255).
+- Impacto en el FPS (antes): overhead CPU O(N) por frame. Con 64 instancias
+  + 3 objetos extra = 67 draw calls/frame.
+- **Resolución (esta ronda)**: se eligió **Opción A, hardware instancing**.
+  Se añadieron a grender3d (solo adiciones a la API):
+  `grender3d_instanced_create`, `grender3d_instanced_destroy` y
+  `grender3d_draw_mesh_instanced`. Cada instancia tiene 20 floats (80 bytes):
+  mat4 model colonne-major como cuatro vec4 + color RGBA. El pipeline usa
+  `SG_VERTEXSTEP_PER_INSTANCE` y `sg_draw(..., count)`; el buffer de
+  instancias es transitorio y se actualiza antes del draw. `count` se limita
+  a `max_instances` si se excede. El mesh base debe vivir mientras se use
+  el mesh instanciado.
+- Evidencia (después): el mismo contador sobre 100 frames headless reporta
+  `elements_noninstanced_calls=0`, `elements_instanced_calls=100`,
+  `elements_instanced_instances=6700`: **1 llamada GL por frame en vez de
+  67**. `--once` y `--frames 100` en windowed terminan con exit 0; pixel
+  headless sigue RGBA(126,141,210,255). Una prueba focalizada con dos instancias en
+  posiciones/colores distintos también pasó, y solicitar 3 con capacidad 2
+  produjo exactamente 2 instancias (clamp).
+- Rendimiento medido en llvmpipe (sin interposer): 5 runs de 100 frames,
+  baseline 0.308 s vs instanciado 0.295 s de media; 3 runs de 1000 frames,
+  baseline 1.491 s vs instanciado 1.523 s. **No hay mejora sustancial
+  demostrable en software rendering**: el rasterizador llvmpipe y la
+  subida transitoria del buffer dominan el coste; la reducción de draw
+  calls sí está verificada. No se afirma una mejora en GPU real sin medirla.
+- Decisión: **arreglado en motor** (hardware instancing implementado y
+  verificado; límite de rendimiento documentado)
 
 ## DEF-004: Mouse-look sin pointer grab+warp → se detiene en el borde
 
@@ -158,7 +182,7 @@ las resuelve correctamente:
 | 2 | Sin iluminación real | **CONFIRMADA** (DEF-002) |
 | 3 | Sin abstracción de cámara | No confirmada como defecto bloqueante |
 | 4 | Sin depth test | **NO confirmada** — depth test funciona |
-| 5 | Sin instancing/batching | **CONFIRMADA** (DEF-003) |
+| 5 | Sin instancing/batching | **CONFIRMADA y RESUELTA** (DEF-003 — hardware instancing; 1 draw call/frame, rendimiento llvmpipe documentado) |
 | 6 | VB estático → sin dinámicos | No golpeada (model matrix basta) |
 | 7 | Mouse-look sin pointer grab | **CONFIRMADA y RESUELTA** (DEF-004 — grab+warp añadidos a ginput_x11, verificado con XTEST) |
 | 8 | Sin frame pacing/vsync | No golpeada como fallo |
