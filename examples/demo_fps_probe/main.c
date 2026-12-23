@@ -1,0 +1,333 @@
+/* demo_fps_probe.c — FPS mínimo como SONDA de defectos del motor ProtoLab.
+ *
+ * PROPÓSITO: ejercitar las costuras del motor y documentar defectos con
+ * evidencia reproducible. NO es un juego. NO arregla nada del motor.
+ *
+ * Qué ejercita:
+ *   - Carga GLB con gmesh + adaptación de layout → grender3d (pierde UVs)
+ *   - N instancias del mismo mesh (sin instancing → N draw calls)
+ *   - Cámara FPS: view+proj compuestas por el caller (no hay abstracción)
+ *   - Input WASD + mouse-look vía ginput_x11 (sin pointer grab → borde)
+ *   - Objetos solapados para exponer depth test
+ *   - Proyectil dinámico (movido por model matrix, VB es estático)
+ *   - Loop de render con --frames N / --once para CI
+ *
+ * Modos:
+ *   default (windowed): grender3d_init + ventana de input separada
+ *   --headless: grender3d_init_headless (EGL+FBO, sin X11)
+ *   --once: == --headless --frames 1 (para CI)
+ *   --frames N: número de frames a renderizar (default 100)
+ *   --instances N: número de instancias del prop (default 64)
+ *
+ * RESTRICCIONES: no modifica modules/, no arregla defectos. Todo el código
+ * nuevo vive aquí. Si algo bloquea el arranque, se documenta en DEFECTS.md.
+ */
+#define _POSIX_C_SOURCE 199309L
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <time.h>
+
+#include <X11/Xlib.h>
+#include <X11/keysym.h>
+
+#include "gmesh.h"
+#include "grender3d.h"
+#include "ginput_x11.h"
+
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
+
+#define GLB_PATH "prototypes/fps/assets/props_barriles_cajas.glb"
+#define WIN_W 800
+#define WIN_H 600
+
+/* --- Matrices 4x4 colonne-major (OpenGL) --- */
+static void mat4_identity(float* m) {
+    memset(m, 0, 16 * sizeof(float));
+    m[0] = m[5] = m[10] = m[15] = 1.0f;
+}
+static void mat4_perspective(float* m, float fovy, float aspect, float n, float f) {
+    memset(m, 0, 16 * sizeof(float));
+    float t = 1.0f / tanf(fovy * 0.5f);
+    m[0] = t / aspect; m[5] = t;
+    m[10] = (f + n) / (n - f); m[11] = -1.0f;
+    m[14] = (2.0f * f * n) / (n - f);
+}
+/* View desde posición + yaw/pitch (FPS clásico) */
+static void mat4_view_fps(float* m, float px, float py, float pz, float yaw, float pitch) {
+    /* Rotar por -pitch (X) luego -yaw (Y), luego translate -pos */
+    float cp = cosf(pitch), sp = sinf(pitch);
+    float cy = cosf(yaw),   sy = sinf(yaw);
+    /* R = Ry(yaw) * Rx(pitch); view = R * T(-pos) */
+    /* Columna 0: Ry*Rx * (1,0,0) */
+    m[0]  = cy;  m[1]  = sp*sy; m[2]  = -cp*sy; m[3]  = 0;
+    m[4]  = 0;   m[5]  = cp;    m[6]  = sp;     m[7]  = 0;
+    m[8]  = -sy; m[9]  = sp*cy; m[10] = cp*cy;  m[11] = 0;
+    /* Traslación: -R * pos */
+    m[12] = -(m[0]*px + m[4]*py + m[8]*pz);
+    m[13] = -(m[1]*px + m[5]*py + m[9]*pz);
+    m[14] = -(m[2]*px + m[6]*py + m[10]*pz);
+    m[15] = 1.0f;
+}
+static void mat4_translation(float* m, float x, float y, float z) {
+    mat4_identity(m);
+    m[12] = x; m[13] = y; m[14] = z;
+}
+
+/* --- Estado del jugador --- */
+typedef struct {
+    float pos[3];
+    float yaw;
+    float pitch;
+    float speed;
+    float look_sens;
+} Player;
+
+/* --- Args --- */
+typedef struct {
+    int frames;
+    int headless;
+    int instances;
+} ProbeArgs;
+
+static void parse_args(int argc, char** argv, ProbeArgs* args) {
+    args->frames    = 100;
+    args->headless  = 0;
+    args->instances = 64;
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--frames") == 0 && i + 1 < argc)
+            args->frames = atoi(argv[++i]);
+        else if (strcmp(argv[i], "--headless") == 0)
+            args->headless = 1;
+        else if (strcmp(argv[i], "--once") == 0) {
+            args->headless = 1;
+            args->frames = 1;
+        }
+        else if (strcmp(argv[i], "--instances") == 0 && i + 1 < argc)
+            args->instances = atoi(argv[++i]);
+    }
+}
+
+/* --- Carga GLB + adaptación de layout (gmesh → grender3d) --- */
+static void* read_file(const char* path, long* out_size) {
+    FILE* f = fopen(path, "rb");
+    if (!f) return NULL;
+    fseek(f, 0, SEEK_END);
+    long size = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    void* data = malloc((size_t)size);
+    if (fread(data, 1, (size_t)size, f) != (size_t)size) { fclose(f); free(data); return NULL; }
+    fclose(f);
+    *out_size = size;
+    return data;
+}
+
+/* --- Main --- */
+int main(int argc, char** argv)
+{
+    setbuf(stdout, NULL);
+    ProbeArgs args;
+    parse_args(argc, argv, &args);
+
+    printf("=== demo_fps_probe (sonda de defectos ProtoLab) ===\n");
+    printf("modo: %s | frames: %d | instancias: %d\n",
+           args.headless ? "headless" : "windowed", args.frames, args.instances);
+
+    /* 1. Init grender3d */
+    grender3d_context_t* ctx = args.headless
+        ? grender3d_init_headless(WIN_W, WIN_H)
+        : grender3d_init(WIN_W, WIN_H, "FPS Probe (render)");
+    if (!ctx) { printf("FALLO BLOQUEANTE: grender3d_init\n"); return 1; }
+    printf("1. grender3d init OK (%s)\n", args.headless ? "headless" : "windowed");
+
+    /* 2. Input: ventana separada (grender3d no expone Display ni Window
+     *    — ver DEF-005 en DEFECTS.md). Solo en modo windowed. */
+    Display*      g_dpy   = NULL;
+    ginput_x11_t* g_input = NULL;
+    if (!args.headless) {
+        g_dpy = XOpenDisplay(NULL);
+        if (!g_dpy) { printf("FALLO: XOpenDisplay para input\n"); return 1; }
+        int screen = DefaultScreen(g_dpy);
+        Window input_win = XCreateSimpleWindow(g_dpy, RootWindow(g_dpy, screen),
+                                                0, 0, 320, 240, 0, 0, 0x303030);
+        XStoreName(g_dpy, input_win, "FPS Probe (input — WASD + mouse)");
+        XMapWindow(g_dpy, input_win);
+        XFlush(g_dpy);
+        g_input = ginput_x11_create(g_dpy, input_win);
+        if (!g_input) { printf("FALLO: ginput_x11_create\n"); return 1; }
+        printf("2. input OK (ventana separada 320x240 — ver DEF-005)\n");
+    } else {
+        printf("2. input: SKIP (headless)\n");
+    }
+
+    /* 3. Cargar GLB con gmesh */
+    long glb_size = 0;
+    void* glb_data = read_file(GLB_PATH, &glb_size);
+    if (!glb_data) { printf("FALLO: leer %s\n", GLB_PATH); return 1; }
+    if (GME_Init() != 0) { printf("FALLO: GME_Init\n"); return 1; }
+    int gmesh_id = GME_MeshCreate("probe");
+    if (GME_LoadGLB(gmesh_id, 0, glb_data, (size_t)glb_size) != GME_OK) {
+        printf("FALLO: GME_LoadGLB: %s\n", GME_GetError()); return 1;
+    }
+    free(glb_data);
+    const GMELodInfo* info = GME_GetLODInfo(gmesh_id, 0);
+    const void* vptr = GME_VertexPtr(gmesh_id, 0);
+    const uint16_t* iptr = GME_IndexPtr(gmesh_id, 0);
+    if (!info || !vptr || !iptr) { printf("FALLO: datos gmesh NULL\n"); return 1; }
+    printf("3. GLB cargado: fmt=0x%x stride=%u verts=%u indices=%u\n",
+           info->fmt, info->stride, info->vertCount, info->indexCount);
+    printf("   UV presente en GLB: %s → DESCARTADA al adaptar a grender3d (DEF-001)\n",
+           (info->fmt & GME_VF_UV) ? "SÍ" : "NO");
+
+    /* 4. Adaptar layout: gmesh → grender3d (pos+color) */
+    uint32_t vcount = info->vertCount;
+    uint32_t icount = info->indexCount;
+    const uint8_t* src = (const uint8_t*)vptr;
+    uint32_t src_stride = info->stride;
+    uint32_t nrm_off = (info->fmt & GME_VF_POS) ? 12 : 0;
+    int has_nrm = (info->fmt & GME_VF_NORMAL) != 0;
+
+    float* verts = (float*)malloc((size_t)vcount * 6 * sizeof(float));
+    int*   indices = (int*)malloc((size_t)icount * sizeof(int));
+    if (!verts || !indices) { printf("FALLO: malloc\n"); return 1; }
+
+    float bb_min[3] = {1e9f,1e9f,1e9f}, bb_max[3] = {-1e9f,-1e9f,-1e9f};
+    for (uint32_t i = 0; i < vcount; i++) {
+        const float* pos = (const float*)(src + (size_t)i * src_stride);
+        float nx=0, ny=1, nz=0;
+        if (has_nrm) {
+            const float* nrm = (const float*)(src + (size_t)i*src_stride + nrm_off);
+            nx=nrm[0]; ny=nrm[1]; nz=nrm[2];
+        }
+        float* dst = verts + (size_t)i * 6;
+        dst[0]=pos[0]; dst[1]=pos[1]; dst[2]=pos[2];
+        dst[3]=nx*0.5f+0.5f; dst[4]=ny*0.5f+0.5f; dst[5]=nz*0.5f+0.5f;
+        for (int a=0;a<3;a++) {
+            if (pos[a]<bb_min[a]) bb_min[a]=pos[a];
+            if (pos[a]>bb_max[a]) bb_max[a]=pos[a];
+        }
+    }
+    for (uint32_t i = 0; i < icount; i++) indices[i] = (int)iptr[i];
+    printf("4. Layout adaptado: %u verts pos+color (UV y normal descartadas del buffer)\n",
+           vcount);
+
+    /* 5. Crear mesh en GPU */
+    grender3d_mesh_t* mesh = grender3d_mesh_create(ctx, verts, (int)vcount, indices, (int)icount);
+    if (!mesh) { printf("FALLO: grender3d_mesh_create\n"); return 1; }
+    printf("5. mesh creado en GPU\n");
+
+    /* 6. Posiciones de instancias (grid) + proyectil + par solapado */
+    int N = args.instances;
+    float (*inst_pos)[3] = malloc((size_t)N * sizeof(*inst_pos));
+    if (!inst_pos) { printf("FALLO: malloc inst_pos\n"); return 1; }
+    int cols = (int)ceilf(sqrtf((float)N));
+    for (int i = 0; i < N; i++) {
+        int gx = i % cols, gz = i / cols;
+        inst_pos[i][0] = (gx - cols*0.5f) * 1.5f;
+        inst_pos[i][1] = 0.0f;
+        inst_pos[i][2] = (gz - cols*0.5f) * 1.5f - 5.0f;
+    }
+    /* Proyectil dinámico (movido por model matrix — VB es estático, DEF-006
+     * no se golpea porque no se deforma el mesh, solo se transforma) */
+    float proj_pos[3] = { 0.0f, 1.0f, -2.0f };
+    /* Par solapado para depth test: dos props en la misma posición,
+     * uno ligeramente adelante del otro */
+    float overlap_a[3] = { 2.0f, 0.0f, -3.0f };
+    float overlap_b[3] = { 2.0f, 0.0f, -3.2f }; /* 0.2 units detrás */
+
+    /* 7. Estado del jugador (pitch inicial hacia abajo para ver los props) */
+    Player player = { {0.0f, 1.6f, 5.0f}, 0.0f, -0.35f, 3.0f, 0.003f };
+
+    /* 8. Matrices base */
+    float proj[16];
+    mat4_perspective(proj, 60.0f * (float)M_PI / 180.0f,
+                     (float)WIN_W / (float)WIN_H, 0.1f, 100.0f);
+    float view[16], model[16];
+
+    /* 9. Loop de render */
+    printf("9. Loop: %d frames...\n", args.frames);
+    int frame = 0;
+    for (frame = 0; frame < args.frames; frame++) {
+        /* --- Input --- */
+        if (g_input) {
+            ginput_x11_poll(g_input);
+            float mv = 0, ms = 0;
+            if (ginput_x11_key_down(g_input, XK_w)) mv += 1.0f;
+            if (ginput_x11_key_down(g_input, XK_s)) mv -= 1.0f;
+            if (ginput_x11_key_down(g_input, XK_a)) ms -= 1.0f;
+            if (ginput_x11_key_down(g_input, XK_d)) ms += 1.0f;
+            float sy = sinf(player.yaw), cy = cosf(player.yaw);
+            player.pos[0] += (mv * sy + ms * cy) * player.speed * (1.0f/60.0f);
+            player.pos[2] += (mv * cy - ms * sy) * player.speed * (1.0f/60.0f);
+            int mdx = 0, mdy = 0;
+            ginput_x11_mouse_delta(g_input, &mdx, &mdy);
+            player.yaw   -= mdx * player.look_sens;
+            player.pitch -= mdy * player.look_sens;
+            if (player.pitch >  1.5f) player.pitch =  1.5f;
+            if (player.pitch < -1.5f) player.pitch = -1.5f;
+            if (ginput_x11_key_down(g_input, XK_Escape)) break;
+            if (ginput_x11_should_quit(g_input)) break;
+        }
+
+        /* --- Actualizar proyectil (dinámico via model matrix) --- */
+        proj_pos[0] = sinf((float)frame * 0.05f) * 2.0f;
+        proj_pos[2] = -2.0f + cosf((float)frame * 0.05f) * 2.0f;
+
+        /* --- Cámara --- */
+        mat4_view_fps(view, player.pos[0], player.pos[1], player.pos[2],
+                      player.yaw, player.pitch);
+
+        /* --- Render --- */
+        grender3d_begin_frame(ctx);
+
+        /* N instancias del prop (sin instancing → N draw calls, DEF-003) */
+        for (int i = 0; i < N; i++) {
+            mat4_translation(model, inst_pos[i][0], inst_pos[i][1], inst_pos[i][2]);
+            grender3d_draw_mesh(ctx, mesh, view, proj, model);
+        }
+
+        /* Proyectil dinámico (movido via model matrix) */
+        mat4_translation(model, proj_pos[0], proj_pos[1], proj_pos[2]);
+        grender3d_draw_mesh(ctx, mesh, view, proj, model);
+
+        /* Par solapado para depth test (pipeline tiene depth habilitado) */
+        mat4_translation(model, overlap_a[0], overlap_a[1], overlap_a[2]);
+        grender3d_draw_mesh(ctx, mesh, view, proj, model);
+        mat4_translation(model, overlap_b[0], overlap_b[1], overlap_b[2]);
+        grender3d_draw_mesh(ctx, mesh, view, proj, model);
+
+        grender3d_end_frame(ctx);
+
+        /* Verificación headless: leer pixel periódicamente */
+        if (args.headless && (frame % 30 == 0 || frame == args.frames - 1)) {
+            unsigned char px[4] = {0};
+            if (grender3d_read_pixel(ctx, WIN_W/2, WIN_H/2, px) == 0)
+                printf("  frame %d: pixel centro RGBA(%d,%d,%d,%d)\n",
+                       frame, px[0], px[1], px[2], px[3]);
+        }
+    }
+    printf("10. Loop completado: %d frames\n", frame);
+
+    /* 11. Verificación final headless */
+    if (args.headless) {
+        unsigned char px[4] = {0};
+        grender3d_read_pixel(ctx, WIN_W/2, WIN_H/2, px);
+        printf("11. pixel final centro: RGBA(%d,%d,%d,%d)\n", px[0], px[1], px[2], px[3]);
+    }
+
+    /* Cleanup */
+    grender3d_mesh_destroy(ctx, mesh);
+    grender3d_shutdown(ctx);
+    if (g_input) ginput_x11_destroy(g_input);
+    if (g_dpy) { XCloseDisplay(g_dpy); }
+    GME_Shutdown();
+    free(verts);
+    free(indices);
+    free(inst_pos);
+    printf("FPS probe: OK\n");
+    return 0;
+}

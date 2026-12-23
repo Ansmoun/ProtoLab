@@ -133,6 +133,35 @@ ginput_x11_destroy(input);
 - Demo: `examples/demo_ginput_x11/` · Test: `make -C modules/ginput test_x11`
   (incluye inyección end-to-end de eventos sintéticos)
 
+### FPS probe
+
+`examples/demo_fps_probe/` — FPS mínimo como **sonda de defectos** del
+motor. No es un juego: ejercita las costuras (carga GLB, N instancias,
+input, depth, objetos dinámicos) y documenta defectos en `DEFECTS.md`.
+No modifica `modules/` ni arregla defectos.
+
+```bash
+# Windowed con Xvfb (requiere DISPLAY + entorno GL)
+make -C examples/demo_fps_probe run
+
+# Headless para CI (EGL surfaceless + FBO, sin X11)
+make -C examples/demo_fps_probe run_headless
+
+# Un solo frame headless (smoke test CI)
+make -C examples/demo_fps_probe once
+
+# Flags del binario:
+#   --frames N     número de frames (default 100)
+#   --once         == --headless --frames 1
+#   --headless     render a FBO sin ventana
+#   --instances N  número de instancias del prop (default 64)
+```
+
+Requisitos runtime: mismo entorno GL que grender3d —
+`LD_LIBRARY_PATH` con eglroot + x11root, `LIBGL_DRIVERS_PATH`,
+`__EGL_VENDOR_LIBRARY_FILENAMES`, `DISPLAY=:99` (windowed).
+Defectos descubiertos: ver `DEFECTS.md` en la raíz del repo.
+
 El roadmap, las reglas y la documentación operativa viven en **Central**
 (`Ansmoun/Central`):
 

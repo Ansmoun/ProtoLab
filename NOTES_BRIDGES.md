@@ -28,6 +28,11 @@ la adaptación es suficientemente pequeña para vivir en el caller. Si el
 FPS integrador necesita este bridge regularmente, se puede extraer a un
 módulo `gmesh_bridge` (S).
 
+**Known defect**: UV descartada — el FPS probe la expone al primer prop
+texturizado (ver DEF-001 en DEFECTS.md). Los UVs del GLB (GME_VF_UV) se
+pierden en la adaptación 32B→24B; grender3d no tiene slot para UVs en su
+vertex format fijo.
+
 ## grender3d → ginput_x11
 
 **Estado: FUNCIONAL** (Display* compartido, adapter implementado).
