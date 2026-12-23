@@ -15,6 +15,9 @@ lado, y se adapta con una capa fina a la API del módulo. Este archivo es el
 | enkiTS | master | zlib | gjob (P-05) | `modules/gjob/vendor/` |
 | Box2D | v3.1.0 | MIT | gphys (P-09, carril F1) | `modules/gphys/vendor/box2d/` |
 | Jolt Physics (vía joltc) | 5.7.0 | MIT | gphys 3D (P-09) | `modules/gphys/vendor/joltc/` |
+| ufbx | latest | MIT | gmesh (FBX loader) | `modules/gmesh/vendor/ufbx/` |
+| cgltf | master | MIT | gassets (glTF loader) | `modules/gassets/vendor/cgltf.h` |
+| miniz | master | MIT | gassets (zip/pak) | `modules/gassets/vendor/miniz*` |
 
 Pendientes de adoptar (visto bueno del admin ya dado a las propuestas):
 ENet (gnet, P-12), Tracy/Remotery (telemetry, P-13), FastNoise (procedural,
