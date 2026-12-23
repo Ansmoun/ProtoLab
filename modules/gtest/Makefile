@@ -39,6 +39,7 @@ clean:
 
 # demo visual autónoma con oráculo de píxeles (protocolo de madurez)
 RAYLIB_HOME ?= /workspace/raylib-src-6
+X11ROOT     ?= /workspace/x11root
 ifeq ($(strip $(X11ROOT)),)
 RL_LIBS ?= -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpthread
 else ifeq ($(wildcard $(X11ROOT)/usr/lib/x86_64-linux-gnu),)
@@ -52,6 +53,6 @@ $(BUILD)/demo_visual: ../../examples/gtest/demo_visual.c src/gtest_core.c src/gt
 		-L$(RAYLIB_HOME)/src -lraylib $(RL_LIBS) $(LDLIBS)
 
 glshot: $(BUILD)/demo_visual
-	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
+	DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 \
 		$(BUILD)/demo_visual --shot ../../examples/gtest/capture_final.png --frames 240
 	python3 ../../test/gtest/pixel_oracle.py ../../examples/gtest/capture_final.png

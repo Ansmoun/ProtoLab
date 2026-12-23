@@ -58,7 +58,7 @@ $(BUILD)/golden_diff: ../../test/rlight/golden_diff.c
 
 test: $(BUILD)/test_core $(BUILD)/test3d
 	$(BUILD)/test_core
-	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" $(BUILD)/test3d
+	DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 $(BUILD)/test3d
 
 # tests de oro con GPU (FASE 2): capture determinista + diff por pixel.
 # Puerta de toda fusion: si rompe, el cambio altero la salida visual.

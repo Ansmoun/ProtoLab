@@ -17,7 +17,7 @@ LDLIBS    = -lraylib -lX11 -lXrandr -lXi -lXcursor -lXinerama -lGL -lm -ldl -lpt
 else
 LDLIBS    = -lraylib -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp -lm -ldl -lpthread
 endif
-LIBDIRS   = -L$(RAYLIB_HOME)/src
+LIBDIRS   = -L$(RAYLIB_HOME)/src -L$(X11ROOT)/usr/lib/x86_64-linux-gnu
 
 BUILD = build
 
@@ -91,12 +91,12 @@ $(BUILD)/demo: $(BUILD)/demo.o $(BUILD)/rlt_core.o
 	$(CC) $^ -o $@ $(LIBDIRS) $(LDLIBS)
 
 demo: $(BUILD)/demo
-	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" $(BUILD)/demo
+	DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 $(BUILD)/demo
 
 # capture determinista del demo (sin GPU la estetica cambia; la capture del
 # oracle del modulo es la headless de arriba)
 shot: $(BUILD)/demo
-	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
+	DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 \
 		$(BUILD)/demo --shot /tmp/telemetry_demo.png --frames 240
 
 # capture commiteada + oráculo de píxeles (protocolo de madurez autónoma)

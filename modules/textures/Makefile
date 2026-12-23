@@ -85,8 +85,8 @@ RLDIR   = /tmp/rlstub
 RLLIB   = /tmp/rlstub/stub.c
 RAYLIB_LIBS ?= -lm
 else
-RLDIR   = $(RAYLIB_HOME)
-RLLIB   = $(RAYLIB_HOME)/libraylib.a
+RLDIR   = $(RAYLIB_HOME)/src
+RLLIB   = $(RAYLIB_HOME)/src/libraylib.a
 ifneq ($(wildcard $(X11ROOT)/usr/lib/x86_64-linux-gnu),)
 RAYLIB_LIBS ?= -L$(X11ROOT)/usr/lib/x86_64-linux-gnu \
   -lX11 -lXrandr -lXext -lXrender -lGL -lGLX -lGLdispatch -lxcb -lXau -lXdmcp \

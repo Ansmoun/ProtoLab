@@ -94,6 +94,9 @@ $(BUILD)/demo: $(BUILD)/demo.o $(BUILD)/rla_core.o $(BUILD)/rlt_core_audio.o
 	$(CC) $^ -o $@ $(LIBDIRS) $(LDLIBS)
 
 demo: $(BUILD)/demo
+	@echo "demo construida: ./build/demo"
+
+run_demo: $(BUILD)/demo
 	$(if $(X11ROOT),LD_LIBRARY_PATH=$(X11ROOT)/usr/lib/x86_64-linux-gnu,) DISPLAY=$(DISPLAY) $(BUILD)/demo
 
 # demo autónoma con oráculo de píxeles (protocolo de madurez): sin device
