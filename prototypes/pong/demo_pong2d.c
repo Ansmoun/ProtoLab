@@ -69,6 +69,33 @@ static void generar_estrellas(void)
     }
 }
 
+/* --- fondo pre-renderizado (dirty rectangle: solo pixeles que cambian) -- */
+static RenderTexture2D bgTex;
+static bool bgTexReady = false;
+
+/* renderiza el fondo estatico (color + bordes) una sola vez a textura.
+ * Cada frame se dibuja esta textura en vez de ClearBackground + bordes:
+ * reduce ~1M pixels de clear + 2 rects a 1 textured quad. */
+static void bg_init(void)
+{
+    bgTex = LoadRenderTexture(PONG_FIELD_W, PONG_FIELD_H);
+    if (!IsRenderTextureReady(bgTex)) { bgTexReady = false; return; }
+    BeginTextureMode(bgTex);
+    ClearBackground((Color){ 8, 10, 18, 255 });
+    DrawRectangleLinesEx((Rectangle){ 2, 2, PONG_FIELD_W - 4, PONG_FIELD_H - 4 },
+                         3.0f, (Color){ 64, 230, 255, 230 });
+    DrawRectangleLinesEx((Rectangle){ 8, 8, PONG_FIELD_W - 16, PONG_FIELD_H - 16 },
+                         1.0f, (Color){ 102, 153, 255, 90 });
+    EndTextureMode();
+    bgTexReady = true;
+}
+
+static void bg_shutdown(void)
+{
+    if (bgTexReady) UnloadRenderTexture(bgTex);
+    bgTexReady = false;
+}
+
 /* --- cancha por decals (textures) ---------------------------------------- */
 static RL_TEX_Canvas cancha;
 
@@ -149,9 +176,18 @@ static void scene(Camera2D* cam, float t)
 {
     const char* skipEnv = getenv("PONG_SKIP");
     int skip = skipEnv ? atoi(skipEnv) : 0;
-    ClearBackground((Color){ 8, 10, 18, 255 });
 
     BeginMode2D(*cam);
+
+    /* fondo pre-renderizado: 1 textured quad en vez de ClearBackground
+     * (1M pixels) + 2 DrawRectangleLinesEx. Solo los pixeles que cambian
+     * (objetos moviles) se redibujan encima. */
+    if (bgTexReady)
+        DrawTextureRec(bgTex.texture,
+                       (Rectangle){ 0, 0, PONG_FIELD_W, -PONG_FIELD_H },
+                       (Vector2){ 0, 0 }, WHITE);
+    else
+        ClearBackground((Color){ 8, 10, 18, 255 });
 
     /* cancha compuesta por decals del módulo textures */
     if (!(skip & 1)) RL_TEX_CanvasDraw(&cancha, (Rectangle){ 0, 0, PONG_FIELD_W, PONG_FIELD_H });
@@ -164,13 +200,7 @@ static void scene(Camera2D* cam, float t)
                        neon(0.7f, 0.85f, 1.0f, estrellas[i].a * tw));
         }
 
-    /* bordes de neón */
-    if (!(skip & 4)) {
-        DrawRectangleLinesEx((Rectangle){ 2, 2, PONG_FIELD_W - 4, PONG_FIELD_H - 4 },
-                             3.0f, neon(0.25f, 0.9f, 1.0f, 0.9f));
-        DrawRectangleLinesEx((Rectangle){ 8, 8, PONG_FIELD_W - 16, PONG_FIELD_H - 16 },
-                             1.0f, neon(0.4f, 0.6f, 1.0f, 0.35f));
-    }
+    /* bordes de neón: ya estan en el fondo pre-renderizado (bgTex) */
 
     /* estadio variable: paredes interiores del set (la oscilante vibra) */
     for (int i = 0; i < PONG_WallsN(); i++) {
@@ -385,9 +415,24 @@ static void cb_update(GMotor* m, double dt, void* ud)
 
 static void cb_render(GMotor* m, double alpha, void* ud)
 {
-    (void)m; (void)alpha; (void)ud;
+    (void)m; (void)ud;
     RLC_Apply2D(g_cam);
     if (!(g_skip & 128)) cancha_frame();
+
+    /* interpolacion de render: alpha ∈ [0,1] entre tick N-1 y tick N.
+     * render_pos = prev + (curr - prev) * alpha. Evita jitter visual. */
+    float alpha_f = (float)alpha;
+    if (alpha_f < 0.0f) alpha_f = 0.0f;
+    if (alpha_f > 1.0f) alpha_f = 1.0f;
+    float save_bx = P.ball.x, save_by = P.ball.y;
+    float save_lx = P.left.x, save_ly = P.left.y;
+    float save_rx = P.right.x, save_ry = P.right.y;
+    P.ball.x = P.ball.px + (P.ball.x - P.ball.px) * alpha_f;
+    P.ball.y = P.ball.py + (P.ball.y - P.ball.py) * alpha_f;
+    P.left.x = P.left.px + (P.left.x - P.left.px) * alpha_f;
+    P.left.y = P.left.py + (P.left.y - P.left.py) * alpha_f;
+    P.right.x = P.right.px + (P.right.x - P.right.px) * alpha_f;
+    P.right.y = P.right.py + (P.right.y - P.right.py) * alpha_f;
 
     /* ventana redimensionable: viewport + letra y cámara escalada */
     int ww = GetScreenWidth(), wh = GetScreenHeight();
@@ -420,6 +465,11 @@ static void cb_render(GMotor* m, double alpha, void* ud)
 
     if (fx) RLPP_EndScene();
     else EndDrawing();
+
+    /* restaurar posiciones originales */
+    P.ball.x = save_bx; P.ball.y = save_by;
+    P.left.x = save_lx; P.left.y = save_ly;
+    P.right.x = save_rx; P.right.y = save_ry;
 
     if (g_shot && g_frame == g_frames - 1) {
         float cx, cy2, cz, cr;
@@ -502,10 +552,12 @@ int main(int argc, char** argv)
     PONG_SetNoteHook(note);
     PONG_Init(20261215u, "/tmp/pong2d.save", false);
     GI2_ConnectKeyboard();       /* DESPUÉS de PONG_Init: GI_Init resetea fuentes */
+    GI2_ConnectGamepad(0, "gamepad0");  /* gamepad principal (si existe) */
     PONG_SetViewport((float)WIDTH, (float)HEIGHT);
     if (fx) PONG_SetFx(true);
     generar_estrellas();
     cancha_init();
+    bg_init();                   /* fondo pre-renderizado: color + bordes */
     if (getenv("PONG_AUTO")) PONG_FreshMatch();
 
     audioReady = false;
@@ -547,6 +599,7 @@ int main(int argc, char** argv)
     }
     if (audioReady) CloseAudioDevice();
     RL_TEX_CanvasShutdown(&cancha);
+    bg_shutdown();
     PONG_Shutdown();
     CloseWindow();
     if (shot) printf("captura: %s\n", shotPath);

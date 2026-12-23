@@ -365,6 +365,15 @@ static void bind_keyboard(void)
     GI_Bind(accLaunch, keyboard, 32, false);   /* espacio */
     GI_Bind(accFx, keyboard, 70, false);       /* F */
     GI_Bind(accReset, keyboard, 82, false);    /* R */
+    /* gamepad: dpad + botones estándar */
+    int pad = GI_FindSource("gamepad0");
+    if (pad >= 0) {
+        GI_Bind(accUp, pad, 12, false);    /* dpad arriba */
+        GI_Bind(accDown, pad, 13, false);  /* dpad abajo */
+        GI_Bind(accLaunch, pad, 0, false); /* botón A */
+        GI_Bind(accPause, pad, 9, false);  /* botón Start */
+        GI_Bind(accReset, pad, 8, false);  /* botón Select/Back */
+    }
     bindsPending = false;
 }
 
@@ -1267,6 +1276,10 @@ static void logica_jugando(float dt)
     }
 
     /* física: paso fijo determinista */
+    /* guardar posiciones previas para interpolacion de render */
+    P.ball.px = P.ball.x; P.ball.py = P.ball.y;
+    P.left.px = P.left.x; P.left.py = P.left.y;
+    P.right.px = P.right.x; P.right.py = P.right.y;
     {
         RLT_SCOPE(zf, "tick.fisica");
         GP_Step(physics, dt);

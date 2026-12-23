@@ -39,11 +39,13 @@ typedef enum PongPowerup {
 
 typedef struct PongPaddle {
     float x, y, w, h, vy;
+    float px, py;            /* posicion previa (interpolacion render) */
     float growT;
 } PongPaddle;
 
 typedef struct PongBall {
     float x, y, vx, vy, r;
+    float px, py;            /* posicion previa (interpolacion render) */
     float speed;
 } PongBall;
 

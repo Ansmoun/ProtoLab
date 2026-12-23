@@ -14,11 +14,16 @@ lado, y se adapta con una capa fina a la API del módulo. Este archivo es el
 | LuaJIT | 2.1 (master) | MIT | gscript (P-04) | `modules/gscript/vendor/luajit/` |
 | enkiTS | master | zlib | gjob (P-05) | `modules/gjob/vendor/` |
 | Box2D | v3.1.0 | MIT | gphys (P-09, carril F1) | `modules/gphys/vendor/box2d/` |
+| Jolt Physics (vía joltc) | 5.7.0 | MIT | gphys 3D (P-09) | `modules/gphys/vendor/joltc/` |
+| ufbx | latest | MIT | gmesh (FBX loader) | `modules/gmesh/vendor/ufbx/` |
+| cgltf | master | MIT | gassets (glTF loader) | `modules/gassets/vendor/cgltf.h` |
+| miniz | master | MIT | gassets (zip/pak) | `modules/gassets/vendor/miniz*` |
 
 Pendientes de adoptar (visto bueno del admin ya dado a las propuestas):
 ENet (gnet, P-12), Tracy/Remotery (telemetry, P-13), FastNoise (procedural,
-P-14), ozz-animation (ganim, P-15), Jolt/Bullet (gphys, P-9 alternativas).
-Box2D ya adoptada (3.1.0, fila de arriba).
+P-14), ozz-animation (ganim, P-15).
+Box2D ya adoptada (3.1.0, fila de arriba). Jolt adoptada vía wrapper C
+joltc (amerkoleci/joltc).
 
 Notas:
 - Cada módulo mantiene el README de evaluación con el veredicto y las demos
